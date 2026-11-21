@@ -19,3 +19,5 @@ Initial head: b7d843f316805371047adabc365de425287df261. Repair re-check head: 42
 ## Learning
 
 Judge a wiring advisory against the emitted control, actual handler construction, and runtime outcome before treating it as a lifecycle failure. A source-literal finding can disagree with working DOM behavior. This lesson concerns the review decision and its evidence, rather than a fixed-pattern guard. The advisory did not refuse valid work, so no removal intake is filed. Promotion requires evidence of a blocking consumer or incorrect repair driven by the warning.
+
+Applied 2026-11-21 by a8fd4d50fe: removed hasDataConsentReject and its CONSENT_LIFECYCLE_OPEN marker print from .claude/skills/dev-build-astro/scripts/verify-script-execution.js, stopping the advisory on every reachable path.
