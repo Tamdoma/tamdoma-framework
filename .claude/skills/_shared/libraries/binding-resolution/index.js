@@ -130,6 +130,8 @@ function resolvePropValues(binding, inventory, componentProps) {
 // --------------------------------------------------------------------------
 
 const NORM_INLINE = /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]*)\]\(([^)]+)\)/g;
+// Blocks supply their own units. The remaining envelope fields carry no copy.
+const STRUCTURAL_ENTRY_KEYS = new Set(['sectionId', 'parseStatus', 'component', 'sourceRawKey', 'blocks', 'meta']);
 
 // Rendered-copy normalization for shown-coverage compares: images and links
 // collapse to alt/label, formatting markers strip, whitespace folds,
@@ -166,7 +168,7 @@ function scalarLeaves(node, out) {
 // the blank prop's own ref sources (heading-equal text does not count).
 // evidence null selects the render-claim form: the claimed units themselves
 // carry that text. With evidence present ({sourceHeadings, bodyTexts,
-// entry}), a bodyTexts Map swaps the substrate to propTexts — non-blocks
+// entry}), a bodyTexts Map swaps the substrate to propTexts — rendered
 // entry scalar leaves plus joined top-level values, normalized — matched
 // against the source's bodyTexts on normalized equality or either-way
 // includes with an 8-char shorter side; bodyTexts null keeps render claims.
@@ -225,7 +227,7 @@ function blankShownCovered(prop, options) {
   const entry = evidence.entry;
   if (entry !== null && typeof entry === 'object') {
     for (const [key, value] of Object.entries(entry)) {
-      if (key === 'blocks') continue;
+      if (STRUCTURAL_ENTRY_KEYS.has(key)) continue;
       const leaves = scalarLeaves(value, []);
       for (const leaf of leaves) {
         const text = normText(leaf);
@@ -270,5 +272,6 @@ module.exports = {
   valueBlank,
   resolvePropValue,
   resolvePropValues,
+  STRUCTURAL_ENTRY_KEYS,
   blankShownCovered,
 };

@@ -6,6 +6,7 @@ const {
   parseRef,
   propBinding,
   resolvePropValues,
+  STRUCTURAL_ENTRY_KEYS,
   valueBlank
 } = require('../../../../_shared/libraries/binding-resolution/index.js');
 const { slugifyN1Heading } = require('./n1-source.js');
@@ -185,10 +186,6 @@ function normalizeRequiredFieldValue(value) {
   if (Array.isArray(value)) return value.map(normalizeRequiredFieldValue).join('').trim();
   return String(value).trim();
 }
-
-// Structural entry keys carry no copy: they are ids, status markers and the
-// projected block list, which supplies its own units.
-const STRUCTURAL_ENTRY_KEYS = new Set(['sectionId', 'parseStatus', 'component', 'sourceRawKey', 'blocks', 'meta']);
 
 // Top-level heading fields emit heading-kind units so `<src>#<slug>@heading`
 // refs resolve them; they carry no slug, since a text slug would collide with
