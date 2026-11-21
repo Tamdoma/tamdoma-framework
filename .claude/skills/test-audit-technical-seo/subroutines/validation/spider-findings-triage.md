@@ -63,7 +63,7 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 2. Assign severity and fixability using the Rule Table.
 3. Add `crawl_budget_impact: true` when the finding matches the Crawl Budget Impact Rules.
 4. Collapse duplicate-plan findings: any AMP-related findings into one warning with action `recommend AMP removal`; a URL carrying both the sitemap orphan fact and an `inlinks` zero-inlinks fact into one plan item under `sitemap-membership`; and an `internal-link` finding whose `status_code` is in `3xx` into one plan item with the `redirected-inlink` finding for the same source-destination pair when the pack holds one (an `extended`-tier pack holds no 3xx-inlinks export, so an unpaired 3xx link keeps its own item).
-5. Count healthy-inventory findings per category in the plan, never one plan item per row: the `info`/`external` inventory rows for `internal-link`, `canonical`, `h1`, `page-title`, `pagination`, `javascript-rendering`, `content-quality` and `image-asset` appear as one item per category.
+5. Count healthy-inventory findings per category in the plan, never one plan item per row: the `info`/`external` inventory rows for `internal-link`, `canonical`, `h1`, `page-title`, `pagination`, `javascript-rendering`, `content-quality` and `image-asset` appear as one item per category. Count `javascript-rendering` findings whose only fact is `word_count_change` in one `info`/`review-needed` item, separate from the context-only count.
 6. Build a `Data Gaps` section from `data_not_available` findings and unmatched export warnings.
 7. Build `remediation-plan.md` with:
    - executive summary driven by `site-overview` plus severity counts
@@ -208,7 +208,7 @@ Returns `remediation_plan_path`, pointing at the markdown deliverable inside the
 - [ ] Every ingest category has a Rule Table row
 - [ ] A URL carrying both the sitemap orphan fact and an `inlinks` zero-inlinks fact is one plan item under `sitemap-membership`
 - [ ] An `internal-link` 3xx finding is one plan item with its paired `redirected-inlink` finding when the pack holds one
-- [ ] Healthy-inventory findings are counted per category, never one plan item per row
+- [ ] Healthy-inventory findings are counted per category, and `javascript-rendering` findings whose only fact is `word_count_change` are counted in one `info`/`review-needed` item
 - [ ] Severity and fixability rules depend only on evidence present in the finding
 - [ ] AMP findings are collapsed into one warning with action `recommend AMP removal`
 - [ ] `data_not_available` findings appear in a visible `Data Gaps` section
