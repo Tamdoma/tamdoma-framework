@@ -222,8 +222,9 @@ test('selftest over folders missing argument-kind fails argument_kind_coverage n
     }
   });
   expect(result.status, 'selftest must report a failure: ' + result.stderr).toBe(1);
-  expect(result.stdout).toContain('argument_kind_coverage');
-  expect(result.stdout).toContain('test-kind-missing');
-  expect(result.stdout).toContain('test-kind-invalid');
+  const coverageLine = result.stdout.split('\n').find(line => line.includes('argument_kind_coverage'));
+  expect(coverageLine, 'coverage line must show its failure marker').toContain('✗');
+  expect(coverageLine, 'coverage line must name the missing-key folder').toContain('test-kind-missing');
+  expect(coverageLine, 'coverage line must name the invalid-value folder').toContain('test-kind-invalid');
   expect(result.stderr).not.toContain('registry-argument-kind-invalid');
 });

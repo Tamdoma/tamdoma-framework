@@ -3244,7 +3244,7 @@ test('handoff-resolver draft over folders missing argument-kind prints no regist
 
     expect(result.status, `CLI should pass: ${result.stderr}`).toBe(0);
     const report = JSON.parse(result.stdout) as ResolverReport;
-    expect(report.draft_handoff, 'Resolver should return a draft').toBeDefined();
+    expect(report.draft_handoff?.skill, 'Resolver should return a draft for write-content').toBe('write-content');
     expect(result.stderr).not.toContain('registry-argument-kind-invalid');
   } finally {
     fs.rmSync(missingDir, { recursive: true, force: true });
