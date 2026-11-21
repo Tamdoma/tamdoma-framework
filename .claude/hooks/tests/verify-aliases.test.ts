@@ -638,9 +638,9 @@ test('wiring checks run under test:wiring-checks in cheap and hooks core, not ho
   // hooks:selftest into one cheap alias so a wiring mistake fails inside the
   // cheap stage; hooks:verify keeps them via the same alias key.
   const wiringFiles = [
-    '.claude/hooks/tests/verify-aliases.test.ts',
-    '.claude/hooks/tests/validate-handoff-schema.test.ts',
     '.claude/hooks/tests/blueprint-resolution.test.ts',
+    '.claude/hooks/tests/validate-handoff-schema.test.ts',
+    '.claude/hooks/tests/verify-aliases.test.ts',
   ];
   const tree = worktreeTree(sourceRoot);
   expect(expandScriptFiles(current.scripts, 'test:wiring-checks', tree), 'test:wiring-checks expanded files')
