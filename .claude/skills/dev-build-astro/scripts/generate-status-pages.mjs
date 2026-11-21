@@ -396,7 +396,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       "import StatusPanel from '" + relImport(abs, statusPanelPath) + "';",
       "import data from '" + relImport(abs, dataPath) + "';",
       ...(graph === undefined ? [] : [
-        'const jsonLd = ' + JSON.stringify(JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\\\/script')) + ';'
+        'const jsonLd = ' + JSON.stringify(JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<(\/script)/gi, '<\\$1')) + ';'
       ]),
       '---',
       ''
