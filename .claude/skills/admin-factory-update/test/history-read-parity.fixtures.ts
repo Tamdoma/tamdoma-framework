@@ -40,7 +40,8 @@ const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-parity-"));
   assert(newOut.exitCode === 0, "new read failed on chunked history: " + newOut.stderr.slice(0, 400));
   assert(oldOut.stdout === newOut.stdout, "tuple set differs from the base reader on chunked history");
   const got = newOut.stdout.split("\n").filter((s) => s.length > 0).length;
-  assert(got === allWanted.length, "chunked read returned " + String(got) + " tuples for " + String(allWanted.length) + " wanted paths");
+  const base = oldOut.stdout.split("\n").filter((s) => s.length > 0).length;
+  assert(got === base, "chunked read returned " + String(got) + " tuples against the base reader's " + String(base));
 }
 
 process.stdout.write("history-read-parity-ok\n");

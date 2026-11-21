@@ -2,7 +2,8 @@
 // Snapshot updater for framework releases.
 // Dependency-free: node builtins only, git and bun as subprocesses.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import type { SpawnSyncReturns } from "node:child_process";
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { SHARED_ROOT_PATHS, buildStagedLock, planSharedRoot } from "./root-files";
@@ -21,6 +22,10 @@ const RECOVERY_COMMAND: string = "git diff --cached --name-only -z | git --liter
 const NL: string = String.fromCharCode(10);
 const NUL: string = String.fromCharCode(0);
 const GIT_MAX_BUFFER: number = 64 * 1024 * 1024;
+// Chunk size for the chunked file read of large git outputs; exported so
+// the parity fixture can size its multi-chunk premise against the real
+// value.
+export const HISTORY_CHUNK_BYTES: number = 512 * 1024;
 const RUNNER_DIR: string = ".claude/skills/admin-factory-update/scripts/";
 const RUNNER_FILE: string = "run-factory-update.ts";
 // Set on the re-executed release runner so it never hands off again for the same release.
@@ -567,9 +572,60 @@ export const refuseWorktreeClashes = (ops: readonly Operation[], worktree: Workt
   refusals.sort((a: Refusal, b: Refusal): number => a.path.localeCompare(b.path));
   return refusals;
 };
-// Provenance (D5): deepen a shallow clone once, then walk first parents from
-// incoming to the genesis inclusive, collecting path/mode/blob tuples whose
-// path is in the requested set.
+// Provenance (D5): deepen a shallow clone once, then read the shipped set
+// in a fixed number of git processes: the genesis tree once plus one
+// first-parent pass over genesis..incoming whose raw diff records fold the
+// post-genesis tuples onto that set. Large outputs travel through a temp
+// file read in chunks, never through gitTry's buffered call.
+const HISTORY_SEP: number = 0;
+// Runs git with stdout redirected to a temp file so no single output is
+// bounded by a spawn buffer; returns the file or the failure text.
+const gitStdoutToFile = (args: readonly string[]): { file: string | null; err: string } => {
+  const dir: string = mkdtempSync(path.join(tmpdir(), "history-out-"));
+  const file: string = path.join(dir, "out");
+  const fd: number = openSync(file, "w");
+  try {
+    const res: SpawnSyncReturns<string> = spawnSync("git", args as string[], { stdio: ["ignore", fd, "pipe"], encoding: "utf8" });
+    const errText: string = res.stderr === undefined || res.stderr === null ? "" : String(res.stderr);
+    if (res.error !== undefined || res.status !== 0) {
+      return { file: null, err: errText };
+    }
+    return { file: file, err: "" };
+  } finally {
+    closeSync(fd);
+  }
+};
+// Yields sep-terminated records from a file in fixed-size reads, carrying
+// a partial record across chunk boundaries in `pending`.
+const readRecords = function* (file: string, sep: number): Generator<string, void, void> {
+  const fd: number = openSync(file, "r");
+  try {
+    const chunk: Buffer = Buffer.allocUnsafe(HISTORY_CHUNK_BYTES);
+    let pending: Buffer = Buffer.alloc(0);
+    let n: number = readSync(fd, chunk, 0, HISTORY_CHUNK_BYTES, null);
+    while (n > 0) {
+      let buf: Buffer = pending.length === 0 ? chunk.subarray(0, n) : Buffer.concat([pending, chunk.subarray(0, n)]);
+      let cut: number = buf.indexOf(sep);
+      while (cut !== -1) {
+        if (cut > 0) {
+          yield buf.subarray(0, cut).toString("utf8");
+        }
+        buf = buf.subarray(cut + 1);
+        cut = buf.indexOf(sep);
+      }
+      // buf can alias the reusable chunk; materialize the carried tail so
+      // the next readSync cannot overwrite it.
+      pending = Buffer.from(buf);
+      n = readSync(fd, chunk, 0, HISTORY_CHUNK_BYTES, null);
+    }
+    if (pending.length > 0) {
+      yield pending.toString("utf8");
+    }
+  } finally {
+    closeSync(fd);
+    rmSync(path.dirname(file), { recursive: true, force: true });
+  }
+};
 export const readShippedTuples = (incoming: string, genesis: string, paths: ReadonlySet<string>): ReadonlySet<string> => {
   const shipped: Set<string> = new Set<string>();
   if (paths.size === 0) {
@@ -585,44 +641,65 @@ export const readShippedTuples = (incoming: string, genesis: string, paths: Read
       failBoth("Shallow clone missing release history; unshallow failed: " + (deepened.stdout + deepened.stderr).slice(0, 2000), 1);
     }
   }
-  let cur: string = incoming;
-  while (true) {
-    const treeRes: GitTryResult = gitTry(["ls-tree", "-r", "-z", cur]);
-    if (!treeRes.ok) {
-      failBoth("Missing object reading release history at " + cur + ": " + treeRes.stderr.slice(0, 2000), 1);
+  const treeOut = gitStdoutToFile(["ls-tree", "-r", "-z", genesis]);
+  if (treeOut.file === null) {
+    failBoth("Failed to read release history at genesis " + genesis + ": " + treeOut.err.slice(0, 2000), 1);
+  }
+  for (const record of readRecords(treeOut.file, HISTORY_SEP)) {
+    const tab: number = record.indexOf("\t");
+    if (tab === -1) {
+      continue;
     }
-    for (const record of splitNul(treeRes.stdout)) {
-      const tab: number = record.indexOf("\t");
-      if (tab === -1) {
-        continue;
-      }
-      const meta: string[] = record.slice(0, tab).split(" ");
-      if (meta.length < 3) {
-        continue;
-      }
-      const p: string = record.slice(tab + 1);
-      if (paths.has(p)) {
-        shipped.add(p + NUL + meta[0] + NUL + meta[2]);
-      }
+    const meta: string[] = record.slice(0, tab).split(" ");
+    if (meta.length < 3) {
+      continue;
     }
-    if (cur === genesis) {
+    const p: string = record.slice(tab + 1);
+    if (paths.has(p)) {
+      shipped.add(p + NUL + meta[0] + NUL + meta[2]);
+    }
+  }
+  const chainOut = gitStdoutToFile(["rev-list", "--first-parent", incoming]);
+  if (chainOut.file === null) {
+    failBoth("Failed to read release history at genesis " + genesis + ": " + chainOut.err.slice(0, 2000), 1);
+  }
+  let onChain: boolean = false;
+  for (const record of readRecords(chainOut.file, 10)) {
+    if (record === genesis) {
+      onChain = true;
       break;
     }
-    const catRes: GitTryResult = gitTry(["cat-file", "-p", cur]);
-    if (!catRes.ok) {
-      failBoth("Cannot read commit " + cur + " walking release history to genesis " + genesis + ": " + catRes.stderr.slice(0, 2000), 1);
-    }
-    let parent: string | null = null;
-    for (const line of catRes.stdout.split(NL)) {
-      if (line.startsWith("parent ")) {
-        parent = line.slice(7).trim();
-        break;
+  }
+  if (!onChain) {
+    failBoth("Genesis " + genesis + " is not on the first-parent release chain of " + incoming, 1);
+  }
+  const logOut = gitStdoutToFile(["log", "-m", "--first-parent", "--raw", "--no-renames", "--no-abbrev", "-z", "--format=%H", genesis + ".." + incoming]);
+  if (logOut.file === null) {
+    failBoth("Failed to read release history at genesis " + genesis + ": " + logOut.err.slice(0, 2000), 1);
+  }
+  // -m --first-parent emits one diff block per commit (the first-parent
+  // diff): a 40-hex token, then (:header path) pairs.
+  let pendingMeta: string | null = null;
+  for (const record of readRecords(logOut.file, HISTORY_SEP)) {
+    if (pendingMeta !== null) {
+      const p: string = record.startsWith("\n") ? record.slice(1) : record;
+      const meta: string[] = pendingMeta.split(" ");
+      if (meta.length >= 5 && paths.has(p)) {
+        const status: string = meta[4] as string;
+        if (status !== "D") {
+          shipped.add(p + NUL + meta[1] + NUL + meta[3]);
+        }
       }
+      pendingMeta = null;
+      continue;
     }
-    if (parent === null) {
-      failBoth("Release history ended at " + cur + " before reaching genesis " + genesis, 1);
+    if (isHex40(record)) {
+      continue;
     }
-    cur = parent;
+    const head: string = record.startsWith("\n") ? record.slice(1) : record;
+    if (head.startsWith(":")) {
+      pendingMeta = head.slice(1);
+    }
   }
   return shipped;
 };

@@ -26,13 +26,14 @@ const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-refusals-"));
   assert(/fatal|ambiguous|unknown|bad/i.test(text), "failed-read message carries no git stderr: " + text.slice(0, 400));
 }
 
-// Off-chain genesis: reachable (second parent of a merge) but never on
-// the incoming first-parent chain.
+// Off-chain genesis: the sha lives on a side branch merged in as the
+// second parent, so it is reachable yet never on the incoming
+// first-parent chain.
 {
   const repo = newRepo(path.join(tmpRoot, "offchain"));
-  const genesis = commitFile(repo, "seed.txt", "s\n", "genesis");
-  git(repo, ["checkout", "-qb", "other", genesis]);
-  commitFile(repo, "other.txt", "o\n", "other");
+  commitFile(repo, "seed.txt", "s\n", "root");
+  git(repo, ["checkout", "-qb", "other"]);
+  const genesis = commitFile(repo, "other.txt", "o\n", "side-genesis");
   git(repo, ["checkout", "-q", "main"]);
   commitFile(repo, "mid.txt", "m\n", "mid");
   git(repo, ["merge", "-q", "--no-ff", "other", "-m", "merge-with-genesis-side"]);
