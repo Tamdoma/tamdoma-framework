@@ -81,7 +81,7 @@ const { normalizeContentAuthority, consumerId } = require('./lib/composition/con
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
-const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
+const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
 const PRODUCER = 'dev-extract-batch';
@@ -443,6 +443,25 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       }
       if (!alreadyMatched) matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
       propClaims?.add(unit.id);
+    }
+  }
+
+  // The extractor splits list lines into fields of one item. Credit that
+  // item's prop even when an earlier block already claimed the whole line.
+  const listProps = [...claimedByProp].filter(([key]) => Array.isArray(entry[key]));
+  for (const unit of candidates) {
+    if (unit.kind !== 'list') continue;
+    const { title, description } = splitTitleDescription(unit.text);
+    if (description.length === 0) continue;
+    const titleText = norm(title);
+    const descriptionText = norm(description);
+    for (const [key, propClaims] of listProps) {
+      const group = entry[key].findIndex((item) =>
+        typeof item?.title === 'string' && typeof item.description === 'string' &&
+        norm(item.title) === titleText && norm(item.description) === descriptionText);
+      if (group === -1) continue;
+      if (!matched.has(unit.id)) matched.set(unit.id, { key, group: groupOf(key, group) });
+      propClaims.add(unit.id);
     }
   }
 

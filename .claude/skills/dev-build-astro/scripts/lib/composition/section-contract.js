@@ -187,6 +187,20 @@ function normalizeRequiredFieldValue(value) {
   return String(value).trim();
 }
 
+function splitTitleDescription(text) {
+  const leadIn = text.trim().match(/^\*\*([^*]+)\*\*\s+(.+)$/);
+  if (leadIn) {
+    return {
+      title: leadIn[1].trim(),
+      description: leadIn[2].replace(/\*\*/g, '').trim(),
+    };
+  }
+  const clean = text.replace(/\*\*/g, '').trim();
+  const match = clean.match(/^([^:—]+)[:—]\s*(.+)$/);
+  if (match) return { title: match[1].trim(), description: match[2].trim() };
+  return { title: clean, description: '' };
+}
+
 // Top-level heading fields emit heading-kind units so `<src>#<slug>@heading`
 // refs resolve them; they carry no slug, since a text slug would collide with
 // the same-text block heading under the resolver's unique-match contract.
@@ -382,6 +396,7 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
 module.exports = {
   recordMessage,
   declaredSectionRoles,
+  splitTitleDescription,
   outsidePropsOf,
   requiredSectionFieldErrors,
   validateRequiredSectionFields,
