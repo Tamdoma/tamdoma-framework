@@ -16,6 +16,9 @@ inputs:
     - key: design_system_path
       type: path
       description: "Path to design system with tokens.yaml; declared background names that string background/bodyBackground values resolve to"
+    - key: business_data_path
+      type: path
+      description: "Shared business data root whose facts/gbp-profiles.yaml supplies the allowed office phone set for Gate 13 contact checks"
   optional:
     - key: unit_specs_path
       type: path
@@ -86,6 +89,7 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
 | `component_library_path` | path | No | Component library directory carrying `_component-library.html`; template units pass it to Gates 12 and 13 |
 | `design_system_path` | string | Yes | Design system tokens; the declared background names that string `background`/`bodyBackground` values must resolve to |
+| `business_data_path` | path | Yes | Shared business data root; its `facts/gbp-profiles.yaml` `offices[].phone` entries supply the allowed office phone set for Gate 13 contact checks |
 
 ## Process
 
@@ -376,18 +380,19 @@ After writing the records, rerun each Gate 12 command with `--coverage-log <outp
 Reuse Gate 12's selected input shape over every composition file and every member page, adding the action-function flags. On website blueprints:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> --compositions <output_path> [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F] [--component-library F]
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> --compositions <output_path> --business <business_data_path> [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F] [--component-library F]
 ```
 
 On `blueprint: advertising-landing-page`, retain the census flags and the `-` IA positional:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <landing_copy_path> <component_map> <output_path> - --landing-census <landing_copy_path> --offer-slug <offer_slug> [--component-root <component_root>] [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F]
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <landing_copy_path> <component_map> <output_path> - --landing-census <landing_copy_path> --offer-slug <offer_slug> --business <business_data_path> [--component-root <component_root>] [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F]
 ```
 
 Beyond the Gate 12 rules, the CLI emits findings under rules `placeholder-target` (blank or placeholder link/form-action target), `contact-mismatch` (phone/email props and `tel:`/`mailto:` hrefs disagreeing with the business source), `action-missing` (a `cta`-role section showing no action prop, target suffixed `condition-resolved` when a conditional section's sources are present), `form-provenance` (a wired form action matching zero or 2+ `forms.yaml` entries on its page route + action — an entry matches when its `source` normalizes to the page route and its `action` equals the wired value — and a bound literal provider marker (`{ literal: "formspark" }`) matches entries on (`provider`, `source` route), resolving its `form_key` through the matched entry's receipt under `--intake-root`, where an unready receipt fails `form-provenance` — or a matched entry whose `source_ref` provision receipt does not resolve under `--intake-root`), and fragment `unresolved-ref` (a `#frag` or `/route#frag` target whose anchor is missing on a known page).
 
-- `--phone`/`--email` carry the business-source contact values the agent reads from the business profile lane (`/.spec/shared/business/` per `_shared/business-data-discovery.md`, e.g. `business/info.md` `phone`/`email` fields). Absent flags skip contact checks.
+- `--phone`/`--email` carry the business-source contact values the agent reads from the business profile lane (`/.spec/shared/business/` per `_shared/business-data-discovery.md`, e.g. `business/info.md` `phone`/`email` fields): `--phone` carries the business's main number — on the website blueprints `business/info.md`'s main phone, on `advertising-landing-page` the landing copy's phone when it has one — while office phones come from the record via `--business`. Absent flags skip contact checks.
+- `--business` carries `business_data_path`: its `facts/gbp-profiles.yaml` `offices[].phone` entries join the allowed phone set for `contact-mismatch`. A passed dir with no file, or all-null `offices[].phone`, skips phone checks; a malformed record stops the check.
 - `--forms-config` points at `forms.yaml` (the forms provenance ledger per `_shared/schemas/forms-config.md`) and requires `--intake-root`, the root each matched entry's `source_ref` resolves under — the provision receipt path, resolved exactly as intake refs were. A wired form with absent or valid provenance prints `UNVERIFIED <page> <consumerId> delivery-unverified <action>` — a record, not a finding; delivery unproven is never an unwired form. Valid provenance does not prove delivery.
 - `--mockup` binds the same approved mockup file as Gate 12 for this composition unit; pass it identically or omit it identically.
 - `--component-library` binds the same component library file as Gate 12 for template units; pass `<component_library_path>/_component-library.html` identically or omit it identically.
