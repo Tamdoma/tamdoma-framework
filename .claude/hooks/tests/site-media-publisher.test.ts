@@ -952,6 +952,217 @@ test('bundle wins over brand lane for a verbatim identity resolving into the bun
   }
 });
 
+// recorded-photo-identity leaf, criterion 1 (Buffalo shape): a custom fill
+// naming the managed photo-map output_path in repo-rooted spelling resolves
+// through the photo record after the bundle and brand lanes — the verbatim
+// identity maps, publishes the recorded output_hash bytes and rewrites data.
+// The byte-identical bundle copy is referenced, so both entries dedupe onto
+// one destination. The real assignImageSlots writes the manifest.
+test('a reviewed fill naming the photo-map output_path publishes the recorded derivative', async () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'hero/buffalo.jpg', outputRel: 'hero/buffalo-aaaa1111.webp', bytes: WEBP_HERO }],
+    });
+    const bundle = makeBundle(path.join(spec, '.spec/shared/mockup'), [
+      { rel: 'photos/hero/buffalo-aaaa1111.webp', bytes: WEBP_HERO, kind: 'photo' },
+    ]);
+    const managed = '/.spec/shared/business/media/web/photos/hero/buffalo-aaaa1111.webp';
+    const comps = path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions');
+    writeJson(comps, 'custom/home.json', {
+      $schema: 'composition-v1',
+      slug: 'home',
+      sections: [{ order: 1, component: 'comp-hero', images: [{ slot: 'hero', media_path: managed }] }],
+    });
+    const manifest = assignImageSlots({ compositions_dir: comps, pool_map_path: path.join(spec, PHOTO_MAP) });
+    expect(manifest.slots[0].assigned).toEqual({
+      source_identity: managed, derivative_hash: sha256(WEBP_HERO), pool_revision: 'reviewed',
+    });
+    const proj = makeProject(root);
+    writeJson(proj, 'src/data/hero.json', { heroImage: managed });
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps };
+    const map = await computeMediaMap(input);
+    expect(map.entries[managed].url).toBe('/media/photos/hero/buffalo-aaaa1111.webp');
+    expect(map.entries[managed].url).toBe(map.entries['assets/photos/hero/buffalo-aaaa1111.webp'].url);
+    expect(map.files.filter((f) => f.url_path === 'media/photos/hero/buffalo-aaaa1111.webp')).toHaveLength(1);
+    writeJson(proj, 'public/site-media-map.json', map);
+    const pub = await publishMedia(input);
+    expect(sha256(fs.readFileSync(path.join(proj, 'public/media/photos/hero/buffalo-aaaa1111.webp')))).toBe(sha256(WEBP_HERO));
+    expect(pub.rewritten).toEqual([{ file: 'hero.json', from: managed, to: '/media/photos/hero/buffalo-aaaa1111.webp' }]);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// recorded-photo-identity leaf, criterion 1 (source_path kind): a custom fill
+// naming the entry's source_path pins the recorded source_hash yet still
+// publishes the recorded derivative bytes from output_path under the verbatim
+// identity.
+test('a reviewed fill naming the photo-map source_path publishes the recorded derivative', async () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'hero/buffalo.jpg', outputRel: 'hero/buffalo-aaaa1111.webp', bytes: WEBP_HERO }],
+    });
+    const bundle = makeBundle(path.join(spec, '.spec/shared/mockup'), [
+      { rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' },
+    ]);
+    const mediaPath = '/.spec/shared/business/media/photos/hero/buffalo.jpg';
+    const comps = path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions');
+    writeJson(comps, 'custom/home.json', {
+      $schema: 'composition-v1',
+      slug: 'home',
+      sections: [{ order: 1, component: 'comp-hero', images: [{ slot: 'hero', media_path: mediaPath }] }],
+    });
+    const manifest = assignImageSlots({ compositions_dir: comps, pool_map_path: path.join(spec, PHOTO_MAP) });
+    expect(manifest.slots[0].assigned).toEqual({
+      source_identity: mediaPath, derivative_hash: sha256('source-of-hero/buffalo.jpg'), pool_revision: 'reviewed',
+    });
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps };
+    const map = await computeMediaMap(input);
+    expect(map.entries[mediaPath].url).toBe('/media/photos/hero/buffalo-aaaa1111.webp');
+    writeJson(proj, 'public/site-media-map.json', map);
+    await publishMedia(input);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/hero/buffalo-aaaa1111.webp')).equals(WEBP_HERO)).toBe(true);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// recorded-photo-identity leaf, criterion 2: a fill whose hash disagrees with
+// the record's hash for its path kind fails by name (a source_path fill
+// carrying output_hash fails — the check is per kind, not any recorded hash),
+// derivative bytes drifted from output_hash fail, and a path no record names
+// keeps today's generic verdict.
+test('photo-record fills fail SITE_MEDIA_DERIVATIVE_MISSING on hash mismatch, drift and unrecorded paths', async () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'hero/buffalo.jpg', outputRel: 'hero/buffalo-aaaa1111.webp', bytes: WEBP_HERO }],
+    });
+    const bundle = makeBundle(path.join(spec, '.spec/shared/mockup'), [
+      { rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' },
+    ]);
+    const proj = makeProject(root);
+    const outPath = '/.spec/shared/business/media/web/photos/hero/buffalo-aaaa1111.webp';
+    const wrongOut = makeManifest(path.join(root, 'a'), [
+      { source_identity: outPath, derivative_hash: sha256('other'), pool_revision: 'reviewed' },
+    ]);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: wrongOut }))
+      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ recorded hash/);
+    const srcPath = '/.spec/shared/business/media/photos/hero/buffalo.jpg';
+    const wrongSrc = makeManifest(path.join(root, 'b'), [
+      { source_identity: srcPath, derivative_hash: sha256(WEBP_HERO), pool_revision: 'reviewed' },
+    ]);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: wrongSrc }))
+      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ recorded hash/);
+    fs.writeFileSync(path.join(spec, MANAGED_PHOTOS, 'hero/buffalo-aaaa1111.webp'), 'drifted');
+    const drifted = makeManifest(path.join(root, 'c'), [
+      { source_identity: outPath, derivative_hash: sha256(WEBP_HERO), pool_revision: 'reviewed' },
+    ]);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: drifted }))
+      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ output_hash/);
+    const ghost = '/.spec/shared/business/media/web/photos/ghost.webp';
+    const unrecorded = makeManifest(path.join(root, 'd'), [
+      { source_identity: ghost, derivative_hash: sha256('ghost'), pool_revision: 'reviewed' },
+    ]);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: unrecorded }))
+      .rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + ghost + ' reviewed assignment is not in the reviewed bundle');
+  } finally {
+    cleanup(root);
+  }
+});
+
+// recorded-photo-identity leaf, criterion 3: one slot naming the bundle copy
+// and another naming the re-encoded managed path reach one .webp destination
+// with different bytes; the build stops SITE_MEDIA_NAME_COLLISION naming both
+// identities. The real assignImageSlots binds both fills.
+test('bundle copy and re-encoded managed path reaching one .webp destination halt SITE_MEDIA_NAME_COLLISION', async () => {
+  const root = tmp();
+  try {
+    const reEncoded = await sharp(await webp(400, 300, { r: 200, g: 20, b: 20 })).webp({ quality: 40 }).toBuffer();
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'x.jpg', outputRel: 'x.webp', bytes: reEncoded }],
+    });
+    const bundle = makeBundle(path.join(spec, '.spec/shared/mockup'), [
+      { rel: 'photos/x.webp', bytes: WEBP_HERO, kind: 'photo' },
+    ], [], ['photos/x.webp']); // staged, unreferenced: only the reviewed fill keeps it in closure
+    const managed = '/.spec/shared/business/media/web/photos/x.webp';
+    const bundleCopy = '/.spec/shared/mockup/bundle/assets/photos/x.webp';
+    const comps = path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions');
+    writeJson(comps, 'custom/home.json', {
+      $schema: 'composition-v1',
+      slug: 'home',
+      sections: [{ order: 1, component: 'comp-hero', images: [
+        { slot: 'hero', media_path: bundleCopy },
+        { slot: 'alt', media_path: managed },
+      ] }],
+    });
+    assignImageSlots({ compositions_dir: comps, pool_map_path: path.join(spec, PHOTO_MAP) });
+    const proj = makeProject(root);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps }))
+      .rejects.toThrowError(/SITE_MEDIA_NAME_COLLISION.*assets\/photos\/x\.webp/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// recorded-photo-identity leaf, criterion 4: a missing-slots repair fill and
+// an ordinary pool pick share one no-slash source_path identity. One canonical
+// entries[key] publishes (same as the pool pick's item), each assignment is
+// validated against its own path-kind hash, and both manifest orders give the
+// same map. The real assignImageSlots writes the manifest; the second run
+// reuses it with slots reversed.
+test('a repair fill and a pool pick sharing one source_path publish one canonical entry in both orders', async () => {
+  const root = tmp();
+  try {
+    const spec = makeSpecRoot(root, {
+      photos: [{ sourceRel: 'hero/buffalo.jpg', outputRel: 'hero/buffalo-aaaa1111.webp', bytes: WEBP_HERO }],
+    });
+    const key = '.spec/shared/business/media/photos/hero/buffalo.jpg';
+    const comps = path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions');
+    writeJson(comps, 'custom/home.json', {
+      $schema: 'composition-v1',
+      slug: 'home',
+      sections: [{ order: 1, component: 'comp-hero', images: [
+        { slot: 'hero', media_path: key },
+        { slot: 'thumb' },
+      ] }],
+    });
+    const manifest = assignImageSlots({ compositions_dir: comps, pool_map_path: path.join(spec, PHOTO_MAP) });
+    expect(manifest.slots.map((s) => s.assigned)).toEqual([
+      { source_identity: key, derivative_hash: sha256('source-of-hero/buffalo.jpg'), pool_revision: 'reviewed' },
+      { source_identity: key, derivative_hash: sha256(WEBP_HERO), pool_revision: 'poolrev01' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
+    const mapA = await computeMediaMap(input);
+    expect(Object.keys(mapA.entries)).toEqual([key]);
+    expect(mapA.entries[key].url).toBe('/media/photos/hero/buffalo-aaaa1111.webp');
+    expect(mapA.entries[key].source_hash).toBe(sha256(WEBP_HERO));
+    expect(mapA.entries[key].revision).toBe('poolrev01');
+    const manifestFile = path.join(comps, 'assignment-manifest.json');
+    const reversed = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as { slots: unknown[] };
+    reversed.slots.reverse();
+    fs.writeFileSync(manifestFile, JSON.stringify(reversed, null, 2) + '\n');
+    const mapB = await computeMediaMap(input);
+    expect(mapB).toEqual(mapA);
+    writeJson(proj, 'public/site-media-map.json', mapA);
+    await publishMedia(input);
+    expect(fs.readFileSync(path.join(proj, 'public/media/photos/hero/buffalo-aaaa1111.webp')).equals(WEBP_HERO)).toBe(true);
+    // each assignment still validates against its own path-kind hash
+    const badFill = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as { slots: { assigned: { derivative_hash: string } }[] };
+    badFill.slots.find((s) => s.assigned.derivative_hash === sha256('source-of-hero/buffalo.jpg'))!
+      .assigned.derivative_hash = sha256('wrong');
+    fs.writeFileSync(manifestFile, JSON.stringify(badFill, null, 2) + '\n');
+    await expect(computeMediaMap(input))
+      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ recorded hash/);
+  } finally {
+    cleanup(root);
+  }
+});
+
 test('publish copies each destination once, rewrites data files and sweeps only owned media', () => {
   const f = baseFixture();
   try {
