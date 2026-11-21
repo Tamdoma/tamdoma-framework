@@ -164,6 +164,7 @@ describe('criterion 2: four pack states kept apart with timings labelled', () =>
 		expect(skipped.answer_time).toBeUndefined();
 		const missing = packRow(doc, 'unmanifested term', 'buffalo-ny');
 		expect(missing.state).toBe('task_not_answered');
+		expect(missing).toMatchObject({ device: 'desktop', depth: 10 });
 		expect(missing.note).toContain('no manifest row');
 		expect(missing.answer_time).toBeUndefined();
 	});
