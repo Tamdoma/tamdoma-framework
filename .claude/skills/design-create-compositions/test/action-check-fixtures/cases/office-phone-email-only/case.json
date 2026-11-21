@@ -1,0 +1,13 @@
+{
+  "name": "office-phone-email-only",
+  "ia": null,
+  "flags": {
+    "business": "business",
+    "email": "hello@business.test"
+  },
+  "expectFindings": [
+    "page1 contact contact-mismatch prop=email expected=hello@business.test found=office@spine-plumbing.test design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}
