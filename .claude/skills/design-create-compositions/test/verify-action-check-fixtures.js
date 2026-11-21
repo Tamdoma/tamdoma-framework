@@ -3,7 +3,7 @@
 // composition.json, component-map.json, writer/*.md and case.json with
 // { name, ia, flags, expectFindings, expectUnverified, expectEvidence?, expectExit, expectHalt? }.
 // flags values are case-relative paths for
-// forms-config/intake-root/mockup/component-library and literal strings for
+// business/forms-config/intake-root/mockup/component-library and literal strings for
 // phone/email. expectHalt is an optional stderr substring (INVALID_INPUT
 // halts print their reason there). The verifier runs the real
 // check-candidate-bindings.js CLI per case (the Gate 12/13 boundary) and
@@ -34,10 +34,10 @@ for (const name of fs.readdirSync(fixtureRoot, { withFileTypes: true })
       spec.ia === null ? '-' : spec.ia,
       '--component-root', dir,
     ];
-    for (const flag of ['phone', 'email', 'forms-config', 'intake-root', 'mockup', 'component-library']) {
+    for (const flag of ['phone', 'email', 'business', 'forms-config', 'intake-root', 'mockup', 'component-library']) {
       const value = spec.flags && spec.flags[flag];
       if (value === undefined) continue;
-      const resolved = flag === 'forms-config' || flag === 'intake-root' || flag === 'mockup' || flag === 'component-library'
+      const resolved = flag === 'business' || flag === 'forms-config' || flag === 'intake-root' || flag === 'mockup' || flag === 'component-library'
         ? path.join(dir, value)
         : value;
       args.push('--' + flag, resolved);

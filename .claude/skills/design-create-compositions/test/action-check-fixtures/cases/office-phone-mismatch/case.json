@@ -1,0 +1,13 @@
+{
+  "name": "office-phone-mismatch",
+  "ia": null,
+  "flags": {
+    "business": "business",
+    "phone": "+1-555-0103"
+  },
+  "expectFindings": [
+    "page1 contact contact-mismatch prop=contact#link-4 expected=15550101,15550102,15550103 found=15550104 design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

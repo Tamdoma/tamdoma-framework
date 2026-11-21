@@ -1,0 +1,12 @@
+{
+  "name": "office-phone-no-flag",
+  "ia": null,
+  "flags": {
+    "business": "business"
+  },
+  "expectFindings": [
+    "page1 contact contact-mismatch prop=phone expected=15550101,15550102 found=15550103 design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

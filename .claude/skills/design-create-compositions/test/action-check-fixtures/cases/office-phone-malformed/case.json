@@ -1,0 +1,11 @@
+{
+  "name": "office-phone-malformed",
+  "ia": null,
+  "flags": {
+    "business": "business"
+  },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 1,
+  "expectHalt": "facts/gbp-profiles.yaml"
+}

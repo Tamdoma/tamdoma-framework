@@ -1,0 +1,10 @@
+{
+  "name": "office-phone-null-skip",
+  "ia": null,
+  "flags": {
+    "business": "business"
+  },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 0
+}
