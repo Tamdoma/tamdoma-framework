@@ -237,6 +237,51 @@ test('pool picks carry the map revision and never reuse a source_identity per sl
   }
 });
 
+// template-family-key (#744): members join their own template file's key,
+// not the shared templateType. Two files of one type give each member only
+// that file's slots.
+test('two template files sharing one templateType bind members to their own file slots', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'gamma'] });
+  try {
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), {
+      $schema: 'template-composition-v1',
+      templateType: 'SERVICE',
+      pageCount: 2,
+      pages: ['alpha', 'beta'],
+      contentArea: {
+        sections: [
+          { order: 1, component: 'comp-hero', content_mapping: 'hero', images: [{ slot: 'hero-image' }] },
+        ],
+      },
+    });
+    writeJson(path.join(f.compositions, 'templates', 'service-north.json'), {
+      $schema: 'template-composition-v1',
+      templateType: 'SERVICE',
+      pageCount: 1,
+      pages: ['gamma'],
+      contentArea: {
+        sections: [
+          { order: 1, component: 'comp-banner', content_mapping: 'banner', images: [{ slot: 'banner-image' }] },
+        ],
+      },
+    });
+    const manifest = assignAll(f);
+    const key = (s: { page: string; section: string; slot: string }) => s.page + '|' + s.section + '|' + s.slot;
+    const keys = new Set(manifest.slots.map(key));
+    expect(keys.has('alpha|hero|hero-image')).toBe(true);
+    expect(keys.has('beta|hero|hero-image')).toBe(true);
+    expect(keys.has('gamma|banner|banner-image')).toBe(true);
+    expect(keys.has('alpha|banner|banner-image')).toBe(false);
+    expect(keys.has('beta|banner|banner-image')).toBe(false);
+    expect(keys.has('gamma|hero|hero-image')).toBe(false);
+    for (const page of ['alpha', 'beta', 'gamma']) {
+      expect(manifest.slots.some((s) => s.page === page), 'an assignment for ' + page).toBe(true);
+    }
+  } finally {
+    cleanup(f);
+  }
+});
+
 test('assign normalizes singular image with media_path to images[] in place', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
   try {

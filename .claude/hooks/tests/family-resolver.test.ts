@@ -12,6 +12,8 @@
  * Pure read: no writes, no network.
  */
 
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
 import { loadCompositions, loadSecondary, loadWriterManifest, resolveFamilies } from '../../skills/_shared/scripts/family-membership';
@@ -148,6 +150,72 @@ test('moved member lists under the new family only', () => {
   const out = JSON.parse(r.stdout) as Sets;
   expect(out.families.service).toEqual(['drain-cleaning', 'water-heaters']);
   expect(out.families.location).toEqual(['plumbing-repair']);
+});
+
+// template-family-key (#744): a family is one template file, keyed by its
+// basename; templateType stays a label. Two files sharing a type must
+// resolve to two families and a page in both must name both file keys.
+function cloneHappyWithSecondServiceFile(contested: string | null): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'family-key-'));
+  fs.cpSync(path.join(fixtureRoot, 'happy'), dir, { recursive: true });
+  const templates = path.join(dir, 'compositions', 'templates');
+  const service = JSON.parse(fs.readFileSync(path.join(templates, 'service.json'), 'utf8')) as { pages: string[] };
+  if (contested !== null) service.pages = [...service.pages, contested];
+  fs.writeFileSync(path.join(templates, 'service.json'), JSON.stringify(service, null, 2) + '\n');
+  fs.writeFileSync(path.join(templates, 'service-north.json'), JSON.stringify({
+    $schema: 'template-composition-v1',
+    templateType: 'SERVICE',
+    pageCount: contested === null ? 2 : 3,
+    pages: contested === null ? ['buffalo-ny', 'rochester-ny'] : ['buffalo-ny', 'rochester-ny', contested],
+    chrome: { header: 'site-header', footer: 'site-footer', sidebar: null, breadcrumbs: null },
+    contentArea: { sections: [] },
+  }, null, 2) + '\n');
+  const manifest = path.join(dir, 'writer-manifest.yaml');
+  let yaml = fs.readFileSync(manifest, 'utf8');
+  for (const unit of ['buffalo-ny', 'rochester-ny', ...(contested === null ? [] : [contested])]) {
+    yaml += [
+      `  - unit_id: ${unit}`,
+      '    unit_type: service-page',
+      `    path: content/${unit}.md`,
+      `    route: /${unit}/`,
+      '    status: complete',
+      '    page_type: service',
+    ].join('\n') + '\n';
+    fs.writeFileSync(path.join(dir, 'content', unit + '.md'), '# ' + unit + '\n');
+  }
+  fs.writeFileSync(manifest, yaml);
+  return dir;
+}
+
+test('two template files sharing one templateType resolve to two families keyed by file basename', () => {
+  const dir = cloneHappyWithSecondServiceFile(null);
+  try {
+    const r = check(dir);
+    expect(r.code === 0, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+    const out = JSON.parse(r.stdout) as Sets;
+    expect(Object.keys(out.families).sort()).toEqual(['service', 'service-north']);
+    expect(out.families['service-north']).toEqual(['buffalo-ny', 'rochester-ny']);
+    expect(out.families['service']).toEqual([
+      'drain-cleaning', 'leak-detection', 'plumbing-repair', 'sewer-repair', 'water-heaters',
+    ]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a page in two files sharing one templateType fails PAGE_IN_TWO_FAMILIES naming both file keys', () => {
+  const dir = cloneHappyWithSecondServiceFile('contested-page');
+  try {
+    const r = check(dir);
+    expect(r.code === 1, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.unit === 'contested-page' && e.error === 'PAGE_IN_TWO_FAMILIES');
+    expect(hit, 'PAGE_IN_TWO_FAMILIES on contested-page: ' + r.stdout).toBeDefined();
+    expect(hit?.detail, 'detail names service-north: ' + hit?.detail).toContain('service-north');
+    expect(hit?.detail, 'detail names service: ' + hit?.detail).toContain('service');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('oversized template members[] refuses batch-lane fit with a reason= line', () => {
