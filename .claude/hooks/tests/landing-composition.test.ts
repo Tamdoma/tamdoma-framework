@@ -91,6 +91,9 @@ function stageLandingInputs(): void {
   stage(`${DELIV}/design/systems/${PROJECT}/tokens.yaml`,
     path.join(FIXTURES, 'declared-surfaces', 'recordings', 'design-system', 'output', 'tokens.yaml'));
   fs.mkdirSync(path.join(tempRoot, DELIV, 'design', 'compositions', PROJECT), { recursive: true });
+  // business_data_path resolves through the shared-business canonical path,
+  // which must exist under the temp checkout for the draft to bind it.
+  fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'business'), { recursive: true });
 }
 
 function blueprintPhases(blueprint: string): ParsedPhase[] {

@@ -397,7 +397,7 @@ test('finalize drafts bind business_data_path from the shared-business contract'
   const landingPhases = blueprintPhases(landingBlueprint);
   const cases: Array<{ blueprint: string; phases: ParsedPhase[]; bindings: Record<string, string> }> = [
     ...WEBSITE_BLUEPRINTS.map((blueprint) => ({ blueprint, phases: blueprintPhases(blueprint), bindings: {} })),
-    { blueprint: landingBlueprint, phases: landingPhases, bindings: { offer_slug: 'offer-a' } },
+    { blueprint: landingBlueprint, phases: landingPhases, bindings: { offer_slug: PROJECT } },
   ];
   for (const { blueprint, phases, bindings } of cases) {
     seedBlueprintState(blueprint, 'composition-maps-finalize');

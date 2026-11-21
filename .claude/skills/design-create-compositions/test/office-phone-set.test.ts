@@ -29,7 +29,7 @@ const businessFixture: string = path.join(fixture, 'business');
 fs.mkdirSync(path.join(specRoot, '.spec', 'shared'), { recursive: true });
 fs.cpSync(businessFixture, path.join(specRoot, '.spec', 'shared', 'business'), { recursive: true });
 
-const env: NodeJS.ProcessEnv = { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot };
+const env: NodeJS.ProcessEnv = { ...process.env, TAMDOMA_TEST_SPEC_ROOT: path.join(specRoot, '.spec') };
 
 function runCli(extra: string[] = []): { status: number | null; stdout: string; stderr: string } {
   return spawnSync('bun', [
