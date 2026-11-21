@@ -787,7 +787,6 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       emitOnce(unresolvedSeen, 'unresolved-ref', unit.id + ' -> ' + unit.src);
     }
   }
-  const isForm = Object.keys(props).some((name) => ACTION_PROP.test(name) || SUBMIT_PROP.test(name));
   // The deferred-marker shape is binding-side: a bound action plus a bound,
   // non-blank submit prop marks a form CTA. Component Props stay out of the
   // test — pre-provision maps may carry unmatched entries (no readable Props),
@@ -859,13 +858,22 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
 
   // --- CTA rule ----------------------------------------------------------------
-  // Link CTA (no action/submit prop in Props): every bound-or-required href
-  // prop must resolve as a link target and keep its paired label prop bound
-  // and non-blank. A ref-bound href resolves when one of its claimed link
-  // units resolves or, absent claimed link units, when the joined resolved
-  // text carries a resolvable href. Form CTA (Props carries an action/submit
-  // prop): every such prop must be bound and non-blank, and a literal href
-  // value that is not a route is a fake href (unresolved-ref).
+  // Link CTA (no action/submit prop shown or bound): every bound-or-required
+  // href prop must resolve as a link target and keep its paired label prop
+  // bound and non-blank. A ref-bound href resolves when one of its claimed
+  // link units resolves or, absent claimed link units, when the joined
+  // resolved text carries a resolvable href. Form CTA (the binding shows or
+  // binds an action/submit prop): shown form props follow blank-shown, and a
+  // literal href value that is not a route is a fake href (unresolved-ref).
+  // Form-ness is binding-side: component Props stay out of the test — one
+  // component may serve form and form-less variants, and pre-provision maps
+  // may carry unmatched entries (no readable Props), the contract point in
+  // #248.
+  // A Props-required action/submit prop must be bound whatever the binding
+  // shows — this sweep is the only catcher of a required form prop the
+  // section leaves empty; optional unshown props stay silent.
+  const isForm = [...shown, ...Object.keys(bindingProps)]
+    .some((name) => ACTION_PROP.test(name) || SUBMIT_PROP.test(name));
   const mdLinksOf = (text) => {
     const hrefs = [];
     let match;
@@ -895,14 +903,15 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     }
     return verdict;
   };
-  if (isForm) {
-    for (const name of Object.keys(props)) {
-      if (!ACTION_PROP.test(name) && !SUBMIT_PROP.test(name)) continue;
-      if (outside.has(name)) continue;
-      if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
-        emitOnce(blankSeen, 'blank-shown', name);
-      }
+  for (const name of Object.keys(props)) {
+    if (!ACTION_PROP.test(name) && !SUBMIT_PROP.test(name)) continue;
+    if (!(props[name] && props[name].required)) continue;
+    if (outside.has(name)) continue;
+    if (!Object.prototype.hasOwnProperty.call(bindingProps, name) || valueBlank(propValues[name])) {
+      emitOnce(blankSeen, 'blank-shown', name);
     }
+  }
+  if (isForm) {
     for (const hrefProp of Object.keys(props).filter((name) => HREF_PROP.test(name))) {
       const bound = propBound[hrefProp];
       const value = propValues[hrefProp];
