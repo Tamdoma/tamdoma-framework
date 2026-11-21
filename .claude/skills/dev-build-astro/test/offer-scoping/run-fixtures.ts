@@ -308,11 +308,13 @@ function runChain(projectRoot: string, workspaceRoot: string, slug: string | nul
     blueprint: 'advertising-landing-page',
     skill: 'dev-build-astro',
     status: 'in_progress',
+    output_dir: '/project',
     units: [{ unit_id: pageFile, unit_type: 'page', path: `${pagesDir}/pages/${pageFile}.json`, spec_path: 'spec.md', status: 'pending' }],
   };
-  // Offer runs keep manifest.yaml beside the assignments file under .spec so
-  // sequential offers do not overwrite each other at the project root.
-  plant(scoped ? ctxDir : projectRoot, 'manifest.yaml', yaml.dump(manifest));
+  // manifest.yaml lands beside the assignments file under .spec in both
+  // modes, with output_dir pointing batch-lane resolveOutdir at the project;
+  // <output_path>/manifest.yaml is the page-assembly manifest.
+  plant(ctxDir, 'manifest.yaml', yaml.dump(manifest));
 }
 
 let docFailures = 0;
@@ -420,9 +422,14 @@ function runCase(name: string, fixture: Fixture, root: string): void {
         `${name}: ${leg.slug} batch output_dir ${batch.output_dir} !== src/offers/${leg.slug}/data`
       );
     }
-    const manifest = yaml.load(
-      readFileSync(join(workspaceRoot, 'context', 'development', leg.slug, 'manifest.yaml'), 'utf8')
-    ) as { units: Array<{ path: string }> };
+
+    const manifestPath = join(workspaceRoot, 'context', 'development', leg.slug, 'manifest.yaml');
+    assert(existsSync(manifestPath), `${name}: ${leg.slug} manifest.yaml must land beside the context assignments`);
+    const manifest = yaml.load(readFileSync(manifestPath, 'utf8')) as { output_dir?: string; units: Array<{ path: string }> };
+    assert(
+      manifest.output_dir === '/project',
+      `${name}: ${leg.slug} manifest output_dir ${manifest.output_dir} !== /project`
+    );
     for (const unit of manifest.units) {
       assert(
         unit.path.startsWith(`src/offers/${leg.slug}/data/`),
@@ -496,7 +503,6 @@ function runCase(name: string, fixture: Fixture, root: string): void {
       'public/fonts/heading.woff2',
       'font-delivery.json',
       'src/styles/app.css',
-      'manifest.yaml',
     ]) {
       assert(existsSync(join(projectRoot, rel)), `${name}: unbound run missing ${rel}`);
     }
@@ -506,6 +512,14 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     );
     const css = readFileSync(join(projectRoot, 'src', 'styles', 'app.css'), 'utf8');
     assert(!css.includes('data-offer'), `${name}: unbound app.css carries offer scoping`);
+    const unboundManifestPath = join(workspaceRoot, 'context', 'development', 'site', 'manifest.yaml');
+    assert(existsSync(unboundManifestPath), `${name}: unbound manifest.yaml must land beside the context assignments`);
+    const unboundManifest = yaml.load(readFileSync(unboundManifestPath, 'utf8')) as { output_dir?: string };
+    assert(
+      unboundManifest.output_dir === '/project',
+      `${name}: unbound manifest output_dir ${unboundManifest.output_dir} !== /project`
+    );
+    assert(!existsSync(join(projectRoot, 'manifest.yaml')), `${name}: unbound manifest.yaml must not land at project root`);
     const assignments = yaml.load(
       readFileSync(join(workspaceRoot, 'context', 'development', 'site', '_content-batch-assignments.yaml'), 'utf8')
     ) as { batches: Array<Record<string, unknown>> };

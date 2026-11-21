@@ -104,13 +104,23 @@ function runCreate(manifestRel: string, handoffDirAbs: string, prefix: string, l
 }
 
 function runRepair(repairsRel: string, handoffDirAbs: string, prefix: string, logDir: string, skill: string): RunResult {
+  return runRepairWithGate(repairsRel, handoffDirAbs, prefix, logDir, skill, '.temp/batch-lane-fixtures-test/gate-handoff.json');
+}
+
+function runRepairWithGate(repairsRel: string, handoffDirAbs: string, prefix: string, logDir: string, skill: string, gateRel: string): RunResult {
   return run(['bun', batchLane, 'repair',
     repairsRel,
     rel(handoffDirAbs),
     prefix, '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
     logDir, 'fixture-phase', skill,
-    '.temp/batch-lane-fixtures-test/gate-handoff.json']);
+    gateRel]);
+}
+
+function firstHandoff(dir: string): Record<string, unknown> {
+  const files = emittedIn(dir);
+  expect(files.length === 1, 'expected exactly one handoff in ' + dir + ', got ' + files.join(', ')).toBe(true);
+  return JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8')) as Record<string, unknown>;
 }
 
 function firstItems(handoffDirAbs: string): Record<string, unknown>[] {
@@ -801,6 +811,167 @@ repairs:
   expect(r.code === 1, 'repair with a SCHEMA_ finding and no schema_facts must exit 1: ' + r.stdout).toBe(true);
   expect(r.stderr.includes('SCHEMA_FACTS_MISSING:homepage'), 'stderr names the unit: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+// A manifest written inside the scratch repo's .spec tree: the extraction
+// lane's contract location beside _content-batch-assignments.yaml.
+function writeSpec(rel: string, content: string): string {
+  const file = path.join(scratch.root, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return file;
+}
+
+const SPEC_CTX = '.spec/workspaces/website/context/development';
+
+test('extraction create emits the project output_path from plain and offer manifests beside the context assignments', () => {
+  writeFixture('lane/specs/plain-home.md', 'unit: plain-home\n');
+  writeSpec(SPEC_CTX + '/plain-site/manifest.yaml', `blueprint: test-blueprint
+output_dir: ${envRef('lane/plain-site')}
+units:
+- unit_id: plain-home
+  unit_type: page
+  path: src/data/pages/plain-home.json
+  spec_path: ${rootRef('lane/specs/plain-home.md')}
+  context_paths: []
+  status: pending
+`);
+  writeSpec(SPEC_CTX + '/plain-site/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [plain-home]
+`);
+  writeFixture('lane/specs/offer-one-landing.md', 'unit: offer-one-landing\n');
+  writeFixture('lane/specs/offer-two-landing.md', 'unit: offer-two-landing\n');
+  for (const slug of ['offer-one', 'offer-two']) {
+    writeSpec(SPEC_CTX + '/' + slug + '/manifest.yaml', `blueprint: advertising-landing-page
+output_dir: ${envRef('lane/offer-project')}
+units:
+- unit_id: ${slug}-landing
+  unit_type: page
+  path: src/offers/${slug}/data/pages/landing.json
+  spec_path: ${rootRef('lane/specs/' + slug + '-landing.md')}
+  context_paths: []
+  status: pending
+`);
+    writeSpec(SPEC_CTX + '/' + slug + '/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [${slug}-landing]
+`);
+  }
+  const createFor = (project: string): Record<string, unknown> => {
+    const manifestRel = SPEC_CTX + '/' + project + '/manifest.yaml';
+    const dir = path.join(fixtureRoot, 'lane/handoffs-' + project);
+    const r = run(['bun', batchLane, 'create', manifestRel, manifestRel.replace(/manifest\.yaml$/, 'assignments.yaml'),
+      rel(dir), 'lnc', '1', rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/dev-extract-batch', 'fixture-phase', 'dev-extract-batch']);
+    expect(r.code === 0, 'create for ' + project + ' exited ' + r.code + ': ' + r.stderr).toBe(true);
+    return firstHandoff(dir);
+  };
+  const plain = createFor('plain-site');
+  const inputsPlain = plain.inputs as Record<string, unknown>;
+  expect(inputsPlain.output_path === envRef('lane/plain-site') + '/', 'plain output_path is the project: ' + JSON.stringify(inputsPlain)).toBe(true);
+  expect(inputsPlain.manifest_path === '/' + SPEC_CTX + '/plain-site/manifest.yaml', 'plain manifest_path is the context manifest: ' + JSON.stringify(inputsPlain)).toBe(true);
+  const one = createFor('offer-one');
+  const two = createFor('offer-two');
+  const inputsOne = one.inputs as Record<string, unknown>;
+  const inputsTwo = two.inputs as Record<string, unknown>;
+  expect(inputsOne.output_path === envRef('lane/offer-project') + '/', 'offer-one output_path is the project: ' + JSON.stringify(inputsOne)).toBe(true);
+  expect(inputsTwo.output_path === envRef('lane/offer-project') + '/', 'offer-two output_path is the project: ' + JSON.stringify(inputsTwo)).toBe(true);
+  expect(inputsOne.manifest_path !== inputsTwo.manifest_path, 'each offer keeps its own context manifest').toBe(true);
+  expect(inputsOne.manifest_path === '/' + SPEC_CTX + '/offer-one/manifest.yaml', 'offer-one manifest_path: ' + JSON.stringify(inputsOne)).toBe(true);
+  expect(inputsTwo.manifest_path === '/' + SPEC_CTX + '/offer-two/manifest.yaml', 'offer-two manifest_path: ' + JSON.stringify(inputsTwo)).toBe(true);
+});
+
+const EXT_SCHEMA_FACTS = {
+  route: '/lt/',
+  template: 'lane-extract',
+  graph: { '@type': ['WebPage'] },
+  token_values: { 'site-url': 'https://lt.test' },
+};
+
+test('extraction repair after page assembly joins the lane manifest, not the output_path assembly manifest', () => {
+  writeFixture('lt/specs/lt.md', 'unit: lt-page\n');
+  writeFixture('lt/context/lt-template.json', '{ "composition": "lt" }\n');
+  writeFixture('lt/out/src/data/pages/lt.json', '{ "unit": "lt-page" }\n');
+  const manifestAbs = writeSpec(SPEC_CTX + '/lt/manifest.yaml', `blueprint: test-blueprint
+output_dir: ${envRef('lt/out')}
+units:
+- unit_id: lt-page
+  unit_type: page
+  path: src/data/pages/lt.json
+  spec_path: ${rootRef('lt/specs/lt.md')}
+  context_paths:
+  - ${rootRef('lt/context/lt-template.json')}
+  schema_facts: ${JSON.stringify(EXT_SCHEMA_FACTS)}
+  source_paths:
+  - ${rootRef('lt/context/lt-template.json')}
+  status: pending
+`);
+  writeSpec(SPEC_CTX + '/lt/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [lt-page]
+`);
+  const manifestBefore = fs.readFileSync(manifestAbs, 'utf8');
+  const createDir = path.join(fixtureRoot, 'lt/handoffs-create');
+  const createRel = SPEC_CTX + '/lt/manifest.yaml';
+  const c = run(['bun', batchLane, 'create', createRel, createRel.replace(/manifest\.yaml$/, 'assignments.yaml'),
+    rel(createDir), 'ltc', '1', rel(path.join(fixtureRoot, 'objective.txt')), '.spec/testing/logs/dev-extract-batch', 'fixture-phase', 'dev-extract-batch']);
+  expect(c.code === 0, 'extraction create exited ' + c.code + ': ' + c.stderr).toBe(true);
+  const createHandoff = firstHandoff(createDir);
+  const createInputs = createHandoff.inputs as Record<string, unknown>;
+  expect(createInputs.manifest_path === '/' + createRel, 'create manifest_path names the context manifest').toBe(true);
+  // Assembly prep: its own manifest at <output_path>/manifest.yaml sharing
+  // unit_id lt-page on an Astro path with different schema_facts.
+  writeFixture('lt/out/manifest.yaml', `blueprint: test-blueprint
+units:
+- unit_id: lt-page
+  unit_type: page
+  path: src/pages/lt.astro
+  schema_facts: ${JSON.stringify({ ...EXT_SCHEMA_FACTS, template: 'lane-assembly', route: '/lt-astro/' })}
+  source_paths:
+  - ${rootRef('lt/specs/lt.md')}
+  status: pending
+`);
+  writeFixture('lt/phase-handoff-extract.json', JSON.stringify({
+    id: 'extract-finalize-1',
+    inputs: { manifest_path: '/' + createRel },
+  }, null, 2) + '\n');
+  writeFixture('lt/gate-log.md', '---\nskill: gate-lt\nresult: DONE\ncoverage: complete\nunits: []\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n');
+  writeFixture('lt/gate-handoff.json', JSON.stringify({
+    id: 'gate-lt-1',
+    inputs: { phase_handoff_path: '/.temp/batch-lane-fixtures-test/lt/phase-handoff-extract.json' },
+    outputs: { log_path: '/.temp/batch-lane-fixtures-test/lt/gate-log.md' },
+  }, null, 2) + '\n');
+  writeFixture('lt/gate-lt-1/repairs.yaml', `blueprint: test-blueprint
+output_dir: ${envRef('lt/out')}
+units_per_batch: 8
+gate_handoff_id: gate-lt-1
+repairs:
+- unit_id: lt-page
+  unit_type: page
+  path: src/data/pages/lt.json
+  spec_path: ${rootRef('lt/specs/lt.md')}
+  context_paths:
+  - ${rootRef('lt/context/lt-template.json')}
+  kind: missing_fields
+  items:
+  - missing section: faq
+`);
+  const repairDir = path.join(fixtureRoot, 'lt/handoffs-repair');
+  const r = runRepairWithGate('.temp/batch-lane-fixtures-test/lt/gate-lt-1/repairs.yaml', repairDir, 'ltr', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch',
+    '.temp/batch-lane-fixtures-test/lt/gate-handoff.json');
+  expect(r.code === 0, 'extraction repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(repairDir);
+  const u = items.find((i) => i.unit_id === 'lt-page');
+  expect(u !== undefined, 'repair resolution finds the extraction unit').toBe(true);
+  expect(u?.path === envRef('lt/out') + '/src/data/pages/lt.json', 'repair unit keeps the JSON path: ' + JSON.stringify(u?.path)).toBe(true);
+  expect(JSON.stringify(u?.schema_facts) === JSON.stringify(EXT_SCHEMA_FACTS),
+    'repair unit joins the extraction row\'s schema_facts, not the assembly manifest\'s: ' + JSON.stringify(u?.schema_facts)).toBe(true);
+  expect(JSON.stringify(u?.source_paths) === JSON.stringify([rootRef('lt/context/lt-template.json')]),
+    'repair unit joins the extraction row\'s source_paths: ' + JSON.stringify(u?.source_paths)).toBe(true);
+  expect(fs.readFileSync(manifestAbs, 'utf8') === manifestBefore, 'extraction manifest intact after assembly prep and repair').toBe(true);
+  const assembly = fs.readFileSync(path.join(fixtureRoot, 'lt/out/manifest.yaml'), 'utf8');
+  expect(assembly.includes('path: src/pages/lt.astro'), 'assembly manifest keeps its own Astro row').toBe(true);
+  for (const f of emittedIn(repairDir)) expectValid('dev-extract-batch', path.join(repairDir, f));
 });
 
 afterAll(() => scratch.cleanup());
