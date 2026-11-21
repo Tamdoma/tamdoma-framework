@@ -439,11 +439,15 @@ describe("capture reuse through the mirrored capture CLI", () => {
       expect(warm.status, warm.stderr).toBe(0);
       expect(ranReused(warm.stdout)).toEqual({ ran: 0, reused: 4 });
 
+      // Each edit must be the reason for its recapture: refresh the clean
+      // review after every rerun so a stale review cannot stand in for key
+      // invalidation (review-B F1).
       const rerunsEverything = (label: string, edit: () => void): void => {
         edit();
         const run = runMirrorCli(mirror, handoff, site.outDir);
         expect(run.status, `${label}: ${run.stderr}`).toBe(0);
         expect(ranReused(run.stdout), label).toEqual({ ran: 4, reused: 0 });
+        writeMirroredReview();
       };
 
       rerunsEverything("checker code", () =>
