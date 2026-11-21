@@ -1,0 +1,8 @@
+{
+  "description": "A variant:image section declaring a shown prop neither the base nor the variant component has fails props-misfit (and blank-shown, since no entry key binds it).",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing hero props-misfit bogus design-create-compositions",
+        "plumbing hero blank-shown bogus dev-extract-batch"], "expectCount": 2 }
+  ]
+}

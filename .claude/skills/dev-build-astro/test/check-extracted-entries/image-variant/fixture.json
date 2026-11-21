@@ -1,0 +1,6 @@
+{
+  "description": "A variant:image section reads the imageVariant component's Props: a prop only the variant has passes, judged against the variant's Props not the base's.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+  ]
+}
