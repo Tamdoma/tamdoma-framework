@@ -211,8 +211,10 @@ test('a page in two files sharing one templateType fails PAGE_IN_TWO_FAMILIES na
     const errors = parseErrors(r);
     const hit = errors.find((e) => e.unit === 'contested-page' && e.error === 'PAGE_IN_TWO_FAMILIES');
     expect(hit, 'PAGE_IN_TWO_FAMILIES on contested-page: ' + r.stdout).toBeDefined();
-    expect(hit?.detail, 'detail names service-north: ' + hit?.detail).toContain('service-north');
-    expect(hit?.detail, 'detail names service: ' + hit?.detail).toContain('service');
+    // Both file keys as distinct values: 'service' inside 'service-north'
+    // must not satisfy the assertion, so the families list is matched as the
+    // exact two keys — a lone 'service-north' fails.
+    expect(hit?.detail?.endsWith('families service service-north'), 'detail names service and service-north as distinct keys: ' + hit?.detail).toBe(true);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
