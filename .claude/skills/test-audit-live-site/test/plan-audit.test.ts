@@ -694,6 +694,15 @@ describe('sitemap index (design open question)', () => {
 		const live = plan.routes.filter((r) => r.status === 'live-and-planned');
 		expect(live.length).toBe(82);
 	});
+
+	test('an HTTP 200 homepage cannot stand in for a root or child sitemap', async () => {
+		const homepage: string = readFileSync(join(REPO, '.claude/skills/dev-build-astro/scripts/fixtures/sitemap/directory-format-pass/dist/index.html'), 'utf8');
+		await expect(runPlan({ fetchPage: async () => htmlPage(homepage) })).rejects.toThrow('SITEMAP_INVALID');
+
+		const index: string = `<sitemapindex><sitemap><loc>${SITE}/sitemap-pages.xml</loc></sitemap></sitemapindex>`;
+		const { fetchPage } = stubFetch({ sitemapXml: index, pages: { '/sitemap-pages.xml': htmlPage(homepage) } });
+		await expect(runPlan({ fetchPage })).rejects.toThrow('SITEMAP_INVALID');
+	});
 });
 
 describe('fetch row details', () => {
