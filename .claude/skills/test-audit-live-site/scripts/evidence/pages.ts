@@ -32,6 +32,17 @@ function htmlOf(run: RunData, row: PageIndexRow): string | null {
 	}
 }
 
+// Body length belongs to every fetched page, whatever its status; only the
+// extra field and phrase reads stay behind the 200-HTML gate.
+function savedHtml(run: RunData, row: PageIndexRow): string | null {
+	if (!isHtml(row) || row.file === null) return null;
+	try {
+		return readFileSync(join(run.runDir, row.file!), 'utf8');
+	} catch {
+		return null;
+	}
+}
+
 interface PageModel {
 	title: string | null;
 	metaDescription: string | null;
@@ -114,7 +125,7 @@ function jsonLdState(scripts: string[]): JsonLd {
 export function pageRows(run: RunData): EvidenceRow[] {
 	const rows: EvidenceRow[] = [];
 	for (const [index, page] of run.pages.entries()) {
-		const html = htmlOf(run, page);
+		const html = savedHtml(run, page);
 		rows.push({
 			id: `page/${index}`,
 			kind: 'page',
