@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { startLocalEmDash, type LocalEmDash } from "../../kit/emdash/local-dev";
+import { startLocalEmDash, LOCAL_EMDASH_START_DEADLINE_MS, type LocalEmDash } from "../../kit/emdash/local-dev";
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from "../../../_shared/libraries/fixture-install/index.mjs";
 
@@ -150,3 +150,9 @@ test("startLocalEmDash rejects at its deadline and leaves no child on the port",
     root.dispose();
   }
 }, 300000);
+
+// criterion 3: the injected 5 s deadline below replaces the shipped default;
+// this check fails if the real default value ever changes.
+test("local dev start deadline default stays 240000 ms", () => {
+  expect(LOCAL_EMDASH_START_DEADLINE_MS).toBe(240_000);
+});
