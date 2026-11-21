@@ -284,6 +284,9 @@ interface RoutePass {
   findings: Finding[];
 }
 
+// Dist bytes determine reuse eligibility, but each requested URL has its own result.
+type FilePasses = Partial<Record<string, RoutePass>>;
+
 function emittedSchemes(distRoot: string): Scheme[] {
   let dark = false;
   const walk = (dir: string): void => {
@@ -406,7 +409,7 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
   // A route keeps its stored pass while its HTML, the shared dist outputs,
   // this checker's files and its settings (composition attribution included)
   // are unchanged.
-  const verdicts = openRouteVerdicts<RoutePass>({
+  const verdicts = openRouteVerdicts<FilePasses>({
     checker: 'text-contrast',
     projectPath,
     distRoot,
@@ -428,11 +431,24 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
       compositions: compositionRecords.map((record) => [record.route, [...record.components]])
     }
   });
+  const servedFiles = new Map<string, string>();
+  const nextPasses = new Map<string, FilePasses>();
   const reusedPasses = new Map<string, RoutePass>();
   for (const route of routes) {
     const rel = servedFileRel(distRoot, route);
-    const stored = rel === null ? undefined : verdicts.reused(rel);
-    if (stored !== undefined && stored !== null) reusedPasses.set(route, stored);
+    if (rel === null) continue;
+    servedFiles.set(route, rel);
+    const stored = verdicts.reused(rel);
+    if (stored === undefined || stored === null) continue;
+
+    // Save only the passes for URLs still in this run's census.
+    const filePasses: FilePasses = nextPasses.get(rel) ?? {};
+    nextPasses.set(rel, filePasses);
+    const pass = stored[route];
+    if (pass !== undefined) {
+      filePasses[route] = pass;
+      reusedPasses.set(route, pass);
+    }
   }
   const toRun = routes.filter((route) => !reusedPasses.has(route));
   const ranElements = new Map<string, number>();
@@ -495,12 +511,15 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
   }
 
   for (const route of toRun) {
-    const rel = servedFileRel(distRoot, route);
+    const rel = servedFiles.get(route);
     const routeFindings = findings.filter((finding) => finding.route === route);
-    if (rel !== null && !routeFindings.some((finding) => finding.state === 'fail')) {
-      verdicts.pass(rel, { measured_elements: ranElements.get(route) ?? 0, findings: routeFindings });
+    if (rel !== undefined && !routeFindings.some((finding) => finding.state === 'fail')) {
+      const filePasses: FilePasses = nextPasses.get(rel) ?? {};
+      filePasses[route] = { measured_elements: ranElements.get(route) ?? 0, findings: routeFindings };
+      nextPasses.set(rel, filePasses);
     }
   }
+  for (const [rel, passes] of nextPasses) verdicts.pass(rel, passes);
   verdicts.save();
   for (const pass of reusedPasses.values()) {
     measuredElements += pass.measured_elements;
