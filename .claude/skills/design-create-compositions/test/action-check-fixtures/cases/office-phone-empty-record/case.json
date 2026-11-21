@@ -1,0 +1,13 @@
+{
+  "name": "office-phone-empty-record",
+  "ia": null,
+  "flags": {
+    "business": ".",
+    "phone": "+1-555-0100"
+  },
+  "expectFindings": [
+    "page1 contact contact-mismatch prop=phone expected=15550100 found=15550103 design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

@@ -71,7 +71,7 @@
     "test:candidate-props-forms": "bun test --isolate ./.claude/skills/design-create-compositions/test/props-forms.test.ts",
     "test:path-like-copy": "bun test --isolate ./.claude/skills/design-create-compositions/test/path-like-copy.test.ts",
     "test:hero-check": "node .claude/skills/design-create-compositions/test/verify-hero-check-fixtures.js",
-    "test:action-check": "node .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js && bun test --isolate ./.claude/skills/design-create-compositions/test/action-function-regressions.test.ts ./.claude/skills/design-create-compositions/test/variant-component-lookup.test.ts",
+    "test:action-check": "node .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js && bun test --isolate ./.claude/skills/design-create-compositions/test/action-function-regressions.test.ts ./.claude/skills/design-create-compositions/test/variant-component-lookup.test.ts ./.claude/skills/design-create-compositions/test/office-phone-set.test.ts",
     "test:cast-satellite-status-report": "bun .claude/skills/cast-satellite-status-report/test/run-fixtures.ts",
     "test:cast-draft-changelog": "bun .claude/skills/cast-draft-changelog/test/run-fixtures.ts",
     "test:canonical-data-sources": "node .claude/skills/dev-build-astro/scripts/verify-canonical-data-source-fixtures.js",

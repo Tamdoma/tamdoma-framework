@@ -1,0 +1,12 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "title": "Page One",
+  "sections": [
+    { "order": 1, "component": "comp-section-contact", "shape": "body-prose", "content_source": "contact",
+      "binding": { "consumer_id": "contact", "sources": ["contact"], "component": "comp-section-contact",
+        "props": { "heading": { "ref": "contact" }, "phone": { "literal": "+1-555-0103" }, "email": { "literal": "office@spine-plumbing.test" } },
+        "shown": ["heading", "phone", "email"] } }
+  ]
+}

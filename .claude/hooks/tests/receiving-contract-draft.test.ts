@@ -99,6 +99,9 @@ function stageDeliverables(): void {
   stage(`${DELIV}/architecture/wireframes/${PROJECT}/`, path.join(FIXTURES, 'composition-spine', 'live', 'wireframes'));
   // finalize's output_path is a path-typed overlay input and must exist on disk.
   fs.mkdirSync(path.join(tempRoot, DELIV, 'design', 'compositions', PROJECT), { recursive: true });
+  // business_data_path resolves through the shared-business canonical path,
+  // which must exist under the temp checkout for the draft to bind it.
+  fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'business'), { recursive: true });
 }
 
 function blueprintPhases(blueprint: string): ParsedPhase[] {
@@ -387,6 +390,35 @@ test('redrafting the recorded finalize handoff uses its preserved route', () => 
   expect(draftedRequiredKeys(report, receivingManifest('design-create-compositions', 'finalize')))
     .toEqual(admissionRequiredKeys('design-create-compositions', 'finalize', report.draft_handoff));
   expect(report.missing_fields).toEqual([]);
+});
+
+test('finalize drafts bind business_data_path from the shared-business contract', () => {
+  const landingBlueprint = 'landing-pages/advertising-landing-page';
+  const landingPhases = blueprintPhases(landingBlueprint);
+  const cases: Array<{ blueprint: string; phases: ParsedPhase[]; bindings: Record<string, string> }> = [
+    ...WEBSITE_BLUEPRINTS.map((blueprint) => ({ blueprint, phases: blueprintPhases(blueprint), bindings: {} })),
+    { blueprint: landingBlueprint, phases: landingPhases, bindings: { offer_slug: PROJECT } },
+  ];
+  for (const { blueprint, phases, bindings } of cases) {
+    seedBlueprintState(blueprint, 'composition-maps-finalize');
+    stageDeliverables();
+    const report = runDraft({
+      skillName: 'design-create-compositions',
+      mode: 'blueprint',
+      blueprint,
+      phase: 'composition-maps-finalize',
+      workspace: blueprint.split('/')[0],
+      project: PROJECT,
+      blueprintPhases: phases,
+      blueprintBindings: bindings,
+      userOverlay: { ...OUTPUTS_OVERLAY, inputs: { output_path: `${DELIV}/design/compositions/${PROJECT}/` } },
+    });
+    expect(report.draft_handoff.inputs?.business_data_path,
+      `${blueprint} finalize drafts business_data_path`).toBe('/.spec/shared/business/');
+    expect(report.resolved_fields.some(
+      (field) => field.key === 'business_data_path' && field.source === 'shared_business'),
+      `${blueprint} business_data_path resolves through shared_business`).toBe(true);
+  }
 });
 
 test('website finalize phase unit specs resolve to the staged writer directory', () => {

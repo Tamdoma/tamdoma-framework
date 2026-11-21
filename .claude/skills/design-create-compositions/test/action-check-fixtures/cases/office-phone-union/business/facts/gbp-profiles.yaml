@@ -1,0 +1,17 @@
+
+offices:
+  - name: main-office
+    place_id: officeA000000000000000000001
+    phone: +1-555-0101
+    primary_category: Plumbing service
+    secondary_categories: []
+    office_type: plb
+    read_place: Springfield,Illinois,United States
+  - name: north-office
+    place_id: officeB000000000000000000002
+    phone: "+15550102"
+    primary_category: Plumbing service
+    secondary_categories:
+      - Service establishment
+    office_type: sab
+    read_place: Springfield,Illinois,United States

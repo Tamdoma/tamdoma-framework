@@ -1,0 +1,9 @@
+
+offices:
+  - name: main-office
+    place_id: officeA000000000000000000001
+    phone: [not, a, phone]
+    primary_category: Plumbing service
+    secondary_categories: []
+    office_type: plb
+    read_place: Springfield,Illinois,United States
