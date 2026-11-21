@@ -6,6 +6,8 @@
 // handoff's inputs only; project_path falls back through the producer
 // handoff (image-slot-coverage candidate ordering). DIST_ROOT_* codes are
 // the dist-dir.js contract; SITE_REVIEW_CAPTURE_STUB=1 skips the browser.
+// The handoff's design inputs key capture reuse: a route keeps a passed
+// review's captures only while they are unchanged.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -126,6 +128,18 @@ const main = async (): Promise<void> => {
   }
 
   const outDir = path.resolve(args.out);
+  const designInputs: string[] = [
+    "component_library_path",
+    "page_mockups_path",
+    "composition_maps_path",
+    "design_system_path",
+    "writer_content_path",
+  ]
+    .map((key: string): string => stringField(inputs, key))
+    .filter((value: string): boolean => value.length > 0)
+    .map((value: string): string => resolveRepoPathField(value))
+    // The review checklist: a changed rule re-judges every route.
+    .concat(path.join(import.meta.dir, "..", "subroutines", "verify", "finished-site-review.md"));
   const stub = process.env.SITE_REVIEW_CAPTURE_STUB === "1";
   const browser: IsolatedBrowser | null = stub
     ? null
@@ -137,13 +151,17 @@ const main = async (): Promise<void> => {
       projectPath,
       outDir,
       browser,
+      dependsOn: designInputs,
       measureCards: args.measureCards,
     });
   } finally {
     if (browser !== null) await closeBrowser(browser);
   }
   const manifestPath = path.join(outDir, "capture-manifest.json");
-  process.stdout.write(`CAPTURED ${manifestPath} ${manifest.routes.length}\n`);
+  const reused = manifest.routes.filter((route) => route.reused).length;
+  process.stdout.write(
+    `CAPTURED ${manifestPath} ${manifest.routes.length} ran=${manifest.routes.length - reused} reused=${reused}\n`,
+  );
 };
 
 main().catch((error: unknown) => {

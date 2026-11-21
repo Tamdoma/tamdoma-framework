@@ -43,7 +43,9 @@ test("stub capture writes the manifest and one PNG plus JSON per route per width
     const result = runCli(handoffPath, outDir);
 
     expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe("CAPTURED " + resolve(outDir) + "/capture-manifest.json 6");
+    expect(result.stdout.trim()).toBe(
+      "CAPTURED " + resolve(outDir) + "/capture-manifest.json 6 ran=6 reused=0",
+    );
 
     const manifest = JSON.parse(
       readFileSync(join(outDir, "capture-manifest.json"), "utf8"),
