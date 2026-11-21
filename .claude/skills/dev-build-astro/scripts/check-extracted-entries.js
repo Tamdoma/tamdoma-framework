@@ -81,7 +81,7 @@ const { normalizeContentAuthority, consumerId } = require('./lib/composition/con
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
-const { sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
+const { componentIdOf, sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
@@ -902,9 +902,9 @@ function main() {
       ? components[resolvedEntry.component] : resolvedEntry;
     const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
     const componentProps = loadedEntry.props || {};
-    const propsUnavailable = loadedEntry.finding === 'unreadable';
+    const unreadableComponent = loadedEntry.finding === 'unreadable' ? componentIdOf(mapEntry, components) : null;
     return {
-      section, normalized, cons, componentProps, propsUnavailable,
+      section, normalized, cons, componentProps, unreadableComponent,
       authority: {
         consumerId: cons,
         component: typeof section.component === 'string' ? section.component : undefined,
@@ -1005,9 +1005,9 @@ function main() {
 
     for (const current of synthesized) {
       const { entry, binding, direct } = current;
-      if (entry.propsUnavailable) {
+      if (entry.unreadableComponent !== null) {
         report(unit.unit_id, entry.cons, 'props-unavailable',
-          String(entry.section.component) + ':unreadable');
+          entry.unreadableComponent + ':unreadable');
       }
       if (!entry.section.binding || typeof entry.section.binding !== 'object') {
         report(unit.unit_id, entry.cons, 'binding-missing', String(entry.section.component));

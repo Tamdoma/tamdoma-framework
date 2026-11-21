@@ -109,7 +109,7 @@ const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro/scripts/lib/composition/content-authority.js');
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
-const { sectionComponent } = require('../../dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js');
+const { componentIdOf, sectionComponent } = require('../../dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js');
 const { checkActionSection } = require('./lib/action-check.js');
 const { attrValue, extractCompSections, scanElements } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
 
@@ -520,13 +520,13 @@ function main() {
       ? components[resolvedEntry.component] : resolvedEntry;
     const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
     const componentProps = loadedEntry.props || {};
-    const propsUnavailable = loadedEntry.finding === 'unreadable';
+    const unreadableComponent = loadedEntry.finding === 'unreadable' ? componentIdOf(mapEntry, components) : null;
     const authority = {
       consumerId: consumer,
       component: typeof section.component === 'string' ? section.component : undefined,
       sources: normalized && normalized.kind === 'writer' ? normalized.sources : [],
     };
-    return { section, label, normalized, consumer, authorityError, componentProps, propsUnavailable, authority };
+    return { section, label, normalized, consumer, authorityError, componentProps, unreadableComponent, authority };
   });
 
   // Pages a composition renders: each template member on its writer route, or
@@ -645,9 +645,9 @@ function main() {
         report(slug, consumer, 'error', entry.authorityError.code + ': ' + entry.authorityError.message);
         continue;
       }
-      if (entry.propsUnavailable) {
+      if (entry.unreadableComponent !== null) {
         report(slug, consumer, 'props-unavailable',
-          String(entry.section.component) + ':unreadable');
+          entry.unreadableComponent + ':unreadable');
       }
       const binding = entry.section.binding;
       if (!binding || typeof binding !== 'object') {
