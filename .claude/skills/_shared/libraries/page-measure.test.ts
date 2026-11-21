@@ -31,6 +31,14 @@ test("page-measure exports the launch plus measure surface", () => {
   expect(pageMeasure.VIEWPORTS).toEqual([360, 1440]);
 });
 
+// satellite-test-waits criterion 2: the tests below inject a short bound;
+// these two checks fail if the real default values the rest of the suite
+// and every other caller runs with ever change.
+test("page-measure keeps its real operation and launch default bounds", () => {
+  expect(pageMeasure.OP_TIMEOUT_MS).toBe(30000);
+  expect(pageMeasure.LAUNCH_TIMEOUT_MS).toBe(15000);
+});
+
 test("review-variants imports page-measure and reaches its own arg validation", () => {
   const run = spawnSync(process.execPath, [REVIEW_VARIANTS], {
     encoding: "utf8",
@@ -960,13 +968,17 @@ test("a request that times out fails ambiguous, is never replayed, and its late 
   try {
     const runtimeDir = join(root, "runtime");
     mkdirSync(runtimeDir);
+    // Injected bound (satellite-test-waits): the same scenario with every
+    // delay scaled to it. The default OP_TIMEOUT_MS keeps its own check.
+    const bound = 4000;
+    const op = { opTimeoutMs: bound };
     const t0 = Date.now();
     await withStubEnv(root, {
-      "eval slow": { delay: 31000, stdout: "LATE" },
+      "eval slow": { delay: bound + 1000, stdout: "LATE" },
       "eval ping": { delay: 30, stdout: "PONG" },
-      "eval across": { delay: 4000, stdout: "ACROSS-OK" },
+      "eval across": { delay: 1000, stdout: "ACROSS-OK" },
     }, async () => {
-      const slow = pageMeasure.bcOk(runtimeDir, ["eval", "slow"]).then(
+      const slow = pageMeasure.bcOk(runtimeDir, ["eval", "slow"], op).then(
         () => "resolved",
         (e: unknown) => String(e instanceof Error ? e.message : e),
       );
@@ -974,22 +986,23 @@ test("a request that times out fails ambiguous, is never replayed, and its late 
       // ages out: answers reset the silence window.
       const pings: Promise<string>[] = [];
       for (let i = 0; i < 4; i += 1) {
-        await new Promise((r) => setTimeout(r, 7000));
-        pings.push(pageMeasure.bcOk(runtimeDir, ["eval", "ping"]));
+        await new Promise((r) => setTimeout(r, bound / 4));
+        pings.push(pageMeasure.bcOk(runtimeDir, ["eval", "ping"], op));
       }
       const slowResult = await slow;
       expect(slowResult).not.toBe("resolved");
       expect(slowResult).toContain("blepsis eval failed");
-      expect(Date.now() - t0).toBeGreaterThanOrEqual(25000);
-      // The slow reply lands at ~31 s, after its request already settled
-      // (~30 s). `across` is dispatched at ~30.3 s and stays pending until
-      // ~34.3 s, so it is in flight across that arrival: the late reply must
-      // be discarded by its settled id — a misdelivered reply would resolve
-      // `across` with LATE, and one that counted as an answer would mask
-      // silence. The sibling's own reply still arrives and the session stays
-      // productive.
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(bound - 500);
+      expect(Date.now() - t0, "injected bound applied").toBeLessThan(bound + 4000);
+      // The slow reply lands at ~bound+1 s, after its request already
+      // settled (~bound). `across` is dispatched at ~bound+0.3 s and stays
+      // pending until ~bound+1.3 s, so it is in flight across that arrival:
+      // the late reply must be discarded by its settled id — a misdelivered
+      // reply would resolve `across` with LATE, and one that counted as an
+      // answer would mask silence. The sibling's own reply still arrives and
+      // the session stays productive.
       await new Promise((r) => setTimeout(r, 300));
-      const across = await pageMeasure.bcOk(runtimeDir, ["eval", "across"]);
+      const across = await pageMeasure.bcOk(runtimeDir, ["eval", "across"], op);
       expect(across).toBe("ACROSS-OK");
       const pong = await Promise.all(pings);
       expect(pong.every((p) => p === "PONG")).toBe(true);
@@ -1005,17 +1018,22 @@ test("a request that times out fails ambiguous, is never replayed, and its late 
 test("a silent or dead serve fails its pending once and the next op starts fresh", async () => {
   const root = mkdtempSync(join(tmpdir(), "pm-session-dead-"));
   try {
-    // Silent session: every request dropped except the revival op.
+    // Silent session: every request dropped except the revival op. Injected
+    // bound (satellite-test-waits): the same sequence against a 3 s window;
+    // the default OP_TIMEOUT_MS keeps its own check.
     const silentDir = join(root, "rt-silent");
     mkdirSync(silentDir);
+    const t0 = Date.now();
     await withStubEnv(root, { "*": { drop: true }, "eval revived": { stdout: "REVIVED" } }, async () => {
-      await expect(pageMeasure.bcOk(silentDir, ["open_tab", "about:blank"]))
+      const op = { opTimeoutMs: 3000 };
+      await expect(pageMeasure.bcOk(silentDir, ["open_tab", "about:blank"], op))
         .rejects.toThrow(/blepsis open_tab failed/);
       // open_tab is in today's retry set, but an unanswered (ambiguous)
       // failure must never replay — and a fresh serve answers the next op.
-      const revived = await pageMeasure.bcOk(silentDir, ["eval", "revived"]);
+      const revived = await pageMeasure.bcOk(silentDir, ["eval", "revived"], op);
       expect(revived).toBe("REVIVED");
     });
+    expect(Date.now() - t0, "injected bound applied to the silent leg").toBeLessThan(15000);
     const silentReqs = requestLog(silentDir);
     expect(silentReqs.filter((l) => l.includes("open_tab")).length).toBe(1);
     expect(pidsIn(silentReqs).size).toBe(2);

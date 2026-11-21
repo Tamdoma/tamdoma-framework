@@ -107,7 +107,14 @@ test('long TMPDIR launches headless Chromium whose sockets bind under the pm- li
 test('launch failure cleans both link and runtime dir', () => {
   const { tmp, xdg, root } = fixture();
   const sleeper: string = join(root, 'sleeper.sh');
-  writeFileSync(sleeper, '#!/bin/sh\nsleep 9\nexit 3\n');
+  // The sleeper outlives the injected launch bound (satellite-test-waits):
+  // each attempt times out instead of waiting a real default, and the
+  // transient-timeout retry still runs. The sleep is detached from the
+  // inherited descriptors so the child's stderr pipe closes when the shell
+  // is killed — a real browser that ignores SIGTERM holds its own pipes the
+  // same way, and the orphaned 5 s sleep exits on its own. The real
+  // LAUNCH_TIMEOUT_MS default keeps its own check in page-measure.test.ts.
+  writeFileSync(sleeper, '#!/bin/sh\nsleep 5 </dev/null >/dev/null 2>&1\nexit 3\n');
   chmodSync(sleeper, 0o755);
   // A launch whose browser never writes DevToolsActivePort fails through
   // fail(); the child polls the fake XDG for the pm- link during the attempt
@@ -131,13 +138,19 @@ test('launch failure cleans both link and runtime dir', () => {
     }, 100);
 
     let threw = false;
+    let diagnostic = '';
     try {
-      await launchIsolatedBrowser();
-    } catch {
+      await launchIsolatedBrowser({ launchTimeoutMs: 2000 });
+    } catch (e) {
       threw = true;
+      diagnostic = String(e && e.message || e);
     }
     clearInterval(poll);
     assert.equal(threw, true, 'sleeper binary launch unexpectedly succeeded');
+    // The injected bound fired on both attempts: the final diagnostic names
+    // it verbatim. An unseamed product reports 'exited 3' after ~22 s and
+    // fails this line, and the elapsed check bounds the whole run.
+    assert.match(diagnostic, /timeout after 2000 ms waiting for DevToolsActivePort/, 'injected launch bound not applied: ' + diagnostic);
     assert.ok(sawLink !== null, 'no pm- link was minted during the failing launch');
     assert.equal(existsSync(sawLink.link), false, 'link survives launch failure: ' + sawLink.link);
     assert.equal(existsSync(sawLink.target), false, 'real dir survives launch failure: ' + sawLink.target);

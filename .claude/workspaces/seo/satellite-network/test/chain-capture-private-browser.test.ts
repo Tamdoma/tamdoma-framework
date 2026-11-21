@@ -6,7 +6,7 @@
 // gone; the launched binary follows the helper's CDP_BROWSER_BINARY →
 // CHROME_PATH → pinned Chromium order and its --version is recorded.
 
-import { describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
@@ -25,6 +25,19 @@ import { installedChromium } from './chain-evidence';
 import { FONT_GATE_SITE_ID, fontFixtureSite, type FontFixtureSite } from './chain-font-fixture';
 
 const SITE_ID = FONT_GATE_SITE_ID;
+
+// satellite-test-waits: the read-only font fixture site is built once for
+// the file. Every consumer only reads it — packageDirWithUnusedFont clones
+// before mutating and the checks write nothing under siteRoot — so no test
+// mutates the shared copy. The bun `-t` filter still runs beforeAll, so a
+// solo test keeps its fixture.
+let healthy: FontFixtureSite;
+beforeAll(async () => {
+  healthy = await fontFixtureSite(() => {});
+});
+afterAll(() => {
+  healthy.cleanup();
+});
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
 const sha = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
@@ -268,7 +281,6 @@ const servedDist = async (fixture: FontFixtureSite): Promise<{ url: string; clos
 
 describe('private browser boundary', () => {
   test('a held font check and a finished font check both deliver their own verdict', async () => {
-    const healthy = await fontFixtureSite(() => {});
     const scratch = mkdtempSync(join(tmpdir(), 'overlap-'));
     try {
       const dist = join(healthy.siteRoot, '07-build', 'dist');
@@ -309,12 +321,10 @@ describe('private browser boundary', () => {
       }
     } finally {
       rmSync(scratch, { recursive: true, force: true });
-      healthy.cleanup();
     }
   }, 240_000);
 
   test('a CDP connection lost before opening a page refuses with CHAIN_FONT_REFUSED', async () => {
-    const healthy: FontFixtureSite = await fontFixtureSite(() => {});
     const served: Awaited<ReturnType<typeof servedDist>> = await servedDist(healthy);
     const connect: typeof chromium.connectOverCDP = chromium.connectOverCDP.bind(chromium);
     const disconnected = spyOn(chromium, 'connectOverCDP').mockImplementation(async (endpoint): Promise<Browser> => {
@@ -328,12 +338,10 @@ describe('private browser boundary', () => {
     } finally {
       disconnected.mockRestore();
       await served.close();
-      healthy.cleanup();
     }
   }, 60_000);
 
   test('a bystander browser in the check process runtime survives a font check and a version read', async () => {
-    const healthy = await fontFixtureSite(() => {});
     const bystander = await launchBystander();
     try {
       const served = await servedDist(healthy);
@@ -349,12 +357,10 @@ describe('private browser boundary', () => {
       }
     } finally {
       await bystander.stop();
-      healthy.cleanup();
     }
   }, 180_000);
 
   test('after a font check ends its private browser and runtime are gone; the version read cleans up the same way', async () => {
-    const healthy = await fontFixtureSite(() => {});
     const scratch = mkdtempSync(join(tmpdir(), 'cleanup-cases-'));
     try {
       const dist = join(healthy.siteRoot, '07-build', 'dist');
@@ -502,12 +508,10 @@ describe('private browser boundary', () => {
       }
     } finally {
       rmSync(scratch, { recursive: true, force: true });
-      healthy.cleanup();
     }
   }, 240_000);
 
   test('the private launch picks CDP_BROWSER_BINARY, then CHROME_PATH, then the pinned Chromium — never PATH — and chromeVersion is its --version', async () => {
-    const healthy = await fontFixtureSite(() => {});
     const scratch = mkdtempSync(join(tmpdir(), 'binary-pick-'));
     const marker = join(scratch, 'launches.log');
     const wrapper = join(scratch, 'chrome-wrapper');
@@ -553,7 +557,6 @@ describe('private browser boundary', () => {
       }
     } finally {
       rmSync(scratch, { recursive: true, force: true });
-      healthy.cleanup();
     }
   }, 240_000);
 });

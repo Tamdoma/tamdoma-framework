@@ -52,6 +52,13 @@ export interface MeasureEvidence {
 
 export const VIEWPORTS: readonly number[];
 export const PROBE_SNIPPET: string;
+// satellite-test-waits: the real default bounds. Tests assert these values
+// while injecting a short bound through the optional parameters below; every
+// caller that passes no options runs with the defaults unchanged.
+export const OP_TIMEOUT_MS: number;
+export const LAUNCH_TIMEOUT_MS: number;
+export interface OperationBoundOptions { opTimeoutMs?: number }
+export interface LaunchBoundOptions { launchTimeoutMs?: number }
 export class BrowserUnavailableError extends Error {
   binary: string | null;
   diagnostic: string;
@@ -61,9 +68,9 @@ export function managedChromiumPath(): string | null;
 export function realChromeBinary(): string | null;
 export function preferRealChrome(env?: Record<string, string | undefined>): string | null;
 export function resolveBrowserBinary(env: Record<string, string | undefined>): string | null;
-export function bcOk(runtimeDir: string, args: string[]): Promise<void>;
+export function bcOk(runtimeDir: string, args: string[], opts?: OperationBoundOptions): Promise<string>;
 export const launchStats: { launches: number };
-export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // throws BrowserUnavailableError when no usable browser
+export function launchIsolatedBrowser(opts?: LaunchBoundOptions): Promise<IsolatedBrowser>; // throws BrowserUnavailableError when no usable browser
 export function readBrowserVersion(browser: IsolatedBrowser): Promise<{
   protocolVersion: string;
   product: string;
