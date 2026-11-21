@@ -1,0 +1,14 @@
+# test-audit-live-site settings. Every key is {value, source}.
+# Unit prices and fixed caps passed to the pull route's --max-cost and checked at plan time.
+serp_unit_price_usd:
+  value: 0.002
+  source: issues/chart/dataforseo-integration/forks/integration-shape.md P3 and P4, serp/google/organic/live/advanced charged $0.002 per task.
+serp_max_cost_usd:
+  value: 1.00
+  source: live-site-audit contracts Taken 1; matches arch-research-keywords data/settings.yaml max_cost_usd_per_call.
+business_info_unit_price_usd:
+  value: 0.0054
+  source: issues/chart/ia-revamp/forks/business-facts.md P8, business_data/google/my_business_info/live charged $0.0054 per task.
+business_info_max_cost_usd:
+  value: 0.10
+  source: live-site-audit contracts Taken 1, the fixed --max-cost for the business-info pull.
