@@ -307,7 +307,7 @@ extension_points:
   - after_phase: info-gathering-research
     extension_ids:
       - journey-strategy-buildout
-  - after_phase: development-page-assembly
+  - after_phase: development-page-assembly-finalize
     extension_ids:
       - redirect-continuity
   - after_phase: site-client-review
