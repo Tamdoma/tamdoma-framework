@@ -243,7 +243,7 @@ For each template type:
 
 1. **Read template composition JSON** from `composition_maps_path/templates/[type].json` — its `pages[]` array is the resolved member list for this family
 2. **Create a root rest route file** at `src/pages/[...<param>].astro`, one family per route file, whose `getStaticPaths` emits exactly the resolved members at their own routes:
-   - `<param>` is the family key `family-membership.ts check` prints (the template composition's `templateType`, lowercased) with every character outside `[A-Za-z0-9]` replaced by `_`. Example: `service-location` gives `[...service_location].astro`. Astro refuses a hyphen in a param name, which is why hyphens become `_`.
+   - `<param>` is the family key `family-membership.ts check` prints (the template composition file's basename without `.json`; `templateType` is a label, never the key) with every character outside `[A-Za-z0-9]` replaced by `_`. Example: `service-location` gives `[...service_location].astro`. Astro refuses a hyphen in a param name, which is why hyphens become `_`.
    - Assign params over the family keys in sorted order. A param already taken gets the first free numeric suffix from 2 (`service_location2`).
    - `getStaticPaths` inlines the family's resolved members (template composition `pages[]`) as `{ unit_id, route }` pairs. `route` is that unit's writer-manifest `route` (`loadWriterManifest`). Each entry returns `params: { <param>: <route without leading and trailing slashes> }`, so `/bed-bugs/amherst-ny` gives `bed-bugs/amherst-ny`.
    - Page data loads by `unit_id` from the approved mirror.
