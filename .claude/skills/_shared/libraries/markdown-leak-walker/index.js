@@ -110,12 +110,23 @@ function snippet(value, index) {
   return value.slice(Math.max(0, index - 24), Math.min(value.length, index + 48)).replace(/\s+/g, ' ').trim();
 }
 
+function blankLiteralMarkers(decoded) {
+  return decoded.replace(/[\[(]\*+[\])]/g, match => {
+    const open = match[0];
+    const close = match[match.length - 1];
+    const paired = (open === '(' && close === ')') || (open === '[' && close === ']');
+    return paired ? ' '.repeat(match.length) : match;
+  });
+}
+
 function collectPatternFindings(filePath, original, decoded, offset, attributeName) {
   const findings = [];
+  const emphasisText = blankLiteralMarkers(decoded);
   for (const rule of LEAK_RULES) {
     rule.pattern.lastIndex = 0;
+    const target = (rule.name === 'bold-leak' || rule.name === 'italic-leak') ? emphasisText : decoded;
     let match;
-    while ((match = rule.pattern.exec(decoded))) {
+    while ((match = rule.pattern.exec(target))) {
       const location = lineColumn(original, offset + match.index);
       findings.push({
         file: filePath,
