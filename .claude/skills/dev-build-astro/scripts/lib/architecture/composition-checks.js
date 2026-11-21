@@ -87,12 +87,6 @@ function check16Units(entries, customs, templates, violations) {
   return units;
 }
 
-// Component-map key for an entry object (used to tell whether an extra import
-// resolves to a known component).
-function componentIdOf(entry, components) {
-  return Object.keys(components).find((id) => components[id] === entry) || null;
-}
-
 // Check 16: Composition Map Parity (BLOCKING when composition_maps_path provided)
 //
 // Resolves every composition through .page-map.json: a custom composition's
@@ -155,7 +149,7 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
           console.log(`  [WARN] ${unit.name}: section ${section.component} is inline — excluded from import and order checks`);
           continue;
         }
-        const id = componentIdOf(resolved, components);
+        const id = resolver.componentIdOf(resolved, components);
         if (id) usedIds.add(id);
         const imp = imports.find((i) => resolver.matchComponent(i.resolved, resolved.astroComponent));
         if (!imp) {

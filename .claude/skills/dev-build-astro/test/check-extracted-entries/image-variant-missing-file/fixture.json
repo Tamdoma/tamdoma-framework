@@ -1,0 +1,7 @@
+{
+  "description": "A variant:image section whose imageVariant file is missing yields props-unavailable with no fall-through to the base component's Props.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
+      "expectIncludes": ["plumbing hero props-unavailable", ":unreadable dev-build-astro"], "expectCount": 1 }
+  ]
+}

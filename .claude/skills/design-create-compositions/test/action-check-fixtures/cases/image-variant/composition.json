@@ -1,0 +1,16 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "title": "Page One",
+  "sections": [
+    { "order": 1, "component": "comp-hero", "content_source": "hero", "variant": "image",
+      "binding": { "consumer_id": "hero", "sources": ["hero"], "component": "comp-hero",
+        "props": {
+          "heading": { "ref": "hero" },
+          "body": { "ref": "hero" }
+        },
+        "outside": { "image": "image-assignment" },
+        "shown": ["heading", "body", "image"] } }
+  ]
+}

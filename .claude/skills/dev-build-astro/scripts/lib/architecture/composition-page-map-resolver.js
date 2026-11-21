@@ -114,6 +114,11 @@ function sectionComponent(component, section, components) {
   return resolved;
 }
 
+// Component-map key for an entry object.
+function componentIdOf(entry, components) {
+  return Object.keys(components).find((id) => components[id] === entry) || null;
+}
+
 // Each default .astro import, its specifier, and the specifier resolved against
 // the page file's directory to a real file. Non-relative or unresolvable
 // specifiers are the named finding 'import-source-unresolvable'.
@@ -163,6 +168,7 @@ module.exports = {
   templateEntries,
   routeFamilies,
   sectionComponent,
+  componentIdOf,
   pageImports,
   matchComponent,
 };

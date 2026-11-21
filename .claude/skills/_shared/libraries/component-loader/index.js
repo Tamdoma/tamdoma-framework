@@ -189,7 +189,13 @@ function componentPropsFor(componentId, mapEntry, componentRoot) {
   const resolved = componentFileFor(componentId, mapEntry, componentRoot);
   if (resolved === null) return { props: null };
   if (resolved.finding) return { props: null, finding: resolved.finding };
-  const source = fs.readFileSync(resolved.path, 'utf8');
+  let source;
+  try {
+    source = fs.readFileSync(resolved.path, 'utf8');
+  } catch (error) {
+    if (!['open', 'fstat', 'read'].includes(error.syscall)) throw error;
+    return { props: null, finding: 'unreadable' };
+  }
   const loaded = loadComponentProps(source);
   if (loaded === null) {
     return { props: null, finding: 'unreadable' };

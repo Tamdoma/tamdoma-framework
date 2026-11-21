@@ -1,0 +1,13 @@
+{
+  "components": {
+    "comp-hero": {
+      "astroComponent": "components/comp-hero.astro",
+      "status": "matched",
+      "imageVariant": "comp-hero-image"
+    },
+    "comp-hero-image": {
+      "astroComponent": "components/comp-hero-missing.astro",
+      "status": "matched"
+    }
+  }
+}

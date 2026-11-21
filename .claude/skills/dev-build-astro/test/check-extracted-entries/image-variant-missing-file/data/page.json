@@ -1,0 +1,12 @@
+{
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero",
+      "heading": "Fast Pest Control in Harrison",
+      "body": "Same-week service for Harrison homes.",
+      "image": { "src": "/public/hero.webp", "alt": "Technician at work" }
+    }
+  }
+}

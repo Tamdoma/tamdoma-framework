@@ -1,0 +1,18 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "content_source": "hero",
+      "variant": "image",
+      "binding": {
+        "consumer_id": "hero",
+        "sources": ["hero"],
+        "component": "comp-hero",
+        "shown": ["heading", "body", "image"]
+      }
+    }
+  ]
+}
