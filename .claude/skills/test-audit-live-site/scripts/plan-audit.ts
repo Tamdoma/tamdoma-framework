@@ -389,7 +389,8 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 	}
 
 	const slug = siteSlug(options.site);
-	const runDir = join(options.outRoot, slug, runStamp(now));
+	const siteDir: string = join(options.outRoot, slug);
+	const runDir = join(siteDir, runStamp(now));
 	if (existsSync(join(runDir, 'plan.json'))) refuse('RUN_FOLDER_EXISTS', join(runDir, 'plan.json'));
 
 	// ---- live reads ----
@@ -437,9 +438,16 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 		.map((route) => `${origin}${route.route}`);
 
 	// ---- run folder ----
-	mkdirSync(join(runDir, 'tasks'), { recursive: true });
-	mkdirSync(join(runDir, 'pages'), { recursive: true });
-	mkdirSync(join(runDir, 'answers'), { recursive: true });
+	mkdirSync(siteDir, { recursive: true });
+	try {
+		mkdirSync(runDir);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'EEXIST') refuse('RUN_FOLDER_EXISTS', runDir);
+		throw error;
+	}
+	mkdirSync(join(runDir, 'tasks'));
+	mkdirSync(join(runDir, 'pages'));
+	mkdirSync(join(runDir, 'answers'));
 
 	const pageRows: {
 		requested_url: string;
