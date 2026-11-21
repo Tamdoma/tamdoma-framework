@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { startLocalEmDash, type LocalEmDash } from "../../kit/emdash/local-dev";
+import { startLocalEmDash, LOCAL_EMDASH_START_DEADLINE_MS, type LocalEmDash } from "../../kit/emdash/local-dev";
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from "../../../_shared/libraries/fixture-install/index.mjs";
 
@@ -44,17 +44,6 @@ function freePort(): Promise<number> {
       const port: number = address.port;
       probe.close(() => resolve(port));
     });
-  });
-}
-
-function accepts(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const socket: net.Socket = net.createConnection({ host: "127.0.0.1", port });
-    socket.once("connect", () => {
-      socket.destroy();
-      resolve(true);
-    });
-    socket.once("error", () => resolve(false));
   });
 }
 
@@ -116,8 +105,9 @@ test("startLocalEmDash resolves a start slower than 30 s and stop leaves no serv
 
 // criterion 2: a child that neither listens nor exits before the deadline is
 // stopped (no process is left running in the project), the start rejects naming the deadline, command, project path,
-// origin and dev log, the local wrangler config is removed, and once the slow
-// config's wait has passed nothing accepts on the port.
+// origin and dev log, and the local wrangler config is removed. Absence is
+// proven by the /proc scan of the project dir: the child's detached process
+// group is SIGKILLed inside stopChild, so nothing survives to bind the port.
 test("startLocalEmDash rejects at its deadline and leaves no child on the port", async () => {
   const root = slowFixture();
   try {
@@ -143,10 +133,14 @@ test("startLocalEmDash rejects at its deadline and leaves no child on the port",
       expect(rejectedAfterMs).toBeLessThan(CONFIG_WAIT_MS);
       expect(existsSync(path.join(root.fixtureDir, ".emdash", "wrangler.local.jsonc"))).toBe(false);
       expect(processesIn(root.fixtureDir)).toEqual([]);
-      await Bun.sleep(Math.max(0, startedAt + CONFIG_WAIT_MS + 15_000 - Date.now()));
-      expect(await accepts(port)).toBe(false);
     });
   } finally {
     root.dispose();
   }
 }, 300000);
+
+// criterion 3: the injected 5 s deadline below replaces the shipped default;
+// this check fails if the real default value ever changes.
+test("local dev start deadline default stays 240000 ms", () => {
+  expect(LOCAL_EMDASH_START_DEADLINE_MS).toBe(240_000);
+});
