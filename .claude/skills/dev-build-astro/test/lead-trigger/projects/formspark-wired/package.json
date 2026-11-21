@@ -1,0 +1,12 @@
+{
+  "name": "lead-trigger-formspark-wired",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "astro build"
+  },
+  "devDependencies": {
+    "astro": "7.3.3"
+  }
+}

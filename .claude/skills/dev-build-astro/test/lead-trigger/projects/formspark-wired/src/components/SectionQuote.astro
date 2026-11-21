@@ -1,0 +1,16 @@
+---
+import type { FormsparkWiring } from '../types/formspark';
+import LeadForm from './LeadForm.astro';
+
+interface Props {
+  sectionId: string;
+  heading: string;
+  formspark?: FormsparkWiring;
+}
+
+const { sectionId, heading, formspark } = Astro.props;
+---
+
+<section id={sectionId} data-section="quote">
+  <LeadForm heading={heading} formspark={formspark} />
+</section>

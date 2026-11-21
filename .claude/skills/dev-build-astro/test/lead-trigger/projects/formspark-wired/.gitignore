@@ -1,0 +1,4 @@
+src/pages/contact-thanks.astro
+src/pages/quote-thanks.astro
+src/pages/form-error.astro
+src/pages/404.astro

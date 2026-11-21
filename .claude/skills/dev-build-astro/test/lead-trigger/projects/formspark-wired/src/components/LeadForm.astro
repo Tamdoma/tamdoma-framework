@@ -1,0 +1,117 @@
+---
+import type { FormsparkWiring } from '../types/formspark';
+
+interface Props {
+  heading: string;
+  formspark?: FormsparkWiring;
+}
+
+const { heading, formspark } = Astro.props;
+---
+
+<h2>{heading}</h2>
+<form
+  method={formspark ? 'post' : undefined}
+  action={formspark?.action}
+  data-botpoison-public-key={formspark?.botpoisonPublicKey}
+  data-source-fields={formspark ? '' : undefined}
+>
+  <label>Name <input type="text" name="name" required /></label>
+  <label>Email <input type="email" name="email" required /></label>
+  <label>Message <textarea name="message" required></textarea></label>
+  {formspark && (
+    <Fragment>
+      <input type="hidden" name="_redirect" value={formspark.redirect} />
+      <input type="hidden" name="_error" value={formspark.error} />
+      <input type="hidden" name="_append" value="false" />
+      <input type="hidden" name="page_url" value={formspark.pageUrl} />
+      <input type="hidden" name="landing_url" value="" />
+      <input type="hidden" name="utm_source" value="" />
+      <input type="hidden" name="utm_medium" value="" />
+      <input type="hidden" name="utm_campaign" value="" />
+      <input type="hidden" name="utm_term" value="" />
+      <input type="hidden" name="utm_content" value="" />
+      {formspark.fileUploadField && (
+        <div data-file-upload>
+          <label>
+            Attached files
+            <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.dwg,.dxf" />
+          </label>
+          <input type="hidden" name={formspark.fileUploadField} value="" />
+          <input
+            type="hidden"
+            name="_email.template.title"
+            value="New submission. Attached files are deleted after 30 days."
+          />
+          <p data-upload-status role="status" aria-live="polite"></p>
+        </div>
+      )}
+      {formspark.fileUploadField && (
+        <script is:inline>
+          {
+            const block = document.currentScript.previousElementSibling;
+            const form = block.closest('form');
+            const picker = block.querySelector('input[type="file"]');
+            const carrier = block.querySelector('input[name="uploaded_files"]');
+            const status = block.querySelector('[data-upload-status]');
+            const maxBytes = 15728640;
+            const maxFiles = 5;
+            const links = [];
+            const failures = [];
+            let pending = 0;
+
+            const render = () => {
+              if (failures.length > 0) {
+                status.textContent = failures.join('\n');
+              }
+              picker.disabled = links.length >= maxFiles;
+              const submit = form.querySelector('[type="submit"]');
+              if (submit !== null) {
+                submit.disabled = pending > 0;
+              }
+            };
+
+            picker.addEventListener('change', async () => {
+              const files = [...picker.files];
+              picker.value = '';
+              const oversized = files.find((file) => file.size > maxBytes);
+              if (files.length + links.length + pending > maxFiles) {
+                status.textContent = `${files[files.length - 1].name}: at most ${maxFiles} files`;
+                return;
+              }
+              if (oversized !== undefined) {
+                status.textContent = `${oversized.name}: file is larger than ${maxBytes} bytes`;
+                return;
+              }
+              pending += files.length;
+              render();
+              for (const file of files) {
+                try {
+                  const response = await fetch('/_uploads', {
+                    method: 'POST',
+                    headers: { 'x-file-name': encodeURIComponent(file.name) },
+                    body: file,
+                  });
+                  const data = await response.json();
+                  if (response.ok) {
+                    links.push(data.url);
+                    status.textContent = `${file.name}: uploaded`;
+                  } else {
+                    failures.push(`${file.name}: ${data.error}`);
+                  }
+                } catch {
+                  failures.push(`${file.name}: upload failed`);
+                } finally {
+                  pending -= 1;
+                  render();
+                }
+              }
+              carrier.value = links.join(' ');
+            });
+          }
+        </script>
+      )}
+    </Fragment>
+  )}
+  <button type="submit">Send</button>
+</form>

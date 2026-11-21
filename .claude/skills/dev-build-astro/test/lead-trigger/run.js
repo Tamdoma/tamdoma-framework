@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
 
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
-const fx = createFixtureRoot(sourceDir, { installs: ['.', 'projects/distinct-ga4', 'projects/owned-none', 'projects/shared-gtm'] });
+const fx = createFixtureRoot(sourceDir, { installs: ['.', 'projects/distinct-ga4', 'projects/owned-none', 'projects/shared-gtm', 'projects/formspark-wired'] });
 process.on('exit', () => fx.dispose());
 const here = fx.fixtureDir;
 const generatorPath = path.join(sourceDir, '..', '..', 'scripts', 'generate-status-pages.mjs');
@@ -71,6 +71,21 @@ const PROJECTS = [
       );
     },
   },
+  {
+    name: 'formspark-wired',
+    spec: 'e2e/formspark-wired.spec.ts',
+    generated: ['src/pages/404.astro', 'src/pages/contact-thanks.astro', 'src/pages/quote-thanks.astro', 'src/pages/form-error.astro'],
+    expectReport(report) {
+      assertSorted(
+        report.written,
+        ['src/pages/404.astro', 'src/pages/contact-thanks.astro', 'src/pages/form-error.astro', 'src/pages/quote-thanks.astro'],
+        'written'
+      );
+      check(report.transport === 'none', 'transport=none, got ' + report.transport);
+      check(report.main_landmark === 'content', 'main_landmark=content, got ' + report.main_landmark);
+      check(report.findings.length === 0, 'no findings, got ' + JSON.stringify(report.findings));
+    },
+  },
 ];
 
 function check(cond, what) {
@@ -124,11 +139,22 @@ function createServer(distDir) {
       req.on('end', () => {
         const params = new URLSearchParams(body);
         const redirect = params.get('_redirect');
-        if (!redirect || !redirect.startsWith('/')) {
+        // Provider-absolute redirects are honored on the same origin as the
+        // request; a foreign origin is refused like a missing one.
+        let location = redirect;
+        if (location && !location.startsWith('/')) {
+          try {
+            const target = new URL(location);
+            location = target.host === req.headers.host ? target.pathname + target.search : null;
+          } catch {
+            location = null;
+          }
+        }
+        if (!location) {
           res.writeHead(400, { 'Content-Type': 'text/plain' }).end('Missing _redirect');
           return;
         }
-        res.writeHead(302, { Location: redirect }).end();
+        res.writeHead(302, { Location: location }).end();
       });
       return;
     }
