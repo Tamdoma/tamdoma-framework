@@ -477,7 +477,7 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
         const photoRel = underPrefix(file.delivered_path, 'assets/photos');
         if (photoRel !== null) {
           rawUrlPath = mediaRoot + 'photos/' + photoRel;
-          kind = 'photo';
+          kind = file.kind === 'logo' ? 'asset' : 'photo';
         } else {
           rawUrlPath = mediaRoot + 'brand/' + path.posix.basename(file.delivered_path);
           kind = 'brand';
@@ -613,12 +613,12 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
             ext: path.posix.extname(record.output_path),
             rawUrlPath: mediaRoot + 'photos/' + relOut,
             source: 'pool',
-            kind: 'photo',
+            kind: record.kind === 'logo' ? 'asset' : 'photo',
             revision: peer !== undefined ? peer.pool_revision : (poolMap as PhotoMap).revision,
             bytes,
           };
           push(item);
-          for (const candidate of await derivePhotoItem(item)) push(candidate);
+          if (item.kind === 'photo') for (const candidate of await derivePhotoItem(item)) push(candidate);
           continue;
         }
         throw derivativeMissing(identity, 'reviewed assignment is not in the reviewed bundle (or no --bundle-root was given)');
