@@ -1,0 +1,46 @@
+slug: about-reason-own-words
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#732"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake627a391ba5e18d23f0e4b5ef5841a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2kg
+  B:
+    session: infra
+    address: t2kk
+prompted:
+  B:
+    turn: 1
+    address: t2kk
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T09:22:51.300Z
+broadcast:
+  kind: issue
+  name: about-reason-own-words
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/about-reason-own-words
+  pushed: 23039a69584787a52d925862e2ceed65d43e845b
+  sources:
+    - "Tamdoma/tamdoma-framework#732"
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,36 @@
+slug: repeat-evidence-list
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak657f1564974b38e8b93d145ae86acb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2h6
+  B:
+    session: infra
+    address: t2hc
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T14:35:27.766Z
+frozen:
+  .claude/hooks/tests/find-repeated-passages.test.ts: baef9dfc9e01afd022d7fd53eb5066c89746e5a5
+frozen_cited: []

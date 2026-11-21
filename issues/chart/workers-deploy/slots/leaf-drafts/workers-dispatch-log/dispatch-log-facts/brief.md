@@ -1,0 +1,15 @@
+# Brief: dispatch-log-facts
+
+## What
+
+`dev-cf-workers-deploy` and `dev-cf-workers-setup` scripts write their dispatch log at `outputs.log_path` through `writeLogFacts` (`.claude/hooks/infrastructure/log-facts.ts`) instead of bare `DONE` text, per the operator's #794 decision. Every action removes an earlier log at its `log_path` once its handoff parses, a handled deploy halt leaves a FAILED facts log beside `workers-deploy-error.json`, and a setup halt a FAILED facts log, per A's dated corrections in the chart. Observable: completion reads every successful action's log as DONE with its dispatch context and no agent edit; no failed action leaves a DONE log.
+
+## Why
+
+Both skills write `DONE\nLog: <path>` with no frontmatter, so completion reads a log in neither the facts format nor the old format (`log-facts unresolved`) unless the forked agent rewrites it by hand (Buffalo Exterminators, 2 of 2 prep runs). Setup logs a halt as `DONE\nHALT:`. A rerun that crashes keeps an earlier run's DONE log, and a halted deploy with no log is triaged by completion as a killed run, losing its halt record.
+
+## Done-criteria
+
+1. Covers Done when "Every successful deploy or setup action leaves a log that `parseLogFacts` resolves with the dispatch context, with no agent edit": for each deploy success path (prep, join prep, review_deploy, static bring_up, EmDash bring_up, join bring_up, go_live, join go_live) and each setup action (doctor, repair_registry, smoke_handoff, provision_handoff, guarded smoke), the log the action wrote at `log_path` resolves through `readLogFacts` as `skill` of that dispatch, `result: DONE`, `coverage: complete`, with the dispatch context `logFactsContextForLogPath` builds from a declared-output window whose handoff is the same file the action is called with; the deploy body stays `DONE\nLog: <evidence path>`. Proof: the leaf's own tests in `bun run test:cf-workers-deploy` and `bun run test:cf-workers-setup`.
+2. Covers Done when "A halted action leaves no DONE log at its `log_path`": a handled deploy halt, including a confirmed join go_live whose routes fail after its DONE write and a rerun on a path holding an earlier DONE log, leaves at `log_path` a log that `readLogFacts` resolves as `result: FAILED` whose body starts `HALT: <the halt's message>` and names its phase and the error-file path, plus the run's own `workers-deploy-error.json`; a setup halt leaves a log resolving as `result: FAILED` whose body starts with the word `FAILED` and keeps its `HALT:` and `Phase:` lines. Proof: the leaf's own tests in `bun run test:cf-workers-deploy` and `bun run test:cf-workers-setup`.
+3. The door's, covering the same Done when for failures that are not halts (A's correction): on a `log_path` holding an earlier DONE log, a deploy action that throws an error that is not a halt before publishing, a valid handoff sent to the wrong deploy action, and a setup action throwing an error that is not a halt each leave no log at `log_path`. Proof: the leaf's own tests in `bun run test:cf-workers-deploy` and `bun run test:cf-workers-setup`.

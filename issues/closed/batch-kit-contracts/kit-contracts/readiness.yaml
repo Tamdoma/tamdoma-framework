@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "inject-context render"
+    command: "bun test --isolate ./.claude/hooks/tests/inject-context.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "46 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "renders without kit contracts today"
+    record: issues/chart/extraction-lane/forks/contracts.md
+  - operation: "context paging walk"
+    command: "bun test --isolate ./.claude/hooks/tests/context-paging-walk.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "5 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "one synthetic unit per worker; not every batch size (B R1)"
+    record: issues/chart/extraction-lane/forks/contracts.md

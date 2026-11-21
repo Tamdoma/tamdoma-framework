@@ -1,0 +1,17 @@
+{
+  "session_id": "3097b7c7-49b6-4dd3-9f7d-f089aebd940b",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-run-dwXhFP-copy-review-step-JPfr9F-record-opus55-medium-consumer/3097b7c7-49b6-4dd3-9f7d-f089aebd940b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "2611b0e3-4a77-4dc8-9500-a3b3933acbf8",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_use_id": "toolu_01TfqAZHa4WtxFBgpHZ6wX7C"
+}

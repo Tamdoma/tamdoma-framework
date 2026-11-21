@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "markdown leak gate self-test"
+    command: "bun run test:sb-markdown-leak"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] markdown leak fixtures verified, exit 0 (fail fixture 19 findings)"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "exit codes only; reason names are the leaf's own proof"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "pitch markdown leak gate self-test"
+    command: "bun run test:sb-pitch-markdown-leak"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] pitch markdown leak fixtures verified, exit 0 (fail fixture 11 findings)"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "exit codes only"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "walker scanHtml on criterion inputs"
+    command: "direct scanHtml calls on criteria 1 and 2 inputs, main and an in-memory blanking prototype (slot D)"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "main: every criterion-1 input reports (italic-leak, bold-leak, italic-leak:alt); prototype: none; criterion-2 inputs report the named reasons at the same line and column on both; fixture counts unchanged (astro 0/19, pitch 0/11)"
+    cleanup: none needed (in-memory calls, scratch deleted)
+    limits: "prototype is not the leaf's code; the leaf's own test is the proof"
+    record: issues/chart/dist-checker-truth/slots/leaf-review-D.md

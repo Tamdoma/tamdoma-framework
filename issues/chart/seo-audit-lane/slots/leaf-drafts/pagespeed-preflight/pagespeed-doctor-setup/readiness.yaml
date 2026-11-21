@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "pagespeed and seo-spider subroutine suites on main"
+    command: "bun test --isolate ./integrations/tests/pagespeed.test.ts ./integrations/tests/seo-spider-subroutines.test.ts"
+    identity: local operator shell, no credential
+    target: framework main a1021dd60b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "54 pass, 0 fail, 2 files"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing cases only; stubbed fetch over recorded PSI responses, no live call"
+    record: issues/chart/seo-audit-lane/forks/pagespeed-samples.md
+  - operation: "pagespeed doctor presence check"
+    command: "env -u PAGESPEED_API_KEY bun run integration pagespeed doctor; PAGESPEED_API_KEY=probe-not-a-key bun run integration pagespeed doctor (scratch extract of integrations, shared, package.json at 93b2970cbb)"
+    identity: local operator shell, no credential
+    target: framework main 93b2970cbb, no diff on integrations/pagespeed since
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "unset: ok false, step credential, exit 1; set: ok true, exit 0"
+    cleanup: scratch dir deleted
+    limits: "presence only, not key validity; no .env read"
+    record: issues/chart/seo-audit-lane/slots/map-merged.md

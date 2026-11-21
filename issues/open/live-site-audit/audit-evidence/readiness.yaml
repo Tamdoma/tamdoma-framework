@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: serp/google/organic/live/advanced answer shape (local_pack items with cid, rank_group, is_paid)
+    command: jq over committed integrations/tests/fixtures/dataforseo/serp-live.json and business-info-buffalo-exterminators-*.json
+    identity: recordings made with framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: committed recordings of api.dataforseo.com v3
+    version: recordings of 2026-11-14 (serp) and 2026-11-15 (business-info)
+    date: '2026-11-21'
+    result: pack cid 10940064109811980654 (Buffalo, rank 1), 17698969931847712174 (Sanborn, 2), 11030643876081962213 (Fox, 3); Buffalo and Sanborn equal their business-info cid
+    cleanup: none (local read)
+    limits: one phrase, one city, desktop; no failed or empty-pack recording
+    record: issues/chart/live-site-audit/forks/contracts.md
+  - operation: business_data/google/my_business_info/live answer fields (null fields that are set)
+    command: bun run integration dataforseo business-info --input tasks.json --out <scratch> --max-cost 0.03
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: api.dataforseo.com v3
+    version: integration dataforseo as on main 2026-11-15
+    date: '2026-11-15'
+    result: 20000; additional_categories null on two listings, services null on every call (P8, P11, P14)
+    cleanup: none needed (read-only)
+    limits: US listings only
+    record: issues/chart/ia-revamp/forks/business-facts.md

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "lead-trigger Playwright harness and documented-snippet extraction precedent on main"
+    command: "bun run test:lead-trigger && bun run test:e2e:ga4-click-binding"
+    identity: local operator shell, no credential
+    target: framework main 05b4d7a1b2
+    version: bun 1.4.5, Playwright headless Chromium from the harness packages
+    date: '2026-11-21'
+    result: "both exit 0 (lead-trigger: ok, including shared-gtm[defer_gtm]; ga4-click-binding: ok)"
+    cleanup: none needed (harness restores the sink file in finally)
+    limits: "proves the harness, its gtm.js stub and the extraction pattern run on this host; the extracted gtm.md component and new cases are the leaf's own proof"
+    record: issues/chart/analytics-tags/forks/loader-policy.md
+  - operation: "dist analytics gates on main"
+    command: "bun run test:sb-consent-lifecycle && bun run test:analytics-id-gate && bun run test:script-execution-gate"
+    identity: local operator shell, no credential
+    target: framework main 05b4d7a1b2
+    version: node via bun run, bun 1.4.5
+    date: '2026-11-21'
+    result: "all exit 0 ([PASS] consent lifecycle, analytics id, script-execution fixtures verified)"
+    cleanup: none needed
+    limits: "fixture dists only; they do not load gtm.md's component"
+    record: issues/chart/analytics-tags/forks/loader-policy.md

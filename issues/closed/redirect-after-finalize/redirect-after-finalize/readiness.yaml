@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "extension verify gates suite"
+    command: "bun test --isolate ./.claude/hooks/tests/extension-verify-gates.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "23 pass (O6)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "no composed-order assertion exists"
+    record: issues/chart/assembly-finalize/forks/contracts.md
+  - operation: "composed redirect phase order"
+    command: "bun -e \"import {parseAllSelectablePhases} from './.claude/hooks/infrastructure/phase-actor.ts'; for (const b of ['website/local-business-website','website/national-brand-website','website/ecommerce-website','website/technical-seo-fix']) { const r = parseAllSelectablePhases(b); console.log(b, r.phases.map((p) => p.name).join(' ')) }\""
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "local-business proposal 43, rebuild 46, finalize 48; national-brand and ecommerce proposal 41, rebuild 44, finalize 46; technical-seo-fix apply-approved-fixes 2 before proposal 4 (O11)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "order only"
+    record: issues/chart/assembly-finalize/forks/contracts.md

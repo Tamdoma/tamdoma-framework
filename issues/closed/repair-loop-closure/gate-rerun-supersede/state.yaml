@@ -1,0 +1,46 @@
+slug: gate-rerun-supersede
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#772"
+  - "Tamdoma/tamdoma-framework#777"
+  - "Tamdoma/tamdoma-framework#778"
+  - "Tamdoma/tamdoma-framework#779"
+  - "Tamdoma/tamdoma-framework#792"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: ak48510a1cc1dd6b7af1a62d60f94a26
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2s1
+  B:
+    session: infra
+    address: t2ss
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T22:43:32.859Z
+frozen:
+  .claude/hooks/tests/batch-scripts.test.ts: dfb51605854077be1606268594e38487d0478438
+  .claude/hooks/tests/close-attempt-records.test.ts: 508ac91f4bfd08b4ea150f14da1aa8019903128e
+  .claude/hooks/tests/failure-path-close.test.ts: c1236777d064c49eeda633821248e99386e78ef3
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: 07d40d70224d4b7ab6a54730b0d18de50636c1c8
+  .claude/hooks/tests/satellite-trial-ledger.test.ts: 6a2366b6286146e34cd298f4a666d4fb25f506c5
+  .claude/workflow/scripts/lib/satellite-trial-ledger.ts: e1e8f02a2d56d19bea61f1c3f78fd3dec6962da7
+frozen_cited: []

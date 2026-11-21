@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: systemd-run user scope with a CPU quota (throttle for the base red and head green runs)
+    command: systemd-run --user --scope -p CPUQuota=15% true
+    identity: local user ivan, no credential
+    target: this host's user systemd manager
+    version: systemd on host 2026-11-19
+    date: '2026-11-19'
+    result: exit 0, ran as a transient scope unit
+    cleanup: transient scope ends with the command
+    limits: proves the scope starts with a quota; does not prove that 15% makes any named case red at base
+    record: issues/chart/full-suite-load-flakes/forks/suite-floors.md

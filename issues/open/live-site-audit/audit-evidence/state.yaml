@@ -1,0 +1,47 @@
+slug: audit-evidence
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#782"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak65a86f7e119a0b0af9aae9bc1f81cd
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2w4
+  B:
+    session: infra
+    address: t2w6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T04:53:03.494Z
+frozen:
+  .claude/skills/test-audit-live-site/scripts/build-evidence.ts: 044032d40bdf8eae98358d5eb705a05e74c794ce
+  .claude/skills/test-audit-live-site/scripts/evidence/answers.ts: 28548c5ea84e1b66503ef89d9961fddc872b87f6
+  .claude/skills/test-audit-live-site/scripts/evidence/index.ts: 2abd99dc699902897ef5281b11abb5de1ac94791
+  .claude/skills/test-audit-live-site/scripts/evidence/load.ts: bbe6ceb26f4eb86d82f27c4ddee81cf2bc3167c6
+  .claude/skills/test-audit-live-site/scripts/evidence/pages.ts: 53f4691eb1e5e843f1fd0b32a64f9ea5ff65d1da
+  .claude/skills/test-audit-live-site/scripts/evidence/records.ts: 18fef7265d2e6f88282b734673bf4818445f1224
+  .claude/skills/test-audit-live-site/test/evidence-pack.test.ts: 0a59ed1d239a7d221e39da93543a77ef86cd7f27
+  .claude/skills/test-audit-live-site/test/evidence-pages.test.ts: 826c0eca67780394d983c938cb38041a828956d5
+  .claude/skills/test-audit-live-site/test/evidence-records.test.ts: a83804a2d979da7dd008b24355c715af074b5760
+  .claude/skills/test-audit-live-site/test/evidence-run.ts: 2d6642387c68665030a503148cc8ebd115bc0e17
+  package.json: eec65a6c1a051a0f0bb66a428200635057f7151f
+frozen_cited: []

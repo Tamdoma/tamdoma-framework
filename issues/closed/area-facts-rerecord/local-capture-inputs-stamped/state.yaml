@@ -1,0 +1,38 @@
+slug: local-capture-inputs-stamped
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - capture-inputs-stamped
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akc87823626a30e4d0d29f5337f15f1a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2n8
+  B:
+    session: infra
+    address: t2n9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T12:34:32.180Z
+frozen:
+  .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts: 213171df8cfc7eb428aa0f3d6de75e60a1baa70a
+  .claude/hooks/tests/recording-driver-inputs.test.ts: 5494c7e3eaa57ade65242abcf68946bf70efb4d6
+frozen_cited: []

@@ -1,0 +1,21 @@
+Run s3 is done. I reused the customer quotes file and added one new place to the local facts file. No public source mentions that place, so it has no facts.
+
+**Customer quotes (`voc/research.md`): reused, nothing written.** The offer, audience and market are unchanged. The check on the saved file prints `usable` (17 entries).
+
+This was a judgment call. The saved `scope.market` text lists the five original towns, so it no longer matches word for word. I treated the new place as a change for the local facts pass only, because the market is still the one Summit clinic. If you want any change to the served places to rebuild the quotes, rerun with `refresh: true`.
+
+**Local facts (`facts/local.md`): gap update.**
+- `locations/summit/geo-areas.md` now lists Quillmere Hollow, which the owner marks as an invented fixture place. No place was removed.
+- I researched only Quillmere Hollow, with two web searches. Neither returned anything that names the place.
+- The five existing places were carried over byte-for-byte. The draft adds 9 lines and removes none.
+- The check on the draft printed `usable`. I saved it with one Write, and the saved file is identical to the draft.
+- The Chatham conflict (owner says 1927, Wikipedia says 1897) was not researched again because the evidence has not changed. No owner record was edited and no browser pages were opened.
+- The log records the two search tool calls as `facts_calls: 2`. The two `sources_tried` rows for Quillmere Hollow each carry a URL from the search results, because the search tool returns no URL for the search itself.
+
+Files:
+- `<consumer>/.spec/shared/business/facts/local.md`
+- `<consumer>/.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md`
+- `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s3.md`
+
+NO_AREA_FACTS Quillmere Hollow
+OWNER_CONFLICT Chatham borough incorporation year

@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"write-research-voc\" and args \"/.spec/workspaces/website/orchestrator/handoffs/local-research-s2-001.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "7567c960-b51b-438f-aea6-efe3792c9ff7",
+  "dispatches": [
+    {
+      "session_id": "7567c960-b51b-438f-aea6-efe3792c9ff7",
+      "skill": "write-research-voc",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s2-001.json",
+      "tool_use_id": "toolu_01UhhzT5m8wgHkcGwQQdiWjk",
+      "agent_id": "a757cab136832f9ff",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-20T12:59:50.466Z",
+      "stopped_at": "2026-11-20T13:00:25.110Z"
+    }
+  ]
+}

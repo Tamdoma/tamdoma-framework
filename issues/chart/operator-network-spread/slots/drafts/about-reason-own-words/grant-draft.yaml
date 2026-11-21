@@ -1,0 +1,21 @@
+# Pending N1: written into readiness.yaml grants only after the operator approves; the approval line is the operator's.
+- approved:
+    by: <operator>
+    date: <YYYY-MM-DD>
+    answer: <recorded operator answer>
+  principal: the leaf's implementer seat on this host (claude harness), running record-fixture-weave.ts, which launches write-satellite-batch create and repair sessions and content-verify copy-judgment sessions through claude -p
+  account: operator's local Claude Code login on this host
+  credential:
+    name: claude CLI login (home-directory config of the claude command, never copied)
+    holder: /home/ivan
+  targets: ['Claude model sessions launched by claude -p inside the recorder (create, repair, copy judgment, recheck), at the write-satellite-batch and write-satellite-content pins read at run time']
+  fixtures: []
+  operations:
+    - 'two instruction edits first, committed: page-kind-about.md (Duties and Validation) and page-kind-home.md (Duties) tell the writer to give site_reason in the page''s own words from the identity field or a direction intent that quotes it'
+    - 'then one run of: bun .claude/workflow/scripts/record-fixture-weave.ts --grant "fixture-weave re-record under the 2026-11-11 operator grant" --units site-1/home,site-1/awards-and-recognition,site-2/home,site-2/licensed-bonded-and-insured,site-3/home,site-3/our-story,site-4/home,site-4/licenses-certifications-and-insurance --max-sessions 16, at the leaf head'
+    - the run's scratch consumer setup, cleanup and ~/.claude.json trust-key add and absence check, all done by the recorder
+    - the free deterministic refresh after the run (re-render of the touched sites' 07-build at their recorded renderer pin and frozen time, build records, record-expectations.ts --record for moved versions)
+  effects: billing only, on the operator's Claude subscription login (estimate about 4 to 10 USD for 5 to 16 sessions, from the 2026-11-11 run's 0.40 to 0.58 USD per session); temporary trust keys in ~/.claude.json removed by the recorder; no public, DNS, retention or destructive effect; the recording lands under .claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-1..site-4/ (04-content units, briefs, evidence, weave manifest, refusals, recording meta; then 07-build and renderer expectations)
+  bounds: at most 2 recorder invocations, counting every invocation that reaches a paid session, whatever its outcome; inside each at most 16 sessions of any kind, enforced by --max-sessions 16
+  stop_line: never start a run before both instruction edits are committed; never hand-patch a recording; never record a unit outside the eight named; a different unit, model or pin, a higher limit or a third invocation needs new operator approval; when a run fails, stops at its limit, verify does not accept, or the reviewing seat reads a page still restating the reason after the second invocation, stop and report to the operator
+  expires: when the leaf merges or is abandoned, at most 2026-11-30

@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants:
+- approved:
+    by: operator, door t1xr (need N1, issues/chart/design-lane-runs/forks/signposts.md Needs)
+    date: '2026-11-20'
+    answer: '"n1 and a3 - approve", answering the per-leaf table of waiting re-records whose row named this leaf at its drafted bound (one capture-local.ts --case local invocation from S1, at most 7 sessions)'
+  principal: the leaf's implementer seat on this host (claude harness), running capture-local.ts, which launches the S1 to S7 sessions through claude -p
+  account: operator's local Claude Code login on this host
+  credential:
+    name: claude CLI login (home-directory config of the claude command, never copied)
+    holder: /home/ivan
+  targets: ['Claude model sessions launched by claude -p inside capture-local.ts --case local (S1 to S3 write-research-voc, S4 write-content prep, S5 write-batch, S6 write-review-copy, S7 write-content prep rewrite), at the skill pins read at run time']
+  fixtures: []
+  operations:
+    - 'one run of: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local, from S1, at a clean committed leaf head that holds area-facts-tied-to-topic'
+    - S1 to S3 research sessions make live web searches and fetches, read-only
+    - the run's scratch consumer in a mkdtemp evidence root and its ~/.claude.json trust entries, both removed by the script's cleanup on success and on failure, with failure evidence kept under the root
+    - the free deterministic refresh after the run (deleting expectations the new recording makes false, with reasons, in tests that read local/recording/)
+  effects: billing only, on the operator's Claude subscription login (estimate about 9 USD, from the 2026-10-09 run's 8.57 USD across 7 sessions); temporary trust keys in ~/.claude.json removed by the script; no public, DNS, retention or destructive effect; the recording replaces .claude/hooks/tests/fixtures/client-voice-spine/local/recording/ whole
+  bounds: at most 1 capture-local.ts invocation, counting every invocation that reaches a paid session, whatever its outcome, a --from resume included; inside it at most 7 sessions
+  stop_line: never start the run on a dirty or uncommitted head; never hand-patch a recorded file; never run --case sab; a second invocation, a --from resume, a different case or a higher session limit needs new operator approval; when the run fails, verify does not accept the new recording, or the reviewing seat reads a page keeping an untied area row, stop and report to the operator
+  expires: when the leaf merges or is abandoned, at most 2026-11-30
+retained: []
+proofs:
+- operation: 'capture CLI with the leaf''s case (free; usage and argument check only, no session launched)'
+  command: 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --help; then --case local --from S9'
+  identity: 'door seat A on this host, no credential'
+  target: 'framework working tree'
+  version: 'framework 23039a695, bun 1.4.5, Claude Code 2.1.329'
+  date: '2026-11-20'
+  result: '--help exit 0 listing case local as seed plus S1 to S7; --from S9 exit 2 with usage before any consumer is built'
+  cleanup: 'none needed; nothing launched'
+  limits: 'launches no claude -p session; does not prove the host permission classifier allows the paid launch, the live web research, the writer''s or reviewer''s choices, or the replays passing on the new recording'
+  record: 'issues/chart/area-facts-in-context/forks/charting-proofs.md'
+- operation: 'local key-part observation: existing replays of local/recording on main'
+  command: 'bun test --isolate ./.claude/hooks/tests/client-voice-spine.test.ts ./.claude/hooks/tests/local-area-facts.test.ts ./.claude/hooks/tests/area-facts-allocation.test.ts ./.claude/hooks/tests/client-voice-spine-adaptations.test.ts'
+  identity: 'door seat A on this host, no credential'
+  target: 'framework working tree'
+  version: 'framework 23039a695, bun 1.4.5'
+  date: '2026-11-20'
+  result: '209 pass, 0 fail, 1772 expect() calls'
+  cleanup: 'none needed; read-only run'
+  limits: 'replays the 2026-10-09 recording; acceptance of the new recording stays criterion 2'
+  record: 'issues/chart/area-facts-in-context/forks/charting-proofs.md'

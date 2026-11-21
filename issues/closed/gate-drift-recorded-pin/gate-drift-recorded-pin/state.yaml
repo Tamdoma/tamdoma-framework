@@ -1,0 +1,47 @@
+slug: gate-drift-recorded-pin
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#751"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akad4c22dea73b5208dfeb092b173e19
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2rm
+  B:
+    session: infra
+    address: t2rr
+prompted:
+  B:
+    turn: 3
+    address: t2rr
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T18:57:52.150Z
+broadcast:
+  kind: issue
+  name: gate-drift-recorded-pin
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/gate-drift-recorded-pin
+  pushed: 0fcd62085240a1f5f77fed87e975f4f33b045459
+  sources:
+    - "Tamdoma/tamdoma-framework#751"
+frozen:
+  .claude/hooks/tests/internal-gate-function.test.ts: 6347c85d9034f185478b8fe63ae98dca7a08e82e
+frozen_cited: []

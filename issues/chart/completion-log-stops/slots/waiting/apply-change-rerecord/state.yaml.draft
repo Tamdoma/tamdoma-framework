@@ -1,0 +1,6 @@
+slug: apply-change-rerecord
+phase: plan.synthesis
+created: '<handoff date>'
+repo: framework
+blocked-by: [apply-change-skeleton-in-context]
+sources: [Tamdoma/tamdoma-framework#731]

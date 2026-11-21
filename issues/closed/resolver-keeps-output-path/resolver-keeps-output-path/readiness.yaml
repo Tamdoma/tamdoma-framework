@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: local key-part observation of draft() with a not-yet-created output_path overlay (P4; no external system)
+    command: "bun <scratch>/probe-741.ts calling draft with fileExists false"
+    identity: door seat A on this host, no credential
+    target: framework working tree
+    version: framework 7556d9d9b, bun 1.4.4
+    date: '2026-11-19'
+    result: "AMBIGUOUS invalid_overlay_missing_on_disk; output_path absent from the draft"
+    cleanup: none needed; scratch probe deleted
+    limits: "overlay branch only; other requiresVerification branches read, not run"
+    record: issues/chart/design-lane-runs/forks/charting-proofs.md

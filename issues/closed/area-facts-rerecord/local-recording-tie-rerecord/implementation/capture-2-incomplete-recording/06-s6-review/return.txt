@@ -1,0 +1,29 @@
+The review is done and the structure check passes (exit 0). I made 34 edits across the 6 hollow-brook pages, logged with before, after, source and reason. There were no approved-text conflicts, because the brand voice file says there is no approved copy.
+
+**Fact fixes (3)**
+- **F1** `service-pages/pelvic-floor.md`: removed "Self-pay is $145 per visit" written as $165. The business record says $145.
+- **F2** `location-pages/summit.md`: removed a sentence saying Berkeley Heights took its name in 1958. The area fact says 1951, and the sentence had nothing to do with the clinic, so I removed it instead of correcting the year.
+- **F3** `location-pages/summit.md`: removed "Quillmere Hollow" from the towns served. The owner's own area list marks it as an invented place, and no public source names it.
+
+**Repeat fixes (31)**
+- **F4** The three service pages shared word-for-word sentences: the insurance FAQ answer, "We tell you what's going on and what it will take", the treatment and discharge steps, and the closing line. I kept each on one page and rewrote or removed the others. Each removal names the page where the passage stays.
+- **F5** Each service page's local section said "patients from Summit and nearby towns". I replaced that with the service's own town from the owner's area list: Chatham runners for sports injury, New Providence for post-surgical, Madison referrals for pelvic floor.
+- **F6** I removed repeats within single pages. Pelvic floor listed its conditions three times and the private room six times.
+- **F7** The homepage and contact page repeated the same lines about the full hour and insurance. I kept each on one page.
+
+**Judgment calls**
+- **D1** I left the hero lines that sum up a page's main point, since that is the hero's job. I only fixed sentences that were identical or nearly so.
+- **D2** I did not edit the writer's notes inside each page. As a result, the summit page's note still says Quillmere Hollow is in the towns list.
+
+**Open**
+- **Q1** The pelvic floor and post-surgical pages no longer mention insurance or the $145 price, because those now appear only on the sports injury page and the homepage. The client may want a shared insurance block in the site layout instead.
+- **Q2** Larkspur Glen is another invented place in the owner's area list. It appears on no page.
+
+Files are in `<consumer>/`:
+- Pages: `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
+- Structure record: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.before.json`
+
+```text
+DONE
+Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md
+```

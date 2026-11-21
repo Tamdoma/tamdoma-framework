@@ -1,0 +1,41 @@
+slug: shared-cause-repair-rule
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#772"
+  - "Tamdoma/tamdoma-framework#777"
+  - "Tamdoma/tamdoma-framework#778"
+  - "Tamdoma/tamdoma-framework#779"
+  - "Tamdoma/tamdoma-framework#792"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akce23bde7a217bfe212fbb6ee1c5ff5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2s2
+  B:
+    session: infra
+    address: t2s8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T20:10:43.891Z
+frozen:
+  .claude/hooks/tests/shared-cause-repair-rule.test.ts: 045423d94a1284e918d8633821695873bd46288c
+frozen_cited: []

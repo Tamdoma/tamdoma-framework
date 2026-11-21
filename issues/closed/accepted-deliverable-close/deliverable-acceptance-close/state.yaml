@@ -1,0 +1,49 @@
+slug: deliverable-acceptance-close
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#763"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akaf0c7998c069ac164d4c4b5b85d89f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2sj
+  B:
+    session: infra
+    address: t2st
+prompted:
+  B:
+    turn: 4
+    address: t2st
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T21:15:49.805Z
+broadcast:
+  kind: issue
+  name: accepted-deliverable-close
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/accepted-deliverable-close
+  pushed: 23bfdb55d0569c0aedfd91cd9bdd1b4113a0dfc7
+  sources:
+    - "Tamdoma/tamdoma-framework#763"
+frozen:
+  .claude/hooks/tests/deliverable-verification.test.ts: 4851c3e45ec57b3ac0d9ed288497c5daa7855d1b
+  .claude/hooks/tests/promotion-recheck.test.ts: 56897c8dc8acd1a660923a7fb5c790eab14ed07f
+  .claude/hooks/tests/userprompt-deliverable-gate.test.ts: bf36c47d340dd36590241a974bc9a8bb2f177f95
+frozen_cited: []

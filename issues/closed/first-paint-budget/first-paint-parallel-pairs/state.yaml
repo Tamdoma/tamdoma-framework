@@ -1,0 +1,50 @@
+slug: first-paint-parallel-pairs
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - motion-arms-after-fonts
+sources:
+  - "Tamdoma/tamdoma-framework#757"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ake860925e421218b12fd364ba4a6b7a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2th
+  B:
+    session: infra
+    address: t2tq
+prompted:
+  B:
+    turn: 5
+    address: t2tq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T02:32:59.536Z
+broadcast:
+  kind: issue
+  name: first-paint-budget
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/first-paint-budget
+  pushed: 46fccee99d4edfc56278a5e701f5e78ea1b69095
+  sources:
+    - "Tamdoma/tamdoma-framework#757"
+frozen:
+  .claude/hooks/tests/gate-timeout-failure.test.ts: 4e1b6f74606f85764023def6555ada8f7a36007a
+  .claude/skills/dev-build-astro/test/hero-first-paint/run.js: ac038436af262a795fbb66ec1383dbe4a27ce23c
+  .claude/skills/dev-build-astro/test/hero-first-paint/scale-run.mjs: b82e152223e8c60c5b2d3e97f5a1b1bc0c22f594
+frozen_cited: []

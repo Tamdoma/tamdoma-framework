@@ -1,0 +1,37 @@
+slug: progression-field-write
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#773"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak2c90f7ba84ab28f61f03511c1014b1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2sm
+  B:
+    session: infra
+    address: t2sw
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T21:18:51.166Z
+frozen:
+  .claude/hooks/tests/progression-field-write.test.ts: a54ac455d6021b6ecaceabc1a3039d67fb37be4d
+frozen_cited: []

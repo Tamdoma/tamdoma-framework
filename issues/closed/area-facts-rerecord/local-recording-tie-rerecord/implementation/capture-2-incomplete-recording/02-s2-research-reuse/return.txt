@@ -1,0 +1,9 @@
+Both passes reused the saved files, so nothing in the business folder was changed.
+
+1. **Customer quotes (`voc/research.md`): reuse.** The offer, audience and market in the saved file still match the business folder, and `refresh` wasn't set. I skipped gathering and saving quotes. The check script prints `usable` for the saved file, which has 17 entries.
+2. **Local facts (`facts/local.md`): reuse.** The places in `locations/summit/geo-areas.md` (Summit, New Providence, Chatham, Berkeley Heights, Madison, all under location `summit`) are the same five the saved file covers. I wrote no draft and made no outside reads, so `facts_calls` is 0. The check script prints `usable` and lists no place without facts.
+3. **Log:** written to `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s2.md`. It records `research_decision: reuse`, `facts_decision: reuse`, the reasons, `check_result: usable` and the `facts_*` fields. No browser pages were opened.
+
+The one saved conflict stands: the owner says Chatham became a borough in 1927, and Wikipedia says March 1, 1897. It wasn't researched again because nothing new has turned up.
+
+OWNER_CONFLICT Chatham borough incorporation year

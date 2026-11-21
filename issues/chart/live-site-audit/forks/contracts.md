@@ -1,0 +1,67 @@
+# Contracts: live-site-audit
+
+## Question
+
+Q1. Where does the audit live? 1a one new thin `test-audit-*` skill with setup, pull and analysis routes plus one new seo blueprint copying `technical-seo-audit.md`'s four phases (preflight checkpoint as the paid-call approval, manual review last). 1b a new scope on `test-audit-technical-seo`, whose `findings.json` already feeds `technical-seo-fix`. 1c scripts plus a README recipe, no blueprint.
+
+Q2. Organic rank. 2a cut from this outcome: the audit reads the map pack only, matching the client by `cid`; organic stays with the existing Chrome route (`arch-extract-competition-data`), named in the fix list as out of this audit. 2b keep `serp` organic with `resolve_goto_urls: true` set by the task builder, reading resolved `domain`.
+
+Q3. Phrases and volumes. 3a reuse the project's `phrases.yaml` head terms and recorded volumes; halt when absent, naming `arch-research-keywords`. 3b phrases derived from records (service, service plus city, GBP category terms) read by `search-volume` at a fixed level per phrase type planned up front; null prints "no data at this area" and sorts after known volumes. 3c the seed's `keyword-ideas` shortlist then `search-volume`.
+
+Q4. Own-page facts. 4a plain HTTP GET of each sitemap URL parsed with an HTML parser already in `package.json` (title, meta, headings, JSON-LD); each URL's fetch status listed. 4b `content-parsing` per page (no meta description or JSON-LD; title only inside topic blocks).
+
+Q5. SERP device and depth for the pack read. 5a desktop, depth 10, the shape the committed `serp-live.json` recording observed. 5b mobile, depth 20 as the seed ran, which needs a paid observation under an operator grant before handoff.
+
+Q6. Who writes the fix items. 6a scripts compute evidence and one-right-answer facts (pack presence by `cid`, field values side by side, literal phrase presence stated as "not found word for word" with where it looked); the operator judges at the manual review; no model step. 6b scripts compute the same evidence, then the analysing model writes each fix item with its reason and source file into the report, whose record takes function checks only.
+
+Q7. Country and language. 7a required preflight inputs (location list paths and `language_code`), no default; missing halts. 7b reuse `arch-research-keywords/data/settings.yaml` `language_code: en`.
+
+Q8. Split. 8a three leaves: L1 plan script (records, sitemap, location lists in; task files and printed counts out), L2 report script (answers through manifests, pages, records in; findings and fix list out), L3 skill routes and blueprint, blocked by L1 and L2. 8b two leaves: prepare (skill scope plus task builder) and report. 8c one leaf.
+
+Q9. Points all three maps share; keep them? (a) GBP identity is `place_id:` from `facts/gbp-profiles.yaml`; a missing file halts through the existing `MISSING_BUSINESS_DATA` path, no share-link resolver. (b) The audit writes nothing under `/.spec/shared/business/`; record differences are fix items naming the record path. (c) One dated run folder per audit; a rerun of the same run reuses answers at $0, a new audit starts a new folder. (d) A null or missing API field is "not returned", never "missing on Google" and never zero. 9a keep all four. 9b name the one to change and why.
+
+### Carries
+
+- Signposts (A's picks, full autopilot): 4a fix the producer, no new acceptance path or fallback unless nothing else catches the failure; 5a recordings and synthetic fixtures, paid re-record only under an operator grant; 6a consumer repos are evidence, never edited; 7a smallest useful outcome inside existing machinery, no paid DataForSEO call at charting (standing dissent: B preferred 7b). Hard limits: no paid DataForSEO call; no real client review text or reviewer names in fixtures.
+- Operator verbatim 2026-11-15 (issues/chart/ia-revamp/forks/page-selection.md `## Taken` E1): "Google's SERP changes a lot, and it's a drag to try to fit the deterministic script all the time, and the cost really isn't that big." That chart moved organic result lists to a Haiku agent reading Google in the operator's Chrome.
+- Related forks: issues/chart/dataforseo-integration/forks/integration-shape.md (P1-P7), issues/chart/ia-revamp/forks/page-selection.md (P22-P26), issues/chart/ia-revamp/forks/business-facts.md (P8-P16).
+- No seed decision section (#782 holds none).
+
+## Findings
+
+- Maps: slots/map-A.md, map-B.md, map-D.md (2026-11-21). Blind notes: slots/contracts-A.md, contracts-B.md, contracts-D.md; merged slots/contracts-merged.md; rebuttals slots/contracts-rebuttal-B.md, contracts-rebuttal-D.md; final-shape checks slots/contracts-final-check-B.md, contracts-final-check-D.md (v1), slots/contracts-final-check-v2-B.md, contracts-final-check-v2-D.md (v2).
+- Research: better-than-training throughout (inspected repo code and committed recordings, DataForSEO v3 docs read 2026-11-21 by B and D); operator tier: ia-revamp page-selection.md Taken E1 (organic reads moved to Chrome) and P25/P26 (0-3 of 8 DataForSEO organic hosts shared with the browser, map packs matched); practitioner: Whitespark (Darren Shaw) on separating ranking office from ranking pages (B), BrightLocal and MarTech on single-point pack reads (D, search summaries only).
+- Free observations recorded for proofs:
+  - O1 2026-11-21, A: `curl -sS -A "tamdoma-audit-probe"` GET https://buffaloexterminators.com/sitemap.xml 200 application/xml 593 B (4 `<loc>` entries); GET https://buffaloexterminators.com/ 200 55,105 B; `bun -e` with `node-html-parser` 6.1.13 (framework `package.json`): title "Pest Control in Buffalo, NY | Buffalo Exterminators", 1 H1, 6 H2, meta description present, 0 JSON-LD blocks. Identity: anonymous honest User-Agent. Cleanup: scratch HTML deleted. Limits: one static site; does not prove JS-rendered or bot-protected sites, sitemap indexes or redirects.
+  - O2 2026-11-21, A and D: `jq` over committed `integrations/tests/fixtures/dataforseo/serp-live.json` (task desktop, depth 10, location_code 1022764, keyword "exterminator buffalo ny"): local_pack `cid` 10940064109811980654 (Buffalo Exterminators, rank_group 1), 17698969931847712174 (Sanborn, 2), 11030643876081962213 (Fox, 3); equal to the `cid` in `business-info-buffalo-exterminators-buffalo-ny.json`, `-sanborn-ny.json` and `business-info-live.json` (Fox). Limits: one phrase, one city, desktop only.
+  - Prior real observations on the framework `.env` DataForSEO identity: `appendix/user_data` P1 and `serp/google/locations/us` P2 (issues/chart/dataforseo-integration/forks/integration-shape.md, 2026-11-14); `serp/google/organic/live/advanced` desktop depth 10 by `location_code` P3 and committed `serp-live.json`; `business_data/google/my_business_info/live` by `place_id:` with `location_code` P8, P11, P14 (issues/chart/ia-revamp/forks/business-facts.md, 2026-11-15).
+- Unproven and cut: `device: mobile`, depth 20, `location_name` on `serp`, organic rank; no paid call at charting (signposts hard limit).
+- Where slots differed: Q1 B 1b (standing dissent); Q3 B 3b (standing dissent); Q7 and Q8 settled by the rebuttals and checks.
+
+## Taken
+
+A's pick under full autopilot, 2026-11-21, not operator words. The whole pick is slots/contracts-final-shape-v2.md items 1-10, with the v2 checks' remedies adopted as written (each is a one-rule fix inside an item, no new pick). Deciding signposts: 7a (smallest useful outcome inside existing machinery), 4a, 5a, 6a; built-in values removing over adding and price.
+
+1. Q1 1a: skill `test-audit-live-site` (routes setup, pull, analysis) and blueprint `.claude/workspaces/seo/blueprints/live-site-audit.md`: preflight (`checkpoint: true`, `approval_required: true`), pull, analysis, manual user review; no shared-deliverable promotion. The approval shows the exact task files, the fetch list and one `--max-cost` per paid command from the skill's `data/settings.yaml` (with a source line); pull passes those values. Reason: an un-skippable approval before paid calls is a blueprint phase setting (`hook-state-checkpoint.ts` refuses SKIP only for `approval_required`), and the seed asks for a selectable blueprint. Rejected 1b (no blueprint selector, no un-skippable approval), 1c (nothing stops paid calls). Standing dissent B: 1b.
+2. Q2 2a: pack only. Each pack row is compared with every office's `cid` and names the office matched, so a sibling office is never a competitor (D). States kept apart: no pack, pack without the office, failed task; `is_paid` labelled. The report header names organic rank as not measured and `arch-extract-competition-data` as the route that reads it. Rejected 2b: operator E1 and P25/P26.
+3. Q3 3a simplified. Pack reads: for each office in `phrases.yaml` `offices[]`, `homepage.term` and each `services[].head_term` at that office's `read_place`, one task per distinct (term, location). On-page reads: live sitemap URLs intersected with `page-plan.yaml` `routes[].route`, comparing the URL pathname with one trailing slash removed on both sides, root kept (D Z1); literal phrase `routes[].keyword`; `-` or missing keyword routes listed as "no phrase planned"; planned-not-live and live-not-planned are evidence rows. L1 copies into the run folder's plan file each route's `keyword`, `services` and the office reached through its own `offices[]` or `parent.route`, plus each (office, service) `head_term` and `volume`; L2 writes them as evidence rows (D Z3). The model links a page to a volume only where a route has no office or several. Volume date is not computed; the header names the keyword run folder and says volumes are as recorded, not re-measured. Rejected 3b (a second phrase owner and an unobserved Ads level rule), 3c (duplicates `mapping/group-terms`). Standing dissent B: 3b.
+4. Q4 4a: plain GET with an honest User-Agent (orchestrator "Browser Access" Tier 3) and `node-html-parser`; saved HTML with requested and final URL, status, content type, capture time; JSON-LD present, absent or unparseable; blocked or JS-shell pages are status rows. The fetch is one replaceable function. L2 writes one evidence row per fetched page carrying its saved file path, status and final URL (D Z4). Rejected 4b: no meta description or JSON-LD.
+5. Q5 5a: desktop, depth 10. Inputs include the SERP locations list path; each office `read_place` resolves to exactly one `location_code` there, used for both `serp` and `business-info` (`place_id:<id>` from `facts/gbp-profiles.yaml`); a missing path, an unresolved name or a name with more than one distinct code halts at preflight showing the candidates (B F1 v2). Preflight also halts naming any office present in only one of `phrases.yaml` `offices[]` and `gbp-profiles.yaml` `offices[]` (D Z2). Rejected 5b: needs a paid observation.
+6. Q6 6b: scripts write `evidence.json`; the analysis route's model writes each fix item with group, reason and one or more source row ids (B F2 v2); L2 writes every compared business-record value as a row carrying its record path. Function checks only: every cited row id exists, group is one of three, reason not blank. A record-settled difference names the surface to change; an unsettled one states the difference and asks. Zero items is valid. Rejected 6a: a per-item operator quality call.
+7. Q7: `language_code` is read from the keyword run's manifest tasks. Preflight inputs: site URL, keyword run folder, IA run folder, business folder, SERP locations list path; all explicit paths, no `[workspace]` default. Rejected 7b.
+8. Q8 8a: L1 plan and fetch; L2 evidence; L3 skill, blueprint, fix-list subroutine, record check and tracker entry, blocked by L1 and L2. L3's end-to-end proof starts with an empty answer folder and serves synthetic answers built from the committed recordings through the integration's existing test runtime (`setDataforseoRuntimeForTests`), so the real pull writes answers and manifests; a second pass over the filled folder proves $0 reuse (B F3 v2). Page HTML comes from committed files through the replaceable fetch. L2 replays each real recording under its own inputs; the `place_id:` request form cites P8, P11, P14. Rejected 8b (both leaves write one SKILL.md), 8c (mixes fixture-proven scripts with the model step).
+9. Q9 kept with (c): one timestamped run folder per audit; a resume reuses saved answers at $0; missing, failed or unanswered tasks may need a new paid dispatch; plan and report state actual, skipped and uncertain charges from the manifests.
+Reading of signpost 7a (A's): a thin blueprint over the existing commands and phase machinery is 7a's smallest useful outcome; 7b's "full new blueprint" is the seed's whole run (keyword discovery, Ads volume, organic rank, mobile depth 20), which this pick cuts.
+
+10. Carried: one search point per office (`read_place`), named on every item; site URL from preflight; `arch-research-keywords` English-only limit recorded only (Off route).
+
+Drawing kept with the pick:
+
+```text
+preflight (approval_required)      pull                 analysis              review
+ L1 plan.ts                         serp, business-info   L2 evidence.ts         operator
+  phrases + page-plan + records ->   --max-cost from       answers + pages +      reads fix list
+  tasks, fetch list, caps, pages     settings.yaml         records -> evidence    (no per-item
+                                                           L3 model -> fix list    quality stop)
+                                                           + record check
+```

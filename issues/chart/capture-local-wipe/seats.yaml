@@ -1,0 +1,19 @@
+opened: '2026-11-20T13:27:43Z'
+seats:
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/0e9b501e-7e6a-4dda-bc1c-a05691f1e8b8.jsonl
+  - seat: B
+    address: t2ks
+    name: fw-slot-b
+    recipe:
+      harness: claude
+      model: claude-fable-5-2
+      effort: medium
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/bf1ec1da-c501-4a91-9de6-0902a3281aac.jsonl
+spans:
+  - from: '2026-11-20T13:27:43Z'
+    to: '2026-11-20T13:30:22Z'

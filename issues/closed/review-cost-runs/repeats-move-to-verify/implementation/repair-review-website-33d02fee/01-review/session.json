@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"write-review-copy\" and args \"/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "3f0dd91f-72f7-4578-bc9e-98c7a897a464",
+  "dispatches": [
+    {
+      "session_id": "3f0dd91f-72f7-4578-bc9e-98c7a897a464",
+      "skill": "write-review-copy",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json",
+      "tool_use_id": "toolu_01XgEYp1pPxkD5Q3mNPo7VkK",
+      "agent_id": "adf4d727817b8aaf2",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-20T13:01:04.618Z",
+      "stopped_at": "2026-11-20T13:03:10.869Z"
+    }
+  ]
+}

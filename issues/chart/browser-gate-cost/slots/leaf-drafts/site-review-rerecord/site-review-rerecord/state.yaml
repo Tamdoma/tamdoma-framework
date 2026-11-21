@@ -1,0 +1,6 @@
+slug: site-review-rerecord
+phase: plan.synthesis
+created: '2026-11-20'
+repo: framework
+blocked-by: [capture-review-reuse, page-unit-from-page-map, upstream-findings-to-operator]
+sources: []

@@ -1,0 +1,35 @@
+slug: suite-load-floors
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak39a6ab5bc8738bb779d127363ff9b2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2jp
+  B:
+    session: infra
+    address: t2jv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T19:15:00.590Z
+frozen: {}
+frozen_cited: []

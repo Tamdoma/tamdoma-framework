@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "existing lighthouse-floor tests"
+    command: "bun run test:lighthouse-floor"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "10 pass, 0 fail, 42 s (O4)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "runs the real local Lighthouse CLI on two pages (realLaunches 2) plus committed LHRs; no outside call; fixture projects carry no page map"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "gate artifacts field accepts a project-path template"
+    command: "read verification-gates.json architecture-compliance entry, executeVerificationGates gate.artifacts and gate-input-scope.test.ts criterion 2"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "architecture-compliance lists ${project_path}/.render-coverage-report.json; the runner hashes gate.artifacts; gate-input-scope.test.ts criterion 2 proves an edited bound artifact blocks (O10)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "read only; the lighthouse-floor entry is the leaf's"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md

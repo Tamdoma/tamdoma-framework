@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing recheck, deliverable, checkpoint-approve, entry, receipt and phase-write hook tests on main
+    command: bun test --timeout=30000 --isolate ./.claude/hooks/tests/promotion-recheck.test.ts ./.claude/hooks/tests/deliverable-notice.test.ts ./.claude/hooks/tests/userprompt-deliverable-gate.test.ts ./.claude/hooks/tests/residue-verdicts.test.ts ./.claude/hooks/tests/deliverable-verification.test.ts ./.claude/hooks/tests/phase-advance-decisions.test.ts ./.claude/hooks/tests/walk-receipt.test.ts ./.claude/hooks/tests/lost-receipt-replay.test.ts ./.claude/hooks/tests/manual-phase-close.test.ts ./.claude/hooks/tests/hook-state.test.ts ./.claude/hooks/tests/manual-gate-entry.test.ts
+    identity: local operator shell, no credential
+    target: framework main 4e5832fe2c
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: 331 tests pass, 0 fail across 11 files; checkout clean afterwards
+    cleanup: none needed (tests use temp dirs)
+    limits: baseline on main only; proves the existing helpers and negative control run, not any changed behavior; without --isolate the same files report 13 cross-file failures, so the leaf's proofs run isolated as hooks:selftest does
+    record: issues/chart/completion-records/forks/split.md

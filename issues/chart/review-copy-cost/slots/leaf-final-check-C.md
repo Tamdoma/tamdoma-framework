@@ -1,0 +1,9 @@
+# Leaf final check, slot C: review-copy-cost
+
+1. **Agent lookup (`undeclared-agent-refusal` / `forks/agent-launches.md`):**
+   - **Foreground-fork unbound path holds:** `posttool-skill.ts:128-156` binds `dispatch.agent_id` only at completion for foreground forks, so the open-dispatch path is reached while `write-review-copy` runs.
+   - **Defect (will halt at planning as written):** `.claude/hooks/infrastructure/skill-registry.ts:33-52` (`SkillInfo`) exposes neither `context`, `background`, nor declared tools (only `isInlineSkill` at `:482-485` reads `frontmatter.context !== 'fork'` via private `readSkillFrontmatter`). Because `design.md:46` orders the leaf to stop if the registry lacks a foreground/background field, it cannot build. **Fix:** add `.claude/hooks/infrastructure/skill-registry.ts` to owned surfaces in `design.md` (exporting foreground-fork and declared-tools helpers from `readSkillFrontmatter`), drop that stop clause, and copy `forks/agent-launches.md:28` into `design.md` § `Binding decisions, verbatim`.
+
+2. **No re-record on a pin move (`review-pin-test` / `forks/review-pin.md`):**
+   - **Test coverage holds:** after `recorded-pin-tests`, no check on `main` compares a `write-review-copy` recording against its live pin (`website-rewrite.test.ts:33,139` uses a recorded constant).
+   - **Defect (misstates `standing-design.md` + stale files):** `forks/review-pin.md:32` claims a pin move does not trigger the recorded-output rule, contradicting `standing-design.md` § `Standing design lines`, which explicitly names `model pin` as a model-facing input. Also `design.md` § `Binding decisions, verbatim` omits `forks/review-pin.md:32`, and `readiness.yaml:16` still says *"writes committed fixture recordings"*. **Fix:** either restore `--case record` when the pin moves, or record an explicit waiver of the `model pin` re-record clause, copy `forks/review-pin.md:32` verbatim into `design.md`, and fix `readiness.yaml:16`.

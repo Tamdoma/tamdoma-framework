@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: disposable checkout with a one-byte gate edit fails the drift lane at base
+    command: git worktree add --detach <scratchpad>/wt-gate a8273211f1; append one byte to fidelity-gate.md; bun test ./.claude/hooks/tests/internal-gate-function.test.ts
+    identity: none (local)
+    target: framework main a8273211f1
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: 20 pass, 1 fail (recording fidelity gate text matches the recorded hash)
+    cleanup: git worktree remove --force; worktree list and folder show it gone
+    limits: base side of criterion 1 only; head side is the leaf's own proof
+    record: issues/chart/verify-red-tests/forks/test-scope.md

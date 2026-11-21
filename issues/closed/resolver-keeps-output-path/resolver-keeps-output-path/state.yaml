@@ -1,0 +1,38 @@
+slug: resolver-keeps-output-path
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#741"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak17eed180315cdddbd51ca634a74062
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2gr
+  B:
+    session: infra
+    address: t2gz
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T14:04:43.078Z
+frozen:
+  .claude/hooks/tests/handoff-resolver.test.ts: 3804c1a2c611c937a7ac8861410d832d9e8fe978
+  .claude/hooks/tests/orchestrator-wrapper.test.ts: 951572c44029c4bc434a1d94f303df34716425ce
+frozen_cited: []

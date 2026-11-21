@@ -1,0 +1,47 @@
+slug: provision-pause-halt-codes
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#739"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak67cc1bcd097aa178926083140a77ed
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2j8
+  B:
+    session: infra
+    address: t2j9
+prompted:
+  B:
+    turn: 3
+    address: t2j9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T16:36:58.756Z
+broadcast:
+  kind: issue
+  name: planned-pause-halts
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/planned-pause-halts
+  pushed: 59bf4679c472697d1e05a002a1b78339f195adf0
+  sources:
+    - "Tamdoma/tamdoma-framework#739"
+frozen:
+  .claude/skills/dev-lens-connector/test/provision-pause.test.ts: 331e7965dfd64c5fa184b5e8f2f65842c1510918
+frozen_cited: []

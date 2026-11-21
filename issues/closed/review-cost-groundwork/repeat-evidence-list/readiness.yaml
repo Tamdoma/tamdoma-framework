@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: 'local key-part observation: related test files on main (P2; no external system)'
+  command: 'bun test --isolate ./.claude/hooks/tests/{contracts-verify,agent-ledger,website-rewrite,check-writing-pages,skill-effort-pins}.test.ts'
+  identity: 'door seat A on this host, no credential'
+  target: 'framework working tree'
+  version: 'framework 7556d9d9b, bun 1.4.4'
+  date: '2026-11-19'
+  result: '128 pass, 1 fail: agent-ledger.test.ts:211 on tmpfs /tmp'
+  cleanup: 'none needed; read-only run'
+  limits: 'other hosts'' readdir order not observed'
+  record: 'issues/chart/review-copy-cost/forks/charting-proofs.md'

@@ -1,0 +1,45 @@
+slug: apply-change-skeleton-in-context
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2e40ddaddf0951bbca7842cd5159b7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2hv
+  B:
+    session: infra
+    address: t2hw
+prompted:
+  B:
+    turn: 1
+    address: t2hw
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T15:34:16.098Z
+broadcast:
+  kind: issue
+  name: apply-change-skeleton
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/apply-change-skeleton
+  pushed: de201daef84d62eff825b435d4cd2018977fc67d
+  sources: []
+frozen:
+  .claude/hooks/tests/apply-change-routes.test.ts: d0b38bd4b5bcc3e985fc6d1ff2e814e3be837112
+frozen_cited: []

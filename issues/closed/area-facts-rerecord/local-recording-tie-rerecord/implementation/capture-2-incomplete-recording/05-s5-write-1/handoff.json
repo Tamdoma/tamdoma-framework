@@ -1,0 +1,120 @@
+{
+  "$schema": "handoff-v1",
+  "id": "website-writing-r1-b1",
+  "mode": "blueprint",
+  "skill": "write-batch",
+  "objective": "# Objective\n\nFIXTURE: batch objective for the website-lane capture (capture-website.ts).\n\nWrite every page the batch handoff carries. Write each unit's page to its\nwork item path under the content deliverables directory and write the batch\nlog to outputs.log_path.\n",
+  "blueprint": "local-business-website",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml",
+    "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-20-website-writing-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "homepage",
+        "unit_type": "core-homepage",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
+        ],
+        "route": "/",
+        "title": "Physical Therapy in Summit, NJ",
+        "batch_id": 1,
+        "batch_sequence": 0,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+      },
+      {
+        "unit_id": "sports-injury",
+        "unit_type": "service-page",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
+        ],
+        "route": "/services/sports-injury/",
+        "title": "Sports Injury Rehabilitation",
+        "batch_id": 1,
+        "batch_sequence": 1,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
+      },
+      {
+        "unit_id": "pelvic-floor",
+        "unit_type": "service-page",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/pelvic-floor.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
+        ],
+        "route": "/services/pelvic-floor/",
+        "title": "Pelvic Floor Therapy",
+        "batch_id": 1,
+        "batch_sequence": 2,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/pelvic-floor.md"
+      },
+      {
+        "unit_id": "post-surgical-rehab",
+        "unit_type": "service-page",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/post-surgical-rehab.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
+        ],
+        "route": "/services/post-surgical-rehab/",
+        "title": "Post-Surgical Rehabilitation",
+        "batch_id": 1,
+        "batch_sequence": 3,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/post-surgical-rehab.md"
+      },
+      {
+        "unit_id": "summit",
+        "unit_type": "location-page",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
+        ],
+        "route": "/locations/summit/",
+        "title": "Physical Therapist in Summit, NJ",
+        "batch_id": 1,
+        "batch_sequence": 4,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
+      },
+      {
+        "unit_id": "contact",
+        "unit_type": "core-contact",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md"
+        ],
+        "route": "/contact/",
+        "title": "Contact Hollow Brook Physical Therapy",
+        "batch_id": 1,
+        "batch_sequence": 5,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md"
+      }
+    ]
+  }
+}

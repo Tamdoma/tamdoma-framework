@@ -1,0 +1,17 @@
+{
+  "session_id": "b846ca7e-49d9-406a-8ccd-dd21910155a1",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-b411943f-claude-1000--home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord-7035e617-94be-48f4-9ab2-d9f76d5151dd-scratchpad-local-evidence-local-opus55-medium-cons-th9t49/b846ca7e-49d9-406a-8ccd-dd21910155a1.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "8ccb5750-0517-454b-9cb0-6b2685f132bd",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_01QtdmSwwPn5NFrLMp59cakQ"
+}

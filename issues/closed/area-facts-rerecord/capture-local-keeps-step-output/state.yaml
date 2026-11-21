@@ -1,0 +1,36 @@
+slug: capture-local-keeps-step-output
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak3baed8af197ee52520876e0529481d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2nt
+  B:
+    session: infra
+    address: t2p3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T13:50:01.903Z
+frozen:
+  .claude/hooks/tests/capture-local-staging.test.ts: f6c383ecba427e81b0881dcda166499dcb96026e
+frozen_cited: []

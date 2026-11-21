@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants: 
+  - approved:
+      by: pending (needs row N1)
+      date: pending
+      answer: pending
+    principal: the leaf's A seat running capture-page-inventory-ingest.ts
+    account: the operator's Claude subscription used by `claude -p`
+    credential:
+      name: claude CLI login
+      holder: machine
+    targets: [claude -p sessions launched by .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts]
+    fixtures: []
+    operations: ["bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts --manifest .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/manifest.json --dest <scratch dir outside the repo>/triage-rule-edges", "bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts --manifest .claude/skills/test-audit-technical-seo/kit/fixtures/triage-inventory-rows/manifest.json --dest <scratch dir outside the repo>/triage-inventory-rows", "copy of each verified capture into .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/<case>/"]
+    effects: paid model sessions billed to the subscription; the driver removes and rewrites only its scratch --dest, stages under .temp, and writes temporary project trust to the local Claude store for the session (B F1); the leaf commits the verified captures under .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/triage-rule-edges/ and triage-inventory-rows/
+    bounds: at most 2 capture invocations per case, 4 in all, counting every invocation that launches a claude -p session, whatever its outcome; each invocation launches one parent session (claude-sonnet-5-5 medium) and the skill's child at claude-opus-5-5 high
+    stop_line: any session outside this capture command, any other model pin, any other manifest, or a --dest inside the repo returns to the operator
+retained: []
+proofs:
+  - operation: "technical SEO suite on main"
+    command: "bun run test:technical-page-inventory"
+    identity: local operator shell, no credential
+    target: framework main a1021dd60b (no diff on owned paths since 93b2970cbb)
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "108 pass, 0 fail, 9 files"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing cases only; the leaf's new cases are its own proof"
+    record: issues/chart/seo-audit-lane/forks/healthy-inventory.md

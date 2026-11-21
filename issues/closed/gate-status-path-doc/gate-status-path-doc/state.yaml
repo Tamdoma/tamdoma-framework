@@ -1,0 +1,46 @@
+slug: gate-status-path-doc
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#727"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak13c17649d5711698cf6ccbfdac8a01
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2jk
+  B:
+    session: infra
+    address: t2jm
+prompted:
+  B:
+    turn: 1
+    address: t2jm
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T17:48:57.023Z
+broadcast:
+  kind: issue
+  name: gate-status-path-doc
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/gate-status-path-doc
+  pushed: f491e9678f308cae631c51e3f430026684ea8f06
+  sources:
+    - "Tamdoma/tamdoma-framework#727"
+frozen: {}
+frozen_cited: []

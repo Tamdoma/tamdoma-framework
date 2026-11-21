@@ -1,0 +1,35 @@
+slug: route-buckets-disposal
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak856587dbecda14660a4bc0e4e1a0c2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2jx
+  B:
+    session: infra
+    address: t2k0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T19:56:47.765Z
+frozen: {}
+frozen_cited: []

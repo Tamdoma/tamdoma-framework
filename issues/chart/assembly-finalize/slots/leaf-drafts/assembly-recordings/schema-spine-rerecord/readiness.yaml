@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: pending (needs row N1)
+      date: pending
+      answer: pending
+    principal: the leaf's A seat running .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts
+    account: the operator's Claude subscription used by `claude -p`
+    credential:
+      name: claude CLI login
+      holder: machine
+    targets: [claude -p sessions launched by .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts]
+    fixtures: []
+    operations: ["bun .claude/hooks/tests/fixtures/schema-spine/scripts/capture.ts --stage worker"]
+    effects: paid model sessions billed to the subscription; writes only under .claude/hooks/tests/fixtures/schema-spine/recordings/worker/ and the capture consumer dir
+    bounds: at most 2 paid sessions, counting every claude -p parent launch whatever its outcome (one session per capture.ts --stage worker invocation)
+    stop_line: any session outside this capture script, any other model pin, or any launch past the bounds returns to the operator
+retained: []
+proofs:
+  - operation: "schema spine replay"
+    command: "bun test --isolate ./.claude/hooks/tests/schema-spine.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "33 pass incl. 'a planned noindex route is still checked' (O4)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "no generated status page carries a graph yet"
+    record: issues/chart/assembly-finalize/forks/contracts.md

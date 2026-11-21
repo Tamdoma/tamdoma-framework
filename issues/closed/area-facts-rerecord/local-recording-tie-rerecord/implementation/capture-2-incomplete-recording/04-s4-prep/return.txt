@@ -1,0 +1,23 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-local-prep.md
+
+Prep ran as `local-prep-001`: 6 unit specs, 1 batch, and a manifest with 6 pending units. `batch-lane.ts fit` passed (exit 0), so I renamed the candidate to `_batch-assignments.yaml`. A stale candidate with `batches: []` was there before and I overwrote it. No pages were written.
+
+- **Units:** homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit, contact.
+- **Voice and customer words:** voice comes from `brand/voice.md` alone, since there's no `approved-copy.md`. The voc research check returned `usable`.
+- **Reviews:** `customers/google-reviews-by-page.md` doesn't exist, so every spec has `reviews: []`.
+
+Data gaps:
+- **Larkspur Glen:** it is in `geo-areas.md` but was added after the area research, so no area row was allocated. The location page won't name it until you rerun `write-research-voc` (local route) and then prep in rewrite mode.
+- **Quillmere Hollow:** the `summit` spec carries it as a folder row whose text is "FIXTURE invented place". The research found no outside source for it.
+- **Chatham:** the owner's folder says 1927 and Wikipedia says 1897. The specs carry only `chatham-01` and `chatham-02`, so the 1927 claim isn't in any spec. The owner's record needs correcting.
+- **Vestibular and balance therapy:** it is a real service in the records, but the IA has no page for it. It appears as text with no link.
+- **Testimonials:** `customers/testimonials.md` is marked "Never publish" as a fixture. I carried the quotes verbatim into the homepage spec.
+
+Two judgment calls to confirm:
+- **Contract gaps:** the contract lists no field for service facts or testimonials, so I added `inputs.service_facts` (service pages) and `inputs.testimonials` (homepage). I also added `inputs.parking` (contact) and `location_details.email`, `.parking`, `.transit` (summit), because the section briefs need them and writers can't read business files. `inputs.reviews` stays reserved for the reviews record. Decide whether these become contract fields.
+- **Unit-subroutine fields:** the unit subroutines read `inputs.value_proposition` and `inputs.services` (homepage), and `inputs.phone`, `.email`, `.address`, `.hours` (contact). The contract doesn't list them, so I filled them as the units expect.
+
+Everything is under `/.spec/workspaces/website/`:
+- `context/writing/hollow-brook/unit-specs/` (6 specs, `internal-links.yaml`, `_batch-assignments.yaml`)
+- `deliverables/writing/pages/hollow-brook/manifest.yaml`

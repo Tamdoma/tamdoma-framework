@@ -1,0 +1,9 @@
+slug: review-pin-test
+phase: plan.synthesis
+created: '2026-11-19'
+repo: framework
+blocked-by: 
+  - repeats-move-to-verify
+  - recorded-pin-tests
+sources: 
+  - "Tamdoma/tamdoma-framework#729"

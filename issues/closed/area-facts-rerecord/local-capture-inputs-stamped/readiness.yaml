@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: 'local-case prep scripted steps over the current local wireframes (free, offline)'
+  command: 'on capture-inputs-stamped head f729db0d8a: bun .claude/skills/write-content/scripts/map-unit-types.ts website/inputs/rewrite/page-plan.yaml LOCAL; specs from its output; bun .claude/skills/write-content/scripts/carry-wireframe-briefs.ts --wireframes local/inputs/wireframes --meta-mapping website/inputs/rewrite/meta-mapping.md --page-plan website/inputs/rewrite/page-plan.yaml --specs <scratch>; then the same carry with --wireframes website/inputs/rewrite/wireframes'
+  identity: 'door seat A on this host, no credential'
+  target: 'framework working tree (capture-inputs-stamped worktree, read-only)'
+  version: 'framework f729db0d8a, bun 1.4.5'
+  date: '2026-11-20'
+  result: 'map-unit-types exit 0 with six pages (homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit, contact); carry over local/inputs/wireframes exit 1 thrown in readWireframes (wireframe.ts:317); carry over the rewrite set exit 0'
+  cleanup: 'scratch specs in the session scratchpad, discarded'
+  limits: 'run on capture-inputs-stamped head, not main; launches no session'
+  record: 'issues/chart/local-capture-inputs/forks/charting-proofs.md'
+- operation: 'prototype local wireframe set through prep scripted steps (free, offline)'
+  command: 'copy of website/inputs/rewrite/wireframes with local-context added after what-to-expect in wireframes/service.md, briefs/service.yaml, the three briefs under briefs/service/services/ and _section-source-map/service.yaml (client_fact, facts/local.md); read-wireframes.ts --route <r> for six routes; carry-wireframe-briefs.ts over a copy of local/recording/snapshots/s4/unit-specs with the rewrite page plan and meta mapping, create mode and sports-injury selected; carry-page-reviews.ts'
+  identity: 'chart slot B (t2ks) on this host, no credential'
+  target: 'framework working tree (capture-inputs-stamped worktree, read-only)'
+  version: 'framework f729db0d8a, bun 1.4.5'
+  date: '2026-11-20'
+  result: 'read-wireframes exit 0 for all six routes, service routes list hero, service-intro, what-to-expect, local-context, faq, cta; carry exit 0 in create and rewrite mode, each service spec holds a local-context brief; carry-page-reviews exit 0; with local-context left out of one page brief both scripts still exit 0'
+  cleanup: 'scratch copies discarded'
+  limits: 'prototype only, not the committed set; does not read brief wording; launches no session'
+  record: 'issues/chart/local-capture-inputs/slots/leaf-review-B.md'

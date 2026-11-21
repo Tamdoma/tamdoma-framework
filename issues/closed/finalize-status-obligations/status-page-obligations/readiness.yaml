@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "completion check suite"
+    command: "bun test --isolate ./.claude/hooks/tests/deliverable-verification.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "24 pass (O3)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "no formless finalize case exists yet"
+    record: issues/chart/assembly-finalize/forks/contracts.md
+  - operation: "forms-declaration suite"
+    command: "npm run -s test:sb-forms-declaration"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "6 pass (O10)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "no script or gate exists on main yet"
+    record: issues/chart/assembly-finalize/forks/contracts.md

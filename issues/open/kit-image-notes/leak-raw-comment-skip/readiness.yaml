@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "markdown leak gate self-test"
+    command: "bun run test:sb-markdown-leak"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] markdown leak fixtures verified, exit 0 (fail fixture 19 findings)"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "exit codes only; reason names are the leaf's own proof"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "pitch markdown leak gate self-test"
+    command: "bun run test:sb-pitch-markdown-leak"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] pitch markdown leak fixtures verified, exit 0 (fail fixture 11 findings)"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "exit codes only"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "walker scanHtml on criterion inputs and parse5 availability"
+    command: "direct scanHtml calls on criteria 1 to 4 inputs, main and an in-memory parse5 prototype; node_modules/parse5/package.json read (slot D)"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "main: criterion 1 inputs report html-comment-leak (and two bold-leak:alt), boundary and line cases wrong; prototype: all criteria hold; fixture counts unchanged; parse5 7.3.0 with a CommonJS export, declared in framework and Buffalo roots"
+    cleanup: none needed (in-memory calls, scratch deleted)
+    limits: "prototype is not the leaf's code; B's two extra inputs (<!--->, double-escaped entities) were checked on main only (B leaf review F4)"
+    record: issues/chart/dist-checker-truth/slots/leaf-review-D.md

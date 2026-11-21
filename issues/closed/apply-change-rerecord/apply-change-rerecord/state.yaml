@@ -1,0 +1,49 @@
+slug: apply-change-rerecord
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - apply-change-skeleton-in-context
+sources:
+  - "Tamdoma/tamdoma-framework#731"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akc5eeb93a35537859e62cb16cc4305c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2kc
+  B:
+    session: infra
+    address: t2kj
+prompted:
+  B:
+    turn: 4
+    address: t2kj
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T09:17:10.710Z
+broadcast:
+  kind: issue
+  name: apply-change-rerecord
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/apply-change-rerecord
+  pushed: 1d8198d6195bdf430f264ec5587b962fcdf42d3c
+  sources:
+    - "Tamdoma/tamdoma-framework#731"
+frozen:
+  .claude/hooks/tests/apply-change-recordings.test.ts: 371cfebfcc97967074dda76be1765d5624d636f6
+  .claude/hooks/tests/apply-change-routes.test.ts: 4203cf789238ec5decca0091f1624fcd76edba23
+frozen_cited: []

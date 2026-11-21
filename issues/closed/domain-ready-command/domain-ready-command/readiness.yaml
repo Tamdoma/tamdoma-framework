@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: public nameserver resolution through the skill's transport (cloudflareTransport().resolveNs)
+    command: bun -e "import {cloudflareTransport} from './.claude/skills/_shared/libraries/cf-transport/transport.ts'; const t=cloudflareTransport(); console.log(JSON.stringify(await t.resolveNs('cloudflare.com')));"
+    identity: none (OS resolver)
+    target: cloudflare.com public DNS
+    version: bun 1.4.4, framework main at 34b0efd19
+    date: '2026-11-19'
+    result: '["ns3.cloudflare.com","ns4.cloudflare.com","ns5.cloudflare.com","ns6.cloudflare.com","ns7.cloudflare.com"]'
+    cleanup: none, read-only
+    limits: one public domain; does not show a registrar-delegated satellite domain or a mismatch
+    record: issues/chart/satellite-ops-fixes/forks/domain-ready.md
+  - operation: GET /client/v4/zones?account.id=<hosting account>&name=<registered satellite domain> (the zone lookup adoptExistingZone uses)
+    command: bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local p2-zone-check.ts (then p2-zone-save.ts for the full envelope), run by the operator from the Doctor Lanna repo
+    identity: hosting pool token CF_D810DCA2_API_TOKEN (value never shown), account d810dca2f3be3a39ab994050fb6a0464
+    target: zone frankfortvascularreviews.com in that account
+    version: bun 1.4.4, framework main at 3e5b444c8
+    date: '2026-11-20'
+    result: HTTP 200, success true, count 1, status active, name_servers [pat.ns.cloudflare.com, tanner.ns.cloudflare.com]; anonymized full envelope in zones-reply.recorded.json
+    cleanup: none, read-only
+    limits: one active zone; does not show a pending zone or an NS mismatch; the door's own launch was refused by the host permission classifier, so the operator ran it
+    record: issues/chart/satellite-ops-fixes/forks/domain-ready.md

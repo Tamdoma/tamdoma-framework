@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "workers deploy suite on main"
+    command: "bun run test:cf-workers-deploy"
+    identity: local operator shell, no credential
+    target: framework main 32dda55826
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "624 pass, 0 fail, 11 files"
+    cleanup: none needed (temp dirs)
+    limits: "existing cases run with a null log-facts context; the seeded-context cases are the leaf's own proof"
+    record: issues/chart/workers-deploy/forks/lock-corrections.md
+  - operation: "workers setup suite on main"
+    command: "bun run test:cf-workers-setup"
+    identity: local operator shell, no credential
+    target: framework main 32dda55826
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "28 pass, 0 fail"
+    cleanup: none needed (temp dirs)
+    limits: "halt cases check the HALT line, not an outcome; no case parses log facts"
+    record: issues/chart/workers-deploy/forks/lock-corrections.md
+  - operation: "log-facts parse of the signed facts with a prep dispatch context"
+    command: "read-only bun probe of parseLogFacts on main (slot B)"
+    identity: local operator shell, no credential
+    target: framework main 32dda55826
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "signed facts resolve DONE; FAILED resolves FAILED; one dispatched unit id refuses empty units; bare DONE refuses"
+    cleanup: none needed (in-memory)
+    limits: "parser only; no action run"
+    record: issues/chart/workers-deploy/slots/map-B.md

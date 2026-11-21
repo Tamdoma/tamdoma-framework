@@ -1,0 +1,5 @@
+**F1. #766 suppresses an existing unclassified-field finding.** Main’s `data-extractor.ts#classifyLeaf` returned `unclassified` for an unbound section’s `action: "shopify-cart-add"`. The proposed predicate returned `structure`, hiding the missing binding. Apply it inside the bound-entry branch for direct props. Both the stored prop and the shown literal reach that branch.
+
+**F2. D3 still misses a decimal split by whitespace between elements.** With `node-html-parser`, `<b>Duljina noža 25,</b> <b>5 cm</b>` yields `duljina noža 25, 5 cm`. The proposed stream drops the page comma and preserves the data comma. Both matches miss. The same markup with adjacent tags passes. Cover the whitespace case or narrow the claim to adjacent tags.
+
+**F3. D3’s new punctuation counts toward its length floor.** In a Bun probe, data `Price 1234,56` against `<b>Price</b><b>1234,56</b>` missed exactly but passed the proposed stream. It has 11 letters and digits. The comma makes `words.length` 12 in Buffalo’s `coverage-core.ts#matchParagraph`. Count only letters and digits for eligibility, and retain the decimal punctuation for the comparison.

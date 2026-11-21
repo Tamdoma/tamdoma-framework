@@ -1,0 +1,47 @@
+slug: redirect-after-finalize
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#760"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak4c0252888a73969cd485bab5953e81
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wd
+  B:
+    session: infra
+    address: t2wf
+prompted:
+  B:
+    turn: 3
+    address: t2wf
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T05:21:51.986Z
+broadcast:
+  kind: issue
+  name: redirect-after-finalize
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/redirect-after-finalize
+  pushed: 3949cb7d30999325e70839292d50432622eb02a7
+  sources:
+    - "Tamdoma/tamdoma-framework#760"
+frozen:
+  .claude/hooks/tests/extension-verify-gates.test.ts: a5c87f0e031935b14e707dd11d82312cdcec9a1d
+frozen_cited: []

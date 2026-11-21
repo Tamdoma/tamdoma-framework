@@ -1,0 +1,37 @@
+slug: underscore-deliverable-names
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#735"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak0de98710e461bee1efa57b89924cad
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2gm
+  B:
+    session: infra
+    address: t2gx
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T13:54:00.353Z
+frozen:
+  .claude/hooks/tests/validate-spec-path.test.ts: da0474f9da832a5dd4deabbba64fdc4cb1fe4010
+frozen_cited: []

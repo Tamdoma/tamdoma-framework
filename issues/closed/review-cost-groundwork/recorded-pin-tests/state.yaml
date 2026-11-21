@@ -1,0 +1,38 @@
+slug: recorded-pin-tests
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - fable-design-pins
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak6c81d150d667bf7d618bdccb7a3d2c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2hh
+  B:
+    session: infra
+    address: t2hm
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T15:14:50.174Z
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: caa095688bf6b4f6d345dceadbbd41168170ab3f
+  .claude/hooks/tests/local-area-facts.test.ts: 8c996b5f225ff7da0cec61dbfd5bb807d13a3d33
+frozen_cited: []

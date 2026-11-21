@@ -1,0 +1,37 @@
+# Map brief, slot B: framework-update-legacy
+
+You are slot B, a consultant for the chart-issues door (slot A, hc t1xr) on repo /home/ivan/Work/infra/tamdoma/framework (registered key `framework`, default branch main, HEAD 23bfdb55d0; release branch `origin/release` at aaf6343a92, genesis `RELEASE_GENESIS` in run-factory-update.ts). The session runs full autopilot: A answers every fork; you give your own independent view. Do not edit any file outside your return path. Do not edit any consumer repo, and run no updater, merge, fetch or other write inside one. Make no GitHub or other outside call that writes anything; read-only git commands in the framework repo and public docs are fine.
+
+## Task
+
+Write an independent territory map for this chart: the material forks that change the outcome, the questions a practitioner would ask, and the pitfalls over the work's lifetime, including what each option could break or invite later. Ground every claim in inspected files (path and function) on framework main or in git objects you read. Look at the crossover as a system: what a pre-release consumer holds, what it reads to learn the route, what each route writes into its repo (files, history, CI), what the snapshot updater then trusts, and where a consumer gets stuck.
+
+None of the three seeds carries an operator decision section. Earlier operator locks on this surface bind unless you find evidence they cannot hold: Q6 (issues/closed/framework-update-snapshot/snapshot-updater/design.md, the "Transition, Q6" line: each consumer runs its current updater one last time, forwards stay one more release, no bootstrap; operator words "don't get bogged down into tamdomasource: I can update tamdoma source on all of them. I just need to make sure this is simple, and not complex."), Q37 (issues/closed/update-ownership/file-ownership/design.md, section "Markerless rules (Q37)": automatic recognition from published release snapshots back to a fixed genesis, exact tuples, the operator never writes or selects the marker), and the 2026-10-01 operator answers in issues/chart/legacy-update-adoption/forks/first-adoption.md and shim-arguments.md (no per-consumer migration; no new trusted history; foreclosed: publishing legacy snapshots, trusting main history; #107 closed not planned). If a seed shows one of these cannot hold, say so as a finding with evidence and consequence, not as a redesign.
+
+Cover at least:
+1. #780: the consumer's legacy `.claude/skills/admin-fetchmerge/SKILL.md` (read it in the consumer named below) against the transition note in `.claude/workflow/orchestrator.md` (the "Transition:" line) and the release's `admin-fetchmerge/scripts/run-root-artifact-merge.ts` forward. Where does a pre-release consumer read the note (its own copy, the release, the remote)? What does merging `tamdomasource/main` bring compared with `tamdomasource/release` (`.github/`, `issues/`, `learnings/`, history, reserved paths refused by `reservedPaths`)? Can the fix live in what the release ships (note text, a shipped `admin-fetchmerge/SKILL.md` that supersedes the legacy one), and what does `planUpdate` do with a shipped path whose consumer blob is not a shipped tuple on a markerless run versus a marker run? What removes the retired legacy SKILL.md so it stops being invocable?
+2. #781: `planUpdate` markerless branch and `readShippedTuples` in `.claude/skills/admin-factory-update/scripts/run-factory-update.ts`. Is #781 the same symptom first-adoption.md M6 explained (updater run on an old tree before the legacy merge completed), or a new defect? After the consumer's workaround merge the updater ran clean: what does that say? Does the refusal output tell the operator the next step (see legacy-update-adoption forks/next-step-notice.md)? What would an adopt flag break given Q37 and the Off route "Turning --overwrite into an ownership bypass or fabricating a marker"?
+3. #783: why 23 pre-release skill folders are neither owned nor retired (the retired-path loop at the end of `planUpdate`, `shippedPaths`), and how `.claude/hooks/infrastructure/skill-registry.ts` (the `registry-argument-kind-invalid` emit and its callers in `pretool-skill.ts` and `handoff-resolver.ts`) treats them. Is a WARN on every dispatch right for a folder the framework does not own? What is the smallest change that removes the noise and the invocability of dead skills without trusting main history: an updater preview line, a registry rule, a release-shipped list of retired skill names, or nothing? What could each break later (a consumer's own custom skill, a renamed skill)?
+4. Whether the three seeds share a consumed output (a real dependency) or only files: one leaf per independently checkable outcome. Overlap with open or handed work under /home/ivan/Work/infra/tamdoma/framework/issues/open/ (search admin-factory-update, run-factory-update, skill-registry, admin-fetchmerge).
+5. Signpost limits: no consumer edits or migrations (6a, needs row N10 is the operator's own rerun); needs row N7 asks whether tamdomasource history on this machine holds a trusted record of pre-release shipped files: answer from git objects you can read.
+6. Proof: `.claude/skills/admin-factory-update/test/` (transition fixtures), `bun run hooks:verify`, synthetic git fixtures; no live run.
+
+Per finding: the pick with reason and cost, rejected options with reason, evidence with tier (operator, practitioner, better-than-training, model-knowledge), source and date, pitfalls with what removes each, and any question the chart should ask that the list above misses.
+
+## Inputs
+
+- Intake (seed reports verbatim, operator door words): /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-update-legacy/INTAKE.md
+- Session signposts (A's picks, binding for this session): /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-update-legacy/forks/signposts.md, sections Taken and Needs
+- Live surface, framework main: .claude/skills/admin-factory-update/ (SKILL.md, scripts/run-factory-update.ts, scripts/root-files.ts, scripts/release-build.ts, test/); .claude/skills/admin-fetchmerge/; .claude/workflow/orchestrator.md; .claude/hooks/infrastructure/skill-registry.ts; .claude/hooks/pretool/ (pretool-skill.ts); .claude/hooks/infrastructure/handoff-resolver.ts; .github/workflows/release-branch.yml.
+- Prior charts: issues/chart/legacy-update-adoption/ (CHART.md, forks/, slots/first-adoption-merged.md), issues/closed/framework-update-snapshot/, issues/closed/update-ownership/.
+- Consumer evidence (read only): "/home/ivan/Work/personal/MDConsultingNY/New Beauty Company Aesthetics Academy" (its .claude copy, git log, any update output).
+
+## Reading rule
+
+Read process text by named section for the step you are answering: locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content that changed since you read it, and content lost to compaction stay readable, and the full source stays allowed when the source is the subject of the work (the files above are the subject). Reads name sections, never line ranges.
+
+## Return
+
+Write your map to /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-update-legacy/slots/map-B.md. Do not read any other map-*.md file in that folder. Then run:
+
+hc send t1xr "done B: /home/ivan/Work/infra/tamdoma/framework/issues/chart/framework-update-legacy/slots/map-B.md"

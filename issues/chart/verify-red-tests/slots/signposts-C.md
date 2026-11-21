@@ -1,0 +1,58 @@
+# Signposts angles — Slot C
+
+## G — Grouping corrections
+
+- **Move `#772` from `render-coverage-truth` to `repair-loop-closure` (or close under 4a).** `#772` targets `.claude/workflow/scripts/advance-phase.ts` (`checkGateRule`), not `render-paragraph-coverage`, overlapping `#792` (`recordSuperseded`, `checkGateRule`, `triageRefusals`). Splitting `advance-phase.ts` invites an acceptance bypass before `#770/#771/#774/#766/#767` drain false positives.
+- **Split `#782` out of `seo-audit-lane`.** `#784, #785, #788–#791` are deterministic fixes in `.claude/skills/test-audit-technical-seo/` (`map-sitemap-membership.ts`, `ingest-spider-findings.ts`, `rank-pagespeed.ts`, `whole-skill-setup.md`, `spider-findings-triage.md`) and `integrations/pagespeed/` (`commands/collect.ts`, `commands/doctor.ts`). `#782` is a new `.claude/workspaces/seo/blueprints/` capability chaining `integrations/dataforseo/`, `arch-research-keywords`, and `arch-extract-competition-data` with zero overlap and paid spend gates (N5).
+- **Split `extraction-lane` and move two dist-checker hunks to `dist-checker-truth`.** `#742` (`design-create-compositions/scripts/check-candidate-bindings.js`, `scripts/lib/candidate-binding.js`), `#743` (`design-create-compositions/subroutines/build/page-composition.md`, `_shared/scripts/image-slot-assignment.ts`, `dev-build-astro/scripts/site-media-publisher.ts`), `#744` (`_shared/scripts/family-membership.ts`), and `#748` (`candidate-binding.js` `isForm`) are composition/media contracts, not extraction. `#748` also edits `dev-build-astro/scripts/verify-href-gate.js`, and `#749` item 8 edits `dev-build-astro/scripts/lib/architecture/composition-checks.js` (`checkCompositionParity`) — the same function as `#758` (`dist-checker-truth`). Split `composition-contracts` (`#742–#744`, `#748` binding half) from `extraction-lane` (`#746`, `#749` items 1–7, `#750, #753`), moving `#748` (`verify-href-gate.js`) and `#749` item 8 (`composition-checks.js`) to `dist-checker-truth`.
+- **Run `assembly-finalize` before `completion-records` (or move `#762`'s finalize half into `assembly-finalize`).** `#762` treats `StatusPanel.astro` as conditional in `.claude/skills/dev-build-astro/subroutines/finalize/page-assembly-finalize.md` (`outputs_written`) and `.claude/hooks/infrastructure/deliverable-verification.ts` (`collectRouteObligations`). Locked `#775` makes `StatusPanel.astro` unconditional (`generate-status-pages.mjs` halts `STATUS_PANEL_MISSING` even for `404.astro`).
+- **Scope `#767` after `#771` D3 in `render-coverage-truth`.** `#771` (`_shared/libraries/render-paragraph-coverage/scripts/lib/coverage-core.ts` `matchParagraph`, `wordStream`) strips separators for ≥2-word / ≥`MIN_PROSE_CHARS` values, clearing most `#767` breadcrumbs; keep only <12-char residuals.
+
+## S — Systems view
+
+- **Stocks:** false/unclosable findings (`.render-coverage.json`, `site-review.json`, `repairs.json`, `remediation-plan.md`); open/failed dispatch and checkpoint records (`.hook-state.json`, `state.md`); per-round browser wall-clock (`verify-first-paint.js`, `verify-lighthouse-floor.js`, `measure-text-contrast.ts`, `run-site-capture.ts`); hash-pinned recordings (`internal-gate-function/recordings/`, `gate-route-binding/recordings/`); legacy `.claude/skills/*` in markerless consumers.
+- **Flows:** `compositions (#742–#744, #748)` → `component-build (#750, #754, #764)` → `extraction (#746, #749, #750, #753)` → `assembly-finalize (#752, #754, #760, #762, #769, #775)` → `post-build & render-verify (#755–#759, #766–#771, #774, #776)` → `repair/close (#772, #777–#779, #792–#793, #763, #765, #773)` → `deploy/audit (#787, #794, #784–#785, #788–#791, #745, #786, #782)`. `hooks:verify` (`#747, #751`) gates all merges; `framework:update` (`#780, #781, #783`) gates consumer delivery.
+- **Reinforcing loops:**
+  - *R1 (False-finding × browser-cost):* `render-paragraph-coverage` (`#766–#767, #770–#771, #774`) + `verify-first-paint.js` (`#757` timeout, `#776` font race) flood `repairs.json` → full-site browser reruns (~10 min + full visual review, `#793`) → timeout kills `first-paint` → repeat.
+  - *R2 (Misrouting churn):* `#777` (slug guessing), `#778` (per-page workarounds in `failing-checks.md`), `#779` (unadmitted `write-batch` blocked by `phase-actor.ts`), and `#750` (blaming `dev-extract-batch`) multiply one shared bug into N failed units.
+  - *R3 (Record deadlock):* After a shared-file `apply-change` succeeds, `#792` (`advance-phase.ts`, `hook-state-tracking.ts`), `#763` (`posttool-core.ts`), `#765` (`hook-state-checkpoint.ts` vs `recheck-completion.ts`), and `#773` (unanchored `phase:` regex) leave clean phases unclosable.
+  - *R4 (SEO audit noise):* `#790` (9,558 healthy rows → `unclassified-finding`), `#785` (`JS Error="0"`), `#784` (child sitemap orphan), `#791` (Report-Only CSP), and `#789` (single PSI draw) keep verification crawls dirty.
+- **Broken balancing loops:** Shift-left gates (`fidelity-gate.md`, `verify-form-declarations.js`, `whole-skill-setup.md` `pagespeed doctor`) are missing/unrouted; `hooks:verify` (`#747, #751`) blocks merging gate fixes.
+- **Stuck now & largest inflow cut:** Merges stall at `#747/#751`; builds stall at `development-render-verify`. `render-coverage-truth` (`data-extractor.ts`, `coverage-core.ts`, `route-pairing.ts`) removes the largest inflow (>1,700 false findings/site), starving R1–R3 simultaneously; `browser-gate-cost` (`#757, #776, #793`) then cuts remaining repair rounds from ~10 min to seconds.
+
+## Q — Missed signposts questions
+
+- **Q8 (Prose edits in locked decisions vs 5a re-records):** `#769, #775, #777–#779, #793, #746, #750, #752, #754` edit model-facing subroutines/SKILLs, and `#769` breaks `run-formspark-build-wiring-proof.ts`. **8a (Pick):** Land code, prose, and deterministic tests on `main`; park only stale recording refreshes in grant-gated leaves (matching `#751`, `#769`). **8b:** Block prose-editing charts on paid re-records. **8c:** Retire proofs duplicated by script tests.
+- **Q9 (Adapting locked fixes to `main` since `33ddfaf`):** 50 Buffalo Exterminators `.claude/` files diverged on `main` (`design-close-evidence` `HandoffView`, `gate-input-scope` `artifacts`, `catalog-columns`). **9a (Pick):** Keep locked behavior while adapting mechanics to `main`'s contracts (`HandoffView`/`WorkIdentity`, `artifacts`, dropping stale catalog hunks). **9b:** Revert `main` refactors. **9c:** Re-confirm every adaptation with operator.
+- **Q10 (Policy tradeoffs in `#786`, `#745`):** `#786` leaves GTM deferral undecided (LCP vs attribution/Consent Mode); `#745` crosses the Astro/Shopify boundary (`#112`). **10a (Pick):** Keep synchronous Consent Mode defaults in `<head>`, immediate GTM on conversion pages, configurable/default deferral elsewhere; in `#745`, wire/gate only site-owned storefront events in `analytics-config.yaml`, no Shopify coupling. **10b:** Park both for operator policy.
+
+## P — Picks on A's 7 questions
+
+1. **1a** — put `assembly-finalize` before `completion-records` (`#775` alters `#762`), split `composition-contracts` from `extraction-lane`, split `#782` last.
+2. **2a** — 50 Buffalo Exterminators `.claude/` files diverged on `main` since `33ddfaf`; whole-diff porting (`2b`) breaks `main`.
+3. **3a** — lead-agent picks are strong baselines (`#752` self-corrected item 1) needing normal checks against `main` and locks.
+4. **4a** — prevents escape-hatch sprawl; settles `#772` (no `repairs_with` bypass) and `#762` (fix contract, not acceptance).
+5. **5a** — lands 45+ deterministic leaves continuously while parking paid re-records (`run-formspark-build-wiring-proof.ts`, optional `fidelity-gate.md`) under grants.
+6. **6a** — consumers stay read-only evidence; `framework-update-legacy` (`#780, #781, #783`) is the sole adoption path.
+7. **7a** — delivers bounded value in existing machinery without charting a new blueprint (`#782`) or Shopify extension (`#745`).
+
+## N — Missed needs-sheet rows
+
+- **N7 (`assembly-finalize`, `#769`):** Approval to fund a paid re-record of `.claude/workflow/scripts/run-formspark-build-wiring-proof.ts` (broken without `form_entries_log`) or retire its `forms-declaration` legs for `test:sb-forms-declaration`.
+- **N8 (`seo-audit-lane`, `#791`):** Sample Screaming Frog `security_all.csv` / header export (or approval for an HTTP header probe) to check Report-Only CSP coverage.
+- **N9 (`framework-update-legacy`, `#780, #781, #783`):** Safety approval for opt-in `--adopt-legacy` / `--prune-retired` flags overwriting pre-release files and deleting retired skill folders on markerless consumers.
+- **N10 (`analytics-tags`, `#786`):** Attribution sign-off on GTM deferral trigger, conversion-page exemptions, and Consent Mode defaults.
+- **N11 (`workers-deploy`, `#787`):** Read-only check of Cloudflare Workers Builds `PATCH /builds/triggers/{id}/environment_variables` merge-vs-replace behavior (`cf-rest.ts` `setTriggerBuildVariables`) and a real multi-env `astro.config.mjs` `env.schema`.
+
+## R — Cross-chart breakage risks
+
+- **`advance-phase.ts` (`#792` vs `main` + `#772`):** `main` (`design-close-evidence`) made `PhaseRecord.handoff` nullable and reads `HandoffView`, which lacks `scope`. Buffalo Exterminators' `#792` (`repairAcceptedByGateRerun`) reads `entry.handoff.inputs.manifest_path` and `other.handoff.scope` directly — must adapt to `HandoffView`/`WorkIdentity`.
+- **`dev-build-astro/verification-gates.json` (`#769, #757, #793` vs `main`):** `main` (`gate-input-scope`) requires `"artifacts"` on directory-arg gates (`gate-input-scope.test.ts`). `#769`'s `form-declarations` hunk omits it and breaks `gate-route-binding-live-list.test.ts` and `gate-route-binding-replay.test.ts` unless updated together.
+- **`page-assembly-finalize.md` & `generate-status-pages.mjs` (`#752, #760, #769, #775` vs `#762`):** `#775` makes `StatusPanel.astro` unconditional (contradicting `#762`); `#752` (`--schema-facts`) and `#775` (`STATUS_PANEL_MISSING`) both edit `generate-status-pages.mjs` and Step 8.
+- **`test-verify/subroutines/verify/finished-site-review.md` (`#777, #779` vs `#793`):** Both charts edit Step 3 (`producer: operator` vs `reused`/`capture_id`/`prior_review`); verify `#779` operator-routed findings stay non-reusable under `#793`.
+- **`verify-first-paint.js` & `verify-lighthouse-floor.js` (`#757, #759, #776, #793` + `#786`):** `#757` (`PARALLEL_PAIRS = 4`), `#776` (Pass A font hold), and `#793` (`route-verdicts`) rewrite `verify-first-paint.js`; keep font interception per-context to prevent deadlock. `#759` `selectPages` must be deterministic for `#793` reuse; `#786` deferral must pass `verify-analytics-id-presence.js` and `verify-script-execution.js`.
+- **`composition-checks.js` (`#749` item 8 vs `#758`):** Both edit `checkCompositionParity` (and `composition-page-map-resolver.js` `pageImports`).
+- **`fidelity-gate.md` (`#750` vs `#751`):** `#750` turns `internal-gate-function.test.ts` red until `#751` lands first.
+- **`dev-build-astro/SKILL.md` (`#746` vs `#769` vs `main`):** `main` dropped catalog input/output columns (`catalog-columns`), staling `#769`'s hunk; `#746` injects `kit/contracts.md` into both `dev-extract-batch` and `dev-assemble-batch` (`context-loading-coverage.md`, `inject-context.test.ts`).
+- **`gate-repairs.ts` & `phase-actor.ts` (`#750` vs `#779`):** `#750` adds `composition` to `REPAIR_OWNERS` while `#779` keeps `phaseAdmitsSkill` strict; extraction finalize must route non-data defects via orchestrator halt (`halt.md`), not phase-local batch dispatch.
+- **`deploy-core.ts` (`#787` vs `#794`):** `#787`'s `MISSING_ENV` halt must route through `#794`'s `writeFailure` so failed reruns remove prior `DONE` logs.

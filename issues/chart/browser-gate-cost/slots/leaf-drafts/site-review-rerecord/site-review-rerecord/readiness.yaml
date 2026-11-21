@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants: 
+  - approved:
+      by: pending (needs row N1)
+      date: pending
+      answer: pending
+    principal: the leaf's A seat running capture.ts
+    account: the operator's Claude subscription used by `claude -p`
+    credential:
+      name: claude CLI login
+      holder: machine
+    targets: [claude -p sessions launched by .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts]
+    fixtures: []
+    operations: [capture.ts SITE_REVIEW_CASE=unacceptable, capture.ts acceptable two-round case]
+    effects: paid model sessions billed to the subscription; writes only under the fixture lane and recordings dir
+    bounds: at most 5 capture sessions, counting every capture.ts round that reaches a paid session, whatever its outcome; at most 10 model launches, counting each claude -p launch including the driver's denied-dispatch retry
+    stop_line: any session outside capture.ts, any other model pin, or any launch past the bounds returns to the operator
+retained: []
+proofs:
+  - operation: "finished-site-review replay of the two recordings"
+    command: "bun test --isolate ./.claude/hooks/tests/finished-site-review.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "26 pass (O7)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay only; no model call"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md

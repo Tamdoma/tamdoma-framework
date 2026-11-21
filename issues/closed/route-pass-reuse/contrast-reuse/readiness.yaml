@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "text-contrast self-test"
+    command: "bun .claude/skills/test-verify/scripts/measure-text-contrast.ts --self-test"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "exit 0 (O6)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "no reuse code on main"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "test-verify suite including site-capture and file-format-capture tests"
+    command: "bun run test:meta-content-coverage"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "73 pass across 10 files, 51 s (O5)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "baseline only; no reuse code on main"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md

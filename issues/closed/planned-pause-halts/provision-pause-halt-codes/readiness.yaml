@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing halt-code inventory check (verify-connector-fixtures.ts halt-code-inventory)
+    command: bun .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts
+    identity: local repo, no credential
+    target: framework main
+    version: main at 7556d9d9b
+    date: '2026-11-19'
+    result: PASS halt-code-inventory, exit 0
+    cleanup: none needed, the script removes its temp dirs
+    limits: observes that the check exists and reads CONNECTOR_HALT_CODES against SKILL.md (list to table only); does not prove acceptance of the new codes, which is the leaf's own criterion
+    record: issues/chart/completion-log-stops/forks/charting-proofs.md

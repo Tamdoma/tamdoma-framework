@@ -1,0 +1,39 @@
+slug: first-paint-reuse
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#793"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akc46f56542a8258f7cfefabb2d38c5b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2t0
+  B:
+    session: infra
+    address: t2t6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T23:13:45.711Z
+frozen:
+  .claude/skills/_shared/libraries/route-verdicts/route-verdicts.test.ts: e4c766d74ef7616110e9ec0d0684194f08e80aad
+  .claude/skills/dev-build-astro/test/hero-first-paint/run.js: b64844a9a82c94dbd6f5bfbd0b4cd1c2d491f942
+  package.json: f519e0d18e3b8ea83cec3ca783079ab41534a2d1
+frozen_cited: []

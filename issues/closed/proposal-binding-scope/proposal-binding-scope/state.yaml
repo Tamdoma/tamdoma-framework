@@ -1,0 +1,37 @@
+slug: proposal-binding-scope
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#725"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akbad090f42b0fc3f7f94eb807e4a882
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2jb
+  B:
+    session: infra
+    address: t2jh
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T17:33:09.898Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/dilutor-fit.test.ts: 5caf3ea704c25fded084b807a2545418120fe68e
+frozen_cited: []

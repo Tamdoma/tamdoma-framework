@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: local key-part observation of the slot pin guard (P5; no external system)
+  command: bun <scratch>/probe-734.ts calling evaluateDispatch with constructed pins
+  identity: door seat A on this host, no credential
+  target: framework working tree
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: fable worker on opus slot refused slot-worker-pin-mismatch; on fable slot allowed
+  cleanup: none needed; scratch probe deleted
+  limits: pure function with constructed pins; slot 11 and the pool entry do not exist on main; the pretool-skill.ts boundary case runs in the leaf
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md
+- operation: local key-part observation of the done-test checker at base (P6; no external system)
+  command: bun run hooks:verify in a clean worktree at HEAD with TMPDIR on /var/tmp (as akrogon sets for seats and checks)
+  identity: door seat A on this host, no credential
+  target: framework clean worktree
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: exit 0; with TMPDIR on tmpfs exit 1 on agent-ledger readdir order and a load flake (see the record)
+  cleanup: worktree removed
+  limits: one run per setting on this host
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md
+- operation: local key-part observation of the slot pin refusal in the PreToolUse hook process (P5b; no external system)
+  command: bun test --timeout=30000 ./.claude/hooks/tests/pretool-skill.test.ts -t "worker pin differs from the slot pin"
+  identity: door seat A on this host, no credential
+  target: framework working tree
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: '1 pass: hook refuses slot-worker-pin-mismatch'
+  cleanup: none needed, test writes only temp dirs
+  limits: fixture slot file in a temp root, not the committed pool
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md

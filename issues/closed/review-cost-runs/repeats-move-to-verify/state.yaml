@@ -1,0 +1,41 @@
+slug: repeats-move-to-verify
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - repeat-evidence-list
+  - reviewed-pages-stay-complete
+  - capture-inputs-stamped
+sources:
+  - "Tamdoma/tamdoma-framework#729"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak82e9d180c761cf6918df1dde45a04d
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2k8
+  B:
+    session: infra
+    address: t2nb
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T13:54:24.127Z
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: bbad5b815387128634dc7d17959a517650581031
+  .claude/hooks/tests/website-rewrite.test.ts: b578cc15a491c73ec0b25109a22ec4c267285cdf
+frozen_cited: []

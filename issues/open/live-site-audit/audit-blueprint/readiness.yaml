@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET appendix/user_data (integration dataforseo doctor, setup route)
+    command: bun run integration dataforseo doctor
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: api.dataforseo.com v3
+    version: integration dataforseo as on main 2026-11-14
+    date: '2026-11-14'
+    result: HTTP 200, status 20000, cost 0; money.balance and money.limits.day.total present (P1)
+    cleanup: none needed (read-only)
+    limits: proves the credential pair and fields, not paid access
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: POST serp/google/organic/live/advanced (pull route) desktop depth 10 by location_code
+    command: bun run integration dataforseo serp --input tasks.json --out <dir> --max-cost 1
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: api.dataforseo.com v3
+    version: integration dataforseo as on main 2026-11-14
+    date: '2026-11-14'
+    result: HTTP 200, task 20000, $0.002, local_pack with cid (P3); committed serp-live.json
+    cleanup: none needed (read-only)
+    limits: one US city, desktop; mobile and depth 20 unproven and cut
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: POST business_data/google/my_business_info/live (pull route) by place_id:<id> with location_code
+    command: bun run integration dataforseo business-info --input tasks.json --out <scratch> --max-cost 0.03
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: api.dataforseo.com v3
+    version: integration dataforseo as on main 2026-11-15
+    date: '2026-11-15'
+    result: answered 20000 at $0.0054 per task (P8, P11, P14)
+    cleanup: none needed (read-only)
+    limits: US listings; raw place_id answers not committed, so the end-to-end proof serves synthetic answers
+    record: issues/chart/ia-revamp/forks/business-facts.md

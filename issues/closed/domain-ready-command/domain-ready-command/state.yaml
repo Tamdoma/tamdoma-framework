@@ -1,0 +1,51 @@
+slug: domain-ready-command
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#728"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak00277eaa48a016b4b01fd134abd6b1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2kn
+  B:
+    session: infra
+    address: t2kx
+prompted:
+  B:
+    turn: 3
+    address: t2kx
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T11:58:23.068Z
+broadcast:
+  kind: issue
+  name: domain-ready-command
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/domain-ready-command
+  pushed: 00feb9ce5a0d3b1c1c1e4406687ea8317e2ed4f1
+  sources:
+    - "Tamdoma/tamdoma-framework#728"
+frozen:
+  .claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts: bdc7fe78785588e590b3be0cb9b21f450951173e
+  .claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts: f7b55fb062bc91ffa0a072377204610767f6cf72
+  .claude/skills/dev-cf-domain-purchase/test/fixtures/recorded/README.md: cedd4a1a7f2b1a74775ec13de39658fce546cae4
+  .claude/skills/dev-cf-domain-purchase/test/fixtures/recorded/zones-active.json: e2b94886c564634c8060dd10120054c74d11338d
+  .claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts: 30a77fd715223b9f2e1e971ec9162d1b8697523f
+frozen_cited: []

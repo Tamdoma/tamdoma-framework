@@ -1,0 +1,19 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-local-prep-rewrite.md
+
+The `sports-injury` spec was re-specced, but it does not carry the new return-to-run program. `/.spec/shared/business/services/sports-injury.md` still has the old text. The edited records are only at `/.temp/website-inputs/rewrite/saved-source/`.
+
+- **Spec:** `prep_run` is now `local-prep-rewrite-002` and the existing `batch:` block is kept. Apart from `prep_run`, the spec is identical to the earlier one.
+- **Manifest:** I added `rewrite: {unit_ids: [sports-injury], prep_run: local-prep-rewrite-002}` to `manifest.yaml`. `units[]`, `batching` and `_batch-assignments.yaml` are untouched, and no reconcile ran.
+- **Dispatch set:** `sports-injury` is the only unit for `batch-lane.ts rewrite --units`.
+- **Skipped steps:** I did not run the internal-links step (Step 6) or the batch step (Step 8), because rewrite mode skips them.
+
+Findings:
+- **F1:** The business folder lacks both edits from the objective. The Saturday walk-in session is also missing from `/.spec/shared/business/locations/summit/info.md`. Copy the two saved records into the business folder and rerun prep to carry them.
+- **F2:** I used the handoff's wireframes at `/.temp/local-inputs/wireframes`, which keep the `local-context` section. The copy at `/.temp/website-inputs/rewrite/wireframes` drops that section, so the spec has 6 sections only because of the handoff path.
+- **F3:** `Larkspur Glen` is in `geo-areas.md` but not in `facts/local.md`. The allocator reported it as `UNRESEARCHED`. Two area rows are assigned: `summit-01` and `new-providence-03`.
+- **F4:** `carry-wireframe-briefs.ts` fails with ENOENT when `--wireframes` is given in the repo-rooted `/.temp/...` form. A repo-relative path works.
+
+Files are in `<consumer>`:
+- `.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml`
+- `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`

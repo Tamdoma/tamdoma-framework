@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "family resolver, artifact, secondary, spine, reader-consistency and build-routes tests"
+    command: "bun test --isolate ./.claude/hooks/tests/family-resolver.test.ts ./.claude/hooks/tests/family-artifact.test.ts ./.claude/hooks/tests/family-secondary-conflicts.test.ts ./.claude/hooks/tests/family-membership-spine.test.ts ./.claude/hooks/tests/reader-consistency.test.ts ./.claude/hooks/tests/build-routes.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "68 pass, 0 fail"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only; every importer's fixture has basename equal to lowercased type (D final check)"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "site media publisher and image slot assignment tests"
+    command: "bun test --isolate ./.claude/hooks/tests/site-media-publisher.test.ts ./.claude/hooks/tests/image-slot-assignment.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "75 pass, 0 fail"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "client-voice spine replays"
+    command: "bun test --isolate ./.claude/hooks/tests/client-voice-spine.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "191 pass, 0 fail (slot D run, leaf-review-D)"
+    cleanup: none needed (temp dirs)
+    limits: "replays over current recordings"
+    record: issues/chart/composition-contracts/slots/leaf-review-D.md
+  - operation: "composition spine, binding and landing replays"
+    command: "bun test --isolate ./.claude/hooks/tests/composition-spine.test.ts ./.claude/hooks/tests/binding-checks.test.ts ./.claude/hooks/tests/landing-composition.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "123 pass, 0 fail"
+    cleanup: none needed (temp dirs)
+    limits: "replays over current recordings"
+    record: issues/chart/composition-contracts/forks/contracts.md

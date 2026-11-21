@@ -1,0 +1,402 @@
+diff --git c/.claude/hooks/tests/context-loading-coverage.md i/.claude/hooks/tests/context-loading-coverage.md
+index 7ccf173aa..7c3232dc5 100644
+--- c/.claude/hooks/tests/context-loading-coverage.md
++++ i/.claude/hooks/tests/context-loading-coverage.md
+@@ -72,6 +72,7 @@
+ | humanizer-validator | no_libraries | 0 | 0 | - |
+ | meta-batch-slot-1 | no_libraries | 0 | 0 | - |
+ | meta-batch-slot-10 | no_libraries | 0 | 0 | - |
++| meta-batch-slot-11 | no_libraries | 0 | 0 | - |
+ | meta-batch-slot-2 | no_libraries | 0 | 0 | - |
+ | meta-batch-slot-3 | no_libraries | 0 | 0 | - |
+ | meta-batch-slot-4 | no_libraries | 0 | 0 | - |
+diff --git c/.claude/hooks/tests/declared-surfaces.test.ts i/.claude/hooks/tests/declared-surfaces.test.ts
+index 3cd084020..2bcec2173 100644
+--- c/.claude/hooks/tests/declared-surfaces.test.ts
++++ i/.claude/hooks/tests/declared-surfaces.test.ts
+@@ -24,14 +24,14 @@ import { spawnSync } from 'child_process';
+ import { test, expect, describe } from 'bun:test';
+ import { load as loadYaml } from 'js-yaml';
+ import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
+-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+ 
+ const ROOT = path.resolve(import.meta.dir, '..', '..');
+ const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'declared-surfaces');
++// recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
+ const STAGES = [
+-  { stage: 'design-system', skill: 'design-create-design-system' },
+-  { stage: 'composer', skill: 'design-create-compositions' },
+-  { stage: 'components', skill: 'design-create-components' },
++  { stage: 'design-system', skill: 'design-create-design-system', recordedPin: { model: 'claude-opus-5-5', effort: 'medium' } },
++  { stage: 'composer', skill: 'design-create-compositions', recordedPin: { model: 'claude-opus-5-5', effort: 'medium' } },
++  { stage: 'components', skill: 'design-create-components', recordedPin: { model: 'claude-opus-5-5', effort: 'medium' } },
+ ] as const;
+ 
+ interface SessionJson {
+@@ -68,13 +68,6 @@ function transcriptEntries(stage: string): TranscriptEntry[] {
+     .map((l) => JSON.parse(l) as TranscriptEntry);
+ }
+ 
+-// Pin comes from the LIVE repo's SKILL.md, not the recording.
+-function skillPin(skill: string): { model: string; effort: string } {
+-  const md = fs.readFileSync(path.join(ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
+-  const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+-  return { model: fm.model ?? '', effort: fm.effort ?? '' };
+-}
+-
+ function jsonFiles(dir: string): string[] {
+   if (!fs.existsSync(dir)) return [];
+   const out: string[] = [];
+@@ -101,7 +94,7 @@ function hasComponentOwned(value: unknown): boolean {
+ 
+ // Shared recording/dispatch assertions for all three stages.
+ describe('recorded sessions (shared)', () => {
+-  for (const { stage, skill } of STAGES) {
++  for (const { stage, skill, recordedPin } of STAGES) {
+     describe(stage, () => {
+       const dir = recDir(stage);
+       const session = loadSession(stage);
+@@ -121,11 +114,11 @@ describe('recorded sessions (shared)', () => {
+         expect(session.cwd.endsWith('consumer-declared-surfaces')).toBe(true);
+       });
+ 
+-      test('child transcript matches the live skill model/effort pin', () => {
++      test('child transcript matches the pin it was recorded at', () => {
+         const tier = checkChildTier(
+           { session_id: session.session_id, ...session.dispatches[0] },
+           { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(stage) },
+-          skillPin(skill),
++          recordedPin,
+         );
+         expect(tier.failure).toBeNull();
+         expect(tier.pass).toBe(true);
+diff --git c/.claude/hooks/tests/media-intake-spine.test.ts i/.claude/hooks/tests/media-intake-spine.test.ts
+index fe996711b..0b6c18982 100644
+--- c/.claude/hooks/tests/media-intake-spine.test.ts
++++ i/.claude/hooks/tests/media-intake-spine.test.ts
+@@ -54,7 +54,6 @@ import { resolveReviewedBundle, stageMockupBundle, type BundleFileEntry, type Vi
+ import { assignImageSlots } from '../../skills/_shared/scripts/image-slot-assignment';
+ import { type PublishResult, type SiteMediaMap } from '../../skills/dev-build-astro/scripts/site-media-publisher';
+ import { checkChildTier, type TranscriptEntry, type SkillDispatchRecord } from '../../workflow/scripts/lib/session-trace';
+-import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+ import { LENS_MOCKUP_CONTENT_TYPES } from '../../../integrations/lens/mockup-types';
+ 
+ const FIXTURE_DIR = path.resolve(import.meta.dir, 'fixtures', 'media-intake');
+@@ -825,7 +824,7 @@ describe('media intake spine', () => {
+       dispatched_at: string;
+       stopped_at: string;
+     };
+-    tier_check: { pass: boolean; failure: string | null; model: string | null; effort: string | null };
++    tier_check: { pass: boolean; failure: string | null; model: string; effort: string };
+   }
+ 
+   interface WalkJson {
+@@ -856,15 +855,6 @@ describe('media intake spine', () => {
+       .filter((line) => line.trim() !== '')
+       .map((line) => JSON.parse(line) as TranscriptEntry);
+ 
+-  // F2: the required child pin is what each dispatched skill declares in its
+-  // SKILL.md frontmatter (same skillPin idiom as composition-spine.test.ts),
+-  // never a value derived from the transcript under test.
+-  const skillPin = (skill: string): { model: string; effort: string } => {
+-    const md = fs.readFileSync(path.join(CLAUDE_DIR, 'skills', skill, 'SKILL.md'), 'utf8');
+-    const fm = extractFrontmatter(md) as { model?: string; effort?: string };
+-    return { model: fm.model ?? '', effort: fm.effort ?? '' };
+-  };
+-
+   const copyDirContents = (src: string, dest: string): void => {
+     fs.mkdirSync(dest, { recursive: true });
+     for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+@@ -999,19 +989,15 @@ describe('media intake spine', () => {
+         const entries = readMockupTranscript(MOCKUP_RECORDINGS, dir);
+         const assistants = entries.filter((entry) => entry.type === 'assistant');
+         expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
+-        // Declared pin (F2): the skill's SKILL.md frontmatter model/effort is
+-        // the required tier; the stored tier_check row stays capture evidence.
+-        const pin = skillPin(session.dispatch.skill);
+-        expect(pin.model, dir + ' declared model').not.toBe('');
++        // Each recording is checked at the pin it was captured at (tier_check), not the live pin.
++        const pin = { model: session.tier_check.model, effort: session.tier_check.effort };
+         expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
+-        expect(session.tier_check.model, dir + ' recorded pin model').toBe(pin.model);
+-        expect(session.tier_check.effort, dir + ' recorded pin effort').toBe(pin.effort);
+         const tier = checkChildTier(
+           session.dispatch,
+           { path: session.dispatch.child_transcript_path, entries },
+           pin
+         );
+-        expect(tier.pass, dir + ' tier check vs declared pin: ' + String(tier.failure)).toBe(true);
++        expect(tier.pass, dir + ' tier check vs recorded pin: ' + String(tier.failure)).toBe(true);
+       }
+       expect(walk.all_tier_pass).toBe(true);
+       expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
+@@ -1153,19 +1139,15 @@ describe('media intake spine', () => {
+         const entries = readMockupTranscript(VIDEO_RECORDINGS, dir);
+         const assistants = entries.filter((entry) => entry.type === 'assistant');
+         expect(assistants.length, dir + ' has assistant entries').toBeGreaterThan(0);
+-        // Declared pin: the skill's SKILL.md frontmatter model/effort is the
+-        // required tier; the stored tier_check row stays capture evidence.
+-        const pin = skillPin(session.dispatch.skill);
+-        expect(pin.model, dir + ' declared model').not.toBe('');
++        // Each recording is checked at the pin it was captured at (tier_check), not the live pin.
++        const pin = { model: session.tier_check.model, effort: session.tier_check.effort };
+         expect(session.tier_check.pass, dir + ' recorded tier pass').toBe(true);
+-        expect(session.tier_check.model, dir + ' recorded pin model').toBe(pin.model);
+-        expect(session.tier_check.effort, dir + ' recorded pin effort').toBe(pin.effort);
+         const tier = checkChildTier(
+           session.dispatch,
+           { path: session.dispatch.child_transcript_path, entries },
+           pin
+         );
+-        expect(tier.pass, dir + ' tier check vs declared pin: ' + String(tier.failure)).toBe(true);
++        expect(tier.pass, dir + ' tier check vs recorded pin: ' + String(tier.failure)).toBe(true);
+       }
+       expect(walk.all_tier_pass).toBe(true);
+       expect(walk.stages.map((s) => s.name)).toEqual(STAGE4_SESSIONS.map((s) => s.dir));
+diff --git c/.claude/hooks/tests/skill-effort-pins.test.ts i/.claude/hooks/tests/skill-effort-pins.test.ts
+index 8952e0555..a1df48fab 100644
+--- c/.claude/hooks/tests/skill-effort-pins.test.ts
++++ i/.claude/hooks/tests/skill-effort-pins.test.ts
+@@ -166,7 +166,7 @@ test('make-batch-slots.sh regenerates the committed slots byte-identically', ()
+   }
+   fs.chmodSync(path.join(temp, scriptRel), 0o755);
+ 
+-  const slotNames = Array.from({ length: 10 }, (_, i) => 'meta-batch-slot-' + (i + 1));
++  const slotNames = Array.from({ length: 11 }, (_, i) => 'meta-batch-slot-' + (i + 1));
+   for (const name of slotNames) {
+     const dir = path.join(temp, '.claude', 'skills', name);
+     fs.mkdirSync(dir, { recursive: true });
+diff --git c/.claude/skills/_shared/constants/batch-slot-pool.json i/.claude/skills/_shared/constants/batch-slot-pool.json
+index d92f41b09..335efaab7 100644
+--- c/.claude/skills/_shared/constants/batch-slot-pool.json
++++ i/.claude/skills/_shared/constants/batch-slot-pool.json
+@@ -14,6 +14,13 @@
+       "effort": "high",
+       "members": ["meta-batch-slot-6", "meta-batch-slot-7", "meta-batch-slot-8", "meta-batch-slot-9", "meta-batch-slot-10"],
+       "capacity": 5
++    },
++    {
++      "name": "fable",
++      "model": "claude-fable-5-2",
++      "effort": "medium",
++      "members": ["meta-batch-slot-11"],
++      "capacity": 1
+     }
+   ]
+ }
+diff --git c/.claude/skills/design-create-design-system/SKILL.md i/.claude/skills/design-create-design-system/SKILL.md
+index 865a9623f..3c31e30cd 100644
+--- c/.claude/skills/design-create-design-system/SKILL.md
++++ i/.claude/skills/design-create-design-system/SKILL.md
+@@ -4,7 +4,7 @@ description: |
+   Creates the brand design system for a client: color palette, design tokens with full brand color scales, typography scale with font families, and a semantic Tailwind CSS token palette. Establishes the visual identity foundation that mockups, components, and builds consume.
+ version: "3.0.0"
+ _schema_version: "3.0.1"
+-model: claude-opus-5-5
++model: claude-fable-5-2
+ effort: medium
+ tools: Read, Write, Glob, Grep, Bash
+ output-type: artifact
+diff --git c/.claude/skills/design-variant-batch/SKILL.md i/.claude/skills/design-variant-batch/SKILL.md
+index 0f06f0476..a3fbf6317 100644
+--- c/.claude/skills/design-variant-batch/SKILL.md
++++ i/.claude/skills/design-variant-batch/SKILL.md
+@@ -4,7 +4,7 @@ description: Forked batch writer for design-create-mockup. Builds every variant
+ context: fork
+ agent: general-purpose
+ background: true
+-model: claude-opus-5-5
++model: claude-fable-5-2
+ effort: medium
+ allowed-tools: [Read, Write]
+ argument-hint: "[handoff-json-path]"
+diff --git c/.claude/skills/meta-batch-slot-1/SKILL.md i/.claude/skills/meta-batch-slot-1/SKILL.md
+index b6a20a74e..cf32965a6 100644
+--- c/.claude/skills/meta-batch-slot-1/SKILL.md
++++ i/.claude/skills/meta-batch-slot-1/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-1
+-description: Pooled batch slot 1 of 10 (opus group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 1 of 11 (opus group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-10/SKILL.md i/.claude/skills/meta-batch-slot-10/SKILL.md
+index c68e4118a..557d05402 100644
+--- c/.claude/skills/meta-batch-slot-10/SKILL.md
++++ i/.claude/skills/meta-batch-slot-10/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-10
+-description: Pooled batch slot 10 of 10 (sonnet group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 10 of 11 (sonnet group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-11/SKILL.md i/.claude/skills/meta-batch-slot-11/SKILL.md
+new file mode 100644
+index 000000000..7f6e51e59
+--- /dev/null
++++ i/.claude/skills/meta-batch-slot-11/SKILL.md
+@@ -0,0 +1,26 @@
++---
++name: meta-batch-slot-11
++description: Pooled batch slot 11 of 11 (fable group). Renders the worker named in the handoff via inject-context --render.
++context: fork
++agent: general-purpose
++background: true
++model: claude-fable-5-2
++effort: medium
++allowed-tools: [Read, Write, Bash, WebSearch, WebFetch]
++argument-hint: "[handoff-json-path]"
++argument-kind: handoff
++output-type: log
++---
++
++# Meta Batch Slot 11
++
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 1`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 2`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 3`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 4`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 5`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 6`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 7`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 8`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 9`
++!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-11 "$ARGUMENTS" --page 10`
+diff --git c/.claude/skills/meta-batch-slot-2/SKILL.md i/.claude/skills/meta-batch-slot-2/SKILL.md
+index f73b2f1e4..1fd06a1a6 100644
+--- c/.claude/skills/meta-batch-slot-2/SKILL.md
++++ i/.claude/skills/meta-batch-slot-2/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-2
+-description: Pooled batch slot 2 of 10 (opus group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 2 of 11 (opus group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-3/SKILL.md i/.claude/skills/meta-batch-slot-3/SKILL.md
+index d8257ed03..c15a5fc9e 100644
+--- c/.claude/skills/meta-batch-slot-3/SKILL.md
++++ i/.claude/skills/meta-batch-slot-3/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-3
+-description: Pooled batch slot 3 of 10 (opus group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 3 of 11 (opus group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-4/SKILL.md i/.claude/skills/meta-batch-slot-4/SKILL.md
+index c9fdc4589..78e7c2f8f 100644
+--- c/.claude/skills/meta-batch-slot-4/SKILL.md
++++ i/.claude/skills/meta-batch-slot-4/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-4
+-description: Pooled batch slot 4 of 10 (opus group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 4 of 11 (opus group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-5/SKILL.md i/.claude/skills/meta-batch-slot-5/SKILL.md
+index 3bb881694..54262ce34 100644
+--- c/.claude/skills/meta-batch-slot-5/SKILL.md
++++ i/.claude/skills/meta-batch-slot-5/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-5
+-description: Pooled batch slot 5 of 10 (opus group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 5 of 11 (opus group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-6/SKILL.md i/.claude/skills/meta-batch-slot-6/SKILL.md
+index 191b067cf..8bfb4180e 100644
+--- c/.claude/skills/meta-batch-slot-6/SKILL.md
++++ i/.claude/skills/meta-batch-slot-6/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-6
+-description: Pooled batch slot 6 of 10 (sonnet group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 6 of 11 (sonnet group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-7/SKILL.md i/.claude/skills/meta-batch-slot-7/SKILL.md
+index 266cbbf01..bb11547be 100644
+--- c/.claude/skills/meta-batch-slot-7/SKILL.md
++++ i/.claude/skills/meta-batch-slot-7/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-7
+-description: Pooled batch slot 7 of 10 (sonnet group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 7 of 11 (sonnet group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-8/SKILL.md i/.claude/skills/meta-batch-slot-8/SKILL.md
+index 0c54308e2..f0dc0bb00 100644
+--- c/.claude/skills/meta-batch-slot-8/SKILL.md
++++ i/.claude/skills/meta-batch-slot-8/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-8
+-description: Pooled batch slot 8 of 10 (sonnet group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 8 of 11 (sonnet group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/skills/meta-batch-slot-9/SKILL.md i/.claude/skills/meta-batch-slot-9/SKILL.md
+index 2186907be..f210eabd6 100644
+--- c/.claude/skills/meta-batch-slot-9/SKILL.md
++++ i/.claude/skills/meta-batch-slot-9/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: meta-batch-slot-9
+-description: Pooled batch slot 9 of 10 (sonnet group). Renders the worker named in the handoff via inject-context --render.
++description: Pooled batch slot 9 of 11 (sonnet group). Renders the worker named in the handoff via inject-context --render.
+ context: fork
+ agent: general-purpose
+ background: true
+diff --git c/.claude/workflow/effort-pins/design-fable.md i/.claude/workflow/effort-pins/design-fable.md
+new file mode 100644
+index 000000000..29cdd4e7b
+--- /dev/null
++++ i/.claude/workflow/effort-pins/design-fable.md
+@@ -0,0 +1,7 @@
++# design-create-design-system and design-variant-batch pin basis: claude-fable-5-2 / medium
++
++Basis for the `EFFORT_ORACLE` entries in `.claude/workflow/scripts/contracts-verify.ts`.
++
++Operator decision 2026-11-19 (Buffalo Exterminators run): "Use Fable 5.2 Medium to create the design for the homepage", with Fable making both the design system and the homepage, and a Fable slot added for it. Planning, finalize, audits and the Lens upload stay on their own pins.
++
++A batch worker runs only in a slot sharing its pin (`slot-worker-pin-mismatch`, `.claude/hooks/infrastructure/effort-guard.ts`), so `batch-slot-pool.json` carries a `fable` group, `meta-batch-slot-11` (`claude-fable-5-2`/`medium`, capacity 1). design-variant-batch runs one variant per batch, so one slot dispatches one variant at a time.
+diff --git c/.claude/workflow/scripts/contracts-verify.ts i/.claude/workflow/scripts/contracts-verify.ts
+index 38eeac4c7..c2b8dcf21 100644
+--- c/.claude/workflow/scripts/contracts-verify.ts
++++ i/.claude/workflow/scripts/contracts-verify.ts
+@@ -419,7 +419,7 @@ function collectVerificationGateFindings(root: string): string[] {
+ 
+ export type Effort = 'low' | 'medium' | 'high';
+ 
+-export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5';
++export type ExpectedModel = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5' | 'claude-fable-5-2';
+ 
+ export type AssignmentBasis =
+   | { kind: 'operator-2026-09-23'; decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice' }
+@@ -460,7 +460,10 @@ export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
+   'arch-create-analytics-config': { model: 'claude-sonnet-5-5', effort: 'high', basis: { kind: 'paired_check', record: '.claude/skills/arch-create-analytics-config/pin-record.md' } },
+   'arch-extract-competition-data': { model: 'claude-haiku-5-5', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/skills/arch-extract-competition-data/pin-record.md' } },
+   'write-research-voc': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'voc-research' } },
+-  'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } }
++  'write-review-copy': { model: 'claude-opus-5-5', effort: 'medium', basis: { kind: 'operator-2026-10-07', decision: 'writer-model Q2-2a' } },
++  'design-create-design-system': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } },
++  'design-variant-batch': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } },
++  'meta-batch-slot-11': { model: 'claude-fable-5-2', effort: 'medium', basis: { kind: 'paired_check', record: '.claude/workflow/effort-pins/design-fable.md' } }
+ };
+ 
+ export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {

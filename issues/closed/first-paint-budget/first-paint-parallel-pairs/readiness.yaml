@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "existing first-paint gate cases"
+    command: "bun run test:sb-hero-first-paint"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "exit 0, 74 s (O1)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "baseline only; no font case exists on main"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "spawnSync timeout result shape"
+    command: "one-off bun script: spawnSync sh -c \"echo partial; sleep 5\" with timeout 500"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "status null, signal SIGTERM, error.code ETIMEDOUT, partial stdout kept (O8)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "plain spawnSync, not executeVerificationGates"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "runner spawn shape for a single gate"
+    command: "read executeVerificationGates and run-verification-gates.ts parseArgs"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "executeVerificationGates runs every gate of the skill; run-verification-gates.ts parseArgs takes --handoff, --step, --session, --window, --opened_at and has no single-gate filter (O11)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "read only"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md

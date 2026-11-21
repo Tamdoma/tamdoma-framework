@@ -1,0 +1,8 @@
+## checkout-snapshot-scope
+
+- Criteria 1–2 leave the writer's visibility unspecified. In all three files the old check compares Git status rows at two instants. A create/remove loop between them can pass on the base. Even a persistent file beneath an already-listed ignored directory can leave its Git status row unchanged. For each negative control, create a new, individually visible row after the baseline and hold it through the final comparison. Criterion 2 can use a unique root-level `.env.*.local` name covered by `.gitignore`. Require the base failure to name the planted path, so a driver setup failure cannot satisfy the criterion.
+- The design leaves the dirty-check owner as a guess. In `.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts`, `prepareConsumer` calls `createReplayConsumer` in `.claude/workflow/scripts/lib/satellite-replay-consumer.ts`. It already runs `git status --porcelain`, just like `capture-failure-mode.test.ts/worktreeDirty`. Remove the alternative path and the open question.
+
+## gate-drift-recorded-pin
+
+- Criterion 3 specifies a disposable recording copy, but the design also permits adding a test seam or temporarily editing the leaf worktree’s recordings. Neither is needed. `.claude/hooks/tests/internal-gate-function.test.ts` resolves `RECORDINGS_DIR` relative to the test file and checks the child status and output marker separately. Mount a disposable recording copy at that path or run the test in a disposable checkout. Exercise the two failure modes separately so the first failing assertion cannot mask the second. Restrict the committed diff to the drift lane and its header.

@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "review-website-001",
+  "mode": "blueprint",
+  "skill": "write-review-copy",
+  "blueprint": "local-business-website",
+  "phase": "content-writing-review",
+  "route": "website",
+  "objective": "Review the finished website copy for hollow-brook and fix concrete defects in place.",
+  "inputs": {
+    "writer_brief_path": "/.claude/skills/write-content/libraries/writer-brief.md",
+    "business_data_path": "/.spec/shared/business/",
+    "previous_phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json",
+    "phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "verified_inputs": [
+    "writer_brief_path",
+    "business_data_path",
+    "previous_phase_handoff_path",
+    "phase_handoff_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md"
+  }
+}

@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+- approved:
+    by: operator, door t1xr (need N1, issues/chart/design-lane-runs/forks/signposts.md Needs)
+    date: '2026-11-20'
+    answer: '"n1 and a3 - approve", answering the waiting re-record table that named this leaf at the bound below'
+  principal: the leaf's implementing seat on this host, running the committed capture scripts
+  account: the operator's Claude account used by `claude -p` on this host
+  credential:
+    name: none stored (claude CLI login on this host)
+    holder: host
+  targets: [Claude model API via claude -p]
+  fixtures: []
+  operations: [capture-review.ts --case record --lanes website, capture-verify.ts for verify/website, capture-website.ts rewrite case]
+  effects: paid model tokens only; writes committed fixture recordings in the leaf branch; no outside system changed
+  bounds: at most 2 invocations of each of the three capture commands, counting every invocation that reaches a paid session, whatever its outcome
+  stop_line: no capture outside the named commands; no consumer repo, Cloudflare, ledger, Lens or DataForSEO call
+retained: []
+proofs:
+- operation: 'local key-part observation: related test files on main (P2; no external system)'
+  command: 'bun test --isolate ./.claude/hooks/tests/{contracts-verify,agent-ledger,website-rewrite,check-writing-pages,skill-effort-pins}.test.ts'
+  identity: 'door seat A on this host, no credential'
+  target: 'framework working tree'
+  version: 'framework 7556d9d9b, bun 1.4.4'
+  date: '2026-11-19'
+  result: '128 pass, 1 fail: agent-ledger.test.ts:211 on tmpfs /tmp'
+  cleanup: 'none needed; read-only run'
+  limits: 'replays recordings only; no capture command was run at charting (each is paid, under this leaf''s pending grant)'
+  record: 'issues/chart/review-copy-cost/forks/charting-proofs.md'

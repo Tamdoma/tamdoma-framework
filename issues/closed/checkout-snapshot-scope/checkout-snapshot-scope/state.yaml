@@ -1,0 +1,46 @@
+slug: checkout-snapshot-scope
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#747"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akcd169d1aacffd3b4900b5d6ee76647
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2rk
+  B:
+    session: infra
+    address: t2rt
+prompted:
+  B:
+    turn: 1
+    address: t2rt
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T19:04:20.760Z
+broadcast:
+  kind: issue
+  name: checkout-snapshot-scope
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/checkout-snapshot-scope
+  pushed: 4e5832fe2c319e2b74081d538f86a92e4f5571b0
+  sources:
+    - "Tamdoma/tamdoma-framework#747"
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,870 @@
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md
+index 02798ed92..a051b6449 100644
+--- i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md
+@@ -10,16 +10,16 @@ business_type: PLB
+ 
+ Business: Hollow Brook Physical Therapy. Scope: LOCAL. One clinic patients visit in person in Summit, NJ.
+ 
+-## Page Inventory
++## Page Hierarchy
+ 
+-Line format: Page Name | /url/ | TYPE | pageType | "keyword"
+-
+-- Home | / | HOME | HOME | "physical therapy summit nj"
+-- Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
+-- Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
+-- Services | /services/ | CUSTOM | CUSTOM | "physical therapy services summit"
+-- Patient Resources | /new-patients/ | CUSTOM | CUSTOM | "new patient information summit"
+-- Contact | /contact/ | CONTACT | CONTACT | "contact hollow brook physical therapy"
++```
++Home | / | HOME | HOME | "physical therapy summit nj"
++├── Services | /services/ | CUSTOM | CUSTOM | "physical therapy services summit"
++│   └── Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
++├── Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
++├── Patient Resources | /new-patients/ | CUSTOM | CUSTOM | "new patient information summit"
++└── Contact | /contact/ | SECONDARY | SECONDARY | "contact hollow brook physical therapy"
++```
+ 
+ ## Template Summary
+ 
+@@ -29,4 +29,4 @@ Line format: Page Name | /url/ | TYPE | pageType | "keyword"
+ | SERVICE | 1 | sports-injury |
+ | LOCATION | 1 | summit |
+ | CUSTOM | 2 | services, new-patients |
+-| CONTACT | 1 | contact |
++| SECONDARY | 1 | contact |
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/page-plan.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/page-plan.yaml
+index 3f0579c37..6f9241fae 100644
+--- i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/page-plan.yaml
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/page-plan.yaml
+@@ -1,19 +1,48 @@
+ routes:
+   - route: /
++    name: Home
++    type: HOME
++    page_type: HOME
++    keyword: physical therapy summit nj
+     page_role: home
+-    offices:
+-      - office: summit
+-        office_type: plb
+   - route: /services/sports-injury/
++    name: Sports Injury Rehabilitation
++    type: SERVICE
++    page_type: SERVICE
++    keyword: sports injury physical therapy summit
++    tree_parent: /services/
+     page_role: service
+     services:
+       - sports-injury
+   - route: /locations/summit/
++    name: Summit
++    type: LOCATION
++    page_type: LOCATION
++    keyword: physical therapist summit nj
++    tree_parent: /
+     page_role: gbp_landing_page
+     office: summit
++    offices:
++      - office: summit
++        office_type: plb
+   - route: /services/
++    name: Services
++    type: CUSTOM
++    page_type: CUSTOM
++    keyword: physical therapy services summit
++    tree_parent: /
+     page_role: hub
+   - route: /new-patients/
++    name: Patient Resources
++    type: CUSTOM
++    page_type: CUSTOM
++    keyword: new patient information summit
++    tree_parent: /
+     page_role: utility
+   - route: /contact/
++    name: Contact
++    type: SECONDARY
++    page_type: SECONDARY
++    keyword: contact hollow brook physical therapy
++    tree_parent: /
+     page_role: utility
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/ia/ia.md w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/ia/ia.md
+index 5e28a1abe..92d9e0810 100644
+--- i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/ia/ia.md
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/ia/ia.md
+@@ -10,16 +10,16 @@ business_type: PLB
+ 
+ Business: Hollow Brook Physical Therapy. Scope: LOCAL. One clinic patients visit in person in Summit, NJ.
+ 
+-## Page Inventory
++## Page Hierarchy
+ 
+-Line format: Page Name | /url/ | TYPE | pageType | "keyword"
+-
+-- Home | / | HOME | HOME | "physical therapy summit nj"
+-- Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
+-- Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE | SERVICE | "pelvic floor physical therapy summit"
+-- Post-Surgical Rehabilitation | /services/post-surgical-rehab/ | SERVICE | SERVICE | "post surgical rehab summit nj"
+-- Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
+-- Contact | /contact/ | CONTACT | CONTACT | "contact hollow brook physical therapy"
++```
++Home | / | HOME | HOME | "physical therapy summit nj"
++├── Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
++├── Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE | SERVICE | "pelvic floor physical therapy summit"
++├── Post-Surgical Rehabilitation | /services/post-surgical-rehab/ | SERVICE | SERVICE | "post surgical rehab summit nj"
++├── Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
++└── Contact | /contact/ | SECONDARY | SECONDARY | "contact hollow brook physical therapy"
++```
+ 
+ ## Template Summary
+ 
+@@ -28,4 +28,4 @@ Line format: Page Name | /url/ | TYPE | pageType | "keyword"
+ | HOME | 1 | home |
+ | SERVICE | 3 | sports-injury, pelvic-floor, post-surgical-rehab |
+ | LOCATION | 1 | summit |
+-| CONTACT | 1 | contact |
++| SECONDARY | 1 | contact |
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/meta-mapping.md w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/meta-mapping.md
+index a36b4cd7e..d11528fb2 100644
+--- i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/meta-mapping.md
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/meta-mapping.md
+@@ -8,13 +8,15 @@ project: hollow-brook
+ 
+ # Meta Mapping - Hollow Brook Physical Therapy
+ 
+-One row per IA page. Writers extract their row into the unit spec seo block.
++One row per IA page. Write-content prep carries each row into the unit spec seo block; the H1 column is the page's exact H1.
+ 
+-| Route | SEO Title | Meta Description | Primary Keyword | Secondary Keywords |
+-|-------|-----------|------------------|-----------------|--------------------|
+-| / | Physical Therapy in Summit, NJ | One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge. | physical therapy summit nj | physical therapist summit, one-on-one physical therapy |
+-| /services/sports-injury/ | Sports Injury Rehabilitation | Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge. | sports injury physical therapy summit | running injury rehab, ankle sprain therapy |
+-| /services/pelvic-floor/ | Pelvic Floor Therapy | Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room. | pelvic floor physical therapy summit | postpartum pelvic floor therapy, incontinence physical therapy |
+-| /services/post-surgical-rehab/ | Post-Surgical Rehabilitation | Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol. | post surgical rehab summit nj | acl rehab summit, joint replacement physical therapy |
+-| /locations/summit/ | Physical Therapist in Summit, NJ | Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building. | physical therapist summit nj | physical therapy near summit station |
+-| /contact/ | Contact Hollow Brook Physical Therapy | Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ. | contact hollow brook physical therapy | book physical therapy summit |
++## Quick Reference Table
++
++| Page URL | Title Tag | Meta Description | H1 | Primary Keyword | Secondary Keywords |
++|----------|-----------|------------------|----|-----------------|--------------------|
++| / | Physical Therapy in Summit, NJ | One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge. | One-on-One Physical Therapy in Summit, NJ | physical therapy summit nj | physical therapist summit, one-on-one physical therapy |
++| /services/sports-injury/ | Sports Injury Rehabilitation | Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge. | Sports Injury Rehabilitation in Summit | sports injury physical therapy summit | running injury rehab, ankle sprain therapy |
++| /services/pelvic-floor/ | Pelvic Floor Therapy | Pelvic floor therapy for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery, in a private treatment room. | Pelvic Floor Therapy in Summit | pelvic floor physical therapy summit | postpartum pelvic floor therapy, incontinence physical therapy |
++| /services/post-surgical-rehab/ | Post-Surgical Rehabilitation | Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery, following your surgeon's protocol. | Post-Surgical Rehabilitation in Summit | post surgical rehab summit nj | acl rehab summit, joint replacement physical therapy |
++| /locations/summit/ | Physical Therapist in Summit, NJ | Our clinic at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building. | Our Physical Therapy Clinic in Summit, NJ | physical therapist summit nj | physical therapy near summit station |
++| /contact/ | Contact Hollow Brook Physical Therapy | Call (908) 555-0142 or email the clinic to book a one-on-one visit in Summit, NJ. | Contact Hollow Brook Physical Therapy | contact hollow brook physical therapy | book physical therapy summit |
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/page-plan.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/page-plan.yaml
+new file mode 100644
+index 000000000..1714fd452
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/page-plan.yaml
+@@ -0,0 +1,52 @@
++routes:
++  - route: /
++    name: Home
++    type: HOME
++    page_type: HOME
++    keyword: physical therapy summit nj
++    page_role: home
++  - route: /services/sports-injury/
++    name: Sports Injury Rehabilitation
++    type: SERVICE
++    page_type: SERVICE
++    keyword: sports injury physical therapy summit
++    tree_parent: /
++    page_role: service
++    services:
++      - sports-injury
++  - route: /services/pelvic-floor/
++    name: Pelvic Floor Therapy
++    type: SERVICE
++    page_type: SERVICE
++    keyword: pelvic floor physical therapy summit
++    tree_parent: /
++    page_role: service
++    services:
++      - pelvic-floor
++  - route: /services/post-surgical-rehab/
++    name: Post-Surgical Rehabilitation
++    type: SERVICE
++    page_type: SERVICE
++    keyword: post surgical rehab summit nj
++    tree_parent: /
++    page_role: service
++    services:
++      - post-surgical-rehab
++  - route: /locations/summit/
++    name: Summit
++    type: LOCATION
++    page_type: LOCATION
++    keyword: physical therapist summit nj
++    tree_parent: /
++    page_role: gbp_landing_page
++    office: summit
++    offices:
++      - office: summit
++        office_type: plb
++  - route: /contact/
++    name: Contact
++    type: SECONDARY
++    page_type: SECONDARY
++    keyword: contact hollow brook physical therapy
++    tree_parent: /
++    page_role: utility
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/home.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/home.yaml
+new file mode 100644
+index 000000000..be8c48e3a
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/home.yaml
+@@ -0,0 +1,36 @@
++stem: home
++template_type: HOME
++routes:
++  - /
++blocks: []
++sections:
++  - id: hero
++    source_tier: default
++    source_name: hero
++    topics: []
++    resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
++  - id: what-makes-us-different
++    source_tier: client_fact
++    source_name: business/info.md
++    topics:
++      - Same licensed therapist for the full hour
++    resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
++  - id: services-overview
++    source_tier: client_fact
++    source_name: services/categories.md
++    topics:
++      - Each service the clinic offers
++    resolution_brief: One short paragraph per service page, each linking to it.
++  - id: testimonials
++    source_tier: client_fact
++    source_name: customers/testimonials.md
++    topics:
++      - Sourced patient quotes
++    resolution_brief: Use one or two sourced patient quotes as written.
++  - id: cta
++    source_tier: default
++    source_name: cta
++    topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++borrowed_bans: []
++omission_waivers: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/location.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/location.yaml
+new file mode 100644
+index 000000000..6b9be3bcd
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/location.yaml
+@@ -0,0 +1,30 @@
++stem: location
++template_type: LOCATION
++routes:
++  - /locations/summit/
++blocks: []
++sections:
++  - id: hero
++    source_tier: default
++    source_name: hero
++    topics: []
++    resolution_brief: Name the clinic and its Summit location in the first sentence.
++  - id: location-details
++    source_tier: client_fact
++    source_name: locations/summit/info.md
++    topics:
++      - Address, parking, transit and hours
++    resolution_brief: Give the address, parking, transit and hours from the location record.
++  - id: areas-served
++    source_tier: client_fact
++    source_name: locations/summit/geo-areas.md
++    topics:
++      - Nearby towns patients come from
++    resolution_brief: Name the nearby towns patients come from.
++  - id: cta
++    source_tier: default
++    source_name: cta
++    topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++borrowed_bans: []
++omission_waivers: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/secondary-contact.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/secondary-contact.yaml
+new file mode 100644
+index 000000000..7239d3a98
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/secondary-contact.yaml
+@@ -0,0 +1,26 @@
++stem: secondary-contact
++template_type: SECONDARY
++base_stem: secondary
++routes:
++  - /contact/
++blocks: []
++sections:
++  - id: hero
++    source_tier: default
++    source_name: hero
++    topics: []
++    resolution_brief: Say how to reach the clinic in the first sentence.
++  - id: contact-methods
++    source_tier: client_fact
++    source_name: business/info.md
++    topics:
++      - Phone and email
++    resolution_brief: Give phone and email with one line on what happens next.
++  - id: visit-info
++    source_tier: client_fact
++    source_name: locations/summit/info.md
++    topics:
++      - Address, parking and hours
++    resolution_brief: Give the address, parking and hours.
++borrowed_bans: []
++omission_waivers: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/service.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/service.yaml
+new file mode 100644
+index 000000000..bb0d97018
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/_section-source-map/service.yaml
+@@ -0,0 +1,38 @@
++stem: service
++template_type: SERVICE
++routes:
++  - /services/sports-injury/
++  - /services/pelvic-floor/
++  - /services/post-surgical-rehab/
++blocks:
++  - steps
++  - faq
++sections:
++  - id: hero
++    source_tier: default
++    source_name: hero
++    topics: []
++    resolution_brief: Name the service and who it helps in the first sentence.
++  - id: service-intro
++    source_tier: client_fact
++    source_name: services/categories.md
++    topics:
++      - What the service treats
++    resolution_brief: Say who the service helps and what it covers, from the service record.
++  - id: what-to-expect
++    source_tier: default
++    source_name: what-to-expect
++    topics: []
++    resolution_brief: Walk through three to five steps from evaluation to discharge.
++  - id: faq
++    source_tier: default
++    source_name: faq
++    topics: []
++    resolution_brief: Answer two or three questions patients ask before booking.
++  - id: cta
++    source_tier: default
++    source_name: cta
++    topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++borrowed_bans: []
++omission_waivers: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/overrides.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/overrides.yaml
+new file mode 100644
+index 000000000..05da275a9
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/overrides.yaml
+@@ -0,0 +1,3 @@
++service:
++  prohibited_topics:
++    - Dry needling
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/home.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/home.yaml
+new file mode 100644
+index 000000000..2c99eb541
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/home.yaml
+@@ -0,0 +1,55 @@
++stem: home
++template_type: HOME
++routes:
++  - /
++blocks: []
++required_sections:
++  - section_id: hero
++    source:
++      kind: default
++      ref: hero
++    required_topics: []
++    resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
++    word_ceiling: 70
++  - section_id: what-makes-us-different
++    source:
++      kind: client_fact
++      ref: business/info.md
++    required_topics:
++      - topic: Same licensed therapist for the full hour
++        source:
++          kind: client_fact
++          ref: business/info.md
++    heading_directive: Say how a visit works here
++    resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
++    word_ceiling: 160
++  - section_id: services-overview
++    source:
++      kind: client_fact
++      ref: services/categories.md
++    required_topics:
++      - topic: Each service the clinic offers
++        source:
++          kind: client_fact
++          ref: services/categories.md
++    resolution_brief: One short paragraph per service page, each linking to it.
++    word_ceiling: 200
++  - section_id: testimonials
++    source:
++      kind: client_fact
++      ref: customers/testimonials.md
++    required_topics:
++      - topic: Sourced patient quotes
++        source:
++          kind: client_fact
++          ref: customers/testimonials.md
++    resolution_brief: Use one or two sourced patient quotes as written.
++    word_ceiling: 120
++  - section_id: cta
++    source:
++      kind: default
++      ref: cta
++    required_topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++    word_ceiling: 60
++prohibited_sections: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/location.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/location.yaml
+new file mode 100644
+index 000000000..78005cf29
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/location.yaml
+@@ -0,0 +1,43 @@
++stem: location
++template_type: LOCATION
++routes:
++  - /locations/summit/
++blocks: []
++required_sections:
++  - section_id: hero
++    source:
++      kind: default
++      ref: hero
++    required_topics: []
++    resolution_brief: Name the clinic and its Summit location in the first sentence.
++    word_ceiling: 70
++  - section_id: location-details
++    source:
++      kind: client_fact
++      ref: locations/summit/info.md
++    required_topics:
++      - topic: Address, parking, transit and hours
++        source:
++          kind: client_fact
++          ref: locations/summit/info.md
++    resolution_brief: Give the address, parking, transit and hours from the location record.
++    word_ceiling: 120
++  - section_id: areas-served
++    source:
++      kind: client_fact
++      ref: locations/summit/geo-areas.md
++    required_topics:
++      - topic: Nearby towns patients come from
++        source:
++          kind: client_fact
++          ref: locations/summit/geo-areas.md
++    resolution_brief: Name the nearby towns patients come from.
++    word_ceiling: 90
++  - section_id: cta
++    source:
++      kind: default
++      ref: cta
++    required_topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++    word_ceiling: 60
++prohibited_sections: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/secondary-contact.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/secondary-contact.yaml
+new file mode 100644
+index 000000000..5cce3ac4a
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/secondary-contact.yaml
+@@ -0,0 +1,36 @@
++stem: secondary-contact
++template_type: SECONDARY
++routes:
++  - /contact/
++blocks: []
++required_sections:
++  - section_id: hero
++    source:
++      kind: default
++      ref: hero
++    required_topics: []
++    resolution_brief: Say how to reach the clinic in the first sentence.
++    word_ceiling: 70
++  - section_id: contact-methods
++    source:
++      kind: client_fact
++      ref: business/info.md
++    required_topics:
++      - topic: Phone and email
++        source:
++          kind: client_fact
++          ref: business/info.md
++    resolution_brief: Give phone and email with one line on what happens next.
++    word_ceiling: 80
++  - section_id: visit-info
++    source:
++      kind: client_fact
++      ref: locations/summit/info.md
++    required_topics:
++      - topic: Address, parking and hours
++        source:
++          kind: client_fact
++          ref: locations/summit/info.md
++    resolution_brief: Give the address, parking and hours.
++    word_ceiling: 80
++prohibited_sections: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service.yaml
+new file mode 100644
+index 000000000..2d93fed21
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service.yaml
+@@ -0,0 +1,52 @@
++stem: service
++template_type: SERVICE
++routes:
++  - /services/sports-injury/
++  - /services/pelvic-floor/
++  - /services/post-surgical-rehab/
++blocks:
++  - steps
++  - faq
++required_sections:
++  - section_id: hero
++    source:
++      kind: default
++      ref: hero
++    required_topics: []
++    resolution_brief: Name the service and who it helps in the first sentence.
++    word_ceiling: 70
++  - section_id: service-intro
++    source:
++      kind: client_fact
++      ref: services/categories.md
++    required_topics:
++      - topic: What the service treats
++        source:
++          kind: client_fact
++          ref: services/categories.md
++    heading_directive: Say who the service helps
++    resolution_brief: Say who the service helps and what it covers, from the service record.
++    word_ceiling: 180
++  - section_id: what-to-expect
++    source:
++      kind: default
++      ref: what-to-expect
++    required_topics: []
++    heading_directive: Show the path from evaluation to discharge
++    resolution_brief: Walk through three to five steps from evaluation to discharge.
++    word_ceiling: 150
++  - section_id: faq
++    source:
++      kind: default
++      ref: faq
++    required_topics: []
++    resolution_brief: Answer two or three questions patients ask before booking.
++    word_ceiling: 180
++  - section_id: cta
++    source:
++      kind: default
++      ref: cta
++    required_topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++    word_ceiling: 60
++prohibited_sections: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/pelvic-floor.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/pelvic-floor.yaml
+new file mode 100644
+index 000000000..58e1e9a8a
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/pelvic-floor.yaml
+@@ -0,0 +1,57 @@
++route: /services/pelvic-floor/
++stem: service
++evidence:
++  kind: facts_only
++  reason: no_read
++required_sections:
++  - section_id: hero
++    source:
++      kind: default
++      ref: hero
++    required_topics: []
++    resolution_brief: Name the service and who it helps in the first sentence.
++    word_ceiling: 70
++  - section_id: service-intro
++    source:
++      kind: client_fact
++      ref: services/pelvic-floor.md
++    required_topics:
++      - topic: What the service treats
++        source:
++          kind: client_fact
++          ref: services/pelvic-floor.md
++      - topic: Private treatment room for every visit
++        source:
++          kind: client_fact
++          ref: services/pelvic-floor.md
++    heading_directive: Say who the service helps
++    resolution_brief: Say who the service helps and what it covers, from the service record.
++    word_ceiling: 180
++  - section_id: what-to-expect
++    source:
++      kind: default
++      ref: what-to-expect
++    required_topics: []
++    heading_directive: Show the path from evaluation to discharge
++    resolution_brief: Walk through three to five steps from evaluation to discharge.
++    word_ceiling: 150
++  - section_id: faq
++    source:
++      kind: default
++      ref: faq
++    required_topics: []
++    resolution_brief: Answer two or three questions patients ask before booking.
++    word_ceiling: 180
++  - section_id: cta
++    source:
++      kind: default
++      ref: cta
++    required_topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++    word_ceiling: 60
++prohibited_topics:
++  - topic: Dry needling
++    reason: operator
++    source: overrides.yaml#service.prohibited_topics
++prohibited_sections: []
++locks: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/post-surgical-rehab.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/post-surgical-rehab.yaml
+new file mode 100644
+index 000000000..605e506a4
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/post-surgical-rehab.yaml
+@@ -0,0 +1,57 @@
++route: /services/post-surgical-rehab/
++stem: service
++evidence:
++  kind: facts_only
++  reason: no_read
++required_sections:
++  - section_id: hero
++    source:
++      kind: default
++      ref: hero
++    required_topics: []
++    resolution_brief: Name the service and who it helps in the first sentence.
++    word_ceiling: 70
++  - section_id: service-intro
++    source:
++      kind: client_fact
++      ref: services/post-surgical-rehab.md
++    required_topics:
++      - topic: What the service treats
++        source:
++          kind: client_fact
++          ref: services/post-surgical-rehab.md
++      - topic: Following the surgeon's protocol
++        source:
++          kind: client_fact
++          ref: services/post-surgical-rehab.md
++    heading_directive: Say who the service helps
++    resolution_brief: Say who the service helps and what it covers, from the service record.
++    word_ceiling: 180
++  - section_id: what-to-expect
++    source:
++      kind: default
++      ref: what-to-expect
++    required_topics: []
++    heading_directive: Show the path from evaluation to discharge
++    resolution_brief: Walk through three to five steps from evaluation to discharge.
++    word_ceiling: 150
++  - section_id: faq
++    source:
++      kind: default
++      ref: faq
++    required_topics: []
++    resolution_brief: Answer two or three questions patients ask before booking.
++    word_ceiling: 180
++  - section_id: cta
++    source:
++      kind: default
++      ref: cta
++    required_topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++    word_ceiling: 60
++prohibited_topics:
++  - topic: Dry needling
++    reason: operator
++    source: overrides.yaml#service.prohibited_topics
++prohibited_sections: []
++locks: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/sports-injury.yaml w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/sports-injury.yaml
+new file mode 100644
+index 000000000..6c982773d
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/briefs/service/services/sports-injury.yaml
+@@ -0,0 +1,57 @@
++route: /services/sports-injury/
++stem: service
++evidence:
++  kind: facts_only
++  reason: no_read
++required_sections:
++  - section_id: hero
++    source:
++      kind: default
++      ref: hero
++    required_topics: []
++    resolution_brief: Name the service and who it helps in the first sentence.
++    word_ceiling: 70
++  - section_id: service-intro
++    source:
++      kind: client_fact
++      ref: services/sports-injury.md
++    required_topics:
++      - topic: Injuries the service treats
++        source:
++          kind: client_fact
++          ref: services/sports-injury.md
++      - topic: Return-to-sport testing before discharge
++        source:
++          kind: client_fact
++          ref: services/sports-injury.md
++    heading_directive: Say who the service helps
++    resolution_brief: Say who the service helps and what it covers, from the service record.
++    word_ceiling: 180
++  - section_id: what-to-expect
++    source:
++      kind: default
++      ref: what-to-expect
++    required_topics: []
++    heading_directive: Show the path from evaluation to discharge
++    resolution_brief: Walk through three to five steps from evaluation to discharge.
++    word_ceiling: 150
++  - section_id: faq
++    source:
++      kind: default
++      ref: faq
++    required_topics: []
++    resolution_brief: Answer two or three questions patients ask before booking.
++    word_ceiling: 180
++  - section_id: cta
++    source:
++      kind: default
++      ref: cta
++    required_topics: []
++    resolution_brief: Close with how to book a one-on-one visit.
++    word_ceiling: 60
++prohibited_topics:
++  - topic: Dry needling
++    reason: operator
++    source: overrides.yaml#service.prohibited_topics
++prohibited_sections: []
++locks: []
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/home.md w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/home.md
+new file mode 100644
+index 000000000..dad4ab430
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/home.md
+@@ -0,0 +1,14 @@
++---
++template-type: HOME
++status: final
++---
++
++# HOME Wireframe
++
++## Sections
++
++1. hero
++2. what-makes-us-different
++3. services-overview
++4. testimonials
++5. cta
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/location.md w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/location.md
+new file mode 100644
+index 000000000..2f0f930fd
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/location.md
+@@ -0,0 +1,13 @@
++---
++template-type: LOCATION
++status: final
++---
++
++# LOCATION Wireframe
++
++## Sections
++
++1. hero
++2. location-details
++3. areas-served
++4. cta
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/secondary-contact.md w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/secondary-contact.md
+new file mode 100644
+index 000000000..beea8d6f8
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/secondary-contact.md
+@@ -0,0 +1,12 @@
++---
++template-type: SECONDARY
++status: final
++---
++
++# SECONDARY Wireframe
++
++## Sections
++
++1. hero
++2. contact-methods
++3. visit-info
+diff --git i/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/service.md w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/service.md
+new file mode 100644
+index 000000000..b24d9a87f
+--- /dev/null
++++ w/.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/rewrite/wireframes/wireframes/service.md
+@@ -0,0 +1,14 @@
++---
++template-type: SERVICE
++status: final
++---
++
++# SERVICE Wireframe
++
++## Sections
++
++1. hero
++2. service-intro
++3. what-to-expect
++4. faq
++5. cta
+diff --git i/.claude/hooks/tests/map-unit-types.test.ts w/.claude/hooks/tests/map-unit-types.test.ts
+index 520edcce1..0f0fbdbb3 100644
+--- i/.claude/hooks/tests/map-unit-types.test.ts
++++ w/.claude/hooks/tests/map-unit-types.test.ts
+@@ -289,10 +289,8 @@ test('missing arguments exit 2 with usage', () => {
+ });
+ 
+ 
+-// The client-voice-spine fixture keeps its flat list; the case maps a tree copy of the same rows, all roots.
+ test('editorial Page Names containing format or legend remain mapped', () => {
+-  const source: string = tree(fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8')
+-    .split('\n').filter((line: string) => line.startsWith('- ')).map((line: string) => line.slice(2)));
++  const source: string = fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8');
+   for (const title of ['Patient Information', 'Legend']) {
+     const result: CliResult = run(planOf(source.replace('Patient Resources | /new-patients/', `${title} | /new-patients/`)), 'LOCAL');
+     expect(result.code, result.stderr).toBe(0);

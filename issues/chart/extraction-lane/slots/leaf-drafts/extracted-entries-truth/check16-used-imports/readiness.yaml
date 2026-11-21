@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "composition page map"
+    command: "bun test --isolate ./.claude/skills/dev-build-astro/test/composition-page-map.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "11 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "direct page imports only"
+    record: issues/chart/extraction-lane/forks/contracts.md

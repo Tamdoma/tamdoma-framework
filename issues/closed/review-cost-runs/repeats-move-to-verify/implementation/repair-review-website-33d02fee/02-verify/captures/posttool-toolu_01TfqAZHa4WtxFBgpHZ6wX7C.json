@@ -1,0 +1,26 @@
+{
+  "session_id": "3097b7c7-49b6-4dd3-9f7d-f089aebd940b",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-cf6ffba4-run-dwXhFP-copy-review-step-JPfr9F-record-opus55-medium-consumer/3097b7c7-49b6-4dd3-9f7d-f089aebd940b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "2611b0e3-4a77-4dc8-9500-a3b3933acbf8",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "ad57c5cd2cf0151d2",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on both compared phases; renditions=written content deliverable markdown and business evidence records\n- [check-writing-pages.ts] returned `{\"findings\":[]}` with exit 0 across 6 manifest pages. Every page has all the sections its spec requires, with real copy in each.\n- [find-repeated-passages.ts] returned `{\"candidates\":[]}` with exit 0. No passage repeats across pages.\n- [proper-noun-consistency] Every person, credential and affiliation matches a business record:\n  - Dana Kessler, PT, DPT, OCS: team/overview.md:3 and business/info.md:13\n  - Maya Ortiz, PT, DPT: team/overview.md:4 and services/pelvic-floor.md:3\n  - Sam Whitfield, front desk: team/overview.md:5\n  - Summit High School: services/sports-injury.md:3\n  - Testimonials: customers/testimonials.md:5-6\n  - Nearby towns: locations/summit/geo-areas.md:6-9\n- [repairs] `run-dir` returned the run directory `review-website-verify-001`. `findings.json` was written with verdict `pass`, and emit wrote `repairs.json` with 0 repair units.\n\nFiles are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:\n- `2026-11-20-hollow-brook-content-writing-verify-reviewed.md` (the log: `result: DONE`, `coverage: complete`)\n- `review-website-verify-001/findings.json`\n- `review-website-verify-001/repairs.json`\n\nThere is one open item that this check does not cover. The homepage's approved text (homepage.md:25) says self-pay is $135, but business/info.md:24 and the other pages say $145. It is a price, not a name, so it is not a finding here. The review log already lists it for the client to settle.",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01TfqAZHa4WtxFBgpHZ6wX7C",
+  "duration_ms": 94777
+}

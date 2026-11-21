@@ -1,0 +1,40 @@
+slug: motion-arms-after-fonts
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#776"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak743587e73c3a6c500c9302a51a8a94
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2t1
+  B:
+    session: infra
+    address: t2t8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T22:08:04.539Z
+frozen:
+  .claude/skills/dev-build-astro/test/hero-first-paint/motion-observer-pre-leaf.js: 1261d7ae8f47da658be1473e91d73d064c2cf3cc
+  .claude/skills/dev-build-astro/test/hero-first-paint/run.js: 757b6a0ca662a03382209ebe59eec81affbcd0b6
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/fonts/merriweather-latin-400-normal.woff2: 824753f06bc6b71449a3f960fb2f8602d89c0e78
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/font-shift.astro: 710c7116e329c9be95b4791bd96d71bdf0ede959
+frozen_cited: []

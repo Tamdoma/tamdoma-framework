@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: suite checkout guard refuses planted writes
+    command: bun test ./.claude/hooks/tests/run-with-checkout-guard.test.ts
+    identity: none (local)
+    target: framework main a8273211f1
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: 14 pass, 0 fail
+    cleanup: none needed
+    limits: proves the guard's planted-write cases pass on main; nothing about the three edited files
+    record: issues/chart/verify-red-tests/forks/test-scope.md
+  - operation: root-level .env.*.local is git-ignored
+    command: git check-ignore -v .env.chartprobe.local
+    identity: none (local)
+    target: framework main a8273211f1
+    version: git (local)
+    date: '2026-11-20'
+    result: .gitignore:14:.env.*.local matches
+    cleanup: nothing created
+    limits: does not prove its own status line under every Git config
+    record: issues/chart/verify-red-tests/forks/test-scope.md

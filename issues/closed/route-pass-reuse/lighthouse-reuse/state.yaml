@@ -1,0 +1,38 @@
+slug: lighthouse-reuse
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - first-paint-reuse
+sources:
+  - "Tamdoma/tamdoma-framework#793"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7856cce5ef894ef743acea561df049
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2vc
+  B:
+    session: infra
+    address: t2vd
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T02:01:24.388Z
+frozen:
+  .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts: 7f71c404c0f03c38c30f044e93e85162309fc41f
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing close, repair-lane, emit and finished-site-review hook tests on main
+    command: bun test --timeout=30000 ./.claude/hooks/tests/failure-path-close.test.ts ./.claude/hooks/tests/close-attempt-records.test.ts ./.claude/hooks/tests/batch-lane-fixtures.test.ts ./.claude/hooks/tests/check-batch-lane-trace.test.ts ./.claude/hooks/tests/gate-repairs-adapter.test.ts ./.claude/hooks/tests/finished-site-review.test.ts
+    identity: local operator shell, no credential
+    target: framework main 4e5832fe2c
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: 126 tests pass, 0 fail across 6 files, including the per-producer replay of the old finished-site-review recording through real emit and batch-lane repair
+    cleanup: none needed (tests use temp dirs)
+    limits: baseline on main only; does not prove supersession, the frozen envelope, the close print, the refusal pointer or mixed-kind staging; mapFindings routing of producer operator and batch-lane coalescing are from charting reads (B map Q1, D rebuttal), not a recorded case
+    record: issues/chart/repair-loop-closure/forks/leaf-split.md

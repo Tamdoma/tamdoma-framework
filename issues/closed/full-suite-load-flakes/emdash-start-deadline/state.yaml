@@ -1,0 +1,36 @@
+slug: emdash-start-deadline
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak8e8ee6de799335f9845940915a9c54
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2jt
+  B:
+    session: infra
+    address: t2jw
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T21:18:43.128Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts: b264ed948f343a5384b7ec05eae9816a330edc0f
+frozen_cited: []

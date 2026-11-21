@@ -1,0 +1,59 @@
+slug: repair-gate-exits
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - gate-rerun-supersede
+  - shared-cause-repair-rule
+  - upstream-findings-to-operator
+sources:
+  - "Tamdoma/tamdoma-framework#772"
+  - "Tamdoma/tamdoma-framework#777"
+  - "Tamdoma/tamdoma-framework#778"
+  - "Tamdoma/tamdoma-framework#779"
+  - "Tamdoma/tamdoma-framework#792"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akb1935e9a4b736e5ef36f090e03cfe3
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2v0
+  B:
+    session: infra
+    address: t2v1
+prompted:
+  B:
+    turn: 3
+    address: t2v1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T01:20:37.506Z
+broadcast:
+  kind: issue
+  name: repair-loop-closure
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/repair-loop-closure
+  pushed: 6cb1c73dfedeaa57f95de7e7539980a9bb616a5c
+  sources:
+    - "Tamdoma/tamdoma-framework#772"
+    - "Tamdoma/tamdoma-framework#777"
+    - "Tamdoma/tamdoma-framework#778"
+    - "Tamdoma/tamdoma-framework#779"
+    - "Tamdoma/tamdoma-framework#792"
+frozen:
+  .claude/hooks/tests/batch-lane-fixtures.test.ts: a55a3da20bdc12372be59fa2968e00565c2b8ab0
+  .claude/hooks/tests/failure-path-close.test.ts: 17ca8b0346502513edac56e30cc9728481a62f54
+frozen_cited: []

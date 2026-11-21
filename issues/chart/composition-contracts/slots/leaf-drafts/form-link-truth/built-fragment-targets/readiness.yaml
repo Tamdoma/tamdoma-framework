@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "href-gate self-test"
+    command: "bun .claude/skills/dev-build-astro/scripts/verify-href-gate.js --self-test"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] href-gate fixtures verified, exit 0"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "nav-closure self-test"
+    command: "bun .claude/skills/dev-build-astro/scripts/verify-nav-closure.js --self-test"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "fixtures verified, PASS (slot D run, leaf-review-D)"
+    cleanup: none needed (temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/composition-contracts/slots/leaf-review-D.md

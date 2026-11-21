@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "pagespeed and seo-spider subroutine suites on main"
+    command: "bun test --isolate ./integrations/tests/pagespeed.test.ts ./integrations/tests/seo-spider-subroutines.test.ts"
+    identity: local operator shell, no credential
+    target: framework main a1021dd60b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "54 pass, 0 fail, 2 files"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing cases only; stubbed fetch over recorded PSI responses, no live call"
+    record: issues/chart/seo-audit-lane/forks/pagespeed-samples.md
+  - operation: "PSI v5 runPagespeed lab call (recorded real run)"
+    command: "read of the committed integrations/tests/fixtures/pagespeed/recorded-run/pagespeed.json (collect output of run 2026-10-14T01-59-22Z-91825afd; its collect arguments are not recorded)"
+    identity: local operator shell, no credential
+    target: PageSpeed Insights API v5 with the framework PAGESPEED_API_KEY
+    version: recorded run 2026-10-14T01-59-22Z-91825afd
+    date: '2026-11-21'
+    result: "27 URLs, 27 measured slots per strategy; one collection interval of 14 min 47 s covering PSI and CrUX"
+    cleanup: none (read of a committed fixture)
+    limits: "one sample per slot; does not show repeat-call caching, fetchTime reuse or spread; not run at charting (needs row N4 not consumed)"
+    record: issues/chart/seo-audit-lane/forks/pagespeed-samples.md

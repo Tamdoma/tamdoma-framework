@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET serp/google/locations/<country> (integration dataforseo locations)
+    command: bun run integration dataforseo locations --country us --out <dir>
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: api.dataforseo.com v3
+    version: integration dataforseo as on main 2026-11-14
+    date: '2026-11-14'
+    result: HTTP 200, cost 0, 62,872 rows; committed as integrations/tests/fixtures/dataforseo/locations-us.json
+    cleanup: none needed (read-only)
+    limits: US list only; does not prove another country's names
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md
+  - operation: HTTP GET of a live site's sitemap.xml and page, parsed with node-html-parser
+    command: curl -sS -A "tamdoma-audit-probe" https://buffaloexterminators.com/sitemap.xml and https://buffaloexterminators.com/; bun -e with node-html-parser
+    identity: anonymous, honest User-Agent
+    target: buffaloexterminators.com
+    version: node-html-parser ^6.1.13 (framework package.json)
+    date: '2026-11-21'
+    result: sitemap 200 application/xml (4 loc), home 200 55,105 B; title, 1 H1, 6 H2, meta description, 0 JSON-LD read
+    cleanup: scratch HTML deleted
+    limits: one static site; no JS-rendered, bot-protected, sitemap-index or redirect case
+    record: issues/chart/live-site-audit/forks/contracts.md
+  - operation: business_data/google/my_business_info/live task shape with keyword place_id:<id> and location_code (input built here, sent by audit-blueprint)
+    command: bun run integration dataforseo business-info --input tasks.json --out <scratch> --max-cost 0.03
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: api.dataforseo.com v3
+    version: integration dataforseo as on main 2026-11-15
+    date: '2026-11-15'
+    result: place_id tasks answered 20000 at $0.0054 each (P8, P11, P14)
+    cleanup: none needed (read-only)
+    limits: US listings only; raw place_id answers not committed
+    record: issues/chart/ia-revamp/forks/business-facts.md
+  - operation: serp/google/organic/live/advanced task shape desktop, depth 10, location_code (input built here, sent by audit-blueprint)
+    command: bun run integration dataforseo serp --input tasks.json --out <dir> --max-cost 1
+    identity: framework repo .env DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (names only)
+    target: api.dataforseo.com v3
+    version: integration dataforseo as on main 2026-11-14
+    date: '2026-11-14'
+    result: HTTP 200, task 20000, $0.002, local_pack items with cid; committed as integrations/tests/fixtures/dataforseo/serp-live.json
+    cleanup: none needed (read-only)
+    limits: one phrase, one US city, desktop only
+    record: issues/chart/dataforseo-integration/forks/integration-shape.md

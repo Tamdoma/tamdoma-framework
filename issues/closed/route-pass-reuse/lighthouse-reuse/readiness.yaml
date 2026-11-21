@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "existing lighthouse-floor tests"
+    command: "bun run test:lighthouse-floor"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "10 pass, 0 fail, 42 s (O4)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "runs the real local Lighthouse CLI on two pages (realLaunches 2) plus committed LHRs; no outside call; fixture projects carry no page map"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md

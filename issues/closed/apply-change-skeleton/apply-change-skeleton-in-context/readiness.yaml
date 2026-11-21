@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: render write-content apply-change context (inject-context.ts pages 1-10)
+    command: bun .claude/skills/_shared/scripts/inject-context.ts write-content <synthetic apply-change handoff> --page 1..10
+    identity: local repo, no credential
+    target: framework main
+    version: main at 7556d9d9b
+    date: '2026-11-19'
+    result: 858-line render; route section is the wrapper only; no "Write the Standard Log", no Log reply line; log-facts contract section present
+    cleanup: scratchpad files only
+    limits: observes the current render; does not show model behavior on a changed render
+    record: issues/chart/completion-log-stops/forks/charting-proofs.md

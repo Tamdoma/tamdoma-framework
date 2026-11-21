@@ -1,0 +1,36 @@
+# Slot B review
+
+- Phase `check.review`, 2026-11-20.
+- Base `4e5832fe2c319e2b74081d538f86a92e4f5571b0` (merge-base with `origin/main`).
+- Reviewed head `4e8efa8f3c2229177f49752d540d57d0ec964ee6`.
+- Verdict `fix`.
+
+## F1. The navigation check passes a built file to a lookup that requires a URL route
+
+`nav-render-coverage.md:49–64` cites a built HTML path for a missing panel marker, label or link. The documented smoke flow in `.claude/skills/dev-build-astro/libraries/typed-nav-rendering.md:99–107` reaches that branch when a sampled label or link is absent. The changed pointer delegates to `render-coverage.md:63`, which starts from the finding's route and supplies suffix comparison alone. It gives the navigation check no rule to get that route from its cited file. Even after removing the dist root, stripping `.html` from the generated homepage's `index.html` gives `/index`. The page map owns `/` via `src/pages/index.astro`, which is the manifest's documented homepage path (`dev-build-astro/subroutines/prep/compute-batch-assignments.md:176–203`). A navigation failure on that homepage can be recorded as `unmappable`, making `gate-repairs.ts:166–169` refuse the repair envelope, including other valid repairs from the gate.
+
+The kept diagnostic `implementation/check-review-b-nav-route-1795205001061-2536608.log` reads the emitted homepage filename from the finished-site-review image report and the homepage's binding from the internal-gate-function pre-page recording. It confirms `/index` has no owner and the shared built-file projection returns `/`, whose source is `src/pages/index.astro`. This checks the input shape and route join. The review did not run the navigation agent.
+
+Brief criterion 1 and D1 require the shared derivation to resolve the finding to the page's assembly unit. Specify in the shared rule how to project a cited HTML file relative to the dist root into its URL route before the page-map lookup. At minimum the normal homepage `index.html` must become `/`. The existing built-file readers already make that projection, for example `.claude/skills/_shared/libraries/file-route/index.js` and the render-paragraph coverage HTML reader. Keep the five subroutine pointers and the agent-applied scope.
+
+## Verification
+
+- Read the six-file diff against brief criteria 1 and 2. The shared paragraph uses the `.page-map.json` source-to-path join, skips the map member id, groups route items per assembly unit and leaves finalize status pages unitless. All five pointers resolve to the shared rule. The finished-site-review change is confined to its assembly mapping line and excludes the #793 hunks. `git diff --check` passed. Read the dispatch and repairs epilogue in `test-verify/SKILL.md`, the assembly and finalize docs and the reference index. No changed `AREA.md` or dead affected pointer.
+- The planned `c1-derivation` and `c2-pointers` stand-ins went red on base and green after the edit. Read back the cited logs. The locked proof is the diff read, which surfaced F1.
+- `akrogon run-check --name c3-hooks-verify -- bun run hooks:verify` exited 0 on the reviewed head. Read `implementation/check-c3-hooks-verify-1795204823480-2350232.log`: hook selftest reported 5,822 pass and 0 fail, including the unchanged finished-site-review recordings. The base setup failure retried green after installation. The diff changes no runner, test or fixture and the implementation used the planned command. The configured `cheap` check exited 0 in `implementation/check-cheap-1795204849120-2475653.log`, backed by the same-head green verify receipt `5cc7337a-8e12-4a4b-b23a-6c9b69de981c`.
+- `Test-Change:` trailers in `origin/main..HEAD`: none. None is required under `src/test-files.ts`.
+- Audited the leaf's kept logs and timing rows against its empty grant list. Zero covered launches. The live #777 proof of exact assembly id, path and two routes in one entry remains with the browser-gate-cost re-record leaf per criterion 3.
+
+## 2026-11-20 check.repair
+
+- F1 repaired in `04dbdba1c7cd7622b0c5c05a5638afe5c69f9436`. Before, the shared instruction began with “Look the finding's route up” even when navigation supplied only an HTML path. The recorded-artifact diagnostic above shows that stripping the built homepage's suffix yields the unowned `/index`. After, the instruction first resolves the file relative to the dist root: “The root `index.html` maps to `/`,” and a nested directory-format index uses its containing route. The page map then resolves `/` to `src/pages/index.astro` and the manifest's homepage unit. Re-read the full derivation against brief criterion 1 and D1. The repair changes only its prose, so the direct diff supplies the before/after evidence.
+- The criterion 1 stand-in exited 0 in `implementation/check-c1-derivation-1795205125599-2629358.log`. An initial shell quoting error exited 2 in `implementation/check-c1-derivation-1795205116992-2620421.log`; corrected the quoting and reran the same planned checks. Criterion 2's five pointer files are byte-identical to the reviewed head and the shared target still resolves. `git diff --check` passed.
+- The planned `bun run hooks:verify` exited 0 in `implementation/check-c3-hooks-verify-1795205210111-2619452.log` on the repair commit. Hook selftest reported 5,822 pass and 0 fail, including replay of the committed finished-site-review recordings. Configured `cheap` exited 0 in `implementation/check-cheap-1795205232941-2729378.log`. `akrogon verify` returned green on the repaired head, receipt `80102a1f-8333-4468-8cdc-cc48c037a3ee`.
+- No test files changed or covered operations ran. The #777 live recorded proof remains with the browser-gate-cost re-record leaf.
+
+## 2026-11-20 merge verification
+
+- Attempt `f07d7771-f8a7-4b6a-a270-0a615f6ee2b9`. Applied rebase base `63828a52f399bd44c004c629c3e7df91b89a3ca4`, tested top `3695f13851f835aaa10a2d18cfc95fd98d1cc9b8`. The range-diff shows both commits retained their patches. The six changed files are test-verify instructions.
+- Initial `akrogon verify --attempt f07d7771-f8a7-4b6a-a270-0a615f6ee2b9` run `58e410c7-2681-4a3b-b033-55693722b533`: `bun run framework:verify` exited 1. The `test:cf-pages-deploy` case “the named install command installs the real 4.54.0 pin from another directory” received empty version stdout and timed out after 5,000 ms at `.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:1818`. See `implementation/check-verify-1795206071134-2846319.log`. The test generates its own fixture package and lockfile and probes the installed local Wrangler binary. The test, tool, package manifest, lockfile and runner are outside this diff. No plausible path connects the render instructions to this test. Retrying the same full command, scope and top under the unrelated-red rule.
+- Retry on the same top exited 0 for `bun run framework:verify`; the Wrangler case passed in 1,388 ms and the hook selftest reported 5,820 pass, 0 fail. See `implementation/check-verify-1795206898573-3423594.log`. The runner reported `verify merge 3695f13851f835aaa10a2d18cfc95fd98d1cc9b8: green`. The initial timeout is recorded as inconsistent. No covered launch, advisory failure or code change in this pass.
+- `merged --check --attempt f07d7771-f8a7-4b6a-a270-0a615f6ee2b9` returned `ok`, using green merge receipt `fbd3fce0-48b0-4be0-90ce-bebbd66bffb5`.

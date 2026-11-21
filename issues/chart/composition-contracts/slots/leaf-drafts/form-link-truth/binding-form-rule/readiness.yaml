@@ -1,0 +1,75 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "action-check fixtures"
+    command: "bun .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] action-check fixtures verified, exit 0"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only; new cases are the leaf's own proof"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "design-create-compositions tests"
+    command: "bun test --isolate ./.claude/skills/design-create-compositions/test/"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "18 pass, 0 fail"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "composition rules fixtures"
+    command: "bun .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] composition rules fixtures verified, exit 0"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "composition spine, binding and landing replays"
+    command: "bun test --isolate ./.claude/hooks/tests/composition-spine.test.ts ./.claude/hooks/tests/binding-checks.test.ts ./.claude/hooks/tests/landing-composition.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "123 pass, 0 fail"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "replays over current recordings; a recording made after this leaf is not observed"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "extracted-entries fixtures"
+    command: "bun run test:check-extracted-entries"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "fixtures verified, PASS (slot D run, leaf-review-D)"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing fixtures only"
+    record: issues/chart/composition-contracts/forks/contracts.md
+  - operation: "client-voice spine replays"
+    command: "bun test --isolate ./.claude/hooks/tests/client-voice-spine.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "191 pass, 0 fail (slot D run, leaf-review-D)"
+    cleanup: none needed (temp dirs)
+    limits: "replays over current recordings"
+    record: issues/chart/composition-contracts/slots/leaf-review-D.md
+  - operation: "writer-proof and internal-gate-function replays"
+    command: "bun test --isolate ./.claude/hooks/tests/writer-proof.test.ts ./.claude/hooks/tests/internal-gate-function.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "37 pass, 0 fail (slot D run, leaf-review-D)"
+    cleanup: none needed (temp dirs)
+    limits: "replays over current recordings"
+    record: issues/chart/composition-contracts/slots/leaf-review-D.md

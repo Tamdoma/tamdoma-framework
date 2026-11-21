@@ -1,0 +1,48 @@
+slug: motion-document-alias
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#737"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akecfe3ee50b40e45e99fb6b3e33b625
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2gp
+  B:
+    session: infra
+    address: t2gy
+prompted:
+  B:
+    turn: 2
+    address: t2gy
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T13:59:09.308Z
+broadcast:
+  kind: issue
+  name: motion-document-alias
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/motion-document-alias
+  pushed: 43177cfb599ca57200686f7a0b44ea5b3d7c638e
+  sources:
+    - "Tamdoma/tamdoma-framework#737"
+frozen:
+  .claude/skills/_shared/libraries/motion-vocabulary/fixtures/corpus.json: 96ca05c3d59c5f864ee47ca1cfa215c8148679be
+  .claude/skills/_shared/libraries/motion-vocabulary/scripts/verify-fixtures.ts: aca3093b4b6e7ab7a7e115f93744eb52b2abf256
+frozen_cited: []

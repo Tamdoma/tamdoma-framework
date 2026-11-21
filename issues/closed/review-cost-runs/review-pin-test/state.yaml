@@ -1,0 +1,49 @@
+slug: review-pin-test
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by:
+  - repeats-move-to-verify
+  - recorded-pin-tests
+sources:
+  - "Tamdoma/tamdoma-framework#729"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak5aecf872f8dd5326bc37d89497d174
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2pc
+  B:
+    session: infra
+    address: t2py
+prompted:
+  B:
+    turn: 5
+    address: t2py
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T16:41:32.250Z
+broadcast:
+  kind: issue
+  name: review-cost-runs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/review-cost-runs
+  pushed: 36ff9651e0a0f210a4a68a89248d57e455b864ad
+  sources:
+    - "Tamdoma/tamdoma-framework#729"
+frozen:
+  .claude/hooks/tests/write-review-copy-pin.test.ts: 7676b2f6a286672740b0e4041f025ffc92310295
+frozen_cited: []

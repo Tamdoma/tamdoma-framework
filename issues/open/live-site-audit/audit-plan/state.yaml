@@ -1,0 +1,40 @@
+slug: audit-plan
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#782"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak2eabf50a1399b8333c00b2b404009b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2w2
+  B:
+    session: infra
+    address: t2w3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T04:38:15.369Z
+frozen:
+  .claude/skills/test-audit-live-site/data/settings.yaml: eb90e22c5d65a712014fe7cff73c804284d83856
+  .claude/skills/test-audit-live-site/scripts/plan-audit.ts: 72e157c2753a0cc5fe790e35afdfd21f90b46f24
+  .claude/skills/test-audit-live-site/test/plan-audit.test.ts: 81dbc9d90ed8e6bc45af15c397e2545d62b423b6
+  package.json: eec65a6c1a051a0f0bb66a428200635057f7151f
+frozen_cited: []

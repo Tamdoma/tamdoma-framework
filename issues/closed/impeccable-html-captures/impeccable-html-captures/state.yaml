@@ -1,0 +1,46 @@
+slug: impeccable-html-captures
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#736"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akb55529fc0aab932bad7a4963f3b5b4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2gn
+  B:
+    session: infra
+    address: t2gw
+prompted:
+  B:
+    turn: 5
+    address: t2gw
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T16:54:08.246Z
+broadcast:
+  kind: issue
+  name: impeccable-html-captures
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/impeccable-html-captures
+  pushed: 5dc02de2ae6314d44e74bc0dbcc3b898762b0a7a
+  sources:
+    - "Tamdoma/tamdoma-framework#736"
+frozen: {}
+frozen_cited: []

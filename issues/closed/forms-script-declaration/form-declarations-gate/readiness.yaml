@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "gate input scope suite"
+    command: "bun test --isolate ./.claude/hooks/tests/gate-input-scope.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "8 pass (O1)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "proves the current artifacts contract, not the new row"
+    record: issues/chart/assembly-finalize/forks/contracts.md
+  - operation: "gate-route-binding live-list and replay suites"
+    command: "bun test --isolate ./.claude/hooks/tests/gate-route-binding-live-list.test.ts ./.claude/hooks/tests/gate-route-binding-replay.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "21 pass (O2)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "recorded build-verify transcript predates the new gate"
+    record: issues/chart/assembly-finalize/forks/contracts.md
+  - operation: "forms-declaration suite"
+    command: "npm run -s test:sb-forms-declaration"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "6 pass (O10)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "no script or gate exists on main yet"
+    record: issues/chart/assembly-finalize/forks/contracts.md

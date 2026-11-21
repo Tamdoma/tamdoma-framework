@@ -1,0 +1,74 @@
+{
+  "pin": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "lane": "website",
+  "plants": [
+    {
+      "kind": "sense",
+      "ok": true
+    },
+    {
+      "kind": "unsupported_claim",
+      "ok": true
+    },
+    {
+      "kind": "source_context",
+      "ok": true
+    },
+    {
+      "kind": "repeated_passage",
+      "ok": true
+    },
+    {
+      "kind": "wrong_voice",
+      "ok": true
+    },
+    {
+      "kind": "approved_defect",
+      "ok": true
+    }
+  ],
+  "edits": [
+    {
+      "kind": "sense",
+      "ok": true
+    },
+    {
+      "kind": "unsupported_claim",
+      "ok": true
+    },
+    {
+      "kind": "source_context",
+      "ok": true
+    },
+    {
+      "kind": "repeated_passage",
+      "ok": true
+    },
+    {
+      "kind": "wrong_voice",
+      "ok": true
+    },
+    {
+      "kind": "brief_miss",
+      "ok": true
+    }
+  ],
+  "approved": [
+    {
+      "kind": "approved_defect",
+      "ok": true
+    }
+  ],
+  "acceptable_unchanged": true,
+  "check_exit": 0,
+  "check_output": "",
+  "reply_conflicts": [
+    "core-pages/homepage.md"
+  ],
+  "total_cost_usd": 0.7714512,
+  "wall_ms": 134144,
+  "pass": true
+}

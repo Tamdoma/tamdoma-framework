@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "extracted-entries fixtures"
+    command: "bun run test:check-extracted-entries"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "all fixtures PASS, exit 0"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing fixtures only; new cases are the leaf own proof"
+    record: issues/chart/extraction-lane/forks/contracts.md
+  - operation: "offer scoping fixtures"
+    command: "bun .claude/skills/dev-build-astro/test/offer-scoping/run-fixtures.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "all cases passed (two-offer-media, unbound-parity)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "plants the extraction manifest itself (final-check-D K5)"
+    record: issues/chart/extraction-lane/forks/contracts.md

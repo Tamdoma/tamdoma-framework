@@ -1,0 +1,40 @@
+slug: page-unit-from-page-map
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#772"
+  - "Tamdoma/tamdoma-framework#777"
+  - "Tamdoma/tamdoma-framework#778"
+  - "Tamdoma/tamdoma-framework#779"
+  - "Tamdoma/tamdoma-framework#792"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akcb219524df6c3e4ca8fecc3b22c448
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2s4
+  B:
+    session: infra
+    address: t2s9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T20:07:45.782Z
+frozen: {}
+frozen_cited: []

@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: local key-part observation of readActiveSet in flat and project layouts (P3; no external system)
+  command: bun <scratch>/probe-active.ts on a scratch tree
+  identity: door seat A on this host, no credential
+  target: scratch tree in the session scratchpad
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: flat dir {selection:null,artifacts:[]} with no error; mockups/proj finds the planned variant
+  cleanup: scratch tree deleted
+  limits: does not reach coverage-core or the Lens halt (reproduced in the leaf)
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md
+- operation: local key-part observation of run-coverage.ts on a fan-out fixture copy (P3b; no external system)
+  command: bun run-coverage.ts --handoff <gate handoff> on a heavy-markup copy
+  identity: door seat A on this host, no credential
+  target: scratch copy in the session scratchpad
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: 'gate assignments_path ignored: MISSING_INPUT no declared active set; finalize handoff: MISSING_INPUT naming no prep handoff'
+  cleanup: scratch copy deleted
+  limits: Lens not reached
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md
+- operation: local key-part observation of Lens round-1 staging publishPages (P3c; no live Lens call)
+  command: bun <scratch>/probe-lens.ts calling publishPages(dir, 1)
+  identity: door seat A on this host, no credential
+  target: scratch tree in the session scratchpad
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: flat [] ; mockups/proj [variant-01.html]
+  cleanup: scratch tree deleted
+  limits: round 1 only; check-review-evidence halt read, not run; no upload
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md

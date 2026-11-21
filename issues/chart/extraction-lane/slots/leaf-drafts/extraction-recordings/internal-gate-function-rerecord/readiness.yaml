@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants: 
+  - approved:
+      by: pending (needs row N1)
+      date: pending
+      answer: pending
+    principal: the leaf's A seat running .claude/workflow/scripts/run-internal-gate-function-proof.ts
+    account: the operator's Claude subscription used by `claude -p`
+    credential:
+      name: claude CLI login
+      holder: machine
+    targets: [claude -p sessions launched by .claude/workflow/scripts/run-internal-gate-function-proof.ts]
+    fixtures: []
+    operations: ["bun .claude/workflow/scripts/run-internal-gate-function-proof.ts --out-dir <fresh dir> --record"]
+    effects: paid model sessions billed to the subscription; writes only under the fresh out dir, the throwaway consumer the recorder builds and deletes, and .claude/hooks/tests/fixtures/internal-gate-function/recordings/
+    bounds: at most 4 paid sessions in all, counting every claude -p launch whatever its outcome; at most 2 for the fidelity stage and at most 2 for the pre-page stage
+    stop_line: any session outside this recorder, any other model pin, or any launch past the bounds returns to the operator
+retained: []
+proofs:
+  - operation: "internal-gate-function replay"
+    command: "bun test --isolate ./.claude/hooks/tests/internal-gate-function.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "21 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay of 2026-10-29 recordings; no live hash compare"
+    record: issues/chart/extraction-lane/forks/contracts.md

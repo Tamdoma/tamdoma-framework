@@ -1,0 +1,13 @@
+slug: internal-gate-function-rerecord
+phase: plan.synthesis
+created: '2026-11-20'
+repo: framework
+blocked-by:
+  - kit-contracts
+  - shown-rule-one-definition
+  - loader-props-forms
+  - status-page-schema-graph
+  - forms-declared-by-script
+  - form-component-wiring
+  - deferred-gtm-start
+sources: []

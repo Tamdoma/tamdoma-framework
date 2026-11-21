@@ -1,0 +1,35 @@
+# Map, slot A: browser-gate-cost
+
+Framework main 63828a52f3, Buffalo Exterminators read only, 2026-11-20.
+
+## System
+
+One repair round on a finished site pushes every route through four browser checks (first-paint, lighthouse-floor sample, text-contrast, site capture) and then a model re-judges every capture. The gate runner (`executeVerificationGates`, `.claude/hooks/infrastructure/verification-gates.ts`) runs gates one after another with `spawnSync` and a fixed per-gate `timeout_ms` (default 30000); a timed-out gate exits non-zero and is recorded as a FAIL with no output. Each finished gate records its GateRun at once, so a killed runner call resumes on the unrecorded rest (file header; `dev-build-astro/SKILL.md` "repeat until it reports the complete set"). Three inflows of false or wasted work: a fixed timeout below the work (#757), a font race that makes the same build pass or fail (#776), and full reruns of unchanged routes (#793). One silent gap: the Lighthouse sample is chosen by file name (#759).
+
+## Forks
+
+F1 #757 timeout. Lead-agent pick (3a): `PARALLEL_PAIRS = 4` in `verify-first-paint.js` plus first-paint `timeout_ms` 600000. Buffalo's verify-first-paint.js already carries the parallel loop (worker pool over route x viewport pairs, sentinel stops new pairs). Keep the pick. Source of 600000: the agent Bash call ceiling (Claude Code Bash tool maximum 600000 ms, better-than-training, tool docs). Pitfall: a gate whose timeout equals the outer call's ceiling can be killed by the outer call first, so no GateRun is written and the resume loops on the same gate; at 4 pairs and about 2.3 s per pair this needs about 2,000 routes, far above Korvat's 195, and #793 makes later rounds near zero. Recorded as the option's cost, not a new mechanism. Rejected: per-route timeout scaling in the runner (new runner feature, lead agent's own rejection), sampling (a hidden hero on an unsampled page ships).
+
+F2 #776 lands as one leaf (D1 to D5). D4 makes an observer that arms before fonts settle fail every run; main's pinned copy `test/mpa-navigation/src/scripts/motion-observer.js` is byte-identical to the kit, so D4 without D1 to D3 turns the framework's own first-paint and mpa-navigation tests red. That is a consumed-output dependency inside one outcome, so one leaf. Buffalo hunks: kit observer (initSeq, `document.fonts.ready`, default IO options), first-paint Pass A font hold plus `document.fonts.ready`, `motion-runtime-fixtures.js` init-failure wait. All apply to main as written (main files unchanged since 2026-10-21/29).
+
+F3 #776 stale copies vs signpost 6a ("a kit-file change's finding line names the re-copy"). The lock's Not in scope says older sites fail first-paint until re-copied. The smallest answer that meets 6a: when first-paint reports a FIRST_PAINT_HIDDEN on a `[data-motion-armed]` element, the remediation names the re-copy of `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` (gate description and `libraries/motion-mount-guide.md`). A byte compare of the site copy against the kit would be a new check, and first-paint already catches the failure (4a), so no new check. Open: whether a hint inside the finding line is a mechanical rule (it is: the armed attribute is present or not).
+
+F4 #759 sample rule. `selectPages` sorts dist-relative paths and takes home plus four. `.page-map.json` (written by `kit/pattern-page-map-writer.cjs`, required by `verify-composition-coverage.js` `PAGE_MAP_MISSING`) gives each route a `sources[0]` page source. On Buffalo 134 routes map to 21 sources (10 dynamic templates, 11 single pages). Options: (a) home plus the first route (by path) of each distinct page source, uncapped; (b) the same capped at five; (c) composition template family. Pick (a): one right answer from an existing record, every template measured, cost about 21 Lighthouse runs on Buffalo cold (about 10 s each, near the 300000 ms lighthouse timeout) and near zero on reruns under #793. Pitfall: the cold run can outgrow 300000 on a site with many single pages; open whether single-page sources (privacy, terms) count as families or only dynamic sources plus home. (b) silently drops families again; (c) needs composition data the gate does not read.
+
+F5 #793 lock on main. Lands as decided. Main lacks `_shared/libraries/route-verdicts/`. Store key and "only passes stored" match the lock. The lock's "gate input hashing skips node_modules" points at `residue-triage.ts`; on main `gateInputRevision` hashes only file inputs (directory walks were removed) and these gates declare `artifacts: []`, so writing the store voids no run on main either; the reason differs, the property holds. node_modules is gitignored (`.gitignore:9`), so fixture caches leave `git status` clean.
+
+F6 #759 under #793. With reuse, the sample is part of the checker code (dependsOn `__filename`) and `PAGE_LIMIT` is in settings; a changed selection rule voids the store once. A one-page edit outside the sample runs 0 Lighthouse routes; that is the lock's recorded behavior.
+
+F7 Carried re-record leaf (rerecord-placement.md). #793 changes model-facing text in `finished-site-review.md` (Step 1 manifest shape, Step 2 judge only `reused: false`, Step 3 `capture_id`, coverage_basis `reused=<n>`). A cold recording has every route `reused: false`, so it never shows the model carrying a `prior_review`. Open: does the re-record need a second-round case with a seeded prior `site-review.json`, which doubles the paid sessions in the N1 grant.
+
+F8 Split. Outcomes that check alone: (1) #776 font-settled arming plus deterministic gate; (2) #757 parallel pairs plus timeout; (3) #759 sample; (4) #793 reuse in four checkers; (5) re-record of the finished-site-review family, blocked by (4) and repair-loop-closure's `page-unit-from-page-map` and `upstream-findings-to-operator`. (1), (2), (4) share `verify-first-paint.js` and `verification-gates.json`: file overlap only. Completion owners: four standalone issues so each seed closes on its own delivery, the re-record leaf under #793's issue since #793's model-facing change needs it. An epic would make every leaf carry all four identities and hold #757 open behind a paid grant.
+
+## Proof
+
+All deterministic: `test:sb-hero-first-paint` (23 cases), `test:mpa-navigation`, motion-runtime fixtures, `validators:verify-motion-vocabulary-fixtures`, `test:lighthouse-floor`, route-verdicts unit tests, capture reuse tests, `bun run hooks:verify`. Real Chromium runs locally inside the existing test runners (no paid call). #757 Done when (195-route site records PASS inside the runner): no Korvat clone (N8); a generated synthetic dist of 195 routes run through `run-verification-gates.ts` is the smallest real proof, open whether existing machinery builds one. Only the re-record is paid (N1).
+
+## Questions
+
+Q1 Does `.page-map.json` exist at lighthouse time on every route of every blueprint (ecommerce included)?
+Q2 Does the 600000 bound hold on codex and pi harnesses, whose shell limits differ?
+Q3 Does #776's font hold break a site with no web fonts or with fonts from another host (aborted requests)?

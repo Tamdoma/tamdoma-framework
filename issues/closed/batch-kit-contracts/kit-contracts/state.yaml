@@ -1,0 +1,47 @@
+slug: kit-contracts
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#746"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak6526f07da8ed8fc1dec532897a8a34
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wj
+  B:
+    session: infra
+    address: t2wk
+prompted:
+  B:
+    turn: 2
+    address: t2wk
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T05:56:39.331Z
+broadcast:
+  kind: issue
+  name: batch-kit-contracts
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/batch-kit-contracts
+  pushed: 33f74b4343a43979a04382949f16937486403e10
+  sources:
+    - "Tamdoma/tamdoma-framework#746"
+frozen:
+  .claude/hooks/tests/inject-context.test.ts: 1422fc800d85c7bdb3123c986e596ef11c6267a2
+frozen_cited: []

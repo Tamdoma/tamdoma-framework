@@ -1,0 +1,44 @@
+slug: status-page-schema-graph
+phase: check.repair
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#752"
+busy_since:
+  B: 2026-11-21T06:35:15.232Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 1
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak70962e01ec9664a854ec1cf6958fb4
+worktree: /home/ivan/.akrogon/worktrees/framework/status-page-schema-graph
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2vw
+  B:
+    session: infra
+    address: t2vz
+prompted:
+  B:
+    turn: 2
+    address: t2vz
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/hooks/tests/fixtures/schema-spine/status-404/facts.json: 1ae444bd9594b55aca5e2309f29dc5b30eb46c2d
+  .claude/hooks/tests/fixtures/schema-spine/status-404/schema-recommendations.md: ebecea725bbe634f4cdc3def3a5a0e0a9a80c536
+  .claude/hooks/tests/schema-spine.test.ts: bcfd8d9d5bbf297c2370f1d2ac6613ff7b16b0c4
+  .claude/skills/dev-build-astro/scripts/generate-status-pages.mjs: 127fc3037a6ea5d9ea7d1d5a45cc08da07ae1d21
+frozen_cited: []

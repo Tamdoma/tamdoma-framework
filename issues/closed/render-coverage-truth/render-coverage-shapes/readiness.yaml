@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing render coverage fixture runner and pairing, spine and writer-proof tests on main
+    command: bun run validators:verify-render-coverage-fixtures; bun test ./.claude/hooks/tests/page-map-data-pairing.test.ts ./.claude/hooks/tests/approved-render-coverage.test.ts ./.claude/hooks/tests/composition-spine.test.ts ./.claude/hooks/tests/writer-proof.test.ts
+    identity: local operator shell, no credential
+    target: framework main a8273211f1
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: fixture runner exit 0 with 16 PASS; 136 tests pass, 0 fail across 4 files
+    cleanup: none needed (runner uses temp dirs)
+    limits: baseline on main only; does not prove the new rules, the new fixtures or main plus lock hunks (consultant D ran main plus lock hunks in a scratch copy, 19 of 19 fixtures, not a repo record)
+    record: issues/chart/render-coverage-truth/forks/leaf-split.md

@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: pending (needs row N1)
+      date: pending
+      answer: pending
+    principal: the leaf's A seat running the composition-spine recorders (capture.ts, capture-finalize.ts, capture-landing-composition.ts)
+    account: the operator's Claude subscription used by `claude -p`
+    credential:
+      name: claude CLI login
+      holder: machine
+    targets: [claude -p sessions launched by .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts, capture-finalize.ts and capture-landing-composition.ts]
+    fixtures: []
+    operations: ["bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 2", "bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture-finalize.ts", "bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture-landing-composition.ts", "bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 6", "bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10"]
+    effects: paid model sessions billed to the subscription; writes only under .claude/hooks/tests/fixtures/composition-spine/recordings/{stage-2,finalize,landing,stage-6,stage-10}/ and the capture consumer and evidence dirs
+    bounds: at most 2 invocations of each of the five operations, counting every invocation whatever its outcome; at most 14 claude -p parent launches in all (one each for stage 2, finalize, stage 6 and stage 10, three for the landing walk)
+    stop_line: any session outside this capture script, any other model pin, or any launch past the bounds returns to the operator
+retained: []
+proofs:
+  - operation: "composition spine replay"
+    command: "bun test --isolate ./.claude/hooks/tests/composition-spine.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "110 pass (O5)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay of existing recordings only"
+    record: issues/chart/assembly-finalize/forks/contracts.md

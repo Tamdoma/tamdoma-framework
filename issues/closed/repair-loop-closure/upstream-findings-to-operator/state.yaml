@@ -1,0 +1,42 @@
+slug: upstream-findings-to-operator
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#772"
+  - "Tamdoma/tamdoma-framework#777"
+  - "Tamdoma/tamdoma-framework#778"
+  - "Tamdoma/tamdoma-framework#779"
+  - "Tamdoma/tamdoma-framework#792"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2b446f32edd4eb27f83a1490217317
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2s3
+  B:
+    session: infra
+    address: t2sd
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T20:16:14.288Z
+frozen:
+  .claude/hooks/tests/failure-path-close.test.ts: 2a2a5f1116696e1840b96f34639e19c9c48601b7
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: cc8460fca70ad648f8a19737c4d354bdc6a9ef40
+frozen_cited: []

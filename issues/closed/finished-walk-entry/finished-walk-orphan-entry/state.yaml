@@ -1,0 +1,39 @@
+slug: finished-walk-orphan-entry
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#765"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak580ad32cdfce3fe81345f455bd35e5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2sk
+  B:
+    session: infra
+    address: t2sr
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T20:53:44.195Z
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 5c1de770eea8160fa27012deb7599c04404dab3c
+  .claude/hooks/tests/phase-advance-replays.test.ts: c8cef44401261ad1670377819b762302ca4ded22
+  .claude/hooks/tests/walk-receipt.test.ts: 25b5d82f4c19cb5f17024fe5184c3a51df809ec2
+frozen_cited: []

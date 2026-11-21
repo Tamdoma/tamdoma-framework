@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "site media publisher and image slot assignment tests"
+    command: "bun test --isolate ./.claude/hooks/tests/site-media-publisher.test.ts ./.claude/hooks/tests/image-slot-assignment.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "75 pass, 0 fail"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/composition-contracts/forks/contracts.md

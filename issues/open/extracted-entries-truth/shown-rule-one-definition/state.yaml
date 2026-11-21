@@ -1,0 +1,35 @@
+slug: shown-rule-one-definition
+phase: plan.synthesis
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since:
+  A: 2026-11-21T06:27:36.488Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akdfafebcbf0e70f10365eb109ceefb4
+worktree: /home/ivan/.akrogon/worktrees/framework/shown-rule-one-definition
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wq
+prompted:
+  A:
+    turn: 0
+    address: t2wq
+prompted_at: {}
+delivery_error: {}

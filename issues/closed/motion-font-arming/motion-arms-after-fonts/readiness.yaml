@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "existing first-paint gate cases"
+    command: "bun run test:sb-hero-first-paint"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "exit 0, 74 s (O1)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "baseline only; no font case exists on main"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "mpa-navigation suite with the pinned observer"
+    command: "bun run test:mpa-navigation"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "exit 1 on SITEMAP_FINALIZER_STALE only; the committed kit finalizer is byte-identical to the fixture, the failing bytes are this checkout's CRLF working copy (O2)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "not run in a clean worktree; a leaf worktree checks out LF"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "motion runtime fixtures and vocabulary shape check"
+    command: "bun run test:motion-coverage; bun run test:sb-motion-astro; bun run validators:verify-motion-vocabulary-fixtures"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "all exit 0; 76 corpus, 9 drift (O3)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "baseline on the old observer only"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "real web font on main for the fixture"
+    command: "ls -la on the woff2 assets"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "merriweather-latin-400-normal.woff2 is 49168 bytes; design-create-mockup fixture-serif.woff2 is an 18-byte stub (O9)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "file presence only; that the swap shifts layout is the leaf's own red-first proof"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md

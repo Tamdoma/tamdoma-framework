@@ -1,0 +1,37 @@
+slug: lighthouse-family-sample
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#759"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak34cc5dbfcf25b058810a06915128e4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2t2
+  B:
+    session: infra
+    address: t2t7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T21:56:49.395Z
+frozen:
+  .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts: 71421ea2d9aa987088699505d51d6156134aec1e
+frozen_cited: []

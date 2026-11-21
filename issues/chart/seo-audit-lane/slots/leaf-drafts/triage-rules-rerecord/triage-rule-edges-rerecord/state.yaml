@@ -1,0 +1,10 @@
+slug: triage-rule-edges-rerecord
+phase: plan.synthesis
+created: '2026-11-21'
+repo: framework
+blocked-by: 
+  - js-error-count
+  - healthy-inventory-rules
+  - csp-report-only-wording
+  - sitemap-child-member
+sources: []

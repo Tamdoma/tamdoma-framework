@@ -1,0 +1,47 @@
+slug: fable-design-pins
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#734"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak4a26aac0b9edb54482020b05812381
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2gk
+  B:
+    session: infra
+    address: t2h2
+prompted:
+  B:
+    turn: 3
+    address: t2h2
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T14:09:52.630Z
+broadcast:
+  kind: issue
+  name: fable-design-pins
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/fable-design-pins
+  pushed: 34b0efd19f41bb15bc33701e17fcfb9b052d7048
+  sources:
+    - "Tamdoma/tamdoma-framework#734"
+frozen:
+  .claude/hooks/tests/pretool-skill.test.ts: c5e9d25efd02f4d6817bd14e7fb96d8d89ddf423
+frozen_cited: []

@@ -1,0 +1,37 @@
+slug: forms-declared-by-script
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#769"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak9e8cb14de9f56214d5380797f4a451
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2tb
+  B:
+    session: infra
+    address: t2tg
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T22:38:17.543Z
+frozen:
+  .claude/skills/dev-build-astro/test/forms-declaration/forms-declaration.test.ts: b320fc0d0e83c60f4d29bc97b515dd8214cf80d5
+frozen_cited: []

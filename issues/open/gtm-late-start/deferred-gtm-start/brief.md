@@ -1,0 +1,18 @@
+# Brief: deferred-gtm-start
+
+## What
+
+The Analytics component in `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md` keeps dataLayer setup and the consent insertion point inline first in head. It replaces the parse-time GTM injection with one idempotent `start()` that makes the `{'gtm.start', event: 'gtm.js'}` push and injects `gtm.js`. `start()` runs at the first of these: window load + 1500 ms (one constant, sourced to #786), the first pointerdown, keydown, scroll or touchstart, or `DOMContentLoaded` when the URL carries the `form` query parameter that `kit/status-lead.js` reads. The noscript iframe, the offer-page install, `ga4-direct.md`, `kit/status-lead.js` and `verify-script-execution.js` are unchanged. The recorded costs move to `gtm.md` Notes, outside the fenced component. The lead-trigger harness gains a case that builds the component extracted in order from `gtm.md` "### 1. Create Analytics Component", with its consent placeholder filled from `consent-lifecycle.md` "### 2. Map Consent Defaults". The existing `defer_gtm` case stays. Observable: an ordinary page requests no `gtm.js` until load + 1.5 s or the first interaction. A thank-you visit with `?form=` requests it at DOMContentLoaded, after the lead push.
+
+## Why
+
+The head install downloads and runs `gtm.js` and its tags during page load. On one site mobile lab LCP was 2.8 to 7.5 s with it and 1.5 to 1.7 s without, and the same deferral fixed it there and on a second site by hand (#786). Starting GTM later removes that work from the critical load on every kit site. The `form` parameter start keeps leads from being lost when a visitor leaves a thank-you page early, including pages the status generator preserves on existing sites.
+
+## Done-criteria
+
+1. On an ordinary page built from the extracted component with no input, zero `gtm.js` requests are made before window load and up to just before load + 1500 ms, and exactly one at or after it. Shown failing on main (main requests at parse). Proof: the leaf's cases in `bun run test:lead-trigger` on a controlled browser clock, with the component extracted from `gtm.md`, never hand-copied.
+2. For each of pointerdown, keydown, scroll and touchstart, that first input before the timer makes exactly one `gtm.js` request, and the timer adds none. Proof: the leaf's cases in `bun run test:lead-trigger` on a controlled browser clock, with the component extracted from `gtm.md`, never hand-copied.
+3. On the generator's own thank-you page with `?form=<key>`, `gtm.js` is requested at DOMContentLoaded without waiting for the timer, and the lead message sits before the `gtm.js` message in `dataLayer`. Exactly one `generate_lead` lands per form per session. A direct visit without `form` uses the timer, and a repeat visit adds no lead. Proof: the leaf's cases in `bun run test:lead-trigger` on a controlled browser clock, with the component extracted from `gtm.md`, never hand-copied.
+4. On that built page the consent default entry precedes `start()`'s `gtm.js` message, and the consent-lifecycle, analytics-id and script-execution gates pass on its dist. Proof: in the same case, `.claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js`, `verify-analytics-id.js` and `verify-script-execution.js` run with `--dist-root` and `--analytics-config-path` on the built dist and exit 0; `bun run test:sb-consent-lifecycle`, `bun run test:analytics-id-gate` and `bun run test:script-execution-gate` still exit 0.
+5. The `distinct-ga4`, `owned-none` and `shared-gtm[defer_gtm]` lead-trigger cases still pass unchanged (a lead under delayed consent is sent after consent). Proof: `bun run test:lead-trigger`.
+

@@ -1,0 +1,50 @@
+slug: status-page-obligations
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - status-panel-from-design
+  - form-declarations-gate
+sources:
+  - "Tamdoma/tamdoma-framework#762"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak71edfa47154e3310b91095c467b16c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2v3
+  B:
+    session: infra
+    address: t2v6
+prompted:
+  B:
+    turn: 3
+    address: t2v6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T01:31:16.147Z
+broadcast:
+  kind: issue
+  name: finalize-status-obligations
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/finalize-status-obligations
+  pushed: 05b4d7a1b2ea5277b48925fe2e38afba739388e4
+  sources:
+    - "Tamdoma/tamdoma-framework#762"
+frozen:
+  .claude/hooks/tests/deliverable-verification.test.ts: a05ba28dffe759bb334070718bc195f93f515a24
+  .claude/skills/dev-build-astro/test/forms-declaration/forms-declaration.test.ts: 777179572b19699439708b7d56ef49113f9b2031
+frozen_cited: []

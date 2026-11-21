@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+- operation: local key-part observation of analyzeMockupHtml on literal and alias forms (P2; no external system)
+  command: bun <scratch>/probe-motion.cjs on corpus case canonical-data-animate-pass
+  identity: door seat A on this host, no credential
+  target: framework working tree
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: literal []; const alias MOTION_HIDE_WITHOUT_DRIVER
+  cleanup: none needed; scratch probe deleted
+  limits: first pass only; extractObserverContract not called
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md
+- operation: local key-part observation of extractObserverContract on literal and alias observer sources (P2b; no external system)
+  command: bun <scratch>/probe-obs.cjs
+  identity: door seat A on this host, no credential
+  target: framework working tree
+  version: framework 7556d9d9b, bun 1.4.4
+  date: '2026-11-19'
+  result: literal selector [data-animate]; alias selector dropped
+  cleanup: none needed; scratch probe deleted
+  limits: function call only
+  record: issues/chart/design-lane-runs/forks/charting-proofs.md

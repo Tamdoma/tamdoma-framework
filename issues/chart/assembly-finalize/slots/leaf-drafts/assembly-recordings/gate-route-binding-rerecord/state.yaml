@@ -1,0 +1,10 @@
+slug: gate-route-binding-rerecord
+phase: plan.synthesis
+created: '2026-11-20'
+repo: framework
+blocked-by: 
+  - form-declarations-gate
+  - status-page-schema-graph
+  - status-page-obligations
+  - built-fragment-targets
+sources: []

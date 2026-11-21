@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "PATCH and GET /accounts/{account_id}/builds/triggers/{trigger_uuid}/environment_variables, is_secret false (setTriggerBuildEnvironment)"
+    command: "live dev-cf-workers-deploy bring_up on Buffalo Exterminators (recorded evidence .spec/workspaces/website/logs/development/dev-cf-workers-deploy/workers-bring-up.json, read-only)"
+    identity: Buffalo deploy account (names in its .spec/shared/infrastructure/deploy-accounts.yaml; values not read)
+    target: production trigger of worker buffalo-exterminators-website
+    version: framework install of 2026-11-20
+    date: '2026-11-20'
+    result: "dry_run false, first_build_status success"
+    cleanup: none (product run, not a probe)
+    limits: "does not observe is_secret true, a multi-key body or a preview-trigger write"
+    record: issues/chart/workers-deploy/forks/n3-proof.md
+  - operation: "workers deploy suite on main"
+    command: "bun run test:cf-workers-deploy"
+    identity: local operator shell, no credential
+    target: framework main 32dda55826
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "624 pass, 0 fail, 11 files"
+    cleanup: none needed (temp dirs)
+    limits: "pins today's SITE-only calls"
+    record: issues/chart/workers-deploy/forks/build-variables.md

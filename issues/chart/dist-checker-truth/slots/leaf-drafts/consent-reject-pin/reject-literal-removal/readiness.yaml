@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "script-execution gate self-test"
+    command: "bun run test:script-execution-gate"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] script-execution fixtures verified, exit 0; stderr shows the lacks data-consent-reject marker line 3 times"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "stub adapter runs no page script"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "consent-ad-signals browser cases"
+    command: "bun run test:consent-ad-signals"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "16 pass, 0 fail"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "existing cases only; the stderr assertion is the leaf's own proof"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "emdash simple-banner test"
+    command: "bun test --isolate ./.claude/skills/dev-build-emdash/test/simple-banner.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "1 pass, 0 fail"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "checks controls and gate status, not stderr"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "reject-literal predicate on consent-ad-signals fixtures"
+    command: "body of hasDataConsentReject run on every .claude/skills/dev-build-astro/test/consent-ad-signals/*/dist/index.html (slot D)"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "false on all twelve fixtures, accept-pass and adsoff-pass included, so the line prints on each today"
+    cleanup: none needed (in-memory calls, scratch deleted)
+    limits: "does not run the browser cases"
+    record: issues/chart/dist-checker-truth/slots/leaf-review-D.md

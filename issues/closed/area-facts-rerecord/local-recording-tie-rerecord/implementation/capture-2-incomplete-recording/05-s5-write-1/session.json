@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \"/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "b721a2e9-9e97-4abf-b888-99223309f970",
+  "dispatches": [
+    {
+      "session_id": "b721a2e9-9e97-4abf-b888-99223309f970",
+      "skill": "meta-batch-slot-6",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json",
+      "tool_use_id": "toolu_0157wBJwEkqPNHj4K7X2xvL9",
+      "agent_id": "acb52b58e1dee6824",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-11-20T13:08:21.220Z",
+      "stopped_at": "2026-11-20T13:10:51.727Z"
+    }
+  ]
+}

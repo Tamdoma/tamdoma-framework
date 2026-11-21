@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "composition spine replay"
+    command: "bun test --isolate ./.claude/hooks/tests/composition-spine.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "110 pass (O5)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay of existing recordings only"
+    record: issues/chart/assembly-finalize/forks/contracts.md
+  - operation: "lead-trigger fixtures"
+    command: "npm run -s test:lead-trigger"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "pass (O9)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "fixtures carry no panel yet"
+    record: issues/chart/assembly-finalize/forks/contracts.md

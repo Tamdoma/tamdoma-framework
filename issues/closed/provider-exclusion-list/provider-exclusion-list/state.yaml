@@ -1,0 +1,47 @@
+slug: provider-exclusion-list
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#730"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak2f694aaa09d7ec90223d31daad5a63
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2jy
+  B:
+    session: infra
+    address: t2jz
+prompted:
+  B:
+    turn: 3
+    address: t2jz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T20:05:46.852Z
+broadcast:
+  kind: issue
+  name: provider-exclusion-list
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/provider-exclusion-list
+  pushed: b93db064596ad6727cd074108224ce2a2e349971
+  sources:
+    - "Tamdoma/tamdoma-framework#730"
+frozen:
+  .claude/skills/arch-discover-providers/test/provider-exclusion.test.ts: d615ca657bda48f278682d252f2b0bb0f7d7c264
+frozen_cited: []

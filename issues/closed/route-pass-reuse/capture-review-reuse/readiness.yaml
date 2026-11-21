@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "test-verify suite including site-capture and file-format-capture tests"
+    command: "bun run test:meta-content-coverage"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "73 pass across 10 files, 51 s (O5)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "baseline only; no reuse code on main"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md
+  - operation: "finished-site-review replay of the two recordings"
+    command: "bun test --isolate ./.claude/hooks/tests/finished-site-review.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "26 pass (O7)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay only; no model call"
+    record: issues/chart/browser-gate-cost/forks/leaf-split.md

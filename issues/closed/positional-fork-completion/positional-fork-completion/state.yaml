@@ -1,0 +1,48 @@
+slug: positional-fork-completion
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#738"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak4f38118a951eb3f7e23f30e707a92f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2hy
+  B:
+    session: infra
+    address: t2hz
+prompted:
+  B:
+    turn: 2
+    address: t2hz
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T15:58:43.797Z
+broadcast:
+  kind: issue
+  name: positional-fork-completion
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/positional-fork-completion
+  pushed: 2bc76891e7d9e7f35cdfd7e91bc83cf9bf104fa3
+  sources:
+    - "Tamdoma/tamdoma-framework#738"
+frozen:
+  .claude/hooks/tests/completion-result-notice.test.ts: f0b9fcf1dcbadb222f73336ce65343437492161c
+  .claude/hooks/tests/subagent-stop-completion.test.ts: ac259bdb3ef5dbffe97cac6d6be558465e7b29cf
+frozen_cited: []

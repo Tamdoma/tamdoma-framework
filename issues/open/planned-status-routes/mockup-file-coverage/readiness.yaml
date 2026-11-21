@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "architecture source-check fixtures"
+    command: "npm run -s test:sb-arch-source-checks"
+    identity: local operator shell, no credential
+    target: framework main 011c893c24
+    version: bun 1.4.5, node v26.13.1
+    date: '2026-11-20'
+    result: "PASS incl. 404-emitted-passes (O8)"
+    cleanup: none needed (suites use temp dirs)
+    limits: "main's contract, before the locks"
+    record: issues/chart/assembly-finalize/forks/contracts.md

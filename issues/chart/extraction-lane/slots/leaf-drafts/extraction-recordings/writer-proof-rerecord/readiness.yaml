@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants: 
+  - approved:
+      by: pending (needs row N1)
+      date: pending
+      answer: pending
+    principal: the leaf's A seat running .claude/hooks/tests/fixtures/writer-proof/scripts/capture-writer-proof.ts
+    account: the operator's Claude subscription used by `claude -p`
+    credential:
+      name: claude CLI login
+      holder: machine
+    targets: [claude -p sessions launched by .claude/hooks/tests/fixtures/writer-proof/scripts/capture-writer-proof.ts]
+    fixtures: []
+    operations: ["bun .claude/hooks/tests/fixtures/writer-proof/scripts/capture-writer-proof.ts --extract"]
+    effects: paid model sessions billed to the subscription; writes only under the capture consumer dir and .claude/hooks/tests/fixtures/writer-proof/recordings/extract/
+    bounds: at most 2 paid sessions, counting every claude -p launch whatever its outcome (one session per --extract invocation)
+    stop_line: any session outside this recorder, any other model pin, or any launch past the bounds returns to the operator
+retained: []
+proofs:
+  - operation: "writer-proof and composition-spine replays"
+    command: "bun test --isolate ./.claude/hooks/tests/writer-proof.test.ts ./.claude/hooks/tests/composition-spine.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "126 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay of existing recordings; does not prove prompts are current"
+    record: issues/chart/extraction-lane/forks/contracts.md

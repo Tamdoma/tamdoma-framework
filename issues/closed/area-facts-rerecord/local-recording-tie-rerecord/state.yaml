@@ -1,0 +1,48 @@
+slug: local-recording-tie-rerecord
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - local-capture-inputs-stamped
+  - capture-local-keeps-step-output
+  - review-pin-test
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ake4f386032577ec5dd5d65de6d19ea4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2m1
+  B:
+    session: infra
+    address: t2pg
+prompted:
+  B:
+    turn: 3
+    address: t2pg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T17:32:15.820Z
+broadcast:
+  kind: issue
+  name: area-facts-rerecord
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/area-facts-rerecord
+  pushed: a8273211f12d53f47994605bdde7d6e57bdc582b
+  sources: []
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 1a4bfe6174aa457cc5500c02d8e641327acf296a
+frozen_cited: []

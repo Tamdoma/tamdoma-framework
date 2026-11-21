@@ -1,0 +1,43 @@
+slug: redesign-carries-reason
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#726"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akaa851ac8eafd909f60a7c387108d9b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2jj
+  B:
+    session: infra
+    address: t2jn
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T18:07:18.765Z
+frozen:
+  .claude/hooks/tests/record-design-step-timing.test.ts: 68569302036bece9e54df4f4e09476b95c5a83cd
+  .claude/hooks/tests/unit-path-authority.test.ts: 78735b6ffe77b158e7e425afb1ad1581559432d0
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 931913815b398808eb1de4b38d399dd464dfeac1
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: baf414803b11dfadde3f323433fe8e5b1c70390e
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 053b73e7a0b1a9dfc00eee1988a149184a9bbe63
+  .claude/skills/design-satellite-homepage/test/repair-regressions.test.ts: 93dc1a62b71cabbdcfce8fc59ed9f66f7f5e4807
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: 11dc1239abab34cb92fbdc47eb57a79b5d331bd7
+frozen_cited: []

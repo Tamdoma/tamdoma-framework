@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "extracted-entries fixtures"
+    command: "bun run test:check-extracted-entries"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "all fixtures PASS, exit 0"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing fixtures only; new cases are the leaf own proof"
+    record: issues/chart/extraction-lane/forks/contracts.md
+  - operation: "heading-only and joint-step tests"
+    command: "bun test --isolate ./.claude/hooks/tests/heading-only-extraction.test.ts ./.claude/hooks/tests/joint-step-order.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "4 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/extraction-lane/forks/contracts.md
+  - operation: "writer-proof and composition-spine replays"
+    command: "bun test --isolate ./.claude/hooks/tests/writer-proof.test.ts ./.claude/hooks/tests/composition-spine.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "126 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay of existing recordings; does not prove prompts are current"
+    record: issues/chart/extraction-lane/forks/contracts.md
+  - operation: "internal-gate-function replay"
+    command: "bun test --isolate ./.claude/hooks/tests/internal-gate-function.test.ts"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "21 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "replay of 2026-10-29 recordings; no live hash compare"
+    record: issues/chart/extraction-lane/forks/contracts.md

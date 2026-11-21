@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "existing arch-create-analytics-config fixture suites on main"
+    command: "bun run test:consent-jurisdiction && bun run test:gtm-import-gate"
+    identity: local operator shell, no credential
+    target: framework main 05b4d7a1b2
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "both exit 0 ([PASS] consent jurisdiction fixtures verified; [PASS] GTM import structural and fidelity fixtures verified)"
+    cleanup: none needed
+    limits: "existing cases only; the open-item script and its cases are the leaf's own proof"
+    record: issues/chart/analytics-tags/forks/event-contract.md
+  - operation: "implementation-guide offer-import contract and csp-spine stage-1 replay on main"
+    command: "bun test ./.claude/hooks/tests/analytics-config-contracts.test.ts && bun test ./.claude/hooks/tests/csp-spine.test.ts -t \"stage 1\""
+    identity: local operator shell, no credential
+    target: framework main 05b4d7a1b2
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "both exit 0 (csp-spine stage 1: 3 pass, 0 fail). The full csp-spine file has 2 stage-5 failures on main (runPrep byte-equal _headers), outside this leaf"
+    cleanup: none needed
+    limits: "proves the checks the leaf must keep green exist and pass today; not the leaf's edits"
+    record: issues/chart/analytics-tags/forks/event-contract.md
+  - operation: "blueprint phase inputs reach the resolved handoff"
+    command: "bun test ./.claude/hooks/tests/handoff-resolver.test.ts && bun run contracts:verify"
+    identity: local operator shell, no credential
+    target: framework main 05b4d7a1b2
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "handoff-resolver 138 pass, 0 fail; contracts ok"
+    cleanup: none needed
+    limits: "existing merge of phase inputs into handoff inputs; the ecommerce-website case is the leaf's own"
+    record: issues/chart/analytics-tags/forks/event-contract.md

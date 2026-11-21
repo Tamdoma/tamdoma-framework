@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "remote-image kit build"
+    command: "bun run test:remote-image"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "remote-image: all assertions passed, exit 0"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "live step off; does not run the leak gate today"
+    record: issues/chart/dist-checker-truth/forks/contracts.md
+  - operation: "remote-image fixture with kit build-origin integration and leak CLI"
+    command: "temp createFixtureRoot copy; astro.config.mjs imports ../../../kit/pattern-build-origin.cjs under integrations; bunx astro build; node <checkout>/.claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <site> --dist-root <site>/dist"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "build exit 0, both build records written; CLI exit 1 with nine html-comment-leak on main; with the two delimiters changed, USAGE NOTES count 0 and markdown-leak-dist: ok, exit 0 (slot D)"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "temp copy only; the repo fixture edit and run.js assertions are the leaf's own proof"
+    record: issues/chart/dist-checker-truth/slots/final-check-D.md
+  - operation: "markdown leak gate self-test"
+    command: "bun run test:sb-markdown-leak"
+    identity: local operator shell, no credential
+    target: framework main 2321ad03bc
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "[PASS] markdown leak fixtures verified, exit 0 (fail fixture 19 findings)"
+    cleanup: none needed (read-only or temp dirs)
+    limits: "exit codes only; reason names are the leaf's own proof"
+    record: issues/chart/dist-checker-truth/forks/contracts.md

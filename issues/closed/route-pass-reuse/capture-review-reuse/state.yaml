@@ -1,0 +1,41 @@
+slug: capture-review-reuse
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - first-paint-reuse
+sources:
+  - "Tamdoma/tamdoma-framework#793"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak468e5e6b9d85eb78e87018d65ffd03
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2vm
+  B:
+    session: infra
+    address: t2vn
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T03:03:42.978Z
+frozen:
+  .claude/hooks/tests/finished-site-review.test.ts: 668408ee1ee3836130f331775dca2f4927869a80
+  .claude/skills/test-verify/test/file-format-capture.test.ts: 5cdd10600b9d8eb354221914d9ef34f9fc4195d7
+  .claude/skills/test-verify/test/site-capture-reuse.test.ts: eb00239f2376a89a8bea7f0265f6f4c175dccb1a
+  .claude/skills/test-verify/test/site-capture.test.ts: 1e1b5bb3dc95f2bbf7228ffdff8fcd44387def57
+frozen_cited: []

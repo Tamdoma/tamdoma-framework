@@ -1,0 +1,50 @@
+slug: one-mockup-layout
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#733"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak639f25abab56ff5c1353b22c3d0e78
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2gs
+  B:
+    session: infra
+    address: t2h1
+prompted:
+  B:
+    turn: 4
+    address: t2h1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T16:15:13.013Z
+broadcast:
+  kind: issue
+  name: one-mockup-layout
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/one-mockup-layout
+  pushed: 52fa96c1d63be3e8a0aa13a02ae6cd9c40efc6ca
+  sources:
+    - "Tamdoma/tamdoma-framework#733"
+frozen:
+  .claude/hooks/tests/selection-fields.test.ts: 6f8d415bf2a5eae3cb8e22666b18a98fcd9cee9b
+  .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts: eced9b9e25dbe13e6e8b8055d4c20b5d0aec5cba
+  .claude/skills/_shared/scripts/active-set-layout.test.ts: 10489f0ad6807bda7a1ea54f6275f852d50a5bbb
+  .claude/skills/dev-lens-connector/test/mockups-layout-publish.test.ts: 9f66306a08ac2359b350a3b3750a9a04fe58ceb0
+frozen_cited: []

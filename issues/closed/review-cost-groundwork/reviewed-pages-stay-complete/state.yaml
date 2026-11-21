@@ -1,0 +1,45 @@
+slug: reviewed-pages-stay-complete
+phase: merged
+created: 2026-11-19
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak72fe1cafa0378401e7a94b14ecacdd
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2h8
+  B:
+    session: infra
+    address: t2hd
+prompted:
+  B:
+    turn: 5
+    address: t2hd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-19T19:06:25.198Z
+broadcast:
+  kind: issue
+  name: review-cost-groundwork
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/review-cost-groundwork
+  pushed: 67719bec063763f27bf95d2e6abd4a167984019b
+  sources: []
+frozen:
+  .claude/hooks/tests/reviewed-pages-stay-complete.test.ts: 6d859c075940fbe9cec45f9318b80ae1237be662
+frozen_cited: []

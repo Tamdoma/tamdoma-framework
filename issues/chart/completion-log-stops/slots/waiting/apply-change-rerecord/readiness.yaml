@@ -1,0 +1,40 @@
+inputs: []
+produces: []
+grants:
+- approved:
+    by: operator, door t1xr (need N1, issues/chart/design-lane-runs/forks/signposts.md Needs)
+    date: '2026-11-20'
+    answer: '"n1 and a3 - approve", answering the waiting re-record table whose row named this leaf ("re-record the apply-change recording", no bound stated); the bound below is A''s, no wider than the approved review-cost row (at most 2 runs per capture)'
+  principal: the leaf's implementing seat on this host, running the committed capture driver
+  account: the operator's Claude account used by `claude -p` on this host
+  credential:
+    name: none stored (claude CLI login on this host)
+    holder: host
+  targets: [Claude model API via claude -p, pinned claude-sonnet-5-5 medium by run-apply-change-proof.ts PROOF_PIN]
+  fixtures: []
+  operations: [run-apply-change-proof.ts --case compositions, run-apply-change-proof.ts --case write-content, run-apply-change-proof.ts for the leaf's new no-change case, check-apply-change-proof.ts on the evidence]
+  effects: paid model tokens only; writes committed fixture recordings in the leaf branch and scratch under .temp/; no outside system changed
+  bounds: at most 2 capture sessions per case (3 cases, 6 sessions in all), counting every case session run-apply-change-proof.ts launches, whatever its outcome; `--case all` spends one session per case it runs
+  stop_line: no capture outside run-apply-change-proof.ts; no consumer repo, Cloudflare, ledger, Lens or DataForSEO call
+retained: []
+proofs:
+- operation: 'capture driver CLI surface (free; no session launched)'
+  command: 'bun .claude/workflow/scripts/run-apply-change-proof.ts --help'
+  identity: 'door seat A on this host, no credential'
+  target: 'framework working tree'
+  version: 'framework b68bc3273, bun 1.4.4, Claude Code 2.1.329'
+  date: '2026-11-20'
+  result: 'exit 0; usage lists --case compositions|write-content|all and one real skill session per case'
+  cleanup: 'none needed; read-only run'
+  limits: 'does not launch claude -p; does not prove this host''s permission classifier allows the paid launch (refused on 2026-11-19) or that a worker writes its log'
+  record: 'issues/chart/completion-log-stops/forks/charting-proofs.md'
+- operation: 'local key-part observation: existing replay test on main (criterion 4''s existing test)'
+  command: 'bun test --isolate ./.claude/hooks/tests/apply-change-routes.test.ts'
+  identity: 'door seat A on this host, no credential'
+  target: 'framework working tree'
+  version: 'framework b68bc3273, bun 1.4.4'
+  date: '2026-11-20'
+  result: '30 pass, 0 fail, 156 expect() calls'
+  cleanup: 'none needed; read-only run'
+  limits: 'replays the old recordings only; acceptance of the new recordings and the no-change case stays the leaf''s criterion'
+  record: 'issues/chart/completion-log-stops/forks/charting-proofs.md'

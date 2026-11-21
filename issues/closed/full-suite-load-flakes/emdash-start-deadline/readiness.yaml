@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Astro 7.3.3 background start cap with a slow config
+    command: CLAUDECODE=1 bunx astro dev --background --force --host 127.0.0.1 --port 43917 (scratch project, astro.config.mjs awaits 31 s)
+    identity: local user ivan, no credential
+    target: astro 7.3.3 CLI from the framework root install
+    version: astro 7.3.3, bun 1.4.4
+    date: '2026-11-19'
+    result: exit 1 after 31 s with "Dev server failed to start within 30s."
+    cleanup: astro dev stop; scratch removed; no astro process left
+    limits: proves Astro's existing cap; not the kit launcher or the EmDash fixture's start time
+    record: issues/chart/full-suite-load-flakes/forks/astro-readiness.md
+  - operation: Astro dev child started directly with ASTRO_DEV_BACKGROUND=1 under an agent env
+    command: CLAUDECODE=1 ASTRO_DEV_BACKGROUND=1 bunx astro dev --host 127.0.0.1 --port 43918 > .astro/dev.log, polling the origin; then astro dev status and astro dev stop
+    identity: local user ivan, no credential
+    target: astro 7.3.3 CLI from the framework root install
+    version: astro 7.3.3, bun 1.4.4
+    date: '2026-11-19'
+    result: origin answered at 33 s; lock at .astro/dev.json; status reported running in background; stop ended the child
+    cleanup: astro dev stop; scratch removed; no astro process left
+    limits: does not prove astro dev logs, the launcher's deadline or rejection paths
+    record: issues/chart/full-suite-load-flakes/forks/astro-readiness.md

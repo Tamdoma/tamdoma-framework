@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing Skill dispatch refusal for an invalid argument-kind (criterion 2 key part)
+    command: bun test --timeout=30000 ./.claude/hooks/tests/skill-invocation-guard.test.ts -t "invalid argument-kind"
+    identity: local operator user, no credential
+    target: framework main working tree
+    version: ea587806d7
+    date: '2026-11-21'
+    result: 1 pass, 0 fail
+    cleanup: none needed, nothing created outside the test's temp root
+    limits: covers an invalid value only, not a missing argument-kind key
+    record: issues/chart/framework-update-legacy/forks/registry-warning.md
+  - operation: existing registry self-test argument_kind_coverage (criterion 3 key part)
+    command: bun .claude/hooks/infrastructure/skill-registry.ts selftest
+    identity: local operator user, no credential
+    target: framework main working tree
+    version: ea587806d7
+    date: '2026-11-21'
+    result: "argument_kind_coverage: 99 skills declare argument-kind; 4 passed, 0 failed"
+    cleanup: none needed, read only
+    limits: shows the PASS form on the real tree only, not the FAIL form over added folders
+    record: issues/chart/framework-update-legacy/forks/registry-warning.md

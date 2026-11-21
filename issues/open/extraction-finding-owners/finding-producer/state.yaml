@@ -1,0 +1,57 @@
+slug: finding-producer
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#750"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akab3fe90326294eb589f1fc9e088b38
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2vq
+  B:
+    session: infra
+    address: t2vv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T03:20:24.664Z
+frozen:
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-missing-unit/fixture.json: bab98b7aa6ee4af70502f28f314bea2e10ec5e09
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-n1-ambiguous/fixture.json: 742d5abd13fe9e0bd3ef5a0875c2f891090cc752
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/component-map.json: 104de91f997dfc09e7c928c01bba928829b438c4
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/components/comp-invalid.astro: a587a11117bf6e56e6fc26e561b72077b81b4e45
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/components/comp-section-content.astro: 9556145baa185ebfb0a0e442059a9e37c4cac09f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/components/comp-unreadable.astro: 7855f9ecc8497787de001a52efadb1959d82e0bf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/composition.json: 924ea7ca3abff798d76957eff2a07db3552ce9a7
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/data/page.json: 69167fb2a21d81d0320b4ee5b1a9b8e7f075de31
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/data/privacy-content.json: 891b15be9c0db8d0b71e68ff45f033e3d49bce49
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/data/privacy-title.json: 186139677410f38587afb7739b138b4c3cfa3ab8
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/data/privacy.json: f3e2bf6fe9341c94529b88d3492fdde5f9bfcab1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/fixture.json: 206e98872c866575b2afbc4e83343b8f07d627f2
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/ia.md: 9828012b0daf2580177050510749396a64eff55c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/log.md: f732baba37803d400724dc230db0110dac69e306
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/manifest.yaml: eef696392209f13ffb35862257eeec419ffd79a6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/secondary.txt: 689be75743ade5ea7c5188a5d4392b89de1f0c9e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/writer-manifest.yaml: a81148960bc8803efb7c712823b9e93987c93273
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/writer/plumbing.md: b4100352ecd6282e1a861dbf7ce4cb47a67e92c4
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/writer/privacy-content.md: 8b5b642825824a9930bb2dc4c7316c14ba7e2768
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/writer/privacy-title.md: eefc5dfabe99c7b6a287edd7d56c1c901bf35d50
+  .claude/skills/dev-build-astro/test/check-extracted-entries/producer-routing/writer/privacy.md: 150abb80c37586669f5dfd73ca405c06d04a1f16
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "technical SEO suite on main"
+    command: "bun run test:technical-page-inventory"
+    identity: local operator shell, no credential
+    target: framework main a1021dd60b (no diff on owned paths since 93b2970cbb)
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "108 pass, 0 fail, 9 files"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing cases only; the leaf's new cases are its own proof"
+    record: issues/chart/seo-audit-lane/forks/healthy-inventory.md

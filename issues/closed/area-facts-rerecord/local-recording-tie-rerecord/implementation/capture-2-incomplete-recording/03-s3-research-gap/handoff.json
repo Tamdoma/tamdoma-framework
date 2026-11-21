@@ -1,0 +1,24 @@
+{
+  "$schema": "handoff-v1",
+  "id": "local-research-s3-001",
+  "mode": "blueprint",
+  "skill": "write-research-voc",
+  "phase": "info-gathering-research",
+  "route": "local",
+  "blueprint": "local-business-website",
+  "objective": "Find verbatim customer words for this business's offer, audience and market, keep /.spec/shared/business/voc/research.md current, and keep outside facts about each place the business serves current in /.spec/shared/business/facts/local.md.",
+  "inputs": {
+    "business_data_path": "/.spec/shared/business/"
+  },
+  "verified_inputs": [
+    "business_data_path"
+  ],
+  "outputs": {
+    "log_path": "/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s3.md",
+    "deliverable_dir": "/.spec/workspaces/website/user/research/hollow-brook/",
+    "business_paths": [
+      "/.spec/shared/business/voc/research.md",
+      "/.spec/shared/business/facts/local.md"
+    ]
+  }
+}

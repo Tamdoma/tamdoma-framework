@@ -1,0 +1,148 @@
+[
+  {
+    "label": "s0 fixture owner claim",
+    "argv": [
+      "edit",
+      "/.spec/shared/business/locations/summit/geo-areas.md"
+    ],
+    "status": 0,
+    "stdout": "- | Chatham | runners and youth athletes |\n+ | Chatham | runners and youth athletes. FIXTURE owner claim: the borough of Chatham was incorporated in 1927. |\n",
+    "stderr": ""
+  },
+  {
+    "label": "s1 check-voc-research",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-voc-research.ts",
+      "/.spec/shared/business/voc/research.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  },
+  {
+    "label": "s1 check-local-facts",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-local-facts.ts",
+      "/.spec/shared/business/facts/local.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  },
+  {
+    "label": "s2 check-voc-research",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-voc-research.ts",
+      "/.spec/shared/business/voc/research.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  },
+  {
+    "label": "s2 check-local-facts",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-local-facts.ts",
+      "/.spec/shared/business/facts/local.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  },
+  {
+    "label": "s3 fixture place row",
+    "argv": [
+      "edit",
+      "/.spec/shared/business/locations/summit/geo-areas.md"
+    ],
+    "status": 0,
+    "stdout": "+ | Quillmere Hollow | FIXTURE invented place |\n",
+    "stderr": ""
+  },
+  {
+    "label": "s3 check-voc-research",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-voc-research.ts",
+      "/.spec/shared/business/voc/research.md"
+    ],
+    "status": 0,
+    "stdout": "usable\n",
+    "stderr": ""
+  },
+  {
+    "label": "s3 check-local-facts",
+    "argv": [
+      ".claude/skills/write-research-voc/scripts/check-local-facts.ts",
+      "/.spec/shared/business/facts/local.md"
+    ],
+    "status": 0,
+    "stdout": "usable\nNO_AREA_FACTS Quillmere Hollow\n",
+    "stderr": ""
+  },
+  {
+    "label": "s4 fixture place row",
+    "argv": [
+      "edit",
+      "/.spec/shared/business/locations/summit/geo-areas.md"
+    ],
+    "status": 0,
+    "stdout": "+ | Larkspur Glen | FIXTURE invented place added after research |\n",
+    "stderr": ""
+  },
+  {
+    "label": "s5 batch-lane create",
+    "argv": [
+      ".claude/skills/_shared/scripts/batch-lane.ts",
+      "create",
+      "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
+      "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml",
+      "/.spec/workspaces/website/orchestrator/handoffs",
+      "website-writing",
+      "1",
+      "/.temp/website-inputs/writer-objective.md",
+      "/.spec/workspaces/website/logs/writing/write-batch",
+      "content-writing",
+      "write-batch"
+    ],
+    "status": 0,
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json\n",
+    "stderr": ""
+  },
+  {
+    "label": "s5 batch-lane sync",
+    "argv": [
+      ".claude/skills/_shared/scripts/batch-lane.ts",
+      "sync",
+      "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml"
+    ],
+    "status": 0,
+    "stdout": "6 complete\n",
+    "stderr": ""
+  },
+  {
+    "label": "s6 check-review-edit record",
+    "argv": [
+      ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
+      "record",
+      "website",
+      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence/local-opus55-medium/consumer/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
+      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence/local-opus55-medium/consumer/.temp/review-website.before.json"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "label": "s6 check-review-edit check",
+    "argv": [
+      ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
+      "check",
+      "website",
+      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence/local-opus55-medium/consumer/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
+      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence/local-opus55-medium/consumer/.temp/review-website.before.json"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

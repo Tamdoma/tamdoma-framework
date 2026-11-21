@@ -1,0 +1,26 @@
+{
+  "session_id": "7567c960-b51b-438f-aea6-efe3792c9ff7",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-b411943f-claude-1000--home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord-7035e617-94be-48f4-9ab2-d9f76d5151dd-scratchpad-local-evidence-local-opus55-medium-cons-th9t49/7567c960-b51b-438f-aea6-efe3792c9ff7.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "ccd0c2b3-1d3c-4677-8c7f-722b03e43d98",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s2-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-research-voc",
+    "status": "forked",
+    "agentId": "a757cab136832f9ff",
+    "result": "Both passes reused the saved files, so nothing in the business folder was changed.\n\n1. **Customer quotes (`voc/research.md`): reuse.** The offer, audience and market in the saved file still match the business folder, and `refresh` wasn't set. I skipped gathering and saving quotes. The check script prints `usable` for the saved file, which has 17 entries.\n2. **Local facts (`facts/local.md`): reuse.** The places in `locations/summit/geo-areas.md` (Summit, New Providence, Chatham, Berkeley Heights, Madison, all under location `summit`) are the same five the saved file covers. I wrote no draft and made no outside reads, so `facts_calls` is 0. The check script prints `usable` and lists no place without facts.\n3. **Log:** written to `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s2.md`. It records `research_decision: reuse`, `facts_decision: reuse`, the reasons, `check_result: usable` and the `facts_*` fields. No browser pages were opened.\n\nThe one saved conflict stands: the owner says Chatham became a borough in 1927, and Wikipedia says March 1, 1897. It wasn't researched again because nothing new has turned up.\n\nOWNER_CONFLICT Chatham borough incorporation year",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01UhhzT5m8wgHkcGwQQdiWjk",
+  "duration_ms": 34550
+}

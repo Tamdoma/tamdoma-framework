@@ -1,0 +1,49 @@
+slug: capture-inputs-stamped
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#761"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak17b9668e36099c5b598ff48326a236
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2kz
+  B:
+    session: infra
+    address: t2m6
+prompted:
+  B:
+    turn: 3
+    address: t2m6
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T11:59:58.793Z
+broadcast:
+  kind: issue
+  name: website-capture-inputs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/website-capture-inputs
+  pushed: c3a9d037044af255f02cc7c906550208203c0798
+  sources:
+    - "Tamdoma/tamdoma-framework#761"
+frozen:
+  .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts: 81ffea9eae2579878a0b5ffdbaba807ba2847da3
+  .claude/hooks/tests/recording-driver-inputs.test.ts: df28fa635d9de0669f0c0549901726fb1b8cdd57
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts exports PREP_HANDOFF_CASES and REWRITE_ROUTES and types prepHandoff by that list, per design D1, so the criterion test reads the driver's own case list; no behavior changed"

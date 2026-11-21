@@ -1,0 +1,51 @@
+slug: form-declarations-gate
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by:
+  - forms-declared-by-script
+sources:
+  - "Tamdoma/tamdoma-framework#769"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak5cd007d055c9fcbe3bf5f933cc1150
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2tr
+  B:
+    session: infra
+    address: t2ts
+prompted:
+  B:
+    turn: 6
+    address: t2ts
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T00:55:23.270Z
+broadcast:
+  kind: issue
+  name: forms-script-declaration
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/forms-script-declaration
+  pushed: ea587806d792505cbb3acd3741ce10b9dcdb6ba9
+  sources:
+    - "Tamdoma/tamdoma-framework#769"
+frozen:
+  .claude/hooks/tests/gate-route-binding-live-list.test.ts: a9d17a3259ea5f77ca5ab1b18f8579bda0c24036
+  .claude/hooks/tests/gate-route-binding-replay.test.ts: 217a68bae4488d4993ae7fae3c2f6f47e39a4dae
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 8eecdd2611fee3b0d5b23aeb8a480cf72c1d91fc
+  .claude/skills/dev-build-astro/test/forms-declaration/forms-declaration.test.ts: 5857746d2c2d06a5ced6fc727bfdf7eabd732298
+frozen_cited: []

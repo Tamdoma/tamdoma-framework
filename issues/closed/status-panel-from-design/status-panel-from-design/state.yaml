@@ -1,0 +1,50 @@
+slug: status-panel-from-design
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#775"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak241c159de0c1956db99e052f27f52a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2tj
+  B:
+    session: infra
+    address: t2tp
+prompted:
+  B:
+    turn: 3
+    address: t2tp
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-20T23:24:17.292Z
+broadcast:
+  kind: issue
+  name: status-panel-from-design
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/status-panel-from-design
+  pushed: 32dda558260a05ed4f80fbb6a8676507bc98707d
+  sources:
+    - "Tamdoma/tamdoma-framework#775"
+frozen:
+  .claude/skills/dev-build-astro/scripts/generate-status-pages.mjs: fbb0110d5f5c80ae6c4e151c8fc3e53e0f1a7bbd
+  .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js: 1f7aa9ec0d90f9f0fad06d3ac2b4e730135c0bfe
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/owned-none/src/components/StatusPanel.astro: e8a02933b7449bc6fb509c74a24ef81e407543c3
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/shared-gtm/src/components/StatusPanel.astro: e8a02933b7449bc6fb509c74a24ef81e407543c3
+frozen_cited: []

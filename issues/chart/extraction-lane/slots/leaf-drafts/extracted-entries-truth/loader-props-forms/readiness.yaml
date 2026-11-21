@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "extracted-entries fixtures"
+    command: "bun run test:check-extracted-entries"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "all fixtures PASS, exit 0"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing fixtures only; new cases are the leaf own proof"
+    record: issues/chart/extraction-lane/forks/contracts.md
+  - operation: "design-create-compositions tests"
+    command: "bun test --isolate ./.claude/skills/design-create-compositions/test/"
+    identity: local operator shell, no credential
+    target: framework main 0977bcd96b
+    version: bun 1.4.5
+    date: '2026-11-20'
+    result: "18 pass, 0 fail"
+    cleanup: none needed (suites use temp dirs)
+    limits: "existing cases only"
+    record: issues/chart/extraction-lane/forks/contracts.md
