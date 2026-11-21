@@ -17,7 +17,7 @@ Spine Electrical Co wires and repairs Harrison homes.
 
 ## Recent Work
 
-![New panel install](/media/panel.png)
+![New panel install](/public/media/panel.png)
 *200-amp panel upgrade on Oak Street*
 
 <!-- METADATA -->

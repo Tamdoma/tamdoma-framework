@@ -13,8 +13,14 @@ route: /services/sanitation/
 
 Spine Sanitation Co keeps Harrison storefronts clean.
 
+<!-- section: gallery -->
+
+## Recent Work
+
+![Sanitation truck at site](/public/media/sanitation.png)
+
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: intro
+- Completed: intro, gallery

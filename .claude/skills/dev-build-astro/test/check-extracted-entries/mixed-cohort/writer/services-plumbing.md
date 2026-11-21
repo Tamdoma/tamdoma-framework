@@ -17,7 +17,7 @@ Spine Plumbing Co handles repairs and installs for Harrison homes.
 
 ## Recent Work
 
-![Replaced water heater](/media/heater.png)
+![Replaced water heater](/public/media/heater.png)
 *New 50-gallon heater in a Harrison basement*
 
 <!-- METADATA -->

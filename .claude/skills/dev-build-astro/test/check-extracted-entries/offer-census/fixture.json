@@ -4,15 +4,22 @@
   "offer_slug": "offer-a",
   "writer": "landing_copy",
   "component_root": "output/src/offers/offer-a",
-  "asset_root": "output",
   "runs": [
-    { "data": "output", "outcomes": "outcomes-full.json", "expectStatus": "pass" },
+    {
+      "data": "output",
+      "outcomes": "outcomes-full.json",
+      "expectStatus": "pass",
+      "asset_root": "output"
+    },
     {
       "data": "output-bad-secondary",
       "outcomes": "outcomes-full.json",
       "expectStatus": "fail",
-      "expectIncludes": ["disclaimer  props-misfit content"],
-      "expectCount": 1
+      "expectIncludes": [
+        "disclaimer  props-misfit content"
+      ],
+      "expectCount": 1,
+      "asset_root": "output-bad-secondary"
     }
   ]
 }
