@@ -33,6 +33,23 @@ function mkSpecRoot(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), `inject-context-${prefix}-`));
 }
 
+function copyInjector(copyRoot: string, paths: readonly string[]): string {
+  for (const rel of [
+    '.claude/skills/_shared',
+    // context-build imports site-design.ts, whose module graph reaches
+    // test-audit-satellite-network/scripts/contrast-core.
+    '.claude/skills/test-audit-satellite-network/scripts',
+    '.claude/hooks/infrastructure',
+    '.claude/hooks/validation',
+    '.claude/hooks/types',
+    ...paths,
+  ]) {
+    fs.cpSync(path.join(repoRoot, rel), path.join(copyRoot, rel), { recursive: true });
+  }
+  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(copyRoot, 'node_modules'), 'dir');
+  return path.join(copyRoot, path.relative(repoRoot, script));
+}
+
 function writeState(rootDir: string, frontmatter: string, ...segments: string[]): void {
   const dir = path.join(rootDir, ...segments, 'orchestrator');
   fs.mkdirSync(dir, { recursive: true });
@@ -423,6 +440,51 @@ test('batch mode emits parent kit, libraries, and only present unit types', () =
   expect(JSON.stringify(subs) === JSON.stringify(['## Subroutine: units/service-page', '## Subroutine: units/location-page'])).toBeTruthy();
 });
 
+test('dev batch workers carry the parent contracts section only when kit.contracts is declared', () => {
+  const contractsText = fs
+    .readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/contracts.md'), 'utf8')
+    .trim();
+  const makeHandoff = (): string =>
+    writeHandoff({
+      work: {
+        items: [
+          { unit_id: 'u1', unit_type: 'page', spec_path: '/s.yaml', context_paths: '/c.md', path: '/p.md', output_path: '/o.md' },
+        ],
+      },
+    });
+  for (const worker of ['dev-extract-batch', 'dev-assemble-batch']) {
+    const r = run([worker, makeHandoff()]);
+    expect(r.code === 0, `${worker} expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+    expect(
+      r.stdout.includes(`## Contracts\n\n${contractsText}`),
+      `${worker} render missing the kit contracts text`,
+    ).toBeTruthy();
+  }
+  const parentSkill: string = '.claude/skills/dev-build-astro';
+  const parentMd: string = path.join(repoRoot, parentSkill, 'SKILL.md');
+  const original: string = fs.readFileSync(parentMd, 'utf8');
+  const copyRoot: string = mkSpecRoot('contracts');
+  try {
+    const copyScript: string = copyInjector(copyRoot, [
+      '.claude/skills/_principles',
+      '.claude/skills/dev-extract-batch',
+      '.claude/skills/dev-assemble-batch',
+      ...['SKILL.md', 'kit', 'libraries', 'subroutines'].map((name: string): string => path.join(parentSkill, name)),
+    ]);
+    const patched: string = original.replace('  contracts: kit/contracts.md\n', '');
+    expect(patched !== original, 'test setup: contracts line not found in parent kit block').toBeTruthy();
+    fs.writeFileSync(path.join(copyRoot, parentSkill, 'SKILL.md'), patched);
+    for (const worker of ['dev-extract-batch', 'dev-assemble-batch']) {
+      const r: RunResult = run([worker, makeHandoff()], { script: copyScript });
+      expect(r.code === 0, `${worker} without contracts key expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+      expect(!r.stdout.includes('## Contracts'), `${worker} rendered Contracts with the key removed`).toBeTruthy();
+    }
+    expect(fs.readFileSync(parentMd, 'utf8') === original, 'negative renders changed the shared parent skill').toBe(true);
+  } finally {
+    fs.rmSync(copyRoot, { recursive: true, force: true });
+  }
+});
+
 test('batch mode emits repair subroutine for repair.kind present', () => {
   const handoff = writeHandoff({
     work: {
@@ -710,21 +772,7 @@ test('batch mode missing mapped file exits non-zero', () => {
   // (import.meta.dir), so simulating a missing subroutine file needs a
   // private copy — renaming the live file races parallel siblings.
   const copyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'inject-context-copy-'));
-  for (const rel of [
-    path.join('.claude', 'skills', '_shared'),
-    path.join('.claude', 'skills', 'write-batch'),
-    path.join('.claude', 'skills', 'write-content'),
-    // context-build imports site-design.ts, whose module graph reaches
-    // test-audit-satellite-network/scripts/contrast-core.
-    path.join('.claude', 'skills', 'test-audit-satellite-network', 'scripts'),
-    path.join('.claude', 'hooks', 'infrastructure'),
-    path.join('.claude', 'hooks', 'validation'),
-    path.join('.claude', 'hooks', 'types'),
-  ]) {
-    fs.cpSync(path.join(repoRoot, rel), path.join(copyRoot, rel), { recursive: true });
-  }
-  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(copyRoot, 'node_modules'), 'dir');
-  const copyScript = path.join(copyRoot, '.claude', 'skills', '_shared', 'scripts', 'inject-context.ts');
+  const copyScript: string = copyInjector(copyRoot, ['.claude/skills/write-batch', '.claude/skills/write-content']);
   const violations = path.join(copyRoot, '.claude', 'skills', 'write-content', 'subroutines', 'targeted', 'violations.md');
   const moved = violations + '.test-moved';
   fs.renameSync(violations, moved);
