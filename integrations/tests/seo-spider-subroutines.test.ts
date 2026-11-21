@@ -507,11 +507,19 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const inventoryRow = titleRows.find((row) => row.severity === 'info');
     expect(inventoryRow, 'a page-title inventory row exists').toBeDefined();
     expect(inventoryRow!.fixability).toBe('external');
-    for (const row of [lengthRow!, inventoryRow!]) {
-      const text = `${row.pattern} ${row.guidance}`;
-      expect(text).toContain('on-page-elements-guide.md');
-      expect(text).toContain(shortBound!);
-      expect(text).toContain(longBound!);
-    }
+    // review-B F1: the bounds are compared at the positions that define
+    // them, so a bound edit in either row fails even when the guide's
+    // numbers survive elsewhere in the row text.
+    expect(`${lengthRow!.pattern} ${lengthRow!.guidance}`).toContain('on-page-elements-guide.md');
+    expect(`${inventoryRow!.pattern} ${inventoryRow!.guidance}`).toContain('on-page-elements-guide.md');
+    const lengthUnder = lengthRow!.pattern.match(/[Uu]nder\s*`?[^|`]*?(\d+)/)?.[1];
+    const lengthOver = lengthRow!.pattern.match(/[Oo]ver\s*`?[^|`]*?(\d+)/)?.[1];
+    expect(lengthUnder, 'the length row names an under bound').toBeDefined();
+    expect(lengthOver, 'the length row names an over bound').toBeDefined();
+    expect(lengthUnder).toBe(shortBound);
+    expect(lengthOver).toBe(longBound);
+    const invBounds = [...`${inventoryRow!.pattern} ${inventoryRow!.guidance}`.matchAll(/(\d+)/g)].map((m) => m[1]);
+    expect(invBounds).toContain(shortBound);
+    expect(invBounds).toContain(longBound);
   });
 });
