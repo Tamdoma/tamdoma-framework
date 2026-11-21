@@ -1274,6 +1274,11 @@ describe('input-manifest-vocabulary', () => {
     // invoking skill's handoff; the satellite-network binding is declared on
     // test-audit-satellite-network's rendered-review-verify variant.
     '.claude/skills/_shared/scripts/gate-repairs.ts:network_id',
+    // batch-lane repair reads phase_handoff_path off the gate handoff the
+    // caller passes, not the batch skill's own handoff; the key is declared
+    // on the verify gates' inputs (test-verify verify/* subroutines), which
+    // is the handoff the repair CLI resolves for its lane-manifest join.
+    '.claude/skills/_shared/scripts/batch-lane.ts:phase_handoff_path',
     '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:cf_account_id_env',
     '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:cf_api_token_env',
     '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:mode',

@@ -103,10 +103,10 @@ batches:
     page_count: 1
 ```
 
-- `manifest.yaml` writes to the same `.spec` context directory as `_content-batch-assignments.yaml` (`/.spec/workspaces/[workspace]/context/development/[project]/`), beside the staged candidate, not `output_path`, so sequential offers do not overwrite each other.
+- `manifest.yaml` writes to the same `.spec` context directory as `_content-batch-assignments.yaml` (`/.spec/workspaces/[workspace]/context/development/[project]/`), beside the staged candidate, never to `output_path`, so sequential offers do not overwrite each other; `<output_path>/manifest.yaml` is the page-assembly manifest.
 - Every manifest unit's `context_paths` meta-lookup entry names `[output_path]/src/offers/<slug>/data/meta-lookup.json` (the prepass writes it under the offer data root); composition-map entries are unchanged.
 
-When `offer_slug` is absent, `output_dir` is omitted, `manifest.yaml` writes to `output_path`, and every path in this document is unchanged.
+When `offer_slug` is absent, batch `output_dir` is omitted and every path in this document is unchanged; `manifest.yaml` still writes to the `.spec` context directory and still carries top-level `output_dir: /[output_path]` (Step 4.5).
 
 ### Step 1: Resolve Family Membership
 
@@ -210,12 +210,13 @@ Example: a site with three families (services with two members, locations with o
 
 ### Step 4.5: Write Manifest
 
-Write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires. `units:` covers every page: CUSTOM pages, every family member, and SECONDARY pages.
+Write `manifest.yaml` to `/.spec/workspaces/[workspace]/context/development/[project]/manifest.yaml`, beside `_content-batch-assignments.yaml`, in the manifest contract `batch-lane.ts create` requires — never to `output_path`, where `<output_path>/manifest.yaml` is the page-assembly manifest. Top-level `output_dir: /[output_path]` keeps worker output writing to the project through `batch-lane.ts` outdir resolution. `units:` covers every page: CUSTOM pages, every family member, and SECONDARY pages.
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
 skill: dev-build-astro
 status: in_progress
+output_dir: /[output_path]
 units:
   - unit_id: homepage
     unit_type: page
@@ -265,7 +266,7 @@ Every unit also carries `context_paths`, a list of repo-relative paths (same con
 
 ### Step 4.6: Check Batch Fit
 
-Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest.yaml path] [content_batch_assignments_candidate_path] dev-extract-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `manifest.yaml` sits beside the assignments file when `offer_slug` is bound, at `output_path` otherwise — same check, unchanged inputs in both modes.
+Run `bun .claude/skills/_shared/scripts/batch-lane.ts fit [manifest.yaml path] [content_batch_assignments_candidate_path] dev-extract-batch` (check only, writes nothing; pass `--objective`, `--log-dir`, `--phase`, `--id-prefix`, `--round` when the subroutine already knows the create-time values). `manifest.yaml` sits beside the assignments file in both modes — same check, unchanged inputs.
 
 - Exit 0 (`batch=<id> pages=<n> size=<n>` per batch): publish the assignments by renaming `_content-batch-assignments.candidate.yaml` to `_content-batch-assignments.yaml`; the published file is final.
 - `reason=context-over-limit batch=<id>`: split that batch's same-type agent units into more batches, rewrite `_content-batch-assignments.candidate.yaml`, re-run `fit`.
@@ -288,10 +289,10 @@ Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch
 - [ ] `navigation.json` and `site-chrome.json` consumed as inputs (absence reported, no phase-gate HALT)
 - [ ] Every page classified `custom`, `family`, or `secondary` from the `family-membership.ts check` resolver output (never `page_type`, IA `pageType`, folder names, or data files)
 - [ ] `_content-batch-assignments.candidate.yaml` staged under `.spec/` and published as `_content-batch-assignments.yaml` with `unit_ids` on every batch
-- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering every page (custom + every family member + secondary), each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`context_paths`/`status`
+- [ ] `manifest.yaml` written beside `_content-batch-assignments.yaml` under `.spec` (never at `output_path`) with top-level `blueprint:`, `output_dir: /[output_path]` and `units:` covering every page (custom + every family member + secondary), each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`context_paths`/`status`
 - [ ] Every manifest unit's `context_paths` names its composition map by class (`custom/<page_id>.json`, `templates/<family>.json`, none for `secondary`), its component `.astro` files when present on disk, plus `meta-lookup.json` only when that file exists on disk — `context_paths: []` when no entry applies
 - [ ] `_content-batch-assignments.candidate.yaml` passed `batch-lane.ts fit` (exit 0) and was published as `_content-batch-assignments.yaml`
 - [ ] No script-lane or review-lane keys appear in the published assignments or manifest
 - [ ] Batch sizes do not exceed `units_per_agent_per_round`
 - [ ] Zero-page case handled with HALT + diagnostics
-- [ ] When `offer_slug` is bound, every batch carries `output_dir: src/offers/<slug>/data`, every manifest unit path is under that root, prepass reads came from `src/offers/<slug>/data/`, and `manifest.yaml` wrote beside the assignments file under `.spec` — not at `output_path`
+- [ ] When `offer_slug` is bound, every batch carries `output_dir: src/offers/<slug>/data`, every manifest unit path is under that root, prepass reads came from `src/offers/<slug>/data/`, and `manifest.yaml` wrote beside the assignments file under `.spec` in both modes

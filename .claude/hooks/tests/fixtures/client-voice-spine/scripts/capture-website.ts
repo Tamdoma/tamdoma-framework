@@ -155,7 +155,7 @@ const VARIANT_FILE = 'variant-01-plain.html';
 const REFINE_ROUND = 'round-001';
 const REPAIR_GATE_ID = 'website-repair-gate-001';
 const SITE_REL = 'website/' + PROJECT + '-site';
-const EXTRACT_MANIFEST_REL = SITE_REL + '/manifest.yaml';
+const EXTRACT_MANIFEST_REL = WS_REL + '/context/development/' + PROJECT + '/manifest.yaml';
 const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
 const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
 const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
@@ -337,12 +337,14 @@ function seedRefineInputs(consumer: string): void {
 
 // The create prep publishes the batch candidate; the spec folder must exist.
 // The saved-source edits reach the consumer only at the rewrite step.
-function seedRewriteInputs(consumer: string): void {
+export function seedRewriteInputs(consumer: string): void {
   writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
   fs.mkdirSync(path.join(consumer, SPEC_DIR_REL), { recursive: true });
   fs.rmSync(path.join(consumer, REWRITE_INPUTS_REL, 'saved-source'), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'rewrite', 'site'), path.join(consumer, SITE_REL), { recursive: true });
-  writeText(path.join(consumer, EXTRACT_ASSIGNMENTS_REL), fs.readFileSync(path.join(INPUTS, 'rewrite', 'extraction', '_content-batch-assignments.yaml'), 'utf8'));
+  const extractionInputs: string = path.join(INPUTS, 'rewrite', 'extraction');
+  writeText(path.join(consumer, EXTRACT_MANIFEST_REL), fs.readFileSync(path.join(extractionInputs, 'manifest.yaml'), 'utf8'));
+  writeText(path.join(consumer, EXTRACT_ASSIGNMENTS_REL), fs.readFileSync(path.join(extractionInputs, '_content-batch-assignments.yaml'), 'utf8'));
 }
 
 function seedHookState(consumer: string): void {

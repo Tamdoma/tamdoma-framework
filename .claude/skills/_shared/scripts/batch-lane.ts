@@ -520,14 +520,30 @@ const repair = (args: string[]): number => {
   }
   const units = [...mergedByKey.values()].flat();
 
-  // Schema-facts join: the repairs envelope knows nothing about schema_facts,
-  // so repair units get them from the dispatch manifest written under the
-  // output dir. The manifest is read only when it exists; a repair unit whose
-  // items carry a SCHEMA_ finding and whose manifest row lacks schema_facts is
-  // refused fail-closed.
-  const manifestAbs = outdirAbs + '/manifest.yaml';
+  // Join schema_facts and source_paths from the verified phase's manifest.
+  // The writing gate also accepts non-batch handoffs that name the writer
+  // output directory, where write-content publishes its manifest. Every
+  // other lane keeps the output-dir join: <output_path>/manifest.yaml is the
+  // lane manifest for assembly. Only extraction must not read it — page
+  // assembly owns the project-root manifest after prep.
+  let manifestAbs: string | null = null;
+  const phaseHandoffInput = isRecord(gateHandoff.inputs) ? gateHandoff.inputs.phase_handoff_path : undefined;
+  if (typeof phaseHandoffInput === 'string' && phaseHandoffInput !== '' && fileExists(absPath(phaseHandoffInput))) {
+    const phaseHandoff = parseJsonFile<{ inputs?: unknown }>(absPath(phaseHandoffInput));
+    if (isRecord(phaseHandoff.inputs)) {
+      const { manifest_path, output_path } = phaseHandoff.inputs;
+      if (typeof manifest_path === 'string' && manifest_path !== '') {
+        manifestAbs = absPath(manifest_path);
+      } else if (skill === 'write-batch' && typeof output_path === 'string' && output_path !== '') {
+        manifestAbs = join(absPath(output_path), 'manifest.yaml');
+      }
+    }
+  }
+  if (manifestAbs === null && skill !== 'dev-extract-batch') {
+    manifestAbs = outdirAbs + '/manifest.yaml';
+  }
   const manifestById = new Map<string, Unit>();
-  if (fileExists(manifestAbs)) {
+  if (manifestAbs !== null && fileExists(manifestAbs)) {
     const manifestUnits = loadYaml(manifestAbs).units;
     for (const mu of Array.isArray(manifestUnits) ? (manifestUnits as Unit[]) : []) {
       manifestById.set(jqRender(mu.unit_id), mu);
