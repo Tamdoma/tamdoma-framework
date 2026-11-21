@@ -9,7 +9,7 @@ import { parseIaRows } from '../../skills/arch-create-ia/scripts/ia-tree';
 import { stampPlan } from '../../skills/arch-create-ia/scripts/stamp-page-plan';
 import { toYaml } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { type MappedPage } from '../../skills/write-content/scripts/map-unit-types';
-import { CONTENT_REL, INPUTS_REL, PREP_HANDOFF_CASES, REWRITE_ROUTES, prepHandoff } from './fixtures/client-voice-spine/scripts/capture-website';
+import { CONTENT_REL, INPUTS_REL, PREP_HANDOFF_CASES, PROJECT, REWRITE_ROUTES, WS_REL, prepHandoff, seedRewriteInputs } from './fixtures/client-voice-spine/scripts/capture-website';
 import { localPrepHandoff, localRewritePrepHandoff } from './fixtures/client-voice-spine/scripts/capture-local';
 
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
@@ -129,6 +129,18 @@ test('composition capture inputs supply stamped plans for the live and family se
   ];
   const results = plans.map((plan: string) => Bun.spawnSync(['bun', mapper, plan, 'LOCAL']));
   expect(results.map((result) => result.exitCode), results.map((result) => result.stderr.toString()).join('')).toEqual([0, 0]);
+});
+
+test('website rewrite seeds the extraction manifest beside its assignments with the project output directory', (): void => {
+  const consumer: string = path.join(scratch, 'website-rewrite');
+  fs.mkdirSync(path.join(consumer, INPUTS_REL, 'rewrite', 'saved-source'), { recursive: true });
+  seedRewriteInputs(consumer);
+  const context: string = path.join(consumer, WS_REL, 'context', 'development', PROJECT);
+  const project: string = 'website/' + PROJECT + '-site';
+  const manifest = yaml.load(fs.readFileSync(path.join(context, 'manifest.yaml'), 'utf8')) as { output_dir: string };
+  expect(manifest.output_dir).toBe('/' + project);
+  expect(fs.existsSync(path.join(context, '_content-batch-assignments.yaml'))).toBe(true);
+  expect(fs.existsSync(path.join(consumer, project, 'manifest.yaml'))).toBe(false);
 });
 
 // capture-inputs-stamped criteria 1-5: the scripted prep steps (Step 4 map-unit-types.ts, Step 5c

@@ -337,7 +337,7 @@ function seedRefineInputs(consumer: string): void {
 
 // The create prep publishes the batch candidate; the spec folder must exist.
 // The saved-source edits reach the consumer only at the rewrite step.
-function seedRewriteInputs(consumer: string): void {
+export function seedRewriteInputs(consumer: string): void {
   writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
   fs.mkdirSync(path.join(consumer, SPEC_DIR_REL), { recursive: true });
   fs.rmSync(path.join(consumer, REWRITE_INPUTS_REL, 'saved-source'), { recursive: true });
