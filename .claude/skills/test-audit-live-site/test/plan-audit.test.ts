@@ -8,7 +8,7 @@
  * commands themselves.
  */
 
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import {
 	cpSync,
 	existsSync,
@@ -702,6 +702,34 @@ describe('sitemap index (design open question)', () => {
 		const index: string = `<sitemapindex><sitemap><loc>${SITE}/sitemap-pages.xml</loc></sitemap></sitemapindex>`;
 		const { fetchPage } = stubFetch({ sitemapXml: index, pages: { '/sitemap-pages.xml': htmlPage(homepage) } });
 		await expect(runPlan({ fetchPage })).rejects.toThrow('SITEMAP_INVALID');
+	});
+
+	test('sitemap requests and redirects stay on the audit origin', async () => {
+		const root: string = `${SITE}/sitemap.xml`;
+		const index: string = `${SITE}/sitemap-index.xml`;
+		const other: string = 'https://other.example.test/sitemap.xml';
+		const fetchSpy = spyOn(globalThis, 'fetch');
+		try {
+			fetchSpy.mockImplementation(async (url, init) => {
+				if (String(url) !== root) throw new Error(`Unexpected request to ${String(url)}`);
+				return init?.redirect === 'manual'
+					? new Response(null, { status: 302, headers: { location: other } })
+					: new Response(sitemapFor([]));
+			});
+			await expect(runPlan({ fetchPage: undefined })).rejects.toThrow('SITEMAP_UNAVAILABLE');
+			expect(fetchSpy.mock.calls.map(([url]) => String(url))).toEqual([root]);
+
+			fetchSpy.mockClear();
+			fetchSpy.mockImplementation(async (url) => {
+				if (String(url) === root) return new Response(null, { status: 302, headers: { location: '/sitemap-index.xml' } });
+				if (String(url) === index) return new Response(`<sitemapindex><sitemap><loc>${other}</loc></sitemap></sitemapindex>`);
+				throw new Error(`Unexpected request to ${String(url)}`);
+			});
+			await expect(runPlan({ fetchPage: undefined })).rejects.toThrow('SITEMAP_UNAVAILABLE');
+			expect(fetchSpy.mock.calls.map(([url]) => String(url))).toEqual([root, index]);
+		} finally {
+			fetchSpy.mockRestore();
+		}
 	});
 });
 
