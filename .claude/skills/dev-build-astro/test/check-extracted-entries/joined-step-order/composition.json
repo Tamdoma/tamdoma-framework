@@ -1,0 +1,17 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-steps",
+      "content_source": "steps",
+      "binding": {
+        "consumer_id": "steps",
+        "sources": ["steps"],
+        "component": "comp-section-steps",
+        "shown": ["heading", "steps"]
+      }
+    }
+  ]
+}

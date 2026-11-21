@@ -1,0 +1,34 @@
+{
+  "description": "Steps stored as {title, body} certify jointly inside one array item: writer order passes, reversed items fail broken-relation, and a title and body joined across items never certify.",
+  "runs": [
+    {
+      "data": "data/page-ok.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    },
+    {
+      "data": "data/page-rev.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing steps broken-relation steps#ordered-step-1",
+        "plumbing steps broken-relation steps#ordered-step-2"
+      ],
+      "expectCount": 2,
+      "expectEvidence": []
+    },
+    {
+      "data": "data/page-cross.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing steps broken-relation steps#ordered-step-2"
+      ],
+      "expectCount": 1,
+      "expectEvidence": [
+        "unbound-unit steps#ordered-step-1"
+      ]
+    }
+  ]
+}
