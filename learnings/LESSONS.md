@@ -268,8 +268,6 @@
 
 - 2026-11-18: cleanup registered as `afterAll` inside `beforeAll` does not run when `beforeAll` throws — the hook survives registration but is skipped on hook failure, so failure-path cleanup must live in a `try`/`catch` arm, not a hook registered mid-setup. Mechanism: bun test 1.4.4 hook semantics probed in bun-test-exit-cleanup planning. History: [afterAll inside beforeAll is skipped when beforeAll throws](history/2026-11-18-afterall-inside-beforeall-skips.md).
 
-- 2026-11-18: a nonblocking source-wiring advisory can disagree with a functioning DOM control. Mechanism: the reject-marker scanner compares bare `data-consent-reject` while the working handler uses `[data-consent-reject]`. Judge the warning against the actual emitted control and runtime outcome before blocking. Judgment Nit. History: [wiring advisory versus runtime](history/2026-11-18-nonblocking-wiring-advisory-vs-runtime.md).
-
 - 2026-11-19: a child `bun test` hides `(pass)` lines when an agent env var such as `CLAUDECODE` is set — mechanism: bun 1.4.4 console output under Claude Code printed only the timed-out case's `(fail)` line, so a parent asserting per-case console lines passes or fails by host env; read per-case results from `--reporter=junit --reporter-outfile=<tmp>` instead; see learnings/history/2026-11-19-bun-child-pass-lines-hidden.md.
 - 2026-11-19: an expected Bun timeout and exit 1 can hide a failure in the timed-out body's continuation. Bun 1.4.4 kept the same per-case JUnit results after a late snapshot rejection. When the proof requires late work to finish, assert its outcome in the case waiting for it. [History](history/2026-11-19-bun-timeout-report-omits-late-failure.md).
 
