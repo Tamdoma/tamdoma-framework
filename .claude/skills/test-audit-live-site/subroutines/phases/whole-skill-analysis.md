@@ -39,6 +39,7 @@ Turn the pulled answers, saved pages and business records into evidence rows, th
 2. Read `<run_dir>/evidence.json` and write `<run_dir>/fix-list.json` in the shape `{ items: [{ id, group, change, reason, sources }] }` under these rules:
    - Every item cites one or more `evidence.json` row ids in `sources`; an item with nothing to point at is not an item.
    - `group` is one of `pack`, `page`, `facts`. `pack` covers local-pack and listing rows, `page` covers saved-page, route and phrase rows, `facts` covers business-record rows and cross-checks.
+   - For each item, use the cited rows and `<run_dir>/plan.json` to name the applicable office search points (`offices[].read_place`). If the evidence identifies no office, say so.
    - Name the surface to change only when a business-record row settles the fact (the record is the authority). Otherwise state the difference and ask the user.
    - Zero items is a valid outcome: write `{ "items": [] }`.
    - Before citing a missing phrase or field on a page, read that page row's `body_text_length`; a page whose saved body is too short is a fetch problem, not a missing-phrase finding.
