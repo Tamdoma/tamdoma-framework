@@ -24,6 +24,8 @@ import {
   type SiteMediaMap,
 } from '../../skills/dev-build-astro/scripts/site-media-publisher';
 import { assignImageSlots } from '../../skills/_shared/scripts/image-slot-assignment';
+import { stageMockupBundle } from '../../skills/_shared/scripts/mockup-bundle';
+import { runPhotoIntake } from '../../skills/_shared/scripts/photo-intake-optimizer';
 
 const repoRoot = path.resolve(import.meta.dir, '../../..');
 const SCRIPT = path.join(repoRoot, '.claude/skills/dev-build-astro/scripts/site-media-publisher.ts');
@@ -1027,6 +1029,56 @@ test('a reviewed fill naming the photo-map source_path publishes the recorded de
     expect(fs.readFileSync(path.join(proj, 'public/media/photos/hero/buffalo-aaaa1111.webp')).equals(WEBP_HERO)).toBe(true);
   } finally {
     cleanup(root);
+  }
+});
+
+test('both recorded logo paths publish the original ICO bytes with the bundle bound', async () => {
+  const spec: string = tmp();
+  try {
+    const png: Buffer = await solidPng(32, 32, 8, 40, 120);
+    // One 32×32 PNG image starting after the ICO directory at byte 22.
+    const directory: Buffer = Buffer.from('00000100010020200000010018000000000016000000', 'hex');
+    directory.writeUInt32LE(png.length, 14);
+    const icon: Buffer = Buffer.concat([directory, png]);
+    writeFile(spec, SOURCE_PHOTOS + '/logos/certification-mark.ico', icon);
+    const { map: pool } = await runPhotoIntake(spec);
+    const [record] = pool.entries;
+    expect(record.kind).toBe('logo');
+    expect(record.output_hash).toBe(sha256(icon));
+
+    const bundle: string = path.join(spec, '.spec/shared/mockup');
+    await stageMockupBundle(spec, bundle);
+    const comps: string = path.join(spec, '.spec/workspaces/ws/deliverables/design/compositions');
+    const identities: string[] = ['/' + record.output_path, '/' + record.source_path];
+    writeJson(comps, 'custom/home.json', {
+      $schema: 'composition-v1',
+      slug: 'home',
+      sections: [{ order: 1, component: 'badge-row', images: [
+        { slot: 'managed', media_path: identities[0] },
+        { slot: 'source', media_path: identities[1] },
+      ] }],
+    });
+    assignImageSlots({ compositions_dir: comps, pool_map_path: path.join(spec, PHOTO_MAP) });
+
+    const proj: string = makeProject(spec);
+    const args: string[] = cliArgs(proj, spec, ['--bundle-root', bundle, '--compositions', comps]);
+    const output: string = path.posix.relative(MANAGED_PHOTOS, record.output_path);
+    const url: string = '/media/photos/' + output;
+    for (const html of ['', '<img src="assets/photos/' + output + '">']) {
+      writeFile(bundle, 'pages/index.html', html);
+      const mapped: RunResult = run(['map', ...args]);
+      expect(mapped.code, mapped.stderr).toBe(0);
+      const map: SiteMediaMap = readMap(proj);
+      for (const identity of identities) {
+        expect(map.entries[identity].url).toBe(url);
+        expect(map.entries[identity].candidates).toBeUndefined();
+      }
+      const published: RunResult = run(['publish', ...args]);
+      expect(published.code, published.stderr).toBe(0);
+      expect(sha256(fs.readFileSync(path.join(proj, 'public', url)))).toBe(record.output_hash);
+    }
+  } finally {
+    cleanup(spec);
   }
 });
 
