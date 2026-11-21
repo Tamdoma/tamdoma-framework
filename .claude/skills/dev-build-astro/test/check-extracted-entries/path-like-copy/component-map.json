@@ -1,0 +1,12 @@
+{
+  "components": {
+    "comp-section-gallery": {
+      "astroComponent": "components/comp-section-gallery.astro",
+      "status": "matched"
+    },
+    "comp-section-cards": {
+      "astroComponent": "components/comp-section-cards.astro",
+      "status": "matched"
+    }
+  }
+}

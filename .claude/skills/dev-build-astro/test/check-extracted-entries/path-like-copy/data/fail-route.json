@@ -1,0 +1,21 @@
+{
+  "sections": {
+    "gallery": {
+      "sectionId": "gallery",
+      "parseStatus": "structured",
+      "component": "comp-section-gallery",
+      "heading": "Our Work",
+      "images": [
+        { "slot": "...a porch beam we rebuilt", "alt": "A rebuilt porch beam" }
+      ]
+    },
+    "cards": {
+      "sectionId": "cards",
+      "parseStatus": "structured",
+      "component": "comp-section-cards",
+      "cards": [
+        { "title": "Honest quote", "quote": "./missing" }
+      ]
+    }
+  }
+}

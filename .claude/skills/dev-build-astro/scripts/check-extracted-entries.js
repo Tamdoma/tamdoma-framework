@@ -732,14 +732,14 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
     if (role === 'asset' || MEDIA_LEAF.test(leaf) || /^\/(?:\.spec|public)\//.test(value.trim())) {
       // Media-named leaves check every value; other declared asset leaves
       // (slot, source) check only values that look like paths.
-      const pathLike = /^\//.test(value.trim()) || /^\./.test(value.trim());
+      const pathLike = /^\.?\.?\//.test(value.trim());
       if ((MEDIA_LEAF.test(leaf) || leaf === 'url' || pathLike) && !leafMediaResolves(value, assetRoot)) {
         report(cons, 'unresolved-ref', leafPath + '=' + value);
       }
       continue;
     }
     if (role === 'link' || TARGET_LEAF.test(leaf) ||
-        (roles.get(vocabPath) !== 'copy' && (/^[/.#]/.test(value.trim()) ||
+        (roles.get(vocabPath) !== 'copy' && (/^(\/|\.\.?\/|#)/.test(value.trim()) ||
           EXTERNAL_SCHEME.test(value.trim()) ||
           ASSET_EXT.test(value.trim())))) {
       const verdict = leafTargetVerdict(value, routes);

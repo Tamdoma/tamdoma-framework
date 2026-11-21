@@ -509,8 +509,7 @@ function isPlaceholderTarget(value) {
 
 function looksLikeRef(value) {
   const text = String(value).trim();
-  return text.startsWith('/') || text.startsWith('.') || text.startsWith('#') ||
-    EXTERNAL_SCHEME.test(text) || ASSET_EXT.test(text);
+  return /^(\/|\.\.?\/|#)/.test(text) || EXTERNAL_SCHEME.test(text) || ASSET_EXT.test(text);
 }
 
 // --------------------------------------------------------------------------
