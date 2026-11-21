@@ -4,14 +4,17 @@ import * as os from 'os';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { readExtensionRegistry, validateExtensionManifest, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
-import { composeEffectivePhases } from '../infrastructure/phase-actor';
+import { composeEffectivePhases, parseAllSelectablePhases, type ParsedPhase } from '../infrastructure/phase-actor';
 import { getSkillByName } from '../infrastructure/skill-registry';
+import { resetWorkspaceCache } from '../infrastructure/paths';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import { afterAll, expect, spyOn, test } from 'bun:test';
 
 interface BlueprintPhase {
   name: string;
   skill: string;
   inputs?: Record<string, unknown>;
+  route?: string;
 }
 
 interface BlueprintExtensionPoint {
@@ -96,7 +99,8 @@ function readBlueprint(filePath: string, root: string): BlueprintInfo | null {
         .map((entry) => ({
           name: String(entry.name),
           skill: String(entry.skill),
-          inputs: isRecord(entry.inputs) ? entry.inputs : undefined
+          inputs: isRecord(entry.inputs) ? entry.inputs : undefined,
+          route: typeof entry.route === 'string' ? entry.route : undefined
         }))
     : [];
   const extensionPoints = Array.isArray(frontmatter.extension_points)
@@ -476,6 +480,153 @@ test('production redirect-continuity dispatches redirect-rebuild to the rebuild 
   expect(phase!.skill).toBe('dev-build-astro');
   expect(phase!.route).toBe('rebuild');
   expect(Object.keys(phase!.inputs ?? {})).toEqual(['project_path']);
+});
+
+const PAGE_ASSEMBLY_FINALIZE_ROUTE = 'page-assembly-finalize';
+
+interface RedirectOrderViolation {
+  blueprint: string;
+  finalizePhase: string;
+  redirectPhase: string;
+}
+
+interface RedirectOrderCheck {
+  status: 'checked' | 'unresolved';
+  firstRedirectIndex: number | null;
+  violations: RedirectOrderViolation[];
+}
+
+function redirectContinuityPhaseNames(root: string): Set<string> {
+  const extension = readExtensionRegistry(root).extensions.find((candidate) => candidate.id === 'redirect-continuity');
+  expect(extension, 'expected redirect-continuity in the registry').toBeDefined();
+  return new Set(extension!.manifest.phases.map((phase) => phase.name));
+}
+
+function redirectOrderViolations(qualifiedName: string, baselinePhases: BlueprintPhase[], redirectPhaseNames: Set<string>): RedirectOrderCheck {
+  const baselineNames = new Set(baselinePhases.map((phase) => phase.name));
+  const resolution = parseAllSelectablePhases(qualifiedName);
+  if (resolution.status !== 'resolved') {
+    return { status: 'unresolved', firstRedirectIndex: null, violations: [] };
+  }
+  const firstRedirectIndex = resolution.phases.findIndex((phase) => redirectPhaseNames.has(phase.name));
+  const violations = resolution.phases.flatMap((phase, index) => (
+    baselineNames.has(phase.name)
+    && phase.route === PAGE_ASSEMBLY_FINALIZE_ROUTE
+    && (firstRedirectIndex === -1 || firstRedirectIndex <= index)
+      ? [{ blueprint: qualifiedName, finalizePhase: phase.name, redirectPhase: firstRedirectIndex === -1 ? '<none composed>' : resolution.phases[firstRedirectIndex].name }]
+      : []
+  ));
+  return { status: 'checked', firstRedirectIndex: firstRedirectIndex === -1 ? null : firstRedirectIndex, violations };
+}
+
+function redirectOfferingBlueprints(root: string): BlueprintInfo[] {
+  return listBlueprints(root).filter((blueprint) => (
+    blueprint.extensionPoints.some((point) => Array.isArray(point.extension_ids) && point.extension_ids.includes('redirect-continuity'))
+  ));
+}
+
+function writeEarlyAnchoredFixture(root: string): void {
+  const workspaceDir = path.join(root, '.claude', 'workspaces', 'early');
+  fs.mkdirSync(path.join(workspaceDir, 'blueprints'), { recursive: true });
+  fs.writeFileSync(path.join(workspaceDir, 'manifest.yaml'), [
+    'name: early',
+    'scope: named',
+    'default_artifact_root: early/',
+    'default_planning_root: .spec/workspaces/early/',
+    ''
+  ].join('\n'));
+  fs.writeFileSync(path.join(workspaceDir, 'blueprints', 'early-anchored.md'), [
+    '---',
+    'name: early-anchored',
+    'version: "1.0.0"',
+    'type: blueprint',
+    'workspace_package: early',
+    'workspace_scope: named',
+    'artifact_root: early/',
+    'planning_root: .spec/workspaces/early/',
+    'phases:',
+    '  - name: development-page-assembly',
+    '    skill: dev-assemble-batch',
+    '    checkpoint: false',
+    '    route: page-assembly',
+    '  - name: development-page-assembly-finalize',
+    '    skill: dev-build-astro',
+    '    checkpoint: false',
+    '    route: page-assembly-finalize',
+    'extension_points:',
+    '  - after_phase: development-page-assembly',
+    '    extension_ids:',
+    '      - redirect-continuity',
+    '---',
+    '',
+    '# Early Anchored',
+    ''
+  ].join('\n'));
+  const extensionDir = path.join(root, '.claude', 'extensions', 'redirect-continuity');
+  fs.mkdirSync(extensionDir, { recursive: true });
+  for (const file of ['extension.yaml', 'extension.md']) {
+    fs.copyFileSync(path.join(process.cwd(), '.claude', 'extensions', 'redirect-continuity', file), path.join(extensionDir, file));
+  }
+  const schemaDir = path.join(root, '.claude', 'schemas');
+  fs.mkdirSync(schemaDir, { recursive: true });
+  fs.copyFileSync(path.join(process.cwd(), '.claude', 'schemas', 'extension.schema.yaml'), path.join(schemaDir, 'extension.schema.yaml'));
+}
+
+test('redirect-continuity phases compose after every page-assembly-finalize baseline phase', () => {
+  const offering = redirectOfferingBlueprints(process.cwd());
+  const names = offering.map((blueprint) => blueprint.qualifiedName).sort();
+  expect(names, 'redirect-continuity must be offered by the four website blueprints').toEqual([
+    'website/ecommerce-website',
+    'website/local-business-website',
+    'website/national-brand-website',
+    'website/technical-seo-fix'
+  ]);
+
+  const redirectPhaseNames = redirectContinuityPhaseNames(process.cwd());
+  const failures: string[] = [];
+  for (const blueprint of offering) {
+    const check = redirectOrderViolations(blueprint.qualifiedName, blueprint.phases, redirectPhaseNames);
+    if (check.status !== 'checked') {
+      failures.push(`${blueprint.qualifiedName}: effective phases did not resolve`);
+      continue;
+    }
+    for (const violation of check.violations) {
+      failures.push(`${violation.blueprint}: baseline phase "${violation.finalizePhase}" (route ${PAGE_ASSEMBLY_FINALIZE_ROUTE}) composes at or after redirect-continuity phase "${violation.redirectPhase}"`);
+    }
+  }
+  expect(failures, `redirect-continuity must compose after ${PAGE_ASSEMBLY_FINALIZE_ROUTE}:\n${failures.join('\n')}`).toEqual([]);
+
+  const seoFix = offering.find((blueprint) => blueprint.qualifiedName === 'website/technical-seo-fix')!;
+  const seoFixCheck = redirectOrderViolations(seoFix.qualifiedName, seoFix.phases, redirectPhaseNames);
+  expect(seoFixCheck.status, 'technical-seo-fix must compose').toBe('checked');
+  const seoFixPhases = (parseAllSelectablePhases(seoFix.qualifiedName) as { status: 'resolved'; phases: ParsedPhase[] }).phases;
+  const anchorIndex = seoFixPhases.findIndex((phase) => phase.name === 'apply-approved-fixes');
+  expect(anchorIndex !== -1, 'technical-seo-fix must keep its apply-approved-fixes anchor').toBe(true);
+  expect(seoFixCheck.firstRedirectIndex !== null && anchorIndex < seoFixCheck.firstRedirectIndex, 'redirect phases must follow apply-approved-fixes').toBe(true);
+  expect(seoFixPhases.some((phase) => phase.route === PAGE_ASSEMBLY_FINALIZE_ROUTE), 'technical-seo-fix must carry no page-assembly-finalize phase').toBe(false);
+});
+
+test('the redirect order check fails a fixture anchored before page-assembly-finalize', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'extension-verify-gates-early-anchor-'));
+  cleanupPaths.push(root);
+  writeEarlyAnchoredFixture(root);
+  resetRepoRootCache();
+  setRepoRootOverride(root);
+  resetWorkspaceCache();
+  try {
+    const content = fs.readFileSync(path.join(root, '.claude', 'workspaces', 'early', 'blueprints', 'early-anchored.md'), 'utf8');
+    const frontmatter = extractFrontmatter(content);
+    expect(frontmatter && !isFrontmatterError(frontmatter), 'fixture blueprint must parse').toBe(true);
+    const baselinePhases = ((frontmatter as Record<string, unknown>).phases as Record<string, unknown>[])
+      .map((entry) => ({ name: String(entry.name), skill: String(entry.skill), route: typeof entry.route === 'string' ? entry.route : undefined }));
+    const check = redirectOrderViolations('early/early-anchored', baselinePhases, redirectContinuityPhaseNames(root));
+    expect(check.status, 'fixture composition must resolve').toBe('checked');
+    expect(check.violations.length, `expected the early-anchored fixture to violate, got ${JSON.stringify(check)}`).toBeGreaterThan(0);
+    expect(check.violations[0].finalizePhase).toBe('development-page-assembly-finalize');
+  } finally {
+    resetRepoRootCache();
+    resetWorkspaceCache();
+  }
 });
 
 function validManifestYaml(id: string): string {
