@@ -937,6 +937,15 @@ import data from '../../data/members/gljiva-e.json';
   expect(block).toMatch(/missing import for comp-family-hero/);
 });
 
+test('break #758: a commented-out member layout does not supply section imports', () => {
+  const page = MEMBER_PAGE.replace('<MemberLayout {...data} />', '<!-- <MemberLayout {...data} /> -->');
+  const { project, maps, library } = memberProject(MEMBER_LAYOUT, page);
+  const block = checkBlock(runArchitecture(project, maps, library).output, 'Check 16');
+  expect(block).toContain('[FAIL]');
+  expect(block).toContain('missing import for comp-family-hero');
+  expect(block).toContain('missing import for comp-family-faq');
+});
+
 test('break #758: a layout with an extra section import is a named finding', () => {
   const { project, maps, library } = memberProject(`---
 import FamilyHero from '../components/sections/FamilyHero.astro';
