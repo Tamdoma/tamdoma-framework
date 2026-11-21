@@ -78,7 +78,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
-const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
@@ -275,14 +275,19 @@ function fieldRolesOf(section) {
 
 // Leaf-path classification for collectValues and the literal/misfit passes:
 // 'asset' | 'link' | 'structure' | 'copy' (declared or undeclared copy).
-// Undeclared media/target leaf names classify by the checkBinding prop-name
-// rule so SectionImage fields and hrefs behave the same nested as top-level.
+// An undeclared leaf whose value is a root-relative media file is an asset
+// whatever its name (image candidates[].url); other undeclared media/target
+// leaf names classify by the checkBinding prop-name rule so SectionImage
+// fields and hrefs behave the same nested as top-level.
 const MEDIA_LEAF = /^(media_path|mediaPath|src|image|photo|poster)$/i;
 const TARGET_LEAF = /href$/i;
-function leafRoleOf(leafPath, path, roles) {
+const MEDIA_VALUE = (value) => typeof value === 'string' &&
+  /^\/(?!\/)/.test(value.trim()) && ASSET_EXT.test(value.trim());
+function leafRoleOf(leafPath, path, roles, value) {
   const normalized = path.replace(/\[\d+\]/g, '[]');
   const declared = roles !== null ? roles.get(normalized) : undefined;
   if (declared) return declared;
+  if (MEDIA_VALUE(value)) return 'asset';
   const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
   if (leaf === 'url' && roles.get(normalized.replace(/\.url$/, '.media_path')) === 'asset') return 'asset';
   if (MEDIA_LEAF.test(leaf)) return 'asset';
@@ -293,7 +298,7 @@ function leafRoleOf(leafPath, path, roles) {
 function collectValues(node, key, group, out, leafPath, roles, skip) {
   if (typeof node === 'string' || typeof node === 'number' || typeof node === 'boolean') {
     const leafPathName = leafPath === undefined ? key : leafPath;
-    const role = leafRoleOf(leafPathName, leafPathName.replace(/\[\d+\]/g, '[]'), roles);
+    const role = leafRoleOf(leafPathName, leafPathName.replace(/\[\d+\]/g, '[]'), roles, node);
     // Declared asset/structure leaves are extractor-owned; media-named
     // leaves still collect so image-ref units certify against their src.
     if (skip && skip.has(role)) {
@@ -693,7 +698,7 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
     if (typeof value !== 'string') continue;
     if (!/\[\d+\]/.test(leafPath)) continue;
     const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
-    const role = leafRoleOf(leafPath, vocabPath, roles);
+    const role = leafRoleOf(leafPath, vocabPath, roles, value);
     if (role === 'asset' || MEDIA_LEAF.test(leaf) || /^\/(?:\.spec|public)\//.test(value.trim())) {
       // Media-named leaves check every value; other declared asset leaves
       // (slot, source) check only values that look like paths.
@@ -706,7 +711,7 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
     if (role === 'link' || TARGET_LEAF.test(leaf) ||
         (roles.get(vocabPath) !== 'copy' && (/^[/.#]/.test(value.trim()) ||
           EXTERNAL_SCHEME.test(value.trim()) ||
-          /\.(png|jpe?g|gif|webp|avif|svg|mp4|webm|mov|pdf|ico)$/i.test(value.trim())))) {
+          ASSET_EXT.test(value.trim())))) {
       const verdict = leafTargetVerdict(value, routes);
       if (verdict === 'placeholder') report(cons, 'placeholder-target', leafPath + '=' + value);
       else if (verdict === 'bad') report(cons, 'unresolved-ref', leafPath + '=' + value);
@@ -1030,8 +1035,8 @@ function main() {
           .filter(([key]) => !STRUCTURAL_SKIP.has(key))
           .filter(([key, value]) => {
             const leafPaths = entryLeafPaths(value, key, []);
-            const allSkipped = leafPaths.length > 0 && leafPaths.every(({ path }) =>
-              ['asset', 'structure'].includes(leafRoleOf(path, path, sectionRoles)));
+            const allSkipped = leafPaths.length > 0 && leafPaths.every(({ path, value: leafValue }) =>
+              ['asset', 'structure'].includes(leafRoleOf(path, path, sectionRoles, leafValue)));
             if (allSkipped) return false;
             return hasProp(key) || isFieldPath(key, declaredFieldPaths);
           })

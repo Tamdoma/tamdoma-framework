@@ -1,0 +1,20 @@
+{
+  "sections": {
+    "work": {
+      "sectionId": "work",
+      "parseStatus": "structured",
+      "component": "comp-section-image",
+      "heading": "Recent Work",
+      "image": {
+        "src": "/media/heater-640w.webp",
+        "alt": "Replaced water heater",
+        "candidates": [
+          {
+            "url": "/cart/add",
+            "width": 640
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "description": "Image candidates[].url values are media by value shape: a root-relative .webp resolves under the project public root, never the route set; a missing file still fails unresolved-ref; a root-relative route value stays route-checked: an IA route passes, a non-route fails.",
+  "runs": [
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    },
+    {
+      "data": "data/page-missing.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing work unresolved-ref image.candidates[0].url=/media/missing-640w.webp dev-extract-batch"
+      ],
+      "expectCount": 1
+    },
+    {
+      "data": "data/page-route.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing work unresolved-ref image.candidates[0].url=/cart/add dev-extract-batch"
+      ],
+      "expectCount": 1
+    },
+    {
+      "data": "data/page-route-valid.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    }
+  ]
+}
