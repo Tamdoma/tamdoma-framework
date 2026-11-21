@@ -13,7 +13,7 @@ A planned noindex `/404` resolves its flat emitted `404.html` page under
   "templates": {
     "STATUS": {
       "graph": [
-        {"@type": "WebPage", "@id": "[page-url]#webpage", "url": "[page-url]"}
+        {"@type": "WebPage", "@id": "[page-url]#webpage", "url": "[page-url]", "name": "Literal </ScRiPt> tag"}
       ]
     }
   },
