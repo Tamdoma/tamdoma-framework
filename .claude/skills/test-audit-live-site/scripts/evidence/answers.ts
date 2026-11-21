@@ -203,30 +203,38 @@ function listingFieldValue(field: ListingField, item: Item): RowValue | undefine
 
 export function listingRows(run: RunData): EvidenceRow[] {
 	const byPlace = new Map(run.plan.offices.map((office) => [office.place_id, office.office]));
-	const rows: EvidenceRow[] = [];
+	const listings = new Map<string, { file: string; row: ManifestTaskRow }>();
 	for (const { manifest, file } of run.manifests) {
 		for (const row of manifest.tasks) {
-			if (row.endpoint !== BUSINESS_ENDPOINT) continue;
-			const item = firstItem(answerBody(run, row));
-			if (item === null) continue;
-			const placeId = String(item.place_id ?? '');
-			const office = byPlace.get(placeId) ?? null;
-			const holder = office ?? `unknown-${slug(placeId)}`;
-			for (const field of LISTING_FIELDS) {
-				const value = listingFieldValue(field, item);
-				const id = `listing/${holder}/${field}`;
-				rows.push({
-					id,
-					kind: 'listing',
-					office,
-					place_id: placeId === '' ? null : placeId,
-					title: (item.title as string | undefined) ?? null,
-					field,
-					value: value === null || value === undefined ? 'not returned' : value,
-					source_file: row.file ?? null,
-					manifest: file,
-				});
+			if (row.endpoint !== BUSINESS_ENDPOINT || (row.state !== 'answered' && row.state !== 'reused')) continue;
+			const previous = listings.get(row.fingerprint);
+			if (previous === undefined || (previous.row.state === 'reused' && row.state === 'answered')) {
+				listings.set(row.fingerprint, { file, row });
 			}
+		}
+	}
+
+	const rows: EvidenceRow[] = [];
+	for (const { file, row } of listings.values()) {
+		const item = firstItem(answerBody(run, row));
+		if (item === null) continue;
+		const placeId = String(item.place_id ?? '');
+		const office = byPlace.get(placeId) ?? null;
+		const holder = office ?? `unknown-${slug(placeId)}`;
+		for (const field of LISTING_FIELDS) {
+			const value = listingFieldValue(field, item);
+			const id = `listing/${holder}/${field}`;
+			rows.push({
+				id,
+				kind: 'listing',
+				office,
+				place_id: placeId === '' ? null : placeId,
+				title: (item.title as string | undefined) ?? null,
+				field,
+				value: value === null || value === undefined ? 'not returned' : value,
+				source_file: row.file ?? null,
+				manifest: file,
+			});
 		}
 	}
 	return rows;
