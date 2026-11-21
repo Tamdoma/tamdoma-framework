@@ -271,7 +271,8 @@ function checkComponentCoverage(projectPath, mockupPath) {
     return { ok: true, message: 'Skipping component coverage (no mockup path)' };
   }
 
-  const htmlFiles = walkFiles(mockupPath, '.html');
+  // mockup_path is a file in handoffs and a folder in older callers.
+  const htmlFiles = fs.statSync(mockupPath).isFile() ? [mockupPath] : walkFiles(mockupPath, '.html');
   let mockupSections = 0;
   for (const file of htmlFiles) {
     const content = fs.readFileSync(file, 'utf-8');
