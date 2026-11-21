@@ -674,28 +674,98 @@ function renderProgressionField(key: string, renderedValue: string): string {
   return renderedValue.startsWith('\n') ? `${key}:${renderedValue}` : `${key}: ${renderedValue}`;
 }
 
-/** Replace the value of one top-level frontmatter field, or append it. */
-function upsertProgressionField(frontmatter: string, key: string, renderedValue: string): string {
-  const lines = frontmatter.split('\n');
-  const topLevelKey = /^[A-Za-z_][A-Za-z0-9_]*:/;
-  const out: string[] = [];
-  let replaced = false;
-  let skipContinuation = false;
-  for (const line of lines) {
-    if (!topLevelKey.test(line)) {
-      if (!skipContinuation) {
-        out.push(line);
+/**
+ * Open YAML flow-collection depth of a line's value text, scanned outside
+ * quoted spans (`'..'` with `''` escapes, `".."` with `\"` escapes) and
+ * outside `#` comments (`#` at start or after whitespace, outside quotes).
+ */
+function flowDepthDelta(valueText: string): number {
+  let depth = 0;
+  let quote: "'" | '"' | null = null;
+  for (let i = 0; i < valueText.length; i += 1) {
+    const ch = valueText[i];
+    if (quote === "'") {
+      if (ch === "'") {
+        if (valueText[i + 1] === "'") {
+          i += 1;
+        } else {
+          quote = null;
+        }
       }
       continue;
     }
-    skipContinuation = false;
-    if (line.startsWith(`${key}:`)) {
-      out.push(renderProgressionField(key, renderedValue));
-      replaced = true;
-      skipContinuation = true;
-    } else {
-      out.push(line);
+    if (quote === '"') {
+      if (ch === '\\') {
+        i += 1;
+      } else if (ch === '"') {
+        quote = null;
+      }
+      continue;
     }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === '#' && (i === 0 || /\s/.test(valueText[i - 1]))) {
+      break;
+    } else if (ch === '[' || ch === '{') {
+      depth += 1;
+    } else if (ch === ']' || ch === '}') {
+      depth -= 1;
+    }
+  }
+  return depth;
+}
+
+/**
+ * Replace the value of one top-level frontmatter field, or append it.
+ *
+ * The replaced field's old value loses exactly its own lines: indented
+ * lines, column-zero sequence items and flow continuations (tracked by
+ * bracket depth outside quotes and comments, so a `]`/`}` closing a
+ * multi-line flow value at column zero goes with it). Blank and
+ * comment-only lines are held pending and dropped only when the next
+ * substantive line still belongs to the value (interior blank/comment
+ * inside a block); they survive byte-identical when the value has ended.
+ * Every other line — comments, blanks, quoted or hyphenated keys, every
+ * line after the old value — survives byte-identical.
+ */
+function upsertProgressionField(frontmatter: string, key: string, renderedValue: string): string {
+  const lines = frontmatter.split('\n');
+  const out: string[] = [];
+  let replaced = false;
+  let replacing = false;
+  let depth = 0;
+  let pending: string[] = [];
+  for (const line of lines) {
+    if (replacing) {
+      const trimmed = line.trim();
+      if (trimmed === '' || trimmed.startsWith('#')) {
+        pending.push(line);
+        continue;
+      }
+      const isSequenceItem = /^-(?:[ \t]|$)/.test(line);
+      const isContinuation = /^\s+\S/.test(line) || isSequenceItem || depth > 0;
+      if (isContinuation) {
+        pending = [];
+        depth += flowDepthDelta(line);
+        continue;
+      }
+      for (const p of pending) {
+        out.push(p);
+      }
+      pending = [];
+      replacing = false;
+      depth = 0;
+    }
+    out.push(line);
+    if (line.startsWith(`${key}:`)) {
+      out[out.length - 1] = renderProgressionField(key, renderedValue);
+      replaced = true;
+      replacing = true;
+      depth = flowDepthDelta(line.slice(key.length + 1));
+    }
+  }
+  for (const p of pending) {
+    out.push(p);
   }
   if (!replaced) {
     while (out.length > 0 && out[out.length - 1].trim() === '') {
@@ -906,9 +976,8 @@ export function advanceFromChecked(
     to: nextPhase,
     enteredAt,
     write: (c: string) => rewriteFrontmatter(c, (frontmatter) => {
-      let rewritten = frontmatter
-        .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${nextIdx}`)
-        .replace(/phase:\s*\S+/, `phase: ${nextPhase}`);
+      let rewritten = upsertProgressionField(frontmatter, 'current_phase_index', String(nextIdx));
+      rewritten = upsertProgressionField(rewritten, 'phase', String(nextPhase));
       rewritten = upsertProgressionField(rewritten, 'active_skill', '');
       return upsertProgressionField(rewritten, 'phase_entered_at', String(enteredAt));
     })
@@ -1439,9 +1508,8 @@ export function rewindChecked(
     result: { status: 'rewound', from: savedPhase, to: targetPhase, phaseIndex: targetIndex, enteredAt, pruned },
     write: (c: string) => {
       const rewritten = rewriteFrontmatter(c, (frontmatter) => {
-        let next = frontmatter
-          .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${targetIndex}`)
-          .replace(/phase:\s*\S+/, `phase: ${targetPhase}`);
+        let next = upsertProgressionField(frontmatter, 'current_phase_index', String(targetIndex));
+        next = upsertProgressionField(next, 'phase', String(targetPhase));
         next = upsertProgressionField(next, 'active_skill', '');
         return upsertProgressionField(next, 'phase_entered_at', String(enteredAt));
       });
