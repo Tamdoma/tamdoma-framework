@@ -433,7 +433,7 @@ async function main(): Promise<number> {
     }));
     releaseLease();
 
-    const manifestRel = SITE_REL + '/manifest.yaml';
+    const manifestRel = '.spec/workspaces/' + WS + '/context/development/' + PROJECT + '/manifest.yaml';
     const manifestAbs = path.join(CONSUMER, manifestRel);
     const assignmentsRel = '.spec/workspaces/' + WS + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
     const metaLookupAbs = path.join(CONSUMER, metaLookupRel());
@@ -445,6 +445,9 @@ async function main(): Promise<number> {
       throw new Error('prep session did not write ' + manifestRel);
     }
     const manifest = yaml.load(fs.readFileSync(manifestAbs, 'utf8')) as JsonRecord;
+    check('manifest-output-dir',
+      manifest.output_dir === '/' + SITE_REL,
+      'output_dir=' + JSON.stringify(manifest.output_dir) + ' manifestRel=' + manifestRel);
     const units = (Array.isArray(manifest.units) ? manifest.units : []) as JsonRecord[];
     const byId = new Map(units.map((u) => [String(u.unit_id), u]));
     const contextPathsOf = (unit: JsonRecord): string[] =>

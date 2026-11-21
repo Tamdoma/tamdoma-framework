@@ -234,4 +234,4 @@ See `write-content` for a complete migration example:
 3. **Always `libraries/`** for large external knowledge
 4. **Always `unit_type`** discriminator in specs and manifest
 5. **Always include `context_loading`** with `mode: conditional` and one `targets.subroutines` entry per subroutine; the scanner blocks uncovered subroutines and orphan libraries
-6. **Always `[output_path]/manifest.yaml`** with `units:` list
+6. **Always `[output_path]/manifest.yaml`** with `units:` list, except the extraction lane: it publishes `manifest.yaml` beside `_content-batch-assignments.yaml` at `/.spec/workspaces/[workspace]/context/development/[project]/manifest.yaml` with `output_dir` pointing back at `[output_path]`

@@ -148,6 +148,10 @@ export interface KindSpec {
 
 const EXTRACT_BASE = PROOF_REL + '/extraction';
 const EXTRACT_SITE = EXTRACT_BASE + '/site';
+// The extraction lane's contract location: manifest.yaml beside
+// _content-batch-assignments.yaml under context/development, with output_dir
+// on the manifest naming the project dir.
+const EXTRACT_CTX_REL = '.spec/workspaces/proof/context/development/proof';
 
 function extractWriterPage(slug: string): string {
   const noun = slug === 'services-plumbing' ? 'Plumbing' : 'Electrical';
@@ -194,8 +198,8 @@ function seedExtraction(consumer: string | null): KindSeed {
   const specRel = EXTRACT_BASE + '/writer-content/service-pages/services-plumbing.md';
   const templateRel = EXTRACT_BASE + '/composition_maps/templates/services.json';
   const metaRel = siteRel + '/src/data/shared/meta-lookup.json';
-  const manifestRel = EXTRACT_BASE + '/manifest.yaml';
-  const assignmentsRel = EXTRACT_BASE + '/_content-batch-assignments.yaml';
+  const manifestRel = EXTRACT_CTX_REL + '/manifest.yaml';
+  const assignmentsRel = EXTRACT_CTX_REL + '/_content-batch-assignments.yaml';
 
   if (consumer !== null) {
     writeText(path.join(consumer, specRel), extractWriterPage('services-plumbing'));
@@ -230,12 +234,14 @@ function seedExtraction(consumer: string | null): KindSeed {
     writeJson(path.join(consumer, targetRel), pageData('services-plumbing'));
     writeJson(path.join(consumer, siblingRel), pageData('services-electrical'));
 
-    // Extraction manifests keep output_dir implicit (the manifest dir) and
-    // unit paths manifest-dir-relative; spec/context paths stay repo-rooted.
+    // The extraction manifest lives beside the assignments file in the
+    // context dir and carries output_dir naming the project; unit paths are
+    // project-relative, spec/context paths stay repo-rooted.
     writeText(path.join(consumer, manifestRel), [
       'blueprint: website/local-business-website',
       'skill: dev-build-astro',
       'status: in_progress',
+      'output_dir: /' + EXTRACT_BASE,
       'units:',
       '  - unit_id: services-plumbing',
       '    unit_type: page',
@@ -269,7 +275,7 @@ function seedExtraction(consumer: string | null): KindSeed {
 
   const itemPath = '/' + EXTRACT_BASE + '/site/src/data/services/services-plumbing.json';
   return {
-    snapshotRoots: [EXTRACT_BASE, '.spec/development/logs', '.spec/orchestrator/state.md'],
+    snapshotRoots: [EXTRACT_BASE, EXTRACT_CTX_REL, '.spec/development/logs', '.spec/orchestrator/state.md'],
     manifestRel,
     assignmentsRel,
     outdirRel: '/' + EXTRACT_BASE,
