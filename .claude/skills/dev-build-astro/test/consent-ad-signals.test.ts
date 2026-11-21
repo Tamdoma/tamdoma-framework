@@ -153,6 +153,25 @@ describe("consent-ad-signals", () => {
     }, SLOW);
   }
 
+  // Criterion 1: the accept-pass banner wires reject through
+  // closest('[data-consent-reject]'); the gate run must pass with no
+  // "lacks data-consent-reject marker" advisory on stderr.
+  test("accept-pass: no reject-marker advisory on stderr", () => {
+    const run: GateRun = runGate("accept-pass");
+    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.report?.verdict).toBe("pass");
+    expect(run.stderr).not.toContain("lacks data-consent-reject marker");
+  }, SLOW);
+
+  // Criterion 3: the installed ads-off banner carries no reject marker and
+  // still passes, with the same silence on stderr.
+  test("adsoff-pass: no reject-marker advisory on stderr", () => {
+    const run: GateRun = runGate("adsoff-pass");
+    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.report?.verdict).toBe("pass");
+    expect(run.stderr).not.toContain("lacks data-consent-reject marker");
+  }, SLOW);
+
   // Saved-choice closure: a restored accept leaves the banner visible when
   // the page keeps prompting after a stored choice.
   test("accept-pass: saved accept keeps the banner visible", () => {
