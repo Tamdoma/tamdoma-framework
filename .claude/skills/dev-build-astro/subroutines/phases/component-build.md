@@ -102,6 +102,7 @@ interface Props {
 ```
 
 Rules:
+- The Props contract is `interface Props` or `type Props = {...}` only. Every other form — `interface Props extends Base`, an imported `Props` type, a non-literal alias such as `type Props = A & B` — is unreadable to the component loader and surfaces as a `props-unavailable` finding at the binding checks.
 - Section containers receive a `blocks[]` array and render block component children
 - Block components render individual content units. Every markdown-typed prop renders through `md()`/`set:html` (block) or `mdInline()` (inline).
 - Image props only for image-eligible blocks

@@ -14,8 +14,9 @@
 // <project>/src/offers/<slug>/components for an offer build — never the map's
 // own folder. A matched entry that cannot produce a parsed Props map is
 // 'unreadable': no bound root, an empty astroComponent, a missing path, a
-// directory, an unparseable file, or a parseable interface Props yielding no
-// props. Callers report it as the named props-unavailable finding.
+// directory, an unparseable file, a Props declaration in a form the loader
+// cannot read, or a parseable Props declaration yielding no props. Callers
+// report it as the named props-unavailable finding.
 
 const fs = require('fs');
 const path = require('path');
@@ -85,7 +86,10 @@ function tsTypeShape(annotation, itemFields) {
         if (arg) collectItemFields(arg, itemFields);
         return 'array';
       }
-      return 'object';
+      // A named type this parser cannot resolve (an imported alias such as
+      // CtaProp = string | CtaLink) has no known shape: null is never
+      // shape-rejected.
+      return null;
     }
     case 'TSObjectKeyword':
       return 'object';
@@ -93,6 +97,7 @@ function tsTypeShape(annotation, itemFields) {
       let best = 'scalar';
       for (const member of node.types) {
         const shape = tsTypeShape(member, itemFields);
+        if (shape === null) return null;
         if (SHAPE_PRIORITY[shape] > SHAPE_PRIORITY[best]) best = shape;
       }
       return best;
@@ -120,10 +125,13 @@ function tsScalarType(annotation) {
   }
 }
 
-// Parses the frontmatter "interface Props". Returns {} when the source is
-// parseable but declares no Props interface; returns null when the source
-// cannot be parsed at all (callers treat null as unavailable, {} as a
-// legitimate empty contract).
+// Parses the frontmatter Props contract. The readable forms are
+// "interface Props" and "type Props = {...}"; a Props contract declared in
+// any other form (an extends clause, an imported Props, a non-literal type
+// alias) returns null like an unparseable source. {} means the parseable
+// source declares no Props contract — a legitimate empty contract. A
+// declaration a readable form yields no members from also returns null:
+// the contract exists but the loader cannot read it.
 function loadComponentProps(astroSource) {
   const source = String(astroSource == null ? '' : astroSource);
   const fence = source.match(/^---\r?\n([\s\S]*?)\n---/);
@@ -139,12 +147,25 @@ function loadComponentProps(astroSource) {
     return null;
   }
   const props = {};
+  let declared = false;
   for (const node of ast.program.body) {
+    if (node.type === 'ImportDeclaration' &&
+        node.specifiers.some((specifier) => specifier.local && specifier.local.name === 'Props')) {
+      declared = true;
+      continue;
+    }
     const decl = node.type === 'ExportNamedDeclaration' && node.declaration
       ? node.declaration
       : node;
-    if (decl.type !== 'TSInterfaceDeclaration' || !decl.id || decl.id.name !== 'Props') continue;
-    for (const member of decl.body.body) {
+    if (!decl.id || decl.id.name !== 'Props') continue;
+    declared = true;
+    const members = decl.type === 'TSInterfaceDeclaration' &&
+        (!decl.extends || decl.extends.length === 0) ? decl.body.body
+      : (decl.type === 'TSTypeAliasDeclaration' && decl.typeAnnotation &&
+          decl.typeAnnotation.type === 'TSTypeLiteral'
+        ? decl.typeAnnotation.members : null);
+    if (members === null) return null;
+    for (const member of members) {
       if (member.type !== 'TSPropertySignature') continue;
       const name = member.key && (member.key.name !== undefined ? member.key.name : member.key.value);
       if (typeof name !== 'string') continue;
@@ -158,7 +179,7 @@ function loadComponentProps(astroSource) {
       props[name] = entry;
     }
   }
-  return props;
+  return declared && Object.keys(props).length === 0 ? null : props;
 }
 
 // Full Props read for one map entry: state, root, resolution and parse.
@@ -170,8 +191,7 @@ function componentPropsFor(componentId, mapEntry, componentRoot) {
   if (resolved.finding) return { props: null, finding: resolved.finding };
   const source = fs.readFileSync(resolved.path, 'utf8');
   const loaded = loadComponentProps(source);
-  if (loaded === null ||
-      (Object.keys(loaded).length === 0 && /interface\s+Props\b/.test(source))) {
+  if (loaded === null) {
     return { props: null, finding: 'unreadable' };
   }
   return { props: loaded };

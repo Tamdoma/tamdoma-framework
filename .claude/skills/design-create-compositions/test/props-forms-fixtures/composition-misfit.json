@@ -1,0 +1,42 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "title": "Page One",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "shape": "body-prose",
+      "content_source": "intro",
+      "binding": {
+        "consumer_id": "intro",
+        "sources": ["intro"],
+        "component": "comp-hero",
+        "props": {
+          "heading": { "literal": "Residential Plumbing" },
+          "body": { "literal": "Fast repairs for every home." },
+          "strap": { "literal": "Top rated this year" }
+        },
+        "shown": ["heading", "body"]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-benefits",
+      "shape": "body-prose",
+      "content_source": "benefits",
+      "binding": {
+        "consumer_id": "benefits",
+        "sources": ["benefits"],
+        "component": "comp-benefits",
+        "props": {
+          "heading": { "literal": "Why Choose Us" },
+          "cta": { "literal": "Call now" },
+          "discount": { "literal": "Member discount" }
+        },
+        "shown": ["heading", "cta"]
+      }
+    }
+  ]
+}

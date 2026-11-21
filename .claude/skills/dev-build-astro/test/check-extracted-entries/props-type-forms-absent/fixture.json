@@ -1,0 +1,17 @@
+{
+  "description": "type Props forms fail a binding to an absent prop: a shown prop the component's Props lack reports props-misfit for both the literal type-literal and the imported-alias components. Shares writer/plumbing.md and writer-manifest.yaml with props-type-forms.",
+  "writer": "../props-type-forms/writer",
+  "writer_manifest": "../props-type-forms/writer-manifest.yaml",
+  "runs": [
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing intro props-misfit strap design-create-compositions",
+        "plumbing benefits props-misfit discount design-create-compositions"
+      ],
+      "expectCount": 2
+    }
+  ]
+}

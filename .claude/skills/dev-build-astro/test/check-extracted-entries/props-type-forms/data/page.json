@@ -1,0 +1,18 @@
+{
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-hero",
+      "heading": "Residential Plumbing",
+      "body": "Fast repairs for every home."
+    },
+    "benefits": {
+      "sectionId": "benefits",
+      "parseStatus": "structured",
+      "component": "comp-benefits",
+      "heading": "Why Choose Us",
+      "cta": "Call now"
+    }
+  }
+}

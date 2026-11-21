@@ -1322,7 +1322,7 @@ describe('stage 5: candidate-binding function check', () => {
 
   test('literal wrong shapes still report props-misfit', () => {
     const props: ComponentProps = loadComponentProps(
-      'interface Props { season:Fact; items:Array<{name:string}>; count:number; }',
+      'interface Props { season:{name:string}; items:Array<{name:string}>; count:number; }',
     ) as ComponentProps;
     const bad: Binding = {
       consumer_id: 'shape', sources: [], component: 'Shape',

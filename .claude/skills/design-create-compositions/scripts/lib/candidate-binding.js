@@ -32,7 +32,7 @@
  *                     shown: string[], shared_with?: (string|{...binding})[] }
  *                   A ref list claims each ref's units in list order, so one
  *                   prop may consume several sources.
- *   componentProps: { <prop>: { required?, shape?: 'scalar'|'array'|'object',
+ *   componentProps: { <prop>: { required?, shape?: 'scalar'|'array'|'object'|null,
  *                             tsType?: 'string'|'number'|'boolean'|null,
  *                             itemFields?: string[] } }
  *   page:           { slug: string, routes: string[], route?: string }
@@ -81,11 +81,12 @@
  * (action-check) that need values but not findings. The resolvers themselves
  * live in _shared/libraries/binding-resolution and are re-exported here.
  *
- * loadComponentProps(astroSource) parses an .astro file's frontmatter
- * "interface Props" via @babel/parser into the componentProps shape above
- * (itemFields = required member names of array-of-object items, tsType = the
- * primitive TS type for scalar members). Returns {} when the file declares no
- * Props interface and null when the source cannot be parsed.
+ * The shared component loader's loadComponentProps parses frontmatter
+ * "interface Props" without extends and "type Props = {...}" into the map
+ * above. It returns {} for parseable source with no Props contract and null
+ * for unparseable source or a declared contract it cannot read.
+ * itemFields names required fields in array items. tsType names a primitive
+ * scalar type. A null shape means the member's shape is unknown.
  */
 
 const babelParser = require('@babel/parser');

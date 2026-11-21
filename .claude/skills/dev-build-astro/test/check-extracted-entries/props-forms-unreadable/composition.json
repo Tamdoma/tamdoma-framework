@@ -1,0 +1,39 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-intersect",
+      "content_source": "promo",
+      "binding": {
+        "consumer_id": "promo",
+        "sources": ["promo"],
+        "component": "comp-intersect",
+        "shown": ["body"]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-import",
+      "content_source": "promo-b",
+      "binding": {
+        "consumer_id": "promo-b",
+        "sources": ["promo-b"],
+        "component": "comp-import",
+        "shown": ["body"]
+      }
+    },
+    {
+      "order": 3,
+      "component": "comp-extends",
+      "content_source": "promo-c",
+      "binding": {
+        "consumer_id": "promo-c",
+        "sources": ["promo-c"],
+        "component": "comp-extends",
+        "shown": ["body"]
+      }
+    }
+  ]
+}

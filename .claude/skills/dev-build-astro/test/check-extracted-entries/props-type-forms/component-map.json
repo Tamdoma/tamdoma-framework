@@ -1,0 +1,12 @@
+{
+  "components": {
+    "comp-hero": {
+      "astroComponent": "components/comp-hero.astro",
+      "status": "matched"
+    },
+    "comp-benefits": {
+      "astroComponent": "components/comp-benefits.astro",
+      "status": "matched"
+    }
+  }
+}

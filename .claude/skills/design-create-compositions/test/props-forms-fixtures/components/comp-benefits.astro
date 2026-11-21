@@ -1,0 +1,8 @@
+---
+import type { CtaProp } from './cta';
+type Props = {
+  heading: string;
+  cta?: CtaProp;
+};
+---
+<section><h2>{Astro.props.heading}</h2>{Astro.props.cta}</section>

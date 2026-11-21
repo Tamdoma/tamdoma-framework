@@ -1,0 +1,16 @@
+{
+  "description": "Props forms the loader cannot read surface props-unavailable, never a silent pass: an intersection type, an imported Props type, and a non-empty interface Props extends.",
+  "runs": [
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing promo props-unavailable comp-intersect:unreadable dev-build-astro",
+        "plumbing promo-b props-unavailable comp-import:unreadable dev-build-astro",
+        "plumbing promo-c props-unavailable comp-extends:unreadable dev-build-astro"
+      ],
+      "expectCount": 3
+    }
+  ]
+}

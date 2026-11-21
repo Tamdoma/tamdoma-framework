@@ -1,0 +1,28 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "content_source": "intro",
+      "binding": {
+        "consumer_id": "intro",
+        "sources": ["intro"],
+        "component": "comp-hero",
+        "shown": ["heading", "body"]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-benefits",
+      "content_source": "benefits",
+      "binding": {
+        "consumer_id": "benefits",
+        "sources": ["benefits"],
+        "component": "comp-benefits",
+        "shown": ["heading", "cta"]
+      }
+    }
+  ]
+}
