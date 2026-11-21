@@ -7,6 +7,7 @@ import pagespeed from '../pagespeed/index';
 import collect from '../pagespeed/commands/collect';
 import doctor from '../pagespeed/commands/doctor';
 import {
+  LAB_METRIC_IDS,
   parsePagespeedFile,
   setPagespeedRuntimeForTests,
   type LabSlot,
@@ -456,8 +457,15 @@ describe('lab sampling', () => {
     };
   }
 
-  // A counted sample: unique fetchTime, the given LCP, and a score and LCP
+  // A counted sample: unique fetchTime, the given LCP, every lab metric
+  // scaled from the LCP so spreads differ per metric, and a score and LCP
   // node label derived from it so the representative run is identifiable.
+  const METRIC_SCALES: Record<string, number> = {
+    'total-blocking-time': 0.1,
+    'first-contentful-paint': 0.25,
+    'speed-index': 0.6,
+    'cumulative-layout-shift': 0.00001
+  };
   function measuredCall(index: number, lcp: number): () => Response {
     return () =>
       psiVariant(index, (result) => {
@@ -465,8 +473,12 @@ describe('lab sampling', () => {
         const categories = result['categories'] as Record<string, Record<string, unknown>>;
         categories['performance']!['score'] = Math.min(0.99, lcp / 10_000);
         const audits = result['audits'] as Record<string, {
+          numericValue?: number;
           details?: { items?: { type?: string; nodeLabel?: string }[] } | null;
         }>;
+        for (const [metricId, scale] of Object.entries(METRIC_SCALES)) {
+          if (audits[metricId]) audits[metricId]!['numericValue'] = lcp * scale;
+        }
         const node = audits['lcp-breakdown-insight']?.details?.items?.find((item) => item.type === 'node');
         if (node) node.nodeLabel = `variant-${lcp}`;
       });
@@ -521,23 +533,27 @@ describe('lab sampling', () => {
         'speed-index',
         'total-blocking-time'
       ]);
+      // Every metric's spread comes from the counted attempts' own values,
+      // not from one shared metric.
+      for (const metricId of LAB_METRIC_IDS) {
+        const countedValues = sampleSlot.attempts
+          .filter((attempt) => attempt.counted)
+          .map((attempt) => (attempt.slot.status === 'measured' ? attempt.slot.metrics[metricId]!.value : NaN));
+        expect(sampleSlot.spread[metricId]).toEqual({
+          low: Math.min(...countedValues),
+          high: Math.max(...countedValues)
+        });
+      }
       expect(sampleSlot.spread['largest-contentful-paint']).toEqual({ low: 1000, high: 9000 });
-      const countedLcps = sampleSlot.attempts
-        .filter((attempt) => attempt.counted)
-        .map((attempt) => (attempt.slot.status === 'measured' ? attempt.slot.metrics['largest-contentful-paint']!.value : NaN));
-      expect(sampleSlot.spread['largest-contentful-paint']).toEqual({
-        low: Math.min(...countedLcps),
-        high: Math.max(...countedLcps)
-      });
 
       const entry = result.urls.find((candidate) => candidate.url === url)!;
       const lab = entry.lab[strategy];
+      // The projection is the whole median-LCP attempt: metrics, fetch_time,
+      // score, and the diagnosis derived from that variant.
+      expect(lab).toEqual(sampleSlot.attempts[0]!.slot);
       expect(lab.status).toBe('measured');
       if (lab.status === 'measured') {
         expect(lab.metrics['largest-contentful-paint']!.value).toBe(5000);
-        expect(lab.fetch_time).toBe(sampleSlot.attempts[0]!.fetch_time);
-        expect(lab.score).toBe(0.5);
-        expect(lab.lcp_diagnosis?.element?.node_label).toBe('variant-5000');
       }
     }
     expect(result.processed).toBe(true);
