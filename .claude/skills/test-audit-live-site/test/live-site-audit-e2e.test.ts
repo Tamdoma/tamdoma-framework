@@ -22,7 +22,7 @@ import {
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { IntegrationContext, IntegrationConfig } from '../../../../integrations/_internal/types';
 import dataforseo from '../../../../integrations/dataforseo/index';
@@ -211,6 +211,7 @@ test('the setup-produced run folder binds through the pull and analysis handoffs
 	expect(runFolderLine, 'summary carries the run folder line').toBeDefined();
 	const boundRunDir = runFolderLine!.slice('run folder: '.length);
 	expect(boundRunDir).toBe(result.runDir);
+	expect(boundRunDir).not.toStartWith(`${REPO}${sep}`);
 
 	stubRecordings();
 	admitted(blueprintHandoff('e2e-pull', 'live-audit-pull', {
