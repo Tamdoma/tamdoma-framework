@@ -88,7 +88,8 @@ describe('criterion 4: one page row per fetched page with saved file, status, fi
 		const blocked = page(doc, 3);
 		expect(blocked.status).toBe(403);
 		expect(blocked.file).toBe('pages/blocked.html');
-		expect(blocked.body_text_length).toBeNull();
+		// Every fetched page carries its visible body length, whatever the status.
+		expect(blocked.body_text_length).toBe(9); // 'forbidden'
 		const lost = page(doc, 4);
 		expect(lost.status).toBeNull();
 		expect(lost.file).toBeNull();
