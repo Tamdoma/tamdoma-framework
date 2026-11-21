@@ -637,6 +637,16 @@ describe('criterion 4: halts before any task file is written', () => {
 });
 
 describe('criterion 5: printed plan mirrors plan.json and answers/ is empty', () => {
+	test('approval summary identifies the task file for each capped command', async () => {
+		const run = await runPlan();
+		const lines = renderSummary(run);
+		for (const command of Object.keys(run.commands)) {
+			const taskFile = join(run.runDir, 'tasks', `${command}.json`);
+			expect(existsSync(taskFile)).toBe(true);
+			expect(lines.some((line) => line.includes(taskFile))).toBe(true);
+		}
+	});
+
 	test('summary lines carry count, expected spend, cap and source per command, plus fetch list and run path', async () => {
 		const run = (await runPlan()) as Run;
 		const plan = readJson(join(run.runDir, 'plan.json')) as {
