@@ -1,0 +1,37 @@
+slug: check16-layout-follow
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#758"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akaa807268a9562b823704255c5ce739
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2x5
+  B:
+    session: infra
+    address: t2xb
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:59:03.324Z
+frozen:
+  .claude/skills/dev-build-astro/test/composition-page-map.test.ts: 300a59c0df7b443e72348ad114b71e9ea3992cfe
+frozen_cited: []

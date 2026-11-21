@@ -1,0 +1,38 @@
+slug: leak-raw-comment-skip
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#764"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7fbcdee4601803c1f91bbcdb7dc075
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2xx
+  B:
+    session: infra
+    address: t2xz
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T12:41:55.249Z
+frozen:
+  .claude/skills/_shared/libraries/markdown-leak-walker/raw-comments.test.js: e3d0e18d64e188c3e7b78f734b0cb070802f14a4
+  package.json: 18f50a91dd9c5db10bef4581c2caa7d3d9717a68
+frozen_cited: []

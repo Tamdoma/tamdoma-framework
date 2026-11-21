@@ -1,7 +1,0 @@
-slug: check16-used-imports
-phase: plan.synthesis
-created: '2026-11-20'
-repo: framework
-blocked-by: []
-sources:
-  - "Tamdoma/tamdoma-framework#749"

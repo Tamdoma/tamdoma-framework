@@ -1,0 +1,93 @@
+# Plan: open-event-items
+
+Slot A plan.synthesis, 2026-11-21. Sources: leaf `brief.md` + `design.md`, fork `issues/chart/analytics-tags/forks/event-contract.md` `## Taken` and both corrections of 2026-11-21.
+
+## Read-first
+
+- `.claude/skills/arch-create-analytics-config/SKILL.md` — `### Final: Write Log and Return` gains the script step; `context_loading` drops `goal-event-mapping.md` from `output/write-deliverables`.
+- `.claude/skills/arch-create-analytics-config/subroutines/output/write-deliverables.md` — Step 5 (client-side-tracking), Step 9 (notes.md Follow-up Required).
+- `.claude/skills/arch-create-analytics-config/kit/templates/client-side-tracking.md.j2` — free slots `{datalayer_events_section}`, `{platform_implementation_section}`, `{platform_code_examples}`, `{developer_notes}` go; script-owned events marker block stays.
+- `.claude/skills/arch-create-analytics-config/kit/templates/implementation-guide.md.j2` — `## GTM Installation` head snippet copy and `- [ ] GTM container loading in head` go; offer-import section (`## Loading gtm-container-import.json`) stays.
+- `.claude/skills/arch-create-analytics-config/kit/config-schema.yaml`, `kit/templates/analytics-config.yaml.j2`, `subroutines/decisions/container-type.md` — `container.load` (strategy/inject) removed; `container-type.md` key-inputs row updated (in SKILL.md's subroutine table too).
+- `.claude/skills/arch-create-analytics-config/libraries/goal-event-mapping.md` — `### Shopify Example`, `### WooCommerce Example`, `### Custom Implementation Example` removed; `custom` row of the platform hints table reworded; `{{dlv - ecommerce.transaction_id}}` and `__TRIGGER_REF__{trigger_ref}__` kept.
+- `.claude/skills/arch-create-analytics-config/subroutines/prep/load-handoff.md` — Step 6 `OR "custom"` default: the script reads the raw handoff `inputs` before this default applies, unchanged (no edit needed; it stays the writer's resolution).
+- `.claude/workspaces/website/blueprints/ecommerce-website.md` — frontmatter `analytics-config` phase (line ~151) and Phase 4h "E-commerce-specific tracking" prose (line ~1122).
+- `.claude/hooks/infrastructure/handoff-resolver.ts` + `.claude/hooks/tests/handoff-resolver.test.ts` — `draft()` merges blueprint phase `inputs` into `draft_handoff.inputs` via `effectivePhaseInputs` (`blueprint_phase` source); the leaf's criterion-5 case lives beside the existing `arch-create-analytics-config` draft test (line ~2461).
+- `.claude/hooks/tests/analytics-config-contracts.test.ts` — existing proofs kept green: `assertImplementationGuideOfferGate` (offer-import section), config-schema top-level keys, `goal-event-mapping.md` literals.
+- `.claude/hooks/tests/csp-spine.test.ts` — stage-1 replay asserts dispatch/pin/`security` only; the recording's own `analytics-config.yaml` keeps its `container.load` bytes (read-only).
+- `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md` and `ga4-direct.md` — the builder components the constants are read against (read-only, never edited).
+- `.claude/docs/analytics-tracking.md` — human doc claiming platform-specific code generation; gains the open-item rule line.
+- `learnings/LESSONS.md` — no lesson changes this plan; none read applies.
+
+## Decisions
+
+- **D1 — Script.** `scripts/open-event-items.ts` (bun, `js-yaml` already a dep). CLI: `bun scripts/open-event-items.ts --deliverable-dir <dir> --handoff <path> [--log <path>]`. Exports `GTM_BUILDER_EVENTS` and `GA4_DIRECT_BUILDER_EVENTS`. Reads `analytics-config.yaml` (`container.type`, `goals[]`, `tracking.custom_events[]`), `gtm-desired-state.json` (`customEvent` triggers' `{{_event}}` `arg1` literal) and the handoff file's `inputs` (raw presence of `ecommerce_platform`, before `load-handoff.md`'s `OR "custom"` default). No Markdown is parsed for the open set.
+- **D2 — Open set.** `gtm`: `arg1` values of `customEvent` triggers minus `GTM_BUILDER_EVENTS = ['page_view', 'cta_click']` (gtm.md pushes `page_view` in both branches and `cta_click` in the delegated click handler). `ga4-direct`: every `goals[].ga4_event` minus `GA4_DIRECT_BUILDER_EVENTS = ['page_view', 'generate_lead', 'cta_click']` (ga4-direct.md emits `page_view` via `gtag('config')` in both branches, `generate_lead` via the thank-you seed, `cta_click` in the delegated handler) minus `name` of `tracking.custom_events` rows with `on: 'click'` (the direct binding). On `ga4-direct` click goals with no binding become open items — they have no sender.
+- **D3 — Literal line.** Event item, one line in all three outputs:
+  `- **{name}** — open item: no framework builder sends this event; closes when a builder pushes it to the site dataLayer (run date {YYYY-MM-DD}).`
+  Storefront item:
+  `- **storefront funnel** — open item: platform `{platform}`; owner: none established; closes with an operator-approved storefront event build (run date {YYYY-MM-DD}).`
+- **D4 — Dated block and rewrite boundary.** One marker pair per output file, replaced in place on rerun, appended under the section heading when no markers exist (heading appended when absent): `client-side-tracking.md` under `## DataLayer Events Required` (the block is the whole events section: config rows + open items), `notes.md` under `## Follow-up Required` (writer's other lines preserved), the log under `## Handoff Notes`. `<!-- open-items-start -->` / `<!-- open-items-end -->`. `--date` overrides the run date for tests.
+- **D5 — Run point.** `SKILL.md` `### Final: Write Log and Return`: on the plan route only, after the log write, run the script then insert the dated block into the log's Handoff Notes. Never on apply/offer-import/execute/targeted routes (`offer-import-preflight.md` rewrites `gtm-desired-state.json`).
+- **D6 — `client-side-tracking.md.j2`.** All free event/platform/notes slots removed: `{datalayer_events_section}`, `{platform_implementation_section}`, `{platform_code_examples}`, `{ecommerce_events_section}`, `{developer_notes}` and their headings; `{platform_section_title}` drops with the section. Kept placeholders: `{project_slug}`, `{ecommerce_platform}` (header), `{generated_date}`, `{container_type}`, `{spa_mode}`, `{consent_mode_section}` — plus the two marker lines under `## DataLayer Events Required`. `write-deliverables.md` Step 5 loses the platform-examples bullet and names the events section script-owned; Step 9 states the writer keeps its own Follow-up lines and the script's block is separate.
+- **D7 — Blueprint.** `ecommerce-website.md` `analytics-config` phase gains `inputs.ecommerce_platform: custom` (the framework's own value; no platform integration exists). Phase 4h "E-commerce-specific tracking" text states storefront funnel events become a dated open item naming no established owner.
+- **D8 — Criterion-5 case.** New test in `.claude/hooks/tests/handoff-resolver.test.ts` beside the existing `arch-create-analytics-config` draft test: `setBlueprintState('website/ecommerce-website', 'analytics-config')`, `draft(...)` with `getSkillInputs('arch-create-analytics-config')`, assert `draft_handoff.inputs.ecommerce_platform === 'custom'` and source `blueprint_phase`.
+- **D9 — Consumer gap resolution.** Design's open question "any other reader of `container.load` or the removed template slots": grep finds none outside `arch-create-analytics-config` itself and the read-only csp-spine stage-1 recording transcript — no consumer edits.
+- **D10 — Docs.** `write-deliverables.md` Steps 5/9, `SKILL.md` Final step + subroutine-table `container.load` key-inputs, and `docs/analytics-tracking.md` (platform-code-generation claims ~l.449/987) are the affected agent docs. Human doc: `analytics-tracking.md` states the open-item rule. No other agent or human doc affected.
+- **D11 — Serial-solo.** One product unit: the script, its wiring edits and removals are one change surface owned by one file set; criterion-5's blueprint edit is disjoint but one wave of two units at most — see waves.
+
+## Interfaces
+
+- `open-event-items.ts` reads `analytics-config.yaml` via `js-yaml` (`container.type`, `goals[]`, `tracking.custom_events[]`), `gtm-desired-state.json` via JSON, handoff JSON `inputs`. Writes three Markdown outputs; run date `YYYY-MM-DD` (today, or `--date`).
+- Fixture layout per case dir under `test/fixtures/open-event-items/<case>/`: `deliverables/` (analytics-config.yaml, gtm-desired-state.json when gtm, client-side-tracking.md, notes.md), `handoff.json`, `log.md`, `expected.json` (`{ open_items, storefront: null | { platform }, date }`). Tests copy `deliverables` + `log.md` to a temp dir before running.
+
+## Units and waves
+
+| Wave | Unit | Owns | Depends on |
+| --- | --- | --- | --- |
+| 1 | U1: script + skill wiring + removals | `scripts/open-event-items.ts`, `SKILL.md`, `subroutines/output/write-deliverables.md`, `kit/templates/{client-side-tracking,implementation-guide,analytics-config}.md.j2` (`analytics-config.yaml.j2`), `kit/config-schema.yaml`, `subroutines/decisions/container-type.md`, `libraries/goal-event-mapping.md`, `.claude/docs/analytics-tracking.md` | — |
+| 1 | U2: ecommerce blueprint | `.claude/workspaces/website/blueprints/ecommerce-website.md` | — |
+
+Two units share wave 1 (disjoint paths, no shared test resource). The leaf's tests/fixtures are written by A in this pass and committed before product code: `.claude/skills/arch-create-analytics-config/test/open-event-items.test.ts`, `test/fixtures/open-event-items/*`, and the `handoff-resolver.test.ts` case (existing file → `Test-Change` trailer).
+
+## Criterion → proof map
+
+- **C1** (three outputs name `sign_up`; rerun keeps one block + writer lines; shown failing on main): new test `gtm signup names sign_up in all three outputs and a rerun leaves one block` in `test/open-event-items.test.ts`, fixture `gtm-signup`. Observation: run script over synthetic artifacts → `notes.md`/`client-side-tracking.md`/`log.md` each hold the D3 `sign_up` literal with the run date; second run → exactly one start marker per file and the writer's `Contact GTM owner` line intact. Proof command: `akrogon run-check --name plan-open-items -- bun test ./.claude/skills/arch-create-analytics-config/test/open-event-items.test.ts`. Size: seconds. Rerun trigger: any diff to the script or SKILL wiring.
+- **C2** (ga4-direct: unbound `signup` → 1 item; bound row → 0; `phone_click` unbound → 1; non-`click` `on` is not a binding): tests `ga4-direct bound and unbound click goals` over fixtures `ga4-direct` (signup bound via `custom_events` + unbound `phone_call` + `on: submit` row that binds nothing). Observation: literal open lines in `expected.json`; `submit` row case proves the `on: click` qualifier. Deliberate-break direction: treating any `on` as a binding drops `email_click` and the test goes red. Same command. Size: seconds.
+- **C3** (`cta_click` CE → 0 items; constants agree with components): `gtm cta_click customEvent yields no open item` (fixture `gtm-cta-click`) plus `builder constants are sent by their container's component` — imports `GTM_BUILDER_EVENTS`/`GA4_DIRECT_BUILDER_EVENTS` from the script and asserts each is pushed in the fenced component of `dev-build-astro/subroutines/analytics/gtm.md` / `ga4-direct.md` (literal `event: '{e}'` or `'{e}'` in the file's code). Deliberate-break direction: a constant entry the component does not send turns the agreement test red. Same command. Size: seconds.
+- **C4** (supplied `ecommerce_platform` → exactly one storefront item printing it, no owner; absent key → none despite the `load-handoff` default): `storefront item fires only on a supplied ecommerce_platform` over `gtm-signup-ecommerce` (`inputs.ecommerce_platform: magento` — printed as given) and `gtm-signup` (no key → none). Observation: the D3 storefront literal with the platform as given, "none established" owner and the operator-approved close. Deliberate-break direction: reading the defaulted value emits the item when the key is absent and the no-key case goes red. Same command. Size: seconds.
+- **C5** (ecommerce-website `analytics-config` phase handoff carries `inputs.ecommerce_platform: custom`): new test in `handoff-resolver.test.ts` per D8, asserting `draft_handoff.inputs.ecommerce_platform === 'custom'` via the resolver's `effectivePhaseInputs` merge; plus `akrogon run-check --name plan-contracts-verify -- bun run contracts:verify` exit 0. Observation: the resolved `inputs` key in the draft report and the resolver field source. Size: seconds/minutes. Red today: `ecommerce_platform` resolves `undefined`.
+- **C6** (`container.load` gone; free slots gone; platform examples gone; GTM head copy + checklist line gone; offer-import section unchanged): `bun test ./.claude/hooks/tests/analytics-config-contracts.test.ts` (pins offer-import section, schema keys, mapping literals — kept green; `container.load` was never required by it) plus `akrogon run-check --name plan-removed-text -- sh -c '! grep -n "container.load\|load_strategy\|load_inject" .claude/skills/arch-create-analytics-config/kit/config-schema.yaml .claude/skills/arch-create-analytics-config/kit/templates/analytics-config.yaml.j2 .claude/skills/arch-create-analytics-config/subroutines/decisions/container-type.md && ! grep -n "{datalayer_events_section}\|{platform_implementation_section}\|{platform_code_examples}\|{ecommerce_events_section}\|{developer_notes}" .claude/skills/arch-create-analytics-config/kit/templates/client-side-tracking.md.j2 && ! grep -n "^### Shopify Example$\|^### WooCommerce Example$\|^### Custom Implementation Example$" .claude/skills/arch-create-analytics-config/libraries/goal-event-mapping.md && ! grep -n "gtm.js?id=\|GTM container loading in head" .claude/skills/arch-create-analytics-config/kit/templates/implementation-guide.md.j2'`. Red today: every greppable literal is still present. Size: seconds.
+- **C7** (CSP contributions unchanged): `akrogon run-check --name plan-csp-stage1 -- bun test ./.claude/hooks/tests/csp-spine.test.ts -t "stage 1"` exit 0; the leaf edits no recording file and no `security` producer. Size: minutes. Green today per readiness proof; re-run confirms.
+
+## Condition checks traced (skill rule)
+
+| Condition (criterion) | Decision it could break | Case or traced reason |
+| --- | --- | --- |
+| C1 "a rerun leaves one block and keeps the writer's other Follow-up lines" | D4 replace/append logic | T1 asserts one `open-items-start` per file and the pre-seeded `Contact GTM owner` line survives run 2; an append-only or whole-section rewrite goes red |
+| C1 "each line carries the run date" | D3 literal | Expected lines interpolate `{date}`; test reads today's `new Date().toISOString().slice(0,10)` as the default and asserts `--date` override — no calendar-fragile literal |
+| C2 "only `on: click` rows bind" | D2 binding filter | `ga4-direct` fixture carries `email_click` with `on: submit` → `email_click` is an open item; an `on`-insensitive join drops it and goes red |
+| C4 "absent key yields none even though load-handoff defaults it" | D1 raw-inputs read | `gtm-signup` handoff omits `inputs.ecommerce_platform` → no storefront item; reading the post-default value breaks this |
+| C3 "every constant entry is sent by the documented component" | D2 constants vs gtm.md/ga4-direct.md | Agreement test reads the real component files; a future edit to the component or a bogus constant entry goes red |
+| C5 "resolved handoff carries the blueprint input" | D7 blueprint inputs | Draft asserts the key through `draft()`; dropping the phase input or a wrong value (`shopify`) goes red |
+| C6 "offer-import section unchanged" | D7/removals | `assertImplementationGuideOfferGate` (existing) pins the whole section; the leaf's removal grep never touches it |
+
+## Red evidence (plan.synthesis, before product code)
+
+- `check plan-open-items: 1` (`implementation/check-plan-open-items-1795277714342-596494.log`): all five C1–C4 tests red — `error: Cannot find module '../scripts/open-event-items'`; the script does not exist. (First label `plan-open-items` run, log `check-plan-open-items-1795277709001-594571.log`, failed on missing `node_modules`; `bun install --frozen-lockfile --backend=copyfile` was run in the worktree, the rerun is the recorded red.)
+- C5 resolver case — `check plan-resolver-ecom: 1` (`check-plan-resolver-ecom-1795277716902-598462.log`): `Expected: "custom", Received: undefined` at `handoff-resolver.test.ts` — the ecommerce-website phase carries no `ecommerce_platform` input.
+- C5 contracts — `check plan-contracts-verify: 0` (`check-plan-contracts-verify-1795277722361-603786.log`): `bun run contracts:verify` exits 0 today (warnings only, unrelated fixture paths).
+- C6 — `check plan-contracts: 0` (`check-plan-contracts-1795277721381-603788.log`): `analytics-config-contracts.test.ts` green today, 272 expects; the leaf must keep it green. The leaf's own removed-text check `check plan-removed-text: 1` (`check-plan-removed-text-1795277719545-602480.log`) is red: `container.load` in `config-schema.yaml`/`container-type.md`, `{load_strategy}`/`{load_inject}` in `analytics-config.yaml.j2` — the chain stops at the first grep; remaining literals (template slots, platform examples, GTM head copy, checklist line) are asserted by the same command and stand red until the removals land.
+- C7 — `check plan-csp-stage1: 0` (`check-plan-csp-stage1-1795277724401-605834.log`): stage-1 replay green today (3 pass); the leaf changes no input it asserts.
+
+## Environment
+
+`env: []`, `env_names: []`, readiness `grants: []`/`produces: []`/`inputs: []` — no credential is consumed. `akrogon status open-event-items` shows no `Missing:` lines. No paid or live call is planned; fixtures are synthetic and no client identity appears.
+
+## Implementation notes
+
+- 2026-11-21 · Slot B adds standalone GA4 Direct click binding rows under D4. The design requires the events section to include `tracking.custom_events` under “Literal interfaces”. The plan omitted how to render the rows when no goal shares their event name.
+
+## Implementation notes
+
+- 2026-11-21 (check.fix): corrected D2 — `cta_click` is not a GA4 Direct builder event: analytics/ga4-direct.md emits it only through configured `tracking.custom_events` `on: click` bindings, so `GA4_DIRECT_BUILDER_EVENTS = ['page_view', 'generate_lead']` (B's fix 26f8ef51/2d8afdb3). D2's open set also covers the D4 interface: configured `on: click` rows render as config rows in the events section even with no matching goal. Criterion proofs now include a C1 section-scoped check, a C2 unbound `sign_up` fixture, an emission-literal agreement test (component or its named seed; quoted mentions don't count), and recorded deliberate-break runs.

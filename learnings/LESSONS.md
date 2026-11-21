@@ -1,5 +1,7 @@
 # Lessons
 
+- 2026-11-21: bun's `expect().rejects`/`.resolves` inflates every await inside a heavy promise ~50-100x — a `.rejects` wrapper on a `runPrep` call containing Playwright captures cost 105-128 s while try/catch + `toMatchObject` cost 0.9 s; assert thrown halts in try/catch, never wrap browser-heavy promises in async-expect. History: [async-expect on browser-heavy promises](history/2026-11-21-async-expect-browser-promise.md).
+
 - 2026-11-18: `publishRelease`/`publishFixtureRelease` build from `refs/heads/main`, not the checkout — a fixture publishing an older commit must `checkout --detach` + `git update-ref refs/heads/main <sha>` (a checked-out `main` refuses `branch -f`), publish, then restore `main`; the failure surfaces one call late as an unrelated `git rm` error in the release builder. History: [publishRelease reads main not the checkout](history/2026-11-18-publish-release-reads-main-not-checkout.md).
 
 - 2026-11-06: a repair lane fed by a first-failure validator cannot regenerate a whole artifact; a plant that empties the file costs one paid round per missing field. Mechanism: `parseChromeJson` reports the first failing field, and the chrome repair brief carries no file shape, so the unparseable chrome plant in record-fixture-weave L7 ran 10 repair rounds without converging. History: [chrome repair rebuilds one field per round](history/2026-11-06-chrome-repair-rebuilds-one-field-per-round.md).

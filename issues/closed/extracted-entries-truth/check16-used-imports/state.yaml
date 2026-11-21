@@ -1,0 +1,37 @@
+slug: check16-used-imports
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: aka71409903f771343b5bf7b704cba62
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2x2
+  B:
+    session: infra
+    address: t2x8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:44:07.266Z
+frozen:
+  .claude/skills/dev-build-astro/test/composition-page-map.test.ts: 51c3d5d8ca59100d2eb296a33a60c3f9d088a23e
+frozen_cited: []

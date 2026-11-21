@@ -1,0 +1,50 @@
+slug: scan-kind-warning
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#783"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak6594e8a04ff3ecc76ed0c906c73ebf
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2y5
+  B:
+    session: infra
+    address: t2yg
+prompted:
+  B:
+    turn: 3
+    address: t2yg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T15:24:45.776Z
+broadcast:
+  kind: issue
+  name: registry-scan-noise
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/registry-scan-noise
+  pushed: c55916dc110f3cb8d72c5e7793a9fd161a392927
+  sources:
+    - "Tamdoma/tamdoma-framework#783"
+frozen:
+  .claude/hooks/tests/handoff-resolver.test.ts: 18f01cefdbee2a46f2b5fb50e6594238a91bb8d4
+  .claude/hooks/tests/pretool-skill.test.ts: 8b19cade495b95da8efc32c4a7b83bce6dc0bc6b
+  .claude/hooks/tests/skill-invocation-guard.test.ts: 46783204250d7d72b4a9091a7e38880d5ecd8f3a
+  .claude/hooks/tests/skill-registry.test.ts: eceba6b2e5999ab6bca29b142a339873a97c4132
+frozen_cited: []

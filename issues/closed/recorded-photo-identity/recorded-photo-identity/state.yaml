@@ -1,0 +1,47 @@
+slug: recorded-photo-identity
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#743"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0f5d49a4c1c8c8906f5d38a36b27ac
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2x7
+  B:
+    session: infra
+    address: t2x9
+prompted:
+  B:
+    turn: 4
+    address: t2x9
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:55:45.901Z
+broadcast:
+  kind: issue
+  name: recorded-photo-identity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/recorded-photo-identity
+  pushed: 165294685ee10ca8284633b580a7e42dcb871a5d
+  sources:
+    - "Tamdoma/tamdoma-framework#743"
+frozen:
+  .claude/hooks/tests/site-media-publisher.test.ts: a9b23f9af35c5ebeee14b03fa8d3d2505cf0cece
+frozen_cited: []

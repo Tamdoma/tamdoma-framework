@@ -1,0 +1,38 @@
+slug: image-notes-astro-comment
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#764"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc249f81f229a066f520bd97a4bfe07
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2xw
+  B:
+    session: infra
+    address: t2xy
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T12:34:15.693Z
+frozen:
+  .claude/skills/dev-build-astro/test/remote-image/run.js: a26963c99d0dac5ad9286808d72ceaaf181d29e0
+  .claude/skills/dev-build-astro/test/remote-image/site/astro.config.mjs: 7ae631400f699034277930ef8a3e8713dcfe8f98
+frozen_cited: []

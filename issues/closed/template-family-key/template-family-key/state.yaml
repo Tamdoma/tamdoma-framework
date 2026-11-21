@@ -1,0 +1,48 @@
+slug: template-family-key
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#744"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak5dce2bacfe7b9f0f6ac46f5c7255cc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2xj
+  B:
+    session: infra
+    address: t2xk
+prompted:
+  B:
+    turn: 4
+    address: t2xk
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T10:31:12.045Z
+broadcast:
+  kind: issue
+  name: template-family-key
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/template-family-key
+  pushed: 8b476dd775572c231499f06a597569263f36ceed
+  sources:
+    - "Tamdoma/tamdoma-framework#744"
+frozen:
+  .claude/hooks/tests/family-resolver.test.ts: 838d0597fe212e3a75a52e06f2ea7961705ad46e
+  .claude/hooks/tests/image-slot-assignment.test.ts: d78b4e1ca419d33cdf2e67c8f7623056dce54fd0
+frozen_cited: []

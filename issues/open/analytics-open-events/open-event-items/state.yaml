@@ -1,7 +1,66 @@
 slug: open-event-items
-phase: plan.synthesis
-created: '2026-11-21'
+phase: merge
+created: 2026-11-21
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#745"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka1fed43ee1034dd989317c0227dabb
+worktree: /home/ivan/.akrogon/worktrees/framework/open-event-items
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2yr
+  B:
+    session: infra
+    address: t2yt
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T16:37:11.035Z
+frozen:
+  .claude/hooks/tests/handoff-resolver.test.ts: 8d1619d7457daf676964fdf0b2b7e748b49d26d8
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/ga4-direct/deliverables/analytics-config.yaml: 504ab0667b22afe0e248ea867ab00fe090d8f2eb
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/ga4-direct/deliverables/client-side-tracking.md: 6bab61c69b49abb38ffc0eed35d6185c6ee228a9
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/ga4-direct/deliverables/notes.md: d2634fd63028c98d8005e1724a988a2a6594a17d
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/ga4-direct/expected.json: 85481cf8cb1c4294d448608274dd569f32742088
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/ga4-direct/handoff.json: bf4e89df840f37c007f69f6559b5b7865d2c988a
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/ga4-direct/log.md: d28febd06060edcdfbb7799759c59d38c1d2ba00
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-cta-click/deliverables/analytics-config.yaml: 9635ed0af44c40379c3182218789932821b8eb2c
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-cta-click/deliverables/client-side-tracking.md: 2728c253b6b3f907852603d6a48d55ea602f75e0
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-cta-click/deliverables/gtm-desired-state.json: fdf65b80b681b27171935dc7fa3eed865c837fbf
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-cta-click/deliverables/notes.md: d2634fd63028c98d8005e1724a988a2a6594a17d
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-cta-click/expected.json: 890f2375f698c570bd714ad403081a9942300ffc
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-cta-click/handoff.json: 8e73d56683dc530181f4fb44b5d452f1b02c28f6
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-cta-click/log.md: f84828f9a048f70fcabea3cc9ff54ff1d743ea25
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup-ecommerce/deliverables/analytics-config.yaml: fc18452f4e22a443fa253edf5162f95c3d949b94
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup-ecommerce/deliverables/client-side-tracking.md: 247dd362ef1dac9e5ab9e8566f0d6df2dac4bda1
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup-ecommerce/deliverables/gtm-desired-state.json: de642427cea60c5f1d80cedcf82776e37e8ee61b
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup-ecommerce/deliverables/notes.md: 943fcbca7d2f5f8a5c19be75b958721e46ec49ef
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup-ecommerce/expected.json: 4e406108cd249e03f7d38450e83f8a9492b63341
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup-ecommerce/handoff.json: 43351971e5700b9f9d065d59bb00613ad34ae2d9
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup-ecommerce/log.md: 4614ce74ae70bd343e36a473d892820f510b0850
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup/deliverables/analytics-config.yaml: fc18452f4e22a443fa253edf5162f95c3d949b94
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup/deliverables/client-side-tracking.md: 247dd362ef1dac9e5ab9e8566f0d6df2dac4bda1
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup/deliverables/gtm-desired-state.json: de642427cea60c5f1d80cedcf82776e37e8ee61b
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup/deliverables/notes.md: 943fcbca7d2f5f8a5c19be75b958721e46ec49ef
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup/expected.json: 6f6f8c4fb8e1a03004822e5fb31157d39f4a052e
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup/handoff.json: d0a78df9f422f4b72011738b1ba9c5ac6351b6d9
+  .claude/skills/arch-create-analytics-config/test/fixtures/open-event-items/gtm-signup/log.md: 4614ce74ae70bd343e36a473d892820f510b0850
+  .claude/skills/arch-create-analytics-config/test/open-event-items.test.ts: a729318b3768e4f7b3e1c3361cbcc365f991c768
+frozen_cited: []

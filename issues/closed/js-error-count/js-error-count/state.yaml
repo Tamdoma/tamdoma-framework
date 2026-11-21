@@ -1,0 +1,37 @@
+slug: js-error-count
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#785"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak1c2d1bf0784c26d7a4915c4ba0aa01
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2y7
+  B:
+    session: infra
+    address: t2yf
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T15:18:05.689Z
+frozen:
+  .claude/skills/test-audit-technical-seo/test/ingest-spider-findings.test.ts: 7a522ba1eece9b7662071ef3fb6dea51e8485cfc
+frozen_cited: []

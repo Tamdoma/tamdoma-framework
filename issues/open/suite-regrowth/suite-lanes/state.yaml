@@ -1,0 +1,11 @@
+slug: suite-lanes
+phase: plan.synthesis
+created: '2026-11-21'
+repo: framework
+blocked-by: 
+  - updater-history-walk
+  - emdash-dev-waits
+  - deploy-core-waits
+  - satellite-test-waits
+  - wiring-checks-cheap
+sources: []

@@ -1,0 +1,48 @@
+slug: dispatch-log-facts
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#794"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akd69ece8b1d0844c7844f1c5866c84a
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2y0
+  B:
+    session: infra
+    address: t2y1
+prompted:
+  B:
+    turn: 3
+    address: t2y1
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T13:42:06.917Z
+broadcast:
+  kind: issue
+  name: workers-dispatch-log
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/workers-dispatch-log
+  pushed: 6c41df5204dd4388ce05b8d054e482157a3a467c
+  sources:
+    - "Tamdoma/tamdoma-framework#794"
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 66554adbe94b99ae81c403d8811d6062dd192acd
+  .claude/skills/dev-cf-workers-setup/test/setup-core.test.ts: b7aaac996903e3f64fd169916d9842d0900327b6
+frozen_cited: []

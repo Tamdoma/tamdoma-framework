@@ -1,0 +1,83 @@
+slug: loader-props-forms
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak0bae926805616eddfbdb51014efa39
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wv
+  B:
+    session: infra
+    address: t2ww
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:24:16.447Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: 37b25eb8a6c77ab00ff2881715c355a7e24f030f
+  .claude/skills/_shared/libraries/component-loader/index.js: 81ffc46690aaad28950b91f2fd38072d40a21369
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/component-map.json: 7568bbe21df15e3f70cf370e86f7af4ecac27734
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/components/comp-benefits.astro: 91b2142e1e0455eee415fee5a401bf71d211386d
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/components/comp-extends.astro: b813c0972827ce8fef07d96b18a5e293c6448e6b
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/components/comp-hero.astro: 4ee5ee609bf669985c504563c92b2ce2d9c35afe
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/components/comp-import.astro: 398208c55f5f5e285e7dd59565b9656774601c6d
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/components/comp-intersect.astro: f672a38db0376caca2a330de839e599da088a81b
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/composition-misfit.json: 5d4fe816cc8a112b5773dc7bd926ddb9bfb1d81b
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/composition-pass.json: d369436d7970ed8f4777a35fb282d91b7efd613b
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/composition-unreadable.json: d8489869c95c46059691588c999280ad9f58bce5
+  .claude/skills/design-create-compositions/test/props-forms-fixtures/writer/page1.md: 5ae774faf3657838851ed532b5e7930e5da251f8
+  .claude/skills/design-create-compositions/test/props-forms.test.ts: 51a62ec1cb1607cbb631a5b1483c2a00177e0477
+  .claude/skills/dev-build-astro/subroutines/phases/component-build.md: 62f5e1e0c16b55a1ae2c0fc34175b55f03e035de
+  .claude/skills/dev-build-astro/test/check-extracted-entries/object-prop/components/comp-section-content.astro: 87ed27530c44da6599f803064cb3bcb8048c16fe
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/component-map.json: e42a9469f63d2341a17eef129fa3088ac7705219
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/components/comp-extends.astro: b813c0972827ce8fef07d96b18a5e293c6448e6b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/components/comp-import.astro: 398208c55f5f5e285e7dd59565b9656774601c6d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/components/comp-intersect.astro: f672a38db0376caca2a330de839e599da088a81b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/composition.json: 2e2c201108ce18c9b4bd154512784d04031b6c60
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/data/page.json: ef9af18bdea14817a549ca967527579adc6efb3f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/fixture.json: 4ae4c062104d3731064f7bc7a9b8ea778daffa11
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-forms-unreadable/writer/plumbing.md: da8f7bd3912e55d4a55f4ca48178d534db82db57
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/component-map.json: e0b67bade1ba36e3fab15978e110ea46881d62de
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/components/comp-benefits.astro: 91b2142e1e0455eee415fee5a401bf71d211386d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/components/comp-hero.astro: 4ee5ee609bf669985c504563c92b2ce2d9c35afe
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/composition.json: 717a136b2019f236729d0485ea18746d549d5466
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/data/page.json: 0890e2c92271ad0b881c0d095367f5eacab2fd87
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/fixture.json: 744bde2b5aaa7d01de8833024cd17e07758b7fa7
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms-absent/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/component-map.json: e0b67bade1ba36e3fab15978e110ea46881d62de
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/components/comp-benefits.astro: 91b2142e1e0455eee415fee5a401bf71d211386d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/components/comp-hero.astro: 4ee5ee609bf669985c504563c92b2ce2d9c35afe
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/composition.json: 07c41bf37a4b36d34bccde85d52c758b835df865
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/data/page.json: 389785c8c88471b466d741873ff4267c04f18c96
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/fixture.json: d22ad36b5c22631c520a17f135f461377338edce
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/props-type-forms/writer/plumbing.md: 31f406eca88264f897f510ed731f5eb3d513d3d5
+frozen_cited: []

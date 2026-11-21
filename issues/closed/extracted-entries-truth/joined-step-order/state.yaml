@@ -1,0 +1,48 @@
+slug: joined-step-order
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak29afc4f1a631192d65a4e685fcd126
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2x1
+  B:
+    session: infra
+    address: t2xc
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:56:25.617Z
+frozen:
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/component-map.json: 6b7669d0f1ca4aaddc26734505a181a5a6d4df47
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/components/comp-section-steps.astro: 92ad2b0bf18e41fc7ffe2657fb843f0f12afb58a
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/composition.json: 6775b0c11887f71918ebe150e57df09c4d2308bc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/data/page-cross.json: a86997b3d28cee4bdd443905b7449f8fc8387fcb
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/data/page-ok.json: ed79cbc54bbe08024f7584052e5fd73c2226d47e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/data/page-rev.json: 6fe094e80130bcee16e7722d00a748198225f509
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/fixture.json: 75303701474c94c24a8efcc82af6d0e7141b5fcf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/joined-step-order/writer/plumbing.md: 9676ba2b98b48117e26db377fc982098df8219c1
+frozen_cited: []

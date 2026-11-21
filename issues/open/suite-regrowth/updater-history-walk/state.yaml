@@ -1,0 +1,43 @@
+slug: updater-history-walk
+phase: merge
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak4b5a58487bb33716613a6de720d19d
+worktree: /home/ivan/.akrogon/worktrees/framework/updater-history-walk
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2zk
+  B:
+    session: infra
+    address: t2zv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T19:32:20.404Z
+frozen:
+  .claude/skills/admin-factory-update/test/fixture-harness.ts: 67727a9fa45ec912b2de4b78970258736a49a002
+  .claude/skills/admin-factory-update/test/history-read-alone.fixtures.ts: 2693897a1be3158349fc18a681495dfaf21b7c7a
+  .claude/skills/admin-factory-update/test/history-read-count.fixtures.ts: 346ee311eb7fde4cceb7f765f8851f620a1bae66
+  .claude/skills/admin-factory-update/test/history-read-harness.ts: 1452211d8841855d29884d0be66613b24ba84671
+  .claude/skills/admin-factory-update/test/history-read-parity.fixtures.ts: b79acb0ec35d5cadea64c485754d79d798a296f4
+  .claude/skills/admin-factory-update/test/history-read-refusals.fixtures.ts: 8bdc02abfe9885b076b717ab35ffb61552534231
+  .claude/skills/admin-factory-update/test/project-wrangler.fixtures.ts: 9809b1ca1b6f28dc6ea39987cb7986c37dab8c53
+frozen_cited: []

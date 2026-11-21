@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: AKROGON_BASE in leaf-scope verify env
+    command: "akrogon config | grep AKROGON_BASE in a framework leaf worktree; git merge-base HEAD origin/main"
+    identity: local user ivan on this host
+    target: framework repo on this host
+    version: akrogon release 1502fbdf
+    date: '2026-11-21'
+    result: "AKROGON_BASE equals the merge base; verify passOnce passes it to each run-check env"
+    cleanup: none, read-only
+    limits: "one worktree read; does not prove verify-aliases fails on a planted conflict"
+    record: issues/chart/suite-regrowth/forks/suite-cuts.md
+  - operation: per-script Done in and per-test time lines in verify logs
+    command: "grep Done in and (pass) [ms] lines in green merge logs"
+    identity: local user ivan on this host
+    target: framework repo on this host
+    version: framework main 2026-11-21
+    date: '2026-11-21'
+    result: "every script prints <lane> | <script> | Done in <n>s and every bun test prints its time"
+    cleanup: none, read-only
+    limits: "run-fixtures style runners print no per-file time"
+    record: issues/chart/suite-regrowth/forks/suite-cuts.md

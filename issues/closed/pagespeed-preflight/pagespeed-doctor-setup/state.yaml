@@ -1,0 +1,47 @@
+slug: pagespeed-doctor-setup
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#788"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak02bd289f1c2fa9c3e29c3c0efbae9b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2y8
+  B:
+    session: infra
+    address: t2yc
+prompted:
+  B:
+    turn: 3
+    address: t2yc
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T15:19:24.852Z
+broadcast:
+  kind: issue
+  name: pagespeed-preflight
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pagespeed-preflight
+  pushed: c66496d3065bb256eb4df1a4652c59a63d21ffb8
+  sources:
+    - "Tamdoma/tamdoma-framework#788"
+frozen:
+  integrations/tests/seo-spider-subroutines.test.ts: 349aea40c85d7fd876dadc8a37a3af5dab450b11
+frozen_cited: []

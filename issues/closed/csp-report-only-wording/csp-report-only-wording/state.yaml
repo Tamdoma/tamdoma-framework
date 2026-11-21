@@ -1,0 +1,45 @@
+slug: csp-report-only-wording
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak1190173b88d30f59aef53560f3ab70
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2yb
+  B:
+    session: infra
+    address: t2yd
+prompted:
+  B:
+    turn: 3
+    address: t2yd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T15:20:23.198Z
+broadcast:
+  kind: issue
+  name: csp-report-only-wording
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/csp-report-only-wording
+  pushed: 08ba98ca1be369e142b5e47747c87e9c2402f56d
+  sources: []
+frozen:
+  .claude/skills/test-audit-technical-seo/test/ingest-spider-findings.test.ts: 2bbc6764eea764a1865dc492479d558e5011fa20
+frozen_cited: []

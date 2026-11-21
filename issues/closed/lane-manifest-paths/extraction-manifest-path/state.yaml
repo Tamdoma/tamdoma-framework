@@ -1,0 +1,48 @@
+slug: extraction-manifest-path
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#753"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak2b346a337671710bdf9f3f6a1300cb
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2x4
+  B:
+    session: infra
+    address: t2xd
+prompted:
+  B:
+    turn: 5
+    address: t2xd
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T13:15:44.124Z
+broadcast:
+  kind: issue
+  name: lane-manifest-paths
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lane-manifest-paths
+  pushed: 54fddd087bae396f725591f5dd5ffdc8f04bb4d2
+  sources:
+    - "Tamdoma/tamdoma-framework#753"
+frozen:
+  .claude/hooks/tests/batch-lane-fixtures.test.ts: 925bd737e2e369f0fbaf2bf39e4a5d078ef3ed3d
+  .claude/skills/dev-build-astro/test/offer-scoping/run-fixtures.ts: d346d3adce5acd9f8022c4d1a2a9b7d5434ac18b
+frozen_cited: []

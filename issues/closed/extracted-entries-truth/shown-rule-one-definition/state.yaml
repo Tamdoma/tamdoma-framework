@@ -1,0 +1,110 @@
+slug: shown-rule-one-definition
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akdfafebcbf0e70f10365eb109ceefb4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wq
+  B:
+    session: infra
+    address: t2wt
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:25:41.966Z
+frozen:
+  .claude/hooks/tests/heading-only-extraction.test.ts: e12be0f5d333a658ee5dfff910704ef6134aa0ac
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/component-map.json: 0d4810f2bc1ca9afc555f90b483d660cfd9f87e9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/components/comp-section-features.astro: 3baeecabac179853d251af3764a8437b91483a79
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/composition.json: 359304c417ca5726cc4438c25bf4d3de2005482b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/data/page-prose.json: 5ec531521ad7fc0bd6a2cd8ed41220ddb2e00c1c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/fixture.json: 2867fbf4bb4d478f0f80ad2720de2761728a9e57
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/ia.md: 7a1fc5a88640b68c2dbc8840479a5b2658e1bbcf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/log.md: d5f3d0c009b1d854acbd6a67da21069264f952a0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-literal/writer/plumbing.md: 852c438945a6f07daffa64a663788980ecf84e12
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/component-map.json: 0d4810f2bc1ca9afc555f90b483d660cfd9f87e9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/components/comp-section-features.astro: 3baeecabac179853d251af3764a8437b91483a79
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/composition.json: 0b4466248c80fea2af297981bb04474ff37ac8df
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/data/page.json: fae2aebbcc5006c2ac2716e608682c915b6848d1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/fixture.json: 47fc0799c1909b6aeab71d3469865e182b098b9f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/ia.md: 7a1fc5a88640b68c2dbc8840479a5b2658e1bbcf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/log.md: d5f3d0c009b1d854acbd6a67da21069264f952a0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-outside/writer/plumbing.md: 852c438945a6f07daffa64a663788980ecf84e12
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/component-map.json: 0d4810f2bc1ca9afc555f90b483d660cfd9f87e9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/components/comp-section-cta.astro: ad45edebfdd9c913f69c61996ffea035598d4cee
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/components/comp-section-features.astro: 3baeecabac179853d251af3764a8437b91483a79
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/composition.json: d6728614efdee9263b29eb5fcfd1c4d2de10d456
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/data/page-wrong-source.json: 3a70aeac0505cb2024e873b23b7b940b598a81a3
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/fixture.json: fb761079326d4587acbb07dc0be9e0bd01732d89
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/ia.md: 7a1fc5a88640b68c2dbc8840479a5b2658e1bbcf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/log.md: d5f3d0c009b1d854acbd6a67da21069264f952a0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose-wrong-source/writer/plumbing.md: 265b3c8765b939a44ef12b6bee3704978e7e5238
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/component-map.json: 0d4810f2bc1ca9afc555f90b483d660cfd9f87e9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/components/comp-section-features.astro: 3baeecabac179853d251af3764a8437b91483a79
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/composition.json: 0ddd8f1ecd55868ee6753bd93bb5bd205e501e68
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/data/page-blank-heading-list.json: 13bc0dc1ba91589b3ba4aca00a5723f0516b0906
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/data/page-blank-heading-prose.json: b320f18137c2b55bdcc5a77b90cf940e75170d0e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/data/page-heading-only.json: fae2aebbcc5006c2ac2716e608682c915b6848d1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/data/page-intro-repeat.json: 253b1e5a5d75f2683f8ac4733d5974b6d164737d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/data/page-list.json: 888037f0fccd9be8c6dc99ee6d5e67f953d9f1e7
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/data/page-prose.json: 5ec531521ad7fc0bd6a2cd8ed41220ddb2e00c1c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/data/page-wrong-heading.json: ea8ea7062ef8b00e0f83c4073f507f5feace2c40
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/fixture.json: cd3d65ddb783d025dba9d1c8c0fd3fc7c5a3785b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/ia.md: 7a1fc5a88640b68c2dbc8840479a5b2658e1bbcf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/log.md: d5f3d0c009b1d854acbd6a67da21069264f952a0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/writer-manifest.yaml: 434f9bf3ae54baf000d229cee0c597839a403116
+  .claude/skills/dev-build-astro/test/check-extracted-entries/ref-list-or-prose/writer/plumbing.md: 852c438945a6f07daffa64a663788980ecf84e12
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-heading-only/compositions/service.json: 3e57426d45563408288c959c855d51fdee267b56
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-heading-only/fixture.json: 7091a721c55374da5f59014a7eb8238581c37845
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-heading-only/writer/service-a.md: e3bf7529758f6402451ae7624dd0c9713be06897
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-intro-repeat/compositions/service.json: d31c92c7d5458099b3cffa32d26e456d68e63848
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-intro-repeat/fixture.json: d9c440ffdfb6bb3757a1c8fd1b5fa255076bffcd
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-intro-repeat/writer/service-a.md: 9a5846f856cc97e40a55fe7e900ee3ec69a3e205
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-wrong-source/compositions/service.json: ca284c2d57415cac3eb7956aa68284e4a29a8b83
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-wrong-source/fixture.json: d9c440ffdfb6bb3757a1c8fd1b5fa255076bffcd
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/fail-template-shown-wrong-source/writer/service-a.md: 8982c9f1dfe580a4c48e269eb0b81ba39456738e
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-list-member/compositions/service.json: 566cc34b437c75601e42c2a80cccc164de8db82f
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-list-member/fixture.json: 2eb405cea5c4f205842e074e61961aa4d3d40e21
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-list-member/writer/service-b.md: 62ed820d9e46766446882411ee268f3539029497
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-prose-member/compositions/service.json: d31c92c7d5458099b3cffa32d26e456d68e63848
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-prose-member/fixture.json: 2eb405cea5c4f205842e074e61961aa4d3d40e21
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/pass-template-shown-prose-member/writer/service-a.md: 06cb20d9bbf63b4ac55d556713b325ce473d1b02
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-cta-empty/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-hero-eyebrow-empty/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-hero-subheadline-empty/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-heading-only/fixture.json: 5944e6f2a5e37497d034c831aba7393e80c37831
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-missing-fragment/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-props-authority-missing/fixture.json: null
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-cta-blank-exempt/fixture.json: 824f43eff7cc31c876a520fbccc9526dfb30a7ed
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-hero-eyebrow-blank-exempt/fixture.json: 03f8cac108f854ed3c00d4b0e6f9a8944ca06845
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-hero-subheadline-blank-exempt/fixture.json: 39fe9ddbac60182bb4bc1e8b15c53ffe41a1a194
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-shown-authority-blank-exempt/fixture.json: 23bee9dbd6a81245b2af15823a6d10f61d384d56
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-shown-fragment-blank-exempt/fixture.json: 4badd7a514025b0732a1e0c168f062dac3070b71
+frozen_cited: []

@@ -1,0 +1,49 @@
+slug: media-value-assets
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akff030b46a030b9e606499d1ab5c188
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wr
+  B:
+    session: infra
+    address: t2ws
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T06:57:03.003Z
+frozen:
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/component-map.json: 9793dbc0d722902f450c297ebc99d5c8ba67711c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/components/comp-section-image.astro: f5bf50e343bd51e630817adcc1f3f6c16d4d4c19
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/composition.json: e7a52ec4d013fd5c41deaaba412f344d67dfaf20
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/data/page-missing.json: a872b27707e81c65b588914de74a114c752af316
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/data/page-route.json: e0454cda8d979570dacbcaa33290f3ca2e491b70
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/data/page.json: 0e6a44c91272e6e9cb17ec35855431673b311f39
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/fixture.json: afb8d3b483d6826154bae2075b559ad46901e9cd
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/public/media/heater-640w.webp: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/media-candidates/writer/plumbing.md: 002ad8910c61d914f46fef03e116db8f32707730
+frozen_cited: []

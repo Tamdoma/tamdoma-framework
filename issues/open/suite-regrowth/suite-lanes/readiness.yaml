@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun test --parallel=N
+    command: "bun test --help | grep -iE parallel|isolate"
+    identity: local user ivan on this host
+    target: framework repo on this host
+    version: bun 1.4.5
+    date: '2026-11-21'
+    result: "--parallel=<val> runs files in N workers and implies --isolate; already used by hooks:selftest and test:render-satellite"
+    cleanup: none, read-only
+    limits: "does not prove a given suite is parallel-safe"
+    record: issues/chart/suite-regrowth/forks/suite-cuts.md
+  - operation: per-script Done in and per-test time lines in verify logs
+    command: "grep Done in and (pass) [ms] lines in green merge logs"
+    identity: local user ivan on this host
+    target: framework repo on this host
+    version: framework main 2026-11-21
+    date: '2026-11-21'
+    result: "every script prints <lane> | <script> | Done in <n>s and every bun test prints its time"
+    cleanup: none, read-only
+    limits: "run-fixtures style runners print no per-file time"
+    record: issues/chart/suite-regrowth/forks/suite-cuts.md

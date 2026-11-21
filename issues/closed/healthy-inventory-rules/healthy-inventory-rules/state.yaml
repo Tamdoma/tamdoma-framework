@@ -1,0 +1,37 @@
+slug: healthy-inventory-rules
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#790"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak68180ef69782ccca96728eeea8c642
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2y9
+  B:
+    session: infra
+    address: t2yh
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T15:25:50.032Z
+frozen:
+  integrations/tests/seo-spider-subroutines.test.ts: 587a96fdc5809a7d3dfcfb590494373cdbac02ec
+frozen_cited: []

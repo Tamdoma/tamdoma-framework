@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git log -m --first-parent --raw --no-renames --no-abbrev -z one-pass history read
+    command: "git log -m --first-parent --raw --no-renames --no-abbrev -z --format=%H <range> | wc -c"
+    identity: local user ivan on this host
+    target: framework repo on this host
+    version: local git 2.56.1
+    date: '2026-11-21'
+    result: "8,077,620 bytes in 82 ms (release range); 26,776,160 bytes in 332 ms (8,519 commits)"
+    cleanup: none, read-only
+    limits: "does not prove tuple-set equality with the old reader, nor behavior on older consumer git versions"
+    record: issues/chart/suite-regrowth/forks/suite-cuts.md
+  - operation: per-script Done in and per-test time lines in verify logs
+    command: "grep Done in and (pass) [ms] lines in green merge logs"
+    identity: local user ivan on this host
+    target: framework repo on this host
+    version: framework main 2026-11-21
+    date: '2026-11-21'
+    result: "every script prints <lane> | <script> | Done in <n>s and every bun test prints its time"
+    cleanup: none, read-only
+    limits: "run-fixtures style runners print no per-file time"
+    record: issues/chart/suite-regrowth/forks/suite-cuts.md

@@ -1,7 +1,44 @@
 slug: deferred-gtm-start
-phase: plan.synthesis
-created: '2026-11-21'
+phase: merge
+created: 2026-11-21
 repo: framework
 blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#786"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akd445cc2a5ddd926c7b4b1d6cc2ff19
+worktree: /home/ivan/.akrogon/worktrees/framework/deferred-gtm-start
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2yv
+  B:
+    session: infra
+    address: t2yw
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T17:10:35.936Z
+frozen:
+  .claude/skills/dev-build-astro/test/lead-trigger/e2e/extracted-gtm.spec.ts: cb54a87e2a0d6cc58071d1b32b7d8d0358c8c594
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/shared-gtm/analytics-config.yaml: ce8db572dbcd1dcd2fce2e7e7b8b505321a4e7f3
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/shared-gtm/astro.config.mjs: fe689cf6c50c793ec4cb92e0f63c3e77af846e5c
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/shared-gtm/build-origin.cjs: 1df1942f09e1b6958a4e0bd3ce6eb55da636e276
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/shared-gtm/public/gtm.js: de1cbe9cb2be20614ec43f8e7ff7dad3ea7aa028
+  .claude/skills/dev-build-astro/test/lead-trigger/run.js: a113a1ab5ffd9c8af126378a0f511dd445748cc8
+  .claude/skills/dev-build-astro/test/lead-trigger/shim/blepsis: 39f9bd385bd59e6336b0077e799a1de639b91722
+frozen_cited: []

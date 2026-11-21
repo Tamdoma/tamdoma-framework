@@ -1,0 +1,45 @@
+slug: built-fragment-targets
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#748"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak97e82950baf120618dd6ffb62177db
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2xn
+  B:
+    session: infra
+    address: t2xp
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T11:03:51.687Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/.build-published.json: 01d08e89371c46b1dc2042785e0529b746246bde
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/dist/.build-origin.json: 01d08e89371c46b1dc2042785e0529b746246bde
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/dist/_redirects: 234f5ca6f5e7b496280d44cc79c5dca1c6d79e43
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/dist/about.html: 2a4ae80db84dd95ab5aa510de89651ee2cd0e1e9
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/dist/docs/spec.pdf: 1fd7d5cd1f2699ea95a9cbefd90864c551d00953
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/dist/index.html: a9efba426527a5e4def2ca4358ddd6c37b37f886
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/fragment-targets/project/dist/products/widget-a.html: 2381f41372525c4b25c799e0b9e14b62f7adc1ff
+  .claude/skills/dev-build-astro/scripts/verify-href-gate.js: c779e6d9e987f9075538acdcb5674663a6e743a3
+frozen_cited: []

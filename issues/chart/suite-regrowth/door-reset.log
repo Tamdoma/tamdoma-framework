@@ -1,0 +1,6 @@
+{"t":"2026-11-21T17:49:37.370Z","step":"started","result":"queued","pre":"/home/ivan/.claude/projects/-home-ivan-Work-infra-akrogon/1ecb941e-86d6-4fdc-a7d8-89cbbf388953.jsonl","boundary":1766487,"kind":"claude"}
+{"t":"2026-11-21T17:49:51.051Z","step":"wait-turn-end","result":"turn ended","turn":5}
+{"t":"2026-11-21T17:49:51.053Z","step":"input-check","result":"none"}
+{"t":"2026-11-21T17:49:51.075Z","step":"name","result":"kept","name":"c-akrogon-faster-merges"}
+{"t":"2026-11-21T17:49:51.295Z","step":"reset-keys","result":"sent","reset":"/clear"}
+{"t":"2026-11-21T17:49:51.541Z","step":"start-prompt","result":"sent","turn":6}

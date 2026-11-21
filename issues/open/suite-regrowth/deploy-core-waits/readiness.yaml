@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: per-script Done in and per-test time lines in verify logs
+    command: "grep Done in and (pass) [ms] lines in green merge logs"
+    identity: local user ivan on this host
+    target: framework repo on this host
+    version: framework main 2026-11-21
+    date: '2026-11-21'
+    result: "every script prints <lane> | <script> | Done in <n>s and every bun test prints its time"
+    cleanup: none, read-only
+    limits: "run-fixtures style runners print no per-file time"
+    record: issues/chart/suite-regrowth/forks/suite-cuts.md

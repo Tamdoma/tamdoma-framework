@@ -1,0 +1,83 @@
+slug: variant-component-lookup
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7df911e468f5e5b664fe6524c856ee
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wx
+  B:
+    session: infra
+    address: t2x0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:41:53.843Z
+frozen:
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/case.json: 6a1535a9b71ad9928839f6af58c939400974e842
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/comp-hero-image.astro: ed0f964f401929699c050057f6bca56d73659836
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/comp-hero.astro: 51a4ecf97ad343bb844aa9c32ec7cf057c47d6e3
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/component-map-missing-file.json: 5b43bd94d63e9d98920f188e4e0eff1978f4d053
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/component-map.json: f556bb277f687b22419fb8c0dd6baeb61f4897eb
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/composition-bad.json: 39e41c93338beb8caf3acb59d54395aa2d4aaea7
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/composition-missing-file.json: edb84bcdc7b740cba81efc3b1cdf5fa2ae49cd55
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/composition.json: edb84bcdc7b740cba81efc3b1cdf5fa2ae49cd55
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/public/hero.webp: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/image-variant/writer/page1.md: 83c3311857346a7c8a11e796af1069ba4a902e58
+  .claude/skills/design-create-compositions/test/variant-component-lookup.test.ts: 9659dc4030e808dc2351853e188e1e95456aa6f2
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/component-map.json: b5a5cf9317a9fa66e1fd523272a67ecd8d45a475
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/components/comp-hero-image.astro: ed0f964f401929699c050057f6bca56d73659836
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/components/comp-hero.astro: 51a4ecf97ad343bb844aa9c32ec7cf057c47d6e3
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/composition.json: b28b57c652f4cfb7895b6e4637b38aaf76f06bd0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/data/page.json: f448f88b52a25e63e2316b766ed820b791a7fe29
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/fixture.json: 2f36cacd9eebc9171bd349f7b959f225c583c3fd
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/public/hero.webp: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-missing-file/writer/plumbing.md: 113aaf0e0b48ac12ecdeca3ffafda9219efcf4a4
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/component-map.json: ff8638b41abb9d1bf908f8fa9aa47b0d38c40080
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/components/comp-hero-image.astro: ed0f964f401929699c050057f6bca56d73659836
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/components/comp-hero.astro: 51a4ecf97ad343bb844aa9c32ec7cf057c47d6e3
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/composition.json: 26a578589e7b72ea6f7abecaa0b8808346639da1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/data/page.json: f448f88b52a25e63e2316b766ed820b791a7fe29
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/fixture.json: df563a7997364c9c8d995e2980d13278061f9b2e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/public/hero.webp: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant-shown-misfit/writer/plumbing.md: 113aaf0e0b48ac12ecdeca3ffafda9219efcf4a4
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/component-map.json: ff8638b41abb9d1bf908f8fa9aa47b0d38c40080
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/components/comp-hero-image.astro: ed0f964f401929699c050057f6bca56d73659836
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/components/comp-hero.astro: 51a4ecf97ad343bb844aa9c32ec7cf057c47d6e3
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/composition.json: b28b57c652f4cfb7895b6e4637b38aaf76f06bd0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/data/page.json: f448f88b52a25e63e2316b766ed820b791a7fe29
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/fixture.json: a9c7976831426a46120c4017dbd311f12843bd4d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/log.md: 3beedd2701f7be9816c7a90a8583db18b5f81704
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/public/hero.webp: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/image-variant/writer/plumbing.md: 113aaf0e0b48ac12ecdeca3ffafda9219efcf4a4
+frozen_cited: []

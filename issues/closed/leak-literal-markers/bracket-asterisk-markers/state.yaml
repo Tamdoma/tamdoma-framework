@@ -1,0 +1,47 @@
+slug: bracket-asterisk-markers
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#755"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak9afcb675fb76ca400f835354cdbe17
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2xr
+  B:
+    session: infra
+    address: t2xs
+prompted:
+  B:
+    turn: 3
+    address: t2xs
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T11:36:02.425Z
+broadcast:
+  kind: issue
+  name: leak-literal-markers
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/leak-literal-markers
+  pushed: 3c82a850ed8dd1f815fe4adeaa5166dc72356355
+  sources:
+    - "Tamdoma/tamdoma-framework#755"
+frozen:
+  .claude/skills/_shared/libraries/markdown-leak-walker/bracket-markers.test.js: 38dadc080eccd646236f2f7ae58afa165b462d1d
+frozen_cited: []

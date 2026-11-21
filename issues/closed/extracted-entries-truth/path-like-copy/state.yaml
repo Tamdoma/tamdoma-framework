@@ -1,0 +1,49 @@
+slug: path-like-copy
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#749"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak7be1f86a300ab5c6dbbd1990528663
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2wy
+  B:
+    session: infra
+    address: t2wz
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T07:33:31.673Z
+frozen:
+  .claude/skills/design-create-compositions/test/path-like-copy.test.ts: 3738c201ab382033be6b1122e4a5982794ca2226
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/component-map.json: 163102f16d3ba2cfe3466b9562909c69c679f890
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/components/comp-section-cards.astro: d368395d284122f15e4d53031a7565732215adfb
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/components/comp-section-gallery.astro: a7ddf00936f2c2a0f45b33976321268a33f27eef
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/composition.json: 0b2e7f5b94a6137985cb0ad70e0dd8ca8dbc8cc6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/data/fail-asset.json: 82c0724ab83502cb5dc7bc10626f3938bf69c0db
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/data/fail-route.json: d48dfa2b8e308f0d9367395fbeaf14bc6a132fdb
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/data/pass.json: aff75121a0ee69c9737afec6ae3be6aae44c588a
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/fixture.json: 1ba6660a6ff83bbe98bb7e743632d8ed533b9fe5
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/log.md: 62ca8884e24249d1a9aa108312333530ff520ca6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/manifest.yaml: 91896fe0ac79a941eb95450ddcb3e59efabc5d99
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/path-like-copy/writer/plumbing.md: 4b1b2c8a603fdfd44ac369fa9f96dfd6520c3466
+frozen_cited: []

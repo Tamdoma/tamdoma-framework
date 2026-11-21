@@ -1,0 +1,80 @@
+slug: binding-form-rule
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#748"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak645c2c0646cb25b7886ead95ba5f0f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2xm
+  B:
+    session: infra
+    address: t2xq
+prompted:
+  B:
+    turn: 3
+    address: t2xq
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T11:10:30.760Z
+broadcast:
+  kind: issue
+  name: form-link-truth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/form-link-truth
+  pushed: 8da1f527b68d3006407a286e18aeba2bdf9a6495
+  sources:
+    - "Tamdoma/tamdoma-framework#748"
+frozen:
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-bound-unshown/case.json: c918b950dce42e80b78fe72da7d35144ee29e54f
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-bound-unshown/component-map.json: ccb1b4ee4ae83ce295a0770bce11c4f187d7b578
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-bound-unshown/composition.json: 2d58488b457d001b32338ca9d16c0084f55c391f
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-bound-unshown/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-optional-unshown/case.json: eb9ed495d5eb00826272742dec0cc9cbedf32bba
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-optional-unshown/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-optional-unshown/composition.json: bcfa7c09b52b6415833229f6aca7baddddff3260
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-optional-unshown/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-required-unbound/case.json: 43115728bbbdad02ff7c22b70df642c7cffe1778
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-required-unbound/component-map.json: 6862001a3a7124649ea8231455b2de0f8ee3970b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-required-unbound/composition.json: 16f1393a4edd0cdb62da94deb20708e329e14675
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-required-unbound/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-shown-branch/case.json: fe6f5c2c0739ff5f5899a9370e893dca158ffe6c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-shown-branch/component-map.json: ccb1b4ee4ae83ce295a0770bce11c4f187d7b578
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-shown-branch/composition.json: 0d8d8fa4b274c798efd534123bdf0ec83af93dbf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-shown-branch/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-unwired/composition.json: 2d521cb3b9d0bdda46f2d73bbac123ea3e747181
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/formless-link-unpaired-label/case.json: 6d144302a58dc02ffc15f36a323c9211229a2489
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/formless-link-unpaired-label/component-map.json: ccb1b4ee4ae83ce295a0770bce11c4f187d7b578
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/formless-link-unpaired-label/composition.json: ba4234a408d26c78a9370638f242afbe51cbec0d
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/formless-link-unpaired-label/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-missing-submit/composition.json: a11634b53d7bc0253f8901a0447c5086d8f3826f
+  .claude/skills/design-create-compositions/test/action-check-fixtures/components/CompSectionFormCta.astro: d4523815b167de49138bbd630e100883d4d6d9e5
+  .claude/skills/design-create-compositions/test/action-check-fixtures/components/CompSectionFormRequired.astro: 95dca703daa77234f3ad878de91bf8ddce05b245
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/component-map.json: face09a895955fd69789c18991cc0ca344404f7f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/components/comp-section-form.astro: 183fd7a48c7a1bc4c909d72b3fa8f91dd030f0e6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/composition.json: bd311b6405d934fe9a8f0a13597da34989c444c8
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/data/page.json: 2545556d169f2820f3cbc00475c471883d17b3dd
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/fixture.json: 152e08b11b722161c804fa1b02677eb4b54e9f65
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/ia.md: 13e45cf63818e485e1ed0ed510e64c08217ed3fc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/log.md: d664d9085558d670c614341529d9e2854bd92a2e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/manifest.yaml: df3f1b4690fa0a854112e0000e1dddacd70c8b03
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/writer-manifest.yaml: d668a6589955f636859d3b950e4c0c66b0d25e71
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-optional-unshown/writer/plumbing.md: 5eb4ceddea614074041b79eda3142fcfe0fae527
+frozen_cited: []

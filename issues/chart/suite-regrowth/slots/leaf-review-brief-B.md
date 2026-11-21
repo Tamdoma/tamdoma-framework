@@ -1,0 +1,9 @@
+# Leaf review brief: suite-regrowth, slot B
+
+You are slot B, consultant to the chart door (A, hc t2z2). Review the six draft leaves under /tmp/claude-1000/-home-ivan-Work-infra-akrogon/1bf33f67-033f-4cd7-874f-8da5ff6fbae5/scratchpad/draft/suite-regrowth (ISSUE.md, and per leaf brief.md, design.md, readiness.yaml, state.yaml) as the implementer who will receive them. Their source is the suite-cuts fork /home/ivan/Work/infra/tamdoma/framework/issues/chart/suite-regrowth/forks/suite-cuts.md `## Taken`.
+
+Check: each done-criterion can be met inside the leaf's ownership and dependencies at framework main today; every binding Taken part has a home or an explicit exclusion; cross-leaf promises have an owner; no done-criterion names a test file, assertion or test count, cites `bun run framework:verify`, or touches a path under issues/; each cost criterion names the removed work or a same-host before and after; each pre-existing part a criterion rests on exists at framework main (cite file and function). Return only defects with evidence and the concrete consequence, each with a proposed rewrite, or "none". Do not re-argue the picks or standing dissents. Change no file except your return file.
+
+Reading rule: read process text by named section for the step you are answering: locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content that changed since you read it, and content lost to compaction stay readable, and the full source stays allowed when the source is the subject of the work. Name sections, never line ranges, when you cite process text.
+
+Return: write /home/ivan/Work/infra/tamdoma/framework/issues/chart/suite-regrowth/slots/leaf-review-B.md, then run `hc send t2z2 "done B: /home/ivan/Work/infra/tamdoma/framework/issues/chart/suite-regrowth/slots/leaf-review-B.md"`

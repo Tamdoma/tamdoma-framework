@@ -1,0 +1,37 @@
+slug: reject-literal-removal
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#756"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak6d365374618a8c6e0dc40306e5d3c4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2xt
+  B:
+    session: infra
+    address: t2xv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T15:36:50.154Z
+frozen:
+  .claude/skills/dev-build-astro/test/consent-ad-signals.test.ts: aa4fc4c08f59992d1a94f2472a671fbf58159168
+frozen_cited: []

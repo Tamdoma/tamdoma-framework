@@ -1,0 +1,68 @@
+slug: office-phone-set
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#742"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akd25c96bbea4c9c2a6c7a7449906108
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2x6
+  B:
+    session: infra
+    address: t2xf
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T08:03:05.233Z
+frozen:
+  .claude/hooks/tests/receiving-contract-draft.test.ts: d216657f88a079e9b1d65b15aa2777cbf507659e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-malformed/business/facts/gbp-profiles.yaml: 966a87ed00d545202622d123701e44bfc05181c3
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-malformed/case.json: 6157e52184aa5f44c2ec98c54ecef06ff4fbc534
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-malformed/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-malformed/composition.json: d43acc36c7cb49e17f1c8ec4382d623160d9fadf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-malformed/writer/page1.md: 935377fbe5b09660817846a1a34762db1606f5d5
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-mismatch/business/facts/gbp-profiles.yaml: e6ce7e3b663901c7075dd67ef3785b5f81b5de40
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-mismatch/case.json: a5cd325caa4ee3ac4c1e71e1f69ec6b18a32cb9f
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-mismatch/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-mismatch/composition.json: d43acc36c7cb49e17f1c8ec4382d623160d9fadf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-mismatch/writer/page1.md: 985eb226fcacb9cdbaf3ec29c23b81bde2317bdd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-no-flag/business/facts/gbp-profiles.yaml: e6ce7e3b663901c7075dd67ef3785b5f81b5de40
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-no-flag/case.json: d2931264bcc97c964e6a0ac3ddb30fb5af0b7ae3
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-no-flag/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-no-flag/composition.json: d43acc36c7cb49e17f1c8ec4382d623160d9fadf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-no-flag/writer/page1.md: 91df7a8c86da99cb61f632858ed502093227c269
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-null-skip/business/facts/gbp-profiles.yaml: e9c9cfd306c250f619162500b0b48fa31b9a8749
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-null-skip/case.json: 0a18b5cf56019ac498f24db6a065ee6e69196087
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-null-skip/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-null-skip/composition.json: d43acc36c7cb49e17f1c8ec4382d623160d9fadf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-null-skip/writer/page1.md: 935377fbe5b09660817846a1a34762db1606f5d5
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-union/business/facts/gbp-profiles.yaml: e6ce7e3b663901c7075dd67ef3785b5f81b5de40
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-union/case.json: 30b92811f82b1dcbe1da3d60677ea09bdacbf556
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-union/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-union/composition.json: d43acc36c7cb49e17f1c8ec4382d623160d9fadf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/office-phone-union/writer/page1.md: 8fbbbf3c69455b17eb0b89cfc93b5f5a45fe232c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/spec-root/business/facts/gbp-profiles.yaml: e6ce7e3b663901c7075dd67ef3785b5f81b5de40
+  .claude/skills/design-create-compositions/test/action-check-fixtures/spec-root/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/spec-root/composition.json: d43acc36c7cb49e17f1c8ec4382d623160d9fadf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/spec-root/writer/page1.md: 8fbbbf3c69455b17eb0b89cfc93b5f5a45fe232c
+  .claude/skills/design-create-compositions/test/office-phone-set.test.ts: e909d851f243fb00218e6df17ffad5dfdda8353a
+  .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js: 490d128c376aed82e984b58c4ba98cb2c7ff9532
+frozen_cited: []
