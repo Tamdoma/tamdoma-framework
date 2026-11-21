@@ -69,7 +69,7 @@ interface Fixture {
   offer_slug?: string;
 }
 
-function assert(condition: boolean, message: string): void {
+function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
@@ -126,10 +126,11 @@ for (const name of cases) {
           '--component-root', fixture.component_root ? join(root, fixture.component_root) : root,
         ];
         if (fixture.landing_census !== undefined) {
-          cliArgs.push('--landing-census', resolvedInput(fixture.landing_census));
-          assert(typeof fixture.offer_slug === 'string' && fixture.offer_slug.length > 0,
+          const offerSlug = fixture.offer_slug;
+          assert(typeof offerSlug === 'string' && offerSlug.length > 0,
             name + ': landing_census needs offer_slug');
-          cliArgs.push('--offer-slug', fixture.offer_slug);
+          cliArgs.push('--landing-census', resolvedInput(fixture.landing_census));
+          cliArgs.push('--offer-slug', offerSlug);
         } else if (existsSync(writerManifest)) {
           cliArgs.push('--writer-manifest', writerManifest);
         }
