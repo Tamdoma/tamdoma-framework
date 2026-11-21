@@ -80,6 +80,7 @@ const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
+const { blankShownCovered, bindingPropsOf } = require('../../_shared/libraries/binding-resolution/index.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
@@ -352,14 +353,14 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   };
   const direct = new Set();
   const roles = fieldRolesOf(section);
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { binding, direct, roles };
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { binding, direct, roles, claimedByProp: new Map() };
   if (normalized.kind !== 'writer') {
     for (const [key, value] of Object.entries(entry)) {
       if (!STRUCTURAL_SKIP.has(key)) binding.props[key] = {
         literal: MEDIA_LEAF.test(key) ? mediaBindingValue(value) : value,
       };
     }
-    return { binding, direct, roles };
+    return { binding, direct, roles, claimedByProp: new Map() };
   }
   const candidates = inventory.units.filter((unit) => sources.includes(unit.source_ref));
   const rowsWithParts = new Set(candidates
@@ -580,7 +581,12 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       binding.props[key] = { literal: MEDIA_LEAF.test(key) ? mediaBindingValue(value) : value };
     }
   }
-  return { binding, direct, roles };
+  const claimedByProp = new Map();
+  for (const [id, info] of matched) {
+    if (!claimedByProp.has(info.key)) claimedByProp.set(info.key, new Set());
+    claimedByProp.get(info.key).add(id);
+  }
+  return { binding, direct, roles, claimedByProp };
 }
 
 // Coverage audit over direct matches. Mirrors checkBinding's unbound-unit
@@ -1006,6 +1012,13 @@ function main() {
         // itself still carries rendered copy.
         if (finding.rule === 'blank-shown' && rawEntry && typeof rawEntry === 'object' &&
             norm(String(rawEntry[finding.target] ?? '')).length > 0) continue;
+        if (finding.rule === 'blank-shown' &&
+            blankShownCovered(finding.target, {
+              props: bindingPropsOf(entry.section.binding),
+              render: current.claimedByProp,
+              units: inventory,
+              evidence: { sourceHeadings: null, bodyTexts: null, entry: rawEntry },
+            })) continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
       }
       // The literal pass proves Props fit for entry keys the Props map or
