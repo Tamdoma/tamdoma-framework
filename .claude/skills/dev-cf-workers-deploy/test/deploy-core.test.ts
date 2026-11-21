@@ -4132,6 +4132,40 @@ test("go_live config-declared failure after DNS deletion restores exact occupied
   expect(JSON.stringify(deployError)).not.toContain("super-secret-workers-token");
 });
 
+test("go_live records the attach halt even when the DNS restore fails", async () => {
+  const fixture = await createFixture("go-live-config-declared-restore-fails");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await installWranglerDeployFailure();
+  const logPath = path.join(fixture.logsDir, "go-live.log");
+  seedDeployDispatchContext("go-live-restore-fails", fixture.goLiveHandoffPath, logPath);
+
+  const occupiedRecord: DnsRecord = {
+    id: "old-a",
+    name: "www.example.test",
+    type: "A",
+    content: "203.0.113.10",
+    proxied: true,
+    ttl: 300,
+  };
+  const deletedRecordIds: string[] = [];
+  const restoreError = new DeployHalt("CF_API_RATE_LIMIT_EXCEEDED", "DNS restore rate-limited", "connectors/dns-record-mutate", { status: 429 });
+  const createDnsRecord = mock(async () => { throw restoreError; });
+  const client: CfRestClient = {
+    ...createRollbackClient([occupiedRecord], deletedRecordIds, [], "active"),
+    createDnsRecord,
+  };
+
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+    createCfRestClient: () => client,
+  })).rejects.toBe(restoreError);
+
+  expect(deletedRecordIds).toEqual([occupiedRecord.id]);
+  expect(createDnsRecord).toHaveBeenCalledWith("zone-1", occupiedRecord);
+  await expectFailedFacts(logPath, "WRANGLER_DEPLOY_FAILED");
+  const deployError: { error_code: string; phase: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(deployError).toMatchObject({ error_code: "WRANGLER_DEPLOY_FAILED", phase: "connectors/custom-domain-attach" });
+});
+
 test("go_live config-declared success persists durable go-live wrangler config after temp deploy", async () => {
   const fixture = await createFixture("go-live-config-declared-success");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
