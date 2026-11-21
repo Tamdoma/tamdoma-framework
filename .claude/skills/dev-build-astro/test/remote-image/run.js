@@ -12,7 +12,7 @@
 //
 // Run: node run.js   (live step: REMOTE_IMAGE_LIVE=1 node run.js)
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -298,6 +298,47 @@ if (mediaPhone) {
   check('MediaPhone: height attr', attr(mediaPhone, 'height') === '900', attr(mediaPhone, 'height'));
   check('MediaPhone: eager + fetchpriority', attr(mediaPhone, 'loading') === 'eager' && attr(mediaPhone, 'fetchpriority') === 'high', mediaPhone);
 }
+
+// #764: the kit template's usage notes are an Astro comment, so no copy of
+// the block reaches built HTML, and the real markdown-leak CLI accepts this
+// build and reports no comment-marker leak.
+check(
+  'dist: no USAGE NOTES',
+  !html.includes('USAGE NOTES'),
+  `${(html.match(/USAGE NOTES/g) ?? []).length} occurrence(s)`,
+);
+const templateSource = fs.readFileSync(
+  path.join(fx.fixtureDir, 'kit', 'pattern-optimized-image-template.astro'),
+  'utf8',
+);
+check(
+  'template: notes are an Astro comment',
+  /\/\*[\s\S]*USAGE[\s\S]*?NOTES[\s\S]*?\*\//.test(templateSource) &&
+    !/USAGE[\s\S]*?NOTES[\s\S]*?-->[\s\S]*?$/.test(templateSource),
+  'delimiters drifted from {/* ... */}',
+);
+const leakGate = spawnSync(
+  'node',
+  [
+    // The checkout script, not the fixture copy: createFixtureRoot copies only
+    // dev-build-astro, so the copy cannot resolve _shared/markdown-leak-walker.
+    path.resolve(sourceDir, '..', '..', 'scripts', 'verify-markdown-leak.js'),
+    siteDir,
+    '--dist-root',
+    distDir,
+  ],
+  { encoding: 'utf8' },
+);
+check(
+  'markdown-leak-dist: exit 0',
+  leakGate.status === 0,
+  `exit ${leakGate.status}: ${(leakGate.stderr ?? '').trim().slice(0, 300)}`,
+);
+check(
+  'markdown-leak-dist: no html-comment-leak',
+  !/html-comment-leak/.test(`${leakGate.stdout ?? ''}${leakGate.stderr ?? ''}`),
+  'comment markers leaked',
+);
 
 // Criterion 6: the checklist's remote example uses the pattern, not a raw
 // <img>. Section: performance-checklist.md "For remote images".
