@@ -142,17 +142,20 @@ function collectConfigRows(config: AnalyticsConfig, deliverableDir: string): { r
     const builder = new Set<string>(GA4_DIRECT_BUILDER_EVENTS);
     const bound = new Map<string, string>();
     for (const row of config.tracking?.custom_events ?? []) {
-      if (row.on === 'click' && typeof row.name === 'string') bound.set(row.name, row.selector ?? '');
+      if (row.on === 'click' && typeof row.name === 'string') bound.set(row.name, 'click binding ' + (row.selector ?? ''));
     }
     for (const goal of config.goals ?? []) {
       const event = goal.ga4_event ?? '';
       if (event.length === 0) continue;
-      const selector = bound.get(event);
+      const binding = bound.get(event);
       let sender = 'open item';
-      if (selector !== undefined) sender = 'click binding ' + selector;
+      if (binding !== undefined) sender = binding;
       else if (builder.has(event)) sender = 'framework builder';
       if (sender === 'open item') openEvents.add(event);
       push({ event, source: 'goal ' + (goal.name ?? event), sender });
+    }
+    for (const [event, sender] of bound) {
+      push({ event, source: 'tracking.custom_events', sender });
     }
     return { rows, openEvents: [...openEvents] };
   }
