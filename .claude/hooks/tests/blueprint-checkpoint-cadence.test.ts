@@ -63,6 +63,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'pr-journalist-pitch',
     'pr-final-review'
   ],
+  'seo/live-site-audit': ['live-audit-preflight', 'live-audit-review'],
   'seo/satellite-network-v2': ['network-human-gate'],
   'seo/technical-seo-audit': ['seo-spider-preflight', 'seo-review'],
   'strategy/journey-strategy-audit': [
