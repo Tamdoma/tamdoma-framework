@@ -128,9 +128,13 @@ describe('seo-spider blueprint and subroutine contracts', () => {
 
     expect(skill).toContain('scope: setup');
     expect(skill).toContain('scope: crawl');
-    expect(skill).toContain('bun run integration seo-spider doctor');
-    expect(skill).toContain('bun run integration pagespeed doctor');
-    expect(skill).toContain('bun run integration seo-spider pull --url <target>');
+    const commandBlock = skill
+      .split('SEO Spider setup and crawl commands:')[1]
+      .split('```bash')[1]
+      .split('```')[0];
+    expect(commandBlock).toContain('bun run integration seo-spider doctor');
+    expect(commandBlock).toContain('bun run integration pagespeed doctor');
+    expect(commandBlock).toContain('bun run integration seo-spider pull --url <target>');
 
     const setupStep = setup.split('### S1. Run Doctor First')[1].split(/\n### /)[0];
     expect(setupStep).toContain('bun run integration seo-spider doctor');
