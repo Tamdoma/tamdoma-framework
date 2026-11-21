@@ -454,6 +454,7 @@ test('dev batch workers carry the parent contracts section only when kit.contrac
       expect(r.code === 0, `${worker} without contracts key expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
       expect(!r.stdout.includes('## Contracts'), `${worker} rendered Contracts with the key removed`).toBeTruthy();
     }
+    expect(fs.readFileSync(parentMd, 'utf8') === original, 'negative renders changed the shared parent skill').toBe(true);
   } finally {
     fs.writeFileSync(parentMd, original);
   }
