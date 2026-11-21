@@ -28,7 +28,6 @@ const specRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'office-phone-spe
 const businessFixture: string = path.join(fixture, 'business');
 fs.mkdirSync(path.join(specRoot, '.spec', 'shared'), { recursive: true });
 fs.cpSync(businessFixture, path.join(specRoot, '.spec', 'shared', 'business'), { recursive: true });
-fs.rmSync(path.join(businessFixture, '..', 'writer'), { recursive: true, force: true });
 
 const env: NodeJS.ProcessEnv = { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot };
 
