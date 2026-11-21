@@ -655,6 +655,10 @@ test('wiring checks run under test:wiring-checks in cheap and hooks core, not ho
   }
 });
 
+test('wiring checks keep the hook selftest timeout', () => {
+  expect(script(current, 'test:wiring-checks').split(/\s+/)).toContain('--timeout=30000');
+});
+
 test('framework:verify attributes the registered Formspark browser spec to lead-trigger', () => {
   const spec: string = '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts';
   const coverage: Map<string, string[]> = coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot));
