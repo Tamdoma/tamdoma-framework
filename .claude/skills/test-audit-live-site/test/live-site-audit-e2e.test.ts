@@ -313,6 +313,23 @@ test('pull, evidence, finalize and a reused-only second pull on committed record
 	expect(second.biz.totals.spent).toBe(0);
 });
 
+test('fix-list charges stay tied to the evidence when a pull completes during analysis', async () => {
+	const { runDir } = await makeRun();
+	writeEvidence(runDir);
+	const snapshot = readJson<{ rows: { id: string; spent_usd: number }[] }>(join(runDir, 'evidence.json'));
+	const serpSpend: number = snapshot.rows.find((row) => row.id === 'charges/serp')!.spent_usd;
+
+	stubRecordings();
+	const concurrentPull = await pull(runDir);
+	expect(concurrentPull.serp.totals.spent).toBeGreaterThan(serpSpend);
+
+	writeFileSync(join(runDir, 'fix-list.json'), JSON.stringify({ items: [] }));
+	const { file } = finalizeFixList(runDir);
+	const report: string = readFileSync(file, 'utf8');
+	const renderedSpend: number = Number(/^charges\/serp: spent \$([\d.]+),/m.exec(report)?.[1]);
+	expect(renderedSpend).toBeCloseTo(serpSpend, 6);
+});
+
 // ---- criterion 3: finalize refusals name the item ----
 
 describe('finalize-fix-list record check', () => {
