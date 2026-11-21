@@ -17,7 +17,7 @@ interface SplitStep {
 
 interface SplitStepPage {
   sections: {
-    steps: { steps: [Required<SplitStep>, ...SplitStep[]] };
+    steps: { steps: [Required<SplitStep>, Required<SplitStep>, ...SplitStep[]] };
   };
 }
 
@@ -132,6 +132,36 @@ test('shared H3 slices reject split steps rendered in reverse order', () => {
     expect(reversed.stderr).toBe('');
     expect(reversed.status).toBe(1);
     expect(reversed.stdout).toContain('steps--how-it-works broken-relation steps#ordered-step-1');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('crossing both bodies of a split step list is a blocking relation failure', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'split-step-crossed-bodies-'));
+  try {
+    cpSync(splitStepFixture, root, { recursive: true });
+    const writer: string = join(root, 'writer/plumbing.md');
+    writeFileSync(writer, readFileSync(writer, 'utf8').replace('3. Pressure-test the line.\n', ''));
+    const file: string = join(root, 'data/page-ok.json');
+    const page: SplitStepPage = JSON.parse(readFileSync(file, 'utf8')) as SplitStepPage;
+    const [first, second] = page.sections.steps.steps;
+
+    page.sections.steps.steps = [first, second];
+    writeFileSync(file, JSON.stringify(page));
+    const ordered: SpawnSyncReturns<string> = checkSteps(root, file, '--component-root', root);
+    expect(ordered.stderr).toBe('');
+    expect({ status: ordered.status, findings: ordered.stdout }).toEqual({ status: 0, findings: '' });
+
+    page.sections.steps.steps = [
+      { title: first.title, body: second.body },
+      { title: second.title, body: first.body },
+    ];
+    writeFileSync(file, JSON.stringify(page));
+    const crossed: SpawnSyncReturns<string> = checkSteps(root, file, '--component-root', root);
+    expect(crossed.stderr).toBe('');
+    expect(crossed.status).toBe(1);
+    expect(crossed.stdout).toContain('steps broken-relation steps#ordered-step-');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
