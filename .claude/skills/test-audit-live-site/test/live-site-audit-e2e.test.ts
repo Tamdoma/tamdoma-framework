@@ -23,6 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { load as loadYaml } from 'js-yaml';
 import type { IntegrationContext, IntegrationConfig } from '../../../../integrations/_internal/types';
 import dataforseo from '../../../../integrations/dataforseo/index';
 import { setDataforseoRuntimeForTests } from '../../../../integrations/dataforseo/shared';
@@ -98,7 +99,7 @@ async function makeRun(): Promise<{ runDir: string; keywordRun: string }> {
 	const pathnames = [
 		'/',
 		...(() => {
-			const plan = readJson<{ routes: { route: string }[] }>(join(IA_FIXTURE, 'page-plan.yaml'));
+			const plan = loadYaml(readFileSync(join(IA_FIXTURE, 'page-plan.yaml'), 'utf8')) as { routes: { route: string }[] };
 			return plan.routes.map((route) => route.route).filter((route) => route !== '/');
 		})(),
 		...EXTRA_LIVE,
@@ -255,14 +256,14 @@ test('pull, evidence, finalize and a reused-only second pull on committed record
 			group: 'page',
 			change: 'Add the missing service page',
 			reason: 'planned page absent from the live sitemap',
-			sources: [pick('pages/')],
+			sources: [pick('page/')],
 		},
 		{
 			id: 'biz-category-drift',
 			group: 'facts',
 			change: 'State the category difference and ask',
 			reason: 'live listing and business record disagree',
-			sources: [pick('business/'), pick('charges/')],
+			sources: [pick('record/'), pick('charges/')],
 		},
 		{
 			id: 'pack-position',
@@ -294,7 +295,7 @@ test('pull, evidence, finalize and a reused-only second pull on committed record
 		const detail = row as unknown as {
 			spent_usd: number; skipped_tasks: number; unanswered_attempts: number; cost_state: string;
 		};
-		expect(header, `charge ${row.id}`).toContain(`$${detail.spent_usd}`);
+		expect(header, `charge ${row.id}`).toContain(`$${Number(detail.spent_usd.toFixed(6))}`);
 		expect(header).toContain(`skipped ${detail.skipped_tasks}`);
 		expect(header).toContain(`unanswered attempts ${detail.unanswered_attempts}`);
 		expect(header).toContain(`cost ${detail.cost_state}`);
@@ -358,7 +359,7 @@ describe('finalize-fix-list record check', () => {
 	test('group outside the three groups refuses naming the item', async () => {
 		const runDir = await finalizedRun();
 		const message = refused(runDir, [{
-			id: 'bad-group', group: 'technical', change: 'x', reason: 'r', sources: ['pages/0'],
+			id: 'bad-group', group: 'technical', change: 'x', reason: 'r', sources: [evidence(runDir).rows[0]!.id],
 		}]);
 		expect(message).toContain('bad-group');
 	});
