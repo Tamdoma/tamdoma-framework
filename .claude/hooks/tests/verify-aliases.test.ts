@@ -516,6 +516,9 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   const allowedOrphans = new Set([
     // prereq-fails: env-presence-only smoke check, out of test:cf-pages-deploy (D8)
     '.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts',
+    // form-component-wiring: Playwright case run by test:lead-trigger's run.js
+    // runner; the coverage map only reaches bun test invocations
+    '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts',
   ]);
   const orphaned = findOrphaned(new Set([...baseCoverage.keys()].filter((file) => tree.isFile(file) && !allowedOrphans.has(file))), new Set(currentCoverage.keys()));
 
