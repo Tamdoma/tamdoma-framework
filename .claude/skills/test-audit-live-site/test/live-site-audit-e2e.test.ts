@@ -18,16 +18,19 @@ import {
 	readFileSync,
 	readdirSync,
 	rmSync,
+	rmdirSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load as loadYaml } from 'js-yaml';
 import type { IntegrationContext, IntegrationConfig } from '../../../../integrations/_internal/types';
 import dataforseo from '../../../../integrations/dataforseo/index';
 import { setDataforseoRuntimeForTests } from '../../../../integrations/dataforseo/shared';
-import { planAudit, type AuditFetch } from '../scripts/plan-audit';
+import { createHandoffValidationContext, validateHandoffSchema } from '../../../hooks/validation/validate-handoff-schema';
+import { parseBlueprintPhases } from '../../../hooks/infrastructure/phase-actor';
+import type { HandoffObject } from '../../../hooks/types/contracts';
+import { planAudit, renderSummary, type AuditFetch } from '../scripts/plan-audit';
 import { writeEvidence } from '../scripts/build-evidence';
 import { finalizeFixList, FinalizeError } from '../scripts/finalize-fix-list';
 
@@ -51,9 +54,30 @@ function tempDir(prefix: string): string {
 	return dir;
 }
 
+// Runs that sit where the real blueprint places them: under `/.temp/` on this
+// checkout so the receiving handoffs' input and deliverable paths pass the
+// output-path policy. `.temp/` is a sibling of `.spec/`; it is never committed.
+function repoTempDir(prefix: string): string {
+	const dir = mkdtempSync(join(REPO, '.temp', `audit-blueprint-${prefix}-`));
+	tempDirs.push(dir);
+	return dir;
+}
+
+const relToRepo = (absolute: string): string => absolute.slice(REPO.length + 1);
+
 afterEach(() => {
 	setDataforseoRuntimeForTests(null);
 	for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+	// Prune empty parents the .spec audit-root runs leave behind, deepest
+	// first; rmdirSync keeps any directory that still holds files.
+	for (const part of ['seo/deliverables/seo', 'seo/deliverables', 'seo', '']) {
+		const dir = part === '' ? join(REPO, '.spec', 'workspaces') : join(REPO, '.spec', 'workspaces', part);
+		try {
+			rmdirSync(dir);
+		} catch {
+			// still holds files
+		}
+	}
 });
 
 function readJson<T = Record<string, unknown>>(file: string): T {
@@ -62,68 +86,147 @@ function readJson<T = Record<string, unknown>>(file: string): T {
 
 // ---- setup: a real plan-audit run on committed fixtures, stub fetches ----
 
-function assembleKeywordRun(): string {
-	const dir = tempDir('keyword-run');
+interface Assembled {
+	runDir: string;
+	keywordRun: string;
+	iaRun: string;
+	business: string;
+}
+
+function assembleKeywordRun(dir: string): string {
 	writeFileSync(join(dir, 'phrases.yaml'), readFileSync(join(PHRASES_FIXTURE, 'run/phrases.yaml'), 'utf8'));
 	cpSync(join(PHRASES_FIXTURE, 'answers'), join(dir, 'answers'), { recursive: true });
 	return dir;
 }
 
-function assembleIaRun(): string {
-	const dir = tempDir('ia-run');
+function assembleIaRun(dir: string): string {
 	cpSync(join(IA_FIXTURE, 'page-plan.yaml'), join(dir, 'page-plan.yaml'));
 	return dir;
 }
 
-function assembleBusiness(): string {
-	const dir = tempDir('business');
+function assembleBusiness(dir: string): string {
 	cpSync(BUSINESS_FIXTURE, dir, { recursive: true });
 	return dir;
 }
 
-function sitemapFor(pathnames: string[]): string {
-	const locs = pathnames.map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('');
-	return `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locs}</urlset>`;
-}
+// The live reads replay committed captures: one sitemap listing every planned
+// route plus one unplanned row, one page body served for every loc.
+const LIVE_SITE_FIXTURE = join(HERE, 'fixtures', 'live-site');
+const SITEMAP_XML: string = readFileSync(join(LIVE_SITE_FIXTURE, 'sitemap.xml'), 'utf8');
+const PAGE_HTML: string = readFileSync(join(LIVE_SITE_FIXTURE, 'page.html'), 'utf8');
 
-function pageBody(route: string): string {
-	return `<html><head><title>page ${route}</title></head><body>live page body for ${route}</body></html>`;
-}
+const stubLiveSite: AuditFetch = async (url) => {
+	const { pathname } = new URL(url);
+	if (pathname === '/sitemap.xml') {
+		return { finalUrl: url, status: 200, contentType: 'application/xml', body: SITEMAP_XML };
+	}
+	return { finalUrl: url, status: 200, contentType: 'text/html', body: PAGE_HTML };
+};
 
-// Every planned route is live so the audit sees the smallest useful
-// outcome's real layout; two sitemap-only rows become live-not-planned.
-const EXTRA_LIVE = ['/unplanned-live-page'];
-
-async function makeRun(): Promise<{ runDir: string; keywordRun: string }> {
-	const keywordRun = assembleKeywordRun();
-	const pathnames = [
-		'/',
-		...(() => {
-			const plan = loadYaml(readFileSync(join(IA_FIXTURE, 'page-plan.yaml'), 'utf8')) as { routes: { route: string }[] };
-			return plan.routes.map((route) => route.route).filter((route) => route !== '/');
-		})(),
-		...EXTRA_LIVE,
-	];
-	const xml = sitemapFor(pathnames);
-	const fetchPage: AuditFetch = async (url) => {
-		const { pathname } = new URL(url);
-		if (pathname === '/sitemap.xml') {
-			return { finalUrl: url, status: 200, contentType: 'application/xml', body: xml };
-		}
-		return { finalUrl: url, status: 200, contentType: 'text/html', body: pageBody(pathname) };
-	};
+async function makeRun(temp: (prefix: string) => string = tempDir): Promise<Assembled> {
+	const keywordRun = assembleKeywordRun(temp('keyword-run'));
+	const iaRun = assembleIaRun(temp('ia-run'));
+	const business = assembleBusiness(temp('business'));
 	const result = await planAudit({
 		site: SITE,
 		keywordRun,
-		iaRun: assembleIaRun(),
-		business: assembleBusiness(),
+		iaRun,
+		business,
 		serpList: LOCATIONS_FILE,
-		outRoot: tempDir('audit-root'),
-		fetchPage,
+		outRoot: temp('audit-root'),
+		fetchPage: stubLiveSite,
 		now: new Date('2026-11-21T05:00:00Z'),
 	});
-	return { runDir: result.runDir, keywordRun };
+	return { runDir: result.runDir, keywordRun, iaRun, business };
 }
+
+// ---- blueprint handoffs: the path the orchestrator binds through routes ----
+
+const phases = parseBlueprintPhases('seo/live-site-audit');
+if (phases === null) throw new Error('seo/live-site-audit phases did not parse');
+const validationContext = createHandoffValidationContext(() => ({
+	status: 'resolved',
+	blueprint: 'seo/live-site-audit',
+	phases,
+	selectionFingerprint: 'test',
+}));
+
+function blueprintHandoff(id: string, phase: string, inputs: Record<string, string>, deliverableDir: string): HandoffObject {
+	const scope = phases.find((entry) => entry.name === phase)!.scope ?? undefined;
+	return {
+		$schema: 'handoff-v1',
+		id,
+		mode: 'blueprint',
+		skill: 'test-audit-live-site',
+		blueprint: 'seo/live-site-audit',
+		phase,
+		scope,
+		objective: `${phase} for ${id}`,
+		inputs,
+		outputs: {
+			log_path: `/.temp/audit-blueprint-logs/${id}.md`,
+			deliverable_dir: `/${deliverableDir}`,
+		},
+	};
+}
+
+function admitted(handoff: HandoffObject): void {
+	const result = validateHandoffSchema(handoff, 'test-audit-live-site', validationContext);
+	expect(result.errors, `${handoff.phase} handoff errors`).toEqual([]);
+	expect(result.valid).toBe(true);
+}
+
+test('the setup-produced run folder binds through the pull and analysis handoffs', async () => {
+	const keywordRun = assembleKeywordRun(repoTempDir('keyword-run'));
+	const iaRun = assembleIaRun(repoTempDir('ia-run'));
+	const business = assembleBusiness(repoTempDir('business'));
+	// Setup binds deliverable_dir to its declared audit root; the run lands in
+	// the site child under it.
+	const outRootRel = '.spec/workspaces/seo/deliverables/seo/live-site-audit';
+	const outRoot = join(REPO, outRootRel);
+	tempDirs.push(outRoot);
+
+	// Setup admits its own handoff under the blueprint context.
+	admitted(blueprintHandoff('e2e-setup', 'live-audit-preflight', {
+		site_url: SITE,
+		keyword_run: relToRepo(keywordRun),
+		ia_run: relToRepo(iaRun),
+		business_dir: relToRepo(business),
+		serp_list: relToRepo(LOCATIONS_FILE),
+	}, outRootRel));
+
+	// The setup route's plan call: committed page captures in, run folder out.
+	// The log's `run folder:` line is what the orchestrator binds downstream.
+	const result = await planAudit({
+		site: SITE,
+		keywordRun,
+		iaRun,
+		business,
+		serpList: LOCATIONS_FILE,
+		outRoot,
+		fetchPage: stubLiveSite,
+		now: new Date('2026-11-21T05:00:00Z'),
+	});
+	const runFolderLine = renderSummary(result).find((line) => line.startsWith('run folder: '));
+	expect(runFolderLine, 'summary carries the run folder line').toBeDefined();
+	const boundRunDir = runFolderLine!.slice('run folder: '.length);
+	expect(boundRunDir).toBe(result.runDir);
+
+	stubRecordings();
+	admitted(blueprintHandoff('e2e-pull', 'live-audit-pull', {
+		run_dir: relToRepo(boundRunDir),
+	}, relToRepo(boundRunDir)));
+	const first = await pull(boundRunDir);
+	expect(first.serp.totals.spent).toBeGreaterThan(0);
+
+	admitted(blueprintHandoff('e2e-analysis', 'live-audit-analysis', {
+		run_dir: relToRepo(boundRunDir),
+	}, relToRepo(boundRunDir)));
+	writeEvidence(boundRunDir);
+	writeFileSync(join(boundRunDir, 'fix-list.json'), JSON.stringify({ items: [] }));
+	const { file } = finalizeFixList(boundRunDir);
+	expect(file).toBe(join(boundRunDir, 'fix-list.md'));
+});
 
 // ---- pull: the real commands in process over the stub transport ----
 
@@ -279,26 +382,30 @@ test('pull, evidence, finalize and a reused-only second pull on committed record
 	expect(finalized.items).toHaveLength(3);
 	expect(existsSync(join(runDir, 'fix-list.md'))).toBe(true);
 
-	// Criterion 4: the header opens with record-read lines, not literals.
-	const header = readFileSync(join(runDir, 'fix-list.md'), 'utf8');
-	expect(header).toContain('arch-extract-competition-data');
-	expect(/organic.{0,40}not measured|not measured.{0,40}organic/i.test(header)).toBe(true);
-	expect(header).toContain(keywordRun);
-	expect(/as recorded|not re-measured/i.test(header)).toBe(true);
+	// Criterion 4: the header opens with record-read lines, not literals. Each
+	// office's search point keeps its own device/depth and each command's spend,
+	// skipped and unanswered counts and cost state travel on that command's
+	// line, all before the first fix item.
+	const rendered = readFileSync(join(runDir, 'fix-list.md'), 'utf8');
+	const firstItem = rendered.indexOf('- **');
+	expect(firstItem, 'header precedes the fix items').toBeGreaterThan(-1);
+	const header = rendered.slice(0, firstItem);
+	expect(header).toContain('Organic rank is not measured; arch-extract-competition-data');
+	expect(header).toContain(`Keyword run ${keywordRun}: volumes are as recorded, not re-measured.`);
 	const plan = readJson<{ offices: { read_place: string }[] }>(join(runDir, 'plan.json'));
+	const serpTask = readJson<{ device: string; depth: number }[]>(join(runDir, 'tasks/serp.json'))[0]!;
 	for (const office of plan.offices) {
-		expect(header, `office ${office.read_place} search point`).toContain(office.read_place);
+		expect(header, `office ${office.read_place} search point with its device/depth`).toContain(
+			`Search point ${office.read_place}, device ${serpTask.device}, depth: ${serpTask.depth}.`,
+		);
 	}
-	expect(header).toContain('desktop');
-	expect(header).toContain('depth: 10');
 	for (const row of charges) {
 		const detail = row as unknown as {
-			spent_usd: number; skipped_tasks: number; unanswered_attempts: number; cost_state: string;
+			command: string; spent_usd: number; skipped_tasks: number; unanswered_attempts: number; cost_state: string;
 		};
-		expect(header, `charge ${row.id}`).toContain(`$${Number(detail.spent_usd.toFixed(6))}`);
-		expect(header).toContain(`skipped ${detail.skipped_tasks}`);
-		expect(header).toContain(`unanswered attempts ${detail.unanswered_attempts}`);
-		expect(header).toContain(`cost ${detail.cost_state}`);
+		expect(header, `charge line for ${detail.command}`).toContain(
+			`charges/${detail.command}: spent $${Number(detail.spent_usd.toFixed(6))}, skipped ${detail.skipped_tasks}, unanswered attempts ${detail.unanswered_attempts}, cost ${detail.cost_state}.`,
+		);
 	}
 
 	// Second pull: every task reused at $0, matching first-pull spend.
@@ -416,9 +523,17 @@ describe('finalize-fix-list record check', () => {
 // ---- criterion 6: the plan script's halt line through its CLI ----
 
 test('plan-audit CLI refuses a business dir missing facts/gbp-profiles.yaml with its coded line', () => {
-	const business = tempDir('business-broken');
-	const keywordRun = assembleKeywordRun();
-	const iaRun = assembleIaRun();
+	const business = repoTempDir('business-broken');
+	const keywordRun = assembleKeywordRun(repoTempDir('keyword-run'));
+	const iaRun = assembleIaRun(repoTempDir('ia-run'));
+	// The setup route admits the dispatch that will halt on this input.
+	admitted(blueprintHandoff('e2e-setup-halt', 'live-audit-preflight', {
+		site_url: SITE,
+		keyword_run: relToRepo(keywordRun),
+		ia_run: relToRepo(iaRun),
+		business_dir: relToRepo(business),
+		serp_list: relToRepo(LOCATIONS_FILE),
+	}, '.spec/workspaces/seo/deliverables/seo/live-site-audit'));
 	const result = spawnSync(
 		'bun',
 		[
@@ -433,5 +548,8 @@ test('plan-audit CLI refuses a business dir missing facts/gbp-profiles.yaml with
 		{ cwd: REPO, encoding: 'utf8' },
 	);
 	expect(result.status).toBe(1);
-	expect(String(result.stderr)).toContain('plan-audit: MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml');
+	// The whole-skill-setup route halts with this exact line: stderr carries it
+	// verbatim and nothing else, no run folder is created.
+	expect(String(result.stderr).trimEnd()).toBe('plan-audit: MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml');
+	expect(String(result.stdout)).toBe('');
 });
