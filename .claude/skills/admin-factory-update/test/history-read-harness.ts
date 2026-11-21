@@ -140,17 +140,20 @@ export const spawnProbe = (tmpRoot: string, moduleAbs: string, repoDir: string, 
   return { exitCode: r.status === null ? 1 : r.status, stdout: String(r.stdout ?? ""), stderr: String(r.stderr ?? ""), gitCount: counted };
 };
 
-// The base reader: materialize the leaf base revision's scripts/ folder
-// once per tmpRoot and return its runner path. AKROGON_BASE pins the
-// revision when present, else the merge-base of the leaf head and main.
+// The base reader: materialize the pre-change reader revision's scripts/
+// folder once per tmpRoot and return its runner path. The revision is
+// pinned to the commit just before the one-pass read landed, so the
+// comparison stays the per-commit reader on main after this leaf merges
+// (a moving AKROGON_BASE or merge-base would compare the new reader
+// against itself and void the count premise).
+export const PRE_CHANGE_READER: string = "4884e34cb76ed56c8a84560a7ba3d958ba8fdd50";
 const baseModules = new Map<string, string>();
 export const baseModule = (tmpRoot: string): string => {
   const known = baseModules.get(tmpRoot);
   if (known !== undefined) {
     return known;
   }
-  const envBase = String(process.env["AKROGON_BASE"] ?? "");
-  const baseRev = envBase.length === 40 ? envBase : git(WORKTREE_ROOT, ["merge-base", "HEAD", "main"]);
+  const baseRev = PRE_CHANGE_READER;
   for (const rel of git(WORKTREE_ROOT, ["ls-tree", "-r", "--name-only", baseRev, "--", SCRIPTS_REL]).split(NL).filter((s) => s.length > 0)) {
     const target = path.join(tmpRoot, "base-checkout", rel);
     mkdirSync(path.dirname(target), { recursive: true });
