@@ -19,6 +19,11 @@ const { requiredSectionFieldErrors } = sectionContract as {
   requiredSectionFieldErrors: (
     section: Record<string, unknown>,
     entry: Record<string, unknown>,
+    evidence?: {
+      sourceHeadings: Map<string, string[]> | null;
+      bodyTexts: Map<string, string[]> | null;
+      entry: Record<string, unknown>;
+    } | null,
   ) => { role: string; field: string }[];
 };
 
