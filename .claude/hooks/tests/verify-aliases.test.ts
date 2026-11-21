@@ -633,6 +633,32 @@ test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-
     .not.toContain(spineFile);
 });
 
+test('wiring checks run under test:wiring-checks in cheap and hooks core, not hooks:selftest', () => {
+  // wiring-checks-cheap: the three sub-second wiring checks move from
+  // hooks:selftest into one cheap alias so a wiring mistake fails inside the
+  // cheap stage; hooks:verify keeps them via the same alias key.
+  const wiringFiles = [
+    '.claude/hooks/tests/blueprint-resolution.test.ts',
+    '.claude/hooks/tests/validate-handoff-schema.test.ts',
+    '.claude/hooks/tests/verify-aliases.test.ts',
+  ];
+  const tree = worktreeTree(sourceRoot);
+  expect(expandScriptFiles(current.scripts, 'test:wiring-checks', tree), 'test:wiring-checks expanded files')
+    .toEqual(wiringFiles);
+  expect(directTokens(script(current, 'framework:verify:cheap')), 'framework:verify:cheap direct members')
+    .toContain('test:wiring-checks');
+  expect(directTokens(script(current, 'hooks:verify:core')), 'hooks:verify:core direct members')
+    .toContain('test:wiring-checks');
+  const selftestFiles = expandScriptFiles(current.scripts, 'hooks:selftest', tree);
+  for (const file of wiringFiles) {
+    expect(selftestFiles, `hooks:selftest must not cover ${file}`).not.toContain(file);
+  }
+});
+
+test('wiring checks keep the hook selftest timeout', () => {
+  expect(script(current, 'test:wiring-checks').split(/\s+/)).toContain('--timeout=30000');
+});
+
 test('framework:verify attributes the registered Formspark browser spec to lead-trigger', () => {
   const spec: string = '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts';
   const coverage: Map<string, string[]> = coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot));
