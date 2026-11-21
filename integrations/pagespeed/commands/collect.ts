@@ -530,9 +530,7 @@ async function labPass(
   samplesPath: string
 ): Promise<void> {
   const stats: ApiStats = { attempted: 0, measured: 0, apiErrors: [] };
-  // A slot that produced an unrecorded result (api_error) or a quota mark is
-  // done for this run even while its sidecar entry stays open; without this
-  // an erroring API would loop forever.
+  // An API error ends sampling for its slot this run, even if the sidecar stays open.
   const doneThisRun = new Set<string>();
   const slotEligible = (entry: PagespeedFile['urls'][number], strategy: Strategy): boolean => {
     if (doneThisRun.has(`${entry.url}#${strategy}`)) {
@@ -541,7 +539,19 @@ async function labPass(
     const sampleSlot = samples.lab[entry.url]?.[strategy];
     return sampleSlot === undefined ? RETRIED_STATUSES.has(entry.lab[strategy].status) : sampleSlot.open;
   };
-  let quota = false;
+  const stopForQuota = (): void => {
+    for (const entry of file.urls) {
+      for (const strategy of STRATEGIES) {
+        const sampleSlot = samples.lab[entry.url]?.[strategy];
+        if (slotEligible(entry, strategy)) {
+          entry.lab[strategy] = sampleSlot === undefined ? { status: 'quota_exhausted' } : projectLabSlot(sampleSlot);
+        } else if (entry.lab[strategy].status === 'api_error' && sampleSlot !== undefined) {
+          entry.lab[strategy] = representativeSample(sampleSlot) ?? entry.lab[strategy];
+        }
+      }
+    }
+    persist(file, filePath, samples);
+  };
   for (;;) {
     let called = false;
     for (const entry of file.urls) {
@@ -550,23 +560,12 @@ async function labPass(
           continue;
         }
         const key = `${entry.url}#${strategy}`;
-        if (quota) {
-          doneThisRun.add(key);
-          const sampleSlot = samples.lab[entry.url]?.[strategy];
-          entry.lab[strategy] = sampleSlot !== undefined ? projectLabSlot(sampleSlot) : { status: 'quota_exhausted' };
-          persist(file, filePath, samples);
-          continue;
-        }
         called = true;
         stats.attempted += 1;
         const result = await runPsiSlot(entry.url, strategy, apiKey);
         if (result === 'quota') {
-          quota = true;
-          doneThisRun.add(key);
-          const sampleSlot = samples.lab[entry.url]?.[strategy];
-          entry.lab[strategy] = sampleSlot !== undefined ? projectLabSlot(sampleSlot) : { status: 'quota_exhausted' };
-          persist(file, filePath, samples);
-          continue;
+          stopForQuota();
+          return;
         }
         if (result.status === 'api_error') {
           doneThisRun.add(key);
