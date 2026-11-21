@@ -238,6 +238,20 @@ and documented here only; the `outputs_written` contract cannot express them.
 All generated pages declare `noIndex={true}` on the layout invocation; never
 emit robots meta through `slot="head"`.
 
+### Mount Formspark Page Scripts
+
+When Step 6 collected Formspark entries, render the Botpoison loader from
+`_shared/libraries/formspark/INDEX.md` rule `botpoison` and the script block
+from `_shared/libraries/formspark/source-fields.html`. Mount both once per
+page, including pages with no form. Place the fill script after the page
+body's form markup so it can fill the component's fields at load.
+
+On site runs, mount in the shared layout so assembled and generated pages
+inherit the scripts. On offer-bound runs, mount in the offer's own layout,
+or in the offer's page files when they have no layout providing the scripts.
+Keep shared hub files outside the offer run's writes. Reuse scripts already
+mounted by a page's layout and keep one of each on reruns.
+
 ### Step 9: Confirm Schema Conformance Verification Scope
 
 Schema conformance on built route output is verified after finalize: when

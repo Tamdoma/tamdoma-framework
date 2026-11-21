@@ -13,11 +13,9 @@ description: |
 
 ## Purpose
 
-Wire one page's form to Formspark using the sanctioned patterns from
-`_shared/libraries/formspark/INDEX.md`, and produce the form's
-`forms-config-v1` declaration entry for the caller to merge into
-`forms.yaml`. This subroutine is the only sanctioned way framework builds
-emit Formspark form wiring.
+Resolve wiring for one page's Formspark form using the patterns from
+`_shared/libraries/formspark/INDEX.md`, and produce its `forms-config-v1`
+declaration entry for the caller's single-writer finalize pass.
 
 ## Input
 
@@ -69,7 +67,20 @@ dashboard-state question. Apply library rule `botpoison` with the resolved
 `botpoison_public_key` is absent, `HALT: MISSING_INPUT` — a missing key
 means the wiring would silently submit unprotected.
 
-### Step 3: Emit the Form Wiring
+### Step 3: Prepare and Render the Form Wiring
+
+For a page batch, return one `formspark` object with the Step 1 `action`, the
+Step 2 `botpoisonPublicKey`, the `redirect` and `error` calculated below, and
+`pageUrl` set to `<site_url><route>` for the page being assembled. Include
+`fileUploadField` only when the selected unit row declares it. The page worker
+passes the object through the section to the built form component. The component
+renders the in-form markup below. `finalize/page-assembly-finalize` mounts the
+page-scoped scripts once per page.
+
+For a direct markup caller, the caller renders the form and the page-scoped
+scripts in its own context.
+
+**In-form markup** (rendered by the component or direct markup caller):
 
 Apply library rule `named-inputs` and emit markup satisfying library rules
 `endpoint-shape`, `static-post`, and `control-fields`. Apply library rule
@@ -79,11 +90,8 @@ library rule `source-fields` on every Formspark form this subroutine wires,
 including offer pages and Botpoison-declared forms: emit the rule's seven
 hidden inputs `page_url`, `landing_url`, `utm_source`, `utm_medium`,
 `utm_campaign`, `utm_term`, `utm_content` inside the marked form,
-substituting the build-time `%%PAGE_URL%%` value per the snippet, and emit
-the snippet's load-time fill script once on every page (the shared layout
-in Astro, end of `<body>`; offer pages and other fixtures emit it with the
-form markup on that page) so first-URL capture also runs on pages without a
-Formspark form. Emit the static hidden inputs below. When `file_upload_field` is
+substituting the build-time `%%PAGE_URL%%` value per the snippet.
+Emit the static hidden inputs below. When `file_upload_field` is
 supplied, apply library rule `upload-field`: emit the canonical
 `upload-field.html` snippet inside the form, substituting
 `%%UPLOAD_FIELD%%` with the declared name and `%%UPLOAD_PATH%%`,
@@ -107,6 +115,11 @@ for an offer page); when `variant` is absent, emit the value above unchanged.
 The emitted `_redirect`/`_error` values stay absolute `<site_url>` URLs;
 the `source-fields` fill script rewrites their origin to `location.origin`
 at load so one build works on every host.
+
+**Page scripts:** Apply library rules `botpoison` and `source-fields`. Render
+the Botpoison loader once and the load-time fill script from
+`_shared/libraries/formspark/source-fields.html` once, after the form markup.
+The fill script also runs on pages without a form to capture the first URL.
 
 ### Step 4: Hand Off the Declaration Entry
 
@@ -136,14 +149,14 @@ from their single-writer finalize pass only.
 
 ## Output
 
-- Form markup wired per the library rules, emitted into the caller's
-  page/component context.
+- The `formspark` object for a page batch, or wired form markup for a direct
+  markup caller.
 - One `forms-config-v1` entry returned to the caller for finalize-owned
   `forms.yaml` emission.
 
 ## Return Values
 
-- **DONE** — wiring emitted and the declaration entry returned to the caller
+- **DONE** — wiring prepared for the caller and the declaration entry returned
 - **HALT: FORMSPARK_FORM_NOT_READY:<form_key>:<protection-or-missing>** — the receipt entry is missing, unready, or does not match the page scope
 - **HALT: MISSING_INPUT** — a required base input is absent or empty, or
   `botpoison_public_key` is absent
