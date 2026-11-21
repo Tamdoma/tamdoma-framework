@@ -37,7 +37,7 @@ const { heading, formspark } = Astro.props;
             Attached files
             <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.dwg,.dxf" />
           </label>
-          <input type="hidden" name={formspark.fileUploadField} value="" />
+          <input type="hidden" name={formspark.fileUploadField} value="" data-upload-carrier />
           <input
             type="hidden"
             name="_email.template.title"
@@ -52,7 +52,7 @@ const { heading, formspark } = Astro.props;
             const block = document.currentScript.previousElementSibling;
             const form = block.closest('form');
             const picker = block.querySelector('input[type="file"]');
-            const carrier = block.querySelector('input[name="uploaded_files"]');
+            const carrier = block.querySelector('[data-upload-carrier]');
             const status = block.querySelector('[data-upload-status]');
             const maxBytes = 15728640;
             const maxFiles = 5;
