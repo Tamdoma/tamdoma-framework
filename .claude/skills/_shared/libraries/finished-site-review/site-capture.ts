@@ -11,7 +11,8 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { writeJsonAtomic } from "../atomic-write";
 import {
@@ -21,6 +22,9 @@ import {
   type IsolatedBrowser,
 } from "../page-measure.mjs";
 import { resolveStaticFile, serveStatic } from "../static-http.mjs";
+
+const require = createRequire(import.meta.url);
+const { openRouteVerdicts } = require("../route-verdicts/index.cjs") as typeof import("../route-verdicts/index.cjs");
 
 export const SITE_REVIEW_WIDTHS: readonly number[] = [360, 1440];
 const CAPTURE_SCHEMA_VERSION = "1.0.0";
@@ -55,11 +59,35 @@ export interface RouteCapture {
   width: number;
 }
 
+// The prior review's verdict on a route whose captures were carried forward.
+export interface PriorRouteReview {
+  route: string;
+  result: "pass";
+  judgments: string[];
+}
+
+export type ManifestRoute =
+  | { url_path: string; captures: RouteCapture[]; reused: false }
+  | { url_path: string; captures: RouteCapture[]; reused: true; prior_review: PriorRouteReview };
+
 export interface CaptureManifest {
   _schema_version: "1.0.0";
   dist_root: string;
   build_id: string;
-  routes: { url_path: string; captures: RouteCapture[] }[];
+  // sha256 over the build id, every route's route-verdicts key and every
+  // capture's bytes; site-review.json copies it so a later capture can tell
+  // which captures that review judged.
+  capture_id: string;
+  routes: ManifestRoute[];
+}
+
+// What the route-verdicts store keeps per captured route.
+interface StoredCapture {
+  // The capture runs holding these exact bytes: the one whose review passed
+  // them and the one that last captured or carried them.
+  capture_ids: string[];
+  dir: string;
+  captures: (RouteCapture & { json_sha256: string })[];
 }
 
 interface BuildRecord {
@@ -146,6 +174,38 @@ export function readBuildOriginRoutes(distRoot: string): string[] {
   }
   return routes;
 }
+
+// The route's stored captures, still on disk byte for byte, whose review
+// (site-review.json beside the capture dir, bound by capture_id) passed it
+// with no finding on the route, operator findings included.
+const priorPass = (
+  stored: StoredCapture,
+  urlPath: string,
+): { captures: StoredCapture["captures"]; review: PriorRouteReview; captureId: string } | null => {
+  const review = readJson(path.join(path.dirname(stored.dir), "site-review.json"));
+  if (review === null || typeof review !== "object" || Array.isArray(review)) return null;
+  const record = review as { capture_id?: unknown; routes?: unknown; findings?: unknown };
+  if (typeof record.capture_id !== "string" || !stored.capture_ids.includes(record.capture_id)) return null;
+  if (!Array.isArray(record.routes) || !Array.isArray(record.findings)) return null;
+  if ((record.findings as unknown[]).some(
+    (finding): boolean => typeof finding !== "object" || finding === null || (finding as { route?: unknown }).route === urlPath,
+  )) return null;
+  const captureId: string = record.capture_id;
+  const entry = (record.routes as unknown[]).find(
+    (item): boolean => typeof item === "object" && item !== null && (item as { route?: unknown }).route === urlPath,
+  ) as { result?: unknown; judgments?: unknown } | undefined;
+  if (entry === undefined || entry.result !== "pass" || !Array.isArray(entry.judgments)) return null;
+  const intact = stored.captures.every(
+    (capture): boolean =>
+      existsSync(path.join(stored.dir, capture.png))
+      && existsSync(path.join(stored.dir, capture.measured_json))
+      && sha256Bytes(readFileSync(path.join(stored.dir, capture.png))) === capture.png_sha256
+      && sha256Bytes(readFileSync(path.join(stored.dir, capture.measured_json))) === capture.json_sha256,
+  );
+  return intact
+    ? { captures: stored.captures, review: { route: urlPath, result: "pass", judgments: entry.judgments.map(String) }, captureId }
+    : null;
+};
 
 const captureSlug = (urlPath: string): string =>
   urlPath === "/"
@@ -661,12 +721,16 @@ const routeCardEvidence = async (
  * Serve distRoot (final built bytes, transform null), capture every published
  * route at SITE_REVIEW_WIDTHS, write capture-manifest.json into outDir and
  * return it. browser === null selects the deterministic stub path.
+ * A route whose HTML, shared dist outputs, capture code and dependsOn (the
+ * design inputs it is judged against) are unchanged since a review passed it
+ * keeps those captures (reused: true, with that review's verdict).
  */
 export const captureFinishedSite = async (opts: {
   distRoot: string;
   projectPath: string;
   outDir: string;
   browser: IsolatedBrowser | null;
+  dependsOn: string[];
   measureCards?: boolean;
 }): Promise<CaptureManifest> => {
   const check = assertSiteDistRoot(opts.projectPath, opts.distRoot);
@@ -690,11 +754,52 @@ export const captureFinishedSite = async (opts: {
   }
 
   const measureCards = opts.measureCards !== false;
-  const manifestRoutes: CaptureManifest["routes"] = [];
+  const outDir = path.resolve(opts.outDir);
+  // A route keeps its stored captures while its served HTML file, the shared
+  // dist outputs, the capture code and the design inputs it is judged
+  // against are unchanged since a review passed it. The key names the served
+  // file, so /404 and /404.html both bind 404.html.
+  const htmlRel = (urlPath: string): string =>
+    path.relative(distRoot, resolveStaticFile(distRoot, urlPath) as string).split(path.sep).join("/");
+  const verdicts = openRouteVerdicts<StoredCapture>({
+    checker: "site-capture",
+    projectPath: opts.projectPath,
+    distRoot,
+    dependsOn: [
+      import.meta.path,
+      require.resolve("../page-measure.mjs"),
+      require.resolve("../static-http.mjs"),
+      require.resolve("../browser-owner/index.mjs"),
+      require.resolve("../browser-owner/reaper.mjs"),
+      path.resolve(import.meta.dir, "..", "..", "..", "..", "..", "integrations", "lens", "mockup-types.ts"),
+      ...opts.dependsOn,
+    ],
+    settings: {
+      widths: SITE_REVIEW_WIDTHS,
+      measureCards,
+      browser: opts.browser === null ? "stub" : opts.browser.binaryPath,
+    },
+  });
+  const carried = new Map<string, { captures: StoredCapture["captures"]; review: PriorRouteReview; captureId: string }>();
+  for (const urlPath of routes) {
+    const stored = verdicts.reused(htmlRel(urlPath));
+    const prior = stored === undefined || stored === null ? null : priorPass(stored, urlPath);
+    if (prior === null) continue;
+    for (const capture of prior.captures) {
+      for (const name of [capture.png, capture.measured_json]) {
+        const from = path.join(stored!.dir, name);
+        const to = path.join(outDir, name);
+        if (from !== to) await copyFile(from, to);
+      }
+    }
+    carried.set(urlPath, prior);
+  }
+  const toCapture = routes.filter((urlPath) => !carried.has(urlPath));
+  const captured = new Map<string, RouteCapture[]>();
 
   if (opts.browser === null) {
     // SITE_REVIEW_CAPTURE_STUB: deterministic captures, no browser.
-    for (const urlPath of routes) {
+    for (const urlPath of toCapture) {
       const slug = captureSlug(urlPath);
       const captures: RouteCapture[] = [];
       for (const width of SITE_REVIEW_WIDTHS) {
@@ -713,13 +818,13 @@ export const captureFinishedSite = async (opts: {
           width,
         });
       }
-      manifestRoutes.push({ url_path: urlPath, captures });
+      captured.set(urlPath, captures);
     }
   } else {
     const browser = opts.browser;
     const server = await serveStatic(distRoot, null);
     try {
-      for (const urlPath of routes) {
+      for (const urlPath of toCapture) {
         const slug = captureSlug(urlPath);
         const captures: RouteCapture[] = [];
         for (const width of SITE_REVIEW_WIDTHS) {
@@ -766,29 +871,67 @@ export const captureFinishedSite = async (opts: {
             width,
           });
         }
-        manifestRoutes.push({ url_path: urlPath, captures });
+        captured.set(urlPath, captures);
       }
     } finally {
       await server.close();
     }
   }
 
+  const manifestRoutes: ManifestRoute[] = routes.map((urlPath): ManifestRoute => {
+    const prior = carried.get(urlPath);
+    return prior === undefined
+      ? { url_path: urlPath, captures: captured.get(urlPath) as RouteCapture[], reused: false }
+      : {
+        url_path: urlPath,
+        captures: prior.captures.map(({ json_sha256: _json, ...capture }) => capture),
+        reused: true,
+        prior_review: prior.review,
+      };
+  });
+  const withJsonHashes = async (captures: RouteCapture[]): Promise<StoredCapture["captures"]> =>
+    Promise.all(captures.map(async (capture) => ({
+      ...capture,
+      json_sha256: sha256Bytes(await readFile(path.join(outDir, capture.measured_json))),
+    })));
+  const stored = new Map<string, StoredCapture["captures"]>();
+  for (const route of manifestRoutes) stored.set(route.url_path, await withJsonHashes(route.captures));
+  // Every route's pre-measurement key is hashed so a checklist, design input,
+  // checker code or settings change mints a new id and no earlier review
+  // binds (C2).
+  const captureId = createHash("sha256")
+    .update(buildId + "\n" + routes.map((urlPath) => htmlRel(urlPath) + "=" + verdicts.key(htmlRel(urlPath))).join("\n")
+      + "\n" + [...stored.values()].flat()
+      .map((capture) => capture.png + ":" + capture.png_sha256 + ":" + capture.json_sha256).join("\n"))
+    .digest("hex");
+  for (const [urlPath, captures] of stored) {
+    const reviewed = carried.get(urlPath)?.captureId;
+    verdicts.pass(htmlRel(urlPath), {
+      capture_ids: reviewed === undefined ? [captureId] : [reviewed, captureId],
+      dir: outDir,
+      captures,
+    });
+  }
+  verdicts.save();
+
   const manifest: CaptureManifest = {
     _schema_version: CAPTURE_SCHEMA_VERSION,
     dist_root: distRoot,
     build_id: buildId,
+    capture_id: captureId,
     routes: manifestRoutes,
   };
   await writeJsonAtomic(
-    path.join(opts.outDir, "capture-manifest.json"),
+    path.join(outDir, "capture-manifest.json"),
     manifest,
     {
       type: "object",
-      required: ["_schema_version", "dist_root", "build_id", "routes"],
+      required: ["_schema_version", "dist_root", "build_id", "capture_id", "routes"],
       properties: {
         _schema_version: { const: CAPTURE_SCHEMA_VERSION },
         dist_root: { type: "string", minLength: 1 },
         build_id: { type: "string", minLength: 1 },
+        capture_id: { type: "string", minLength: 64 },
         routes: { type: "array" },
       },
     },
