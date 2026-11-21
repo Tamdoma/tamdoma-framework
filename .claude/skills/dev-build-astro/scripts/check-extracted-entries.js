@@ -483,10 +483,10 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   const contentItems = values.filter((item) => !item.keyValue);
   const stepFields = new Map();
   for (const item of contentItems) {
-    const match = item.path.match(/^(.*\[\d+\])\.(title|body)$/);
+    const match = item.path.match(/^((.*)\[\d+\])\.(title|body)$/);
     if (!match) continue;
-    const [, step, field] = match;
-    if (!stepFields.has(step)) stepFields.set(step, {});
+    const [, step, array, field] = match;
+    if (!stepFields.has(step)) stepFields.set(step, { array });
     stepFields.get(step)[field] = item;
   }
   // Components render the named title before the body regardless of JSON order.
@@ -602,6 +602,20 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
 
   for (const id of matched.keys()) direct.add(id);
 
+  const stepRecords = [...stepFields.values()];
+  const crossedStepIds = candidates
+    .filter((unit) => unit.kind === 'ordered-step' && !direct.has(unit.id))
+    .filter((unit) => {
+      const text = norm(unit.text);
+      return stepRecords.some((step) => {
+        if (!step.title?.text || !text.startsWith(step.title.text + ' ')) return false;
+        const body = text.slice(step.title.text.length + 1);
+        return stepRecords.some((other) =>
+          other !== step && other.array === step.array && other.body?.text === body);
+      });
+    })
+    .map((unit) => unit.id);
+
   // Refs per key, excluding headings: a heading ref would expansion-claim its
   // nested units and mask drops, so headings certify through the audit below.
   // Units order by the value that claimed them, so ordered steps claimed in
@@ -648,7 +662,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   for (const [id, info] of matched) {
     claimedByProp.get(info.key)?.add(id);
   }
-  return { binding, direct, roles, claimedByProp, orderedStepUnits };
+  return { binding, direct, roles, claimedByProp, orderedStepUnits, crossedStepIds };
 }
 
 // Coverage audit over direct matches. Mirrors checkBinding's unbound-unit
@@ -1087,6 +1101,15 @@ function main() {
               evidence: { sourceHeadings: null, bodyTexts: null, entry: rawEntry },
             })) continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
+      }
+      // An entirely crossed list can leave no claimed endpoint for the relation check.
+      if (current.crossedStepIds?.length &&
+          ![...brokenTargets].some((id) => unitsById.get(id).kind === 'ordered-step')) {
+        for (const id of current.crossedStepIds) {
+          if (siblingDirect.has(id)) continue;
+          report(unit.unit_id, entry.cons, 'broken-relation', id);
+          brokenTargets.add(id);
+        }
       }
       // The literal pass proves Props fit for entry keys the Props map or
       // the vocabulary declares; extractor-owned envelope keys (blocks,
