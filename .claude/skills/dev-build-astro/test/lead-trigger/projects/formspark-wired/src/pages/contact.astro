@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LeadForm from '../components/LeadForm.astro';
+---
+
+<BaseLayout title="Contact" description="Contact the fixture.">
+  <h1>Contact</h1>
+  <LeadForm
+    heading="Contact us"
+    formspark={{
+      action: 'https://submit-form.com/fixture-contact',
+      botpoisonPublicKey: 'fixture-public-key',
+      redirect: 'http://localhost/contact-thanks/?form=contact',
+      error: 'http://localhost/form-error/',
+      pageUrl: 'http://localhost/contact',
+    }}
+  />
+</BaseLayout>

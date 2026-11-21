@@ -32,7 +32,7 @@ inputs:
       description: "Per-form thank-you route passed through to forms/formspark"
     - key: offer_slug
       type: string
-      description: "Bound offer slug (join mode). Pages write only at src/pages/<slug>/... and every page exports `export const prerender = true`; components, data, tokens and fonts come from src/offers/<slug>/ and public/offers/<slug>/ only. The offer's formspark wiring takes form_key (and file_upload_field when declared) from the unit's form_keys entry and owner from the bound page scope and resolves current ready receipt fields in forms/formspark and passes thank_you_path /<slug>/thank-you plus the page's variant. When absent, paths are unchanged."
+      description: "Bound offer slug (join mode). Pages write only at src/pages/<slug>/... and every page exports `export const prerender = true`; components, data, tokens and fonts come from src/offers/<slug>/ and public/offers/<slug>/ only. The offer's formspark wiring takes form_key (and file_upload_field when declared) from the unit's form_keys entry and owner from the bound page scope and resolves provider fields from its `form_keys` row in forms/formspark and passes thank_you_path /<slug>/thank-you plus the page's variant. When absent, paths are unchanged."
 outputs:
   - key: page_files
     type: array
@@ -94,9 +94,12 @@ form key and scope from its own unit's `form_keys` entry (the `form-keys.yaml`
 row `{key, owner, form_id, botpoison_public_key, file_upload_field?}` that
 `prep/compute-batch-assignments` stamped onto the manifest unit). When a
 rendered form has no `form_keys` entry, `HALT: FORMSPARK_KEY_MISSING:<route>` —
-never fall back to a shared entry or invent an ID. `forms/formspark` resolves
-`/.spec/shared/business/integrations/formspark.yaml` and requires the selected
-entry to be ready for this page scope. Invoke `forms/formspark`
+never fall back to a shared entry or invent an ID. `forms/formspark` resolves the
+provider fields `form_id` and `botpoison_public_key` from the unit's
+`form_keys` row instead of re-reading
+`/.spec/shared/business/integrations/formspark.yaml`, which a batch worker may
+not open; an unrestricted caller still verifies the receipt entry it names is
+ready for this page scope. Invoke `forms/formspark`
 per form-bearing offer page with:
 
 - `form_key`: the entry's `key` (`offer/<slug>/<purpose>`)
@@ -202,7 +205,7 @@ For each CUSTOM page:
    - `"subsection"`: Split content, render overflow partition as a separate visual block below the parent section using `contentArea.overflow` classes
    - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
-6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with `form_key` from the unit's `form_keys` entry and `owner` from the page scope (`site`, or `offer/<offer_slug>` when bound), plus the entry's `file_upload_field` when it declares one, plus pass-through `site_url` and `thank_you_path`. The routine resolves `form_id`, `source_ref`, and `botpoison_public_key` from the current ready receipt — never from a separate artifact, and never hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
+6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with `form_key` from the unit's `form_keys` entry and `owner` from the page scope (`site`, or `offer/<offer_slug>` when bound), plus the entry's `file_upload_field` when it declares one, plus pass-through `site_url` and `thank_you_path`. The routine resolves provider fields from the unit's stamped row. Pass its Step 3 `formspark` object to the section that renders the built form component. The section forwards the object unchanged and the form component renders the markup. Finalize mounts the page-scoped scripts. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
 7. **Record the page binding** — append the page's `{route, data_file, template, sources, unit_id}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/_approved/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), `sources` lists the route file plus the data and template files (non-null only, sorted), and `unit_id` is the manifest `unit_id` of the assembled unit.
 
 **Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. `key` is the section's resolved consumer ID: for a `content_source` with exactly one consumer it is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`); for an N:1 writer source shared by multiple CUSTOM consumers it is the derived `<content_source>--<slug>` from `kit/contracts.md` Section C (matched via the section's `props.eyebrow` first and `props.heading` second); an explicit `consumer` field overrides both, and multi-source and props-only sections are always keyed by it. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
@@ -432,6 +435,6 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] All `blocks[]` arrays are iterated fully
 - [ ] Markdown content is parsed before rendering via `set:html` or equivalent
 - [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
-- [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved the current receipt and rejected missing, unready, or other-scope entries
+- [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved provider fields from the unit's `form_keys` row and the rendered form component received one `formspark` object
 - [ ] When `offer_slug` is bound, every `forms/formspark` invocation carried the offer's own `form_key` and page-scope `owner`, `thank_you_path: /<slug>/thank-you`, and `variant` (`main` on the index page)
 - [ ] When `offer_slug` is bound, the privacy split was evaluated: shared `/privacy` and shared consent only when vendors and per-vendor purposes equal the shared page, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`

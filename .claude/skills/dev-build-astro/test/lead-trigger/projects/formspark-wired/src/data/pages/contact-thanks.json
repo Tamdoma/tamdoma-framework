@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Contact received",
+    "description": "Fixture contact thank-you page."
+  },
+  "hero": {
+    "eyebrow": "Request received",
+    "title": "Thanks for reaching out",
+    "lead": "Your contact request reached the fixture."
+  },
+  "block": {
+    "heading": "What happens next",
+    "body": "The fixture sends the contact soon."
+  },
+  "home": "Back to home"
+}

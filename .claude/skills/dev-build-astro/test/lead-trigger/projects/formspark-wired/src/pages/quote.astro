@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionQuote from '../components/SectionQuote.astro';
+---
+
+<BaseLayout title="Quote" description="Request a fixture quote.">
+  <h1>Quote</h1>
+  <SectionQuote
+    sectionId="quote"
+    heading="Request a quote"
+    formspark={{
+      action: 'https://submit-form.com/fixture-quote',
+      botpoisonPublicKey: 'fixture-public-key',
+      redirect: 'http://localhost/quote-thanks/?form=quote',
+      error: 'http://localhost/form-error/',
+      pageUrl: 'http://localhost/quote',
+      fileUploadField: 'crtezi',
+    }}
+  />
+</BaseLayout>

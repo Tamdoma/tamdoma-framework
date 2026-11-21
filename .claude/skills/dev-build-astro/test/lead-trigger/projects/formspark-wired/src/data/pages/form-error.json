@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Something went wrong",
+    "description": "Fixture form-error page."
+  },
+  "hero": {
+    "eyebrow": "Submission failed",
+    "title": "Something went wrong",
+    "lead": "Your submission could not be processed."
+  },
+  "block": {
+    "heading": "Try again",
+    "body": "Go back and resubmit the form."
+  },
+  "home": "Back to home"
+}

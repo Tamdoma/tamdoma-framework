@@ -4,6 +4,7 @@ import * as path from 'path';
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { collectFrameworkVerifyEvidence, reachableScriptNames } from '../../workflow/scripts/contracts-verify';
 import { afterAll, describe, expect, test } from 'bun:test';
+import ts from 'typescript';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const akrogonBase = process.env.AKROGON_BASE ?? 'HEAD';
@@ -146,6 +147,7 @@ interface TreeAccess {
   isFile(entry: string): boolean;
   isDirectory(entry: string): boolean;
   listTestFiles(dir: string): string[];
+  readFile?(entry: string): string;
 }
 
 function normalizeTestArg(arg: string): string {
@@ -209,10 +211,36 @@ function ignoredByPatterns(entry: string, patterns: string[]): boolean {
   return patterns.some((pattern) => new Bun.Glob(pattern).match(entry));
 }
 
+const leadTriggerRunner: string = '.claude/skills/dev-build-astro/test/lead-trigger/run.js';
+
+function leadTriggerProjectSpecs(tree: TreeAccess): string[] {
+  if (tree.readFile === undefined) throw new Error(`Cannot read ${leadTriggerRunner}`);
+  const source: ts.SourceFile = ts.createSourceFile(
+    leadTriggerRunner, tree.readFile(leadTriggerRunner), ts.ScriptTarget.Latest, true,
+  );
+  const projects: ts.VariableDeclaration | undefined = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === 'PROJECTS');
+  if (projects?.initializer === undefined || !ts.isArrayLiteralExpression(projects.initializer)) {
+    throw new Error(`${leadTriggerRunner}: expected a PROJECTS array`);
+  }
+  return projects.initializer.elements.map((project): string => {
+    if (!ts.isObjectLiteralExpression(project)) throw new Error(`${leadTriggerRunner}: expected a project object`);
+    const spec: ts.PropertyAssignment | undefined = project.properties
+      .filter(ts.isPropertyAssignment)
+      .find((property) => ts.isIdentifier(property.name) && property.name.text === 'spec');
+    if (spec === undefined || !ts.isStringLiteral(spec.initializer)) {
+      throw new Error(`${leadTriggerRunner}: expected a literal project spec`);
+    }
+    return path.posix.join(path.posix.dirname(leadTriggerRunner), spec.initializer.text);
+  });
+}
+
 function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
   const body = scripts[name];
   if (typeof body !== 'string') return [];
-  const files = new Set<string>();
+  const files = new Set<string>(body.trim() === `node ${leadTriggerRunner}` ? leadTriggerProjectSpecs(tree) : []);
   for (const invocation of bunTestInvocations(body)) {
     for (const arg of invocation.paths) {
       if (arg.startsWith('.') && !arg.startsWith('./')) {
@@ -245,6 +273,7 @@ function worktreeTree(root: string): TreeAccess {
     }
   };
   return {
+    readFile: (entry: string): string => fs.readFileSync(path.join(root, entry), 'utf8'),
     isFile: (entry) => stats(entry)?.isFile() ?? false,
     isDirectory: (entry) => stats(entry)?.isDirectory() ?? false,
     listTestFiles: (dir) => {
@@ -269,6 +298,11 @@ function baseTree(root: string, ref: string): TreeAccess {
   }
   const all = new Set(listed.stdout.split('\n').filter((line) => line !== ''));
   return {
+    readFile(entry: string): string {
+      const result: SpawnSyncReturns<string> = spawnSync('git', ['show', `${ref}:${entry}`], { cwd: root, encoding: 'utf8' });
+      if (result.status !== 0) throw new Error(`git show ${ref}:${entry} failed: ${result.stderr}`);
+      return result.stdout;
+    },
     isFile: (entry) => all.has(entry),
     isDirectory: (entry) => {
       const prefix = `${entry}/`;
@@ -599,6 +633,12 @@ test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-
     .not.toContain(spineFile);
 });
 
+test('framework:verify attributes the registered Formspark browser spec to lead-trigger', () => {
+  const spec: string = '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts';
+  const coverage: Map<string, string[]> = coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot));
+  expect(coverage.get(spec)).toEqual(['test:lead-trigger']);
+});
+
 test('a tracked test file new since the base and run by no verify step is named unless listed', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-aliases-unwired-'));
   cleanupPaths.push(root);
@@ -694,8 +734,9 @@ test('a bare dot-directory bun test arg is refused naming script and arg', () =>
   expect(() => expandScriptFiles(scripts, 'lane-broken-flagged', tree)).toThrow('.claude/x.test.ts');
   expect(expandScriptFiles(scripts, 'lane-good', tree))
     .toEqual(['.claude/x.test.ts', 'vis/v.test.ts']);
+  const currentTree: TreeAccess = worktreeTree(sourceRoot);
   for (const name of Object.keys(current.scripts)) {
-    expect(() => expandScriptFiles(current.scripts, name, tree),
+    expect(() => expandScriptFiles(current.scripts, name, currentTree),
       `${name} holds no bare dot-directory bun test arg`).not.toThrow();
   }
 });

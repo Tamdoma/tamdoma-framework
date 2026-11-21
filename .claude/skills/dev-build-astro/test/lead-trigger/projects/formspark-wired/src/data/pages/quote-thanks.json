@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "title": "Quote received",
+    "description": "Fixture quote thank-you page."
+  },
+  "hero": {
+    "eyebrow": "Quote received",
+    "title": "Thanks for your quote request",
+    "lead": "Your quote request reached the fixture."
+  },
+  "block": {
+    "heading": "What happens next",
+    "body": "The fixture sends the quote soon."
+  },
+  "home": "Back to home"
+}

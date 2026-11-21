@@ -52,15 +52,15 @@ run. The subroutine derives each form's `<purpose>` key from the composition
 maps and the business briefs, runs the Formspark integration's provision
 command once, and publishes `form-keys.yaml` (`form-keys-v1`) in the
 unit-specs lane. `prep/compute-batch-assignments` later joins the map onto
-manifest units so batch workers receive `form_keys` in `work.items` and
-resolve readiness in forms/formspark before wiring.
+manifest units so batch workers receive the ready `form_keys` rows in
+`work.items` and resolve provider fields before wiring.
 
 ## When to Use
 
 Invoke on the `page-assembly-prep` route after `analytics/apply-config` and
 before `phases/pre-page-gate`. Compositions and components exist by then, so
-the rendered-form inventory is complete, and the run finishes before the
-first receipt consumer (page assembly).
+the rendered-form inventory is complete. Publish the map before batch
+assignment stamps its rows onto the page units.
 
 ## Input
 
@@ -190,7 +190,9 @@ to `/.spec/workspaces/[workspace]/context/development/[project_name]/unit-specs/
 (`[workspace]`/`[project_name]` resolved from the running handoff inputs). The map is
 read-only downstream: compute-batch-assignments stamps each row minus
 `routes` onto manifest units as `form_keys`, and `forms/formspark` wires
-from that entry — forms/formspark re-reads the receipt to verify readiness.
+from that entry — a batch worker resolves `form_id` and
+`botpoison_public_key` from the stamped `form_keys` row instead of re-reading
+the receipt it may not open.
 Print each `info` entry's `type` and `detail` in the task output and the
 execution log.
 

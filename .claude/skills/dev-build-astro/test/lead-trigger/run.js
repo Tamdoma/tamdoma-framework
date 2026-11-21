@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
 
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
-const fx = createFixtureRoot(sourceDir, { installs: ['.', 'projects/distinct-ga4', 'projects/owned-none', 'projects/shared-gtm'] });
+const fx = createFixtureRoot(sourceDir, { installs: ['.', 'projects/distinct-ga4', 'projects/owned-none', 'projects/shared-gtm', 'projects/formspark-wired'] });
 process.on('exit', () => fx.dispose());
 const here = fx.fixtureDir;
 const generatorPath = path.join(sourceDir, '..', '..', 'scripts', 'generate-status-pages.mjs');
@@ -69,6 +69,21 @@ const PROJECTS = [
         report.findings.some((f) => f.startsWith('STATUS_PAGE_REPAIR:src/pages/thank-you.astro:initStatusLead:')),
         'STATUS_PAGE_REPAIR finding for thank-you initStatusLead, got ' + JSON.stringify(report.findings)
       );
+    },
+  },
+  {
+    name: 'formspark-wired',
+    spec: 'e2e/formspark-wired.spec.ts',
+    generated: ['src/pages/404.astro', 'src/pages/contact-thanks.astro', 'src/pages/quote-thanks.astro', 'src/pages/form-error.astro'],
+    expectReport(report) {
+      assertSorted(
+        report.written,
+        ['src/pages/404.astro', 'src/pages/contact-thanks.astro', 'src/pages/form-error.astro', 'src/pages/quote-thanks.astro'],
+        'written'
+      );
+      check(report.transport === 'none', 'transport=none, got ' + report.transport);
+      check(report.main_landmark === 'content', 'main_landmark=content, got ' + report.main_landmark);
+      check(report.findings.length === 0, 'no findings, got ' + JSON.stringify(report.findings));
     },
   },
 ];
