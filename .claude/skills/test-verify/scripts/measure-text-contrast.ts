@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
-import { serveStatic } from '../../_shared/libraries/static-http.mjs';
+import { serveStatic, resolveStaticFile } from '../../_shared/libraries/static-http.mjs';
 import { resolveInRepo } from '../../_shared/libraries/repo-paths';
 import {
   parseColor,
@@ -23,6 +23,7 @@ import {
 } from '../../test-audit-satellite-network/scripts/contrast-core';
 
 const require = createRequire(import.meta.url);
+const { openRouteVerdicts } = require('../../_shared/libraries/route-verdicts/index.cjs') as typeof import('../../_shared/libraries/route-verdicts/index.cjs');
 const distDir = require('../../dev-build-astro/scripts/lib/dist-dir.js') as {
   parseDistRoot: (argv: string[]) => { error?: { code: string; message: string }; distRoot?: string };
   assertDistRoot: (projectPath: string, distRoot: string) => { error?: { code: string; message: string }; distRoot?: string };
@@ -84,7 +85,7 @@ interface Report {
   verdict: 'pass' | 'fail';
   ts: string;
   dist_root: string;
-  report: { routes: string[]; viewports: number[]; schemes: Scheme[]; measured_elements: number };
+  report: { routes: string[]; viewports: number[]; schemes: Scheme[]; measured_elements: number; ran_routes: number; reused_routes: number };
   findings: Finding[];
   coverage_basis: {
     scope: 'census';
@@ -267,6 +268,22 @@ function collectRoutes(distRoot: string, origin: BuildOrigin | null): string[] {
   return [...new Set(routes)].sort();
 }
 
+// The dist file the server returns for a route, relative to distRoot, or null
+// when none matches (never reused). resolveStaticFile mirrors serveStatic, so
+// /404.html and /404 both resolve to the served bytes (correction C3).
+function servedFileRel(distRoot: string, route: string): string | null {
+  const served = resolveStaticFile(distRoot, route);
+  if (served === null || !served.startsWith(path.resolve(distRoot) + path.sep)) return null;
+  return path.relative(distRoot, served).split(path.sep).join('/');
+}
+
+// What a passing route contributes to the report: its element count and its
+// non-failing (unresolved) findings.
+interface RoutePass {
+  measured_elements: number;
+  findings: Finding[];
+}
+
 function emittedSchemes(distRoot: string): Scheme[] {
   let dark = false;
   const walk = (dir: string): void => {
@@ -386,6 +403,40 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
   const schemes = emittedSchemes(distRoot);
   const compositionRecords = compositionDirs.flatMap(compositionRecordsForDir);
 
+  // A route keeps its stored pass while its HTML, the shared dist outputs,
+  // this checker's files and its settings (composition attribution included)
+  // are unchanged.
+  const verdicts = openRouteVerdicts<RoutePass>({
+    checker: 'text-contrast',
+    projectPath,
+    distRoot,
+    dependsOn: [
+      import.meta.path,
+      require.resolve('../../test-audit-satellite-network/scripts/contrast-core'),
+      require.resolve('../../_shared/schemas/semantic-carrier-contract'),
+      require.resolve('../../_shared/libraries/static-http.mjs'),
+      require.resolve('../../_shared/libraries/browser-owner/index.mjs'),
+      require.resolve('../../_shared/libraries/browser-owner/reaper.mjs'),
+      require.resolve('../../_shared/libraries/repo-paths'),
+      require.resolve('../../dev-build-astro/scripts/lib/dist-dir.js'),
+      path.resolve(import.meta.dir, '..', '..', '..', '..', 'integrations', 'lens', 'mockup-types.ts')
+    ],
+    settings: {
+      viewports: VIEWPORTS,
+      schemes,
+      playwright: require('@playwright/test/package.json').version,
+      compositions: compositionRecords.map((record) => [record.route, [...record.components]])
+    }
+  });
+  const reusedPasses = new Map<string, RoutePass>();
+  for (const route of routes) {
+    const rel = servedFileRel(distRoot, route);
+    const stored = rel === null ? undefined : verdicts.reused(rel);
+    if (stored !== undefined && stored !== null) reusedPasses.set(route, stored);
+  }
+  const toRun = routes.filter((route) => !reusedPasses.has(route));
+  const ranElements = new Map<string, number>();
+
   const { chromium } = (await import('@playwright/test')) as unknown as { chromium: ChromiumLike };
   const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
   const server = await serveStatic(distRoot, null);
@@ -403,10 +454,11 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
         await context.tracing.start({ screenshots: true, snapshots: true });
         try {
           const page = await context.newPage();
-          for (const route of routes) {
+          for (const route of toRun) {
             await page.goto(server.origin + route, { waitUntil: 'load' });
             const evidence = await page.evaluate(collectPageEvidence);
             measuredElements += evidence.length;
+            ranElements.set(route, (ranElements.get(route) ?? 0) + evidence.length);
             for (const element of evidence) {
               const evaluated = evaluateElement(element);
               const producer = resolveProducer(compositionRecords, route, element.dataSection);
@@ -442,12 +494,25 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
     await server.close();
   }
 
+  for (const route of toRun) {
+    const rel = servedFileRel(distRoot, route);
+    const routeFindings = findings.filter((finding) => finding.route === route);
+    if (rel !== null && !routeFindings.some((finding) => finding.state === 'fail')) {
+      verdicts.pass(rel, { measured_elements: ranElements.get(route) ?? 0, findings: routeFindings });
+    }
+  }
+  verdicts.save();
+  for (const pass of reusedPasses.values()) {
+    measuredElements += pass.measured_elements;
+    findings.push(...pass.findings);
+  }
+
   const report: Report = {
     gate: 'text-contrast',
     verdict: findings.some((finding) => finding.state === 'fail') ? 'fail' : 'pass',
     ts: new Date().toISOString(),
     dist_root: distRoot,
-    report: { routes, viewports: [...VIEWPORTS], schemes, measured_elements: measuredElements },
+    report: { routes, viewports: [...VIEWPORTS], schemes, measured_elements: measuredElements, ran_routes: toRun.length, reused_routes: reusedPasses.size },
     findings,
     coverage_basis: {
       scope: 'census',
@@ -477,7 +542,8 @@ async function run(argv: string[]): Promise<number> {
   const result = await measure(projectPath, asserted.distRoot!, compositionDirs);
   console.log('report: ' + result.reportPath);
   console.log('verdict: ' + result.report.verdict + ' (' + result.report.findings.length + ' findings, '
-    + result.report.report.measured_elements + ' elements across ' + result.report.report.routes.length + ' routes)');
+    + result.report.report.measured_elements + ' elements across ' + result.report.report.routes.length + ' routes; ran '
+    + result.report.report.ran_routes + ', reused ' + result.report.report.reused_routes + ')');
   return result.exitCode;
 }
 

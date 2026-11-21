@@ -180,6 +180,7 @@ test("reuse: shared dist, attribution or dependsOn changes run every route", () 
     const mirrorFiles = [
       SCRIPT_REL,
       join(".claude", "skills", "test-audit-satellite-network", "scripts", "contrast-core.ts"),
+      join(".claude", "skills", "_shared", "schemas", "semantic-carrier-contract.ts"),
       join(".claude", "skills", "_shared", "libraries", "static-http.mjs"),
       join(".claude", "skills", "_shared", "libraries", "browser-owner", "index.mjs"),
       join(".claude", "skills", "_shared", "libraries", "browser-owner", "reaper.mjs"),
@@ -252,6 +253,7 @@ test("reuse: the script's dependsOn names its real inputs", () => {
   expect(src).toContain("dependsOn");
   for (const member of [
     "contrast-core",
+    "semantic-carrier-contract",
     "static-http.mjs",
     "browser-owner/index.mjs",
     "reaper.mjs",
