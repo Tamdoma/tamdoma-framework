@@ -45,6 +45,13 @@ async function holdWindowLoad(page: import('@playwright/test').Page): Promise<()
 // real wait after the clock step proves no second dispatch is in flight.
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 400));
 
+// The loader dispatches the network request only after creating its script
+// element, so an absent script[src] proves no dispatch inside this document
+// even before the routed request reaches the callback. gtmHits alone cannot
+//: the callback appends asynchronously after the request reaches the stack.
+const hasLoaderScript = (page: import('@playwright/test').Page): Promise<boolean> =>
+  page.evaluate(() => Boolean(document.querySelector('script[src]')));
+
 // dataLayer order: consent default (arguments object, [0]==='consent'),
 // lead ({form_name}), then the start() push ({event:'gtm.js'}).
 async function expectDataLayerOrder(page: import('@playwright/test').Page): Promise<void> {
@@ -67,10 +74,12 @@ test.describe('extracted gtm.md component', () => {
     await page.goto('/contact', { waitUntil: 'domcontentloaded' });
     // While load is held no timer exists: 60s of paused time adds nothing.
     await page.clock.fastForward(60000);
+    expect(await hasLoaderScript(page)).toBe(false);
     expect(gtmHits).toHaveLength(0);
     await release();
     await page.waitForLoadState('load');
     await page.clock.fastForward(GTM_DELAY_MS - 1);
+    expect(await hasLoaderScript(page)).toBe(false);
     expect(gtmHits).toHaveLength(0);
     await page.clock.fastForward(1);
     await expect.poll(() => gtmHits.length, { timeout: 5000 }).toBe(1);
@@ -136,6 +145,7 @@ test.describe('extracted gtm.md component', () => {
     await release();
     await page.waitForLoadState('load');
     await page.clock.fastForward(GTM_DELAY_MS - 1);
+    expect(await hasLoaderScript(page)).toBe(false);
     expect(gtmHits).toHaveLength(1);
     await page.clock.fastForward(1);
     await expect.poll(() => gtmHits.length, { timeout: 5000 }).toBe(2);
@@ -149,10 +159,12 @@ test.describe('extracted gtm.md component', () => {
     await page.clock.pauseAt(new Date());
     await page.goto('/thank-you/', { waitUntil: 'domcontentloaded' });
     await page.clock.fastForward(60000);
+    expect(await hasLoaderScript(page)).toBe(false);
     expect(gtmHits).toHaveLength(0);
     await release();
     await page.waitForLoadState('load');
     await page.clock.fastForward(GTM_DELAY_MS - 1);
+    expect(await hasLoaderScript(page)).toBe(false);
     expect(gtmHits).toHaveLength(0);
     await page.clock.fastForward(1);
     await expect.poll(() => gtmHits.length, { timeout: 5000 }).toBe(1);
