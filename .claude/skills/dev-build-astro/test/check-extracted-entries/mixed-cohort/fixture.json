@@ -6,7 +6,8 @@
       "data": "output",
       "outcomes": "outcomes-full.json",
       "expectStatus": "pass",
-      "asset_root": "output"
+      "asset_root": "output",
+      "component_root": "output/src/components"
     },
     {
       "data": "output-missing-media",
@@ -17,7 +18,8 @@
         "services-sanitation  missing-unit log:no-outcome-record"
       ],
       "expectCount": 2,
-      "asset_root": "output-missing-media"
+      "asset_root": "output-missing-media",
+      "component_root": "output-missing-media/src/components"
     },
     {
       "data": "output",
@@ -29,7 +31,9 @@
         "services-plumbing  missing-unit log:log-b2.md"
       ],
       "expectCount": 2,
-      "asset_root": "output"
+      "asset_root": "output",
+      "component_root": "output/src/components"
     }
-  ]
+  ],
+  "secondary": "_secondary-units.txt"
 }

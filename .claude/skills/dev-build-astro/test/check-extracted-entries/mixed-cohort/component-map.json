@@ -1,11 +1,11 @@
 {
   "components": {
     "comp-section-content": {
-      "astroComponent": "components/comp-section-content.astro",
+      "astroComponent": "comp-section-content.astro",
       "status": "matched"
     },
     "comp-section-gallery": {
-      "astroComponent": "components/comp-section-gallery.astro",
+      "astroComponent": "comp-section-gallery.astro",
       "status": "matched"
     }
   }

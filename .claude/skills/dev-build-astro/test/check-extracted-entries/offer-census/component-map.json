@@ -1,7 +1,7 @@
 {
   "components": {
     "comp-landing-hero": {
-      "astroComponent": "components/landing-hero.astro",
+      "astroComponent": "landing-hero.astro",
       "status": "matched"
     }
   }

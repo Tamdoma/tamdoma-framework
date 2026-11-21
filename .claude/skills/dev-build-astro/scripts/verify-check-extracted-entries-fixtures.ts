@@ -25,6 +25,7 @@
  *                        tokens inside manifest.yaml and the outcomes file substitute
  *                        the temp copy path)
  *     "asset_root"     — per-run --asset-root override under the copied root
+ *     "component_root" — per-run --component-root override under the copied root
  *     "log"            — batch log under the copied root; optional — when absent no
  *                        --log flag is passed and the checker reads the outcome record
  *   writer/            — writer deliverable markdown
@@ -50,6 +51,7 @@ interface FixtureRun {
   log?: string;
   outcomes?: string;
   asset_root?: string;
+  component_root?: string;
   expectStatus: 'pass' | 'fail';
   expectIncludes?: string[];
   expectCount?: number;
@@ -123,7 +125,9 @@ for (const name of cases) {
           '--component-map', join(root, fixture.component_map ?? 'component-map.json'),
           '--manifest', join(root, 'manifest.yaml'),
           '--asset-root', run.asset_root !== undefined ? join(root, run.asset_root) : root,
-          '--component-root', fixture.component_root ? join(root, fixture.component_root) : root,
+          '--component-root', run.component_root !== undefined
+            ? join(root, run.component_root)
+            : (fixture.component_root ? join(root, fixture.component_root) : root),
         ];
         if (fixture.landing_census !== undefined) {
           const offerSlug = fixture.offer_slug;
