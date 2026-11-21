@@ -137,6 +137,22 @@ describe('criterion 4: phrase-on-page rows for every literal planned keyword', (
 		expect(home.page).toBe('page/0');
 	});
 
+	test('a published URL with a trailing slash supplies phrase evidence for its plan route', () => {
+		const pathname: string = '/bed-bugs/buffalo-ny';
+		const route = defaultRoutes([`${pathname}/`], true).find((entry) => entry.route === pathname)!;
+		const run = writeRun({
+			routes: [route],
+			pages: [{ requested_url: `${SITE}${pathname}/`, status: 200 }],
+			pageBodies: { 'pages/0.html': '<html><body><h1>Bed Bug Exterminator Buffalo</h1></body></html>' },
+		});
+
+		expect(phrase(build(run), pathname)).toMatchObject({
+			found: true,
+			where: ['h1', 'body'],
+			page: 'page/0',
+		});
+	});
+
 	test('a keyword absent from the page reads not found', () => {
 		const doc = build(runWithPages());
 		const contact = phrase(doc, '/contact');
