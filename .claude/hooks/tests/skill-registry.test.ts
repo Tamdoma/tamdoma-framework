@@ -197,3 +197,34 @@ test('batch.reads real batch skills declare non-empty mode lists', function () {
     }
   }
 });
+
+const warnFixtureRoot = (function (): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-registry-warn-'));
+  fs.cpSync(path.join(worktreeRoot, '.claude', 'skills'), path.join(root, '.claude', 'skills'), { recursive: true });
+  writeSkill(root, 'test-kind-missing', ['name: test-kind-missing', 'description: Fixture missing kind.'], null);
+  writeSkill(root, 'test-kind-invalid', ['name: test-kind-invalid', 'description: Fixture invalid kind.'], 'bogus');
+  return root;
+})();
+afterAll(function () {
+  fs.rmSync(warnFixtureRoot, { recursive: true, force: true });
+});
+
+test('selftest over folders missing argument-kind fails argument_kind_coverage naming both folders', function () {
+  const registryPath = path.join(worktreeRoot, '.claude', 'hooks', 'infrastructure', 'skill-registry.ts');
+  const result = spawnSync('bun', [registryPath, 'selftest'], {
+    cwd: worktreeRoot,
+    encoding: 'utf8',
+    timeout: 30000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: warnFixtureRoot,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(warnFixtureRoot, '.spec')
+    }
+  });
+  expect(result.status, 'selftest must report a failure: ' + result.stderr).toBe(1);
+  const coverageLine = result.stdout.split('\n').find(line => line.includes('argument_kind_coverage'));
+  expect(coverageLine, 'coverage line must show its failure marker').toContain('✗');
+  expect(coverageLine, 'coverage line must name the missing-key folder').toContain('test-kind-missing');
+  expect(coverageLine, 'coverage line must name the invalid-value folder').toContain('test-kind-invalid');
+  expect(result.stderr).not.toContain('registry-argument-kind-invalid');
+});

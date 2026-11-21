@@ -3220,3 +3220,34 @@ afterAll(() => {
   cleanupFixture();
 });
 
+
+test('handoff-resolver draft over folders missing argument-kind prints no registry-argument-kind-invalid warning', () => {
+  const missingDir = path.join(tempRoot, '.claude', 'skills', 'test-kind-missing');
+  const invalidDir = path.join(tempRoot, '.claude', 'skills', 'test-kind-invalid');
+  fs.mkdirSync(missingDir, { recursive: true });
+  fs.writeFileSync(path.join(missingDir, 'SKILL.md'), `---\nname: test-kind-missing\ndescription: Fixture missing kind.\n---\n\n# Fixture\n`, 'utf8');
+  fs.mkdirSync(invalidDir, { recursive: true });
+  fs.writeFileSync(path.join(invalidDir, 'SKILL.md'), `---\nname: test-kind-invalid\ndescription: Fixture invalid kind.\nargument-kind: bogus\n---\n\n# Fixture\n`, 'utf8');
+  try {
+    const result = spawnSync('bun', [
+      path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'handoff-resolver.ts'),
+      'draft',
+      'write-content',
+      '--mode',
+      'direct'
+    ], {
+      cwd: sourceRoot,
+      encoding: 'utf8',
+      timeout: 30000,
+      env: childEnvironment
+    });
+
+    expect(result.status, `CLI should pass: ${result.stderr}`).toBe(0);
+    const report = JSON.parse(result.stdout) as ResolverReport;
+    expect(report.draft_handoff?.skill, 'Resolver should return a draft for write-content').toBe('write-content');
+    expect(result.stderr).not.toContain('registry-argument-kind-invalid');
+  } finally {
+    fs.rmSync(missingDir, { recursive: true, force: true });
+    fs.rmSync(invalidDir, { recursive: true, force: true });
+  }
+});

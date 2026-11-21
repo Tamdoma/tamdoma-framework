@@ -239,7 +239,6 @@ function skillInfoFromFrontmatter(
   fm: Frontmatter
 ): SkillInfo | null {
   const argumentKind = parseArgumentKind(fm['argument-kind']);
-  if (argumentKind === null) emit('WARN', 'registry-argument-kind-invalid', 'Skill has missing or invalid argument-kind frontmatter.', { path: registryPath, value: fm['argument-kind'] ?? null });
   const docs = parseDocs(fm.docs);
   if (fm.docs !== undefined && (docs === null || (Array.isArray(fm.docs) && docs.length !== (fm.docs as unknown[]).length))) emit('WARN', 'registry-docs-invalid', 'Skill has malformed docs frontmatter entries.', { path: registryPath });
   const batch = fm.batch;

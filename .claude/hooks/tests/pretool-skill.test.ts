@@ -1755,3 +1755,47 @@ describe('pretool-skill-write-destination', () => {
   });
 });
 
+
+describe('scan-kind-warning', () => {
+  const sourceRoot2 = path.resolve(__dirname, '..', '..', '..');
+  const tempRoot2 = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-kind-warning-'));
+  const pretoolSkillPath2 = path.join(sourceRoot2, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
+
+  for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
+    fs.cpSync(
+      path.join(sourceRoot2, '.claude', ...subtree),
+      path.join(tempRoot2, '.claude', ...subtree),
+      { recursive: true }
+    );
+  }
+  const missingDir = path.join(tempRoot2, '.claude', 'skills', 'test-kind-missing');
+  fs.mkdirSync(missingDir, { recursive: true });
+  fs.writeFileSync(path.join(missingDir, 'SKILL.md'), `---\nname: test-kind-missing\ndescription: Fixture missing kind.\n---\n\n# Fixture\n`, 'utf8');
+  const invalidDir = path.join(tempRoot2, '.claude', 'skills', 'test-kind-invalid');
+  fs.mkdirSync(invalidDir, { recursive: true });
+  fs.writeFileSync(path.join(invalidDir, 'SKILL.md'), `---\nname: test-kind-invalid\ndescription: Fixture invalid kind.\nargument-kind: bogus\n---\n\n# Fixture\n`, 'utf8');
+
+  runTest('Skill dispatch of a valid skill over folders missing argument-kind prints no registry-argument-kind-invalid warning', () => {
+    const result = spawnSync('bun', [pretoolSkillPath2], {
+      cwd: tempRoot2,
+      input: JSON.stringify({
+        tool_name: 'Skill',
+        tool_input: { skill: 'admin-project-init' }
+      }),
+      encoding: 'utf8',
+      timeout: 30000,
+      env: {
+        ...process.env,
+        CLAUDE_PROJECT_DIR: tempRoot2,
+        TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot2, '.spec'),
+        TAMDOMA_TEST_MODE: 'true'
+      }
+    });
+    expect(result.status, 'expected exit 0, got ' + result.status + ' stderr=' + result.stderr).toBe(0);
+    expect(result.stderr).not.toContain('registry-argument-kind-invalid');
+  }, { timeout: 120000 });
+
+  afterAll(() => {
+    fs.rmSync(tempRoot2, { recursive: true, force: true });
+  });
+});
