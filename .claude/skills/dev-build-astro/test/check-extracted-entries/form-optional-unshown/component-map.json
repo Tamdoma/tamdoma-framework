@@ -1,0 +1,8 @@
+{
+  "components": {
+    "comp-section-form": {
+      "astroComponent": "components/comp-section-form.astro",
+      "status": "matched"
+    }
+  }
+}

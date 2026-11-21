@@ -1,0 +1,10 @@
+{
+  "name": "formless-link-unpaired-label",
+  "ia": null,
+  "flags": {},
+  "expectFindings": [
+    "page1 form blank-shown ctaText design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

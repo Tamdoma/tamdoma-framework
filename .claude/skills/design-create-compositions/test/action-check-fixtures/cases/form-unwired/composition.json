@@ -21,7 +21,9 @@
           }
         },
         "shown": [
-          "heading"
+          "heading",
+          "action",
+          "submitLabel"
         ]
       }
     }

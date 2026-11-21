@@ -1,0 +1,10 @@
+{
+  "name": "form-required-unbound",
+  "ia": null,
+  "flags": {},
+  "expectFindings": [
+    "page1 form blank-shown action design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

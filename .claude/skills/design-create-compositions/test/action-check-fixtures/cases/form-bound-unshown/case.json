@@ -1,0 +1,10 @@
+{
+  "name": "form-bound-unshown",
+  "ia": null,
+  "flags": {},
+  "expectFindings": [],
+  "expectUnverified": [
+    "UNVERIFIED page1 form delivery-unverified formspark"
+  ],
+  "expectExit": 0
+}

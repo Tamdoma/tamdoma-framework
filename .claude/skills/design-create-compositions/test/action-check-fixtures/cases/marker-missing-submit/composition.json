@@ -7,6 +7,6 @@
     { "order": 1, "component": "comp-section-form", "shape": "cta", "content_source": "form",
       "binding": { "consumer_id": "form", "sources": ["form"], "component": "comp-section-form",
         "props": { "heading": { "ref": "form" }, "action": { "literal": "formspark" } },
-        "shown": ["heading", "action"] } }
+        "shown": ["heading", "action", "submitLabel"] } }
   ]
 }
