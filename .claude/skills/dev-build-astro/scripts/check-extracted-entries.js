@@ -80,7 +80,7 @@ const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
-const { blankShownCovered, bindingPropsOf } = require('../../_shared/libraries/binding-resolution/index.js');
+const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
@@ -386,6 +386,9 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     if (!STRUCTURAL_SKIP.has(key)) collectValues(value, key, 0, values, key, roles, SKIP_ROLES);
   }
   const matched = new Map();
+  const claimedByProp = new Map(Object.entries(bindingPropsOf(section.binding))
+    .filter(([, raw]) => propBinding(raw).kind === 'ref')
+    .map(([prop]) => [prop, new Set()]));
   const groupOf = (key, group) => key + '#' + group;
 
   // Row cells match exactly (a cell word inside a long prose value must not
@@ -416,10 +419,13 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   // One value claims every unit it fits: content present in the entry is
   // covered even when several units share one value (e.g. an H3 kept at
   // the head of a body string). Grouping constraints still apply per unit.
+  // Shown coverage also credits ref-bound props that repeat a matched unit.
   for (const item of values) {
     if (item.text.length === 0) continue;
+    const propClaims = claimedByProp.get(item.key);
     for (const unit of candidates) {
-      if (matched.has(unit.id) || unit.kind === 'link') continue;
+      const alreadyMatched = matched.has(unit.id);
+      if ((alreadyMatched && !propClaims) || unit.kind === 'link') continue;
       if (unit.kind === 'table-row' && rowsWithParts.has(unit.id)) continue;
       if (item.keyValue && (unit.kind !== 'table-row' || rowsWithParts.has(unit.id))) continue;
       if (unit.kind === 'table-row-part') {
@@ -435,7 +441,8 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       } else if (!fits(unit, item.text)) {
         continue;
       }
-      matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
+      if (!alreadyMatched) matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
+      propClaims?.add(unit.id);
     }
   }
 
@@ -581,10 +588,8 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       binding.props[key] = { literal: MEDIA_LEAF.test(key) ? mediaBindingValue(value) : value };
     }
   }
-  const claimedByProp = new Map();
   for (const [id, info] of matched) {
-    if (!claimedByProp.has(info.key)) claimedByProp.set(info.key, new Set());
-    claimedByProp.get(info.key).add(id);
+    claimedByProp.get(info.key)?.add(id);
   }
   return { binding, direct, roles, claimedByProp };
 }
