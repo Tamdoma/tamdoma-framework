@@ -372,6 +372,82 @@ test('page-assembly-prep check 4 passes on an empty form-keys map and fails when
   expect(written.passed).toBe(true);
 });
 
+// #762: page-assembly-finalize's outputs_written drops the conditional
+// thank-you/form-error/data-pages obligations; 404 and StatusPanel stay.
+const FINALIZE_SKILL = 'dev-build-astro';
+const FINALIZE_OBLIGATIONS = [
+  'src/pages/404.astro',
+  'public/robots.txt',
+  '.indexability-intent.json',
+  'src/components/StatusPanel.astro',
+  '.page-bindings.json',
+  'page-map-writer.cjs'
+];
+
+function writeFinalizeProject(dirName: string, omit: string[] = []): string {
+  const projectRel = `finalize-probe/${dirName}`;
+  for (const rel of FINALIZE_OBLIGATIONS) {
+    if (!omit.includes(rel)) {
+      writeTempFile(`${projectRel}/${rel}`, rel.endsWith('.json') ? '{}\n' : `<!-- ${rel} -->\n`);
+    }
+  }
+  return projectRel;
+}
+
+function finalizeHandoff(projectRel: string, logPath: string, inputs: Record<string, unknown> = {}): Record<string, unknown> {
+  return routeHandoff(
+    FINALIZE_SKILL,
+    'page-assembly-finalize',
+    { output_path: repoStylePath(path.join(TEMP_ROOT, projectRel)), ...inputs },
+    logPath
+  );
+}
+
+test('a formless page-assembly finalize passes check 4 without the dropped obligations', () => {
+  const projectRel = writeFinalizeProject('formless');
+  const logPath = writeFactsLog('finalize-formless', { skill: FINALIZE_SKILL });
+
+  const result = runDeliverableVerification(logPath, finalizeHandoff(projectRel, logPath), FINALIZE_SKILL);
+
+  expect(result.failed).toEqual([]);
+  expect(result.passed).toBe(true);
+});
+
+test('an offer-bound finalize with page data only under src/offers/<slug>/data/ passes check 4', () => {
+  const projectRel = writeFinalizeProject('offer-bound');
+  writeTempFile(`${projectRel}/src/offers/offer-a/data/pages/home.json`, '{}\n');
+  const logPath = writeFactsLog('finalize-offer', { skill: FINALIZE_SKILL });
+
+  const result = runDeliverableVerification(
+    logPath,
+    finalizeHandoff(projectRel, logPath, { offer_slug: 'offer-a' }),
+    FINALIZE_SKILL
+  );
+
+  expect(result.failed).toEqual([]);
+  expect(result.passed).toBe(true);
+});
+
+test('a finalize missing 404.astro still fails check 4 naming that path', () => {
+  const projectRel = writeFinalizeProject('missing-404', ['src/pages/404.astro']);
+  const logPath = writeFactsLog('finalize-no-404', { skill: FINALIZE_SKILL });
+
+  const result = runDeliverableVerification(logPath, finalizeHandoff(projectRel, logPath), FINALIZE_SKILL);
+
+  expect(result.passed).toBe(false);
+  expect(result.failed.map((item) => item.path).some((failed) => failed.endsWith('src/pages/404.astro'))).toBe(true);
+});
+
+test('a finalize missing StatusPanel.astro still fails check 4 naming that path', () => {
+  const projectRel = writeFinalizeProject('missing-panel', ['src/components/StatusPanel.astro']);
+  const logPath = writeFactsLog('finalize-no-panel', { skill: FINALIZE_SKILL });
+
+  const result = runDeliverableVerification(logPath, finalizeHandoff(projectRel, logPath), FINALIZE_SKILL);
+
+  expect(result.passed).toBe(false);
+  expect(result.failed.map((item) => item.path).some((failed) => failed.endsWith('src/components/StatusPanel.astro'))).toBe(true);
+});
+
 test('evaluateVerificationDisposition blocks shared outputs when handoff path is missing', () => {
   const deliverablePath = writeTempFile('shared/tokens.md', '# Tokens\n');
   const logPath = writeFactsLog('shared', { skill: FILE_SKILL });
