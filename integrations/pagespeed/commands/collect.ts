@@ -8,6 +8,7 @@ import {
   LAB_METRIC_IDS,
   type LabMetricValue,
   type LabOpportunity,
+  type LabSampleAttempt,
   type LabSampleSlot,
   type LabSlot,
   type LcpDiagnosis,
@@ -575,26 +576,28 @@ async function labPass(
           continue;
         }
         // measured or page_error: one recorded attempt.
-        samples.lab[entry.url] ??= {} as Record<Strategy, LabSampleSlot>;
-        const perUrl = samples.lab[entry.url]!;
-        perUrl[strategy] ??= { open: true, attempts: [], spread: {} };
-        const sampleSlot = perUrl[strategy]!;
+        const perUrl = samples.lab[entry.url];
+        const priorAttempts: LabSampleAttempt[] = perUrl?.[strategy]?.attempts ?? [];
         const fetchTime = result.status === 'measured' ? (result.fetch_time ?? null) : null;
         const counted =
           result.status === 'measured' &&
-          (fetchTime === null || !sampleSlot.attempts.some((attempt) => attempt.counted && attempt.fetch_time === fetchTime));
-        sampleSlot.attempts.push({ slot: result, fetch_time: fetchTime, counted });
-        sampleSlot.spread = spreadOfSamples(sampleSlot.attempts);
+          (fetchTime === null || !priorAttempts.some((attempt) => attempt.counted && attempt.fetch_time === fetchTime));
+        const attempts: LabSampleAttempt[] = [...priorAttempts, { slot: result, fetch_time: fetchTime, counted }];
         // Duplicate extras are uncounted measured attempts; page_error
         // attempts count toward the 5 but spend no duplicate budget.
-        const extras = sampleSlot.attempts.filter(
-          (attempt) => !attempt.counted && attempt.slot.status === 'measured'
-        ).length;
-        sampleSlot.open = sampleSlot.attempts.length - extras < 5 && extras < 2;
+        const extras = attempts.filter((attempt) => !attempt.counted && attempt.slot.status === 'measured').length;
+        const sampleSlot: LabSampleSlot = {
+          open: attempts.length - extras < 5 && extras < 2,
+          attempts,
+          spread: spreadOfSamples(attempts)
+        };
+        const nextSamples: PagespeedSamplesFile = {
+          lab: { ...samples.lab, [entry.url]: { ...perUrl, [strategy]: sampleSlot } }
+        };
+        persistSamples(nextSamples, samplesPath);
+        samples.lab = nextSamples.lab;
         entry.lab[strategy] = projectLabSlot(sampleSlot);
         recordSlot(stats, result);
-        // The sidecar is the source of truth: it lands first, then pagespeed.json.
-        persistSamples(samples, samplesPath);
         persist(file, filePath, samples);
       }
     }
