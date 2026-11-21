@@ -104,6 +104,11 @@ type CaptureSource = ({ distDir: string } | { baseUrl: string; routes: string[] 
 const WIDTHS = [390, 1440];
 const VIEWPORT_HEIGHT = 900;
 
+// The historical default settle bound, named so its value is checked without
+// paying a real wait; captureRoute applies it when the caller passes no
+// settleTimeout.
+export const DEFAULT_SETTLE_TIMEOUT_MS = 30_000;
+
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -593,7 +598,7 @@ const captureRoute = async (
   interception: RouteInterception,
   diskRoot?: string,
   observe?: { routeFetchCount: number },
-  settleTimeout: number = 30_000,
+  settleTimeout: number = DEFAULT_SETTLE_TIMEOUT_MS,
 ): Promise<RouteCapture> => {
   const context = page.context();
   const responses: CapturedResponse[] = [];
