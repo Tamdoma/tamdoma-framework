@@ -510,8 +510,12 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
 
   const poolMap = readPhotoMap(specRoot);
   const poolBySource = new Map<string, PhotoMap['entries'][number]>();
+  const poolByOutput = new Map<string, PhotoMap['entries'][number]>();
   if (poolMap !== null) {
-    for (const entry of poolMap.entries) poolBySource.set(entry.source_path, entry);
+    for (const entry of poolMap.entries) {
+      poolBySource.set(entry.source_path, entry);
+      poolByOutput.set(entry.output_path, entry);
+    }
   }
   const reviewedBrandPaths: ReadonlySet<string> = new Set(
     assignments.filter((assigned) => assigned.pool_revision === 'reviewed'
@@ -566,6 +570,55 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
             throw derivativeMissing(identity, 'recorded hash ' + assigned.derivative_hash + ' but brand source hashes ' + brand.sourceHash);
           }
           push({ ...brand, identity: assigned.source_identity });
+          continue;
+        }
+        // recorded-photo-identity: after bundle and brand, a reviewed fill
+        // naming a photo-map entry resolves through the record — stripped to
+        // the no-slash form like the brand lane, the output_path kind checked
+        // first so a path equal to both kinds pins output_hash. The recorded
+        // hash must equal the record's hash for that path kind (the assigner
+        // hashes the bytes at media_path: the derivative at output_path, or
+        // the raw upload at source_path), and the bytes at output_path must
+        // hash to output_hash for both kinds. The verbatim identity plans the
+        // pool item shape under its own key.
+        const rel = identity.replace(/^\/+/, '');
+        const record = poolByOutput.get(rel) ?? poolBySource.get(rel);
+        if (record !== undefined) {
+          const kind: 'output' | 'source' = rel === record.output_path ? 'output' : 'source';
+          const expected = kind === 'output' ? record.output_hash : record.source_hash;
+          if (assigned.derivative_hash !== expected) {
+            throw derivativeMissing(identity, 'recorded hash ' + assigned.derivative_hash + ' but photo-map ' + kind + '_hash ' + expected);
+          }
+          const outAbs = path.join(specRoot, record.output_path);
+          let bytes: Buffer;
+          try {
+            bytes = fs.readFileSync(outAbs);
+          } catch {
+            throw derivativeMissing(identity, 'no bytes at ' + record.output_path);
+          }
+          const hash = sha256Hex(bytes);
+          if (hash !== record.output_hash) {
+            throw derivativeMissing(identity, 'output_hash ' + record.output_hash + ' but bytes at ' + record.output_path + ' hash ' + hash);
+          }
+          const relOut = underPrefix(toPosix(record.output_path), MANAGED_PHOTOS_REL);
+          if (relOut === null) throw derivativeMissing(identity, 'output_path escapes the managed pool: ' + record.output_path);
+          // push dedupes by identity: an identity shared with a pool pick
+          // needs the pool item's own revision so both orders emit the same
+          // canonical entry.
+          const peer = assignments.find((a) => a.pool_revision !== 'reviewed' && a.source_identity === rel);
+          const item: PlannedItem = {
+            identity,
+            hash,
+            sourceHash: hash,
+            ext: path.posix.extname(record.output_path),
+            rawUrlPath: mediaRoot + 'photos/' + relOut,
+            source: 'pool',
+            kind: 'photo',
+            revision: peer !== undefined ? peer.pool_revision : (poolMap as PhotoMap).revision,
+            bytes,
+          };
+          push(item);
+          for (const candidate of await derivePhotoItem(item)) push(candidate);
           continue;
         }
         throw derivativeMissing(identity, 'reviewed assignment is not in the reviewed bundle (or no --bundle-root was given)');
