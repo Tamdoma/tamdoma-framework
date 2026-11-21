@@ -30,7 +30,10 @@
  * merged candidate-binding contract, synthesizes per-prop refs by matching
  * entry values against inventory unit texts (normalized exact match for
  * atomic values, containment for prose, greedy in traversal order, numbers
- * as rendered), and calls checkBinding with producer dev-extract-batch.
+ * as rendered), and calls checkBinding. Each finding names the producer
+ * whose output it judges: composition bindings (design-create-compositions),
+ * built component Props (dev-build-astro) or extracted data
+ * (dev-extract-batch).
  * Scalar-only props pass as {literal} for Props-type, blank-shown, and CTA
  * checks. Shared-source sections collapse to one H3 slice ref when every
  * matched unit sits under one H3. Literal prop values judge by shape — a
@@ -81,6 +84,19 @@ const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
 const PRODUCER = 'dev-extract-batch';
+// Findings name the producer whose artifact is wrong: composition bindings
+// (design-create-compositions), built component Props (dev-build-astro) or
+// extracted data (dev-extract-batch). props-misfit stays out of both sets:
+// the binding call site decides its producer from the artifact the misfit
+// blames (B LR1, D LR6).
+const COMPOSITION_RULES = new Set(['binding-missing', 'binding-invalid', 'n1-unresolved']);
+const COMPONENT_RULES = new Set(['props-unavailable']);
+
+function producerOf(rule) {
+  if (COMPOSITION_RULES.has(rule)) return 'design-create-compositions';
+  if (COMPONENT_RULES.has(rule)) return 'dev-build-astro';
+  return PRODUCER;
+}
 
 const MARKERS = JSON.parse(fs.readFileSync(
   path.resolve(__dirname, '..', '..', '_shared', 'constants', 'section-markers.json'), 'utf8'));
@@ -813,8 +829,8 @@ function main() {
   }
 
   const findings = [];
-  const report = (unitId, consumer, kind, sourceRef) => {
-    findings.push({ unit_id: unitId, consumer_id: consumer, kind, source_ref: sourceRef, producer: PRODUCER });
+  const report = (unitId, consumer, kind, sourceRef, producer = producerOf(kind)) => {
+    findings.push({ unit_id: unitId, consumer_id: consumer, kind, source_ref: sourceRef, producer });
   };
 
   // Log-facts gate: every dispatched unit must appear in the worker log.
@@ -879,7 +895,7 @@ function main() {
     if (secondaryUnits.has(unit.unit_id)) {
       checkSecondaryUnit(unit, dataDir, singleFile, writerRaw, body,
         new Set(routes), args['asset-root'],
-        (unitId, cons, kind, target) => report(unitId, cons, kind, target));
+        (unitId, cons, kind, target) => report(unitId, cons, kind, target, PRODUCER));
       continue;
     }
 
@@ -1027,7 +1043,10 @@ function main() {
         assetRoot: args['asset-root'],
       })) {
         if (finding.rule === 'props-misfit') {
-          report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
+          // A shown prop the component's Props lack is a composition defect.
+          report(unit.unit_id, finding.consumerId, finding.rule, finding.target,
+            shown.includes(finding.target) && !hasProp(finding.target)
+              ? 'design-create-compositions' : undefined);
         }
       }
       if (rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry)) {
