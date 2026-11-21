@@ -229,6 +229,7 @@ describe('criterion 2: four pack states kept apart with timings labelled', () =>
 		expect(row.state).toBe('in_pack');
 		expect(row.reused).toBe(true);
 		expect(row.answer_time).toBeUndefined();
+		expect(row.answer_datetime).toBeUndefined();
 	});
 
 	test('an is_paid pack item is labelled paid', async () => {
