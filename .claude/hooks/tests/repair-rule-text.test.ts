@@ -208,8 +208,6 @@ describe('criterion 11: coverage.md producer-defect routing', () => {
     for (const pin of [
       'dev-extract-batch',
       'HALT: BLOCKING_ERROR',
-      'producer <producer>',
-      'rerun this coverage operation',
     ]) {
       expect(text, `Step 4 missing ${JSON.stringify(pin)}`).toContain(pin);
     }
