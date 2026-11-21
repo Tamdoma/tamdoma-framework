@@ -599,10 +599,9 @@ test('redirect-continuity phases compose after every page-assembly-finalize base
   const seoFix = offering.find((blueprint) => blueprint.qualifiedName === 'website/technical-seo-fix')!;
   const seoFixCheck = redirectOrderViolations(seoFix.qualifiedName, seoFix.phases, redirectPhaseNames);
   expect(seoFixCheck.status, 'technical-seo-fix must compose').toBe('checked');
+  const seoFixPoints = seoFix.extensionPoints.filter((point) => Array.isArray(point.extension_ids) && point.extension_ids.includes('redirect-continuity'));
+  expect(seoFixPoints.length === 1 && seoFixPoints[0].after_phase === 'apply-approved-fixes', `technical-seo-fix must declare after_phase: apply-approved-fixes for redirect-continuity, got ${JSON.stringify(seoFixPoints)}`).toBe(true);
   const seoFixPhases = (parseAllSelectablePhases(seoFix.qualifiedName) as { status: 'resolved'; phases: ParsedPhase[] }).phases;
-  const anchorIndex = seoFixPhases.findIndex((phase) => phase.name === 'apply-approved-fixes');
-  expect(anchorIndex !== -1, 'technical-seo-fix must keep its apply-approved-fixes anchor').toBe(true);
-  expect(seoFixCheck.firstRedirectIndex !== null && anchorIndex < seoFixCheck.firstRedirectIndex, 'redirect phases must follow apply-approved-fixes').toBe(true);
   expect(seoFixPhases.some((phase) => phase.route === PAGE_ASSEMBLY_FINALIZE_ROUTE), 'technical-seo-fix must carry no page-assembly-finalize phase').toBe(false);
 });
 
