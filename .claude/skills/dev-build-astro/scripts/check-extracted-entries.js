@@ -26,9 +26,9 @@
  * carries no context_paths key.
  *
  * Each unit's batch log resolves from unit-outcomes.json beside --manifest:
- * the union of its outcome records' evidence.log_path, resolved the same
- * repo-rooted way the outcome writer declares paths. --log stays an
- * explicit override for a unit with no outcome record.
+ * the union of evidence.log_path from development-data-extraction requests,
+ * resolved the same repo-rooted way the outcome writer declares paths.
+ * --log stays an explicit override for a unit with no outcome record.
  *
  * --secondary names a file of unit IDs, one per line (the planner
  * secondary_pages.pages list). A listed unit never reads a composition: its
@@ -971,7 +971,7 @@ function main() {
 
   // Log-facts gate: every dispatched unit must appear in a worker log.
   // Logs resolve per unit from unit-outcomes.json beside the manifest
-  // (evidence.log_path, union over requests); --log stays an override.
+  // (evidence.log_path, union over extraction requests).
   const manifestDir = path.dirname(path.resolve(args.manifest));
   const outcomeLogsByUnit = new Map();
   const outcomesPath = path.join(manifestDir, 'unit-outcomes.json');
@@ -980,7 +980,7 @@ function main() {
     const requests = outcomes && typeof outcomes === 'object' ? outcomes.requests : null;
     if (requests && typeof requests === 'object') {
       for (const request of Object.values(requests)) {
-        const units = request && typeof request === 'object' ? request.units : null;
+        const units = request && request.phase === 'development-data-extraction' ? request.units : null;
         if (!units || typeof units !== 'object') continue;
         for (const [unitId, record] of Object.entries(units)) {
           const logPath = record && record.evidence && typeof record.evidence.log_path === 'string'
