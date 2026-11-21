@@ -190,7 +190,9 @@ to `/.spec/workspaces/[workspace]/context/development/[project_name]/unit-specs/
 (`[workspace]`/`[project_name]` resolved from the running handoff inputs). The map is
 read-only downstream: compute-batch-assignments stamps each row minus
 `routes` onto manifest units as `form_keys`, and `forms/formspark` wires
-from that entry — forms/formspark re-reads the receipt to verify readiness.
+from that entry — a batch worker resolves `form_id` and
+`botpoison_public_key` from the stamped `form_keys` row instead of re-reading
+the receipt it may not open.
 Print each `info` entry's `type` and `detail` in the task output and the
 execution log.
 

@@ -48,6 +48,11 @@ workspace fails. Resolve `form_id` and `botpoison_public_key` from this
 entry and set `source_ref` to the canonical receipt path. The receipt is
 authoritative even when a manifest carries older resolved values.
 
+A batch worker that may not read the business folder resolves `form_id` and
+`botpoison_public_key` from its unit's `form_keys` row instead. Page-assembly
+prep stamps that row from `form-keys.yaml` after provision reported the key
+`ready`, so the receipt checks above already passed for it.
+
 Build the action URL per library rule `endpoint-shape`. Do not inline or
 reinterpret provider endpoint details in this subroutine.
 
