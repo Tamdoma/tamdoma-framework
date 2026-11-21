@@ -64,9 +64,6 @@ container:
   public_id_sink:
     path: src/data/analytics.public.json
     key: gtm_container_id
-  load:
-    strategy: async
-    inject: head
 ```
 
 **For GA4-direct:**
@@ -76,9 +73,6 @@ container:
   public_id_sink:
     path: src/data/analytics.public.json
     key: ga4_measurement_id
-  load:
-    strategy: async
-    inject: head
 ```
 
 ### Step 4: Determine Public ID Sink
@@ -98,17 +92,12 @@ analytics_public_id_sink_path = "src/data/analytics.public.json"
 CONTAINER_DECISION
 ==================
 Type: {container_type}
-Strategy: async
-Inject: head
 
 --- CONTAINER_CONFIG ---
 type: {container_type}
 public_id_sink:
   path: src/data/analytics.public.json
   key: {analytics_public_id_key}
-load:
-  strategy: async
-  inject: head
 --- END CONTAINER_CONFIG ---
 ```
 
@@ -119,8 +108,6 @@ load:
 | `container.type` | enum | "gtm" or "ga4-direct" |
 | `container.public_id_sink.path` | string | Committed public ID JSON path (`src/data/analytics.public.json`) |
 | `container.public_id_sink.key` | string | Provider-specific public ID key (`gtm_container_id` or `ga4_measurement_id`) |
-| `container.load.strategy` | enum | "async" (always) |
-| `container.load.inject` | enum | "head" (always) |
 
 ## GTM vs GA4-Direct Comparison
 
@@ -142,7 +129,5 @@ load:
 ## Validation
 
 - [ ] Container type is valid enum
-- [ ] Load strategy is "async"
-- [ ] Load inject is "head"
 - [ ] Public ID sink path/key matches the selected provider
 - [ ] Provider compatibility validated

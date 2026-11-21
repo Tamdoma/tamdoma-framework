@@ -49,15 +49,6 @@ container:
       enum: [gtm_container_id, ga4_measurement_id]
       required: true
       description: "Provider-specific key written in the committed public analytics ID sink."
-  load:
-    strategy:
-      type: string
-      enum: [async, defer, sync]
-      default: async
-    inject:
-      type: string
-      enum: [head, body]
-      default: head
 
 # Analytics providers (run inside GTM container)
 analytics:
@@ -225,9 +216,6 @@ example:
     public_id_sink:
       path: src/data/analytics.public.json
       key: gtm_container_id
-    load:
-      strategy: async
-      inject: head
 
   analytics:
     ga4:
