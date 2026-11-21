@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const parse5 = require('parse5');
 
 const DEFAULT_STRIP_BLOCK_TAGS = new Set(['script', 'style', 'pre', 'code']);
 const AUTHORING_LEXEME_DENYLIST_PATH = path.join(__dirname, '..', '..', 'constants', 'authoring-lexeme-denylist.json');
@@ -64,23 +65,28 @@ function findHtmlFiles(distPath) {
 }
 
 function stripBlockedBlocks(html, blockPredicate) {
-  const openingPattern = /<([a-z][a-z0-9:-]*)\b([^>]*)>/gi;
+  const document = parse5.parse(html, { sourceCodeLocationInfo: true });
+  const skipped = [];
+  const collect = (node) => {
+    const location = node.sourceCodeLocation;
+    if (location && (node.nodeName === '#comment' || (node.tagName && blockPredicate(node.tagName, node.attrs)))) {
+      const { startOffset, endOffset, startTag } = location;
+      // parse5 reports an unclosed raw-text element's end before the opening tag ends.
+      skipped.push({ startOffset, endOffset: startTag && endOffset < startTag.endOffset ? html.length : endOffset });
+      return;
+    }
+    for (const child of node.childNodes || []) collect(child);
+    if (node.content) collect(node.content);
+  };
+  collect(document);
+
   let out = '';
   let cursor = 0;
-  let match;
-  while ((match = openingPattern.exec(html))) {
-    const [openingTag, tagName, attributes] = match;
-    if (!blockPredicate(tagName, attributes)) continue;
-
-    const closePattern = new RegExp(`</${escapeRegExp(tagName)}\\s*>`, 'gi');
-    closePattern.lastIndex = openingPattern.lastIndex;
-    const closeMatch = closePattern.exec(html);
-    if (!closeMatch) continue;
-
-    out += html.slice(cursor, match.index);
-    out += ' '.repeat(closeMatch.index + closeMatch[0].length - match.index);
-    cursor = closeMatch.index + closeMatch[0].length;
-    openingPattern.lastIndex = cursor;
+  for (const { startOffset, endOffset } of skipped.sort((a, b) => a.startOffset - b.startOffset)) {
+    if (startOffset < cursor) continue;
+    out += html.slice(cursor, startOffset);
+    out += html.slice(startOffset, endOffset).replace(/[^\n]/g, ' ');
+    cursor = endOffset;
   }
   out += html.slice(cursor);
   return out;
