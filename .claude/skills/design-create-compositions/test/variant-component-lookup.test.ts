@@ -57,3 +57,8 @@ test.skipIf(process.getuid?.() === 0 || process.platform === 'win32')('an unread
     rmSync(componentRoot, { recursive: true, force: true });
   }
 });
+
+test('props-unavailable names the selected image variant when its file is missing', () => {
+  const result: SpawnSyncReturns<string> = run('composition-missing-file.json', 'component-map-missing-file.json');
+  expect(result.stdout).toContain('props-unavailable comp-hero-image:unreadable');
+});
