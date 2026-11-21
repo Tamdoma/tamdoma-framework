@@ -25,6 +25,9 @@ import { createGithubRestClient, type GithubRestClient } from "../scripts/librar
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "../scripts/libraries/hub-check";
 import { repoRelativePath, resetRepoRootCache, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import * as deployCore from "../scripts/deploy-core";
+import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastructure/log-facts";
+import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
+import { normalizeRepoRelative } from "../../../hooks/infrastructure/paths";
 
 const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
 const fixtureRoots: string[] = [];
@@ -70,6 +73,61 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 type FetchInput = Parameters<typeof fetch>[0];
 type FetchInit = Parameters<typeof fetch>[1];
+
+// Dispatch context for the log-facts reader: seed a window+dispatch whose
+// log_path is the deploy action's log, backed by the action's own handoff file
+// (createFixture rebinds TAMDOMA_TEST_SPEC_ROOT and CLAUDE_PROJECT_DIR, so seed
+// after fixture creation). The handoff's skill field names dev-cf-workers-deploy
+// and it has no work.items, so the reader requires units: [].
+const seedDeployDispatchContext = (label: string, handoffArg: string, logPath: string): void => {
+  const handoffPath = repoRelativePath(handoffArg);
+  openDeclaredOutputWindow(normalizeRepoRelative(handoffPath), {
+    handoff_path: handoffPath,
+    exact_paths: [normalizeRepoRelative(logPath)],
+    directory_roots: [],
+  }, Date.now(), {
+    session_id: `sess-${label}`,
+    skill: "dev-cf-workers-deploy",
+    log_path: logPath,
+  });
+};
+
+const logBody = async (logPath: string): Promise<string> =>
+  (await readFile(logPath, "utf8")).split("---").slice(2).join("---").trimStart();
+
+// Assert the action's log resolves DONE through the dispatch-context reader and
+// still carries the DONE\nLog: <evidence> body. Returns the non-null context
+// the action's own seeded window resolved to.
+const expectDoneFacts = async (logPath: string, evidencePath: string): Promise<void> => {
+  const context = logFactsContextForLogPath(logPath);
+  expect(context, `no dispatch context resolved for ${logPath}`).not.toBeNull();
+  const facts = readLogFacts(logPath, context);
+  expect(facts.skill).toBe("dev-cf-workers-deploy");
+  expect(facts.outcome).toBe("DONE");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
+  const body = await logBody(logPath);
+  expect(body).toStartWith("DONE\nLog: ");
+  expect(body).toContain(evidencePath);
+};
+
+// Assert a handled halt's log resolves FAILED through the dispatch-context
+// reader with the HALT/Phase/Error body, and never a DONE log.
+const expectFailedFacts = async (logPath: string, code: string): Promise<void> => {
+  expect(existsSync(logPath), `no log at ${logPath}`).toBe(true);
+  const context = logFactsContextForLogPath(logPath);
+  expect(context, `no dispatch context resolved for ${logPath}`).not.toBeNull();
+  const facts = readLogFacts(logPath, context);
+  expect(facts.skill).toBe("dev-cf-workers-deploy");
+  expect(facts.outcome).toBe("FAILED");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
+  const body = await logBody(logPath);
+  expect(body).toStartWith(`HALT: ${code}:`);
+  expect(body).toContain("Phase: ");
+  expect(body).toContain(`Error: ${path.join(path.dirname(logPath), "workers-deploy-error.json")}`);
+  expect(body.includes("DONE")).toBe(false);
+};
 // The deploy form-delivery seam defaults to the real check; calls that do not
 // inject verifyFormDelivery (dry/unconfirmed/emdash/non-website paths included)
 // must stay byte-identical, so in-process imports resolve to this passing fake.
@@ -816,6 +874,7 @@ const writeFixtureRegistry = async (registryPath: string): Promise<void> => {
 const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.prepHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-deploy",
     objective: "emit Workers deploy config",
     inputs: {
       deploy_action: "prep",
@@ -845,6 +904,7 @@ const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
 const writeBringUpFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.bringUpHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-deploy",
     objective: "bring up Workers deploy",
     inputs: {
       deploy_action: "bring_up",
@@ -860,6 +920,7 @@ const writeBringUpFixtureHandoff = async (fixture: Fixture): Promise<void> => {
 const writeGoLiveFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.goLiveHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-deploy",
     objective: "go live on custom domain",
     inputs: {
       deploy_action: "go_live",
@@ -876,6 +937,7 @@ const writeGoLiveFixtureHandoff = async (fixture: Fixture): Promise<void> => {
 const writeReviewDeployFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   await writeJson(fixture.reviewDeployHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-deploy",
     objective: "deploy the Lens review wrapper",
     inputs: {
       deploy_action: "review_deploy",
@@ -2064,6 +2126,7 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   const fixture = await createFixture("review-deploy-config-only");
   await prepareReviewDeployFixture(fixture);
   const events: string[] = [];
+  seedDeployDispatchContext("review-deploy-config-only", fixture.reviewDeployHandoffPath, path.join(fixture.logsDir, "review-deploy.log"));
   const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(events).toEqual([
@@ -2083,6 +2146,7 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   expect(persisted.widget_probe.csp_proof.policies).toHaveLength(1);
   expect(persisted.widget_probe.csp_proof.verdicts).toHaveLength(4);
   expect(validateWithSchema(deployLogSchema, persisted)).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "review-deploy.log"), "workers-review-deploy.json");
 });
 
 test("review_deploy assertion failure preserves deployment inputs and performs no outward action", async () => {
@@ -2798,10 +2862,65 @@ test("a successful prep clears the error file a halted run left", async () => {
   expect(existsSync(errorFilePath)).toBe(true);
 
   await writeFile(packagePath, packageBytes);
+  seedDeployDispatchContext("prep-clears-stale-error", fixture.prepHandoffPath, path.join(fixture.logsDir, "prep.log"));
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   expect(existsSync(errorFilePath)).toBe(false);
-  expect(await readFile(path.join(fixture.logsDir, "prep.log"), "utf8")).toStartWith("DONE");
+  await expectDoneFacts(path.join(fixture.logsDir, "prep.log"), "workers-prep.json");
+});
+
+test("a halted prep rerun replaces the DONE log with a FAILED log beside the new error file", async () => {
+  const fixture = await createFixture("prep-halted-rerun");
+  const packagePath = path.join(fixture.projectRoot, "package.json");
+  const logPath = path.join(fixture.logsDir, "prep.log");
+  seedDeployDispatchContext("prep-halted-rerun", fixture.prepHandoffPath, logPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  await rm(packagePath);
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "INVALID_CONFIG" });
+
+  await expectFailedFacts(logPath, "INVALID_CONFIG");
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+  expect(deployError.error_code).toBe("INVALID_CONFIG");
+});
+
+test("a non-halt prep error leaves no log and removes an earlier DONE log", async () => {
+  const fixture = await createFixture("prep-non-halt");
+  const logPath = path.join(fixture.logsDir, "prep.log");
+  await mkdir(fixture.logsDir, { recursive: true });
+  await writeFile(logPath, "DONE\nLog: stale\n");
+  await mkdir(fixture.projectConfigPath, { recursive: true });
+
+  const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => { throw new Error("expected non-halt prep error"); },
+    (caught: unknown) => caught,
+  );
+
+  expect(error).not.toBeInstanceOf(DeployHalt);
+  expect(existsSync(logPath)).toBe(false);
+});
+
+test("a valid handoff sent to the wrong deploy action removes the earlier DONE log and writes nothing", async () => {
+  const fixture = await createFixture("wrong-action");
+  const logPath = path.join(fixture.logsDir, "go-live.log");
+  await mkdir(fixture.logsDir, { recursive: true });
+  await writeFile(logPath, "DONE\nLog: stale\n");
+
+  await expect(runPrep(repoRelativePath(fixture.goLiveHandoffPath))).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+
+  expect(existsSync(logPath)).toBe(false);
+});
+
+test("a malformed handoff file removes nothing at its declared log_path", async () => {
+  const fixture = await createFixture("malformed-handoff");
+  const logPath = path.join(fixture.logsDir, "prep.log");
+  await mkdir(fixture.logsDir, { recursive: true });
+  await writeFile(logPath, "DONE\nLog: stale\n");
+  await writeFile(fixture.prepHandoffPath, "{ not valid json");
+
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toThrow();
+
+  expect(await readFile(logPath, "utf8")).toBe("DONE\nLog: stale\n");
 });
 
 test("detectAllNoindexDist reports all-noindex only when every built page opts out", async () => {
@@ -3135,10 +3254,12 @@ test("bring_up dry run records the dry_run skip without reading the dist", async
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await chmod(path.join(fixture.projectRoot, "dist", "index.html"), 0o000);
 
+  seedDeployDispatchContext("bring-up-dry-noindex", fixture.bringUpHandoffPath, path.join(fixture.logsDir, "bring-up.log"));
   const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "dry_run" });
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "bring-up.log"), "workers-bring-up.json");
 });
 
 test("sitemap verifier resolves an index and fetches chunks from the deployed origin", async () => {
@@ -3734,6 +3855,7 @@ test("go_live dry run previews domain actions", async () => {
   await seedGoLiveSmoke(fixture);
   await writePublishedBuildIdentity(fixture);
   installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+  seedDeployDispatchContext("go-live-dry-run", fixture.goLiveHandoffPath, path.join(fixture.logsDir, "go-live.log"));
   const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
   expect(evidence.deploy_action).toBe("go_live");
   expect(evidence.durability_model).toBe("config_declared");
@@ -3743,6 +3865,7 @@ test("go_live dry run previews domain actions", async () => {
   expect(evidence.liveness_check.skipped).toBe(true);
   expect(evidence.csp_served_policy).toEqual({ skipped: true, reason: "dry_run" });
   expect(evidence.custom_domain_readiness?.skipped).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "go-live.log"), "workers-go-live.json");
 });
 
 test("go_live dry run emits occupied plan without mutation or durable snapshot", async () => {
@@ -4005,6 +4128,40 @@ test("go_live config-declared failure after DNS deletion restores exact occupied
   expect(JSON.stringify(snapshot)).not.toContain("super-secret-workers-token");
   expect(JSON.stringify(deployError)).not.toContain("account-1");
   expect(JSON.stringify(deployError)).not.toContain("super-secret-workers-token");
+});
+
+test("go_live records the attach halt even when the DNS restore fails", async () => {
+  const fixture = await createFixture("go-live-config-declared-restore-fails");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await installWranglerDeployFailure();
+  const logPath = path.join(fixture.logsDir, "go-live.log");
+  seedDeployDispatchContext("go-live-restore-fails", fixture.goLiveHandoffPath, logPath);
+
+  const occupiedRecord: DnsRecord = {
+    id: "old-a",
+    name: "www.example.test",
+    type: "A",
+    content: "203.0.113.10",
+    proxied: true,
+    ttl: 300,
+  };
+  const deletedRecordIds: string[] = [];
+  const restoreError = new DeployHalt("CF_API_RATE_LIMIT_EXCEEDED", "DNS restore rate-limited", "connectors/dns-record-mutate", { status: 429 });
+  const createDnsRecord = mock(async () => { throw restoreError; });
+  const client: CfRestClient = {
+    ...createRollbackClient([occupiedRecord], deletedRecordIds, [], "active"),
+    createDnsRecord,
+  };
+
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+    createCfRestClient: () => client,
+  })).rejects.toBe(restoreError);
+
+  expect(deletedRecordIds).toEqual([occupiedRecord.id]);
+  expect(createDnsRecord).toHaveBeenCalledWith("zone-1", occupiedRecord);
+  await expectFailedFacts(logPath, "WRANGLER_DEPLOY_FAILED");
+  const deployError: { error_code: string; phase: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(deployError).toMatchObject({ error_code: "WRANGLER_DEPLOY_FAILED", phase: "connectors/custom-domain-attach" });
 });
 
 test("go_live config-declared success persists durable go-live wrangler config after temp deploy", async () => {
@@ -6470,6 +6627,7 @@ describe("emdash bring_up", () => {
     Bun.sleep = (async () => {}) as typeof Bun.sleep;
     const gitCalls: string[] = [];
 
+    seedDeployDispatchContext("emdash-bring-up", fixture.bringUpHandoffPath, path.join(fixture.logsDir, "bring-up.log"));
     const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, gitCalls));
 
     const dryRunCall = calls.find((call) => call.cmd.includes("--dry-run"));
@@ -6523,6 +6681,7 @@ describe("emdash bring_up", () => {
     expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "emdash_profile" });
     expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
     expect(JSON.stringify(evidence)).not.toContain("emdash-client-secret-fixture");
+    await expectDoneFacts(path.join(fixture.logsDir, "bring-up.log"), "workers-bring-up.json");
   });
 
   test("rerun reuses persisted IDs with no create calls", async () => {
@@ -7778,6 +7937,7 @@ const writeJoinFixture = async (
   await writeYaml(joinReceiptPathFor(fixture), joinReceipt("offer/offer-a/lead", "offer/offer-b/lead"));
   await writeJson(fixture.prepHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-deploy",
     objective: "join prep for offer-b",
     inputs: {
       deploy_action: "prep",
@@ -7805,6 +7965,7 @@ const writeJoinFixture = async (
   });
   await writeJson(fixture.bringUpHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-deploy",
     objective: "join bring_up for offer-b",
     inputs: {
       deploy_action: "bring_up",
@@ -7817,6 +7978,7 @@ const writeJoinFixture = async (
   });
   await writeJson(fixture.goLiveHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-deploy",
     objective: "join go-live for offer-b",
     inputs: {
       deploy_action: "go_live",
@@ -8270,6 +8432,7 @@ test("join prep on an emdash hub passes when every protected route is compared",
   await writeJoinFixture(fixture, { live_commit_sha: liveSha, runtime: "emdash" });
   installJoinFetch();
 
+  seedDeployDispatchContext("join-prep-emdash-compared", fixture.prepHandoffPath, path.join(fixture.logsDir, "prep.log"));
   const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
 
   expect("hub_check_path" in evidence).toBe(true);
@@ -8280,7 +8443,7 @@ test("join prep on an emdash hub passes when every protected route is compared",
   expect(gate.pass).toBe(true);
   expect(gate.uncompared).toBeUndefined();
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
-  expect((await readFile(path.join(fixture.logsDir, "prep.log"), "utf8")).includes("DONE")).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "prep.log"), "workers-prep.json");
 }, 300000);
 
 test("join prep refuses an emdash hub on a protected route the dist server answers 404", async () => {
@@ -8428,6 +8591,7 @@ test("join prep halts FORM_DELIVERY_FAILED with owning offers and keeps the gate
     return joinFormReport({ findings: [joinFormFinding("/offer-b"), joinFormFinding("/")] });
   };
 
+  seedDeployDispatchContext("join-prep-form-delivery-failed", fixture.prepHandoffPath, path.join(fixture.logsDir, "prep.log"));
   let thrown: unknown;
   try {
     await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
@@ -8449,7 +8613,7 @@ test("join prep halts FORM_DELIVERY_FAILED with owning offers and keeps the gate
   const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult;
   expect(gate.pass).toBe(true);
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
-  expect(existsSync(fixture.prepHandoffPath.replace("prep-handoff.json", "logs/prep.log"))).toBe(false);
+  await expectFailedFacts(path.join(fixture.logsDir, "prep.log"), "FORM_DELIVERY_FAILED");
 }, 300000);
 
 test("formFindingOwner resolves exact, longest-prefix, folder and hub ownership", async () => {
@@ -8676,6 +8840,7 @@ test("join bring_up waits on deployments and forbids deploy, trigger and connect
     deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }],
   });
 
+  seedDeployDispatchContext("join-bring-up-forbidden-calls", fixture.bringUpHandoffPath, path.join(fixture.logsDir, "bring-up.log"));
   const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
   expect("deployment_id" in evidence).toBe(true);
@@ -8693,6 +8858,7 @@ test("join bring_up waits on deployments and forbids deploy, trigger and connect
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(config.live_commit_sha).toBe(candidateSha);
   expect(validateWithSchema(deployLogSchema, joinEvidence)).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "bring-up.log"), "workers-bring-up.json");
 });
 
 test("join bring_up halts JOIN_HEAD_MOVED when the production head moved after prep", async () => {
@@ -8803,6 +8969,7 @@ test("join go-live checks every offer route on each custom domain with no mutati
   const requests = installJoinFetch();
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
+  seedDeployDispatchContext("join-go-live-clean", fixture.goLiveHandoffPath, path.join(fixture.logsDir, "go-live.log"));
   const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
 
   expect("offer_slug" in evidence).toBe(true);
@@ -8820,6 +8987,7 @@ test("join go-live checks every offer route on each custom domain with no mutati
   expect(config.go_live.completed_at).not.toBe("2026-09-30T00:00:00.000Z");
   expect(Date.parse(config.go_live.completed_at ?? "")).not.toBeNaN();
   expect(validateWithSchema(deployLogSchema, joinEvidence)).toBe(true);
+  await expectDoneFacts(path.join(fixture.logsDir, "go-live.log"), "workers-go-live.json");
 });
 
 test("join go-live fails a 500 route and leaves completed_at unset", async () => {
@@ -8835,6 +9003,7 @@ test("join go-live fails a 500 route and leaves completed_at unset", async () =>
   installJoinFetch({ routeStatuses: { "/offer-b": 500 } });
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
+  seedDeployDispatchContext("join-go-live-route-500", fixture.goLiveHandoffPath, path.join(fixture.logsDir, "go-live.log"));
   await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath))).rejects.toMatchObject({ code: "CUSTOM_DOMAIN_HTTP_FAILED" });
 
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
@@ -8843,6 +9012,7 @@ test("join go-live fails a 500 route and leaves completed_at unset", async () =>
   expect(evidence.route_statuses.some((status) => status.status === 500)).toBe(true);
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
   expect(deployError.error_code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+  await expectFailedFacts(path.join(fixture.logsDir, "go-live.log"), "CUSTOM_DOMAIN_HTTP_FAILED");
 });
 
 // Real reserveOffer writes offers.yaml, then the real join bring_up/go-live

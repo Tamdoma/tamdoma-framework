@@ -1,10 +1,11 @@
 import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
 import setupReadinessSchema from "../data/setup-readiness.schema.json";
 import docAnchors from "../data/doc-anchors.json";
 import deployAccountsSchema from "../../dev-cf-workers-deploy/data/deploy-accounts.schema.json";
+import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { readSecret } from "../../_shared/libraries/secret-env";
 import { repoRoot, resolveInRepo, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
@@ -97,9 +98,10 @@ const parseHandoff = async (handoffPath: string): Promise<{ handoff: SetupHandof
   return { handoff, declared };
 };
 
-const writeDone = async (logPath: string, lines: string[]): Promise<void> => {
-  await mkdir(path.dirname(logPath), { recursive: true });
-  await writeFile(logPath, `DONE\n${lines.join("\n")}\n`);
+const writeSetupLog = async (logPath: string, outcome: "DONE" | "FAILED", lines: string[]): Promise<void> => {
+  await writeLogFacts(logPath, {
+    skill: "dev-cf-workers-setup", outcome, coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+  }, `${outcome}\n${lines.join("\n")}\n`);
 };
 
 const withDocAnchor = (item: ReadinessItemDraft): SetupReadinessItem => {
@@ -631,13 +633,14 @@ export const runSetup = async (handoffPath: string): Promise<void> => {
   const operatorGuidancePath = handoff.outputs.operator_guidance_path ?? path.join(path.dirname(handoff.outputs.log_path), "setup-operator-guidance.md");
   const dryRun = handoff.inputs.dry_run === true;
   try {
+    await rm(handoff.outputs.log_path, { force: true });
     if (handoff.inputs.setup_action === "doctor") {
       const readiness = await buildReadiness(handoff.inputs.registry_path, dryRun, handoff.inputs.smoke, defaultGhApi, handoff.inputs.provision);
       const registry = await readRegistry(handoff.inputs.registry_path, "phases/doctor");
       await writeJsonAtomic(readinessPath, readiness, setupReadinessSchema);
       await writeEnvTemplate(registry, envTemplatePath);
       await writeOperatorGuidance(operatorGuidancePath, readiness, envTemplatePath);
-      await writeDone(handoff.outputs.log_path, [
+      await writeSetupLog(handoff.outputs.log_path, "DONE", [
         `Readiness: ${readinessPath}`,
         `Env template: ${envTemplatePath}`,
         `Operator guidance: ${operatorGuidancePath}`,
@@ -647,24 +650,24 @@ export const runSetup = async (handoffPath: string): Promise<void> => {
     }
     if (handoff.inputs.setup_action === "repair_registry") {
       const repairedLines = await runRegistryRepair(handoff, envTemplatePath);
-      await writeDone(handoff.outputs.log_path, repairedLines);
+      await writeSetupLog(handoff.outputs.log_path, "DONE", repairedLines);
       return;
     }
     if (handoff.inputs.setup_action === "smoke_handoff") {
       const generated = await runSmokeHandoff(handoff, declared);
-      await writeDone(handoff.outputs.log_path, generated.map((entry) => `Generated: ${entry}`));
+      await writeSetupLog(handoff.outputs.log_path, "DONE", generated.map((entry) => `Generated: ${entry}`));
       return;
     }
     if (handoff.inputs.setup_action === "provision_handoff") {
       const generated = await runProvisionHandoff(handoff, declared);
-      await writeDone(handoff.outputs.log_path, generated.map((entry) => `Generated: ${entry}`));
+      await writeSetupLog(handoff.outputs.log_path, "DONE", generated.map((entry) => `Generated: ${entry}`));
       return;
     }
     const smokePath = await runGuardedSmoke(handoff, declared);
-    await writeDone(handoff.outputs.log_path, [`Smoke: ${smokePath}`]);
+    await writeSetupLog(handoff.outputs.log_path, "DONE", [`Smoke: ${smokePath}`]);
   } catch (error) {
     if (error instanceof SetupHalt || error instanceof DeployHalt) {
-      await writeDone(handoff.outputs.log_path, [`HALT: ${error.message}`, `Phase: ${error.phase}`]);
+      await writeSetupLog(handoff.outputs.log_path, "FAILED", [`HALT: ${error.message}`, `Phase: ${error.phase}`]);
     }
     throw error;
   }

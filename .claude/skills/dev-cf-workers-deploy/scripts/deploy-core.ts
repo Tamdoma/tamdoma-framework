@@ -9,6 +9,7 @@ import Ajv from "ajv";
 import addFormats from "ajv-formats";
 import { load, YAMLException } from "js-yaml";
 import { parse, type HTMLElement } from "node-html-parser";
+import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import {
   REVIEW_RUNTIME_URL,
   REVIEW_WIDGET_URL,
@@ -191,7 +192,8 @@ const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
   const validation = validateForHalt(deployHandoffSchema, handoff);
   if (!validation.ok) halt("INVALID_HANDOFF", `handoff schema validation failed: ${validation.errors}`, "validation/preflight");
   const inputs: Record<string, unknown> = handoff.inputs as Record<string, unknown>;
-  return {
+  const resolvedLogPath: string = resolveDeployPathField(handoff.outputs.log_path);
+  const resolved: Handoff = {
     ...handoff,
     inputs: {
       ...inputs,
@@ -206,9 +208,11 @@ const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
     },
     outputs: {
       ...handoff.outputs,
-      log_path: resolveDeployPathField(handoff.outputs.log_path),
+      log_path: resolvedLogPath,
     },
   } as Handoff;
+  await rm(resolvedLogPath, { force: true });
+  return resolved;
 };
 
 const isPrepHandoff = (handoff: Handoff): handoff is PrepHandoff => handoff.inputs.deploy_action === "prep";
@@ -241,13 +245,10 @@ const requireReviewDeployHandoff = async (handoffPath: string): Promise<ReviewDe
 };
 
 const writeDone = async (logPath: string, evidencePath: string): Promise<void> => {
-  await mkdir(path.dirname(logPath), { recursive: true });
-  await writeFile(logPath, `DONE\nLog: ${evidencePath}\n`);
-  try {
-    await rm(path.join(path.dirname(logPath), DEPLOY_ERROR_NAME));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
+  await rm(path.join(path.dirname(logPath), DEPLOY_ERROR_NAME), { force: true });
+  await writeLogFacts(logPath, {
+    skill: "dev-cf-workers-deploy", outcome: "DONE", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+  }, `DONE\nLog: ${evidencePath}\n`);
 };
 
 const writeFailure = async (
@@ -273,7 +274,11 @@ const writeFailure = async (
     ...(wranglerInvocations === undefined || wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
   };
   const errorPath = path.join(path.dirname(logPath), DEPLOY_ERROR_NAME);
+  await rm(logPath, { force: true });
   await writeJsonAtomic(errorPath, payload, deployErrorSchema);
+  await writeLogFacts(logPath, {
+    skill: "dev-cf-workers-deploy", outcome: "FAILED", coverage: { kind: "complete" }, units: [], inventory: [], local_plans: [],
+  }, `HALT: ${error.message}\nPhase: ${error.phase}\nError: ${errorPath}\n`);
 };
 
 type ProjectDeploySchemaNode = object & {
@@ -4176,8 +4181,11 @@ export const runGoLive = async (
     }
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {
-      if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
-      await writeFailure(handoff.outputs.log_path, runId, error, undefined, undefined, wranglerInvocations);
+      try {
+        if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
+      } finally {
+        await writeFailure(handoff.outputs.log_path, runId, error, undefined, undefined, wranglerInvocations);
+      }
     }
     throw error;
   }
