@@ -11,7 +11,8 @@
 //   an offer run stamps key_env and thank_you_path, replaces that offer's
 //   stale entries, and sets only that offer's form_entries in offers.yaml.
 // The gate cases live in form-declarations-gate:
-//   the gate self-test produces one case per finding code;
+//   one fixture case per finding code exercises the gate CLI (the guard in
+//   no-test-respawn.test.ts bans --self-test inside test-file spawns);
 //   a YAML syntax error and a null row each report FORMS_YAML_INVALID,
 //   exiting non-zero with no thrown stack;
 //   a reserved-variant offer declaration (seeded by reserveOffer) passes the
@@ -293,10 +294,53 @@ const runGate = (project: string, formsYaml: string, dist: string): ReturnType<t
     { stdout: 'pipe', stderr: 'pipe' },
   );
 
-test('the form-declarations gate passes its fixtures, one per finding code', () => {
-  const result = Bun.spawnSync([process.execPath, GATE_SCRIPT, '--self-test'], { stdout: 'pipe', stderr: 'pipe' });
-  expect({ success: result.success, stderr: result.stderr.toString() }).toEqual({ success: true, stderr: '' });
-});
+const PAGE = (body: string): string => `<!doctype html><html><body>${body}</body></html>`;
+const ACTION = 'https://submit-form.com/AbCd';
+const POST_FORM = `<form method="POST" action="${ACTION}"><button>Send</button></form>`;
+const fixtureForms = (sources: readonly string[]): string => yaml.dump({ $schema: 'forms-config-v1', forms: [
+  ...sources.map((source) => ({ provider: 'formspark', action: ACTION, source })),
+  { provider: 'other', action: 'https://example.com/f', source: '/elsewhere' },
+]});
+
+// One fixture per finding code, mirroring the script's --self-test table:
+// [name, dist files, declared sources (null = invalid manifest), expected
+// finding prefixes]. The pass fixture also proves a non-formspark provider
+// entry and a non-formspark rendered form are ignored.
+const GATE_CASES: ReadonlyArray<readonly [string, Record<string, string>, readonly string[] | null, readonly string[]]> = [
+  ['pass', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE(POST_FORM), 'b.html': PAGE('<form role="search" action="/search"></form>') }, ['/', '/a/'], []],
+  ['undeclared', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE(POST_FORM) }, ['/'], ['FORM_UNDECLARED:/a']],
+  ['not-rendered', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE('<p>none</p>') }, ['/', '/a'], ['FORM_DECLARED_NOT_RENDERED:/a']],
+  ['get-method', { 'index.html': PAGE(`<form method="get" action="${ACTION}"></form>`) }, ['/'], ['FORM_NOT_POST:/']],
+  ['stale-route', { 'index.html': PAGE(POST_FORM) }, ['/', '/gone'], ['FORM_ROUTE_NOT_BUILT:/gone']],
+  ['duplicate', { 'index.html': PAGE(POST_FORM) }, ['/', '/'], ['FORM_DUPLICATE_ENTRY:/']],
+  ['invalid-doc', { 'index.html': PAGE('<p>none</p>') }, null, ['FORMS_YAML_INVALID']],
+  ['unwired', { 'index.html': PAGE(POST_FORM), 'a.html': PAGE('<form method="post" action="formspark"></form>') }, ['/'], ['FORM_ACTION_UNWIRED:/a']],
+];
+
+for (const [name, files, sources, expected] of GATE_CASES) {
+  test(`gate fixture ${name} reports ${expected.length === 0 ? 'no findings' : expected.join(' + ')}`, () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'form-declarations-'));
+    try {
+      const { project, dist } = builtProject(root, files);
+      const formsYaml = path.join(root, 'forms.yaml');
+      fs.writeFileSync(formsYaml, sources === null ? 'forms: []\n' : fixtureForms(sources));
+      const result = runGate(project, formsYaml, dist);
+      const stderr = result.stderr.toString();
+      if (expected.length === 0) {
+        expect({ success: result.success, stderr }).toEqual({ success: true, stderr: '' });
+      } else {
+        const lines = stderr.trim().split('\n');
+        expect(result.success, `gate fixture ${name} must fail: ${stderr}`).toBe(false);
+        expect(lines.length, `gate fixture ${name} finding count: ${stderr}`).toBe(expected.length);
+        for (const prefix of expected) {
+          expect(lines.some((line) => line.startsWith(prefix)), `gate fixture ${name} missing ${prefix}: ${stderr}`).toBe(true);
+        }
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
 
 for (const [name, yamlText] of [
   ['a forms.yaml with a YAML syntax error', 'forms: [\n'],
