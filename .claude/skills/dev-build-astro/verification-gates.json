@@ -273,6 +273,24 @@
       "artifacts": []
     },
     {
+      "id": "form-declarations",
+      "routes": [
+        "build-verify"
+      ],
+      "blocking": true,
+      "script": "scripts/verify-form-declarations.js",
+      "args": [
+        "${project_path}",
+        "--forms-path",
+        "${forms_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
+      "description": "Compares the Formspark forms the built pages render with forms.yaml both ways. Every entry needs a built page at its source (FORM_ROUTE_NOT_BUILT) rendering a form to its action (FORM_DECLARED_NOT_RENDERED); every rendered submit-form.com form needs a matching entry (FORM_UNDECLARED) and method POST (FORM_NOT_POST). Prevents a forms.yaml that drifts from the pages, so CSP, deploy and form validation never read a declaration the site does not render. Ignores forms posting anywhere other than submit-form.com, such as site search or another provider.",
+      "timeout_ms": 15000,
+      "artifacts": []
+    },
+    {
       "id": "schema-conformance",
       "routes": [
         "default",

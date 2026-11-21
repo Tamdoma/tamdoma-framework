@@ -29,6 +29,9 @@ inputs:
   - key: schema_recommendations_path
     type: path
     description: Path to seo-planning schema-recommendations; bound by the schema-conformance gate
+  - key: forms_path
+    type: path
+    description: Path to the forms manifest forms.yaml; bound by the form-declarations gate and the pre-build CSP policy compile
   optional:
   - key: mockup_path
     type: path
@@ -76,9 +79,6 @@ inputs:
   - key: annotations_path
     type: path
     description: Durable Lens annotation snapshot for a built-site review fix round.
-  - key: forms_path
-    type: path
-    description: Path to the forms manifest forms.yaml; bound by the pre-build CSP policy compile
   - key: font_delivery_path
     type: path
     description: Path to the font delivery manifest _font-delivery.json; bound by the pre-build CSP policy compile

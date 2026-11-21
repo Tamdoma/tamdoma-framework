@@ -10,7 +10,14 @@
 //   a refused run leaves forms.yaml and offers.yaml byte-identical;
 //   an offer run stamps key_env and thank_you_path, replaces that offer's
 //   stale entries, and sets only that offer's form_entries in offers.yaml.
-// The gate self-test case and the landing case live in form-declarations-gate.
+// The gate cases live in form-declarations-gate:
+//   one fixture case per finding code exercises the gate CLI (the guard in
+//   no-test-respawn.test.ts bans --self-test inside test-file spawns);
+//   a YAML syntax error and a null row each report FORMS_YAML_INVALID,
+//   exiting non-zero with no thrown stack;
+//   a reserved-variant offer declaration (seeded by reserveOffer) passes the
+//   gate against the built project and its shortened forms.yaml fails
+//   FORM_UNDECLARED per missing route.
 
 import { expect, test } from 'bun:test';
 import * as fs from 'node:fs';
@@ -18,6 +25,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import yaml from 'js-yaml';
 import { declareForms, type FormEntry } from '../../scripts/declare-forms';
+import { reserveOffer } from '../../scripts/reserve-offer';
 
 const SKILL_ROOT = path.join(import.meta.dir, '..', '..');
 const DECL_DOC = 'subroutines/finalize/forms-declaration.md';
@@ -252,6 +260,153 @@ test('the CLI refuses --offer-slug without a value before writing either manifes
       offers: fs.readFileSync(offersPath(s), 'utf8'),
     }).toEqual({ exitedSuccessfully: false, forms: formsBefore, offers: offersBefore });
   } finally {
+    cleanup(s);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// form-declarations gate (verify-form-declarations.js).
+// ---------------------------------------------------------------------------
+
+const GATE_SCRIPT = path.join(SKILL_ROOT, 'scripts', 'verify-form-declarations.js');
+
+interface BuiltProject { project: string; dist: string }
+
+// The gate's dist-root authority: --dist-root asserts a published build whose
+// build_id matches dist/.build-origin.json.
+function builtProject(root: string, files: Record<string, string>): BuiltProject {
+  const project = path.join(root, 'project');
+  const dist = path.join(project, 'dist');
+  fs.mkdirSync(dist, { recursive: true });
+  for (const [rel, text] of Object.entries(files)) {
+    const file = path.join(dist, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  }
+  fs.writeFileSync(path.join(dist, '.build-origin.json'), JSON.stringify({ build_id: 'b1' }));
+  fs.writeFileSync(path.join(project, '.build-published.json'), JSON.stringify({ built_root: dist, build_id: 'b1' }));
+  return { project, dist };
+}
+
+const runGate = (project: string, formsYaml: string, dist: string): ReturnType<typeof Bun.spawnSync> =>
+  Bun.spawnSync(
+    [process.execPath, GATE_SCRIPT, project, '--forms-path', formsYaml, '--dist-root', dist],
+    { stdout: 'pipe', stderr: 'pipe' },
+  );
+
+const PAGE = (body: string): string => `<!doctype html><html><body>${body}</body></html>`;
+const ACTION = 'https://submit-form.com/AbCd';
+const POST_FORM = `<form method="POST" action="${ACTION}"><button>Send</button></form>`;
+const fixtureForms = (sources: readonly string[]): string => yaml.dump({ $schema: 'forms-config-v1', forms: [
+  ...sources.map((source) => ({ provider: 'formspark', action: ACTION, source })),
+  { provider: 'other', action: 'https://example.com/f', source: '/elsewhere' },
+]});
+
+// One fixture per finding code, mirroring the script's --self-test table:
+// [name, dist files, declared sources (null = invalid manifest), expected
+// finding prefixes]. The pass fixture also proves a non-formspark provider
+// entry and a non-formspark rendered form are ignored.
+const GATE_CASES: ReadonlyArray<readonly [string, Record<string, string>, readonly string[] | null, readonly string[]]> = [
+  ['pass', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE(POST_FORM), 'b.html': PAGE('<form role="search" action="/search"></form>') }, ['/', '/a/'], []],
+  ['undeclared', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE(POST_FORM) }, ['/'], ['FORM_UNDECLARED:/a']],
+  ['not-rendered', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE('<p>none</p>') }, ['/', '/a'], ['FORM_DECLARED_NOT_RENDERED:/a']],
+  ['get-method', { 'index.html': PAGE(`<form method="get" action="${ACTION}"></form>`) }, ['/'], ['FORM_NOT_POST:/']],
+  ['stale-route', { 'index.html': PAGE(POST_FORM) }, ['/', '/gone'], ['FORM_ROUTE_NOT_BUILT:/gone']],
+  ['duplicate', { 'index.html': PAGE(POST_FORM) }, ['/', '/'], ['FORM_DUPLICATE_ENTRY:/']],
+  ['invalid-doc', { 'index.html': PAGE('<p>none</p>') }, null, ['FORMS_YAML_INVALID']],
+  ['unwired', { 'index.html': PAGE(POST_FORM), 'a.html': PAGE('<form method="post" action="formspark"></form>') }, ['/'], ['FORM_ACTION_UNWIRED:/a']],
+];
+
+for (const [name, files, sources, expected] of GATE_CASES) {
+  test(`gate fixture ${name} reports ${expected.length === 0 ? 'no findings' : expected.join(' + ')}`, () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'form-declarations-'));
+    try {
+      const { project, dist } = builtProject(root, files);
+      const formsYaml = path.join(root, 'forms.yaml');
+      fs.writeFileSync(formsYaml, sources === null ? 'forms: []\n' : fixtureForms(sources));
+      const result = runGate(project, formsYaml, dist);
+      const stderr = result.stderr.toString();
+      if (expected.length === 0) {
+        expect({ success: result.success, stderr }).toEqual({ success: true, stderr: '' });
+      } else {
+        const lines = stderr.trim().split('\n');
+        expect(result.success, `gate fixture ${name} must fail: ${stderr}`).toBe(false);
+        expect(lines.length, `gate fixture ${name} finding count: ${stderr}`).toBe(expected.length);
+        for (const prefix of expected) {
+          expect(lines.some((line) => line.startsWith(prefix)), `gate fixture ${name} missing ${prefix}: ${stderr}`).toBe(true);
+        }
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
+for (const [name, yamlText] of [
+  ['a forms.yaml with a YAML syntax error', 'forms: [\n'],
+  ['a forms.yaml with a null row', '{ $schema: forms-config-v1, forms: [null] }\n'],
+] as const) {
+  test(name + ' fails FORMS_YAML_INVALID with no thrown stack', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'form-declarations-'));
+    try {
+      const { project, dist } = builtProject(root, { 'index.html': '<p>ok</p>' });
+      const formsYaml = path.join(root, 'forms.yaml');
+      fs.writeFileSync(formsYaml, yamlText);
+      const result = runGate(project, formsYaml, dist);
+      const stderr = result.stderr.toString();
+      expect(result.success, `gate must fail: ${stderr}`).toBe(false);
+      expect(stderr, `gate must report FORMS_YAML_INVALID: ${stderr}`).toContain('FORMS_YAML_INVALID');
+      expect(stderr, `gate must not print a thrown stack: ${stderr}`).not.toMatch(/\n\s+at /);
+      expect(stderr, `gate must not print an uncaught exception: ${stderr}`).not.toMatch(/Uncaught|YAMLException/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
+test('a reserved-variant offer declaration passes the gate and its shortened forms.yaml fails per missing route', () => {
+  const offer: Row = { key: 'offer/offer-a/lead', owner: 'offer/offer-a', form_id: 'Yy', routes: ['/offer-a', '/offer-a/v/b'] };
+  const s = scratch([offer], [READY(offer)]);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'form-declarations-'));
+  try {
+    const reserved = reserveOffer({
+      workspaceRoot: s.workspace,
+      slug: 'offer-a',
+      variants: ['b'],
+      formsSourceRef: 'context/form-keys.yaml',
+      projectRoot: path.join(s.repo, 'project'),
+      reservedAt: '2026-11-20T00:00:00.000Z',
+    });
+    expect(reserved.ok, `reserveOffer failed: ${JSON.stringify(reserved)}`).toBe(true);
+    const declared = Bun.spawnSync([
+      process.execPath, path.join(SKILL_ROOT, 'scripts', 'declare-forms.ts'),
+      '--workspace-root', s.workspace, '--form-keys', s.formKeys, '--repo-root', s.repo, '--offer-slug', 'offer-a',
+    ], { stdout: 'pipe', stderr: 'pipe' });
+    expect({ success: declared.success, stderr: declared.stderr.toString() }).toEqual({ success: true, stderr: '' });
+    const printed = JSON.parse(declared.stdout.toString()) as { formsPath: string };
+    const sources = (yaml.load(fs.readFileSync(printed.formsPath, 'utf8')) as { forms: FormEntry[] }).forms
+      .map((entry) => entry.source).sort();
+    expect(sources, 'the declaration carries the reserved index and variant routes').toEqual(['/offer-a', '/offer-a/v/b']);
+
+    const action = 'https://submit-form.com/Yy';
+    const page = `<form method="POST" action="${action}"><button>Send</button></form>`;
+    const { project, dist } = builtProject(root, {
+      'offer-a/index.html': page,
+      'offer-a/v/b/index.html': page,
+    });
+
+    const pass = runGate(project, printed.formsPath, dist);
+    expect({ success: pass.success, stderr: pass.stderr.toString() }).toEqual({ success: true, stderr: '' });
+
+    const shortened = path.join(root, 'shortened.yaml');
+    const full = yaml.load(fs.readFileSync(printed.formsPath, 'utf8')) as { forms: FormEntry[] };
+    fs.writeFileSync(shortened, yaml.dump({ ...full, forms: full.forms.filter((entry) => entry.source === '/offer-a') }));
+    const fail = runGate(project, shortened, dist);
+    const stderr = fail.stderr.toString();
+    expect(fail.success, `gate must fail on a shortened forms.yaml: ${stderr}`).toBe(false);
+    expect(stderr, `the missing variant route must report FORM_UNDECLARED: ${stderr}`).toContain('FORM_UNDECLARED:/offer-a/v/b');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
     cleanup(s);
   }
 });
