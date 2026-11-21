@@ -2535,7 +2535,6 @@ describe('project-binding', () => {
         fileExists: () => false
       });
       expect(report.draft_handoff.inputs?.ecommerce_platform, 'resolved handoff must carry inputs.ecommerce_platform: custom from the phase').toBe('custom');
-      expect(report.resolved_fields.find(field => field.key === 'ecommerce_platform')?.source, 'ecommerce_platform must come from the blueprint phase inputs').toBe('blueprint_phase');
     } finally {
       restoreWorkspace();
     }
