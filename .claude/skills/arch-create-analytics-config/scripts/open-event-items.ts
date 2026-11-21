@@ -23,7 +23,7 @@ import path from 'node:path';
 import yaml from 'js-yaml';
 
 export const GTM_BUILDER_EVENTS: readonly string[] = ['page_view', 'cta_click'];
-export const GA4_DIRECT_BUILDER_EVENTS: readonly string[] = ['page_view', 'generate_lead', 'cta_click'];
+export const GA4_DIRECT_BUILDER_EVENTS: readonly string[] = ['page_view', 'generate_lead'];
 
 const START = '<!-- open-items-start -->';
 const END = '<!-- open-items-end -->';
