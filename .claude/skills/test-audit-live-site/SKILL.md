@@ -130,7 +130,7 @@ This step runs before any other work.
 4. Extract `handoff.inputs.*` for all input paths
 5. Extract output paths:
    - `handoff.outputs.log_path` (required)
-   - `handoff.outputs.deliverable_dir` (required; the `<site-slug>` audit directory for setup, `run_dir` itself for pull and analysis)
+   - `handoff.outputs.deliverable_dir` (required; the audit root for setup, `run_dir` itself for pull and analysis)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
 ### 1. Load Dispatch Context

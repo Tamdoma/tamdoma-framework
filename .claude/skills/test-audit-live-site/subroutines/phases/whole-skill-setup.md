@@ -43,12 +43,12 @@ Run the two free steps of the live-site audit: `dataforseo doctor` (credentials 
 - `handoff.inputs.business_dir`
 - `handoff.inputs.serp_list`
 - `handoff.outputs.log_path`
-- `handoff.outputs.deliverable_dir` (the `<site-slug>` child under the audit root)
+- `handoff.outputs.deliverable_dir` (the audit root declared in `outputs_written`)
 
 ## Steps
 
 1. Run `bun run integration dataforseo doctor`. On failure, halt with the doctor output as the reason; no run folder is created.
-2. Run `bun .claude/skills/test-audit-live-site/scripts/plan-audit.ts --site <site_url> --keyword-run <keyword_run> --ia-run <ia_run> --business <business_dir> --serp-list <serp_list> --out-root .spec/workspaces/seo/deliverables/seo/live-site-audit`.
+2. Run `bun .claude/skills/test-audit-live-site/scripts/plan-audit.ts --site <site_url> --keyword-run <keyword_run> --ia-run <ia_run> --business <business_dir> --serp-list <serp_list> --out-root <deliverable_dir>` using `handoff.outputs.deliverable_dir`.
 3. On exit 1, halt with `plan-audit.ts`'s stderr line verbatim, unchanged (it carries `plan-audit: <CODE>: <detail>`, e.g. `plan-audit: MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml`).
 4. On success, write the printed summary into `handoff.outputs.log_path` verbatim: the `run folder: <path>` line, each command's task count/expected spend/cap/source line, and the fetch list. This is the checkpoint's approval content; the `approval_required` gate shows it.
 5. List the run folder path under `inventory:` facts in the log frontmatter so the orchestrator binds it as `inputs.run_dir` on the pull and analysis handoffs.

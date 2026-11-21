@@ -83,6 +83,9 @@ USER REVIEW (fix-list.md)
 
 ## Handoffs
 
+### Into Preflight
+- Bind `outputs.deliverable_dir` to `.spec/workspaces/seo/deliverables/seo/live-site-audit/`. Setup passes it as `--out-root` and records the new timestamped run under the site's child directory.
+
 ### Preflight -> Pull
 - The setup log at `handoff.outputs.log_path` carries the `run folder: <path>` line `plan-audit.ts` prints; the orchestrator binds that path as `handoff.inputs.run_dir` on the pull and analysis handoffs, and the setup log lists it under `inventory:` facts.
 - `tasks/serp.json`, `tasks/business-info.json`, `plan.json`, `inputs.json`, `pages/` exist inside `<run>`; `answers/` exists empty.
