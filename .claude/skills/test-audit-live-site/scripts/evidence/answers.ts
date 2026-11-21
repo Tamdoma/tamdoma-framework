@@ -136,7 +136,7 @@ export function packRows(run: RunData): EvidenceRow[] {
 		}
 		const result = resultNode(body);
 		const datetime = result?.datetime;
-		if (typeof datetime === 'string') row.answer_datetime = datetime;
+		if (manifestRow.state === 'answered' && typeof datetime === 'string') row.answer_datetime = datetime;
 		const packItems = items(body).filter((item) => item.type === 'local_pack');
 		if (packItems.length === 0) {
 			row.state = 'no_pack';
