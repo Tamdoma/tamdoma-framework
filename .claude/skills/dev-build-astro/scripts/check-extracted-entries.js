@@ -481,7 +481,23 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     return match ? match[1] : null;
   };
   const contentItems = values.filter((item) => !item.keyValue);
-  const joinTarget = (unit) => unit.kind === 'paragraph' || unit.kind === 'ordered-step'
+  const stepFields = new Map();
+  for (const item of contentItems) {
+    const match = item.path.match(/^(.*\[\d+\])\.(title|body)$/);
+    if (!match) continue;
+    const [, step, field] = match;
+    if (!stepFields.has(step)) stepFields.set(step, {});
+    stepFields.get(step)[field] = item;
+  }
+  // Components render the named title before the body regardless of JSON order.
+  const stepItems = contentItems.flatMap((item) => {
+    const fields = stepFields.get(arrayItemOf(item.path));
+    if (!fields?.title || !fields.body) return [item];
+    return item === fields.title
+      ? [{ ...item, text: item.text + ' ' + fields.body.text, at: values.indexOf(item) }]
+      : [];
+  });
+  const joinTarget = (unit) => unit.kind === 'paragraph'
     ? [norm(unit.text || ''), norm(stripInline(unit.text || ''))]
     : [norm(unit.text || '')];
   for (const unit of candidates) {
@@ -489,15 +505,17 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     if (unit.kind === 'paragraph' && unit.caption) continue;
     const targets = joinTarget(unit).filter((text) => text.length > 0);
     if (targets.length === 0) continue;
-    for (let start = 0; start < contentItems.length; start += 1) {
+    const items = unit.kind === 'ordered-step' ? stepItems : contentItems;
+    for (let start = 0; start < items.length; start += 1) {
       let window = '';
-      const startItem = arrayItemOf(contentItems[start].path);
-      for (let end = start; end < contentItems.length; end += 1) {
+      const owner = items[start];
+      const startItem = arrayItemOf(owner.path);
+      for (let end = start; end < items.length; end += 1) {
         if (unit.kind === 'ordered-step' &&
-            (startItem === null || arrayItemOf(contentItems[end].path) !== startItem)) break;
-        window = window.length === 0 ? contentItems[end].text : window + ' ' + contentItems[end].text;
+            (startItem === null || arrayItemOf(items[end].path) !== startItem)) break;
+        window = window.length === 0 ? items[end].text : window + ' ' + items[end].text;
         if (targets.some((target) => window.includes(target))) {
-          matched.set(unit.id, { key: contentItems[start].key, group: groupOf(contentItems[start].key, contentItems[start].group), at: values.indexOf(contentItems[start]) });
+          matched.set(unit.id, { key: owner.key, group: groupOf(owner.key, owner.group), at: owner.at ?? values.indexOf(owner) });
           break;
         }
       }
