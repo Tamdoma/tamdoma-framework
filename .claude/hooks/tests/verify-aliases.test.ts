@@ -602,6 +602,12 @@ test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-
     .not.toContain(spineFile);
 });
 
+test('framework:verify attributes the registered Formspark browser spec to lead-trigger', () => {
+  const spec: string = '.claude/skills/dev-build-astro/test/lead-trigger/e2e/formspark-wired.spec.ts';
+  const coverage: Map<string, string[]> = coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot));
+  expect(coverage.get(spec)).toEqual(['test:lead-trigger']);
+});
+
 test('a tracked test file new since the base and run by no verify step is named unless listed', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-aliases-unwired-'));
   cleanupPaths.push(root);
