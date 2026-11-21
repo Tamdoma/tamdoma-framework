@@ -1,0 +1,11 @@
+{
+  "name": "form-shown-branch",
+  "ia": null,
+  "flags": {},
+  "expectFindings": [
+    "page1 form blank-shown action design-create-compositions",
+    "page1 form blank-shown submitLabel design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

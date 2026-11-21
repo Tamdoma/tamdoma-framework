@@ -1,0 +1,16 @@
+---
+interface Props {
+  heading: string;
+  ctaText?: string;
+  ctaHref?: string;
+  action?: string;
+  submitLabel?: string;
+}
+---
+<section class="cta-form">
+  <h2>{Astro.props.heading}</h2>
+  <a href={Astro.props.ctaHref}>{Astro.props.ctaText}</a>
+  <form action={Astro.props.action} method="post">
+    <button type="submit">{Astro.props.submitLabel}</button>
+  </form>
+</section>

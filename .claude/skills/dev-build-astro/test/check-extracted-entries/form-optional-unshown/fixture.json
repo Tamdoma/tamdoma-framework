@@ -1,0 +1,6 @@
+{
+  "description": "binding-form-rule criterion 1: optional action?/submitLabel? Props unshown and absent from the entry produce 0 findings; form-ness comes from the binding.",
+  "runs": [
+    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass", "expectEvidence": [] }
+  ]
+}
