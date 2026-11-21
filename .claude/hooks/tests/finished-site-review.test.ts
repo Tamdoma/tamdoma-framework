@@ -762,8 +762,10 @@ describe('capture layer over committed fixtures', () => {
       });
       expect(run.status, run.stderr).toBe(0);
       const manifest = readJson(path.join(out, 'capture-manifest.json'));
+      expect(manifest.capture_id).toMatch(/^[0-9a-f]{64}$/);
       expect(manifest.routes.map((r: { url_path: string }) => r.url_path)).toEqual(ROUTES);
       for (const r of manifest.routes) {
+        expect(r.reused).toBe(false);
         expect(r.captures.map((c: { width: number }) => c.width)).toEqual([360, 1440]);
       }
       expect(fs.readdirSync(out).filter((f) => f.endsWith('.png')).length).toBe(12);

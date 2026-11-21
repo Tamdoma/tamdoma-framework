@@ -11,7 +11,7 @@ test('capture accepts the shipped file-format status-page build', async (): Prom
   const projectPath: string = mkdtempSync(join(tmpdir(), 'file-format-capture-'));
   try {
     writeFileSync(join(projectPath, '.build-published.json'), JSON.stringify({ build_id: 'fixture-pass' }));
-    const manifest = await captureFinishedSite({ distRoot, projectPath, outDir: join(projectPath, 'capture'), browser: null });
+    const manifest = await captureFinishedSite({ distRoot, projectPath, outDir: join(projectPath, 'capture'), browser: null, dependsOn: [] });
     expect(manifest.routes.map((route) => route.url_path)).toEqual(['/thank-you']);
     expect(manifest.routes[0].captures.map((capture) => capture.width)).toEqual([360, 1440]);
   } finally {
