@@ -1,14 +1,14 @@
 /**
  * batch-lane-fixtures Test
  *
- * Fixture coverage for the three declared batch workers: write-batch,
- * dev-extract-batch and design-variant-batch. For each worker the test builds
- * minimal manifest/assignments/repairs fixtures plus the small input files the
- * worker's batch.reads map requires (spec files, tokens, content files, IA),
- * runs the real batch-lane.ts CLI, then runs the real validate-handoff.ts on
- * every emitted handoff. Covers create for all three, repair for all three,
- * and review_only for write-batch and dev-extract-batch (design-variant-batch
- * declares no review reads).
+ * Fixture coverage for the declared batch workers: write-batch,
+ * dev-extract-batch, design-variant-batch and dev-assemble-batch. For each
+ * worker the test builds minimal manifest/assignments/repairs fixtures plus
+ * the small input files the worker's batch.reads map requires (spec files,
+ * tokens, content files, IA), runs the real batch-lane.ts CLI, then runs the
+ * real validate-handoff.ts on every emitted handoff. Covers create for the
+ * three fixture workers, repair for all four, and review_only for write-batch
+ * and dev-extract-batch (design-variant-batch declares no review reads).
  */
 
 import * as fs from 'fs';
@@ -479,6 +479,50 @@ repairs:
   const repair = u?.repair as Record<string, unknown> | undefined;
   expect(repair !== undefined && repair.kind === 'functional', 'repair unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
   for (const f of emittedIn(dir)) expectValid('design-variant-batch', path.join(dir, f));
+});
+
+test('dev-assemble-batch repair stages the filtered envelope and keeps the producerless row', () => {
+  // repair-gate-exits criterion 2: for a contested template unit carrying both
+  // failing_checks and rendered_review, the parent's derived dev-assemble-batch
+  // envelope holds that unit's producerless failing_checks row and drops its
+  // review entries; the unrelated assembly review finding stays.
+  writeFixture('da/out/src/pages/services-drain-cleaning.astro', '<html>contested page</html>\n');
+  writeFixture('da/out/src/pages/about.astro', '<html>about</html>\n');
+  writeFixture('da/specs/service-template.yaml', 'template: service\n');
+  writeFixture('da/specs/about.json', '{ "composition": "about" }\n');
+  writeFixture('gate-fixture-1/repairs.dev-assemble-batch.json', JSON.stringify({
+    blueprint: 'test-blueprint',
+    output_dir: envRef('da/out'),
+    units_per_batch: 2,
+    gate_handoff_id: 'gate-fixture-1',
+    repairs: [
+      {
+        unit_id: 'services-drain-cleaning',
+        path: 'src/pages/services-drain-cleaning.astro',
+        spec_path: rootRef('da/specs/service-template.yaml'),
+        kind: 'failing_checks',
+        items: ['check-link-targets: /services/drain-cleaning']
+      },
+      {
+        unit_id: 'about',
+        path: 'src/pages/about.astro',
+        spec_path: rootRef('da/specs/about.json'),
+        producer: 'dev-assemble-batch',
+        producer_output_dir: envRef('da/out'),
+        kind: 'rendered_review',
+        items: ['flattened: about intro reads as a list']
+      }
+    ]
+  }, null, 2) + '\n');
+  const dir = path.join(fixtureRoot, 'da/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs.dev-assemble-batch.json', dir, 'darp', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  expect(r.code === 0, 'dev-assemble-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  expect(items.length === 2, 'one batch, two repair units: ' + JSON.stringify(items.map((i) => i.unit_id))).toBe(true);
+  const kept = items.find((i) => i.unit_id === 'services-drain-cleaning');
+  expect(kept !== undefined && (kept.repair as { kind?: string }).kind === 'failing_checks', 'producerless row kept: ' + JSON.stringify(kept)).toBe(true);
+  const review = items.find((i) => i.unit_id === 'about');
+  expect(review !== undefined && (review.repair as { kind?: string }).kind === 'rendered_review', 'review row kept: ' + JSON.stringify(review)).toBe(true);
 });
 
 test('sync binds units indented under a top-level key and rewrites their status lines', () => {

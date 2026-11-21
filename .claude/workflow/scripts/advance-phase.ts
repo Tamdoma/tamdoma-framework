@@ -830,12 +830,12 @@ function checkGateRule(
     }
     const live = found.envelope.repairs.filter((repair) => !retiredPaths.has(normalizeRepoRelative(repair.path)));
     if (live.length > 0) {
-      return `gate ${from} did not accept: ${found.path} lists ${live.length} repair unit(s)`;
+      return `gate ${from} did not accept: ${found.path} lists ${live.length} repair unit(s); exits by cause: Repair Lane, .claude/workflow/orchestrator/parallel.md`;
     }
     return accept();
   }
   if (found.envelope.repairs.length > 0) {
-    return `gate ${from} did not accept: ${found.path} lists ${found.envelope.repairs.length} repair unit(s)`;
+    return `gate ${from} did not accept: ${found.path} lists ${found.envelope.repairs.length} repair unit(s); exits by cause: Repair Lane, .claude/workflow/orchestrator/parallel.md`;
   }
   return accept();
 }
