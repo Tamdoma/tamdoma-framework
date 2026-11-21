@@ -39,6 +39,11 @@ test.describe('formspark-wired project', () => {
       expect(html).toContain(`name="${name}" value=""`);
     }
 
+    // Every Step 3 control and source input is hidden inside the form.
+    for (const name of ['_redirect', '_error', '_append', ...SOURCE_FIELDS]) {
+      await expect(form.locator(`input[name="${name}"]`)).toHaveAttribute('type', 'hidden');
+    }
+
     // Named visitor fields + a submit control; no file picker on this row.
     await expect(form.locator('input[name="name"]')).toHaveCount(1);
     await expect(form.locator('input[name="email"]')).toHaveCount(1);
@@ -95,11 +100,18 @@ test.describe('formspark-wired project', () => {
     await expect(picker).toHaveAttribute('accept', '.pdf,.jpg,.jpeg,.png,.webp,.dwg,.dxf');
     expect(await picker.getAttribute('name')).toBeNull();
     const carrier = form.locator('input[name="crtezi"]');
+    await expect(carrier).toHaveAttribute('type', 'hidden');
     await expect(carrier).toHaveAttribute('value', '');
+    await expect(form.locator('input[name="_email.template.title"]')).toHaveAttribute('type', 'hidden');
     await expect(form.locator('input[name="_email.template.title"]')).toHaveAttribute(
       'value',
       'New submission. Attached files are deleted after 30 days.'
     );
+
+    // Every Step 3 control and source input is hidden on the wrapper path too.
+    for (const name of ['_redirect', '_error', '_append', ...SOURCE_FIELDS]) {
+      await expect(form.locator(`input[name="${name}"]`)).toHaveAttribute('type', 'hidden');
+    }
 
     // Upload script rendered after its data-file-upload block inside the form.
     const uploadScripts = await page
