@@ -631,6 +631,18 @@ describe("sitemap membership child sitemap files (sitemap-child-member criteria 
     expect(nestedOrphans?.map((o) => [o.address, o.cause])).toEqual([[PAGE, "no_inlinks"]]);
   }));
 
+  test("criterion 1: a top-level sitemap index reported as HTML is excluded from missing pages", () => withTemp((dir) => {
+    const nested = bundle(dir,
+      LINK_HEAD + sitemapRow(INDEX, CHILD) + sitemapRow(CHILD, PAGE),
+      FLAT_INTERNAL + internalRow(INDEX, "text/html", "200") + internalRow(CHILD, "text/xml", "200"));
+    const result = run(nested.manifestPath, nested.findingsPath);
+    expect(result.status, result.stderr).toBe(0);
+
+    const doc = readDoc(nested.findingsPath);
+    expect(doc.sitemap_membership?.missing).toEqual([]);
+    expect(membershipFindings(doc).map((finding) => finding.address)).not.toContain(INDEX);
+  }));
+
   test("criterion 2: an index listing an index listing a child drops both index and child files — the mid index is text/html 200, so only the source rule drops it", () => withTemp((dir) => {
     const MID = "https://child.ref.test/sitemap-mid.xml";
     const nested = bundle(dir,
