@@ -1,12 +1,14 @@
 import { expect, test } from 'bun:test';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { chmodSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const ROOT: string = resolve(import.meta.dir, '../../../..');
 const CASE: string = join(import.meta.dir, 'action-check-fixtures', 'cases', 'image-variant');
 const CLI: string = join(ROOT, '.claude/skills/design-create-compositions/scripts/check-candidate-bindings.js');
 
-function run(composition: string, componentMap: string): SpawnSyncReturns<string> {
+function run(composition: string, componentMap: string, componentRoot: string = CASE): SpawnSyncReturns<string> {
   return spawnSync('bun', [
     CLI,
     join(CASE, composition),
@@ -14,7 +16,7 @@ function run(composition: string, componentMap: string): SpawnSyncReturns<string
     join(CASE, componentMap),
     CASE,
     '-',
-    '--component-root', CASE,
+    '--component-root', componentRoot,
   ], { cwd: ROOT, encoding: 'utf8' });
 }
 
@@ -37,4 +39,21 @@ test('a variant whose file is missing yields props-unavailable with no base fall
   expect(result.stderr).toBe('');
   expect(result.status).toBe(1);
   expect(result.stdout).toContain('props-unavailable');
+});
+
+test.skipIf(process.getuid?.() === 0 || process.platform === 'win32')('an unreadable image variant yields props-unavailable', () => {
+  const componentRoot: string = mkdtempSync(join(tmpdir(), 'unreadable-variant-'));
+  try {
+    const variantPath: string = join(componentRoot, 'comp-hero-image.astro');
+    cpSync(join(CASE, 'comp-hero-image.astro'), variantPath);
+    cpSync(join(CASE, 'comp-hero.astro'), join(componentRoot, 'comp-hero.astro'));
+    chmodSync(variantPath, 0o000);
+
+    const result: SpawnSyncReturns<string> = run('composition.json', 'component-map.json', componentRoot);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('props-unavailable');
+  } finally {
+    rmSync(componentRoot, { recursive: true, force: true });
+  }
 });
