@@ -40,6 +40,7 @@ export interface CustomComposition {
 }
 
 export interface TemplateComposition {
+  key: string;
   templateType: string;
   pages: string[];
 }
@@ -112,18 +113,18 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
   const secondary = new Set<string>(input.secondaryUnitIds);
 
   const templates = [...input.compositions.templates].sort((a, b) =>
-    a.templateType.localeCompare(b.templateType));
+    a.key.localeCompare(b.key));
   const familyOf = new Map<string, string[]>();
   for (const t of templates) {
-    for (const p of t.pages) familyOf.set(p, [...(familyOf.get(p) ?? []), t.templateType]);
+    for (const p of t.pages) familyOf.set(p, [...(familyOf.get(p) ?? []), t.key]);
     if (t.pages.length === 0) {
-      errors.push(err('EMPTY_FAMILY', t.templateType, 'composer', 'template composition ' + t.templateType + ' has an empty pages[]'));
+      errors.push(err('EMPTY_FAMILY', t.key, 'composer', 'template composition ' + t.key + ' has an empty pages[]'));
       continue;
     }
     for (const p of t.pages) {
       if (!census.has(p)) {
         errors.push(err('FAMILY_MEMBER_NO_WRITER_PAGE', p, 'composer',
-          'family ' + t.templateType + ' pages[] lists ' + p + ' but no writer census unit carries that unit_id'));
+          'family ' + t.key + ' pages[] lists ' + p + ' but no writer census unit carries that unit_id'));
       }
     }
   }
@@ -174,7 +175,7 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
   const claimed = new Set<string>([...customSlugs, ...familyOf.keys()]);
   return {
     ok: true,
-    families: Object.fromEntries(templates.map((t) => [t.templateType, [...t.pages].sort()])),
+    families: Object.fromEntries(templates.map((t) => [t.key, [...t.pages].sort()])),
     custom: [...customSlugs].sort(),
     secondary: [...secondary].filter((id) => census.has(id) && !claimed.has(id)).sort(),
   };
@@ -192,13 +193,16 @@ const loadJsonDir = (dir: string): { file: string; data: Record<string, unknown>
 };
 
 // custom/<slug>.json claims unit <slug>; the slug field wins when the file
-// carries one, else the filename basename. templates/<type>.json claims its
-// pages[] under family <type>; templateType (lowercased) wins over basename.
+// carries one, else the filename basename. Each templates/<stem>.json is its
+// own family keyed by the file stem; templateType survives only as a label
+// (dev-build-emdash still imports it for its own type buckets). Its load
+// rule stays: the field wins, else the basename, lowercased.
 export const loadCompositions = (dir: string): { custom: CustomComposition[]; templates: TemplateComposition[] } => ({
   custom: loadJsonDir(join(dir, 'custom')).map(({ file, data }) => ({
     slug: typeof data.slug === 'string' && data.slug !== '' ? data.slug : basename(file, '.json'),
   })),
   templates: loadJsonDir(join(dir, 'templates')).map(({ file, data }) => ({
+    key: basename(file, '.json'),
     templateType: (typeof data.templateType === 'string' && data.templateType !== ''
       ? data.templateType
       : basename(file, '.json')).toLowerCase(),
