@@ -1,0 +1,18 @@
+{
+  "sections": {
+    "types": {
+      "sectionId": "types",
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "heading": "Property Types",
+      "intro": "Call the office.",
+      "items": []
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "body": "Call the office."
+    }
+  }
+}

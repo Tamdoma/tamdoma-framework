@@ -1,0 +1,49 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:homepage/types:shown:body",
+    "SECTION_FIELD_EMPTY:homepage/types:shown:items"
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-features",
+        "shape": "section-intro",
+        "content_source": "types",
+        "binding": {
+          "consumer_id": "types",
+          "sources": ["types"],
+          "component": "comp-features",
+          "props": {
+            "heading": { "ref": "types" },
+            "body": { "ref": "types" },
+            "items": { "ref": "types" }
+          },
+          "shown": ["heading", "body", "items"]
+        }
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "types": {
+        "sectionId": "types",
+        "parseStatus": "structured",
+        "component": "comp-features",
+        "heading": "Property Types",
+        "body": "",
+        "items": [],
+        "blocks": []
+      }
+    }
+  }
+}

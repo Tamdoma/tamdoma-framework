@@ -1,0 +1,12 @@
+{
+  "description": "Literal shown props keep the per-prop rule: a blank literal items fails blank-shown even when the same section renders the source's prose.",
+  "runs": [
+    {
+      "data": "data/page-prose.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": ["plumbing types blank-shown items dev-extract-batch"],
+      "expectCount": 1
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-features",
+      "content_source": "types",
+      "binding": {
+        "consumer_id": "types",
+        "sources": ["types"],
+        "component": "comp-section-features",
+        "shown": ["heading", "items"],
+        "props": {
+          "heading": { "ref": "types" },
+          "intro": { "ref": "types" },
+          "items": { "ref": "types" }
+        },
+        "outside": { "items": "dev-build-astro" }
+      }
+    }
+  ]
+}
