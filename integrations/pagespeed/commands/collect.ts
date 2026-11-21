@@ -591,7 +591,7 @@ async function labPass(
         const extras = sampleSlot.attempts.filter(
           (attempt) => !attempt.counted && attempt.slot.status === 'measured'
         ).length;
-        sampleSlot.open = sampleSlot.attempts.length < 5 && extras < 2;
+        sampleSlot.open = sampleSlot.attempts.length - extras < 5 && extras < 2;
         entry.lab[strategy] = projectLabSlot(sampleSlot);
         recordSlot(stats, result);
         // The sidecar is the source of truth: it lands first, then pagespeed.json.
