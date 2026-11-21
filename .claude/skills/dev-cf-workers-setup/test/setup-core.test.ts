@@ -640,7 +640,7 @@ test("guarded_smoke refuses go_live", async () => {
   await expectSetupFailedFacts(path.join(fixture.logsDir, "guarded-go-live.log"), "GO_LIVE_REFUSED");
 });
 
-test("a guarded_smoke success leaves a DONE facts log and a non-halt error leaves no log", async () => {
+test("a guarded_smoke success leaves a DONE facts log", async () => {
   const success = await createFixture("guarded-success");
   await writeJson(path.join(success.root, "deploy-prep.json"), {
     $schema: "handoff-v1",
@@ -672,7 +672,9 @@ test("a guarded_smoke success leaves a DONE facts log and a non-halt error leave
     Bun.spawn = realSpawn;
   }
   await expectSetupDoneFacts(successLog);
+});
 
+test("a non-halt setup error leaves no log and removes an earlier DONE log", async () => {
   const failing = await createFixture("doctor-non-halt");
   const failingLog = path.join(failing.logsDir, "doctor.log");
   await mkdir(failing.logsDir, { recursive: true });

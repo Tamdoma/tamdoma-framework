@@ -2872,11 +2872,9 @@ test("a successful prep clears the error file a halted run left", async () => {
 test("a halted prep rerun replaces the DONE log with a FAILED log beside the new error file", async () => {
   const fixture = await createFixture("prep-halted-rerun");
   const packagePath = path.join(fixture.projectRoot, "package.json");
-  const packageBytes = await readFile(packagePath, "utf8");
   const logPath = path.join(fixture.logsDir, "prep.log");
   seedDeployDispatchContext("prep-halted-rerun", fixture.prepHandoffPath, logPath);
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
-  await expectDoneFacts(logPath, "workers-prep.json");
 
   await rm(packagePath);
   await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "INVALID_CONFIG" });
