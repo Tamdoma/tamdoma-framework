@@ -12,8 +12,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chargesRows } from './evidence/answers';
-import { loadRun, type EvidenceRow } from './evidence/load';
+import type { ChargeRow } from './evidence/answers';
+import type { EvidenceRow, RunInputs, RunPlan } from './evidence/load';
 
 export class FinalizeError extends Error {
 	constructor(message: string) {
@@ -80,8 +80,9 @@ function checkItems(items: unknown, rowIds: Set<string>): FixItem[] {
 	});
 }
 
-function header(runDir: string): string[] {
-	const run = loadRun(runDir);
+function header(runDir: string, charges: ChargeRow[]): string[] {
+	const inputs: RunInputs = readJson<RunInputs>(join(runDir, 'inputs.json'), 'MISSING_INPUT');
+	const plan: RunPlan = readJson<RunPlan>(join(runDir, 'plan.json'), 'MISSING_INPUT');
 	const serpTasks = readJson<Record<string, unknown>[]>(join(runDir, 'tasks', 'serp.json'), 'MISSING_TASKS');
 	const search = (() => {
 		const task = serpTasks[0];
@@ -92,19 +93,12 @@ function header(runDir: string): string[] {
 		'# Live-site audit fix list',
 		'',
 		'Organic rank is not measured; arch-extract-competition-data is the route that reads it.',
-		`Keyword run ${run.inputs.keyword_run}: volumes are as recorded, not re-measured.`,
+		`Keyword run ${inputs.keyword_run}: volumes are as recorded, not re-measured.`,
 	];
-	for (const office of run.plan.offices) {
+	for (const office of plan.offices) {
 		lines.push(`Search point ${office.read_place}, device ${search.device}, depth: ${search.depth}.`);
 	}
-	for (const row of chargesRows(run)) {
-		const charge = row as EvidenceRow & {
-			command: string;
-			spent_usd: number;
-			skipped_tasks: number;
-			unanswered_attempts: number;
-			cost_state: string;
-		};
+	for (const charge of charges) {
 		lines.push(
 			`charges/${charge.command}: spent $${Number(charge.spent_usd.toFixed(6))}, skipped ${charge.skipped_tasks}, unanswered attempts ${charge.unanswered_attempts}, cost ${charge.cost_state}.`,
 		);
@@ -114,12 +108,13 @@ function header(runDir: string): string[] {
 }
 
 export function finalizeFixList(runDir: string): { file: string; items: FixItem[] } {
-	const evidence = readJson<{ rows: { id: string }[] }>(join(runDir, 'evidence.json'), 'MISSING_EVIDENCE');
+	const evidence = readJson<{ rows: EvidenceRow[] }>(join(runDir, 'evidence.json'), 'MISSING_EVIDENCE');
 	const rowIds = new Set(evidence.rows.map((row) => row.id));
 	const list = readJson<FixListFile>(join(runDir, 'fix-list.json'), 'MISSING_FIX_LIST');
 	const items = checkItems(list.items, rowIds);
 
-	const lines = header(runDir);
+	const charges: ChargeRow[] = evidence.rows.filter((row): row is ChargeRow => row.kind === 'charges');
+	const lines: string[] = header(runDir, charges);
 	for (const group of GROUPS) {
 		const grouped = items.filter((item) => item.group === group);
 		if (grouped.length === 0) continue;

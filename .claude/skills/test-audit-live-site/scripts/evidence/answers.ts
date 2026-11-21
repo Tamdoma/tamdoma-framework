@@ -245,7 +245,16 @@ const COMMAND_BY_ENDPOINT: Record<string, string> = {
 	[BUSINESS_ENDPOINT]: 'business-info',
 };
 
-export function chargesRows(run: RunData): EvidenceRow[] {
+export interface ChargeRow extends EvidenceRow {
+	kind: 'charges';
+	command: string;
+	spent_usd: number;
+	skipped_tasks: number;
+	unanswered_attempts: number;
+	cost_state: 'exact' | 'lower_bound';
+}
+
+export function chargesRows(run: RunData): ChargeRow[] {
 	const commands = new Map<string, { spent: number; skipped: number; answeredRows: number; attempts: number; cost_state: 'exact' | 'lower_bound' }>();
 	const entry = (command: string) => {
 		let e = commands.get(command);
