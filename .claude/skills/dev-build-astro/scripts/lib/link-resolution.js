@@ -170,7 +170,7 @@ function redirectOutcome(source, rule, context) {
     if (resolved.accepted) {
       return shadow
         ? { status: 'missing', detail: 'redirect-map-shadows-built-page', resolved: resolved.pathname }
-        : { status: 'ok' };
+        : { status: 'ok', resolved: resolved.pathname };
     }
     return wrapped('no-built-file', resolved.pathname);
   }
@@ -182,7 +182,7 @@ function redirectOutcome(source, rule, context) {
 function resolveHref(pathname, context) {
   const rule = context.redirects.get(pathname);
   if (rule !== undefined) return redirectOutcome(pathname, rule, context);
-  if (context.builtPages.has(pathname)) return { status: 'ok' };
+  if (context.builtPages.has(pathname)) return { status: 'ok', resolved: pathname };
   const variant = foldedMatch(pathname, context.base, context.builtPages);
   if (variant !== null) return { status: 'missing', detail: 'variant-of', resolved: variant };
   let decoded;
@@ -192,7 +192,7 @@ function resolveHref(pathname, context) {
     if (!(error instanceof URIError)) throw error;
     return { status: 'missing', detail: 'invalid-pathname' };
   }
-  if (context.builtFiles.has(decoded)) return { status: 'ok' };
+  if (context.builtFiles.has(decoded)) return { status: 'ok', resolved: decoded };
   const fileVariant = foldedMatch(decoded, context.base, context.builtFiles);
   if (fileVariant !== null) return { status: 'missing', detail: 'variant-of', resolved: fileVariant };
   const pattern = matchPattern(pathname.toLowerCase(), context.patterns);
@@ -240,6 +240,18 @@ function pageAnchors(htmlFile) {
     .filter((href) => typeof href === 'string');
 }
 
+// Element ids the built page renders server-side; the fragment check joins
+// them against href fragments.
+function pageIds(htmlFile) {
+  const root = parse(fs.readFileSync(htmlFile, 'utf8'));
+  return new Set(
+    root
+      .querySelectorAll('[id]')
+      .map((node) => node.getAttribute('id'))
+      .filter((id) => typeof id === 'string')
+  );
+}
+
 // Skip fragments, non-http schemes and foreign hosts without fetching.
 // Same-site means same scheme AND host. A scheme difference or a www/apex
 // twin host fails naming the canonical final URL under the site origin;
@@ -283,5 +295,6 @@ module.exports = {
   prefixPattern,
   matchPattern,
   pageAnchors,
+  pageIds,
   hrefTarget
 };

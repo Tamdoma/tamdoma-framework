@@ -35,6 +35,7 @@ const {
   prefixPattern,
   matchPattern,
   pageAnchors,
+  pageIds,
   hrefTarget
 } = require('./lib/link-resolution');
 
@@ -125,6 +126,21 @@ function readServerPatterns(projectPath) {
   return Array.from(byLabel.values());
 }
 
+// Fragment id for a raw `#...` suffix ('' for none): '#', empty and '#top'
+// never block, a pure text directive has no id, and the id part is compared
+// percent-decoded. A malformed escape falls back to the raw text, which can
+// match no id and fails as missing rather than crashing the gate.
+function fragmentId(raw) {
+  if (raw === '' || raw === 'top' || raw.startsWith(':~:')) return null;
+  const id = raw.split(':~:')[0];
+  try {
+    return decodeURIComponent(id);
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+    return id;
+  }
+}
+
 function recordUnproven(unproven, label, href) {
   const entry = unproven.get(label) || { count: 0, examples: [] };
   entry.count += 1;
@@ -172,11 +188,38 @@ function verifyProject(projectPath, distPath) {
   const missing = [];
   const groups = new Map();
   const unproven = new Map();
+  const pageFiles = new Map();
+  const pageIdSets = new Map();
+  for (const htmlFile of htmlFiles) {
+    const rel = path.relative(dist.distRoot, htmlFile).split(path.sep).join('/');
+    pageFiles.set(new URL(fileUrl(rel, policy)).pathname, htmlFile);
+  }
+  // A fragment that resolves to a built page fails when the page renders no
+  // element with that id; only `ok` outcomes reach it, so a fragment on a
+  // non-HTML file passes and every failing outcome keeps its own verdict.
+  const checkFragment = (pathname, rawFragment, href, pageRoute) => {
+    const id = fragmentId(rawFragment);
+    if (id === null || !context.builtPages.has(pathname)) return;
+    let ids = pageIdSets.get(pathname);
+    if (ids === undefined) {
+      ids = pageIds(pageFiles.get(pathname));
+      pageIdSets.set(pathname, ids);
+    }
+    if (ids.has(id)) return;
+    missing.push(`HREF_TARGET_MISSING:${pageRoute}:${href}:missing-fragment`);
+    const key = href + '\n' + pathname + '#' + id;
+    groups.set(key, (groups.get(key) || 0) + 1);
+  };
   for (const htmlFile of htmlFiles) {
     const rel = path.relative(dist.distRoot, htmlFile).split(path.sep).join('/');
     const pageUrl = fileUrl(rel, policy);
     const pageRoute = new URL(pageUrl).pathname;
     for (const href of pageAnchors(htmlFile)) {
+      const trimmed = href.trim();
+      if (trimmed.startsWith('#') && trimmed !== '#') {
+        checkFragment(pageRoute, trimmed.slice(1), href, pageRoute);
+        continue;
+      }
       const target = hrefTarget(href, pageUrl, policy.site);
       if (target.status === 'skip') continue;
       const outcome = target.status === 'invalid'
@@ -184,7 +227,10 @@ function verifyProject(projectPath, distPath) {
         : target.status === 'mismatch'
           ? { status: 'missing', detail: 'site-url-final', resolved: target.resolved }
           : resolveHref(target.pathname, context);
-      if (outcome.status === 'ok') continue;
+      if (outcome.status === 'ok') {
+        checkFragment(outcome.resolved, new URL(href, pageUrl).hash.slice(1), href, pageRoute);
+        continue;
+      }
       if (outcome.status === 'unproven') {
         recordUnproven(unproven, outcome.pattern, href);
         continue;
@@ -367,6 +413,7 @@ const SELF_TEST_CASES = [
   { name: 'malformed-targets', status: 1, missing: ['HREF_TARGET_MISSING:/:/docs/100%-off.pdf:invalid-pathname', 'HREF_TARGET_MISSING:/:http://[:invalid-url', 'HREF_TARGET_MISSING:/:/bad-redirect:redirect-terminal-missing:http://[', 'HREF_TARGET_MISSING:/:/gone:no-built-file:/gone'], grouped: ['HREF_TARGET_GROUPED:/bad-redirect:http://[:1', 'HREF_TARGET_GROUPED:/gone:https://fixture-href-gate.test/gone:1'], errorPrefix: 'HREF_REDIRECT_INVALID:1:' },
   { name: 'no-links', status: 0 },
   { name: 'dangling-target', projectRel: '../nav-closure/dangling-target/project', status: 1, missing: ['HREF_TARGET_MISSING:/:/missing:no-built-file:/missing'], grouped: ['HREF_TARGET_GROUPED:/missing:https://example.com/missing:1'] },
+  { name: 'fragment-targets', status: 1, missing: ['HREF_TARGET_MISSING:/:#inspection-form:missing-fragment', 'HREF_TARGET_MISSING:/:#%zz:missing-fragment', 'HREF_TARGET_MISSING:/:#main:missing-fragment', 'HREF_TARGET_MISSING:/:/about#gone:missing-fragment', 'HREF_TARGET_MISSING:/:/About#gone:variant-of:/about', 'HREF_TARGET_MISSING:/:/rewritten-gone#gone:missing-fragment', 'HREF_TARGET_MISSING:/about:#gone:missing-fragment', 'HREF_TARGET_MISSING:/about:#main:missing-fragment', 'HREF_TARGET_MISSING:/about:#section:~:text=term:missing-fragment', 'HREF_TARGET_MISSING:/about:/about#gone:missing-fragment', 'HREF_TARGET_MISSING:/about:/#gone:missing-fragment', 'HREF_TARGET_MISSING:/products/widget-a:/about#gone:missing-fragment', 'HREF_TARGET_MISSING:/products/widget-a:/about/#gone:variant-of:/about', 'HREF_TARGET_MISSING:/products/widget-a:#missing:missing-fragment'], grouped: ['HREF_TARGET_GROUPED:#%zz:https://fixture-href-gate.test/#%zz:1', 'HREF_TARGET_GROUPED:#gone:https://fixture-href-gate.test/about#gone:1', 'HREF_TARGET_GROUPED:#inspection-form:https://fixture-href-gate.test/#inspection-form:1', 'HREF_TARGET_GROUPED:#main:https://fixture-href-gate.test/#main:1', 'HREF_TARGET_GROUPED:#main:https://fixture-href-gate.test/about#main:1', 'HREF_TARGET_GROUPED:#missing:https://fixture-href-gate.test/products/widget-a#missing:1', 'HREF_TARGET_GROUPED:#section:~:text=term:https://fixture-href-gate.test/about#section:1', 'HREF_TARGET_GROUPED:/#gone:https://fixture-href-gate.test/#gone:1', 'HREF_TARGET_GROUPED:/About#gone:https://fixture-href-gate.test/about:1', 'HREF_TARGET_GROUPED:/about/#gone:https://fixture-href-gate.test/about:1', 'HREF_TARGET_GROUPED:/about#gone:https://fixture-href-gate.test/about#gone:3', 'HREF_TARGET_GROUPED:/rewritten-gone#gone:https://fixture-href-gate.test/products/widget-a#gone:1'] },
   { name: 'url-form-agreement', agreement: true }
 ];
 
