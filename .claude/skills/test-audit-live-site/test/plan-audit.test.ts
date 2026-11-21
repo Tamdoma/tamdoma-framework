@@ -208,11 +208,6 @@ function readJson(file: string): unknown {
 	return JSON.parse(readFileSync(file, 'utf8')) as unknown;
 }
 
-function tasksDirFiles(runDir: string): string[] {
-	const dir = join(runDir, 'tasks');
-	return existsSync(dir) ? readdirSync(dir) : [];
-}
-
 // ---- stub transport for the real commands (dataforseo.test.ts pattern) ----
 
 const STUB_CALLS: { url: string; body: unknown[] }[] = [];
@@ -428,6 +423,12 @@ describe('criterion 3: pages fetched once through the replaceable fetch', () => 
 		const pageCalls = outerCalls.filter((call) => new URL(call.url).pathname !== '/sitemap.xml');
 		expect(pageCalls).toHaveLength(livePlanned.length);
 		expect(new Set(pageCalls.map((call) => call.url)).size).toBe(livePlanned.length);
+		// The fetch must request the published sitemap URL, not a rewritten one:
+		// `/about` is published as `/about/` (the only loc whose pathname differs
+		// from the planned route), so `${SITE}/about/` must appear exactly once
+		// and `${SITE}/about` never.
+		expect(pageCalls.filter((call) => call.url === `${SITE}/about/`)).toHaveLength(1);
+		expect(pageCalls.find((call) => call.url === `${SITE}/about`)).toBeUndefined();
 		const index = readJson(join(run.runDir, 'pages/index.json')) as {
 			requested_url: string;
 			final_url: string | null;
@@ -456,8 +457,9 @@ describe('criterion 3: pages fetched once through the replaceable fetch', () => 
 
 		const requested = index.map((row) => row.requested_url);
 		expect(new Set(requested).size).toBe(livePlanned.length);
+		const published = new Set(livePlanned.map((p) => `${SITE}${p === '/about' ? '/about/' : p}`));
 		for (const row of index) {
-			expect(new Set(livePlanned.map((p) => `${SITE}${p}`))).toContain(row.requested_url);
+			expect(published).toContain(row.requested_url);
 			const captured = new Date(row.captured_at);
 			expect(captured.getTime()).not.toBeNaN();
 			expect(captured.getTime()).toBeGreaterThanOrEqual(before.getTime() - 1000);
@@ -480,7 +482,25 @@ describe('criterion 3: pages fetched once through the replaceable fetch', () => 
 });
 
 describe('criterion 4: halts before any task file is written', () => {
+	// Criterion 4 is not satisfied by the error alone: a named refusal must
+	// also leave no task file. expectHalt checks `outRoot` is still empty for
+	// every halt that fires before the run folder exists; for the seeded
+	// RUN_FOLDER_EXISTS case the run folder is pre-created, so callers use
+	// expectHaltAfterRunFolder and assert on the seeded folder's contents.
 	async function expectHalt(opts: Parameters<typeof planAudit>[0], pattern: RegExp): Promise<string> {
+		try {
+			await planAudit(opts);
+		} catch (error) {
+			expect(error).toBeInstanceOf(AuditPlanError);
+			const message = (error as Error).message;
+			expect(message).toMatch(pattern);
+			expect(readdirSync(opts.outRoot), `outRoot ${opts.outRoot} after ${message}`).toEqual([]);
+			return message;
+		}
+		throw new Error('planAudit did not halt');
+	}
+
+	async function expectHaltAfterRunFolder(opts: Parameters<typeof planAudit>[0], pattern: RegExp): Promise<string> {
 		try {
 			await planAudit(opts);
 		} catch (error) {
@@ -509,11 +529,6 @@ describe('criterion 4: halts before any task file is written', () => {
 		const business = tempDir('business-empty');
 		const outRoot = tempDir('out');
 		await expectHalt({ ...baseOpts(outRoot), business }, /MISSING_BUSINESS_DATA: facts\/gbp-profiles\.yaml/);
-		const siteDir = readdirSync(outRoot)[0];
-		if (siteDir !== undefined) {
-			const runDir = join(outRoot, siteDir, readdirSync(join(outRoot, siteDir))[0]!);
-			expect(tasksDirFiles(runDir)).toEqual([]);
-		}
 	});
 
 	test('a read_place absent from the SERP list halts naming the place', async () => {
@@ -574,7 +589,7 @@ describe('criterion 4: halts before any task file is written', () => {
 		const runDir = join(outRoot, 'buffaloexterminators.test', '2026-11-21T05-00-00Z');
 		mkdirSync(runDir, { recursive: true });
 		writeFileSync(join(runDir, 'plan.json'), '{}');
-		await expectHalt(baseOpts(outRoot), /RUN_FOLDER_EXISTS|plan\.json/);
+		await expectHaltAfterRunFolder(baseOpts(outRoot), /RUN_FOLDER_EXISTS|plan\.json/);
 		expect(readdirSync(runDir)).toEqual(['plan.json']);
 	});
 
@@ -624,19 +639,28 @@ describe('criterion 4: halts before any task file is written', () => {
 describe('criterion 5: printed plan mirrors plan.json and answers/ is empty', () => {
 	test('summary lines carry count, expected spend, cap and source per command, plus fetch list and run path', async () => {
 		const run = (await runPlan()) as Run;
-		const s = settings();
+		const plan = readJson(join(run.runDir, 'plan.json')) as {
+			commands: Record<string, { task_count: number; unit_price_usd?: number; expected_spend_usd: number; cap_usd: number; price_source?: string; source: string }>;
+			fetch_list: string[];
+		};
 		const lines = renderSummary(run);
-		const text = lines.join('\n');
-		expect(text).toContain(run.runDir);
-		expect(text).toContain('serp');
-		expect(text).toContain('business-info');
-		expect(text).toContain('39');
-		expect(text).toContain('3');
-		expect(text).toContain(String(s['serp_max_cost_usd']!.value));
-		expect(text).toContain(String(s['business_info_max_cost_usd']!.value));
-		expect(text).toContain(s['serp_max_cost_usd']!.source);
-		expect(text).toContain(s['serp_unit_price_usd']!.source);
-		expect(text).toContain(`${SITE}/`);
+		expect(lines[0]).toBe(`run folder: ${run.runDir}`);
+		// Each command's printed line must carry its own count, expected spend,
+		// cap and both sources read from plan.json — a dropped amount or source
+		// on one line cannot hide in the whole text.
+		for (const [name, command] of Object.entries(plan.commands)) {
+			const line = lines.find((l) => l.startsWith(`${name}: `))!;
+			expect(line, `line for ${name}`).toBeDefined();
+			expect(line).toContain(`${command.task_count} tasks`);
+			expect(line).toContain(`expected $${command.expected_spend_usd}`);
+			expect(line).toContain(`cap $${command.cap_usd}`);
+			expect(line).toContain(command.price_source!);
+			expect(line).toContain(command.source);
+		}
+		const fetchIndex = lines.indexOf('fetch list:');
+		expect(fetchIndex).toBeGreaterThan(0);
+		const printed = lines.slice(fetchIndex + 1).map((l) => l.trim());
+		expect(printed).toEqual(plan.fetch_list);
 	});
 
 	test('plan.json holds the same command values and answers/ exists empty', async () => {
