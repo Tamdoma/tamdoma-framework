@@ -8,6 +8,12 @@
       "expectEvidence": []
     },
     {
+      "data": "data/page-prose-blocks-first.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    },
+    {
       "data": "data/page-list.json",
       "log": "log.md",
       "expectStatus": "pass",
