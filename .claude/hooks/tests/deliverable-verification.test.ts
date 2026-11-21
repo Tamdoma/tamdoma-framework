@@ -398,11 +398,13 @@ test('two failed attempts leave two records; scoped recheck clears only its own'
   const failedPath = repoStylePath(path.join(TEMP_ROOT, 'two', 'attempts.md'));
   recordDeliverableOutcome({
     phase: 'two-attempts', dispatchKey: 'two/d1.json', skill: 's', logPath: 'logs/d1.md',
-    failed: [{ path: failedPath, source: 'unit u1' }], unknown: []
+    failed: [{ path: failedPath, source: 'unit u1' }], unknown: [],
+    handoff: null, handoffPath: 'two/d1.json'
   });
   recordDeliverableOutcome({
     phase: 'two-attempts', dispatchKey: 'two/d2.json', skill: 's', logPath: 'logs/d2.md',
-    failed: [{ path: failedPath, source: 'unit u1' }], unknown: []
+    failed: [{ path: failedPath, source: 'unit u1' }], unknown: [],
+    handoff: null, handoffPath: 'two/d2.json'
   });
 
   const both = openDeliverableProblems(readHookState(), { phase: 'two-attempts' });
@@ -411,7 +413,7 @@ test('two failed attempts leave two records; scoped recheck clears only its own'
 
   recordDeliverableOutcome({
     phase: 'two-attempts', dispatchKey: 'two/d2.json', skill: 's', logPath: 'logs/d2.md',
-    failed: [], unknown: []
+    failed: [], unknown: [], handoff: null, handoffPath: 'two/d2.json'
   });
 
   const remaining = openDeliverableProblems(readHookState(), { phase: 'two-attempts' });
@@ -420,7 +422,8 @@ test('two failed attempts leave two records; scoped recheck clears only its own'
 
   recordDeliverableOutcome({
     phase: 'two-attempts', dispatchKey: 'two/d1.json', skill: 's', logPath: 'logs/d1.md',
-    failed: [{ path: failedPath, source: 'unit u1' }], unknown: []
+    failed: [{ path: failedPath, source: 'unit u1' }], unknown: [],
+    handoff: null, handoffPath: 'two/d1.json'
   });
   expect(openDeliverableProblems(readHookState(), { phase: 'two-attempts' }).length).toBe(1);
 });
@@ -428,11 +431,13 @@ test('two failed attempts leave two records; scoped recheck clears only its own'
 test('openDeliverableProblems filters by dispatch and skips accepted', () => {
   recordDeliverableOutcome({
     phase: 'filter-probe', dispatchKey: 'filter/d1.json', skill: 'filter-skill', logPath: 'logs/f.md',
-    failed: [{ path: 'filter/a.md', source: 'unit u1' }], unknown: []
+    failed: [{ path: 'filter/a.md', source: 'unit u1' }], unknown: [],
+    handoff: null, handoffPath: 'filter/d1.json'
   });
   recordDeliverableOutcome({
     phase: 'filter-probe', dispatchKey: 'filter/d2.json', skill: 'filter-skill', logPath: 'logs/f.md',
-    failed: [{ path: 'filter/b.md', source: 'unit u2' }], unknown: []
+    failed: [{ path: 'filter/b.md', source: 'unit u2' }], unknown: [],
+    handoff: null, handoffPath: 'filter/d2.json'
   });
 
   const scoped = openDeliverableProblems(readHookState(), { phase: 'filter-probe', dispatch: 'filter/d1.json' });
@@ -453,7 +458,8 @@ test('unknown checks retain each finding and attempt through a scoped recheck', 
 
   const first: Parameters<typeof recordDeliverableOutcome>[0] = {
     phase: 'unknown-attempts', dispatchKey: 'unknown/d1.json', skill: FILE_SKILL, logPath,
-    failed: verification.failed, unknown: verification.unknown
+    failed: verification.failed, unknown: verification.unknown,
+    handoff: null, handoffPath: 'unknown/d1.json'
   };
   recordDeliverableOutcome(first);
   recordDeliverableOutcome(first);

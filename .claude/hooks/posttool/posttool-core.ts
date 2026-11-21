@@ -7,6 +7,7 @@ import {
   missingEntryTimeStop,
   applyPendingCheckpointToStateContent,
   deleteBlueprintPhaseRecords,
+  readHookState,
   shouldEmitNotice,
   withProgression
 } from '../infrastructure/hook-state';
@@ -16,6 +17,7 @@ import type { HeldLease } from '../infrastructure/session-lease';
 import { recordDeliverableOutcome, runDeliverableVerification } from '../infrastructure/deliverable-verification';
 import type { DeliverableVerificationResult } from '../infrastructure/deliverable-verification';
 import { normalizeRepoRelative } from '../infrastructure/paths';
+import { readResidueFreshness, residueDisposition } from '../infrastructure/residue-triage';
 import { sameBlueprintIdentity } from '../infrastructure/blueprint-resolution';
 import {
   computePhaseSlots,
@@ -221,16 +223,29 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
     ? validatedPromotionRoots(deliverablePath) ?? undefined
     : undefined;
 
+  const dispatchKey = params.handoffPath === null || params.handoffPath === undefined ? null : normalizeRepoRelative(params.handoffPath);
   const verificationResult = runDeliverableVerification(params.logPath, params.handoff, skillName, promotion);
-  recordDeliverableOutcome({
+  const recordedProblems = recordDeliverableOutcome({
     phase: typeof params.handoff?.phase === 'string' ? params.handoff.phase : 'direct-mode',
-    dispatchKey: params.handoffPath === null || params.handoffPath === undefined ? null : normalizeRepoRelative(params.handoffPath),
+    dispatchKey,
     skill: skillName,
     logPath: params.logPath,
     failed: verificationResult.failed,
-    unknown: verificationResult.unknown
+    unknown: verificationResult.unknown,
+    handoff: params.handoff ?? null,
+    handoffPath: params.handoffPath ?? null
   });
-  if (!verificationResult.passed) {
+  // An operator-accepted deliverable failure does not block the completion:
+  // every problem the run just recorded must be accepted-current under the
+  // same disposition read residueExcused/gateExcused use, judged on the
+  // post-record state and the current phase entry.
+  const excused = !verificationResult.passed && recordedProblems.length > 0 && (() => {
+    const state = readHookState(true);
+    const fresh = readResidueFreshness();
+    return recordedProblems.every(
+      (problem) => residueDisposition(state, problem.problem_id, fresh).status === 'accepted');
+  })();
+  if (!verificationResult.passed && !excused) {
     const roots = deliverablePath !== null && promotion === undefined
       ? deriveSharedDeliverableRoots(deliverablePath)
       : null;
