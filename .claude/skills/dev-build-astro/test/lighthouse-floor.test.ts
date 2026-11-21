@@ -599,11 +599,14 @@ test('reuse: a deleted sampled page leaves the store and is measured when it ret
     Object.keys((JSON.parse(fs.readFileSync(storeFile, 'utf8')) as { routes: Record<string, unknown> }).routes).sort();
   const epsilonBytes = fs.readFileSync(path.join(dist, 'epsilon', 'index.html'));
   fs.rmSync(path.join(dist, 'epsilon', 'index.html'));
-  // The all-reused early exit still saves, dropping the absent page.
+  // The early exit still saves, dropping the absent page. Deleting epsilon
+  // promotes unsampled gamma into the five-page sample; it has no stored
+  // pass, so it is the one page measured.
   const gone = await gate.runSampledPages(runOpts(project, dist, runPage));
-  expect(gone).toEqual({ code: 0, ran: 0, reused: 4 });
-  expect(calls).toEqual([]);
+  expect(gone).toEqual({ code: 0, ran: 1, reused: 4 });
+  expect(calls.map((u) => new URL(u).pathname)).toEqual(['/gamma/']);
   expect(storedRels()).not.toContain('epsilon/index.html');
+  calls.length = 0;
   fs.writeFileSync(path.join(dist, 'epsilon', 'index.html'), epsilonBytes);
   const back = await gate.runSampledPages(runOpts(project, dist, runPage));
   expect(back).toEqual({ code: 0, ran: 1, reused: 4 });
