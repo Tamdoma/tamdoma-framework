@@ -87,9 +87,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
 // ---------------------------------------------------------------------------
-// Composition loading. File identity (slug / templateType) follows the
-// family-membership rules: a slug or templateType field wins over the file
-// stem, template types lowercase.
+// Composition loading. A slug field wins over the file stem for custom;
+// each template file's stem is its family key (templateType stays a label).
 // ---------------------------------------------------------------------------
 
 interface CompositionDoc {
@@ -117,7 +116,7 @@ const listJson = (dir: string): string[] =>
     ? readdirSync(dir).filter((f) => f.endsWith('.json') && f !== ASSIGNMENT_MANIFEST_NAME).sort()
     : [];
 
-const loadDocs = (compositionsDir: string): { custom: { file: string; slug: string; doc: CompositionDoc }[]; templates: { file: string; templateType: string; pages: string[]; doc: CompositionDoc }[] } => {
+const loadDocs = (compositionsDir: string): { custom: { file: string; slug: string; doc: CompositionDoc }[]; templates: { file: string; key: string; templateType: string; pages: string[]; doc: CompositionDoc }[] } => {
   const custom = listJson(join(compositionsDir, 'custom')).map((file) => {
     const abs = join(compositionsDir, 'custom', file);
     const data = JSON.parse(readFileSync(abs, 'utf8')) as Record<string, unknown>;
@@ -133,7 +132,7 @@ const loadDocs = (compositionsDir: string): { custom: { file: string; slug: stri
       : basename(file, '.json')).toLowerCase();
     const pages = Array.isArray(data.pages) ? data.pages.map((p) => String(p)) : [];
     const doc: CompositionDoc = { file: abs, data, sections: sectionsOf(data), entities: [], templateType };
-    return { file: abs, templateType, pages, doc };
+    return { file: abs, key: basename(file, '.json'), templateType, pages, doc };
   });
   return { custom, templates };
 };
@@ -306,7 +305,7 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
   const docs = [
     ...custom.map((c) => c.doc),
     ...templates.map((t) => {
-      t.doc.entities = templateEntities.get(t.templateType) ?? [];
+      t.doc.entities = templateEntities.get(t.key) ?? [];
       return t.doc;
     }),
   ];

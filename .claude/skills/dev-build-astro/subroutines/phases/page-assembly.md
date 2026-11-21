@@ -134,13 +134,13 @@ unchanged.
 
 > Complete this gate before creating any page files. The file strategy decision is irreversible once files are written.
 
-Choose each page's file — root, dedicated, or dynamic — from its `url` and its resolved membership class. Membership comes from `family-membership.ts check` (`--compositions` = `composition_maps_path`, `--writer-manifest` = the writer `manifest.yaml`, `--secondary` = the planner `secondary_pages.pages` unit-ID list): `custom` set → CUSTOM, `families` entry → named template type, `secondary` set → SECONDARY. Writer `page_type`, IA `pageType`, folder names, and data files never decide membership.
+Choose each page's file — root, dedicated, or dynamic — from its `url` and its resolved membership class. Membership comes from `family-membership.ts check` (`--compositions` = `composition_maps_path`, `--writer-manifest` = the writer `manifest.yaml`, `--secondary` = the planner `secondary_pages.pages` unit-ID list): `custom` set → CUSTOM, `families` entry → template family identified by its key, `secondary` set → SECONDARY. Writer `page_type`, IA `pageType`, folder names, and data files never decide membership.
 
 | Page | File Strategy | File Path Pattern |
 |------|---------------|-------------------|
 | `url` is `/` (IA TYPE `HOME`) | Dedicated file | `src/pages/index.astro` |
 | Resolved `custom` member | Dedicated file per page | `src/pages/<url-path>.astro` |
-| Resolved member of a named template family (`SERVICE`, `LOCATION`, etc.) | Dynamic route, one root rest route file per family | `src/pages/[...<param>].astro` with `getStaticPaths` (param per Named Template Types step 2) |
+| Resolved member of a named template family | Dynamic route, one root rest route file per family | `src/pages/[...<param>].astro` with `getStaticPaths` (param per Named Template Types step 2) |
 | Resolved `secondary` member | Dedicated file per page | `src/pages/<url-path>.astro` |
 
 **Pre-assembly checklist:**
@@ -237,13 +237,13 @@ import data from '../data/pages/about.json';
 
 #### Named Template Types (SERVICE, LOCATION, PRODUCT, etc.)
 
-For each template type:
+For each key in the resolver's `families` map:
 
 **No residual-key fallback:** Render only sections declared in `contentArea.sections` (plus valid conditional handling). Any additional render-eligible data key not referenced by the resolved composition is an orphan-key violation and must be reported, not auto-rendered.
 
-1. **Read template composition JSON** from `composition_maps_path/templates/[type].json` — its `pages[]` array is the resolved member list for this family
+1. **Read template composition JSON** from `composition_maps_path/templates/<family-key>.json` using the key exactly as printed. Its `pages[]` array is the resolved member list for this family.
 2. **Create a root rest route file** at `src/pages/[...<param>].astro`, one family per route file, whose `getStaticPaths` emits exactly the resolved members at their own routes:
-   - `<param>` is the family key `family-membership.ts check` prints (the template composition's `templateType`, lowercased) with every character outside `[A-Za-z0-9]` replaced by `_`. Example: `service-location` gives `[...service_location].astro`. Astro refuses a hyphen in a param name, which is why hyphens become `_`.
+   - `<param>` is the family key `family-membership.ts check` prints (the template composition file's basename without `.json`; `templateType` is a label, never the key) with every character outside `[A-Za-z0-9]` replaced by `_`. Example: `service-location` gives `[...service_location].astro`. Astro refuses a hyphen in a param name, which is why hyphens become `_`.
    - Assign params over the family keys in sorted order. A param already taken gets the first free numeric suffix from 2 (`service_location2`).
    - `getStaticPaths` inlines the family's resolved members (template composition `pages[]`) as `{ unit_id, route }` pairs. `route` is that unit's writer-manifest `route` (`loadWriterManifest`). Each entry returns `params: { <param>: <route without leading and trailing slashes> }`, so `/bed-bugs/amherst-ny` gives `bed-bugs/amherst-ny`.
    - Page data loads by `unit_id` from the approved mirror.
@@ -412,7 +412,7 @@ The batch result also carries one binding per assembled page for `finalize/page-
 
 - [ ] Every CUSTOM page has a corresponding `.astro` file matching its URL
 - [ ] CUSTOM pages render components in the exact order from the resolved composition
-- [ ] Named template types use Content Collections with `getStaticPaths`
+- [ ] Template families use Content Collections with `getStaticPaths`
 - [ ] SECONDARY pages use prose wrapper layout
 - [ ] All component imports match the composition's `component` references
 - [ ] Page data imports match the content extraction output
