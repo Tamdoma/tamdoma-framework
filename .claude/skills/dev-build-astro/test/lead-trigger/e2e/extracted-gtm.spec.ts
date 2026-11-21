@@ -67,7 +67,10 @@ test.describe('extracted gtm.md component', () => {
     const gtmHits = await routeGtmStub(page);
     await page.clock.install();
     await page.goto('/thank-you/?form=contact', { waitUntil: 'domcontentloaded' });
-    expect(gtmHits).toHaveLength(1);
+    // The routed hit lands a tick after goto resolves; the timer is frozen
+    // under page.clock, so a hit before any fastForward is the DOMContentLoaded
+    // path, never the 1500ms timer.
+    await expect.poll(() => gtmHits.length, { timeout: 5000 }).toBe(1);
     await expectDataLayerOrder(page);
     await waitLeads(page);
     const leads = await getLeads(page);
