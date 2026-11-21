@@ -35,5 +35,5 @@
       "component_root": "output/src/components"
     }
   ],
-  "secondary": "_secondary-units.txt"
+  "secondary": "compositions/_secondary-units.txt"
 }
