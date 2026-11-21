@@ -1,0 +1,22 @@
+{
+  "description": "List member of one writer source with a blank shown prose prop: items claiming the source's list units covers the blank body while its H2 sits in an entry prop; an all-blank entry reports each blank shown prop.",
+  "runs": [
+    {
+      "data": "data/page-list.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    },
+    {
+      "data": "data/page-all-blank.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing types blank-shown heading dev-extract-batch",
+        "plumbing types blank-shown body dev-extract-batch",
+        "plumbing types blank-shown items dev-extract-batch"
+      ],
+      "expectCount": 3
+    }
+  ]
+}

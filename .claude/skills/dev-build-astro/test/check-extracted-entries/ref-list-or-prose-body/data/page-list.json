@@ -1,0 +1,21 @@
+{
+  "sections": {
+    "types": {
+      "sectionId": "types",
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "heading": "Property Types",
+      "body": "",
+      "items": [
+        {
+          "title": "Ant: kitchens",
+          "description": "kitchens"
+        },
+        {
+          "title": "Roach: wall voids",
+          "description": "wall voids"
+        }
+      ]
+    }
+  }
+}
