@@ -172,7 +172,8 @@ export function phraseRows(run: RunData): EvidenceRow[] {
 		}
 		const index = run.pages.findIndex((page) => {
 			try {
-				return new URL(page.requested_url).pathname === route.route;
+				const pathname: string = new URL(page.requested_url).pathname;
+				return (pathname.replace(/\/$/, '') || '/') === route.route;
 			} catch {
 				return false;
 			}
