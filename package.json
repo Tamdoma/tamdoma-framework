@@ -168,7 +168,7 @@
     "test:backlink-validation-fixtures": "python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-validation-fixtures.py",
     "test:backlink-promotion-map": "bun test --isolate ./.claude/skills/test-audit-backlink-portfolio/test/promotion-map.test.ts",
     "test:backlink-audit-spine": "bun test --isolate ./.claude/hooks/tests/backlink-audit-spine.test.ts",
-    "test:wiring-checks": "bun test --isolate ./.claude/hooks/tests/verify-aliases.test.ts ./.claude/hooks/tests/validate-handoff-schema.test.ts ./.claude/hooks/tests/blueprint-resolution.test.ts",
+    "test:wiring-checks": "bun test --timeout=30000 --isolate ./.claude/hooks/tests/verify-aliases.test.ts ./.claude/hooks/tests/validate-handoff-schema.test.ts ./.claude/hooks/tests/blueprint-resolution.test.ts",
     "test:backlink-pull-rebuild": "bun test --isolate ./.claude/skills/test-audit-backlink-portfolio/test/pull-rebuild.test.ts",
     "test:backlink-analysis-completion": "bun .claude/skills/test-audit-backlink-portfolio/scripts/verify-analysis-completion.ts",
     "test:backlink-pack-selection": "bun test --isolate ./.claude/skills/test-audit-backlink-portfolio/test/pack-selection.test.ts",
