@@ -160,8 +160,7 @@ function scalarLeaves(node, out) {
 // drops; false leaves the per-prop rule standing. props is the caller's
 // binding prop map; render maps prop -> claimed unit ids (or unit objects),
 // as a Map or plain object; units is the caller's inventory ({units:[...]} or
-// the bare array). A prop not ref-bound, or bound to refs claiming only
-// heading units, is never covered.
+// the bare array). A prop needs a ref binding that can carry body text.
 //
 // Coverage needs another ref-bound prop rendering non-heading body text of
 // the blank prop's own ref sources (heading-equal text does not count).
@@ -180,10 +179,12 @@ function blankShownCovered(prop, options) {
     : {};
   const bound = propBinding(props[prop]);
   if (bound.kind !== 'ref') return false;
+  const refs = bound.refs.map(parseRef);
+  if (refs.every(({ headingOnly }) => headingOnly)) return false;
   const unitList = Array.isArray(opts.units)
     ? opts.units
     : (opts.units && Array.isArray(opts.units.units) ? opts.units.units : []);
-  const refSources = [...new Set(bound.refs.map((ref) => parseRef(ref).source))];
+  const refSources = [...new Set(refs.map(({ source }) => source))];
   const ownUnits = bound.refs.flatMap((ref) => resolveRefTargets(ref, { units: unitList }).units);
   if (ownUnits.length > 0 && ownUnits.every(isHeading)) return false;
 
