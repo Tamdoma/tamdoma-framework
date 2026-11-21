@@ -5,7 +5,7 @@
 // one passing page and one runner failure. The registry entry is read from
 // verification-gates.json. Launch budget is asserted by `realLaunches`.
 
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import * as fs from 'node:fs';
@@ -27,7 +27,7 @@ const gate = require2(GATE) as {
   ENVIRONMENT_BENCHMARK_MAX: number;
   routeFor: (rel: string) => string;
   selectPages: (projectPath: string, distRoot: string) =>
-    | { pages: string[]; candidates: string[]; pageFiles: number }
+    | { pages: string[]; candidates: string[]; pageFiles: number; pageRels: string[] }
     | { error: { code: string; detail?: string } }
     | null;
   evaluatePage: (route: string, report: unknown) => {
@@ -42,6 +42,20 @@ const gate = require2(GATE) as {
     | { kind: 'floor'; floorLine: string; blockingLines: string[] }
     | { kind: 'environment'; line: string }
     | { kind: 'scoreMissing'; line: string };
+  runSampledPages: (opts: {
+    projectPath: string;
+    distRoot: string;
+    selected: string[];
+    runPage: (args: { url: string }) => Promise<{
+      error: unknown;
+      status: number;
+      stdout: string;
+      stderr: string;
+      report: unknown;
+    }>;
+    lighthouseVersion: string;
+    chromeVersion: string;
+  }) => Promise<{ code: number; ran: number; reused: number }>;
 };
 
 interface GateResult {
@@ -478,6 +492,212 @@ test('run policy: a missing score keeps LIGHTHOUSE_SCORE_MISSING on run one and 
   expect(inside.kind).toBe('scoreMissing');
 });
 
+// Reuse (leaf lighthouse-reuse). The exported sampled-page loop runs each
+// case with a fake page runner returning committed LHRs and counting calls;
+// the verdicts store lives under <project>/node_modules/.cache/route-verdicts
+// so a fresh mkdtemp project is always cold. Seven pages are built so two
+// stay unsampled (selectPages measures at most five).
+
+type RunPage = (args: { url: string }) => Promise<{
+  error: unknown;
+  status: number;
+  stdout: string;
+  stderr: string;
+  report: unknown;
+}>;
+
+const makeRunPage = (reportFor: (url: string) => Record<string, unknown>, calls: string[]): RunPage =>
+  async ({ url }) => {
+    calls.push(url);
+    return { error: null, status: 0, stdout: '', stderr: '', report: reportFor(url) };
+  };
+
+function sampledRels(project: string, dist: string): string[] {
+  const selected = gate.selectPages(project, dist);
+  if (selected === null || 'error' in selected) throw new Error('expected selection, got ' + JSON.stringify(selected));
+  return selected.pageRels;
+}
+
+function reuseProject(name: string): { project: string; dist: string; storeFile: string; sampled: string[] } {
+  const page = (text: string) => TINY_PAGE.replace('</body>', `<p>${text}</p></body>`);
+  const pages: Record<string, string> = { '/': page('home') };
+  for (const rel of ['alpha', 'beta', 'delta', 'epsilon', 'gamma', 'zeta']) {
+    pages['/' + rel + '/'] = page(rel);
+  }
+  const { project, dist } = makeProject('reuse-' + name, pages);
+  fs.writeFileSync(path.join(dist, 'shared.css'), 'body { color: #111; }');
+  return {
+    project,
+    dist,
+    storeFile: path.join(project, 'node_modules', '.cache', 'route-verdicts', 'v1', 'lighthouse-floor.json'),
+    sampled: sampledRels(project, dist),
+  };
+}
+
+const runOpts = (project: string, dist: string, runPage: RunPage) => ({
+  projectPath: project,
+  distRoot: dist,
+  selected: sampledRels(project, dist),
+  runPage,
+  lighthouseVersion: '12.8.2',
+  chromeVersion: 'test',
+});
+
+test('reuse: an unchanged rebuild runs 0 sampled routes and reuses all stored passes', async () => {
+  const { project, dist, sampled } = reuseProject('unchanged');
+  const calls: string[] = [];
+  const runPage = makeRunPage(() => passReport(), calls);
+  const cold = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(cold).toEqual({ code: 0, ran: 5, reused: 0 });
+  expect(sampled).toHaveLength(5);
+  expect(calls).toHaveLength(5);
+  calls.length = 0;
+  // A rebuild rewrites .build-origin.json's built_at; only that changes.
+  const origin = JSON.parse(fs.readFileSync(path.join(dist, '.build-origin.json'), 'utf8')) as Record<string, unknown>;
+  fs.writeFileSync(path.join(dist, '.build-origin.json'), JSON.stringify({ ...origin, built_at: 'rebuilt' }));
+  const warm = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(warm).toEqual({ code: 0, ran: 0, reused: 5 });
+  expect(calls).toEqual([]);
+});
+
+test('reuse: an HTML-only change runs that page when sampled and 0 when unsampled', async () => {
+  const { project, dist } = reuseProject('onepage');
+  const calls: string[] = [];
+  const runPage = makeRunPage(() => passReport(), calls);
+  await gate.runSampledPages(runOpts(project, dist, runPage));
+  calls.length = 0;
+  // gamma/zeta sort after epsilon and stay outside the five-page sample.
+  fs.appendFileSync(path.join(dist, 'gamma', 'index.html'), '<!-- changed -->');
+  const unsampled = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(unsampled).toEqual({ code: 0, ran: 0, reused: 5 });
+  expect(calls).toEqual([]);
+  fs.appendFileSync(path.join(dist, 'beta', 'index.html'), '<!-- changed -->');
+  const one = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(one).toEqual({ code: 0, ran: 1, reused: 4 });
+  expect(calls.map((u) => new URL(u).pathname)).toEqual(['/beta/']);
+});
+
+test('reuse: a non-HTML dist change reruns every sampled page', async () => {
+  const { project, dist } = reuseProject('shared');
+  const calls: string[] = [];
+  const runPage = makeRunPage(() => passReport(), calls);
+  await gate.runSampledPages(runOpts(project, dist, runPage));
+  calls.length = 0;
+  fs.appendFileSync(path.join(dist, 'shared.css'), '/* changed */');
+  const res = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(res).toEqual({ code: 0, ran: 5, reused: 0 });
+  expect(calls).toHaveLength(5);
+});
+
+test('reuse: a deleted sampled page leaves the store and is measured when it returns', async () => {
+  const { project, dist, storeFile } = reuseProject('deleted');
+  const calls: string[] = [];
+  const runPage = makeRunPage(() => passReport(), calls);
+  await gate.runSampledPages(runOpts(project, dist, runPage));
+  calls.length = 0;
+  const storedRels = () =>
+    Object.keys((JSON.parse(fs.readFileSync(storeFile, 'utf8')) as { routes: Record<string, unknown> }).routes).sort();
+  const epsilonBytes = fs.readFileSync(path.join(dist, 'epsilon', 'index.html'));
+  fs.rmSync(path.join(dist, 'epsilon', 'index.html'));
+  // The all-reused early exit still saves, dropping the absent page.
+  const gone = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(gone).toEqual({ code: 0, ran: 0, reused: 4 });
+  expect(calls).toEqual([]);
+  expect(storedRels()).not.toContain('epsilon/index.html');
+  fs.writeFileSync(path.join(dist, 'epsilon', 'index.html'), epsilonBytes);
+  const back = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(back).toEqual({ code: 0, ran: 1, reused: 4 });
+  expect(calls.map((u) => new URL(u).pathname)).toEqual(['/epsilon/']);
+});
+
+test('reuse: checker, helper, static server or mockup-types code changes rerun every sampled page', async () => {
+  const { project, dist, sampled } = reuseProject('deps');
+  const calls: string[] = [];
+  const runPage = makeRunPage(() => passReport(), calls);
+  // Mirror the gate and every dependsOn member outside the repo so editing
+  // checker inputs leaves the checkout untouched. The repo-relative layout
+  // keeps the gate's ../../ requires and static-http's mockup-types import
+  // resolving inside the mirror.
+  const files = [
+    GATE,
+    path.join(SKILL_DIR, 'scripts', 'lib', 'dist-dir.js'),
+    path.join(SKILL_DIR, '..', '_shared', 'libraries', 'route-verdicts', 'index.cjs'),
+    path.join(SKILL_DIR, '..', '_shared', 'libraries', 'static-http.mjs'),
+    path.join(path.resolve(CHECKOUT, '..'), 'integrations', 'lens', 'mockup-types.ts'),
+    path.join(SKILL_DIR, 'scripts', 'lib', 'architecture', 'composition-page-map-resolver.js'),
+  ];
+  const mirror = fs.mkdtempSync(path.join(os.tmpdir(), 'lh-reuse-mirror-'));
+  fs.writeFileSync(path.join(mirror, 'package.json'), '{"type":"commonjs"}');
+  const repoRoot = path.resolve(CHECKOUT, '..');
+  const mirrored = (src: string) => path.join(mirror, path.relative(repoRoot, src));
+  for (const src of files) {
+    fs.mkdirSync(path.dirname(mirrored(src)), { recursive: true });
+    fs.copyFileSync(src, mirrored(src));
+  }
+  const mirrorGate = require2(mirrored(GATE)) as typeof gate;
+  const opts = { projectPath: project, distRoot: dist, selected: sampled, runPage, lighthouseVersion: '12.8.2', chromeVersion: 'test' };
+  const cold = await mirrorGate.runSampledPages(opts);
+  expect(cold.ran).toBe(5);
+  calls.length = 0;
+  const warm = await mirrorGate.runSampledPages(opts);
+  expect(warm).toEqual({ code: 0, ran: 0, reused: 5 });
+  expect(calls).toEqual([]);
+  const members: Array<[string, string]> = [
+    [mirrored(GATE), 'checker'],
+    [mirrored(files[1]), 'dist-dir'],
+    [mirrored(files[2]), 'helper'],
+    [mirrored(files[3]), 'static-http'],
+    [mirrored(files[4]), 'mockup-types'],
+    [mirrored(files[5]), 'composition-page-map-resolver'],
+  ];
+  for (const [file, name] of members) {
+    fs.appendFileSync(file, '\n// ' + name + ' changed\n');
+    const res = await mirrorGate.runSampledPages(opts);
+    expect(res.ran, name).toBe(5);
+    calls.length = 0;
+  }
+});
+
+test('reuse: a below-floor page is not stored, is measured again and keeps exit code and finding lines', async () => {
+  const { project, dist, storeFile } = reuseProject('failed');
+  const calls: string[] = [];
+  const failBeta = makeRunPage(
+    (url) => (url.endsWith('/beta/') ? belowReport(0.56, 4000) : passReport()),
+    calls,
+  );
+  const expectedLcp = Math.round(
+    (readFixture('below-floor-index.json').report as { audits: Record<string, { numericValue: number }> })
+      .audits['largest-contentful-paint'].numericValue,
+  );
+  const logSpy = spyOn(console, 'log').mockImplementation(() => {});
+  try {
+    const failed = await gate.runSampledPages(runOpts(project, dist, failBeta));
+    expect(failed.code).toBe(1);
+    expect(calls).toHaveLength(7);
+    expect(calls.filter((u) => u.endsWith('/beta/'))).toHaveLength(3);
+    const stored = Object.keys(
+      (JSON.parse(fs.readFileSync(storeFile, 'utf8')) as { routes: Record<string, unknown> }).routes,
+    );
+    expect(stored).not.toContain('beta/index.html');
+    expect(stored).toContain('index.html');
+    const lines = logSpy.mock.calls.map((c) => String(c[0]));
+    expect(lines).toContain('LIGHTHOUSE_FLOOR:/beta/:score=56:lcp_ms=' + expectedLcp);
+    expect(lines.some((l) => l.startsWith('LIGHTHOUSE_FLOOR_BLOCKING:/beta/:'))).toBe(true);
+    calls.length = 0;
+    // Unchanged bytes below the floor are measured again on the next run.
+    const retry = await gate.runSampledPages(runOpts(project, dist, failBeta));
+    expect(retry.code).toBe(1);
+    expect(calls).toHaveLength(3);
+    calls.length = 0;
+    // Repaired bytes pass while the stored siblings reuse.
+    const healed = await gate.runSampledPages(runOpts(project, dist, makeRunPage(() => passReport(), calls)));
+    expect(healed).toEqual({ code: 0, ran: 1, reused: 4 });
+    expect(calls).toHaveLength(1);
+  } finally {
+    logSpy.mockRestore();
+  }
+});
+
 test('fixture: captured reports name page, version, date and capture command; version matches installed Lighthouse', () => {
   const lighthouseRequire = createRequire(path.join(CHECKOUT, 'package.json'));
   const installed = lighthouseRequire('lighthouse/package.json').version as string;
@@ -497,7 +717,7 @@ test('real run: a passing page exits zero and prints version, chrome, throttling
   const result = runGate(project, dist);
   const out = result.stdout + result.stderr;
   expect(result.status).toBe(0);
-  expect(out).toMatch(/lighthouse-floor: ok \(1 pages, 1 routes, 1 page files\)/);
+  expect(out).toMatch(/lighthouse-floor: ok \(1 pages, 1 routes, 1 page files; ran 1, reused 0\)/);
   expect(out).toMatch(/version=12\.8\.2/);
   expect(out).toMatch(/chrome="[^"]*HeadlessChrome\//);
   expect(out).toMatch(/throttling=simulate/);
