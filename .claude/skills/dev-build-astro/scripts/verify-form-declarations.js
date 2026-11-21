@@ -5,7 +5,12 @@
 //   every forms.yaml entry has a built page at its source rendering a POST
 //   form to its action; every rendered Formspark form matches one entry and
 //   posts; each (route, action) is declared once; no form keeps the deferred
-//   `formspark` action marker. Forms posting elsewhere (alternate providers,
+//   `formspark` action marker. A rendered form's `_redirect`/`_error` target
+//   is also checked: compared by path on the build's own origin (the `site`
+//   in .build-origin.json), a target path that is not a built route reports
+//   FORM_TARGET_NOT_BUILT; a target on another origin is not compared, query
+//   and fragment never count, and unparseable values are left to href-gate.
+//   Forms posting elsewhere (alternate providers,
 //   site search) and non-formspark entries are not checked here.
 
 const fs = require('fs');
@@ -27,6 +32,8 @@ function routeForFile(distRoot, file) {
   return routeKey(stripped);
 }
 
+const CONTROL_FIELDS = ['_redirect', '_error'];
+
 function renderedForms(distRoot) {
   return walkFiles(distRoot, '.html').flatMap((file) => {
     const route = routeForFile(distRoot, file);
@@ -35,6 +42,11 @@ function renderedForms(distRoot) {
         route,
         action: (form.getAttribute('action') || '').trim(),
         method: (form.getAttribute('method') || 'get').trim().toLowerCase(),
+        targets: CONTROL_FIELDS.flatMap((name) => {
+          const input = form.querySelector(`input[name="${name}"]`);
+          const value = input && (input.getAttribute('value') || '').trim();
+          return value ? [{ name, value }] : [];
+        }),
       }))
       .filter((form) => FORMSPARK_ACTION.test(form.action) || form.action === DEFERRED_MARKER);
   });
@@ -42,6 +54,44 @@ function renderedForms(distRoot) {
 
 function builtRoutes(distRoot) {
   return new Set(walkFiles(distRoot, '.html').map((file) => routeForFile(distRoot, file)));
+}
+
+// The build's own origin from the record assertDistRoot already bound; null
+// when the record is absent, unparseable or carries no usable site/base.
+function buildSiteContext(distRoot) {
+  let record;
+  try {
+    record = JSON.parse(fs.readFileSync(path.join(distRoot, '.build-origin.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+  let origin = null;
+  try {
+    origin = new URL(String(record.site)).origin;
+  } catch {
+    origin = null;
+  }
+  const base = typeof record.base === 'string' ? record.base.replace(/\/+$/, '') : '';
+  return { origin, base };
+}
+
+// A comparable target must be inside the configured base and match a built
+// route. Query and fragment never participate.
+function isMissingTarget(value, site, routes) {
+  let pathname;
+  try {
+    const url = new URL(value);
+    if (site === null || site.origin === null || url.origin !== site.origin) return false;
+    pathname = url.pathname;
+  } catch {
+    if (!value.startsWith('/') || value.startsWith('//')) return false;
+    pathname = value.split('?')[0].split('#')[0];
+  }
+  if (site !== null && site.base !== '') {
+    if (pathname !== site.base && !pathname.startsWith(site.base + '/')) return true;
+    pathname = pathname.slice(site.base.length);
+  }
+  return !routes.has(routeKey(pathname));
 }
 
 function verify(formsPath, distRoot) {
@@ -62,6 +112,7 @@ function verify(formsPath, distRoot) {
   const all = renderedForms(distRoot);
   const forms = all.filter((form) => form.action !== DEFERRED_MARKER);
   const routes = builtRoutes(distRoot);
+  const site = buildSiteContext(distRoot);
   const pair = (item) => `${item.route} ${item.action}`;
   const declared = new Set(entries.map(pair));
   const rendered = new Set(forms.map(pair));
@@ -79,6 +130,9 @@ function verify(formsPath, distRoot) {
       .map((form) => `FORM_UNDECLARED:${form.route}:${form.action}`),
     ...forms.filter((form) => form.method !== 'post')
       .map((form) => `FORM_NOT_POST:${form.route}:${form.action}:method=${form.method}`),
+    ...all.flatMap((form) => form.targets
+      .filter((target) => isMissingTarget(target.value, site, routes))
+      .map((target) => `FORM_TARGET_NOT_BUILT:${form.route}:${form.action}:${target.value}`)),
   ];
   return { findings: [...new Set(findings)], entries: entries.length, forms: forms.length };
 }
@@ -102,6 +156,10 @@ function selfTest() {
     ...sources.map((source) => ({ provider: 'formspark', action, source })),
     { provider: 'other', action: 'https://example.com/f', source: '/elsewhere' },
   ] });
+  const site = 'https://example.com';
+  const controlled = (redirect, error) => page(
+    `<form method="POST" action="${action}"><input type="hidden" name="_redirect" value="${redirect}">` +
+    (error === null ? '' : `<input type="hidden" name="_error" value="${error}">`) + '<button>Send</button></form>');
   const cases = [
     ['pass', { 'index.html': page(post), 'a/index.html': page(post), 'b.html': page('<form role="search" action="/search"></form>') }, ['/', '/a/'], []],
     ['undeclared', { 'index.html': page(post), 'a/index.html': page(post) }, ['/'], ['FORM_UNDECLARED:/a']],
@@ -111,11 +169,16 @@ function selfTest() {
     ['duplicate', { 'index.html': page(post) }, ['/', '/'], ['FORM_DUPLICATE_ENTRY:/']],
     ['invalid-doc', { 'index.html': page('<p>none</p>') }, null, ['FORMS_YAML_INVALID']],
     ['unwired', { 'index.html': page(post), 'a.html': page('<form method="post" action="formspark"></form>') }, ['/'], ['FORM_ACTION_UNWIRED:/a']],
+    ['target-not-built', { 'index.html': controlled(`${site}/nowhere/?form=k`, `${site}/form-error/`), 'form-error/index.html': page('<p>err</p>') }, ['/'], ['FORM_TARGET_NOT_BUILT:/']],
+    ['target-ok', { 'index.html': controlled(`${site}/thank-you/?form=k`, `${site}/form-error/`), 'thank-you/index.html': page('<p>ty</p>'), 'form-error/index.html': page('<p>err</p>') }, ['/'], []],
+    ['target-foreign', { 'index.html': controlled('https://other.example/nowhere/?form=k', 'https://cdn.other.example/oops/') }, ['/'], []],
+    ['target-relative', { 'index.html': controlled('/gone/?form=k', null) }, ['/'], ['FORM_TARGET_NOT_BUILT:/']],
   ];
   let failures = 0;
   for (const [name, files, sources, expected] of cases) {
     const dir = path.join(root, name);
     for (const [rel, text] of Object.entries(files)) write(path.join(dir, 'dist'), rel, text);
+    write(dir, 'dist/.build-origin.json', JSON.stringify({ build_id: 'self', site }));
     write(dir, 'forms.yaml', sources === null ? 'forms: []\n' : forms(sources));
     const { findings } = verify(path.join(dir, 'forms.yaml'), path.join(dir, 'dist'));
     const ok = expected.length === 0

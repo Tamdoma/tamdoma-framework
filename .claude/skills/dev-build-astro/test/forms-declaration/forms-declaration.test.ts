@@ -15,6 +15,10 @@
 //   no-test-respawn.test.ts bans --self-test inside test-file spawns);
 //   a YAML syntax error and a null row each report FORMS_YAML_INVALID,
 //   exiting non-zero with no thrown stack;
+//   a rendered form's _redirect/_error target whose path is not a built route
+//   on the build's own origin reports FORM_TARGET_NOT_BUILT; correct absolute
+//   URLs with a query pass and a foreign-origin target is not compared
+//   (status-page-obligations);
 //   a reserved-variant offer declaration (seeded by reserveOffer) passes the
 //   gate against the built project and its shortened forms.yaml fails
 //   FORM_UNDECLARED per missing route.
@@ -273,8 +277,10 @@ const GATE_SCRIPT = path.join(SKILL_ROOT, 'scripts', 'verify-form-declarations.j
 interface BuiltProject { project: string; dist: string }
 
 // The gate's dist-root authority: --dist-root asserts a published build whose
-// build_id matches dist/.build-origin.json.
-function builtProject(root: string, files: Record<string, string>): BuiltProject {
+// build_id matches dist/.build-origin.json. The record carries the build's own
+// site origin so absolute _redirect/_error targets can be compared by path.
+const BUILD_SITE = 'https://example.com';
+function builtProject(root: string, files: Record<string, string>, origin: Record<string, unknown> = {}): BuiltProject {
   const project = path.join(root, 'project');
   const dist = path.join(project, 'dist');
   fs.mkdirSync(dist, { recursive: true });
@@ -283,7 +289,7 @@ function builtProject(root: string, files: Record<string, string>): BuiltProject
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text);
   }
-  fs.writeFileSync(path.join(dist, '.build-origin.json'), JSON.stringify({ build_id: 'b1' }));
+  fs.writeFileSync(path.join(dist, '.build-origin.json'), JSON.stringify({ build_id: 'b1', site: BUILD_SITE, ...origin }));
   fs.writeFileSync(path.join(project, '.build-published.json'), JSON.stringify({ built_root: dist, build_id: 'b1' }));
   return { project, dist };
 }
@@ -297,6 +303,11 @@ const runGate = (project: string, formsYaml: string, dist: string): ReturnType<t
 const PAGE = (body: string): string => `<!doctype html><html><body>${body}</body></html>`;
 const ACTION = 'https://submit-form.com/AbCd';
 const POST_FORM = `<form method="POST" action="${ACTION}"><button>Send</button></form>`;
+const CONTROL = (redirect: string, error: string | null): string =>
+  `<input type="hidden" name="_redirect" value="${redirect}">` +
+  (error === null ? '' : `<input type="hidden" name="_error" value="${error}">`);
+const POST_FORM_CONTROL = (redirect: string, error: string | null): string =>
+  `<form method="POST" action="${ACTION}">${CONTROL(redirect, error)}<button>Send</button></form>`;
 const fixtureForms = (sources: readonly string[]): string => yaml.dump({ $schema: 'forms-config-v1', forms: [
   ...sources.map((source) => ({ provider: 'formspark', action: ACTION, source })),
   { provider: 'other', action: 'https://example.com/f', source: '/elsewhere' },
@@ -315,6 +326,14 @@ const GATE_CASES: ReadonlyArray<readonly [string, Record<string, string>, readon
   ['duplicate', { 'index.html': PAGE(POST_FORM) }, ['/', '/'], ['FORM_DUPLICATE_ENTRY:/']],
   ['invalid-doc', { 'index.html': PAGE('<p>none</p>') }, null, ['FORMS_YAML_INVALID']],
   ['unwired', { 'index.html': PAGE(POST_FORM), 'a.html': PAGE('<form method="post" action="formspark"></form>') }, ['/'], ['FORM_ACTION_UNWIRED:/a']],
+  // status-page-obligations: a rendered form's _redirect/_error path must be
+  // a built route on the build's own origin; query and foreign origin never
+  // compare. Forms without control fields are out of scope (pass fixture).
+  ['target-not-built', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/nowhere/?form=site%2Fquote`, `${BUILD_SITE}/form-error/`)), 'form-error/index.html': PAGE('<p>err</p>') }, ['/', '/a/'], [`FORM_TARGET_NOT_BUILT:/a:${ACTION}:${BUILD_SITE}/nowhere/?form=site%2Fquote`]],
+  ['target-error-not-built', { 'index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/thank-you/?form=k`, `${BUILD_SITE}/oops/`)), 'thank-you/index.html': PAGE('<p>ty</p>') }, ['/'], [`FORM_TARGET_NOT_BUILT:/:${ACTION}:${BUILD_SITE}/oops/`]],
+  ['target-ok', { 'index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/thank-you/?form=site%2Fquote`, `${BUILD_SITE}/form-error/`)), 'thank-you/index.html': PAGE('<p>ty</p>'), 'form-error/index.html': PAGE('<p>err</p>') }, ['/'], []],
+  ['target-foreign', { 'index.html': PAGE(POST_FORM_CONTROL('https://other.example/nowhere/?form=k', 'https://cdn.other.example/oops/')) }, ['/'], []],
+  ['target-relative', { 'index.html': PAGE(POST_FORM_CONTROL('/gone/?form=k', null)) }, ['/'], [`FORM_TARGET_NOT_BUILT:/:${ACTION}:/gone/?form=k`]],
 ];
 
 for (const [name, files, sources, expected] of GATE_CASES) {
@@ -341,6 +360,28 @@ for (const [name, files, sources, expected] of GATE_CASES) {
     }
   });
 }
+
+test('the gate reports a same-origin target outside the configured base', () => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'form-declarations-'));
+  try {
+    const redirect: string = `${BUILD_SITE}/thank-you/?form=site%2Fcontact`;
+    const { project, dist }: BuiltProject = builtProject(root, {
+      'index.html': PAGE(POST_FORM_CONTROL(redirect, `${BUILD_SITE}/docs/form-error/`)),
+      'thank-you/index.html': PAGE('<p>Thanks</p>'),
+      'form-error/index.html': PAGE('<p>Form error</p>'),
+    }, { base: '/docs' });
+    const formsYaml: string = path.join(root, 'forms.yaml');
+    fs.writeFileSync(formsYaml, fixtureForms(['/']));
+    const result: ReturnType<typeof runGate> = runGate(project, formsYaml, dist);
+
+    expect({ success: result.success, finding: result.stderr.toString().trim() }).toEqual({
+      success: false,
+      finding: `FORM_TARGET_NOT_BUILT:/:${ACTION}:${redirect}`,
+    });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 
 for (const [name, yamlText] of [
   ['a forms.yaml with a YAML syntax error', 'forms: [\n'],
