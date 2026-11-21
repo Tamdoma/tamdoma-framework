@@ -28,7 +28,7 @@
  * Each unit's batch log resolves from unit-outcomes.json beside --manifest:
  * the union of evidence.log_path from development-data-extraction requests,
  * resolved the same repo-rooted way the outcome writer declares paths.
- * --log stays an explicit override for a unit with no outcome record.
+ * With --log, only the supplied batch log is checked.
  *
  * --secondary names a file of unit IDs, one per line (the planner
  * secondary_pages.pages list). A listed unit never reads a composition: its
@@ -975,7 +975,7 @@ function main() {
   const manifestDir = path.dirname(path.resolve(args.manifest));
   const outcomeLogsByUnit = new Map();
   const outcomesPath = path.join(manifestDir, 'unit-outcomes.json');
-  if (fs.existsSync(outcomesPath)) {
+  if (args.log === undefined && fs.existsSync(outcomesPath)) {
     const outcomes = readJson(outcomesPath, 'unit-outcomes');
     const requests = outcomes && typeof outcomes === 'object' ? outcomes.requests : null;
     if (requests && typeof requests === 'object') {
@@ -998,8 +998,7 @@ function main() {
   }
   const logFactsCache = new Map();
   const unitLogVerdict = (unitId) => {
-    const logs = [...(outcomeLogsByUnit.get(unitId) || [])];
-    if (typeof args.log === 'string' && !logs.includes(args.log)) logs.push(args.log);
+    const logs = args.log === undefined ? (outcomeLogsByUnit.get(unitId) || []) : [args.log];
     if (logs.length === 0) return { logged: false, ref: 'log:no-outcome-record' };
     for (const logPath of logs) {
       if (!fs.existsSync(logPath)) continue;
