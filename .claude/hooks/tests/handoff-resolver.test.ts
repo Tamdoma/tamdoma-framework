@@ -98,7 +98,10 @@ test('data extraction finalize binds the checker inputs for websites and offers'
       phase: 'development-data-extraction-finalize', scope: 'data-extraction-finalize',
       blueprintPhases: phases!,
       blueprintBindings: offerBindings ?? {},
-      existingHandoff: { inputs: { manifest_path: manifestPath, output_path: 'website' } },
+      existingHandoff: {
+        id: 'checker-finalize',
+        inputs: { manifest_path: manifestPath, output_path: 'website' },
+      },
       dependencyRegistry: loadSkillDependencies(),
       fileExists: existsFromSet(['website', manifestPath, ...Object.values(checkerPaths)]),
       loadInvariants: () => [],
