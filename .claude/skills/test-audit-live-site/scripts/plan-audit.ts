@@ -17,7 +17,7 @@ import {
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { XMLParser } from 'fast-xml-parser';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { load as loadYaml } from 'js-yaml';
 
 export class AuditPlanError extends Error {
@@ -215,8 +215,8 @@ function readLanguageCode(keywordRun: string): string {
 }
 
 interface SitemapDocument {
-	urlset?: { url?: { loc?: string }[] | { loc?: string } };
-	sitemapindex?: { sitemap?: { loc?: string }[] | { loc?: string } };
+	urlset?: { url?: { loc?: string }[] | { loc?: string } } | '';
+	sitemapindex?: { sitemap?: { loc?: string }[] | { loc?: string } } | '';
 }
 
 function locList(value: { loc?: string }[] | { loc?: string } | undefined): string[] {
@@ -234,25 +234,27 @@ async function sitemapPathnames(site: string, fetchPage: AuditFetch): Promise<st
 		if (result.status === null || result.status >= 400 || result.body === null) {
 			refuse('SITEMAP_UNAVAILABLE', `${url}: status ${String(result.status)}`);
 		}
-		try {
-			return parser.parse(result.body) as SitemapDocument;
-		} catch {
-			refuse('SITEMAP_INVALID', `${url}: unparseable sitemap`);
-		}
-		throw new Error('unreachable');
+		const validation: ReturnType<typeof XMLValidator.validate> = XMLValidator.validate(result.body);
+		if (validation !== true) refuse('SITEMAP_INVALID', `${url}: ${validation.err.msg}`);
+		return parser.parse(result.body) as SitemapDocument;
+	};
+	const urlsetPaths = (doc: SitemapDocument, url: string): string[] => {
+		if (doc.urlset === undefined) refuse('SITEMAP_INVALID', `${url}: expected a sitemap urlset`);
+		return locList(doc.urlset === '' ? undefined : doc.urlset.url).map(locPathname);
 	};
 	const origin = new URL(site.includes('://') ? site : `https://${site}`).origin;
-	const root = await fetchXml(`${origin}/sitemap.xml`);
+	const rootUrl: string = `${origin}/sitemap.xml`;
+	const root = await fetchXml(rootUrl);
 	if (root.sitemapindex !== undefined) {
-		const children = locList(root.sitemapindex.sitemap);
+		const children: string[] = locList(root.sitemapindex === '' ? undefined : root.sitemapindex.sitemap);
 		const pathnames: string[] = [];
 		for (const child of children) {
 			const doc = await fetchXml(child);
-			pathnames.push(...locList(doc.urlset?.url).map((loc) => locPathname(loc)));
+			pathnames.push(...urlsetPaths(doc, child));
 		}
 		return pathnames;
 	}
-	return locList(root.urlset?.url).map((loc) => locPathname(loc));
+	return urlsetPaths(root, rootUrl);
 }
 
 function locPathname(loc: string): string {
