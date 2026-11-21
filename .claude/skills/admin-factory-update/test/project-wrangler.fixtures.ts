@@ -25,7 +25,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { CANONICAL_URL, DUMMY_ORIGIN, WORKTREE_ROOT, cloneSharedFramework, git, publishFixtureRelease, requirePinned } from "./fixture-harness";
+import { CANONICAL_URL, DUMMY_ORIGIN, SPAWN_TIMEOUT_MS, WORKTREE_ROOT, cloneSharedFramework, git, publishFixtureRelease, requirePinned } from "./fixture-harness";
 
 const NL = String.fromCharCode(10);
 const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
@@ -33,8 +33,6 @@ const RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/scr
 const OLD_BASE = "5234db4668636cd438d31e14199d17a2cd65e601";
 const TOOL_REL = path.join(".claude", "tools", "pages-wrangler");
 const SITE_WRANGLER_REL = path.join("node_modules", "wrangler", "bin", "wrangler.js");
-const SPAWN_TIMEOUT_MS = 600000;
-
 const tmpRoot = mkdtempSync(path.join(tmpdir(), "pages-wrangler-home-"));
 const frameworkDir = path.join(tmpRoot, "framework");
 const consumerDir = path.join(tmpRoot, "consumer");

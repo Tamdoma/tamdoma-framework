@@ -40,7 +40,7 @@ export const SCRIPT_ROUTES = "rename the consumer script, or set the release val
 
 const FIXTURE_EMAIL = "fixtures@example.com";
 const FIXTURE_NAME = "Fixture Runner";
-const SPAWN_TIMEOUT_MS = 120000;
+export const SPAWN_TIMEOUT_MS = 120000;
 
 export type GitTryResult = { ok: boolean; stdout: string; stderr: string; status: number | null };
 
