@@ -361,6 +361,28 @@ for (const [name, files, sources, expected] of GATE_CASES) {
   });
 }
 
+test('the gate reports a same-origin target outside the configured base', () => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'form-declarations-'));
+  try {
+    const redirect: string = `${BUILD_SITE}/thank-you/?form=site%2Fcontact`;
+    const { project, dist }: BuiltProject = builtProject(root, {
+      'index.html': PAGE(POST_FORM_CONTROL(redirect, `${BUILD_SITE}/docs/form-error/`)),
+      'thank-you/index.html': PAGE('<p>Thanks</p>'),
+      'form-error/index.html': PAGE('<p>Form error</p>'),
+    }, { base: '/docs' });
+    const formsYaml: string = path.join(root, 'forms.yaml');
+    fs.writeFileSync(formsYaml, fixtureForms(['/']));
+    const result: ReturnType<typeof runGate> = runGate(project, formsYaml, dist);
+
+    expect({ success: result.success, finding: result.stderr.toString().trim() }).toEqual({
+      success: false,
+      finding: `FORM_TARGET_NOT_BUILT:/:${ACTION}:${redirect}`,
+    });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 for (const [name, yamlText] of [
   ['a forms.yaml with a YAML syntax error', 'forms: [\n'],
   ['a forms.yaml with a null row', '{ $schema: forms-config-v1, forms: [null] }\n'],
