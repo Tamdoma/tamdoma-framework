@@ -148,6 +148,18 @@ test("reuse: an HTML-only change runs only that page", () => {
     const fourOhFour = runContrast(site);
     expect(fourOhFour.status).toBe(0);
     expect(counts(fourOhFour.report)).toEqual({ ran: 2, reused: ROUTES.length - 2 });
+
+    // An HTML-only addition that flips the emitted schemes reruns every
+    // route: emittedSchemes scans HTML, so the effective settings change
+    // with one page's bytes (criterion 3 settings clause).
+    appendFileSync(
+      join(site.dist, "about", "index.html"),
+      "<style>@media (prefers-color-scheme: dark) { body { } }</style>",
+    );
+    const dark = runContrast(site);
+    expect(dark.status).toBe(0);
+    expect(dark.report.report).toMatchObject({ schemes: ["light", "dark"] });
+    expect(counts(dark.report)).toEqual({ ran: ROUTES.length, reused: 0 });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -218,6 +230,11 @@ test("reuse: shared dist, attribution or dependsOn changes run every route", () 
     appendFileSync(mimeEdit, "\n// MIME map changed.\n");
     const mMime = runContrast(mirrorSite, mirrorScript);
     expect(counts(mMime.report)).toEqual({ ran: ROUTES.length, reused: 0 });
+
+    const coreEdit = join(mirrorRoot, ".claude", "skills", "test-audit-satellite-network", "scripts", "contrast-core.ts");
+    appendFileSync(coreEdit, "\n// Contrast helper code changed.\n");
+    const mCore = runContrast(mirrorSite, mirrorScript);
+    expect(counts(mCore.report)).toEqual({ ran: ROUTES.length, reused: 0 });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -278,8 +295,13 @@ test("reuse: aliases of the same file keep separate verdicts and findings", () =
 test("reuse: the script's dependsOn names its real inputs", () => {
   const src = readFileSync(SCRIPT, "utf8");
   expect(src).toContain("openRouteVerdicts");
-  expect(src).toContain("dependsOn");
+  // Assert inside the dependsOn array itself: an import alone never
+  // satisfies the key.
+  const blockStart = src.indexOf("dependsOn: [");
+  const blockEnd = blockStart === -1 ? -1 : src.indexOf("]", blockStart);
+  const block = blockEnd === -1 ? "" : src.slice(blockStart, blockEnd);
   for (const member of [
+    "import.meta.path",
     "contrast-core",
     "semantic-carrier-contract",
     "static-http.mjs",
@@ -289,6 +311,12 @@ test("reuse: the script's dependsOn names its real inputs", () => {
     "dist-dir.js",
     "mockup-types.ts",
   ]) {
-    expect(src).toContain(member);
+    expect(block).toContain(member);
   }
+  // The effective schemes belong to the settings key, not only to the
+  // per-run render: an HTML-only scheme flip must rerun every route.
+  const settingsStart = src.indexOf("settings: {");
+  const settingsEnd = settingsStart === -1 ? -1 : src.indexOf("}", settingsStart);
+  const settingsBlock = settingsEnd === -1 ? "" : src.slice(settingsStart, settingsEnd);
+  expect(settingsBlock).toContain("schemes");
 });
