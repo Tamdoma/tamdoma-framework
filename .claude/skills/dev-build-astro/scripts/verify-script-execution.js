@@ -6,11 +6,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const yaml = require('js-yaml');
-const { parse: parseHtml } = require('node-html-parser');
-const babelParser = require('@babel/parser');
-const traverse = require('@babel/traverse').default;
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
-const { isExecutableInlineScript } = require('./lib/mockup-prefix/script-references');
 
 const REPORT_NAME = '.script-execution-report.json';
 const POLL_INTERVAL_MS = 500;
@@ -189,27 +185,6 @@ function listHtmlFiles(root) {
 function readConfig(configPath) {
   const content = fs.readFileSync(configPath, 'utf8');
   return yaml.load(content);
-}
-
-// A [data-consent-reject] literal must appear in an executable inline
-// script: the reject path is wiring, so a marker that no script reaches
-// counts as absent (operation-shaped, like verify-consent-lifecycle).
-function hasDataConsentReject(htmlFiles) {
-  return htmlFiles.some((filePath) => {
-    const root = parseHtml(fs.readFileSync(filePath, 'utf8'));
-    return root.querySelectorAll('script')
-      .filter((script) => isExecutableInlineScript(new Map(Object.entries(script.attributes))))
-      .some((script) => {
-        const ast = babelParser.parse(script.rawText, { sourceType: 'unambiguous', sourceFilename: filePath });
-        let present = false;
-        traverse(ast, {
-          StringLiteral({ node }) {
-            if (node.value === 'data-consent-reject') present = true;
-          }
-        });
-        return present;
-      });
-  });
 }
 
 function mergedMatches(merged, expected) {
@@ -435,9 +410,6 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
       );
     }
 
-    if (consent.mode === 'simple_banner' && !hasDataConsentReject(htmlFiles)) {
-      console.error(`CONSENT_LIFECYCLE_OPEN: ${analyticsConfigPath}: simple_banner lacks data-consent-reject marker`);
-    }
   }
 
   let entryPathname;
