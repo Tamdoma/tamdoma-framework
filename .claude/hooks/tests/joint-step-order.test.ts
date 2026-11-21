@@ -22,6 +22,7 @@ interface SplitStepPage {
 }
 
 const scripts: string = resolve(import.meta.dir, '../../skills/dev-build-astro/scripts');
+const splitStepFixture: string = join(scripts, '../test/check-extracted-entries/joined-step-order');
 
 function checkSteps(root: string, data: string, ...args: string[]): SpawnSyncReturns<string> {
   return spawnSync('bun', [
@@ -67,7 +68,7 @@ test('joint coverage cannot certify reversed steps from partial values', () => {
 test('split step certification follows title then body regardless of JSON key order', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'split-step-fields-'));
   try {
-    cpSync(join(scripts, '../test/check-extracted-entries/joined-step-order'), root, { recursive: true });
+    cpSync(splitStepFixture, root, { recursive: true });
     const file: string = join(root, 'data/page-ok.json');
     const page: SplitStepPage = JSON.parse(readFileSync(file, 'utf8')) as SplitStepPage;
     const [first, ...remaining] = page.sections.steps.steps;
@@ -84,6 +85,53 @@ test('split step certification follows title then body regardless of JSON key or
     expect(swapped.stderr).toBe('');
     expect(swapped.status).toBe(1);
     expect(swapped.stdout).toContain('broken-relation steps#ordered-step-1');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('shared H3 slices reject split steps rendered in reverse order', () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'split-step-shared-source-'));
+  try {
+    cpSync(splitStepFixture, root, { recursive: true });
+    const writer: string = join(root, 'writer/plumbing.md');
+    writeFileSync(writer, readFileSync(writer, 'utf8')
+      .replace('## How It Works', '### How It Works')
+      .replace('<!-- /section -->', '### Aftercare\n\nKeep the area clear.\n\n<!-- /section -->'));
+
+    const component: string = 'comp-section-steps';
+    const sections = ['steps--how-it-works', 'steps--aftercare'].map((consumer: string, index: number) => ({
+      order: index + 1,
+      component,
+      content_source: 'steps',
+      consumer,
+      binding: { consumer_id: consumer, sources: ['steps'], component, shown: ['heading', 'steps'] },
+    }));
+    writeFileSync(join(root, 'composition.json'), JSON.stringify({ $schema: 'composition-v1', sections }));
+
+    const file: string = join(root, 'data/page-ok.json');
+    const page: SplitStepPage = JSON.parse(readFileSync(file, 'utf8')) as SplitStepPage;
+    const process = { ...page.sections.steps, sectionId: 'steps--how-it-works' };
+    const sharedPage = {
+      sections: {
+        [process.sectionId]: process,
+        'steps--aftercare': {
+          sectionId: 'steps--aftercare', parseStatus: 'structured', component,
+          heading: 'Aftercare', steps: [{ title: 'Keep the area clear.' }],
+        },
+      },
+    };
+    writeFileSync(file, JSON.stringify(sharedPage));
+    const ordered: SpawnSyncReturns<string> = checkSteps(root, file, '--component-root', root);
+    expect(ordered.stderr).toBe('');
+    expect({ status: ordered.status, findings: ordered.stdout }).toEqual({ status: 0, findings: '' });
+
+    process.steps.reverse();
+    writeFileSync(file, JSON.stringify(sharedPage));
+    const reversed: SpawnSyncReturns<string> = checkSteps(root, file, '--component-root', root);
+    expect(reversed.stderr).toBe('');
+    expect(reversed.status).toBe(1);
+    expect(reversed.stdout).toContain('steps--how-it-works broken-relation steps#ordered-step-1');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
