@@ -1,0 +1,24 @@
+{
+  "components": {
+    "comp-section-content": {
+      "astroComponent": "components/comp-section-content.astro",
+      "status": "matched"
+    },
+    "comp-unreadable": {
+      "astroComponent": "components/comp-unreadable.astro",
+      "status": "matched"
+    },
+    "comp-variant": {
+      "astroComponent": "components/comp-variant.astro",
+      "status": "matched"
+    },
+    "comp-invalid": {
+      "astroComponent": "components/comp-invalid.astro",
+      "status": "matched"
+    },
+    "comp-extends": {
+      "astroComponent": "components/comp-extends.astro",
+      "status": "matched"
+    }
+  }
+}

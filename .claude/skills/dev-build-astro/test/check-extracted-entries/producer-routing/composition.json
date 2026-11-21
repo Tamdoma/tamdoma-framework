@@ -1,0 +1,106 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-content",
+      "content_source": "intro",
+      "binding": {
+        "consumer_id": "intro",
+        "sources": [
+          "intro"
+        ],
+        "component": "comp-section-content",
+        "shown": [
+          "heading",
+          "badge",
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-unreadable",
+      "content_source": "promo",
+      "binding": {
+        "consumer_id": "promo",
+        "sources": [
+          "promo"
+        ],
+        "component": "comp-unreadable",
+        "shown": [
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 3,
+      "component": "comp-variant",
+      "content_source": "promo-b",
+      "binding": {
+        "consumer_id": "promo-b",
+        "sources": [
+          "promo-b"
+        ],
+        "component": "comp-variant",
+        "shown": [
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 4,
+      "component": "comp-invalid",
+      "content_source": "promo-c",
+      "binding": {
+        "consumer_id": "promo-c",
+        "sources": [
+          "promo-c"
+        ],
+        "component": "comp-invalid",
+        "shown": [
+          "body"
+        ],
+        "outside": {
+          "photo": ""
+        }
+      }
+    },
+    {
+      "order": 5,
+      "component": "comp-ghost",
+      "content_source": "orphan"
+    },
+    {
+      "order": 6,
+      "component": "comp-invalid",
+      "content_source": "ghost",
+      "binding": {
+        "consumer_id": "ghost",
+        "sources": [
+          "ghost"
+        ],
+        "component": "comp-invalid",
+        "shown": [
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 7,
+      "component": "comp-extends",
+      "content_source": "promo-d",
+      "binding": {
+        "consumer_id": "promo-d",
+        "sources": [
+          "promo-d"
+        ],
+        "component": "comp-extends",
+        "shown": [
+          "body"
+        ]
+      }
+    }
+  ]
+}
