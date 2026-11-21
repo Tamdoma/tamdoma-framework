@@ -550,8 +550,9 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 export function renderSummary(result: PlanAuditResult): string[] {
 	const lines = [`run folder: ${result.runDir}`];
 	for (const command of Object.values(result.commands)) {
+		const taskFile: string = join(result.runDir, 'tasks', `${command.command}.json`);
 		lines.push(
-			`${command.command}: ${command.task_count} tasks, expected $${command.expected_spend_usd} (${command.task_count} × $${command.unit_price_usd}; ${command.price_source}), cap $${command.cap_usd} (${command.source})`,
+			`${command.command}: ${command.task_count} tasks, expected $${command.expected_spend_usd} (${command.task_count} × $${command.unit_price_usd}; ${command.price_source}), cap $${command.cap_usd} (${command.source}), task file ${taskFile}`,
 		);
 	}
 	lines.push('fetch list:');
