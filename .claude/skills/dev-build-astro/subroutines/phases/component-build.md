@@ -127,6 +127,7 @@ Transform the design component HTML into an Astro component:
 6. **Add `data-section` attributes** using the root name (strip `comp-section-`, `comp-block-`, or `comp-` prefix in that specificity order from the component ID)
    - A section container root also renders `id={sectionId}`, copied from `kit/pattern-section-container.astro`. It replaces any literal mockup root id, so the composition consumer id that page-assembly passes lands on the root and lock fragments resolve. `data-section` stays a literal string.
 7. **Route JavaScript-emitted local asset URLs through `assetUrl()`** from `src/scripts/asset-base.js`, passing a site-root-relative path without a leading slash. The site-root-relative path comes from `site-media-map.json` `url` values (planned destinations), never a hand-derived `/images/` or `assets/` literal. Per-component mockup-prefix derivation is prohibited.
+8. **Form components carry the provider wiring.** A component that renders a lead `<form>` takes one optional typed `formspark` prop (`{action, botpoisonPublicKey, redirect, error, pageUrl, fileUploadField?}`). When it is set, the component itself renders `method="post"`, the action, `data-botpoison-public-key`, `data-source-fields`, the `_redirect`/`_error`/`_append` and `page_url` hidden inputs and the empty source-field inputs, per `_shared/subroutines/forms/formspark.md` Step 3. When `fileUploadField` is set, the component renders the named upload carrier per `_shared/libraries/formspark/INDEX.md` rule `upload-field`. Every section that embeds the form forwards the prop unchanged. Page assembly only passes the object. It cannot add markup inside a built component, and the form provider is known only after component build.
 
 ### Step 5: Handle Image Variants
 
@@ -178,3 +179,4 @@ When the built-component to mockup-section ratio is low, record `COMPONENT-CHOIC
 - [ ] Nav shell and mobile nav instantiate the typed kit templates; nav components carry `data-nav-panel-type`/`data-nav-panel-label` markers
 - [ ] When `offer_slug` is bound, every written file sits under `src/offers/<slug>/` or `public/offers/<slug>/` and no shared dirs were touched
 - [ ] When a parent component's scoped `<style>` targets CSS classes rendered by child components, those selectors use Astro's `:global()` wrapper because scoped styles do not cross component boundaries
+- [ ] Every component rendering a lead `<form>` exposes the optional `formspark` prop and every section embedding the form forwards it unchanged
