@@ -5,7 +5,7 @@
  *
  * Usage:
  *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]
- *     [--phone <value>] [--email <value>] [--forms-config <forms.yaml>] [--intake-root <dir>]
+ *     [--business <dir>] [--phone <value>] [--email <value>] [--forms-config <forms.yaml>] [--intake-root <dir>]
  *     [--mockup <file>] [--component-library <file>] [--compositions <dir>]
  *     [--landing-census <dir> --offer-slug <slug>]
  *
@@ -35,9 +35,12 @@
  * file stem instead of inventing ids. Both flags are required together and
  * ia-path must then be "-": an IA file and a census never merge.
  *
- * --phone/--email carry the business-source contact values (read by the agent
- * from the business profile lane); phone/email props and tel:/mailto: hrefs
- * must match them (contact-mismatch). Absent flags skip the rule.
+ * --business names the business data folder: when facts/gbp-profiles.yaml
+ * exists under it, its nonblank offices[].phone values join --phone as the
+ * allowed phone set. --phone/--email carry the business-source contact
+ * values (read by the agent from the business profile lane); phone/email
+ * props and tel:/mailto: hrefs must match them (contact-mismatch). Absent
+ * flags and an absent record skip the rule.
  * --forms-config points at forms.yaml for form provenance (form-provenance
  * on mismatch): an entry matches a wired action on (page route, action) —
  * entry.source must normalize to the page's route and entry.action must
@@ -318,14 +321,14 @@ function readCompositionDir(dir) {
 function main() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
-    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>] [--component-library <f>] [--compositions <dir>] [--landing-census <dir> --offer-slug <slug>]');
+    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--business <dir>] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>] [--component-library <f>] [--compositions <dir>] [--landing-census <dir> --offer-slug <slug>]');
     process.exit(0);
   }
   const positionals = [];
   const flags = {};
   for (let i = 0; i < rawArgs.length; i += 1) {
     const token = rawArgs[i];
-    if (token === '--coverage-log' || token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--component-library' || token === '--compositions' || token === '--landing-census' || token === '--offer-slug') {
+    if (token === '--coverage-log' || token === '--business' || token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--component-library' || token === '--compositions' || token === '--landing-census' || token === '--offer-slug') {
       const value = rawArgs[i + 1];
       if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
       flags[token] = value;
@@ -372,8 +375,31 @@ function main() {
     const entries = parsed && Array.isArray(parsed.forms) ? parsed.forms : [];
     formsConfig = { entries, intakeRoot: flags['--intake-root'] };
   }
-  const businessContact = (flags['--phone'] || flags['--email'])
-    ? { phone: flags['--phone'], email: flags['--email'] }
+  // --business binds the business data folder: an existing
+  // facts/gbp-profiles.yaml under it contributes its nonblank office phones
+  // to the contact-mismatch allowed set alongside --phone. An absent record
+  // under a passed dir behaves as no record; a malformed one halts naming
+  // the file through the reader's own error.
+  let recordPhones = [];
+  if (flags['--business']) {
+    const { resolveDeclaredArtifact } = require('../../_shared/libraries/repo-paths/index.ts');
+    const { factsFileExists, readGbpProfiles, GBP_FILE, BusinessFactsError } =
+      require('../../admin-add-business-records/scripts/business-facts.ts');
+    const businessDir = resolveDeclaredArtifact(flags['--business']);
+    if (factsFileExists(businessDir, GBP_FILE)) {
+      try {
+        const profiles = readGbpProfiles(businessDir);
+        recordPhones = profiles.offices
+          .map((office) => office.phone)
+          .filter((phone) => typeof phone === 'string' && phone.trim().length > 0);
+      } catch (error) {
+        if (error instanceof BusinessFactsError) halt('INVALID_INPUT', error.message);
+        throw error;
+      }
+    }
+  }
+  const businessContact = (recordPhones.length > 0 || flags['--phone'] || flags['--email'])
+    ? { phones: recordPhones, phone: flags['--phone'], email: flags['--email'] }
     : undefined;
   const composition = readJson(compositionPath, 'composition');
   const componentMap = readJson(componentMapPath, 'component-map');

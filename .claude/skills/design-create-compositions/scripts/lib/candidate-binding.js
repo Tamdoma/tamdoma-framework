@@ -964,8 +964,17 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       return digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
     };
     const normEmail = (raw) => String(raw).replace(/^mailto:/i, '').trim().toLowerCase();
-    const expectedPhone = typeof businessContact.phone === 'string' && businessContact.phone.trim().length > 0
-      ? normPhone(businessContact.phone) : null;
+    // Allowed phone set: record office phones in file order, then --phone,
+    // deduped on first occurrence. Empty set skips every phone check.
+    const recordPhones = Array.isArray(businessContact.phones)
+      ? businessContact.phones
+          .filter((value) => typeof value === 'string' && value.trim().length > 0)
+          .map(normPhone)
+      : [];
+    const expectedPhones = [...new Set(
+      typeof businessContact.phone === 'string' && businessContact.phone.trim().length > 0
+        ? [...recordPhones, normPhone(businessContact.phone)]
+        : recordPhones)];
     const expectedEmail = typeof businessContact.email === 'string' && businessContact.email.trim().length > 0
       ? normEmail(businessContact.email) : null;
     const contactSeen = new Set();
@@ -984,11 +993,11 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       const isEmailProp = !isTelHref && !isMailHref && !isPhoneProp && EMAIL_PROP.test(prop);
       if (!isPhoneProp && !isEmailProp && !isTelHref && !isMailHref) continue;
       const wantPhone = isPhoneProp || isTelHref;
-      const expected = wantPhone ? expectedPhone : expectedEmail;
-      if (expected === null) continue;
+      const expected = wantPhone ? expectedPhones : (expectedEmail === null ? [] : [expectedEmail]);
+      if (expected.length === 0) continue;
       const found = wantPhone ? normPhone(trimmed) : normEmail(trimmed);
-      if (found !== expected) {
-        emitOnce(contactSeen, 'contact-mismatch', 'prop=' + prop + ' expected=' + expected + ' found=' + found);
+      if (!expected.includes(found)) {
+        emitOnce(contactSeen, 'contact-mismatch', 'prop=' + prop + ' expected=' + expected.join(',') + ' found=' + found);
       }
     }
   }
