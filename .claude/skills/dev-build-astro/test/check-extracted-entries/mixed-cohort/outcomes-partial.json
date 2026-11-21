@@ -120,6 +120,44 @@
           ]
         }
       }
+    },
+    "sha256:eeee0005": {
+      "phase": "development-page-assembly",
+      "manifest_path": "@root/manifest.yaml",
+      "units": {
+        "services-sanitation": {
+          "unit_id": "services-sanitation",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:eeee0005",
+          "attempt_id": "pa-r1-b1",
+          "artifact_revision": {},
+          "input_revision": "sha256:ae",
+          "evidence": {
+            "log_path": "@root/logs/log-assembly.md",
+            "result": "done",
+            "outputs": ["@root/output/src/pages/services/sanitation.astro"],
+            "findings": []
+          },
+          "recorded_at": "2026-11-20T11:00:00.000Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "pa-r1-b1",
+              "artifact_revision": {},
+              "input_revision": "sha256:ae",
+              "evidence": {
+                "log_path": "@root/logs/log-assembly.md",
+                "result": "done",
+                "outputs": ["@root/output/src/pages/services/sanitation.astro"],
+                "findings": []
+              },
+              "recorded_at": "2026-11-20T11:00:00.000Z"
+            }
+          ]
+        }
+      }
     }
   }
 }
