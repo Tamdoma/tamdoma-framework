@@ -18,17 +18,18 @@ import {
 	readFileSync,
 	readdirSync,
 	rmSync,
-	rmdirSync,
+	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { IntegrationContext, IntegrationConfig } from '../../../../integrations/_internal/types';
 import dataforseo from '../../../../integrations/dataforseo/index';
 import { setDataforseoRuntimeForTests } from '../../../../integrations/dataforseo/shared';
 import { createHandoffValidationContext, validateHandoffSchema } from '../../../hooks/validation/validate-handoff-schema';
 import { parseBlueprintPhases } from '../../../hooks/infrastructure/phase-actor';
+import { createTempProjectRoot, type TempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import type { HandoffObject } from '../../../hooks/types/contracts';
 import { planAudit, renderSummary, type AuditFetch } from '../scripts/plan-audit';
 import { writeEvidence } from '../scripts/build-evidence';
@@ -41,43 +42,37 @@ const IA_FIXTURE = join(REPO, '.claude/hooks/tests/fixtures/ia-spine/ia/buffalo/
 const BUSINESS_FIXTURE = join(REPO, '.claude/hooks/tests/fixtures/ia-spine/buffalo/business');
 const LOCATIONS_FILE = join(REPO, 'integrations/tests/fixtures/dataforseo/locations-us.json');
 const DATAFORSEO_FIXTURES = join(REPO, 'integrations/tests/fixtures/dataforseo');
+const AUDIT_ROOT: string = '.spec/workspaces/seo/deliverables/seo/live-site-audit';
+const PROJECT_LOCATIONS: string = '.temp/locations-us.json';
 const SITE = 'https://buffaloexterminators.test';
 const BIZ_FIXTURES = ['buffalo', 'niagara-falls', 'sanborn'].map(
 	(name) => `business-info-buffalo-exterminators-${name}-ny.json`,
 );
 
-const tempDirs: string[] = [];
+const cleanups: (() => void)[] = [];
 
 function tempDir(prefix: string): string {
-	const dir = mkdtempSync(join(tmpdir(), `audit-blueprint-${prefix}-`));
-	tempDirs.push(dir);
+	const dir: string = mkdtempSync(join(tmpdir(), `audit-blueprint-${prefix}-`));
+	cleanups.push((): void => rmSync(dir, { recursive: true, force: true }));
 	return dir;
 }
 
-// Runs that sit where the real blueprint places them: under `/.temp/` on this
-// checkout so the receiving handoffs' input and deliverable paths pass the
-// output-path policy. `.temp/` is a sibling of `.spec/`; it is never committed.
-function repoTempDir(prefix: string): string {
-	const dir = mkdtempSync(join(REPO, '.temp', `audit-blueprint-${prefix}-`));
-	tempDirs.push(dir);
-	return dir;
+function blueprintProjectRoot(): string {
+	const project: TempProjectRoot = createTempProjectRoot('audit-blueprint-project-');
+	cleanups.push(project.cleanup);
+	symlinkSync(join(REPO, '.claude'), join(project.root, '.claude'), 'dir');
+	mkdirSync(join(project.root, '.temp'));
+	cpSync(LOCATIONS_FILE, join(project.root, PROJECT_LOCATIONS));
+	return project.root;
 }
 
-const relToRepo = (absolute: string): string => absolute.slice(REPO.length + 1);
+function repoTempDir(root: string, prefix: string): string {
+	return mkdtempSync(join(root, '.temp', `${prefix}-`));
+}
 
 afterEach(() => {
 	setDataforseoRuntimeForTests(null);
-	for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-	// Prune empty parents the .spec audit-root runs leave behind, deepest
-	// first; rmdirSync keeps any directory that still holds files.
-	for (const part of ['seo/deliverables/seo', 'seo/deliverables', 'seo', '']) {
-		const dir = part === '' ? join(REPO, '.spec', 'workspaces') : join(REPO, '.spec', 'workspaces', part);
-		try {
-			rmdirSync(dir);
-		} catch {
-			// still holds files
-		}
-	}
+	for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
 function readJson<T = Record<string, unknown>>(file: string): T {
@@ -177,23 +172,19 @@ function admitted(handoff: HandoffObject): void {
 }
 
 test('the setup-produced run folder binds through the pull and analysis handoffs', async () => {
-	const keywordRun = assembleKeywordRun(repoTempDir('keyword-run'));
-	const iaRun = assembleIaRun(repoTempDir('ia-run'));
-	const business = assembleBusiness(repoTempDir('business'));
-	// Setup binds deliverable_dir to its declared audit root; the run lands in
-	// the site child under it.
-	const outRootRel = '.spec/workspaces/seo/deliverables/seo/live-site-audit';
-	const outRoot = join(REPO, outRootRel);
-	tempDirs.push(outRoot);
+	const root: string = blueprintProjectRoot();
+	const keywordRun: string = assembleKeywordRun(repoTempDir(root, 'keyword-run'));
+	const iaRun: string = assembleIaRun(repoTempDir(root, 'ia-run'));
+	const business: string = assembleBusiness(repoTempDir(root, 'business'));
 
 	// Setup admits its own handoff under the blueprint context.
 	admitted(blueprintHandoff('e2e-setup', 'live-audit-preflight', {
 		site_url: SITE,
-		keyword_run: relToRepo(keywordRun),
-		ia_run: relToRepo(iaRun),
-		business_dir: relToRepo(business),
-		serp_list: relToRepo(LOCATIONS_FILE),
-	}, outRootRel));
+		keyword_run: relative(root, keywordRun),
+		ia_run: relative(root, iaRun),
+		business_dir: relative(root, business),
+		serp_list: PROJECT_LOCATIONS,
+	}, AUDIT_ROOT));
 
 	// The setup route's plan call: committed page captures in, run folder out.
 	// The log's `run folder:` line is what the orchestrator binds downstream.
@@ -202,8 +193,8 @@ test('the setup-produced run folder binds through the pull and analysis handoffs
 		keywordRun,
 		iaRun,
 		business,
-		serpList: LOCATIONS_FILE,
-		outRoot,
+		serpList: join(root, PROJECT_LOCATIONS),
+		outRoot: join(root, AUDIT_ROOT),
 		fetchPage: stubLiveSite,
 		now: new Date('2026-11-21T05:00:00Z'),
 	});
@@ -214,15 +205,16 @@ test('the setup-produced run folder binds through the pull and analysis handoffs
 	expect(boundRunDir).not.toStartWith(`${REPO}${sep}`);
 
 	stubRecordings();
+	const runDir: string = relative(root, boundRunDir);
 	admitted(blueprintHandoff('e2e-pull', 'live-audit-pull', {
-		run_dir: relToRepo(boundRunDir),
-	}, relToRepo(boundRunDir)));
+		run_dir: runDir,
+	}, runDir));
 	const first = await pull(boundRunDir);
 	expect(first.serp.totals.spent).toBeGreaterThan(0);
 
 	admitted(blueprintHandoff('e2e-analysis', 'live-audit-analysis', {
-		run_dir: relToRepo(boundRunDir),
-	}, relToRepo(boundRunDir)));
+		run_dir: runDir,
+	}, runDir));
 	writeEvidence(boundRunDir);
 	writeFileSync(join(boundRunDir, 'fix-list.json'), JSON.stringify({ items: [] }));
 	const { file } = finalizeFixList(boundRunDir);
@@ -524,17 +516,18 @@ describe('finalize-fix-list record check', () => {
 // ---- criterion 6: the plan script's halt line through its CLI ----
 
 test('plan-audit CLI refuses a business dir missing facts/gbp-profiles.yaml with its coded line', () => {
-	const business = repoTempDir('business-broken');
-	const keywordRun = assembleKeywordRun(repoTempDir('keyword-run'));
-	const iaRun = assembleIaRun(repoTempDir('ia-run'));
+	const root: string = blueprintProjectRoot();
+	const business: string = repoTempDir(root, 'business-broken');
+	const keywordRun: string = assembleKeywordRun(repoTempDir(root, 'keyword-run'));
+	const iaRun: string = assembleIaRun(repoTempDir(root, 'ia-run'));
 	// The setup route admits the dispatch that will halt on this input.
 	admitted(blueprintHandoff('e2e-setup-halt', 'live-audit-preflight', {
 		site_url: SITE,
-		keyword_run: relToRepo(keywordRun),
-		ia_run: relToRepo(iaRun),
-		business_dir: relToRepo(business),
-		serp_list: relToRepo(LOCATIONS_FILE),
-	}, '.spec/workspaces/seo/deliverables/seo/live-site-audit'));
+		keyword_run: relative(root, keywordRun),
+		ia_run: relative(root, iaRun),
+		business_dir: relative(root, business),
+		serp_list: PROJECT_LOCATIONS,
+	}, AUDIT_ROOT));
 	const result = spawnSync(
 		'bun',
 		[
@@ -543,10 +536,10 @@ test('plan-audit CLI refuses a business dir missing facts/gbp-profiles.yaml with
 			'--keyword-run', keywordRun,
 			'--ia-run', iaRun,
 			'--business', business,
-			'--serp-list', LOCATIONS_FILE,
-			'--out-root', tempDir('audit-root'),
+			'--serp-list', join(root, PROJECT_LOCATIONS),
+			'--out-root', join(root, AUDIT_ROOT),
 		],
-		{ cwd: REPO, encoding: 'utf8' },
+		{ cwd: root, encoding: 'utf8' },
 	);
 	expect(result.status).toBe(1);
 	// The whole-skill-setup route halts with this exact line: stderr carries it
