@@ -591,6 +591,27 @@ describe('lab sampling', () => {
     expect(result.urls[0]!.lab.desktop.status).toBe('measured');
   });
 
+  test('one duplicate leaves room for five regular attempts', async () => {
+    seedRun();
+    const url = LAB_URLS[0]!;
+    const queues = measuredQueues([6000, 5000, 4000, 3000, 2000]);
+    queues[slotKey(url, 'mobile')] = [
+      measuredCall(1, 1000),
+      measuredCall(1, 1000),
+      measuredCall(2, 2000),
+      measuredCall(3, 3000),
+      measuredCall(4, 4000),
+      measuredCall(5, 5000)
+    ];
+    installRuntime(queueHandler(queues));
+    await collect(makeContext());
+
+    expect(slotCalls(url, 'mobile')).toHaveLength(6);
+    const sampled = readSamples().lab[url]!['mobile']!;
+    expect(sampled.attempts.map((attempt) => attempt.counted)).toEqual([true, false, true, true, true, true]);
+    expect(sampled.open).toBe(false);
+  });
+
   test('page_error attempts count while api_error and retried calls are not attempts', async () => {
     seedRun();
     const queues = measuredQueues([6000, 5000, 4000, 3000, 2000]);
