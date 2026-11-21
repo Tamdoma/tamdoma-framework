@@ -26,7 +26,10 @@ const gate = require2(GATE) as {
   MAX_PAGE_RUNS: number;
   ENVIRONMENT_BENCHMARK_MAX: number;
   routeFor: (rel: string) => string;
-  selectPages: (distRoot: string) => string[] | null;
+  selectPages: (projectPath: string, distRoot: string) =>
+    | { pages: string[]; candidates: string[]; pageFiles: number }
+    | { error: { code: string; detail?: string } }
+    | null;
   evaluatePage: (route: string, report: unknown) => {
     routeLine: string | null;
     floorLine: string | null;
@@ -61,7 +64,33 @@ function writePage(dist: string, route: string, html: string): void {
   fs.writeFileSync(file, html);
 }
 
-function makeProject(name: string, pages: Record<string, string>): { project: string; dist: string } {
+interface PageMapEntry {
+  route: string;
+  unit_id: string | null;
+  data_file: string | null;
+  template: string | null;
+  sources: string[];
+}
+
+function writePageMap(project: string, entries: unknown[]): void {
+  fs.writeFileSync(path.join(project, '.page-map.json'), JSON.stringify(entries));
+}
+
+// Default map: one page file per route so every built page sits in the
+// single-route pool. 404 rows are never written; 404.html stays excluded.
+function defaultMapEntries(pages: Record<string, string>): PageMapEntry[] {
+  return Object.keys(pages)
+    .filter((route) => route !== '/404')
+    .map((route) => ({
+      route,
+      unit_id: null,
+      data_file: null,
+      template: null,
+      sources: ['src/pages/' + (route === '/' ? 'index' : route.replace(/\//g, '-').replace(/^-|-$/g, '')) + '.astro'],
+    }));
+}
+
+function makeProject(name: string, pages: Record<string, string>, mapEntries?: unknown[]): { project: string; dist: string } {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), `lh-${name}-`));
   const dist = path.join(project, 'dist');
   fs.mkdirSync(dist, { recursive: true });
@@ -76,6 +105,7 @@ function makeProject(name: string, pages: Record<string, string>): { project: st
   });
   fs.writeFileSync(path.join(dist, '.build-origin.json'), record);
   fs.writeFileSync(path.join(project, '.build-published.json'), record);
+  writePageMap(project, mapEntries === undefined ? defaultMapEntries(pages) : mapEntries);
   return { project, dist };
 }
 
@@ -104,7 +134,7 @@ function readFixture(name: string): Fixture {
   return JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, name), 'utf8')) as Fixture;
 }
 
-test('registry lists lighthouse-floor blocking on the first-paint routes', () => {
+test('registry lists lighthouse-floor blocking on the first-paint routes and binds the page map', () => {
   const gates = JSON.parse(fs.readFileSync(GATES_JSON, 'utf8')).gates as Array<Record<string, unknown>>;
   const firstPaint = gates.find((entry) => entry.id === 'first-paint');
   const gateEntry = gates.find((entry) => entry.id === 'lighthouse-floor');
@@ -115,35 +145,222 @@ test('registry lists lighthouse-floor blocking on the first-paint routes', () =>
   expect(gateEntry!.routes as string[]).toContain('build-verify');
   expect(gateEntry!.routes as string[]).toContain('page-assembly-finalize');
   expect(gateEntry!.script).toBe('scripts/verify-lighthouse-floor.js');
+  // Bound artifact: a map-only change must invalidate the receipt (runner rule
+  // in gate-input-scope criterion 2), and the timeout names the Bash maximum.
+  expect(gateEntry!.artifacts).toEqual(['${project_path}/.page-map.json']);
+  expect(gateEntry!.timeout_ms).toBe(600000);
+  expect(String(gateEntry!.description)).toMatch(/Bash/);
 });
 
-test('selection: index first, 404 excluded at any depth, five-page limit, first-sorted when no index', () => {
-  // Seven pages plus 404s at root and depth: selection must return exactly
-  // index.html plus the four first sorted others; gamma/zeta sort last and
-  // are skipped; no 404 anywhere.
-  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'lh-sel-'));
-  for (const rel of ['index.html', 'alpha/index.html', 'beta/index.html', 'delta/index.html',
-    'epsilon/index.html', 'gamma/index.html', 'zeta/index.html', '404.html', 'x/404.html']) {
-    const file = path.join(dist, rel);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, TINY_PAGE);
-  }
-  const selected = gate.selectPages(dist);
-  expect(selected).toEqual(['index.html', 'alpha/index.html', 'beta/index.html', 'delta/index.html', 'epsilon/index.html']);
-  expect(selected!.map((rel) => gate.routeFor(rel))).toEqual(['/', '/alpha/', '/beta/', '/delta/', '/epsilon/']);
+const mapRow = (route: string, sources: string[]): PageMapEntry => ({
+  route, unit_id: null, data_file: null, template: null, sources,
+});
 
-  // No index.html: the first sorted path takes the measured-first slot.
-  const dist2 = fs.mkdtempSync(path.join(os.tmpdir(), 'lh-sel-noidx-'));
-  for (const rel of ['b/index.html', 'a/index.html', '404.html']) {
-    const file = path.join(dist2, rel);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, TINY_PAGE);
-  }
-  expect(gate.selectPages(dist2)).toEqual(['a/index.html', 'b/index.html']);
+// distPageFiles: every built page carries the map row for its own page file
+// unless cases or familyRows override it.
+function selectionProject(name: string, routes: string[], mapRows: unknown[]): { project: string; dist: string } {
+  const pages: Record<string, string> = {};
+  for (const route of routes) pages[route] = TINY_PAGE;
+  return makeProject(name, pages, mapRows);
+}
+
+test('selection: keeps every multi-route page file when home and its representatives exceed five', () => {
+  const families: string[] = ['blog', 'brands', 'categories', 'locations', 'products'];
+  const rows: PageMapEntry[] = [
+    mapRow('/', ['src/pages/index.astro']),
+    mapRow('/about/', ['src/pages/about.astro']),
+    ...families.flatMap((family) => ['a', 'b'].map((slug) =>
+      mapRow('/' + family + '/' + slug + '/', ['src/pages/' + family + '/[slug].astro']))),
+  ];
+  const { project, dist } = selectionProject('over-five', rows.map((row) => row.route), rows);
+
+  expect(gate.selectPages(project, dist)).toMatchObject({
+    pages: ['/', '/blog/a/', '/brands/a/', '/categories/a/', '/locations/a/', '/products/a/'],
+    pageFiles: 6,
+  });
+});
+
+test('selection: home first, one route per multi-route page file, then single-route pool to five', () => {
+  // product/category/brand/blog page files each render several routes sorted
+  // after the single pages; the sample must hold home plus one route of each
+  // multi-route page file (criterion 1).
+  const routes = ['/', '/about/', '/legal/', '/products/a/', '/products/b/', '/products/c/',
+    '/categories/a/', '/categories/b/', '/brands/a/', '/brands/b/', '/blog/one/', '/blog/two/'];
+  const rows = [
+    mapRow('/', ['src/pages/index.astro']),
+    mapRow('/about/', ['src/pages/about.astro']),
+    mapRow('/legal/', ['src/pages/legal.astro']),
+    mapRow('/products/a/', ['src/pages/product.astro']),
+    mapRow('/products/b/', ['src/pages/product.astro']),
+    mapRow('/products/c/', ['src/pages/product.astro']),
+    mapRow('/categories/a/', ['src/pages/category.astro']),
+    mapRow('/categories/b/', ['src/pages/category.astro']),
+    mapRow('/brands/a/', ['src/pages/brand.astro']),
+    mapRow('/brands/b/', ['src/pages/brand.astro']),
+    mapRow('/blog/one/', ['src/pages/blog.astro']),
+    mapRow('/blog/two/', ['src/pages/blog.astro']),
+  ];
+  const { project, dist } = selectionProject('families', routes, rows);
+  // Root and nested 404.html files are excluded as error documents.
+  fs.writeFileSync(path.join(dist, '404.html'), TINY_PAGE);
+  fs.mkdirSync(path.join(dist, 'x'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'x', '404.html'), TINY_PAGE);
+  const selected = gate.selectPages(project, dist);
+  if (selected === null || 'error' in selected) throw new Error('expected selection, got ' + JSON.stringify(selected));
+  // Candidates keep built-path order; family representatives follow it too,
+  // and every multi-route page file is sampled even past five (criterion 1).
+  expect(selected.candidates).toEqual(['/', '/about/', '/blog/one/', '/blog/two/', '/brands/a/', '/brands/b/',
+    '/categories/a/', '/categories/b/', '/legal/', '/products/a/', '/products/b/', '/products/c/']);
+  expect(selected.pages).toEqual(['/', '/blog/one/', '/brands/a/', '/categories/a/', '/products/a/']);
+  expect(selected.pageFiles).toBe(5);
+
+  // Home counts once: when index.html shares a page file with other routes it
+  // is still sampled a single time as '/'.
+  const { project: p2, dist: d2 } = selectionProject('homefam', ['/', '/alt/', '/z/'], [
+    mapRow('/', ['src/pages/home.astro']),
+    mapRow('/alt/', ['src/pages/home.astro']),
+    mapRow('/z/', ['src/pages/z.astro']),
+  ]);
+  const sel2 = gate.selectPages(p2, d2);
+  if (sel2 === null || 'error' in sel2) throw new Error('expected selection, got ' + JSON.stringify(sel2));
+  expect(sel2.pages).toEqual(['/', '/z/']);
+
+  // No index.html: the first candidate takes the home slot (criterion 1, D4).
+  const { project: p3, dist: d3 } = selectionProject('noidx', ['/b/', '/a/'], [
+    mapRow('/b/', ['src/pages/b.astro']),
+    mapRow('/a/', ['src/pages/a.astro']),
+  ]);
+  fs.writeFileSync(path.join(d3, '404.html'), TINY_PAGE);
+  const sel3 = gate.selectPages(p3, d3);
+  if (sel3 === null || 'error' in sel3) throw new Error('expected selection, got ' + JSON.stringify(sel3));
+  expect(sel3.pages).toEqual(['/a/', '/b/']);
 
   // Empty dist: null, which main() reports as LIGHTHOUSE_NO_ROUTES.
-  const dist3 = fs.mkdtempSync(path.join(os.tmpdir(), 'lh-sel-empty-'));
-  expect(gate.selectPages(dist3)).toBeNull();
+  const { project: p4, dist: d4 } = selectionProject('empty', [], []);
+  expect(gate.selectPages(p4, d4)).toBeNull();
+});
+
+test('selection: chooses the first built path as home when a family sorts before a single route', () => {
+  const rows: PageMapEntry[] = [
+    mapRow('/a/first/', ['src/pages/a/[id].astro']),
+    mapRow('/a/second/', ['src/pages/a/[id].astro']),
+    mapRow('/z/', ['src/pages/z.astro']),
+  ];
+  const { project, dist } = selectionProject('no-home-family', rows.map((row) => row.route), rows);
+
+  expect(gate.selectPages(project, dist)).toMatchObject({
+    candidates: ['/a/first/', '/a/second/', '/z/'],
+    pages: ['/a/first/', '/z/'],
+  });
+});
+
+test('selection: preserves a built product route whose ID is 404', () => {
+  const { project, dist } = selectionProject('product-404', ['/', '/products/404/'], [
+    mapRow('/', ['src/pages/index.astro']),
+    mapRow('/products/404/', ['src/pages/products/[id].astro']),
+  ]);
+  fs.writeFileSync(path.join(dist, '404.html'), TINY_PAGE);
+  fs.writeFileSync(path.join(dist, 'products', '404.html'), TINY_PAGE);
+
+  expect(gate.selectPages(project, dist)).toMatchObject({ candidates: ['/', '/products/404/'] });
+});
+
+test('selection: ambiguous sources join the single-route pool and no built route outside 404 is dropped', () => {
+  // Rows naming zero, layout-only, or two page files are valid map rows but
+  // resolve to no single page file: they are candidates in the single-route
+  // pool, never family members and never an invalid map (criterion 2).
+  const routes = ['/', '/empty/', '/layout/', '/pair/', '/orphan/'];
+  const rows = [
+    mapRow('/', ['src/pages/index.astro']),
+    mapRow('/empty/', []),
+    mapRow('/layout/', ['src/layouts/BaseLayout.astro']),
+    mapRow('/pair/', ['src/pages/a.astro', 'src/pages/b.astro']),
+    // /orphan/ deliberately has no map row.
+  ];
+  const { project, dist } = selectionProject('pool', routes, rows);
+  // Root and nested 404.html error documents are the only exclusions.
+  fs.writeFileSync(path.join(dist, '404.html'), TINY_PAGE);
+  fs.mkdirSync(path.join(dist, 'deep'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'deep', '404.html'), TINY_PAGE);
+  const selected = gate.selectPages(project, dist);
+  if (selected === null || 'error' in selected) throw new Error('expected selection, got ' + JSON.stringify(selected));
+  expect(selected.candidates).toEqual(['/', '/empty/', '/layout/', '/orphan/', '/pair/']);
+  expect(selected.pages).toEqual(['/', '/empty/', '/layout/', '/orphan/', '/pair/']);
+  expect(selected.pageFiles).toBe(1);
+
+  // A multi-source row must not turn its other routes into family members:
+  // only the route the row names is sampled from it.
+  const { project: p2, dist: d2 } = selectionProject('pair-nofamily', ['/', '/pair/', '/other/'], [
+    mapRow('/', ['src/pages/index.astro']),
+    mapRow('/pair/', ['src/pages/a.astro', 'src/pages/b.astro']),
+    mapRow('/other/', ['src/pages/a.astro', 'src/pages/b.astro']),
+  ]);
+  const sel2 = gate.selectPages(p2, d2);
+  if (sel2 === null || 'error' in sel2) throw new Error('expected selection, got ' + JSON.stringify(sel2));
+  expect(sel2.pages).toEqual(['/', '/other/', '/pair/']);
+});
+
+test('map failure: missing, unparseable, or wrong-shape page map is a named PAGE_MAP error', () => {
+  // Criterion 3: all three map failures surface as a single {error} naming
+  // the page-map gate, never a selection and never an invalid-map crash.
+  const { project: missingP, dist: missingD } = makeProject('nomap', { '/': TINY_PAGE }, []);
+  fs.rmSync(path.join(missingP, '.page-map.json'));
+  const missing = gate.selectPages(missingP, missingD);
+  if (missing === null || !('error' in missing)) throw new Error('expected error, got ' + JSON.stringify(missing));
+  expect(missing.error.code).toBe('PAGE_MAP_MISSING');
+
+  const { project: badP, dist: badD } = makeProject('badmap', { '/': TINY_PAGE }, []);
+  fs.writeFileSync(path.join(badP, '.page-map.json'), 'not json');
+  const bad = gate.selectPages(badP, badD);
+  if (bad === null || !('error' in bad)) throw new Error('expected error, got ' + JSON.stringify(bad));
+  expect(bad.error.code).toBe('PAGE_MAP_SHAPE_MISMATCH');
+
+  // Parseable but failing the page-map shape validation (route not a string).
+  const { project: shapeP, dist: shapeD } = makeProject('shapemap', { '/': TINY_PAGE }, [
+    { route: 5, unit_id: null, data_file: null, template: null, sources: [] },
+  ]);
+  const shape = gate.selectPages(shapeP, shapeD);
+  if (shape === null || !('error' in shape)) throw new Error('expected error, got ' + JSON.stringify(shape));
+  expect(shape.error.code).toBe('PAGE_MAP_SHAPE_MISMATCH');
+  expect(shape.error.detail).toMatch(/entry\[0\]\.route/);
+});
+
+test('map failure: the spawned gate prints exactly one PAGE_MAP line and no Lighthouse run', () => {
+  // Criterion 3 boundary: one stderr line names the page-map gate and the
+  // failure precedes any Lighthouse launch.
+  const { project, dist } = makeProject('nomap-cli', { '/': TINY_PAGE }, []);
+  fs.rmSync(path.join(project, '.page-map.json'));
+  const result = runGate(project, dist);
+  expect(result.status).toBe(1);
+  expect(result.stderr.split('\n').filter(Boolean)).toHaveLength(1);
+  expect(result.stderr).toMatch(/^PAGE_MAP_MISSING:/);
+  expect(result.stdout).not.toMatch(/lighthouse-floor: route=/);
+
+  // A shape-failing row (two findings) is the same one-line contract at the
+  // CLI boundary, with no Lighthouse output.
+  const { project: shapeP, dist: shapeD } = makeProject('shapemap-cli', { '/': TINY_PAGE }, [
+    { route: 5, unit_id: null, data_file: null, template: null, sources: 5 },
+  ]);
+  const shape = runGate(shapeP, shapeD);
+  expect(shape.status).toBe(1);
+  expect(shape.stderr.split('\n').filter(Boolean)).toHaveLength(1);
+  expect(shape.stderr).toMatch(/^PAGE_MAP_SHAPE_MISMATCH:/);
+  expect(shape.stdout).not.toMatch(/lighthouse-floor: route=/);
+});
+
+test('map failure: a Node parser message containing line breaks produces one diagnostic', () => {
+  const { project, dist } = makeProject('multiline-map', { '/': TINY_PAGE }, []);
+  fs.writeFileSync(path.join(project, '.page-map.json'), '[\n{\n"route": /\n}\n]\n');
+  const result = spawnSync('node', [GATE, project, '--dist-root', dist], {
+    encoding: 'utf8',
+    timeout: 180000,
+  });
+  if (result.error) throw result.error;
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toMatch(/^PAGE_MAP_SHAPE_MISMATCH:/);
+  expect(result.stderr.trimEnd().split('\n')).toHaveLength(1);
+  expect(result.stdout).toBe('');
 });
 
 test('floor verdict on captured real Lighthouse output: below floor names page, score, LCP, blocking URLs; at floor passes', () => {
@@ -186,6 +403,14 @@ test('floor verdict on captured real Lighthouse output: below floor names page, 
   expect(missing.scoreMissing).toBe('LIGHTHOUSE_SCORE_MISSING:/x/:runtimeError=NO_LCP');
   expect(missing.floorLine).toBeNull();
   expect(missing.routeLine).toMatch(/ score=missing benchmarkIndex=missing load1=\d+(\.\d+)?$/);
+
+  // The sampled product representative fails evaluatePage under the same
+  // committed LHR (criterion 1's below-floor product representative).
+  const product = gate.evaluatePage('/products/a/', below.report);
+  expect(product.scoreMissing).toBeNull();
+  expect(product.floorLine).toMatch(/^LIGHTHOUSE_FLOOR:\/products\/a\/:score=\d+:lcp_ms=\d+$/);
+  expect(product.blockingLines.join('\n')).toContain('LIGHTHOUSE_FLOOR_BLOCKING:/products/a/:');
+  expect(product.routeLine).toMatch(/^lighthouse-floor: route=\/products\/a\//);
 });
 
 // Run-policy sequences feed decidePageRun the committed real reports with
@@ -272,7 +497,7 @@ test('real run: a passing page exits zero and prints version, chrome, throttling
   const result = runGate(project, dist);
   const out = result.stdout + result.stderr;
   expect(result.status).toBe(0);
-  expect(out).toMatch(/lighthouse-floor: ok/);
+  expect(out).toMatch(/lighthouse-floor: ok \(1 pages, 1 routes, 1 page files\)/);
   expect(out).toMatch(/version=12\.8\.2/);
   expect(out).toMatch(/chrome="[^"]*HeadlessChrome\//);
   expect(out).toMatch(/throttling=simulate/);
