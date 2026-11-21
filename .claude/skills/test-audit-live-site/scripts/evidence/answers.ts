@@ -106,6 +106,9 @@ export function packRows(run: RunData): EvidenceRow[] {
 		};
 		const manifestRow = serpRowFor(run, task.term, task.location_code);
 		if (manifestRow === null) {
+			// The audit plan fixes these settings before the pull writes a manifest.
+			row.device = 'desktop';
+			row.depth = 10;
 			row.state = 'task_not_answered';
 			row.note = 'no manifest row for this pack task';
 			rows.push(row);
