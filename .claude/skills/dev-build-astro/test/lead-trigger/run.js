@@ -6,12 +6,42 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createFixtureRoot } from '../../../_shared/libraries/fixture-install/index.mjs';
+import { mintBrowserRuntime, removeBrowserRuntime, stopBrowsersByProfile, browserEnvTags } from '../../../_shared/libraries/browser-owner/index.mjs';
 
 const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const fx = createFixtureRoot(sourceDir, { installs: ['.', 'projects/distinct-ga4', 'projects/owned-none', 'projects/shared-gtm', 'projects/formspark-wired'] });
 process.on('exit', () => fx.dispose());
 const here = fx.fixtureDir;
 const generatorPath = path.join(sourceDir, '..', '..', 'scripts', 'generate-status-pages.mjs');
+const gtmDocPath = path.join(sourceDir, '..', '..', 'subroutines', 'analytics', 'gtm.md');
+const consentDocPath = path.join(sourceDir, '..', '..', 'subroutines', 'analytics', 'consent-lifecycle.md');
+const scriptsDir = path.join(sourceDir, '..', '..', 'scripts');
+const CONSENT_PLACEHOLDER = '// Insert analytics/consent-lifecycle output here before GTM loads.';
+
+// The component under test is the exact astro block from gtm.md
+// "### 1. Create Analytics Component", never a hand-written copy; the consent
+// placeholder is filled from consent-lifecycle.md "### 2. Map Consent
+// Defaults" (the granted block matches the fixture's mode:none default).
+function sectionBlock(doc, headingRe, lang) {
+  const section = doc.slice(doc.search(headingRe));
+  const match = new RegExp('```' + lang + '\\s*\\n([\\s\\S]*?)```').exec(section);
+  if (!match) throw new Error('extraction: no ' + lang + ' fenced block under ' + headingRe);
+  return match[1];
+}
+
+function extractedComponent() {
+  const gtm = fs.readFileSync(gtmDocPath, 'utf-8');
+  const consent = fs.readFileSync(consentDocPath, 'utf-8');
+  const component = sectionBlock(gtm, /### 1\. Create Analytics Component/, 'astro');
+  const defaults = sectionBlock(consent, /### 2\. Map Consent Defaults/, 'javascript');
+  if (!defaults.includes("'analytics_storage': 'granted'")) {
+    throw new Error('extraction: consent default block is not the granted form');
+  }
+  if (!component.includes(CONSENT_PLACEHOLDER)) {
+    throw new Error('extraction: gtm.md component lacks the consent placeholder line');
+  }
+  return component.replace(CONSENT_PLACEHOLDER, defaults.trim());
+}
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -260,6 +290,55 @@ async function main() {
     if (!ok) { console.error('lead-trigger: shared-gtm deferred spec failed'); failed = true; }
   } finally {
     fs.writeFileSync(sinkPath, sinkBefore);
+  }
+
+  // Extracted component: the same project rebuilt with Analytics.astro written
+  // from gtm.md's fenced block (consent filled), then the deferred-start cases
+  // and the three dist gates. Runs after defer_gtm, which needs the project's
+  // own consent-gated Analytics.astro. The component file is restored after.
+  const componentPath = path.join(gtmProjectDir, 'src', 'components', 'Analytics.astro');
+  const componentBefore = fs.readFileSync(componentPath, 'utf-8');
+  try {
+    fs.writeFileSync(componentPath, extractedComponent());
+    await build(gtmProjectDir, 'shared-gtm[extracted]');
+    const ok = await serveSpec(path.join(gtmProjectDir, 'dist'), 'e2e/extracted-gtm.spec.ts', 'shared-gtm[extracted]', outputRoot);
+    if (!ok) { console.error('lead-trigger: extracted spec failed'); failed = true; }
+
+    const distDir = path.join(gtmProjectDir, 'dist');
+    const analyticsConfig = path.join(gtmProjectDir, 'analytics-config.yaml');
+    const realBlepsis = await run('sh', ['-c', 'command -v blepsis']);
+    if (realBlepsis.code !== 0 || realBlepsis.stdout.trim() === '') {
+      console.error('lead-trigger: blepsis not on PATH for the script-execution gate');
+      failed = true;
+    } else {
+      // Isolated blepsis runtime plus the shim that loads the project's
+      // /gtm.js stub after each navigate (see shim/blepsis). Same
+      // contract as mpa-navigation's gate block.
+      const browserRuntime = mintBrowserRuntime('lead-gate-');
+      const shimDir = path.join(sourceDir, 'shim');
+      const gateEnv = {
+        ...process.env,
+        PATH: shimDir + ':' + process.env.PATH,
+        LEAD_TRIGGER_REAL_BLEPSIS: realBlepsis.stdout.trim(),
+        BLEPSIS_RUNTIME_DIR: browserRuntime.link,
+        CDP_PROFILE_DIR: path.join(browserRuntime.dir, 'browser-profile'),
+        ...browserEnvTags(browserRuntime.dir),
+      };
+      try {
+        for (const gate of ['verify-consent-lifecycle.js', 'verify-analytics-id.js', 'verify-script-execution.js']) {
+          console.log('lead-trigger: gate ' + gate + '...');
+          const g = await run('node', [path.join(scriptsDir, gate), gtmProjectDir, '--analytics-config-path', analyticsConfig, '--dist-root', distDir], { cwd: gtmProjectDir, env: gateEnv });
+          process.stdout.write(g.stdout);
+          process.stderr.write(g.stderr);
+          if (g.code !== 0) { console.error('lead-trigger: gate failed: ' + gate); failed = true; }
+        }
+      } finally {
+        stopBrowsersByProfile(path.join(browserRuntime.dir, 'browser-profile'));
+        removeBrowserRuntime(browserRuntime);
+      }
+    }
+  } finally {
+    fs.writeFileSync(componentPath, componentBefore);
   }
 
   const traces = findTraces(outputRoot);
