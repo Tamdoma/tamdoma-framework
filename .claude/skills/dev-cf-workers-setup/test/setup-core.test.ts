@@ -9,6 +9,54 @@ import setupReadinessSchema from "../data/setup-readiness.schema.json";
 import { buildReadiness, runSetup } from "../scripts/setup-core";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { repoRoot } from "../../_shared/libraries/repo-paths";
+import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastructure/log-facts";
+import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
+import { normalizeRepoRelative } from "../../../hooks/infrastructure/paths";
+
+// Dispatch context for the log-facts reader: TAMDOMA_TEST_SPEC_ROOT is pinned
+// to the fixture root so the window's handoff path and log_path resolve inside
+// the fixture, then a window+dispatch is seeded for the action's own handoff.
+const seedSetupDispatchContext = (root: string, label: string, handoffPath: string, logPath: string): void => {
+  process.env.TAMDOMA_TEST_SPEC_ROOT = root;
+  openDeclaredOutputWindow(normalizeRepoRelative(handoffPath), {
+    handoff_path: handoffPath,
+    exact_paths: [normalizeRepoRelative(logPath)],
+    directory_roots: [],
+  }, Date.now(), {
+    session_id: `sess-${label}`,
+    skill: "dev-cf-workers-setup",
+    log_path: logPath,
+  });
+};
+
+const setupLogBody = async (logPath: string): Promise<string> =>
+  (await readFile(logPath, "utf8")).split("---").slice(2).join("---").trimStart();
+
+const expectSetupDoneFacts = async (logPath: string): Promise<void> => {
+  const context = logFactsContextForLogPath(logPath);
+  expect(context, `no dispatch context resolved for ${logPath}`).not.toBeNull();
+  const facts = readLogFacts(logPath, context);
+  expect(facts.skill).toBe("dev-cf-workers-setup");
+  expect(facts.outcome).toBe("DONE");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
+  expect(await setupLogBody(logPath)).toStartWith("DONE\n");
+};
+
+const expectSetupFailedFacts = async (logPath: string, code: string): Promise<void> => {
+  expect(existsSync(logPath), `no log at ${logPath}`).toBe(true);
+  const context = logFactsContextForLogPath(logPath);
+  expect(context, `no dispatch context resolved for ${logPath}`).not.toBeNull();
+  const facts = readLogFacts(logPath, context);
+  expect(facts.skill).toBe("dev-cf-workers-setup");
+  expect(facts.outcome).toBe("FAILED");
+  expect(facts.coverage).toEqual({ kind: "complete" });
+  expect(facts.units).toEqual([]);
+  const body = await setupLogBody(logPath);
+  expect(body).toStartWith("FAILED\n");
+  expect(body).toContain(`HALT: ${code}:`);
+  expect(body).toContain("Phase: ");
+};
 
 const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
 
@@ -71,6 +119,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(doctorHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "doctor",
       registry_path: registryPath,
@@ -85,6 +134,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(repairHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "repair_registry",
       registry_path: registryPath,
@@ -106,6 +156,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(smokeHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "smoke_handoff",
       registry_path: registryPath,
@@ -136,6 +187,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(guardedGoLivePath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "guarded_smoke",
       registry_path: registryPath,
@@ -145,6 +197,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   });
   await writeJson(provisionHandoffPath, {
     $schema: "handoff-v1",
+    skill: "dev-cf-workers-setup",
     inputs: {
       setup_action: "provision_handoff",
       registry_path: registryPath,
@@ -215,6 +268,7 @@ afterEach(async () => {
 
 test("doctor emits four-class readiness without secret values", async () => {
   const fixture = await createFixture("doctor");
+  seedSetupDispatchContext(fixture.root, "doctor", fixture.doctorHandoffPath, path.join(fixture.logsDir, "doctor.log"));
   await runSetup(fixture.doctorHandoffPath);
   const readiness = JSON.parse(await readFile(fixture.readinessPath, "utf8")) as {
     items: Array<{ id: string; class: string; status: string; derived_value: string | null; doc_anchor_url: string }>;
@@ -254,6 +308,7 @@ test("doctor emits four-class readiness without secret values", async () => {
   expect(operatorGuidance).toContain("Cloudflare Rulesets-backed permission labels");
   expect(log).toContain("Bun env visibility: CF_WORKERS_ACCOUNT_ID:present");
   expect(JSON.stringify(readiness)).not.toContain("account-1");
+  await expectSetupDoneFacts(path.join(fixture.logsDir, "doctor.log"));
 });
 
 test("doctor reports manual repo provisioning when github_token_env is absent", async () => {
@@ -356,6 +411,7 @@ test("repair_registry replaces placeholder registry values and writes env templa
     ],
   });
 
+  seedSetupDispatchContext(fixture.root, "repair-registry", fixture.repairHandoffPath, path.join(fixture.logsDir, "repair.log"));
   await runSetup(fixture.repairHandoffPath);
   const registry = load(await readFile(fixture.registryPath, "utf8")) as { accounts: Array<{ cf_api_token_env: string; build_token_uuid_env: string }> };
   const envTemplate = await readFile(fixture.envTemplatePath, "utf8");
@@ -368,6 +424,7 @@ test("repair_registry replaces placeholder registry values and writes env templa
   });
   expect(envTemplate).toContain("CF_WORKERS_API_TOKEN=");
   expect(log).toContain("Bun env visibility: CF_WORKERS_API_TOKEN:missing");
+  await expectSetupDoneFacts(path.join(fixture.logsDir, "repair.log"));
 });
 
 test("doctor maps private repo 404 to an operator GitHub readiness item", async () => {
@@ -460,6 +517,7 @@ test("doctor raises setup halt for missing Cloudflare token permission", async (
 
 test("smoke_handoff reserves the prep-owned project config and writes prep plus bring_up handoffs", async () => {
   const fixture = await createFixture("smoke");
+  seedSetupDispatchContext(fixture.root, "smoke", fixture.smokeHandoffPath, path.join(fixture.logsDir, "smoke-handoff.log"));
   await runSetup(fixture.smokeHandoffPath);
   const smokeHandoff = JSON.parse(await readFile(fixture.smokeHandoffPath, "utf8")) as {
     inputs: { smoke: { project_config_path: string; prep_handoff_path: string; bring_up_handoff_path: string } };
@@ -473,11 +531,13 @@ test("smoke_handoff reserves the prep-owned project config and writes prep plus 
   expect(prepHandoff.inputs.deploy_action).toBe("prep");
   expect(prepHandoff.inputs.repo_subdirectory).toBe("/");
   expect(bringUpHandoff.inputs.deploy_action).toBe("bring_up");
+  await expectSetupDoneFacts(path.join(fixture.logsDir, "smoke-handoff.log"));
 });
 
 test("provision_handoff reserves the prep-owned project config and writes a production prep handoff", async () => {
   const fixture = await createFixture("provision");
   process.env.GITHUB_REPO_TOKEN = "secret-github-token";
+  seedSetupDispatchContext(fixture.root, "provision", fixture.provisionHandoffPath, path.join(fixture.logsDir, "provision-handoff.log"));
 
   await runSetup(fixture.provisionHandoffPath);
   const setupHandoff = JSON.parse(await readFile(fixture.provisionHandoffPath, "utf8")) as {
@@ -493,6 +553,7 @@ test("provision_handoff reserves the prep-owned project config and writes a prod
   expect(prepHandoff.inputs.dry_run).toBe(false);
   expect(log).toContain("Repo id: 987654");
   expect(JSON.stringify(prepHandoff)).not.toContain("secret-github-token");
+  await expectSetupDoneFacts(path.join(fixture.logsDir, "provision-handoff.log"));
 });
 
 test("provision_handoff preserves manual repo_id when github_token_env is absent", async () => {
@@ -572,9 +633,60 @@ test("smoke_handoff refuses extra custom domains outside the approved hostname",
 
 test("guarded_smoke refuses go_live", async () => {
   const fixture = await createFixture("guarded");
+  seedSetupDispatchContext(fixture.root, "guarded", fixture.guardedGoLivePath, path.join(fixture.logsDir, "guarded-go-live.log"));
   await expect(runSetup(fixture.guardedGoLivePath)).rejects.toThrow("GO_LIVE_REFUSED");
   const log = await readFile(path.join(fixture.logsDir, "guarded-go-live.log"), "utf8");
   expect(log).toContain("HALT: GO_LIVE_REFUSED");
+  await expectSetupFailedFacts(path.join(fixture.logsDir, "guarded-go-live.log"), "GO_LIVE_REFUSED");
+});
+
+test("a guarded_smoke success leaves a DONE facts log and a non-halt error leaves no log", async () => {
+  const success = await createFixture("guarded-success");
+  await writeJson(path.join(success.root, "deploy-prep.json"), {
+    $schema: "handoff-v1",
+    inputs: { deploy_action: "prep" },
+    outputs: { log_path: path.join(success.logsDir, "deploy-prep.log") },
+  });
+  const successHandoff = path.join(success.root, "guarded-success.json");
+  const successLog = path.join(success.logsDir, "guarded-success.log");
+  await writeJson(successHandoff, {
+    $schema: "handoff-v1",
+    skill: "dev-cf-workers-setup",
+    inputs: {
+      setup_action: "guarded_smoke",
+      registry_path: success.registryPath,
+      deploy_handoff_path: path.join(success.root, "deploy-prep.json"),
+    },
+    outputs: { log_path: successLog },
+  });
+  const realSpawn = Bun.spawn;
+  Bun.spawn = (() => ({
+    exited: Promise.resolve(0),
+    stdout: new ReadableStream({ start: (controller) => controller.close() }),
+    stderr: new ReadableStream({ start: (controller) => controller.close() }),
+  })) as unknown as typeof Bun.spawn;
+  try {
+    seedSetupDispatchContext(success.root, "guarded-success", successHandoff, successLog);
+    await runSetup(successHandoff);
+  } finally {
+    Bun.spawn = realSpawn;
+  }
+  await expectSetupDoneFacts(successLog);
+
+  const failing = await createFixture("doctor-non-halt");
+  const failingLog = path.join(failing.logsDir, "doctor.log");
+  await mkdir(failing.logsDir, { recursive: true });
+  await writeFile(failingLog, "DONE\nLog: stale\n");
+  await writeFile(failing.registryPath, "{ not valid yaml ::::");
+
+  const error = await runSetup(failing.doctorHandoffPath).then(
+    () => { throw new Error("expected non-halt doctor error"); },
+    (caught: unknown) => caught,
+  );
+
+  expect(error).not.toMatchObject({ name: "SetupHalt" });
+  expect(error).not.toMatchObject({ name: "DeployHalt" });
+  expect(existsSync(failingLog)).toBe(false);
 });
 
 test("doctor reports zero secret and blocked counts with repo_id", async () => {
