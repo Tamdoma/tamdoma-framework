@@ -96,7 +96,10 @@ row `{key, owner, form_id, botpoison_public_key, file_upload_field?}` that
 rendered form has no `form_keys` entry, `HALT: FORMSPARK_KEY_MISSING:<route>` —
 never fall back to a shared entry or invent an ID. `forms/formspark` resolves the
 provider fields `form_id` and `botpoison_public_key` from the unit's
-`form_keys` row. Invoke `forms/formspark`
+`form_keys` row instead of re-reading
+`/.spec/shared/business/integrations/formspark.yaml`, which a batch worker may
+not open; an unrestricted caller still verifies the receipt entry it names is
+ready for this page scope. Invoke `forms/formspark`
 per form-bearing offer page with:
 
 - `form_key`: the entry's `key` (`offer/<slug>/<purpose>`)
