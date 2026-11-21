@@ -112,6 +112,7 @@ produces:
 
 kit:
   quickref: kit/quickref.md
+  contracts: kit/contracts.md
 libraries:
   required:
     - path: libraries/astro-syntax-quickref.md
