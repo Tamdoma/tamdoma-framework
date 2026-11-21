@@ -345,6 +345,87 @@ const COMPONENT_FILES: Record<string, string> = {
   'src/components/sections/AltList.astro': '<section />',
 };
 
+// ---------------------------------------------------------------------------
+// #758: a template-family member page that renders one local .astro layout
+// counts that layout's section imports as the page's own scope. The layout's
+// imports and render order scope the sections it renders; page-local import
+// diagnostics stay reported, and check 17 reads the section file from the
+// same scope.
+// ---------------------------------------------------------------------------
+
+const DEFAULT_PAGES: Record<string, string> = {
+  'src/pages/gljive/gljiva-a.astro': GLJIVA_A_PAGE,
+  'src/pages/gljive/gljiva-b.astro': GLJIVA_B_PAGE,
+  'src/pages/[hub]/[slug].astro': HUB_ROUTE,
+  'src/pages/usluge/[slug].astro': USLUGA_ROUTE,
+};
+
+const DEFAULT_PAGE_MAP = [
+  { route: '/gljive/gljiva-a/', unit_id: 'gljiva-a', data_file: 'src/data/pages/gljiva-a.json', template: null, sources: ['src/pages/gljive/gljiva-a.astro'] },
+  { route: '/gljive/gljiva-b/', unit_id: 'gljiva-b', data_file: 'src/data/pages/gljiva-b.json', template: null, sources: ['src/pages/gljive/gljiva-b.astro'] },
+  { route: '/gljive/gljiva-c/', unit_id: 'gljiva-c', data_file: 'src/data/members/gljiva-c.json', template: null, sources: ['src/pages/[hub]/[slug].astro'] },
+  { route: '/gljive/gljiva-d/', unit_id: 'gljiva-d', data_file: 'src/data/members/gljiva-d.json', template: null, sources: ['src/pages/[hub]/[slug].astro'] },
+  { route: '/lokacije/lokacija-x/', unit_id: 'lokacija-x', data_file: 'src/data/members/lokacija-x.json', template: null, sources: ['src/pages/[hub]/[slug].astro'] },
+  { route: '/usluge/usluga-m/', unit_id: 'usluga-m', data_file: 'src/data/members/usluga-m.json', template: null, sources: ['src/pages/usluge/[slug].astro'] },
+];
+
+/** gljiva family plus member gljiva-e, served by its own layout-rendering page. */
+const GLJIVA_FAMILY_E = {
+  $schema: 'template-composition-v1',
+  templateType: 'gljiva',
+  pages: ['gljiva-c', 'gljiva-d', 'gljiva-e'],
+  contentArea: {
+    sections: [
+      { order: 1, component: 'comp-family-hero', shape: 'hero', content_mapping: 'hero' },
+      { order: 2, component: 'comp-family-faq', shape: 'faq', content_mapping: 'faq' },
+    ],
+  },
+};
+
+const GLJIVA_E_DATA = {
+  meta: { title: 'E' },
+  hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-family-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+  faq: { sectionId: 'faq', parseStatus: 'structured', component: 'comp-family-faq', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+};
+
+const MEMBER_LAYOUT = `---
+import FamilyHero from '../components/sections/FamilyHero.astro';
+import FamilyFaq from '../components/sections/FamilyFaq.astro';
+---
+<html><body><FamilyHero {...Astro.props.hero} /><FamilyFaq {...Astro.props.faq} /></body></html>
+`;
+
+const MEMBER_PAGE = `---
+import MemberLayout from '../../layouts/MemberLayout.astro';
+import data from '../../data/members/gljiva-e.json';
+---
+<MemberLayout {...data} />
+`;
+
+/** A project where member gljiva-e renders MemberLayout carrying the family's sections. */
+function memberProject(layout: string, page: string = MEMBER_PAGE): { project: string; maps: string; library: string } {
+  const m = materialize({
+    compositionsTemplates: { gljiva: GLJIVA_FAMILY_E, lokacija: LOKACIJA_FAMILY, usluga: USLUGA_FAMILY },
+    pages: { ...DEFAULT_PAGES, 'src/pages/gljive/gljiva-e.astro': page },
+    pageMap: [
+      ...DEFAULT_PAGE_MAP,
+      { route: '/gljive/gljiva-e/', unit_id: 'gljiva-e', data_file: 'src/data/members/gljiva-e.json', template: 'src/layouts/MemberLayout.astro', sources: ['src/pages/gljive/gljiva-e.astro', 'src/data/members/gljiva-e.json', 'src/layouts/MemberLayout.astro'] },
+    ],
+  });
+  write(m.project, 'src/layouts/MemberLayout.astro', layout);
+  writeJson(m.project, 'src/data/members/gljiva-e.json', GLJIVA_E_DATA);
+  return m;
+}
+
+/** The `--- Check N` block of one architecture run, for per-check assertions. */
+function checkBlock(output: string, name: string): string {
+  const idx = output.indexOf(`--- ${name}`);
+  expect(idx, `${name} header missing:\n${output}`).toBeGreaterThan(-1);
+  const tail = output.slice(idx);
+  const blockEnd = tail.indexOf('\n--- Check');
+  return blockEnd > 0 ? tail.slice(0, blockEnd) : tail;
+}
+
 interface ProjectOverrides {
   pageMap?: unknown[];
   skipPageMap?: boolean;
@@ -703,6 +784,252 @@ test('break: section component needs-creation or absent from the component map i
   arch = runArchitecture(m.project, m.maps, m.library);
   expect(arch.status).toBe(1);
   expect(arch.output).toMatch(/comp-body/);
+});
+
+// ---------------------------------------------------------------------------
+// #758: member pages rendering a layout that imports the sections.
+// ---------------------------------------------------------------------------
+
+test('#758: a member page rendering a layout that imports the family sections passes checks 16-18', () => {
+  const { project, maps, library } = memberProject(MEMBER_LAYOUT);
+  const arch = runArchitecture(project, maps, library);
+  for (const name of ['Check 16', 'Check 17', 'Check 18']) {
+    const block = checkBlock(arch.output, name);
+    expect(block, `${name} reported a finding:\n${block}`).not.toContain('[FAIL]');
+  }
+});
+
+function mixedProject(): { project: string; maps: string; library: string; mixedPage: string; mixedLayout: string } {
+  const mixedCustom = {
+    $schema: 'composition-v1',
+    slug: 'gljiva-f',
+    page: '/gljive/gljiva-f/',
+    pageType: 'CUSTOM',
+    sections: [
+      { order: 1, component: 'comp-hero', shape: 'hero', variant: 'image', content_source: 'hero' },
+      { order: 2, component: 'comp-family-faq', shape: 'faq', content_source: 'faq' },
+    ],
+  };
+  const mixedPage = `---
+import PhotoHero from '../../components/heroes/HeroPhoto.astro';
+import MixedLayout from '../../layouts/MixedLayout.astro';
+import data from '../../data/pages/gljiva-f.json';
+---
+<html><body><PhotoHero {...data.hero} /><MixedLayout {...data} /></body></html>
+`;
+  const mixedData = {
+    meta: { title: 'F' },
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    faq: { sectionId: 'faq', parseStatus: 'structured', component: 'comp-family-faq', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+  };
+  const mixedLayout = `---
+import FamilyFaq from '../components/sections/FamilyFaq.astro';
+---
+<div><slot /><FamilyFaq {...Astro.props.faq} /></div>
+`;
+  const m = materialize({
+    compositionsCustom: { 'gljiva-a': GLJIVA_A, 'gljiva-b': GLJIVA_B, 'gljiva-f': mixedCustom },
+    pages: { ...DEFAULT_PAGES, 'src/pages/gljive/gljiva-f.astro': mixedPage },
+    pageMap: [
+      ...DEFAULT_PAGE_MAP,
+      { route: '/gljive/gljiva-f/', unit_id: 'gljiva-f', data_file: 'src/data/pages/gljiva-f.json', template: 'src/layouts/MixedLayout.astro', sources: ['src/pages/gljive/gljiva-f.astro', 'src/data/pages/gljiva-f.json', 'src/layouts/MixedLayout.astro'] },
+    ],
+  });
+  write(m.project, 'src/layouts/MixedLayout.astro', mixedLayout);
+  writeJson(m.project, 'src/data/pages/gljiva-f.json', mixedData);
+  return { ...m, mixedPage, mixedLayout };
+}
+
+test('#758: a mixed page with a direct section and a layout-owned section passes check 16', () => {
+  const m = mixedProject();
+  const arch = runArchitecture(m.project, m.maps, m.library);
+  const block = checkBlock(arch.output, 'Check 16');
+  expect(block, `Check 16 reported a finding:\n${block}`).not.toContain('[FAIL]');
+});
+
+test('break #758: a mixed page rendering the layout FAQ before the direct hero fails check 16', () => {
+  const { project, maps, library, mixedPage, mixedLayout } = mixedProject();
+  const hero = '<PhotoHero {...data.hero} />';
+  const layout = '<MixedLayout {...data} />';
+  const faq = '<FamilyFaq {...Astro.props.faq} />';
+  const wrappedPage = mixedPage.replace(`${hero}${layout}`, `<MixedLayout {...data}>${hero}</MixedLayout>`);
+  const pageFile = 'src/pages/gljive/gljiva-f.astro';
+  const layoutFile = 'src/layouts/MixedLayout.astro';
+
+  write(project, pageFile, wrappedPage);
+  expect(checkBlock(runArchitecture(project, maps, library).output, 'Check 16')).toContain('[PASS]');
+
+  const reversedOrders = [
+    { page: mixedPage.replace(`${hero}${layout}`, `${layout}${hero}`), layout: mixedLayout },
+    { page: wrappedPage, layout: mixedLayout.replace(`<slot />${faq}`, `${faq}<slot />`) },
+  ];
+  for (const reversed of reversedOrders) {
+    write(project, pageFile, reversed.page);
+    write(project, layoutFile, reversed.layout);
+    const block = checkBlock(runArchitecture(project, maps, library).output, 'Check 16');
+    expect(block).toMatch(/gljiva-f: Order mismatch at position 1.*comp-hero.*FamilyFaq/);
+  }
+});
+
+// A dedicated family holds the overflow section so the shared [hub] route
+// keeps its own unmodified gljiva sections.
+const OVERFLOW_FAMILY = {
+  $schema: 'template-composition-v1',
+  templateType: 'famoverflow',
+  pages: ['gljiva-e'],
+  contentArea: {
+    sections: [
+      { order: 1, component: 'comp-family-hero', shape: 'hero', content_mapping: 'hero' },
+      { order: 2, component: 'comp-prose', shape: 'body-prose', content_mapping: 'prose', overflow: true, overflowStrategy: 'readmore' },
+    ],
+  },
+};
+
+/** Member gljiva-e renders MemberLayout importing FamilyHero and ProseBlock. */
+function famOverflowProject(layout: string): { project: string; maps: string; library: string } {
+  const m = materialize({
+    compositionsTemplates: { gljiva: GLJIVA_FAMILY, lokacija: LOKACIJA_FAMILY, usluga: USLUGA_FAMILY, famoverflow: OVERFLOW_FAMILY },
+    pages: { ...DEFAULT_PAGES, 'src/pages/gljive/gljiva-e.astro': MEMBER_PAGE },
+    pageMap: [
+      ...DEFAULT_PAGE_MAP,
+      { route: '/gljive/gljiva-e/', unit_id: 'gljiva-e', data_file: 'src/data/members/gljiva-e.json', template: 'src/layouts/MemberLayout.astro', sources: ['src/pages/gljive/gljiva-e.astro', 'src/data/members/gljiva-e.json', 'src/layouts/MemberLayout.astro'] },
+    ],
+  });
+  write(m.project, 'src/layouts/MemberLayout.astro', layout);
+  writeJson(m.project, 'src/data/members/gljiva-e.json', {
+    meta: { title: 'E' },
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-family-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+    prose: { sectionId: 'prose', parseStatus: 'structured', component: 'comp-prose', blocks: [{ shape: 'body-prose', intro: 'i', items: [], heading: '', content: 'c' }] },
+  });
+  return m;
+}
+
+const OVERFLOW_LAYOUT = `---
+import FamilyHero from '../components/sections/FamilyHero.astro';
+import ProseBlock from '../components/sections/SectionProse.astro';
+---
+<html><body><FamilyHero {...Astro.props.hero} /><ProseBlock {...Astro.props.prose} /></body></html>
+`;
+
+test('#758: a layout-owned overflow section passes check 17 through the layout scope, and missing markup fails it', () => {
+  // The overflow markup lives in the layout body, which owns the section.
+  const { project, maps, library } = famOverflowProject(OVERFLOW_LAYOUT.replace(
+    '<ProseBlock {...Astro.props.prose} />',
+    '<ProseBlock {...Astro.props.prose} /><div aria-expanded="false" aria-controls="prose-body">more</div>',
+  ));
+
+  let arch = runArchitecture(project, maps, library);
+  let block = checkBlock(arch.output, 'Check 17');
+  expect(block, `Check 17 reported a finding:\n${block}`).not.toContain('[FAIL]');
+
+  // Without the markup anywhere in the section's scope, check 17 must report it.
+  write(project, 'src/layouts/MemberLayout.astro', OVERFLOW_LAYOUT);
+  arch = runArchitecture(project, maps, library);
+  expect(checkBlock(arch.output, 'Check 16'), 'Check 16 must pass on the correct layout').not.toContain('[FAIL]');
+  block = checkBlock(arch.output, 'Check 17');
+  expect(block, `Check 17 must fail on the missing markup:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/comp-prose.*aria-expanded|aria-expanded.*comp-prose/);
+});
+
+test('#758: check 17 reads the section file the layout imports — markup only inside SectionProse.astro', () => {
+  // The readmore markup lives only in the resolved section component file.
+  const { project, maps, library } = famOverflowProject(OVERFLOW_LAYOUT);
+  write(project, 'src/components/sections/SectionProse.astro', `---
+const paragraphs = Astro.props.body ? Astro.props.body.split(/\\n\\n/) : [];
+---
+<section>{paragraphs.map((p: string) => <p>{p}</p>)}<button aria-expanded="false" aria-controls="prose-body">more</button></section>
+`);
+
+  let arch = runArchitecture(project, maps, library);
+  let block = checkBlock(arch.output, 'Check 17');
+  expect(block, `Check 17 must read markup from the section file the layout imports:\n${block}`).not.toContain('[FAIL]');
+
+  // Removing the markup from the component file leaves none in scope.
+  write(project, 'src/components/sections/SectionProse.astro', SECTION_PROSE);
+  arch = runArchitecture(project, maps, library);
+  expect(checkBlock(arch.output, 'Check 16'), 'Check 16 must pass on the correct layout').not.toContain('[FAIL]');
+  block = checkBlock(arch.output, 'Check 17');
+  expect(block, `Check 17 must fail on the missing markup:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/comp-prose.*aria-expanded|aria-expanded.*comp-prose/);
+});
+
+test('break #758: a layout missing a section import is a named finding', () => {
+  const { project, maps, library } = memberProject(`---
+import FamilyHero from '../components/sections/FamilyHero.astro';
+---
+<html><body><FamilyHero {...Astro.props.hero} /><FamilyFaq {...Astro.props.faq} /></body></html>
+`);
+  const arch = runArchitecture(project, maps, library);
+  const block = checkBlock(arch.output, 'Check 16');
+  expect(block, `Check 16 must fail:\n${block}`).toContain('[FAIL]');
+  // The hero is imported by the rendered layout; only the faq may be reported.
+  expect(block).not.toContain('missing import for comp-family-hero');
+  expect(block).toMatch(/gljiva.*missing import for comp-family-faq|missing import for comp-family-faq.*gljiva/i);
+});
+
+test('break #758: a layout rendering sections out of order is a named finding', () => {
+  const { project, maps, library } = memberProject(`---
+import FamilyHero from '../components/sections/FamilyHero.astro';
+import FamilyFaq from '../components/sections/FamilyFaq.astro';
+---
+<html><body><FamilyFaq {...Astro.props.faq} /><FamilyHero {...Astro.props.hero} /></body></html>
+`);
+  const arch = runArchitecture(project, maps, library);
+  const block = checkBlock(arch.output, 'Check 16');
+  expect(block, `Check 16 must fail:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/gljiva: (Order mismatch|Render count mismatch)/);
+});
+
+test('break #758: a layout imported but not rendered does not count as the page scope', () => {
+  const { project, maps, library } = memberProject(MEMBER_LAYOUT, `---
+import MemberLayout from '../../layouts/MemberLayout.astro';
+import data from '../../data/members/gljiva-e.json';
+---
+<html><body><h1>gljiva-e</h1></body></html>
+`);
+  const arch = runArchitecture(project, maps, library);
+  const block = checkBlock(arch.output, 'Check 16');
+  expect(block, `Check 16 must fail:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/missing import for comp-family-hero/);
+});
+
+test('break #758: a commented-out member layout does not supply section imports', () => {
+  const page = MEMBER_PAGE.replace('<MemberLayout {...data} />', '<!-- <MemberLayout {...data} /> -->');
+  const { project, maps, library } = memberProject(MEMBER_LAYOUT, page);
+  const block = checkBlock(runArchitecture(project, maps, library).output, 'Check 16');
+  expect(block).toContain('[FAIL]');
+  expect(block).toContain('missing import for comp-family-hero');
+  expect(block).toContain('missing import for comp-family-faq');
+});
+
+test('break #758: a layout with an extra section import is a named finding', () => {
+  const { project, maps, library } = memberProject(`---
+import FamilyHero from '../components/sections/FamilyHero.astro';
+import FamilyFaq from '../components/sections/FamilyFaq.astro';
+import FamilyBody from '../components/sections/FamilyBody.astro';
+---
+<html><body><FamilyHero {...Astro.props.hero} /><FamilyFaq {...Astro.props.faq} /></body></html>
+`);
+  const arch = runArchitecture(project, maps, library);
+  const block = checkBlock(arch.output, 'Check 16');
+  expect(block, `Check 16 must fail:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/extra imported component FamilyBody|extra.*FamilyBody/i);
+});
+
+test('break #758: a correct layout with an unresolved page import still reports that import', () => {
+  const { project, maps, library } = memberProject(MEMBER_LAYOUT, `---
+import MemberLayout from '../../layouts/MemberLayout.astro';
+import Broken from './missing/Broken.astro';
+import data from '../../data/members/gljiva-e.json';
+---
+<MemberLayout {...data} />
+`);
+  const arch = runArchitecture(project, maps, library);
+  const block = checkBlock(arch.output, 'Check 16');
+  expect(block, `Check 16 must fail:\n${block}`).toContain('[FAIL]');
+  // The broken page import is the only finding; the correct layout satisfies every section.
+  expect(block).not.toContain('missing import');
+  expect(block).toMatch(/import source not resolvable.*Broken\.astro|not resolvable/i);
 });
 
 test('break: composition maps path with no .page-map.json reports PAGE_MAP_MISSING from each check and coverage', () => {

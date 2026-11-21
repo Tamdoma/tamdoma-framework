@@ -2,8 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
 const { loadComponentMap } = require('../component-map.js');
+const { scanElements } = require('../comp-section-scan.js');
 const resolver = require('./composition-page-map-resolver.js');
-const { splitFrontmatter } = require('./scan-helpers.js');
+const { splitFrontmatter, stripNonMarkupText } = require('./scan-helpers.js');
 
 const WRAPPER_NAMES = new Set(['Header', 'Footer', 'Navigation', 'Nav', 'Breadcrumb', 'Breadcrumbs']);
 
@@ -123,9 +124,7 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
       violations.push(`${file}: page-map route file does not exist`);
       continue;
     }
-    const pageContent = fs.readFileSync(fileAbs, 'utf8');
-    const imports = resolver.pageImports(fileAbs);
-    const renderOrder = extractRenderOrder(pageContent);
+    const scopes = renderScopes(projectPath, file, components);
     const usedIds = new Set();
 
     // Order is defined on a file serving one composition. A route file
@@ -134,6 +133,7 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
       console.log(`  [WARN] ${file}: route file serves multiple template families (${unitList.map((u) => u.name).join(', ')}) — section order unchecked, presence verified only`);
     }
 
+    const renderOrder = unitList.length === 1 ? routeRenderOrder(scopes) : [];
     for (const unit of unitList) {
       const sorted = [...unit.sections].sort((a, b) => (a.order || 0) - (b.order || 0));
       const expected = [];
@@ -154,39 +154,46 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
         }
         const id = resolver.componentIdOf(resolved, components);
         if (id) usedIds.add(id);
-        const imp = imports.find((i) => resolver.matchComponent(i.resolved, resolved.astroComponent));
-        if (!imp) {
+        // A section renders in the first scope whose imports match it — the
+        // page, then each rendered layout in body order (#758).
+        const scope = scopes.find((candidate) =>
+          candidate.imports.some((i) => resolver.matchComponent(i.resolved, resolved.astroComponent)));
+        if (!scope) {
           violations.push(`${unit.name}: missing import for ${section.component} (resolved component ${resolved.astroComponent})`);
           continue;
         }
-        expected.push({ component: section.component, local: imp.local });
+        const imp = scope.imports.find((i) => resolver.matchComponent(i.resolved, resolved.astroComponent));
+        expected.push({ scope, component: section.component, local: imp.local });
       }
 
       if (unitList.length > 1) continue;
-      const locals = expected.map((e) => e.local);
-      const relevant = renderOrder.filter((tag) => locals.includes(tag));
+      const relevant = renderOrder.filter((tag) => expected.some(({ scope, local }) => tag.scope === scope && tag.local === local));
       if (relevant.length !== expected.length) {
-        violations.push(`${unit.name}: Render count mismatch — composition has ${expected.length} sections, page renders ${relevant.length} matching components`);
-      } else {
-        for (let i = 0; i < expected.length; i++) {
-          if (relevant[i] !== expected[i].local) {
-            violations.push(`${unit.name}: Order mismatch at position ${i + 1} — composition expects ${expected[i].component} but page renders ${relevant[i]}`);
-          }
+        violations.push(`${unit.name}: Render count mismatch — composition has ${expected.length} sections, ${file} renders ${relevant.length} matching components`);
+        continue;
+      }
+      for (let i = 0; i < expected.length; i++) {
+        const actual = relevant[i];
+        const target = expected[i];
+        if (actual.scope !== target.scope || actual.local !== target.local) {
+          violations.push(`${unit.name}: Order mismatch at position ${i + 1} — composition expects ${target.component} but ${actual.scope.name} renders ${actual.local}`);
         }
       }
     }
 
-    for (const imp of imports) {
-      if (imp.resolved && imp.resolved.finding) {
-        violations.push(`${file}: import source not resolvable — ${imp.specifier}`);
-        continue;
-      }
-      // One file can back several map entries (a base entry and its
-      // imageVariant), so the import is in use when any of them is.
-      const hits = Object.entries(components).filter(([, entry]) =>
-        entry.astroComponent && entry.status !== 'inline' && resolver.matchComponent(imp.resolved, entry.astroComponent));
-      if (hits.length > 0 && !hits.some(([id]) => usedIds.has(id)) && !WRAPPER_NAMES.has(imp.local)) {
-        violations.push(`${file}: extra imported component ${imp.local} (${hits[0][0]}) not in composition sections`);
+    for (const scope of scopes) {
+      for (const imp of scope.imports) {
+        if (imp.resolved && imp.resolved.finding) {
+          violations.push(`${scope.name}: import source not resolvable — ${imp.specifier}`);
+          continue;
+        }
+        // One file can back several map entries (a base entry and its
+        // imageVariant), so the import is in use when any of them is.
+        const hits = Object.entries(components).filter(([, entry]) =>
+          entry.astroComponent && entry.status !== 'inline' && resolver.matchComponent(imp.resolved, entry.astroComponent));
+        if (hits.length > 0 && !hits.some(([id]) => usedIds.has(id)) && !WRAPPER_NAMES.has(imp.local)) {
+          violations.push(`${scope.name}: extra imported component ${imp.local} (${hits[0][0]}) not in composition sections`);
+        }
       }
     }
   }
@@ -197,20 +204,72 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
   return { ok: true, message: 'Composition map parity verified', files: [] };
 }
 
-/**
- * Extract component render order from an Astro page file.
- * Parses the template body (after ---) for <ComponentName tags.
- */
-function extractRenderOrder(pageContent) {
-  const templateBody = splitFrontmatter(pageContent).body;
+function renderElements(content) {
+  // The range scan needs only component and slot tags. Mask angle brackets
+  // from other markup and expressions without shifting source positions.
+  const body = stripNonMarkupText(splitFrontmatter(content).body)
+    .replace(/<(?!\/?(?:[A-Z]|slot\b))/g, ' ');
+  return scanElements(body).flatMap(({ tag, openTag, start, end }) => {
+    const component = /^<([A-Z][A-Za-z0-9]*)[\s/>]/.exec(openTag);
+    if (component) return [{ local: component[1], start, end }];
+    if (tag === 'slot' && !/\bname\s*=/.test(openTag)) return [{ local: tag, start, end }];
+    return [];
+  });
+}
 
-  const tagPattern = /<([A-Z][A-Za-z0-9]+)/g;
-  const renderOrder = [];
-  let match;
-  while ((match = tagPattern.exec(templateBody)) !== null) {
-    renderOrder.push(match[1]);
+function routeRenderOrder([page, ...layouts]) {
+  const layoutByLocal = new Map(layouts.map((layout) => [layout.local, layout]));
+  return page.elements.flatMap((call) => {
+    const layout = layoutByLocal.get(call.local);
+    if (!layout) return [{ scope: page, local: call.local, position: call.start }];
+    const slot = layout.elements.find((element) => element.local === 'slot');
+    // Layout sections surround the page children placed in the default slot.
+    return layout.elements.map((element) => ({
+      scope: layout,
+      local: element.local,
+      position: slot && element.start > slot.start ? call.end : call.start,
+    }));
+  }).sort((a, b) => a.position - b.position);
+}
+
+// #758: the render scopes of one route file — the page file itself plus each
+// local .astro layout it renders (resolved, tagged in the page body, and not
+// a component-map section). One hop: a layout's own .astro imports are never
+// followed. Each scope carries its own imports, render order and content.
+// Index 0 is always the page scope.
+function renderScopes(projectPath, relFile, components) {
+  const fileAbs = path.join(projectPath, relFile);
+  const content = fs.readFileSync(fileAbs, 'utf8');
+  const pageScope = {
+    name: relFile,
+    abs: fileAbs,
+    content,
+    imports: resolver.pageImports(fileAbs),
+    elements: renderElements(content),
+  };
+  const scopes = [pageScope];
+  for (const imp of pageScope.imports) {
+    if (typeof imp.resolved !== 'string') continue;
+    if (!pageScope.elements.some((element) => element.local === imp.local)) continue;
+    const isMapComponent = Object.values(components).some((entry) =>
+      entry.astroComponent && resolver.matchComponent(imp.resolved, entry.astroComponent));
+    if (isMapComponent) continue;
+    let layoutContent;
+    try {
+      layoutContent = fs.readFileSync(imp.resolved, 'utf8');
+    } catch (_) {
+      continue;
+    }
+    scopes.push({
+      local: imp.local,
+      name: path.relative(projectPath, imp.resolved).replace(/\\/g, '/'),
+      abs: imp.resolved,
+      content: layoutContent,
+      imports: resolver.pageImports(imp.resolved),
+      elements: renderElements(layoutContent),
+    });
   }
-  return renderOrder;
+  return scopes;
 }
 
 // Check 17: Overflow compliance (BLOCKING when composition_maps_path provided)
@@ -307,16 +366,18 @@ function checkOverflowCompliance(projectPath, compositionMapsPath, componentLibr
       violations.push({ file, section: '-', issue: 'page-map route file does not exist' });
       continue;
     }
-    const pageContent = fs.readFileSync(fileAbs, 'utf8');
-    const imports = resolver.pageImports(fileAbs);
-    const unresolvable = imports.find((i) => i.resolved && i.resolved.finding);
-    if (unresolvable) {
-      violations.push({ file, section: '-', issue: `import source not resolvable — ${unresolvable.specifier}` });
+    const scopes = renderScopes(projectPath, file, components);
+    for (const scope of scopes) {
+      const unresolvable = scope.imports.find((i) => i.resolved && i.resolved.finding);
+      if (unresolvable) {
+        violations.push({ file: scope.name, section: '-', issue: `import source not resolvable — ${unresolvable.specifier}` });
+      }
     }
 
     for (const section of sections) {
       const compId = section.component || '-';
       let componentContent = null;
+      let scopeContent = scopes[0].content;
 
       if (section.component) {
         const resolved = resolver.sectionComponent(section.component, section, components);
@@ -325,14 +386,19 @@ function checkOverflowCompliance(projectPath, compositionMapsPath, componentLibr
           continue;
         }
         if (resolved.marker !== 'inline') {
-          const imp = imports.find((i) => resolver.matchComponent(i.resolved, resolved.astroComponent));
-          if (imp) {
+          // The section file is read from the scope whose imports resolve
+          // it — the page or the rendered layout owning the section (#758).
+          const scope = scopes.find((candidate) =>
+            candidate.imports.some((i) => resolver.matchComponent(i.resolved, resolved.astroComponent)));
+          if (scope) {
+            scopeContent = scope.content;
+            const imp = scope.imports.find((i) => resolver.matchComponent(i.resolved, resolved.astroComponent));
             componentContent = fs.readFileSync(imp.resolved, 'utf8');
           }
         }
       }
 
-      const bodies = componentContent === null ? [pageContent] : [pageContent, componentContent];
+      const bodies = componentContent === null ? [scopeContent] : [scopeContent, componentContent];
       const baseEntry = section.component ? components[section.component] : null;
       const resolvedStrategy = section.overflowStrategy
         || (baseEntry && baseEntry.contentArea && baseEntry.contentArea.overflowStrategies && baseEntry.contentArea.overflowStrategies[0])
