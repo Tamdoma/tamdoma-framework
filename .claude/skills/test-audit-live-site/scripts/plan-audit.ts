@@ -121,20 +121,38 @@ const USER_AGENT = 'tamdoma-live-site-audit/1.0';
 const NO_PHRASE = 'no phrase planned';
 const SKILL_DIR = fileURLToPath(new URL('..', import.meta.url));
 const SETTINGS_FILE = join(SKILL_DIR, 'data/settings.yaml');
+const REDIRECT_STATUS: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+const MAX_SITEMAP_REDIRECTS: number = 20;
 
-const defaultFetch: AuditFetch = async (url, init) => {
-	const response = await fetch(url, {
-		redirect: 'follow',
-		headers: init?.headers,
-	});
-	const contentType = response.headers.get('content-type');
-	const text = await response.text();
+async function readPageResponse(response: Response): Promise<AuditPageResult> {
+	const text: string = await response.text();
 	return {
 		finalUrl: response.url,
 		status: response.status,
-		contentType,
+		contentType: response.headers.get('content-type'),
 		body: text === '' ? null : text,
 	};
+}
+
+const defaultFetch: AuditFetch = async (url, init) =>
+	readPageResponse(await fetch(url, { redirect: 'follow', headers: init?.headers }));
+
+function isAuditOrigin(url: URL, origin: string): boolean {
+	return url.origin === origin && (url.protocol === 'http:' || url.protocol === 'https:');
+}
+
+const defaultSitemapFetch: AuditFetch = async (url, init) => {
+	let target: URL = new URL(url);
+	const origin: string = target.origin;
+	for (let redirects: number = 0; redirects <= MAX_SITEMAP_REDIRECTS; redirects += 1) {
+		const response: Response = await fetch(target.href, { redirect: 'manual', headers: init?.headers });
+		const location: string | null = response.headers.get('location');
+		if (location === null || !REDIRECT_STATUS.has(response.status)) return readPageResponse(response);
+		await response.body?.cancel();
+		target = new URL(location, target);
+		if (!isAuditOrigin(target, origin)) throw new Error(`redirect leaves the audit origin ${origin}: ${target.href}`);
+	}
+	throw new Error(`sitemap exceeds ${MAX_SITEMAP_REDIRECTS} redirects`);
 };
 
 function refuse(code: string, detail: string): never {
@@ -227,11 +245,13 @@ function locList(value: { loc?: string }[] | { loc?: string } | undefined): stri
 
 async function sitemapPathnames(site: string, fetchPage: AuditFetch): Promise<string[]> {
 	const parser = new XMLParser({ ignoreAttributes: true });
+	const origin: string = new URL(site.includes('://') ? site : `https://${site}`).origin;
 	const fetchXml = async (url: string): Promise<SitemapDocument> => {
+		if (!isAuditOrigin(sitemapLocation(url), origin)) refuse('SITEMAP_UNAVAILABLE', `${url}: outside the audit origin ${origin}`);
 		const result = await fetchPage(url, { headers: { 'User-Agent': USER_AGENT } }).catch((error: Error) => {
 			refuse('SITEMAP_UNAVAILABLE', `${url}: ${error.message}`);
 		});
-		if (result.status === null || result.status >= 400 || result.body === null) {
+		if (result.status === null || result.status < 200 || result.status >= 300 || result.body === null) {
 			refuse('SITEMAP_UNAVAILABLE', `${url}: status ${String(result.status)}`);
 		}
 		const validation: ReturnType<typeof XMLValidator.validate> = XMLValidator.validate(result.body);
@@ -240,9 +260,8 @@ async function sitemapPathnames(site: string, fetchPage: AuditFetch): Promise<st
 	};
 	const urlsetPaths = (doc: SitemapDocument, url: string): string[] => {
 		if (doc.urlset === undefined) refuse('SITEMAP_INVALID', `${url}: expected a sitemap urlset`);
-		return locList(doc.urlset === '' ? undefined : doc.urlset.url).map(locPathname);
+		return locList(doc.urlset === '' ? undefined : doc.urlset.url).map((loc) => sitemapLocation(loc).pathname);
 	};
-	const origin = new URL(site.includes('://') ? site : `https://${site}`).origin;
 	const rootUrl: string = `${origin}/sitemap.xml`;
 	const root = await fetchXml(rootUrl);
 	if (root.sitemapindex !== undefined) {
@@ -257,13 +276,9 @@ async function sitemapPathnames(site: string, fetchPage: AuditFetch): Promise<st
 	return urlsetPaths(root, rootUrl);
 }
 
-function locPathname(loc: string): string {
-	try {
-		return new URL(loc).pathname;
-	} catch {
-		refuse('SITEMAP_INVALID', `unparseable loc ${loc}`);
-	}
-	throw new Error('unreachable');
+function sitemapLocation(loc: string): URL {
+	if (!URL.canParse(loc)) refuse('SITEMAP_INVALID', `unparseable loc ${loc}`);
+	return new URL(loc);
 }
 
 function nanocents(usd: number): number {
@@ -397,7 +412,7 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 
 	// ---- live reads ----
 	const origin = new URL(options.site.includes('://') ? options.site : `https://${options.site}`).origin;
-	const sitemapPaths = await sitemapPathnames(options.site, fetchPage);
+	const sitemapPaths = await sitemapPathnames(options.site, options.fetchPage ?? defaultSitemapFetch);
 	const liveSet = new Set(sitemapPaths.map(stripOneSlash));
 	const plannedRoutes = pagePlan.routes;
 	const officeByRoute = new Map<string, string>();
