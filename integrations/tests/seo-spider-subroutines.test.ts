@@ -117,11 +117,27 @@ describe('seo-spider blueprint and subroutine contracts', () => {
       path.join(repoRoot, '.claude', 'skills', 'test-audit-technical-seo', 'SKILL.md'),
       'utf8'
     );
+    const setup = fs.readFileSync(
+      path.join(repoRoot, '.claude', 'skills', 'test-audit-technical-seo', 'subroutines', 'phases', 'whole-skill-setup.md'),
+      'utf8'
+    );
+    const blueprint = fs.readFileSync(
+      path.join(repoRoot, '.claude', 'workspaces', 'seo', 'blueprints', 'technical-seo-audit.md'),
+      'utf8'
+    );
 
     expect(skill).toContain('scope: setup');
     expect(skill).toContain('scope: crawl');
     expect(skill).toContain('bun run integration seo-spider doctor');
+    expect(skill).toContain('bun run integration pagespeed doctor');
     expect(skill).toContain('bun run integration seo-spider pull --url <target>');
+
+    const setupStep = setup.split('### S1. Run Doctor First')[1].split(/\n### /)[0];
+    expect(setupStep).toContain('bun run integration seo-spider doctor');
+    expect(setupStep).toContain('bun run integration pagespeed doctor');
+
+    const preflightIntent = blueprint.split('### seo-spider-preflight')[1].split(/\n### /)[0];
+    expect(preflightIntent).toContain('bun run integration pagespeed doctor');
   });
 
   test('existing validation subroutines remain available alongside the spider additions', () => {
