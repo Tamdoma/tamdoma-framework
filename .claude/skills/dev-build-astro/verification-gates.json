@@ -286,7 +286,7 @@
         "--dist-root",
         "${dist_root}"
       ],
-      "description": "Compares the Formspark forms the built pages render with forms.yaml both ways. Every entry needs a built page at its source (FORM_ROUTE_NOT_BUILT) rendering a form to its action (FORM_DECLARED_NOT_RENDERED); every rendered submit-form.com form needs a matching entry (FORM_UNDECLARED) and method POST (FORM_NOT_POST). Prevents a forms.yaml that drifts from the pages, so CSP, deploy and form validation never read a declaration the site does not render. Ignores forms posting anywhere other than submit-form.com, such as site search or another provider.",
+      "description": "Compares the Formspark forms the built pages render with forms.yaml both ways. Every entry needs a built page at its source (FORM_ROUTE_NOT_BUILT) rendering a form to its action (FORM_DECLARED_NOT_RENDERED); every rendered submit-form.com form needs a matching entry (FORM_UNDECLARED) and method POST (FORM_NOT_POST); a rendered form's _redirect/_error target whose path is not a built route on the build's own origin fails FORM_TARGET_NOT_BUILT. Prevents a forms.yaml that drifts from the pages and a post-submit redirect to a missing page, so CSP, deploy and form validation never read a declaration the site does not render. Ignores forms posting anywhere other than submit-form.com, such as site search or another provider, and _redirect/_error targets on another origin.",
       "timeout_ms": 15000,
       "artifacts": []
     },
