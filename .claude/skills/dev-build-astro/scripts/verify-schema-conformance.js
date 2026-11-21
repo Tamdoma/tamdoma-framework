@@ -96,7 +96,7 @@ function canonicalRouteKey(pathname, policy) {
 }
 
 function emittedRouteKey(distPath, htmlFile, policy) {
-  return new URL(fileUrl(path.relative(distPath, htmlFile), policy)).pathname;
+  return canonicalRouteKey(new URL(fileUrl(path.relative(distPath, htmlFile), policy)).pathname, policy);
 }
 
 // '*' in an @id pattern is a wildcard and runs first; literal ids compare

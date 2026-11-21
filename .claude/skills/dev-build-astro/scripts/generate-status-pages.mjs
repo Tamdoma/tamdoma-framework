@@ -5,7 +5,7 @@
  * props, page data and components.
  *
  * Usage:
- *   node generate-status-pages.mjs --project <dir> --forms <json> [--status-lead <path>]
+ *   node generate-status-pages.mjs --project <dir> --forms <json> [--status-lead <path>] [--schema-facts <json>]
  *   node generate-status-pages.mjs --self-test
  *
  * --forms is a JSON array of {name, form_key?, thank_you_path?}. Each form's
@@ -16,6 +16,12 @@
  * JSON on stdout.
  * Exits non-zero on invocation errors (missing flags, unreadable forms file) and
  * on STATUS_PANEL_MISSING before any write.
+ *
+ * --schema-facts is the inject-schema-facts.ts output ({ "<route>": schema_facts }).
+ * A generated page whose route it plans inlines that graph verbatim as its one
+ * application/ld+json script, escaped like page-assembly pages; a preserved
+ * page at a planned route that has none reports
+ * STATUS_PAGE_REPAIR:<page>:application/ld+json:<owner>.
  *
  * Page data lives at src/data/pages/<route path>.json, mirroring the page
  * under src/pages/, so two routes sharing a filename stem keep separate copy.
@@ -213,7 +219,10 @@ function dataRelOf(targetRel) {
  * @param {{project: string, entries: object[], statusLeadPath?: string}} input
  * @returns {{written: string[], written_data: string[], preserved: object[], skipped: object[], findings: string[]}}
  */
-function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS_LEAD }) {
+const routeKey = (route) => route.replace(/\/+$/, '') || '/';
+
+function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS_LEAD, schemaFacts = {} }) {
+  const graphs = new Map(Object.entries(schemaFacts).map(([route, facts]) => [routeKey(route), facts.graph]));
   const statusPanelPath = path.join(project, 'src', 'components', 'StatusPanel.astro');
   if (!fs.existsSync(statusPanelPath)) {
     throw new Error('STATUS_PANEL_MISSING: ' + statusPanelPath + ' does not exist; author it from the design\'s opening hero component before generating status pages');
@@ -288,7 +297,11 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
     // A project file at an emission target is never touched: check and report.
     if (fs.existsSync(abs)) {
       const content = fs.readFileSync(abs, 'utf8');
-      const needed = target.kind === 'thank-you' ? ['initStatusLead', 'noIndex'] : ['noIndex'];
+      const needed = [
+        ...(target.kind === 'thank-you' ? ['initStatusLead'] : []),
+        'noIndex',
+        ...(graphs.has(routeOf(target.rel)) ? ['application/ld+json'] : [])
+      ];
       const binding = bindings.get(routeOf(target.rel));
       const owner = binding && Array.isArray(binding.sources) && binding.sources.length > 0
         ? binding.sources[0]
@@ -369,6 +382,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       leadSrc = lead.src;
     }
 
+    const graph = graphs.get(routeOf(target.rel));
     const attrs = [
       'title={' + exprs.title + '}',
       'description={' + exprs.description + '}',
@@ -381,11 +395,17 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       "import " + layoutName + " from '" + relImport(abs, layoutPath) + "';",
       "import StatusPanel from '" + relImport(abs, statusPanelPath) + "';",
       "import data from '" + relImport(abs, dataPath) + "';",
+      ...(graph === undefined ? [] : [
+        'const jsonLd = ' + JSON.stringify(JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\\\/script')) + ';'
+      ]),
       '---',
       ''
     ].filter((l) => l !== null);
 
     const children = [];
+    if (graph !== undefined) {
+      children.push('  <script type="application/ld+json" is:inline set:html={jsonLd} />');
+    }
     if (target.kind === 'thank-you') {
       children.push('  <script is:inline slot="head">');
       children.push(leadSrc.trim());
@@ -725,7 +745,7 @@ function main() {
   const project = argValue(argv, '--project');
   const formsPath = argValue(argv, '--forms');
   if (!project || !formsPath) {
-    console.error('usage: generate-status-pages.mjs --project <dir> --forms <json> [--status-lead <path>]');
+    console.error('usage: generate-status-pages.mjs --project <dir> --forms <json> [--status-lead <path>] [--schema-facts <json>]');
     process.exit(2);
   }
 
@@ -745,7 +765,10 @@ function main() {
   const report = generateStatusPages({
     project: path.resolve(project),
     entries,
-    statusLeadPath: path.resolve(argValue(argv, '--status-lead') ?? DEFAULT_STATUS_LEAD)
+    statusLeadPath: path.resolve(argValue(argv, '--status-lead') ?? DEFAULT_STATUS_LEAD),
+    schemaFacts: argValue(argv, '--schema-facts') === undefined
+      ? {}
+      : JSON.parse(fs.readFileSync(argValue(argv, '--schema-facts'), 'utf8'))
   });
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 }
