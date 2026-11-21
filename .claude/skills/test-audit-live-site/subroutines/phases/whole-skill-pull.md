@@ -13,8 +13,8 @@ inputs:
       type: "path"
       description: "Run folder bound from the setup log's run folder: line."
 outputs_written:
-  - path: "[run_dir]/answers/"
-    description: "Raw answers by fingerprint plus one manifest per invocation."
+  - path: "[run_dir]/"
+    description: "Answers land under answers/: raw answers by fingerprint plus one manifest per invocation."
 ---
 
 # Subroutine: phases/whole-skill-pull

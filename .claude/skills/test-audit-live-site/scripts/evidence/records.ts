@@ -94,7 +94,7 @@ function recordSources(field: RecordField, office: string, facts: Map<string, st
 }
 
 export function recordRows(run: RunData): EvidenceRow[] {
-	const business = run.inputs.business;
+	const { business } = run.inputs;
 	const gbp = gbpOffices(business);
 	const rows: EvidenceRow[] = [];
 	for (const office of run.plan.offices.map((office) => office.office)) {
