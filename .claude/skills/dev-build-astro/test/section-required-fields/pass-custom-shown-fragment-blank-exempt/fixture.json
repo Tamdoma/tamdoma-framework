@@ -1,0 +1,56 @@
+{
+  "kind": "custom",
+  "slug": "contact",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/contact/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-block-cta",
+        "shape": "cta",
+        "content_source": "cta",
+        "binding": {
+          "consumer_id": "cta",
+          "sources": [
+            "cta"
+          ],
+          "component": "comp-block-cta",
+          "props": {
+            "heading": {
+              "ref": "cta#missing-content"
+            },
+            "body": {
+              "ref": "cta"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Contact"
+    },
+    "sections": {
+      "cta": {
+        "sectionId": "cta",
+        "parseStatus": "structured",
+        "component": "comp-block-cta",
+        "blocks": [
+          {
+            "heading": "Book a visit",
+            "content": "Call or stop by the front desk any weekday."
+          }
+        ],
+        "heading": "Book a visit"
+      }
+    }
+  }
+}

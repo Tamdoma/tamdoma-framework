@@ -1,0 +1,19 @@
+{
+  "sections": {
+    "types": {
+      "sectionId": "types",
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "blocks": [
+        {
+          "heading": "Property Types",
+          "content": "Ants nest in kitchens, wall voids and slab cracks across Harrison homes.",
+          "shape": "prose"
+        }
+      ],
+      "heading": "Property Types",
+      "body": "Ants nest in kitchens, wall voids and slab cracks across Harrison homes.",
+      "items": []
+    }
+  }
+}

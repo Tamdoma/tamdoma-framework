@@ -1,0 +1,34 @@
+{
+  "description": "One shared binding over prose and split-list members of one writer source: the prose member's blank shown items is exempted by the rendered body, the list member's blank shown body is exempted by items claiming the source's list units; an all-blank entry reports each blank shown prop.",
+  "runs": [
+    {
+      "data": "data/page-prose.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": [
+        "unbound-unit types#list-1",
+        "unbound-unit types#list-2"
+      ]
+    },
+    {
+      "data": "data/page-list.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    },
+    {
+      "data": "data/page-all-blank.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing types blank-shown heading dev-extract-batch",
+        "plumbing types blank-shown body dev-extract-batch",
+        "plumbing types blank-shown items dev-extract-batch"
+      ],
+      "expectCount": 3,
+      "expectEvidence": [
+        "unbound-unit types#property-types"
+      ]
+    }
+  ]
+}

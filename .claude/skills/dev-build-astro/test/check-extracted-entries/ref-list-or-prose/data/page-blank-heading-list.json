@@ -1,0 +1,13 @@
+{
+  "sections": {
+    "types": {
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "heading": "",
+      "intro": "",
+      "items": [
+        { "title": "Ant", "description": "kitchens" }
+      ]
+    }
+  }
+}

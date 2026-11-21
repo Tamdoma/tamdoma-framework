@@ -1,0 +1,43 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "fail",
+  "expectIncludes": ["SECTION_FIELD_EMPTY:homepage/types:shown:heading"],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-features",
+        "shape": "section-intro",
+        "content_source": "types",
+        "binding": {
+          "consumer_id": "types",
+          "sources": ["types"],
+          "component": "comp-features",
+          "props": {
+            "heading": { "ref": "types#property-types@heading" },
+            "body": { "ref": "types" },
+            "items": { "ref": "types" }
+          },
+          "shown": ["heading", "body", "items"]
+        }
+      }
+    ]
+  },
+  "data": {
+    "meta": { "title": "Home" },
+    "sections": {
+      "types": {
+        "sectionId": "types",
+        "parseStatus": "structured",
+        "component": "comp-features",
+        "body": "Ants nest in kitchens, wall voids and slab cracks across Harrison homes.",
+        "items": [],
+        "blocks": []
+      }
+    }
+  }
+}

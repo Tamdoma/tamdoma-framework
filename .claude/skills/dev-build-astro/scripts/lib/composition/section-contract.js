@@ -2,9 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const {
   bindingPropsOf,
+  blankShownCovered,
   parseRef,
   propBinding,
   resolvePropValues,
+  STRUCTURAL_ENTRY_KEYS,
   valueBlank
 } = require('../../../../_shared/libraries/binding-resolution/index.js');
 const { slugifyN1Heading } = require('./n1-source.js');
@@ -185,9 +187,19 @@ function normalizeRequiredFieldValue(value) {
   return String(value).trim();
 }
 
-// Structural entry keys carry no copy: they are ids, status markers and the
-// projected block list, which supplies its own units.
-const STRUCTURAL_ENTRY_KEYS = new Set(['sectionId', 'parseStatus', 'component', 'sourceRawKey', 'blocks', 'meta']);
+function splitTitleDescription(text) {
+  const leadIn = text.trim().match(/^\*\*([^*]+)\*\*\s+(.+)$/);
+  if (leadIn) {
+    return {
+      title: leadIn[1].trim(),
+      description: leadIn[2].replace(/\*\*/g, '').trim(),
+    };
+  }
+  const clean = text.replace(/\*\*/g, '').trim();
+  const match = clean.match(/^([^:—]+)[:—]\s*(.+)$/);
+  if (match) return { title: match[1].trim(), description: match[2].trim() };
+  return { title: clean, description: '' };
+}
 
 // Top-level heading fields emit heading-kind units so `<src>#<slug>@heading`
 // refs resolve them; they carry no slug, since a text slug would collide with
@@ -270,16 +282,21 @@ function outsidePropsOf(binding) {
 
 // A shown prop covers when its binding resolves to non-blank text, the same
 // rule checkBinding's blank-shown uses. A shown prop absent from
-// binding.props resolves to nothing and is reported, unless declared outside.
-function shownFieldErrors(section, entry) {
+// binding.props resolves to nothing and is reported, unless declared outside
+// or blankShownCovered holds for it (evidence null keeps the render-claim
+// gate form; a populated evidence map swaps in writer source text).
+function shownFieldErrors(section, entry, evidence) {
   const binding = section && section.binding;
   const shown = binding && Array.isArray(binding.shown) ? binding.shown : [];
   if (shown.length === 0) return [];
   const inventory = entryInventory(section, entry);
-  const { values } = resolvePropValues(propTargetedProps(binding, inventory), inventory, {});
+  const targeted = propTargetedProps(binding, inventory);
+  const { values, units } = resolvePropValues(targeted, inventory, {});
   const outside = outsidePropsOf(binding);
   return shown
-    .filter((field) => !outside.has(field) && (!Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field])))
+    .filter((field) => !outside.has(field)
+      && (!Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field]))
+      && !blankShownCovered(field, { props: targeted.props, render: units, units: inventory, evidence }))
     .map((field) => ({ role: 'shown', field }));
 }
 
@@ -288,13 +305,13 @@ function sectionBound(section) {
   return binding !== null && typeof binding === 'object' && !Array.isArray(binding);
 }
 
-function requiredSectionFieldErrors(section, entry) {
-  if (sectionBound(section)) return shownFieldErrors(section, entry);
+function requiredSectionFieldErrors(section, entry, evidence) {
+  if (sectionBound(section)) return shownFieldErrors(section, entry, evidence);
   return declaredSectionRoles(section).flatMap((role) =>
     (SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [])
       .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
       .map((field) => ({ role, field }))
-  ).concat(shownFieldErrors(section, entry));
+  ).concat(shownFieldErrors(section, entry, evidence));
 }
 
 function validateRequiredSectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
@@ -303,9 +320,9 @@ function validateRequiredSectionFields({ scope, page, sectionId, section, entry,
   }
 }
 
-function propsOnlyFieldErrors(section, entry) {
-  if (sectionBound(section)) return requiredSectionFieldErrors(section, entry);
-  const errors = requiredSectionFieldErrors(section, entry)
+function propsOnlyFieldErrors(section, entry, evidence) {
+  if (sectionBound(section)) return requiredSectionFieldErrors(section, entry, evidence);
+  const errors = requiredSectionFieldErrors(section, entry, evidence)
     .map(({ role, field }) => ({ role, field: role !== 'shown' && field === 'stats' ? 'stats (count=0)' : field }));
   for (const role of declaredSectionRoles(section)) {
     if (role !== 'stats') continue;
@@ -379,6 +396,7 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
 module.exports = {
   recordMessage,
   declaredSectionRoles,
+  splitTitleDescription,
   outsidePropsOf,
   requiredSectionFieldErrors,
   validateRequiredSectionFields,

@@ -1,0 +1,44 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": [
+    "service-b"
+  ],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-features",
+        "shape": "list-items",
+        "content_mapping": "types",
+        "props": {
+          "heading": "Property Types",
+          "body": ""
+        },
+        "binding": {
+          "consumer_id": "types",
+          "sources": [
+            "types"
+          ],
+          "component": "comp-features",
+          "props": {
+            "heading": {
+              "ref": "types"
+            },
+            "body": {
+              "ref": "types"
+            },
+            "items": {
+              "ref": "types"
+            }
+          },
+          "shown": [
+            "heading",
+            "body",
+            "items"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -46,9 +46,16 @@ const { normalizeN1MatchText, customN1MatchHeadings, slugifyN1Heading } = n1Sour
   slugifyN1Heading: (value: string) => string;
 };
 
-const { propsOnlyFieldErrors, requiredSectionFieldErrors } = sectionContract as {
+interface Evidence {
+  sourceHeadings: Map<string, string[]> | null;
+  bodyTexts: Map<string, string[]> | null;
+  entry: Record<string, unknown>;
+}
+
+const { propsOnlyFieldErrors, requiredSectionFieldErrors, splitTitleDescription } = sectionContract as {
   propsOnlyFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
-  requiredSectionFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
+  requiredSectionFieldErrors: (section: CompositionSection, entry: Record<string, unknown>, evidence?: Evidence | null) => Array<{ role: string; field: string }>;
+  splitTitleDescription: (text: string) => { title: string; description: string };
 };
 
 interface ParsedGroup {
@@ -299,20 +306,6 @@ function tableRows(sectionMarkdown: string): string[][] {
     rows.push(line.slice(1, -1).split('|').map((cell) => cell.trim()));
   }
   return rows.slice(1);
-}
-
-function splitTitleDescription(text: string): { title: string; description: string } {
-  const leadIn = text.trim().match(/^\*\*([^*]+)\*\*\s+(.+)$/);
-  if (leadIn) {
-    return {
-      title: leadIn[1].trim(),
-      description: leadIn[2].replace(/\*\*/g, '').trim(),
-    };
-  }
-  const clean = text.replace(/\*\*/g, '').trim();
-  const match = clean.match(/^([^:—]+)[:—]\s*(.+)$/);
-  if (match) return { title: match[1].trim(), description: match[2].trim() };
-  return { title: clean, description: '' };
 }
 
 function parseLink(text: string): { label: string; href: string } {
@@ -591,9 +584,10 @@ function checkRequiredFields(
   section: CompositionSection,
   entry: Record<string, unknown>,
   cid: string,
-  slug: string
+  slug: string,
+  evidence?: Evidence | null
 ): void {
-  const errors = requiredSectionFieldErrors(section, entry);
+  const errors = requiredSectionFieldErrors(section, entry, evidence);
   if (errors.length > 0) halt('SECTION_FIELD_EMPTY', `${slug}/${cid}:${errors.map(({ role, field }) => `${role}:${field}`).join(', ')}`);
 }
 
@@ -769,7 +763,23 @@ function extractPage(
     }
 
     applyCompositionExtras(section, entry, cid, page.slug, roles, assignments);
-    checkRequiredFields(section, entry, cid, page.slug);
+    const sourceHeadings: Map<string, string[]> = new Map();
+    const bodyTexts: Map<string, string[]> = new Map();
+    for (const source of authority.sources) {
+      const markdown: string | undefined = parsed.get(source);
+      if (markdown === undefined) continue;
+      const lines: string[] = markdown.split('\n');
+      sourceHeadings.set(source, lines
+        .filter((line) => /^#{1,2}\s+/.test(line))
+        .map((line) => line.replace(/^#{1,2}\s+/, '').trim()));
+      bodyTexts.set(source, [lines
+        .filter((line) => {
+          const trimmed: string = line.trim();
+          return trimmed.length > 0 && !/^#{1,6}\s/.test(trimmed) && trimmed !== '---';
+        })
+        .join(' ')]);
+    }
+    checkRequiredFields(section, entry, cid, page.slug, { sourceHeadings, bodyTexts, entry });
     entries[cid] = entry;
     structuredCount++;
   }

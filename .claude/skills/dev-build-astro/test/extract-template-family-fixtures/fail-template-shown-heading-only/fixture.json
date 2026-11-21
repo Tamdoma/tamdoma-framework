@@ -1,0 +1,13 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "shown:body",
+        "shown:items"
+      ]
+    }
+  ]
+}

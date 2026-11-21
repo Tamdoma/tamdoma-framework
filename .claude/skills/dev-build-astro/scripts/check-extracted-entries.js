@@ -80,7 +80,8 @@ const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
-const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
+const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
+const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
 const PRODUCER = 'dev-extract-batch';
@@ -352,14 +353,14 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   };
   const direct = new Set();
   const roles = fieldRolesOf(section);
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { binding, direct, roles };
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { binding, direct, roles, claimedByProp: new Map() };
   if (normalized.kind !== 'writer') {
     for (const [key, value] of Object.entries(entry)) {
       if (!STRUCTURAL_SKIP.has(key)) binding.props[key] = {
         literal: MEDIA_LEAF.test(key) ? mediaBindingValue(value) : value,
       };
     }
-    return { binding, direct, roles };
+    return { binding, direct, roles, claimedByProp: new Map() };
   }
   const candidates = inventory.units.filter((unit) => sources.includes(unit.source_ref));
   const rowsWithParts = new Set(candidates
@@ -385,6 +386,9 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     if (!STRUCTURAL_SKIP.has(key)) collectValues(value, key, 0, values, key, roles, SKIP_ROLES);
   }
   const matched = new Map();
+  const claimedByProp = new Map(Object.entries(bindingPropsOf(section.binding))
+    .filter(([, raw]) => propBinding(raw).kind === 'ref')
+    .map(([prop]) => [prop, new Set()]));
   const groupOf = (key, group) => key + '#' + group;
 
   // Row cells match exactly (a cell word inside a long prose value must not
@@ -415,10 +419,13 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   // One value claims every unit it fits: content present in the entry is
   // covered even when several units share one value (e.g. an H3 kept at
   // the head of a body string). Grouping constraints still apply per unit.
+  // Shown coverage also credits ref-bound props that repeat a matched unit.
   for (const item of values) {
     if (item.text.length === 0) continue;
+    const propClaims = claimedByProp.get(item.key);
     for (const unit of candidates) {
-      if (matched.has(unit.id) || unit.kind === 'link') continue;
+      const alreadyMatched = matched.has(unit.id);
+      if ((alreadyMatched && !propClaims) || unit.kind === 'link') continue;
       if (unit.kind === 'table-row' && rowsWithParts.has(unit.id)) continue;
       if (item.keyValue && (unit.kind !== 'table-row' || rowsWithParts.has(unit.id))) continue;
       if (unit.kind === 'table-row-part') {
@@ -434,7 +441,27 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       } else if (!fits(unit, item.text)) {
         continue;
       }
-      matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
+      if (!alreadyMatched) matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
+      propClaims?.add(unit.id);
+    }
+  }
+
+  // The extractor splits list lines into fields of one item. Credit that
+  // item's prop even when an earlier block already claimed the whole line.
+  const listProps = [...claimedByProp].filter(([key]) => Array.isArray(entry[key]));
+  for (const unit of candidates) {
+    if (unit.kind !== 'list') continue;
+    const { title, description } = splitTitleDescription(unit.text);
+    if (description.length === 0) continue;
+    const titleText = norm(title);
+    const descriptionText = norm(description);
+    for (const [key, propClaims] of listProps) {
+      const group = entry[key].findIndex((item) =>
+        typeof item?.title === 'string' && typeof item.description === 'string' &&
+        norm(item.title) === titleText && norm(item.description) === descriptionText);
+      if (group === -1) continue;
+      if (!matched.has(unit.id)) matched.set(unit.id, { key, group: groupOf(key, group) });
+      propClaims.add(unit.id);
     }
   }
 
@@ -580,7 +607,10 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       binding.props[key] = { literal: MEDIA_LEAF.test(key) ? mediaBindingValue(value) : value };
     }
   }
-  return { binding, direct, roles };
+  for (const [id, info] of matched) {
+    claimedByProp.get(info.key)?.add(id);
+  }
+  return { binding, direct, roles, claimedByProp };
 }
 
 // Coverage audit over direct matches. Mirrors checkBinding's unbound-unit
@@ -1006,6 +1036,13 @@ function main() {
         // itself still carries rendered copy.
         if (finding.rule === 'blank-shown' && rawEntry && typeof rawEntry === 'object' &&
             norm(String(rawEntry[finding.target] ?? '')).length > 0) continue;
+        if (finding.rule === 'blank-shown' &&
+            blankShownCovered(finding.target, {
+              props: bindingPropsOf(entry.section.binding),
+              render: current.claimedByProp,
+              units: inventory,
+              evidence: { sourceHeadings: null, bodyTexts: null, entry: rawEntry },
+            })) continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
       }
       // The literal pass proves Props fit for entry keys the Props map or

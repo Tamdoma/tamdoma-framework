@@ -1,0 +1,63 @@
+{
+  "description": "Template list-or-prose section: a blank shown prop bound by ref passes when another prop renders non-heading body text from the same writer source and the source heading sits in an entry prop; a blank shown heading, wrong heading and intro repeating the heading each fail.",
+  "runs": [
+    {
+      "data": "data/page-prose.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    },
+    {
+      "data": "data/page-prose-blocks-first.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    },
+    {
+      "data": "data/page-list.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": ["unbound-unit types#paragraph-1"]
+    },
+    {
+      "data": "data/page-heading-only.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": ["plumbing types blank-shown items dev-extract-batch"],
+      "expectCount": 1,
+      "expectEvidence": ["unbound-unit types#paragraph-1"]
+    },
+    {
+      "data": "data/page-blank-heading-prose.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "plumbing types blank-shown heading dev-extract-batch",
+        "plumbing types blank-shown items dev-extract-batch"
+      ],
+      "expectCount": 2
+    },
+    {
+      "data": "data/page-blank-heading-list.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": ["plumbing types blank-shown heading dev-extract-batch"],
+      "expectCount": 1
+    },
+    {
+      "data": "data/page-wrong-heading.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": ["plumbing types blank-shown items dev-extract-batch"],
+      "expectCount": 1
+    },
+    {
+      "data": "data/page-intro-repeat.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": ["plumbing types blank-shown items dev-extract-batch"],
+      "expectCount": 1,
+      "expectEvidence": ["unbound-unit types#paragraph-1"]
+    }
+  ]
+}

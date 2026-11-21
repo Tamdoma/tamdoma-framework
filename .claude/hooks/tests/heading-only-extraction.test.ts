@@ -19,6 +19,11 @@ const { requiredSectionFieldErrors } = sectionContract as {
   requiredSectionFieldErrors: (
     section: Record<string, unknown>,
     entry: Record<string, unknown>,
+    evidence?: {
+      sourceHeadings: Map<string, string[]> | null;
+      bodyTexts: Map<string, string[]> | null;
+      entry: Record<string, unknown>;
+    } | null,
   ) => { role: string; field: string }[];
 };
 
@@ -160,6 +165,127 @@ describe('process-steps extraction with a heading-only heading prop', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('list and prose members of one writer source', () => {
+  const section: Record<string, unknown> = {
+    shape: 'feature-blocks',
+    binding: {
+      sources: ['signs'],
+      props: {
+        heading: { ref: 'signs' },
+        intro: { ref: 'signs' },
+        items: { ref: 'signs' },
+      },
+      shown: ['heading', 'items'],
+    },
+  };
+
+  test('a blank shown list passes when the same source renders prose', () => {
+    const errors = requiredSectionFieldErrors(section, {
+      heading: 'Signs of Bed Bugs',
+      intro: 'Bites in a line and dark specks on mattress seams.',
+      items: [],
+    });
+    expect(errors, JSON.stringify(errors)).toEqual([]);
+  });
+
+  test('a blank shown list fails when the source renders only its heading', () => {
+    const errors = requiredSectionFieldErrors(section, {
+      heading: 'Signs of Bed Bugs',
+      intro: '',
+      items: [],
+    });
+    expect(errors.some((error) => error.field === 'items')).toBe(true);
+  });
+});
+
+describe('writer evidence for one writer source', () => {
+  const section: Record<string, unknown> = {
+    shape: 'section-intro',
+    binding: {
+      sources: ['types'],
+      props: {
+        heading: { ref: 'types' },
+        body: { ref: 'types' },
+        items: { ref: 'types' },
+      },
+      shown: ['heading', 'body', 'items'],
+    },
+  };
+  const evidence = {
+    sourceHeadings: new Map([['types', ['Property Types']]]),
+    bodyTexts: new Map([
+      ['types', ['Ants nest in kitchens, wall voids and slab cracks.']],
+      ['other', ['Call the office.']],
+    ]),
+  };
+  const fields = {
+    field: (e: { role: string; field: string }) => e.field,
+  };
+
+  test('a prose member passes with writer evidence', () => {
+    const entry = {
+      heading: 'Property Types',
+      body: 'Ants nest in kitchens, wall voids and slab cracks.',
+    };
+    const errors = requiredSectionFieldErrors(section, entry, { ...evidence, entry });
+    expect(errors, JSON.stringify(errors)).toEqual([]);
+  });
+
+  test('a blank shown heading fails with writer evidence', () => {
+    const entry = {
+      heading: '',
+      body: 'Ants nest in kitchens, wall voids and slab cracks.',
+      items: [],
+    };
+    const errors = requiredSectionFieldErrors(section, entry, { ...evidence, entry });
+    expect(errors.map(fields.field)).toContain('heading');
+    expect(errors.map(fields.field)).toContain('items');
+  });
+
+  test('a wrong heading fails with writer evidence', () => {
+    const entry = {
+      heading: 'Different Heading',
+      body: 'Ants nest in kitchens, wall voids and slab cracks.',
+      items: [],
+    };
+    const errors = requiredSectionFieldErrors(section, entry, { ...evidence, entry });
+    expect(errors.map(fields.field)).toContain('items');
+    expect(errors.map(fields.field)).not.toContain('heading');
+  });
+
+  test('body from another source fails with writer evidence', () => {
+    const entry = {
+      heading: 'Property Types',
+      body: 'Call the office.',
+      items: [],
+    };
+    const errors = requiredSectionFieldErrors(section, entry, { ...evidence, entry });
+    expect(errors.map(fields.field)).toContain('items');
+  });
+
+  test('an intro repeating the heading fails with writer evidence', () => {
+    const entry = {
+      heading: 'Property Types',
+      body: 'Property Types',
+      items: [],
+    };
+    const errors = requiredSectionFieldErrors(section, entry, { ...evidence, entry });
+    expect(errors.map(fields.field)).toContain('items');
+  });
+
+  test('an all-blank entry fails with writer evidence', () => {
+    const entry = {
+      heading: '',
+      body: '',
+      items: [],
+    };
+    const errors = requiredSectionFieldErrors(section, entry, { ...evidence, entry });
+    expect(errors.map(fields.field)).toContain('heading');
+    expect(errors.map(fields.field)).toContain('body');
+    expect(errors.map(fields.field)).toContain('items');
   });
 });
 

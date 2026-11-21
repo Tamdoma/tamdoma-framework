@@ -1,0 +1,28 @@
+{
+  "sections": {
+    "types": {
+      "sectionId": "types",
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "blocks": [
+        {
+          "heading": "Property Types",
+          "content": "Ants nest in kitchens, wall voids and slab cracks across Harrison homes.\n- Ant: kitchens\n- Roach: wall voids",
+          "shape": "bullets"
+        }
+      ],
+      "heading": "Property Types",
+      "body": "",
+      "items": [
+        {
+          "title": "Ant",
+          "description": "kitchens"
+        },
+        {
+          "title": "Roach",
+          "description": "wall voids"
+        }
+      ]
+    }
+  }
+}
