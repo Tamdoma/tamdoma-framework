@@ -522,8 +522,10 @@ const repair = (args: string[]): number => {
 
   // Join schema_facts and source_paths from the verified phase's manifest.
   // The writing gate also accepts non-batch handoffs that name the writer
-  // output directory, where write-content publishes its manifest. For
-  // extraction, the project-root manifest belongs to page assembly.
+  // output directory, where write-content publishes its manifest. Every
+  // other lane keeps the output-dir join: <output_path>/manifest.yaml is the
+  // lane manifest for assembly. Only extraction must not read it — page
+  // assembly owns the project-root manifest after prep.
   let manifestAbs: string | null = null;
   const phaseHandoffInput = isRecord(gateHandoff.inputs) ? gateHandoff.inputs.phase_handoff_path : undefined;
   if (typeof phaseHandoffInput === 'string' && phaseHandoffInput !== '' && fileExists(absPath(phaseHandoffInput))) {
@@ -536,6 +538,9 @@ const repair = (args: string[]): number => {
         manifestAbs = join(absPath(output_path), 'manifest.yaml');
       }
     }
+  }
+  if (manifestAbs === null && skill !== 'dev-extract-batch') {
+    manifestAbs = outdirAbs + '/manifest.yaml';
   }
   const manifestById = new Map<string, Unit>();
   if (manifestAbs !== null && fileExists(manifestAbs)) {
