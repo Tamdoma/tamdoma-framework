@@ -4,6 +4,7 @@
 blueprint: local-business-website
 skill: dev-build-astro
 status: in_progress
+output_dir: /website/hollow-brook-site
 units:
   - unit_id: homepage
     unit_type: page

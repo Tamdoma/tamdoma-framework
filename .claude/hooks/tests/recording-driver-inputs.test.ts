@@ -200,7 +200,7 @@ test('website capture inputs pass the scripted prep steps for every capture-webs
 
   // Criterion 2: the rewrite plan's pages are the extraction manifest's writer pages.
   const rewrite = cases.find((entry) => entry.caseName === 'rewrite')!;
-  const extraction = yaml.load(fs.readFileSync(path.join(inputsDir, 'rewrite/site/manifest.yaml'), 'utf8')) as { units: { spec_path: string }[] };
+  const extraction = yaml.load(fs.readFileSync(path.join(inputsDir, 'rewrite/extraction/manifest.yaml'), 'utf8')) as { units: { spec_path: string }[] };
   expect(rewrite.pages.map((page: MappedPage) => '/' + CONTENT_REL + '/' + page.output_relpath).sort()).toEqual(extraction.units.map((unit) => unit.spec_path).sort());
 
   // Criterion 3: each committed plan is what stampPlan writes from its IA tree.

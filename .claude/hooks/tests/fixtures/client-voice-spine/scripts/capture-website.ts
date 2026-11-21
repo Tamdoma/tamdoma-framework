@@ -342,7 +342,9 @@ export function seedRewriteInputs(consumer: string): void {
   fs.mkdirSync(path.join(consumer, SPEC_DIR_REL), { recursive: true });
   fs.rmSync(path.join(consumer, REWRITE_INPUTS_REL, 'saved-source'), { recursive: true });
   fs.cpSync(path.join(INPUTS, 'rewrite', 'site'), path.join(consumer, SITE_REL), { recursive: true });
-  writeText(path.join(consumer, EXTRACT_ASSIGNMENTS_REL), fs.readFileSync(path.join(INPUTS, 'rewrite', 'extraction', '_content-batch-assignments.yaml'), 'utf8'));
+  const extractionInputs: string = path.join(INPUTS, 'rewrite', 'extraction');
+  writeText(path.join(consumer, EXTRACT_MANIFEST_REL), fs.readFileSync(path.join(extractionInputs, 'manifest.yaml'), 'utf8'));
+  writeText(path.join(consumer, EXTRACT_ASSIGNMENTS_REL), fs.readFileSync(path.join(extractionInputs, '_content-batch-assignments.yaml'), 'utf8'));
 }
 
 function seedHookState(consumer: string): void {
