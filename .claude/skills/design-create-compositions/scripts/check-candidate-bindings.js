@@ -93,12 +93,10 @@
  * page, runs checkBinding per (page, section) and prints one line per finding:
  *   <page> <consumerId> <rule> <target> <producer>
  * Sections without a binding emit a "binding-missing" finding (target is the
- * component id). A section whose matched component map entry is unreadable
- * (empty or missing astroComponent, a directory, an unparseable file, a Props
- * interface yielding no props, or no bound --component-root) emits
- * "props-unavailable" — the Props contract never silently
- * disables. Conditional sections whose sources are all absent on a page are
- * skipped for that page. Exits 1 when any finding prints, else 0.
+ * component id). A matched entry emits "props-unavailable" when the shared
+ * component loader cannot resolve or parse the file, or cannot read its
+ * declared Props contract. Conditional sections whose sources are all absent
+ * on a page are skipped for that page. Exits 1 when any finding prints, else 0.
  *
  * page.routes = normalized writer frontmatter routes + member page routes +
  * site-tree routes parsed from ia-path + "#" anchors, which stands in for
