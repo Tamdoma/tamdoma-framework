@@ -17,19 +17,22 @@ import {
 	mkdtempSync,
 	readFileSync,
 	readdirSync,
+	renameSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { IntegrationContext, IntegrationConfig } from '../../../../integrations/_internal/types';
 import dataforseo from '../../../../integrations/dataforseo/index';
 import { setDataforseoRuntimeForTests } from '../../../../integrations/dataforseo/shared';
+import { runDeliverableVerification } from '../../../hooks/infrastructure/deliverable-verification';
 import { createHandoffValidationContext, validateHandoffSchema } from '../../../hooks/validation/validate-handoff-schema';
 import { parseBlueprintPhases } from '../../../hooks/infrastructure/phase-actor';
 import { createTempProjectRoot, type TempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
+import { seedWorkspaceState } from '../../../hooks/tests/harness/state-fixtures';
 import type { HandoffObject } from '../../../hooks/types/contracts';
 import { planAudit, renderSummary, type AuditFetch } from '../scripts/plan-audit';
 import { writeEvidence } from '../scripts/build-evidence';
@@ -206,9 +209,10 @@ test('the setup-produced run folder binds through the pull and analysis handoffs
 
 	stubRecordings();
 	const runDir: string = relative(root, boundRunDir);
-	admitted(blueprintHandoff('e2e-pull', 'live-audit-pull', {
+	const pullHandoff: HandoffObject = blueprintHandoff('e2e-pull', 'live-audit-pull', {
 		run_dir: runDir,
-	}, runDir));
+	}, runDir);
+	admitted(pullHandoff);
 	const first = await pull(boundRunDir);
 	expect(first.serp.totals.spent).toBeGreaterThan(0);
 
@@ -219,6 +223,23 @@ test('the setup-produced run folder binds through the pull and analysis handoffs
 	writeFileSync(join(boundRunDir, 'fix-list.json'), JSON.stringify({ items: [] }));
 	const { file } = finalizeFixList(boundRunDir);
 	expect(file).toBe(join(boundRunDir, 'fix-list.md'));
+
+	seedWorkspaceState({
+		workspace: 'seo', mode: 'blueprint', blueprint: 'seo/live-site-audit',
+		phase: 'live-audit-pull', currentPhaseIndex: 1, selectedExtensionIds: [],
+	});
+	const logPath: string = pullHandoff.outputs!.log_path!;
+	const logFile: string = join(root, logPath);
+	const answers: string = join(boundRunDir, 'answers');
+	const manifests: string[] = readdirSync(answers).filter((name) => name.startsWith('manifest-'));
+	mkdirSync(dirname(logFile), { recursive: true });
+	writeFileSync(logFile, `---\nskill: test-audit-live-site\nresult: DONE\ncoverage: complete\n---\n\n${manifests.join('\n')}\n`);
+	expect(runDeliverableVerification(logPath, pullHandoff, 'test-audit-live-site').passed).toBe(true);
+
+	renameSync(answers, join(root, '.temp', 'saved-answers'));
+	const missing = runDeliverableVerification(logPath, pullHandoff, 'test-audit-live-site');
+	expect(missing.passed).toBe(false);
+	expect(missing.failed.map(({ path }) => path)).toEqual([`${runDir}/answers/`]);
 });
 
 // ---- pull: the real commands in process over the stub transport ----
