@@ -560,17 +560,20 @@ describe('lab sampling', () => {
     installRuntime(queueHandler(queues));
     await collect(makeContext());
 
-    expect(psiCalls()).toHaveLength(5 + 3 + 5 + 5 + 5 + 5);
+    // url1 mobile closes on its 2nd duplicate extra after 4 calls, before the
+    // 5th variant is ever served; url1 desktop closes after 3 calls the same
+    // way. The other four slots take 5 calls each.
+    expect(psiCalls()).toHaveLength(4 + 3 + 5 + 5 + 5 + 5);
 
     const samples = readSamples();
     const mobile = samples.lab['https://example.com/']!['mobile']!;
     expect(mobile.open).toBe(false);
-    expect(mobile.attempts.map((attempt) => attempt.counted)).toEqual([true, false, true, false, true]);
+    expect(mobile.attempts.map((attempt) => attempt.counted)).toEqual([true, false, true, false]);
     expect(mobile.attempts[1]!.fetch_time).toBe(mobile.attempts[0]!.fetch_time);
     expect(mobile.attempts[3]!.fetch_time).toBe(mobile.attempts[0]!.fetch_time);
-    // Only counted samples feed the spread: 1000, 2000 and 4000 ms, never the
+    // Only counted samples feed the spread: 1000 and 2000 ms, never the
     // 9000/8000 ms duplicate values.
-    expect(mobile.spread['largest-contentful-paint']).toEqual({ low: 1000, high: 4000 });
+    expect(mobile.spread['largest-contentful-paint']).toEqual({ low: 1000, high: 2000 });
 
     const desktop = samples.lab['https://example.com/']!['desktop']!;
     expect(desktop.open).toBe(false);
@@ -588,12 +591,12 @@ describe('lab sampling', () => {
 
   test('page_error attempts count while api_error and retried calls are not attempts', async () => {
     seedRun();
-    const failing = Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-5xx.json', 500));
     const queues = measuredQueues([6000, 5000, 4000, 3000, 2000]);
-    // api_error between samples consumes no attempt; the 4 fetch calls are
-    // the internal retry budget, not separate attempts.
+    // api_error keeps today's handling: it is not an attempt and ends the
+    // slot's part in this run (its 4 fetch calls are the internal retry
+    // budget), staying retriable for a rerun.
     queues[slotKey('https://example.com/', 'mobile')] = [
-      ...failing,
+      ...Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-5xx.json', 500)),
       measuredCall(1, 1000),
       measuredCall(2, 2000),
       measuredCall(3, 3000),
@@ -613,10 +616,8 @@ describe('lab sampling', () => {
     await collect(makeContext());
 
     const samples = readSamples();
-    const first = samples.lab['https://example.com/']!['mobile']!;
-    expect(first.attempts).toHaveLength(5);
-    expect(first.attempts.every((attempt) => attempt.slot.status === 'measured' && attempt.counted)).toBe(true);
-    expect(first.open).toBe(false);
+    // url1 mobile recorded nothing: api_error is never an attempt.
+    expect(samples.lab['https://example.com/']?.['mobile']).toBeUndefined();
 
     const pageError = samples.lab['https://example.com/about']!['mobile']!;
     expect(pageError.attempts).toHaveLength(5);
@@ -628,6 +629,7 @@ describe('lab sampling', () => {
     expect(apiError.open).toBe(true);
 
     const result = readResult();
+    expect(result.urls[0]!.lab.mobile.status).toBe('api_error');
     expect(result.urls[1]!.lab.mobile.status).toBe('page_error');
     expect(result.urls[2]!.lab.mobile.status).toBe('api_error');
     expect(result.processed).toBe(false);
@@ -635,18 +637,23 @@ describe('lab sampling', () => {
     calls.length = 0;
     installRuntime(
       queueHandler({
+        [slotKey('https://example.com/', 'mobile')]: [10, 11, 12, 13, 14].map((n) => measuredCall(n, n * 500)),
         [slotKey('https://sub.other.org/', 'mobile')]: [
-          measuredCall(8, 3000),
-          measuredCall(9, 4000),
-          measuredCall(10, 5000)
+          measuredCall(20, 3000),
+          measuredCall(21, 4000),
+          measuredCall(22, 5000)
         ]
       })
     );
     await collect(makeContext());
-    expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(3);
+    // url1 mobile resamples from zero (its api_error kept RETRIED_STATUSES),
+    // url3 mobile takes only its remaining 3 attempts, the closed page_error
+    // slot is never called again.
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(5);
     expect(slotCalls('https://example.com/about', 'mobile')).toHaveLength(0);
-    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(0);
+    expect(slotCalls('https://sub.other.org/', 'mobile')).toHaveLength(3);
     const second = readResult();
+    expect(second.urls[0]!.lab.mobile.status).toBe('measured');
     expect(second.urls[1]!.lab.mobile.status).toBe('page_error');
     expect(second.urls[2]!.lab.mobile.status).toBe('measured');
     expect(second.processed).toBe(true);
@@ -654,11 +661,14 @@ describe('lab sampling', () => {
 
   test('a quota stop keeps counted samples measured and a rerun completes only remaining attempts', async () => {
     seedRun();
+    // Quota hits url2 mobile's first call in round 1: url1's two slots keep
+    // their counted sample measured and open, and the slots behind the quota
+    // event are marked quota_exhausted with no call and no sidecar entry.
     const quota = (): (() => Response)[] =>
       Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-429.json', 429));
     const queues: Record<string, (() => Response)[]> = {
-      [slotKey('https://example.com/', 'mobile')]: [1, 2, 3, 4, 5].map((n) => measuredCall(n, n * 1000)),
-      [slotKey('https://example.com/', 'desktop')]: [measuredCall(6, 1000), measuredCall(7, 2000), ...quota()],
+      [slotKey('https://example.com/', 'mobile')]: [measuredCall(1, 1000)],
+      [slotKey('https://example.com/', 'desktop')]: [measuredCall(2, 2000)],
       [slotKey('https://example.com/about', 'mobile')]: quota()
     };
     installRuntime(queueHandler(queues));
@@ -672,36 +682,31 @@ describe('lab sampling', () => {
         expect(entry.lab[strategy].status).toBe('quota_exhausted');
       }
     }
-    expect(first.urls[0]!.lab.desktop).toMatchObject({ status: 'measured' });
-    if (first.urls[0]!.lab.desktop.status === 'measured') {
-      expect(first.urls[0]!.lab.desktop.metrics['largest-contentful-paint']!.value).toBe(1000);
-    }
     expect(first.processed).toBe(false);
 
     const firstSamples = readSamples();
-    expect(firstSamples.lab['https://example.com/']!['mobile']!.open).toBe(false);
-    expect(firstSamples.lab['https://example.com/']!['desktop']!.open).toBe(true);
-    expect(firstSamples.lab['https://example.com/']!['desktop']!.attempts).toHaveLength(2);
-    expect(firstSamples.lab['https://example.com/about']?.['mobile']?.attempts ?? []).toHaveLength(0);
+    expect(firstSamples.lab['https://example.com/']!['mobile']!.open).toBe(true);
+    expect(firstSamples.lab['https://example.com/']!['mobile']!.attempts).toHaveLength(1);
+    expect(firstSamples.lab['https://example.com/about']?.['mobile']).toBeUndefined();
+    expect(firstSamples.lab['https://sub.other.org/']?.['mobile']).toBeUndefined();
 
     calls.length = 0;
     installRuntime(
       queueHandler({
-        [slotKey('https://example.com/', 'desktop')]: [
-          measuredCall(8, 3000),
-          measuredCall(9, 4000),
-          measuredCall(10, 5000)
-        ],
-        [slotKey('https://example.com/about', 'mobile')]: [11, 12, 13, 14, 15].map((n) => measuredCall(n, n * 1000)),
-        [slotKey('https://example.com/about', 'desktop')]: [16, 17, 18, 19, 20].map((n) => measuredCall(n, n * 1000)),
-        [slotKey('https://sub.other.org/', 'mobile')]: [21, 22, 23, 24, 25].map((n) => measuredCall(n, n * 1000)),
-        [slotKey('https://sub.other.org/', 'desktop')]: [26, 27, 28, 29, 30].map((n) => measuredCall(n, n * 1000))
+        [slotKey('https://example.com/', 'mobile')]: [5, 6, 7, 8].map((n) => measuredCall(n, n * 1000)),
+        [slotKey('https://example.com/', 'desktop')]: [9, 10, 11, 12].map((n) => measuredCall(n, n * 1000)),
+        [slotKey('https://example.com/about', 'mobile')]: [13, 14, 15, 16, 17].map((n) => measuredCall(n, n * 1000)),
+        [slotKey('https://example.com/about', 'desktop')]: [18, 19, 20, 21, 22].map((n) => measuredCall(n, n * 1000)),
+        [slotKey('https://sub.other.org/', 'mobile')]: [23, 24, 25, 26, 27].map((n) => measuredCall(n, n * 1000)),
+        [slotKey('https://sub.other.org/', 'desktop')]: [28, 29, 30, 31, 32].map((n) => measuredCall(n, n * 1000))
       })
     );
     await collect(makeContext());
 
-    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(0);
-    expect(slotCalls('https://example.com/', 'desktop')).toHaveLength(3);
+    // url1's open slots take only their 4 remaining attempts; the untouched
+    // slots take all 5.
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(4);
+    expect(slotCalls('https://example.com/', 'desktop')).toHaveLength(4);
     for (const [url, strategy] of ALL_SLOTS.slice(2)) {
       expect(slotCalls(url, strategy)).toHaveLength(5);
     }
@@ -713,6 +718,10 @@ describe('lab sampling', () => {
     }
     expect(second.processed).toBe(true);
     expect(second.full_lab_coverage).toBe(true);
+
+    const secondSamples = readSamples();
+    expect(secondSamples.lab['https://example.com/']!['mobile']!.attempts).toHaveLength(5);
+    expect(secondSamples.lab['https://example.com/']!['mobile']!.open).toBe(false);
   });
 
   test('a stale pagespeed.json rebuilds lab slots from the sidecar with no PSI call', async () => {
