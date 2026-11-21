@@ -576,8 +576,10 @@ async function labPass(
           continue;
         }
         // measured or page_error: one recorded attempt.
-        const perUrl = (samples.lab[entry.url] ??= {} as Record<Strategy, LabSampleSlot>);
-        const sampleSlot = (perUrl[strategy] ??= { open: true, attempts: [], spread: {} });
+        samples.lab[entry.url] ??= {} as Record<Strategy, LabSampleSlot>;
+        const perUrl = samples.lab[entry.url]!;
+        perUrl[strategy] ??= { open: true, attempts: [], spread: {} };
+        const sampleSlot = perUrl[strategy]!;
         const fetchTime = result.status === 'measured' ? (result.fetch_time ?? null) : null;
         const counted =
           result.status === 'measured' &&

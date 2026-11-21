@@ -494,7 +494,9 @@ describe('lab sampling', () => {
     });
     expect(order).toHaveLength(ALL_SLOTS.length * 5);
     const positions = new Map<string, number[]>();
-    order.forEach((key, index) => positions.set(key, [...(positions.get(key) ?? []), index]));
+    order.forEach((key, index) => {
+      positions.set(key, [...(positions.get(key) ?? []), index]);
+    });
     for (const [key, own] of positions) {
       expect(own).toHaveLength(5);
       for (const [, other] of positions) {
