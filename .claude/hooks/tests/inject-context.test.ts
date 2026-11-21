@@ -423,6 +423,42 @@ test('batch mode emits parent kit, libraries, and only present unit types', () =
   expect(JSON.stringify(subs) === JSON.stringify(['## Subroutine: units/service-page', '## Subroutine: units/location-page'])).toBeTruthy();
 });
 
+test('dev batch workers carry the parent contracts section only when kit.contracts is declared', () => {
+  const contractsText = fs
+    .readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/contracts.md'), 'utf8')
+    .trim();
+  const makeHandoff = (): string =>
+    writeHandoff({
+      work: {
+        items: [
+          { unit_id: 'u1', unit_type: 'page', spec_path: '/s.yaml', context_paths: '/c.md', path: '/p.md', output_path: '/o.md' },
+        ],
+      },
+    });
+  for (const worker of ['dev-extract-batch', 'dev-assemble-batch']) {
+    const r = run([worker, makeHandoff()]);
+    expect(r.code === 0, `${worker} expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+    expect(
+      r.stdout.includes(`## Contracts\n\n${contractsText}`),
+      `${worker} render missing the kit contracts text`,
+    ).toBeTruthy();
+  }
+  const parentMd = path.join(repoRoot, '.claude/skills/dev-build-astro/SKILL.md');
+  const original = fs.readFileSync(parentMd, 'utf8');
+  try {
+    const patched = original.replace('  contracts: kit/contracts.md\n', '');
+    expect(patched !== original, 'test setup: contracts line not found in parent kit block').toBeTruthy();
+    fs.writeFileSync(parentMd, patched);
+    for (const worker of ['dev-extract-batch', 'dev-assemble-batch']) {
+      const r = run([worker, makeHandoff()]);
+      expect(r.code === 0, `${worker} without contracts key expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+      expect(!r.stdout.includes('## Contracts'), `${worker} rendered Contracts with the key removed`).toBeTruthy();
+    }
+  } finally {
+    fs.writeFileSync(parentMd, original);
+  }
+});
+
 test('batch mode emits repair subroutine for repair.kind present', () => {
   const handoff = writeHandoff({
     work: {
