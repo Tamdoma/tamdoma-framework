@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
 const { loadComponentMap } = require('../component-map.js');
+const { scanElements } = require('../comp-section-scan.js');
 const resolver = require('./composition-page-map-resolver.js');
 const { splitFrontmatter, stripNonMarkupText } = require('./scan-helpers.js');
 
@@ -132,9 +133,10 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
       console.log(`  [WARN] ${file}: route file serves multiple template families (${unitList.map((u) => u.name).join(', ')}) — section order unchecked, presence verified only`);
     }
 
+    const renderOrder = unitList.length === 1 ? routeRenderOrder(scopes) : [];
     for (const unit of unitList) {
       const sorted = [...unit.sections].sort((a, b) => (a.order || 0) - (b.order || 0));
-      const expectedByScope = new Map();
+      const expected = [];
 
       for (const section of sorted) {
         // A declared wrapper that names a map component (wrapper "sheet" ->
@@ -161,22 +163,20 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
           continue;
         }
         const imp = scope.imports.find((i) => resolver.matchComponent(i.resolved, resolved.astroComponent));
-        if (!expectedByScope.has(scope)) expectedByScope.set(scope, []);
-        expectedByScope.get(scope).push({ component: section.component, local: imp.local });
+        expected.push({ scope, component: section.component, local: imp.local });
       }
 
       if (unitList.length > 1) continue;
-      for (const [scope, expected] of expectedByScope) {
-        const locals = expected.map((e) => e.local);
-        const relevant = scope.renderOrder.filter((tag) => locals.includes(tag));
-        if (relevant.length !== expected.length) {
-          violations.push(`${unit.name}: Render count mismatch — composition has ${expected.length} sections in ${scope.name}, which renders ${relevant.length} matching components`);
-          continue;
-        }
-        for (let i = 0; i < expected.length; i++) {
-          if (relevant[i] !== expected[i].local) {
-            violations.push(`${unit.name}: Order mismatch at position ${i + 1} — composition expects ${expected[i].component} but ${scope.name} renders ${relevant[i]}`);
-          }
+      const relevant = renderOrder.filter((tag) => expected.some(({ scope, local }) => tag.scope === scope && tag.local === local));
+      if (relevant.length !== expected.length) {
+        violations.push(`${unit.name}: Render count mismatch — composition has ${expected.length} sections, ${file} renders ${relevant.length} matching components`);
+        continue;
+      }
+      for (let i = 0; i < expected.length; i++) {
+        const actual = relevant[i];
+        const target = expected[i];
+        if (actual.scope !== target.scope || actual.local !== target.local) {
+          violations.push(`${unit.name}: Order mismatch at position ${i + 1} — composition expects ${target.component} but ${actual.scope.name} renders ${actual.local}`);
         }
       }
     }
@@ -204,20 +204,32 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
   return { ok: true, message: 'Composition map parity verified', files: [] };
 }
 
-/**
- * Extract component render order from an Astro page file.
- * Parses the template body (after ---) for <ComponentName tags.
- */
-function extractRenderOrder(pageContent) {
-  const templateBody = stripNonMarkupText(splitFrontmatter(pageContent).body);
+function renderElements(content) {
+  // The range scan needs only component and slot tags. Mask angle brackets
+  // from other markup and expressions without shifting source positions.
+  const body = stripNonMarkupText(splitFrontmatter(content).body)
+    .replace(/<(?!\/?(?:[A-Z]|slot\b))/g, ' ');
+  return scanElements(body).flatMap(({ tag, openTag, start, end }) => {
+    const component = /^<([A-Z][A-Za-z0-9]*)[\s/>]/.exec(openTag);
+    if (component) return [{ local: component[1], start, end }];
+    if (tag === 'slot' && !/\bname\s*=/.test(openTag)) return [{ local: tag, start, end }];
+    return [];
+  });
+}
 
-  const tagPattern = /<([A-Z][A-Za-z0-9]+)/g;
-  const renderOrder = [];
-  let match;
-  while ((match = tagPattern.exec(templateBody)) !== null) {
-    renderOrder.push(match[1]);
-  }
-  return renderOrder;
+function routeRenderOrder([page, ...layouts]) {
+  const layoutByLocal = new Map(layouts.map((layout) => [layout.local, layout]));
+  return page.elements.flatMap((call) => {
+    const layout = layoutByLocal.get(call.local);
+    if (!layout) return [{ scope: page, local: call.local, position: call.start }];
+    const slot = layout.elements.find((element) => element.local === 'slot');
+    // Layout sections surround the page children placed in the default slot.
+    return layout.elements.map((element) => ({
+      scope: layout,
+      local: element.local,
+      position: slot && element.start > slot.start ? call.end : call.start,
+    }));
+  }).sort((a, b) => a.position - b.position);
 }
 
 // #758: the render scopes of one route file — the page file itself plus each
@@ -233,12 +245,12 @@ function renderScopes(projectPath, relFile, components) {
     abs: fileAbs,
     content,
     imports: resolver.pageImports(fileAbs),
-    renderOrder: extractRenderOrder(content),
+    elements: renderElements(content),
   };
   const scopes = [pageScope];
   for (const imp of pageScope.imports) {
     if (typeof imp.resolved !== 'string') continue;
-    if (!pageScope.renderOrder.includes(imp.local)) continue;
+    if (!pageScope.elements.some((element) => element.local === imp.local)) continue;
     const isMapComponent = Object.values(components).some((entry) =>
       entry.astroComponent && resolver.matchComponent(imp.resolved, entry.astroComponent));
     if (isMapComponent) continue;
@@ -249,11 +261,12 @@ function renderScopes(projectPath, relFile, components) {
       continue;
     }
     scopes.push({
+      local: imp.local,
       name: path.relative(projectPath, imp.resolved).replace(/\\/g, '/'),
       abs: imp.resolved,
       content: layoutContent,
       imports: resolver.pageImports(imp.resolved),
-      renderOrder: extractRenderOrder(layoutContent),
+      elements: renderElements(layoutContent),
     });
   }
   return scopes;
