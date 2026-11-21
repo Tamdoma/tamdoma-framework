@@ -45,7 +45,7 @@ test.describe('formspark-wired project', () => {
     await expect(form.locator('textarea[name="message"]')).toHaveCount(1);
     await expect(form.locator('button[type="submit"]')).toHaveCount(1);
     await expect(form.locator('input[type="file"]')).toHaveCount(0);
-    await expect(page.locator('input[name="uploaded_files"]')).toHaveCount(0);
+    await expect(page.locator('input[name="crtezi"]')).toHaveCount(0);
 
     // Fill script ran: live values resolve to the served origin.
     const origin = new URL(page.url()).origin;
@@ -94,7 +94,8 @@ test.describe('formspark-wired project', () => {
     await expect(picker).toHaveCount(1);
     await expect(picker).toHaveAttribute('accept', '.pdf,.jpg,.jpeg,.png,.webp,.dwg,.dxf');
     expect(await picker.getAttribute('name')).toBeNull();
-    await expect(form.locator('input[name="uploaded_files"]')).toHaveAttribute('value', '');
+    const carrier = form.locator('input[name="crtezi"]');
+    await expect(carrier).toHaveAttribute('value', '');
     await expect(form.locator('input[name="_email.template.title"]')).toHaveAttribute(
       'value',
       'New submission. Attached files are deleted after 30 days.'
@@ -114,5 +115,14 @@ test.describe('formspark-wired project', () => {
     expect(await form.locator('input[name="landing_url"]').inputValue()).toBe(
       origin + '/quote?utm_source=fixture&utm_medium=e2e'
     );
+
+    const uploadedUrl = origin + '/_uploads/drawing.pdf';
+    await page.route('**/_uploads', (route) => route.fulfill({ json: { url: uploadedUrl } }));
+    await picker.setInputFiles({
+      name: 'drawing.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n'),
+    });
+    await expect(carrier).toHaveValue(uploadedUrl);
   });
 });
