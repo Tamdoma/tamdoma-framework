@@ -1,5 +1,5 @@
 {
-  "description": "Image candidates[].url values are media by value shape: a root-relative .webp resolves under the project public root, never the route set; a missing file still fails unresolved-ref; a root-relative route value is still route-checked and fails unresolved-ref.",
+  "description": "Image candidates[].url values are media by value shape: a root-relative .webp resolves under the project public root, never the route set; a missing file still fails unresolved-ref; a root-relative route value outside the route set still fails unresolved-ref as a route, not a media check.",
   "runs": [
     {
       "data": "data/page.json",
@@ -21,7 +21,7 @@
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing work unresolved-ref image.candidates[0].url=/contact/ dev-extract-batch"
+        "plumbing work unresolved-ref image.candidates[0].url=/cart/add dev-extract-batch"
       ],
       "expectCount": 1
     }
