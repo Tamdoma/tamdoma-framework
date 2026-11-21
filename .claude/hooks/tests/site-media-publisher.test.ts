@@ -1102,19 +1102,19 @@ test('photo-record fills fail SITE_MEDIA_DERIVATIVE_MISSING on hash mismatch, dr
       { source_identity: outPath, derivative_hash: sha256('other'), pool_revision: 'reviewed' },
     ]);
     await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: wrongOut }))
-      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ recorded hash/);
+      .rejects.toThrowError(`SITE_MEDIA_DERIVATIVE_MISSING:${outPath} recorded hash`);
     const srcPath = '/.spec/shared/business/media/photos/hero/buffalo.jpg';
     const wrongSrc = makeManifest(path.join(root, 'b'), [
       { source_identity: srcPath, derivative_hash: sha256(WEBP_HERO), pool_revision: 'reviewed' },
     ]);
     await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: wrongSrc }))
-      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ recorded hash/);
+      .rejects.toThrowError(`SITE_MEDIA_DERIVATIVE_MISSING:${srcPath} recorded hash`);
     fs.writeFileSync(path.join(spec, MANAGED_PHOTOS, 'hero/buffalo-aaaa1111.webp'), 'drifted');
     const drifted = makeManifest(path.join(root, 'c'), [
       { source_identity: outPath, derivative_hash: sha256(WEBP_HERO), pool_revision: 'reviewed' },
     ]);
     await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: drifted }))
-      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ output_hash/);
+      .rejects.toThrowError(`SITE_MEDIA_DERIVATIVE_MISSING:${outPath} output_hash`);
     const ghost = '/.spec/shared/business/media/web/photos/ghost.webp';
     const unrecorded = makeManifest(path.join(root, 'd'), [
       { source_identity: ghost, derivative_hash: sha256('ghost'), pool_revision: 'reviewed' },
@@ -1203,13 +1203,23 @@ test('a repair fill and a pool pick sharing one source_path publish one canonica
     writeJson(proj, 'public/site-media-map.json', mapA);
     await publishMedia(input);
     expect(fs.readFileSync(path.join(proj, 'public/media/photos/hero/buffalo-aaaa1111.webp')).equals(WEBP_HERO)).toBe(true);
-    // each assignment still validates against its own path-kind hash
+    // each assignment still validates against its own path-kind hash:
+    // the reviewed fill against source_hash, then — review-B F2 — a stale
+    // ordinary pick behind the valid fill still meets its output_hash check
+    // even though the key is already planned.
     const badFill = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as { slots: { assigned: { derivative_hash: string } }[] };
     badFill.slots.find((s) => s.assigned.derivative_hash === sha256('source-of-hero/buffalo.jpg'))!
       .assigned.derivative_hash = sha256('wrong');
     fs.writeFileSync(manifestFile, JSON.stringify(badFill, null, 2) + '\n');
     await expect(computeMediaMap(input))
-      .rejects.toThrowError(/SITE_MEDIA_DERIVATIVE_MISSING:[^\s]+ recorded hash/);
+      .rejects.toThrowError(`SITE_MEDIA_DERIVATIVE_MISSING:${key} recorded hash`);
+    const stalePool = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as { slots: { assigned: { derivative_hash: string; pool_revision: string } }[] };
+    stalePool.slots.find((s) => s.assigned.pool_revision === 'reviewed')!.assigned.derivative_hash = sha256('source-of-hero/buffalo.jpg');
+    stalePool.slots.find((s) => s.assigned.pool_revision !== 'reviewed')!.assigned.derivative_hash = sha256('stale-derivative');
+    stalePool.slots.reverse(); // fill first, stale pick second
+    fs.writeFileSync(manifestFile, JSON.stringify(stalePool, null, 2) + '\n');
+    await expect(computeMediaMap(input))
+      .rejects.toThrowError(`SITE_MEDIA_DERIVATIVE_MISSING:${key} recorded hash`);
   } finally {
     cleanup(root);
   }
