@@ -871,53 +871,81 @@ test('break #758: a mixed page rendering the layout FAQ before the direct hero f
   }
 });
 
-test('#758: a layout-owned overflow section passes check 17 through the layout scope, and missing markup fails it', () => {
-  // A dedicated family holds the overflow section so the shared [hub] route
-  // keeps its own unmodified gljiva sections.
-  const overflowFamily = {
-    $schema: 'template-composition-v1',
-    templateType: 'famoverflow',
-    pages: ['gljiva-e'],
-    contentArea: {
-      sections: [
-        { order: 1, component: 'comp-family-hero', shape: 'hero', content_mapping: 'hero' },
-        { order: 2, component: 'comp-prose', shape: 'body-prose', content_mapping: 'prose', overflow: true, overflowStrategy: 'readmore' },
-      ],
-    },
-  };
-  // The overflow markup lives in the layout body, which owns the section.
-  const layoutWithMarkup = `---
-import FamilyHero from '../components/sections/FamilyHero.astro';
-import ProseBlock from '../components/sections/SectionProse.astro';
----
-<html><body><FamilyHero {...Astro.props.hero} /><ProseBlock {...Astro.props.prose} /><div aria-expanded="false" aria-controls="prose-body">more</div></body></html>
-`;
-  const { project, maps, library } = materialize({
-    compositionsTemplates: { gljiva: GLJIVA_FAMILY, lokacija: LOKACIJA_FAMILY, usluga: USLUGA_FAMILY, famoverflow: overflowFamily },
+// A dedicated family holds the overflow section so the shared [hub] route
+// keeps its own unmodified gljiva sections.
+const OVERFLOW_FAMILY = {
+  $schema: 'template-composition-v1',
+  templateType: 'famoverflow',
+  pages: ['gljiva-e'],
+  contentArea: {
+    sections: [
+      { order: 1, component: 'comp-family-hero', shape: 'hero', content_mapping: 'hero' },
+      { order: 2, component: 'comp-prose', shape: 'body-prose', content_mapping: 'prose', overflow: true, overflowStrategy: 'readmore' },
+    ],
+  },
+};
+
+/** Member gljiva-e renders MemberLayout importing FamilyHero and ProseBlock. */
+function famOverflowProject(layout: string): { project: string; maps: string; library: string } {
+  const m = materialize({
+    compositionsTemplates: { gljiva: GLJIVA_FAMILY, lokacija: LOKACIJA_FAMILY, usluga: USLUGA_FAMILY, famoverflow: OVERFLOW_FAMILY },
     pages: { ...DEFAULT_PAGES, 'src/pages/gljive/gljiva-e.astro': MEMBER_PAGE },
     pageMap: [
       ...DEFAULT_PAGE_MAP,
       { route: '/gljive/gljiva-e/', unit_id: 'gljiva-e', data_file: 'src/data/members/gljiva-e.json', template: 'src/layouts/MemberLayout.astro', sources: ['src/pages/gljive/gljiva-e.astro', 'src/data/members/gljiva-e.json', 'src/layouts/MemberLayout.astro'] },
     ],
   });
-  write(project, 'src/layouts/MemberLayout.astro', layoutWithMarkup);
-  writeJson(project, 'src/data/members/gljiva-e.json', {
+  write(m.project, 'src/layouts/MemberLayout.astro', layout);
+  writeJson(m.project, 'src/data/members/gljiva-e.json', {
     meta: { title: 'E' },
     hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-family-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
     prose: { sectionId: 'prose', parseStatus: 'structured', component: 'comp-prose', blocks: [{ shape: 'body-prose', intro: 'i', items: [], heading: '', content: 'c' }] },
   });
+  return m;
+}
+
+const OVERFLOW_LAYOUT = `---
+import FamilyHero from '../components/sections/FamilyHero.astro';
+import ProseBlock from '../components/sections/SectionProse.astro';
+---
+<html><body><FamilyHero {...Astro.props.hero} /><ProseBlock {...Astro.props.prose} /></body></html>
+`;
+
+test('#758: a layout-owned overflow section passes check 17 through the layout scope, and missing markup fails it', () => {
+  // The overflow markup lives in the layout body, which owns the section.
+  const { project, maps, library } = famOverflowProject(OVERFLOW_LAYOUT.replace(
+    '<ProseBlock {...Astro.props.prose} />',
+    '<ProseBlock {...Astro.props.prose} /><div aria-expanded="false" aria-controls="prose-body">more</div>',
+  ));
 
   let arch = runArchitecture(project, maps, library);
   let block = checkBlock(arch.output, 'Check 17');
   expect(block, `Check 17 reported a finding:\n${block}`).not.toContain('[FAIL]');
 
   // Without the markup anywhere in the section's scope, check 17 must report it.
-  write(project, 'src/layouts/MemberLayout.astro', `---
-import FamilyHero from '../components/sections/FamilyHero.astro';
-import ProseBlock from '../components/sections/SectionProse.astro';
+  write(project, 'src/layouts/MemberLayout.astro', OVERFLOW_LAYOUT);
+  arch = runArchitecture(project, maps, library);
+  expect(checkBlock(arch.output, 'Check 16'), 'Check 16 must pass on the correct layout').not.toContain('[FAIL]');
+  block = checkBlock(arch.output, 'Check 17');
+  expect(block, `Check 17 must fail on the missing markup:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/comp-prose.*aria-expanded|aria-expanded.*comp-prose/);
+});
+
+test('#758: check 17 reads the section file the layout imports — markup only inside SectionProse.astro', () => {
+  // The readmore markup lives only in the resolved section component file.
+  const { project, maps, library } = famOverflowProject(OVERFLOW_LAYOUT);
+  write(project, 'src/components/sections/SectionProse.astro', `---
+const paragraphs = Astro.props.body ? Astro.props.body.split(/\\n\\n/) : [];
 ---
-<html><body><FamilyHero {...Astro.props.hero} /><ProseBlock {...Astro.props.prose} /></body></html>
+<section>{paragraphs.map((p: string) => <p>{p}</p>)}<button aria-expanded="false" aria-controls="prose-body">more</button></section>
 `);
+
+  let arch = runArchitecture(project, maps, library);
+  let block = checkBlock(arch.output, 'Check 17');
+  expect(block, `Check 17 must read markup from the section file the layout imports:\n${block}`).not.toContain('[FAIL]');
+
+  // Removing the markup from the component file leaves none in scope.
+  write(project, 'src/components/sections/SectionProse.astro', SECTION_PROSE);
   arch = runArchitecture(project, maps, library);
   expect(checkBlock(arch.output, 'Check 16'), 'Check 16 must pass on the correct layout').not.toContain('[FAIL]');
   block = checkBlock(arch.output, 'Check 17');
