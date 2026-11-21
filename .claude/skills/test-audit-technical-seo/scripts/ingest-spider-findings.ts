@@ -431,7 +431,8 @@ const EMITTERS: Record<string, (ctx: Ctx) => Finding[]> = {
       if ((c[a] ?? "") !== (c[b] ?? "")) facts.push(fact);
     }
     if ((c["Word Count Change"] ?? "") !== "" && num(c["Word Count Change"]) !== 0) facts.push("word_count_change");
-    if ((c["JS Error"] ?? "") !== "") facts.push("js_error_present");
+    // Screaming Frog writes 0 for a page without a JS error; only a positive count emits the fact.
+    if ((num(c["JS Error"]) ?? 0) > 0) facts.push("js_error_present");
     return [urlFinding("javascript", "javascript-rendering", ctx.files.get("javascript")!, c["Address"]!, {
       facts,
       status_code: num(c["Status Code"]), status: c["Status"],

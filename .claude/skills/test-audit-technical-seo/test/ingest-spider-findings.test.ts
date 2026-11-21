@@ -474,7 +474,8 @@ const SPECS: Record<string, (ctx: Ctx) => Finding[]> = {
       if ((c[a] ?? "") !== (c[b] ?? "")) facts.push(fact);
     }
     if ((c["Word Count Change"] ?? "") !== "" && num(c["Word Count Change"] ?? "") !== 0) facts.push("word_count_change");
-    if ((c["JS Error"] ?? "") !== "") facts.push("js_error_present");
+    // Screaming Frog writes 0 for a page without a JS error; only a positive count emits the fact.
+    if ((num(c["JS Error"] ?? "") ?? 0) > 0) facts.push("js_error_present");
     return [urlFinding("javascript", "javascript-rendering", "javascript_all.csv", c["Address"]!, {
       facts,
       status_code: num(c["Status Code"] ?? ""), status: c["Status"],
@@ -716,6 +717,44 @@ describe("ingest-spider-findings CLI", () => {
         ).toEqual([]);
         expect(readFileSync(findingsA)).toEqual(readFileSync(findingsB));
       }
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("js_error_present follows the JS Error cell: 0 and empty emit none, a positive count emits it", () => {
+    const jsFindings = (crawl: string): Finding[] => {
+      const findingsPath = join(tempRoot(), "findings.json");
+      const run = runIngest(join(crawl, "manifest.json"), findingsPath);
+      expect(run.status, run.stderr).toBe(0);
+      return readPack(findingsPath).findings.filter((f) => f.handler === "javascript");
+    };
+    try {
+      const crawl = copyBundle(G2B);
+      const jsPath = join(crawl, "raw", "javascript_all.csv");
+      const csv = parseCsv(readFileSync(jsPath, "utf8"));
+      const jsErrorIdx = csv[0]!.indexOf("JS Error");
+      expect(jsErrorIdx).toBeGreaterThan(-1);
+      const zeroAddr = csv[1]![0]!;
+      const twoAddr = csv[2]![0]!;
+      const emptyAddr = csv[3]![0]!;
+      csv[1]![jsErrorIdx] = "0";
+      csv[2]![jsErrorIdx] = "2";
+      csv[3]![jsErrorIdx] = "";
+      writeFileSync(jsPath, `${csv.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n")}\n`);
+      const findings = jsFindings(crawl);
+      expect(findings).toHaveLength(57);
+      expect(
+        findings.filter((f) => (f.evidence.facts as string[]).includes("js_error_present")).map((f) => f.address),
+      ).toEqual([twoAddr]);
+      expect(findings.find((f) => f.address === zeroAddr)!.evidence.facts as string[]).not.toContain("js_error_present");
+      expect(findings.find((f) => f.address === twoAddr)!.evidence.facts as string[]).toContain("js_error_present");
+      expect(findings.find((f) => f.address === emptyAddr)!.evidence.facts as string[]).not.toContain("js_error_present");
+
+      const fresh = copyBundle(G2B);
+      const freshFindings = jsFindings(fresh);
+      expect(freshFindings).toHaveLength(57);
+      expect(freshFindings.filter((f) => (f.evidence.facts as string[]).includes("js_error_present"))).toEqual([]);
     } finally {
       cleanup();
     }
