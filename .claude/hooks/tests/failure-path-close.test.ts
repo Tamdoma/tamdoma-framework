@@ -948,3 +948,24 @@ test('gate: an unresolved hard break on the failed repair record keeps the close
   expect(outcome.status).toBe('refused');
   expect(outcome.message ?? '').toContain('hard-break');
 });
+
+// ============================================================================
+// repair-gate-exits criterion 3: the repairs refusal keeps its text and ends
+// with the pointer to the Repair Lane exits paragraph
+// ============================================================================
+
+test('gate: a repairs refusal keeps the repair-unit text and ends with the Repair Lane pointer', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'review', 1);
+  const gateWithFindings = seedRecord(WORKER, 'review', 'test-fp-gate', 40, {
+    id: 'rge-gate-2', reportDir: RECEIPT_REF, extra: GATE_SCOPE, completionOutcome: 'passed'
+  });
+  writeEnvelope(path.join(specRel(RECEIPT_REF), 'repairs.json'), gateWithFindings.handoff.id,
+    [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['shared file still needs repair'] }]);
+  const outcome = runDecide({ from: 'review', gateHandoff: gateWithFindings.arg });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('did not accept');
+  expect(outcome.message).toContain('1 repair unit(s)');
+  expect(outcome.message).toContain('Repair Lane');
+  expect(outcome.message).toContain('parallel.md');
+});
