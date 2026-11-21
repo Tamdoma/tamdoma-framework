@@ -66,4 +66,12 @@ describe('scanHtml raw comment and excluded-element skips', () => {
     expect(findings[0].reason).toBe('italic-leak');
     expect(findings[0].line).toBe(7);
   });
+
+  test('excluded raw-text elements that reach EOF are skipped whole', () => {
+    const html = [
+      '<!DOCTYPE html><p>Visible copy</p><script type="application/ld+json">{"description":"<!--<script>**Draft**"}</script>',
+      '<!DOCTYPE html><p>Visible copy</p><style>.notice::after{content:"**"}'
+    ];
+    expect(html.map(reasons)).toEqual([[], []]);
+  });
 });
