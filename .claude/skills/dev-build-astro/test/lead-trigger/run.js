@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -306,25 +307,30 @@ async function main() {
 
     const distDir = path.join(gtmProjectDir, 'dist');
     const analyticsConfig = path.join(gtmProjectDir, 'analytics-config.yaml');
-    const realBlepsis = await run('sh', ['-c', 'command -v blepsis']);
-    if (realBlepsis.code !== 0 || realBlepsis.stdout.trim() === '') {
-      console.error('lead-trigger: blepsis not on PATH for the script-execution gate');
-      failed = true;
-    } else {
-      // Isolated blepsis runtime plus the shim that loads the project's
-      // /gtm.js stub after each navigate (see shim/blepsis). Same
-      // contract as mpa-navigation's gate block.
-      const browserRuntime = mintBrowserRuntime('lead-gate-');
-      const shimDir = path.join(sourceDir, 'shim');
-      const gateEnv = {
-        ...process.env,
-        PATH: shimDir + ':' + process.env.PATH,
-        LEAD_TRIGGER_REAL_BLEPSIS: realBlepsis.stdout.trim(),
-        BLEPSIS_RUNTIME_DIR: browserRuntime.link,
-        CDP_PROFILE_DIR: path.join(browserRuntime.dir, 'browser-profile'),
-        ...browserEnvTags(browserRuntime.dir),
-      };
+    const browserRuntime = mintBrowserRuntime('lead-gate-');
+    const profileDir = path.join(browserRuntime.dir, 'browser-profile');
+    const gateEnv = {
+      ...process.env,
+      BLEPSIS_RUNTIME_DIR: browserRuntime.link,
+      CDP_PROFILE_DIR: profileDir,
+      ...browserEnvTags(browserRuntime.dir),
+    };
+    try {
+      const launch = await run('blepsis', ['launch'], { env: gateEnv });
+      if (launch.code !== 0) {
+        throw new Error('lead-trigger: blepsis launch failed (' + launch.code + '): ' + launch.stderr);
+      }
+      const [port] = fs.readFileSync(path.join(profileDir, 'DevToolsActivePort'), 'utf8').split('\n');
+      const { chromium } = createRequire(path.join(here, 'package.json'))('@playwright/test');
+      const browser = await chromium.connectOverCDP('http://127.0.0.1:' + port);
       try {
+        // Route at context scope before the gate opens its tab. The gate sees
+        // the original loader URL and the global set by its fixture response.
+        const [context] = browser.contexts();
+        await context.route((url) => url.origin === 'https://www.googletagmanager.com', (route) => {
+          if (new URL(route.request().url()).pathname !== '/gtm.js') return route.abort();
+          return route.fulfill({ path: path.join(distDir, 'gtm.js') });
+        });
         for (const gate of ['verify-consent-lifecycle.js', 'verify-analytics-id.js', 'verify-script-execution.js']) {
           console.log('lead-trigger: gate ' + gate + '...');
           const g = await run('node', [path.join(scriptsDir, gate), gtmProjectDir, '--analytics-config-path', analyticsConfig, '--dist-root', distDir], { cwd: gtmProjectDir, env: gateEnv });
@@ -333,9 +339,11 @@ async function main() {
           if (g.code !== 0) { console.error('lead-trigger: gate failed: ' + gate); failed = true; }
         }
       } finally {
-        stopBrowsersByProfile(path.join(browserRuntime.dir, 'browser-profile'));
-        removeBrowserRuntime(browserRuntime);
+        await browser.close();
       }
+    } finally {
+      stopBrowsersByProfile(profileDir);
+      removeBrowserRuntime(browserRuntime);
     }
   } finally {
     fs.writeFileSync(componentPath, componentBefore);
