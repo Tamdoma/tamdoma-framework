@@ -1065,4 +1065,4 @@ function checkCoverageChoices(log, evidence) {
   return errors;
 }
 
-module.exports = { checkCoverageChoices, PROVIDER_MARKERS, EXTERNAL_SCHEME, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
+module.exports = { checkCoverageChoices, PROVIDER_MARKERS, EXTERNAL_SCHEME, ASSET_EXT, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
