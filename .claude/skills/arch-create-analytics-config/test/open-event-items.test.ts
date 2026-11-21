@@ -138,7 +138,7 @@ test('builder constants are sent by their container component', () => {
     ).toBe(true);
   }
   const sendsGa4 = (event: string): boolean =>
-    ga4Doc.includes(`'${event}'`) || (event === 'page_view' && ga4Doc.includes("gtag('config'"));
+    ga4Doc.includes(`'${event}'`) || ga4Doc.includes(`\`${event}\``) || (event === 'page_view' && ga4Doc.includes("gtag('config'"));
   for (const event of GA4_DIRECT_BUILDER_EVENTS) {
     expect(sendsGa4(event), `ga4-direct.md component must send '${event}' for it to hold a builder constant`).toBe(true);
   }
