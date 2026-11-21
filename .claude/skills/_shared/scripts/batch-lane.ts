@@ -520,20 +520,22 @@ const repair = (args: string[]): number => {
   }
   const units = [...mergedByKey.values()].flat();
 
-  // Schema-facts join: the repairs envelope knows nothing about schema_facts,
-  // so repair units get them from the lane's own manifest, named through the
-  // gate handoff chain (gate inputs.phase_handoff_path -> that handoff's
-  // inputs.manifest_path). The lane manifest is never read by output dir:
-  // <output_path>/manifest.yaml is the page-assembly manifest, which shares
-  // unit_ids with the extraction lane. An unresolvable chain or missing file
-  // yields no join manifest; a repair unit whose items carry a SCHEMA_
-  // finding and whose manifest row lacks schema_facts is refused fail-closed.
+  // Join schema_facts and source_paths from the verified phase's manifest.
+  // The writing gate also accepts non-batch handoffs that name the writer
+  // output directory, where write-content publishes its manifest. For
+  // extraction, the project-root manifest belongs to page assembly.
   let manifestAbs: string | null = null;
   const phaseHandoffInput = isRecord(gateHandoff.inputs) ? gateHandoff.inputs.phase_handoff_path : undefined;
   if (typeof phaseHandoffInput === 'string' && phaseHandoffInput !== '' && fileExists(absPath(phaseHandoffInput))) {
     const phaseHandoff = parseJsonFile<{ inputs?: unknown }>(absPath(phaseHandoffInput));
-    const mp = isRecord(phaseHandoff.inputs) ? phaseHandoff.inputs.manifest_path : undefined;
-    if (typeof mp === 'string' && mp !== '') manifestAbs = absPath(mp);
+    if (isRecord(phaseHandoff.inputs)) {
+      const { manifest_path, output_path } = phaseHandoff.inputs;
+      if (typeof manifest_path === 'string' && manifest_path !== '') {
+        manifestAbs = absPath(manifest_path);
+      } else if (skill === 'write-batch' && typeof output_path === 'string' && output_path !== '') {
+        manifestAbs = join(absPath(output_path), 'manifest.yaml');
+      }
+    }
   }
   const manifestById = new Map<string, Unit>();
   if (manifestAbs !== null && fileExists(manifestAbs)) {
