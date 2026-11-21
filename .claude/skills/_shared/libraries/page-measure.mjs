@@ -1164,6 +1164,10 @@ async function cdpBrowser(port, method, params = {}) {
   }
 }
 
+export function readBrowserVersion(browser) {
+  return cdpBrowser(browser.port, 'Browser.getVersion');
+}
+
 async function pageList(port) {
   const res = await fetch('http://127.0.0.1:' + port + '/json/list');
   if (!res.ok) throw new Error('CDP /json/list failed: HTTP ' + res.status);

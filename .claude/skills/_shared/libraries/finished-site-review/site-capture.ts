@@ -11,7 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { writeJsonAtomic } from "../atomic-write";
@@ -19,6 +19,7 @@ import {
   bcOk,
   capturePage,
   evalOnPage,
+  readBrowserVersion,
   type IsolatedBrowser,
 } from "../page-measure.mjs";
 import { resolveStaticFile, serveStatic } from "../static-http.mjs";
@@ -777,7 +778,10 @@ export const captureFinishedSite = async (opts: {
     settings: {
       widths: SITE_REVIEW_WIDTHS,
       measureCards,
-      browser: opts.browser === null ? "stub" : opts.browser.binaryPath,
+      browser: opts.browser === null ? "stub" : {
+        launcher: await realpath(opts.browser.binaryPath),
+        version: await readBrowserVersion(opts.browser),
+      },
     },
   });
   const carried = new Map<string, { captures: StoredCapture["captures"]; review: PriorRouteReview; captureId: string }>();

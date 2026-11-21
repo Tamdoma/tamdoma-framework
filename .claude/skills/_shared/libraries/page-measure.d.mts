@@ -64,6 +64,13 @@ export function resolveBrowserBinary(env: Record<string, string | undefined>): s
 export function bcOk(runtimeDir: string, args: string[]): Promise<void>;
 export const launchStats: { launches: number };
 export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // throws BrowserUnavailableError when no usable browser
+export function readBrowserVersion(browser: IsolatedBrowser): Promise<{
+  protocolVersion: string;
+  product: string;
+  revision: string;
+  userAgent: string;
+  jsVersion: string;
+}>;
 export function openCaseBrowser(browser: IsolatedBrowser): Promise<CaseBrowser>;
 export function closeCaseBrowser(caseBrowser: CaseBrowser): Promise<void>;
 export function closeBrowser(browser: IsolatedBrowser): Promise<void>;
