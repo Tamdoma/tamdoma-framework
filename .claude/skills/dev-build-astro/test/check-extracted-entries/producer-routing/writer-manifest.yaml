@@ -1,0 +1,18 @@
+blueprint: fixture
+units:
+  - unit_id: plumbing
+    path: plumbing.md
+    route: /services/plumbing/
+    status: complete
+  - unit_id: privacy
+    path: privacy.md
+    route: /privacy/
+    status: complete
+  - unit_id: privacy-content
+    path: privacy-content.md
+    route: /privacy-content/
+    status: complete
+  - unit_id: privacy-title
+    path: privacy-title.md
+    route: /privacy-title/
+    status: complete

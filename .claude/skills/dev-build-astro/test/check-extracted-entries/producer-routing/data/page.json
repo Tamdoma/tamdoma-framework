@@ -1,0 +1,36 @@
+{
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-content",
+      "heading": "Residential Plumbing",
+      "body": "Fast repairs for every home.",
+      "count": "3"
+    },
+    "promo": {
+      "sectionId": "promo",
+      "parseStatus": "structured",
+      "component": "comp-unreadable",
+      "body": "Member discounts all season."
+    },
+    "promo-b": {
+      "sectionId": "promo-b",
+      "parseStatus": "structured",
+      "component": "comp-variant",
+      "body": "Seasonal offer banner."
+    },
+    "promo-c": {
+      "sectionId": "promo-c",
+      "parseStatus": "structured",
+      "component": "comp-invalid",
+      "body": "Extra promo copy."
+    },
+    "ghost": {
+      "sectionId": "ghost",
+      "parseStatus": "structured",
+      "component": "comp-invalid",
+      "body": "different text"
+    }
+  }
+}
