@@ -521,13 +521,22 @@ const repair = (args: string[]): number => {
   const units = [...mergedByKey.values()].flat();
 
   // Schema-facts join: the repairs envelope knows nothing about schema_facts,
-  // so repair units get them from the dispatch manifest written under the
-  // output dir. The manifest is read only when it exists; a repair unit whose
-  // items carry a SCHEMA_ finding and whose manifest row lacks schema_facts is
-  // refused fail-closed.
-  const manifestAbs = outdirAbs + '/manifest.yaml';
+  // so repair units get them from the lane's own manifest, named through the
+  // gate handoff chain (gate inputs.phase_handoff_path -> that handoff's
+  // inputs.manifest_path). The lane manifest is never read by output dir:
+  // <output_path>/manifest.yaml is the page-assembly manifest, which shares
+  // unit_ids with the extraction lane. An unresolvable chain or missing file
+  // yields no join manifest; a repair unit whose items carry a SCHEMA_
+  // finding and whose manifest row lacks schema_facts is refused fail-closed.
+  let manifestAbs: string | null = null;
+  const phaseHandoffInput = isRecord(gateHandoff.inputs) ? gateHandoff.inputs.phase_handoff_path : undefined;
+  if (typeof phaseHandoffInput === 'string' && phaseHandoffInput !== '' && fileExists(absPath(phaseHandoffInput))) {
+    const phaseHandoff = parseJsonFile<{ inputs?: unknown }>(absPath(phaseHandoffInput));
+    const mp = isRecord(phaseHandoff.inputs) ? phaseHandoff.inputs.manifest_path : undefined;
+    if (typeof mp === 'string' && mp !== '') manifestAbs = absPath(mp);
+  }
   const manifestById = new Map<string, Unit>();
-  if (fileExists(manifestAbs)) {
+  if (manifestAbs !== null && fileExists(manifestAbs)) {
     const manifestUnits = loadYaml(manifestAbs).units;
     for (const mu of Array.isArray(manifestUnits) ? (manifestUnits as Unit[]) : []) {
       manifestById.set(jqRender(mu.unit_id), mu);

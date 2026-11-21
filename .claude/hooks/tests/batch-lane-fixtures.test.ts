@@ -136,6 +136,24 @@ writeFixture('objective.txt', OBJECTIVE);
 writeFixture('gate-log.md', '---\nskill: gate-fixture\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
 writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-fixture-1', outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' } }, null, 2) + '\n');
 
+// The repair schema-facts join names the lane manifest through the gate
+// handoff chain (inputs.phase_handoff_path -> inputs.manifest_path), never
+// by output dir. relDir scopes the chain's files so several tests can build
+// one each; the shared gate-log.md is enough for gate receipt resolution.
+function writeGateChain(relDir: string, manifestRepoRef: string, id: string = 'gate-fixture-1'): string {
+  writeFixture(relDir + '/phase-handoff.json', JSON.stringify({
+    id: 'phase-' + relDir.replace(/[^a-z0-9]+/g, '-'),
+    inputs: { manifest_path: manifestRepoRef },
+  }, null, 2) + '\n');
+  const gateRel = '.temp/batch-lane-fixtures-test/' + relDir + '/gate-handoff.json';
+  writeFixture(relDir + '/gate-handoff.json', JSON.stringify({
+    id,
+    inputs: { phase_handoff_path: '/.temp/batch-lane-fixtures-test/' + relDir + '/phase-handoff.json' },
+    outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' },
+  }, null, 2) + '\n');
+  return gateRel;
+}
+
 test('write-batch create handoffs cover create and review_only units and validate', () => {
   writeFixture('wb/specs/u1.yaml', 'unit_id: wb1\n');
   writeFixture('wb/specs/u2.yaml', 'unit_id: wb2\n');
@@ -774,8 +792,9 @@ repairs:
   items:
   - img-alt-missing
 `);
+  const gateRel = writeGateChain('sr', envRef('sr/out') + '/manifest.yaml');
   const dir = path.join(fixtureRoot, 'sr/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sr.yaml', dir, 'srr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  const r = runRepairWithGate('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sr.yaml', dir, 'srr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch', gateRel);
   expect(r.code === 0, 'dev-assemble-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const items = firstItems(dir);
   const byId = new Map(items.map((u) => [u.unit_id as string, u.schema_facts]));
@@ -806,8 +825,9 @@ repairs:
   items:
   - SCHEMA_RESIDUAL_TOKEN
 `);
+  const gateRel = writeGateChain('sx', envRef('sx/out') + '/manifest.yaml');
   const dir = path.join(fixtureRoot, 'sx/handoffs-repair');
-  const r = runRepair('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sx.yaml', dir, 'sxr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch');
+  const r = runRepairWithGate('.temp/batch-lane-fixtures-test/gate-fixture-1/repairs-sx.yaml', dir, 'sxr', '.spec/testing/logs/dev-assemble-batch', 'dev-assemble-batch', gateRel);
   expect(r.code === 1, 'repair with a SCHEMA_ finding and no schema_facts must exit 1: ' + r.stdout).toBe(true);
   expect(r.stderr.includes('SCHEMA_FACTS_MISSING:homepage'), 'stderr names the unit: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
