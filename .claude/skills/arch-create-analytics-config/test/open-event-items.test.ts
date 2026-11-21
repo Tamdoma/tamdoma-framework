@@ -122,6 +122,13 @@ test('ga4-direct bound and unbound click goals', () => {
   expect(notes).not.toContain('**cta_click**');
 });
 
+test('ga4-direct reports an unbound cta_click goal', () => {
+  const { dir } = setupCase('ga4-direct');
+  const notes = fs.readFileSync(path.join(dir, 'notes.md'), 'utf8');
+  const today = new Date().toISOString().slice(0, 10);
+  expect(openLines(notes)).toContain(expectedLine('cta_click', today));
+});
+
 test('ga4-direct documents a configured click event without a matching goal', () => {
   const { dir } = setupCase('ga4-direct');
   const tracking = fs.readFileSync(path.join(dir, 'client-side-tracking.md'), 'utf8');
