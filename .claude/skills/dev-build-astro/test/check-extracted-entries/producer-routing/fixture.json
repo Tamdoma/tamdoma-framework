@@ -12,12 +12,13 @@
         "plumbing intro blank-shown badge dev-extract-batch",
         "plumbing promo props-unavailable comp-unreadable:unreadable dev-build-astro",
         "plumbing promo-b props-unavailable comp-variant:unreadable dev-build-astro",
+        "plumbing promo-d props-unavailable comp-extends:unreadable dev-build-astro",
         "plumbing promo-c binding-invalid outside={\"photo\":\"\"} design-create-compositions",
         "plumbing orphan binding-missing comp-ghost design-create-compositions",
         "privacy-content  props-misfit content dev-extract-batch",
         "privacy-title  props-misfit meta.title dev-extract-batch"
       ],
-      "expectCount": 9,
+      "expectCount": 10,
       "expectEvidence": [
         "plumbing ghost unbound-unit ghost#paragraph-1 dev-extract-batch"
       ]

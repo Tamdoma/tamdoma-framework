@@ -86,6 +86,21 @@
           "body"
         ]
       }
+    },
+    {
+      "order": 7,
+      "component": "comp-extends",
+      "content_source": "promo-d",
+      "binding": {
+        "consumer_id": "promo-d",
+        "sources": [
+          "promo-d"
+        ],
+        "component": "comp-extends",
+        "shown": [
+          "body"
+        ]
+      }
     }
   ]
 }

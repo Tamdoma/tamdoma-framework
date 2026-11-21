@@ -15,6 +15,10 @@
     "comp-invalid": {
       "astroComponent": "components/comp-invalid.astro",
       "status": "matched"
+    },
+    "comp-extends": {
+      "astroComponent": "components/comp-extends.astro",
+      "status": "matched"
     }
   }
 }

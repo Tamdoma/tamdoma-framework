@@ -39,6 +39,12 @@ Ghost body the entry never renders.
 
 <!-- /section -->
 
+<!-- section: promo-d -->
+
+Late promo copy.
+
+<!-- /section -->
+
 <!-- METADATA -->
 
 ## Handoff Notes

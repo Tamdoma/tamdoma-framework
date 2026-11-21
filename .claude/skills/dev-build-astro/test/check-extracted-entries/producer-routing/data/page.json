@@ -31,6 +31,12 @@
       "parseStatus": "structured",
       "component": "comp-invalid",
       "body": "different text"
+    },
+    "promo-d": {
+      "sectionId": "promo-d",
+      "parseStatus": "structured",
+      "component": "comp-extends",
+      "body": "Late promo copy."
     }
   }
 }
