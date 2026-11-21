@@ -196,3 +196,21 @@ describe('criterion 10: purchase-facts exit-1 repair', () => {
     }
   });
 });
+
+describe('criterion 11: coverage.md producer-defect routing', () => {
+  const step4 = (): string => section(
+    read('.claude/skills/dev-build-astro/subroutines/finalize/coverage.md'),
+    '### Step 4: Verify Content Coverage',
+  );
+  test('Step 4 branches findings by producer under the existing HALT protocol', () => {
+    const text = step4();
+    expect(text, 'Step 4 section missing').not.toBe('');
+    for (const pin of [
+      'dev-extract-batch',
+      'HALT: BLOCKING_ERROR',
+    ]) {
+      expect(text, `Step 4 missing ${JSON.stringify(pin)}`).toContain(pin);
+    }
+    expect(text).not.toContain('PRODUCER_DEFECT');
+  });
+});

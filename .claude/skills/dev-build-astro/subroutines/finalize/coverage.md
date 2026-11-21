@@ -60,6 +60,10 @@ Coverage scope is the resolved member set from `family-membership.ts check` — 
 
 After all media and team integrations complete, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the final working files across the resolved member set (not per-page): independent source inventory with relationships, resolved N:1 bindings, Props fit, and no blank shown value. Pass the resolved secondary list (the planner `secondary_pages.pages` unit-ID file) as `--secondary <file>` so secondary units check against their own `{meta, content}` extraction contract instead of a composition. The old 90%/50% key census is retired; a dropped block or broken relationship fails as a named finding instead of a percentage.
 
+Each finding line ends with the producer of the wrong artifact, and the branch reads that label, never the running skill's name. Only `dev-extract-batch` findings are data this finalize repairs: fix the page data and rerun the check under the repair rule. For a finding naming another producer, `design-create-compositions` names the composition operation and `dev-build-astro` names the component-build operation.
+
+Before halting for a producer defect, write the following signal and every non-data finding line verbatim in the body of the existing `handoff.outputs.log_path`. Return the signal on one line with the actual producer and log path: `HALT: BLOCKING_ERROR: producer <producer>: read the finding lines in Log: <log_path>`. The orchestrator's `## Producer-Defect HALT` reads the log and carries the lines for the named producer on its repair handoff. After the producer's repair, rerun this coverage operation before saving the approved revision.
+
 Writer units the data does not claim print as `EVIDENCE <page> <consumer> unbound-unit <target> <producer>` lines, never findings: the check exits 0 on evidence alone. Read those lines and decide per page whether content is actually missing. Record the choice for every page that had evidence as one line in `log_path`:
 
 ```
@@ -104,5 +108,6 @@ After finalize completes, `src/data/` is fully populated:
 ## Validation Checklist
 
 - [ ] Content coverage verified across the resolved member set (`custom` + `families` + `secondary` from `family-membership.ts check`); stale files outside the set count for no one
+- [ ] Each finding's producer branch applied: `dev-extract-batch` findings repaired in the data flow; producer defects halted with `HALT: BLOCKING_ERROR` naming the producer and linking to the verbatim lines in the dispatch log, and this coverage operation rerun after the producer's repair, before saving
 - [ ] Hero data gate applied to every `status: complete` page (`HERO_DATA_UNREADABLE` halt; required-field enforcement runs on `binding.shown` at extraction)
 - [ ] When `offer_slug` is bound, team-directory/location writes are under `src/offers/<slug>/data/`, the hero gate searched the offer data root, media delivery wrote only under `public/offers/<slug>/media/`, and `src/data/shared/` plus `public/` are byte-identical before and after the run
