@@ -77,6 +77,15 @@ function openLines(text: string): string[] {
   return text.split('\n').filter((line) => line.includes('— open item'));
 }
 
+function sectionText(text: string, heading: string): string {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.trim() === heading);
+  expect(start, `heading ${heading} must exist`).toBeGreaterThanOrEqual(0);
+  const rest = lines.slice(start + 1);
+  const next = rest.findIndex((line) => line.startsWith('## '));
+  return (next === -1 ? rest : rest.slice(0, next)).join('\n');
+}
+
 function countMarkers(text: string): number {
   return text.split('\n').filter((line) => line.trim() === START).length;
 }
@@ -91,11 +100,17 @@ test('gtm signup names sign_up in all three outputs and a rerun leaves one block
   const tracking = fs.readFileSync(path.join(dir, 'client-side-tracking.md'), 'utf8');
   const log = fs.readFileSync(logPath, 'utf8');
   const today = new Date().toISOString().slice(0, 10);
-  for (const [name, text] of [['notes.md', notes], ['client-side-tracking.md', tracking], ['log.md', log]] as const) {
+  for (const [name, text, heading] of [
+    ['notes.md', notes, '## Follow-up Required'],
+    ['client-side-tracking.md', tracking, '## DataLayer Events Required'],
+    ['log.md', log, '## Handoff Notes']
+  ] as const) {
     const lines = openLines(text);
     expect(lines, `${name}: exactly one open item line`).toHaveLength(1);
     expect(lines[0], `${name}: literal sign_up line`).toBe(expectedLine('sign_up', today));
-    expect(text, `${name}: run date`).toContain(today);
+    const section = sectionText(text, heading);
+    expect(openLines(section), `${name}: the open item must live inside ${heading}`).toHaveLength(1);
+    expect(section, `${name}: run date`).toContain(today);
   }
   expect(openLines(log)).toHaveLength(1);
 
@@ -119,7 +134,6 @@ test('ga4-direct bound and unbound click goals', () => {
   expect(lines).toEqual(want);
   // sign_up is bound by the on: click custom_events row; email_click's on: submit row binds nothing.
   expect(notes).not.toContain('**sign_up**');
-  expect(notes).not.toContain('**cta_click**');
 });
 
 test('ga4-direct reports an unbound cta_click goal', () => {
@@ -145,17 +159,35 @@ test('gtm cta_click customEvent yields no open item', () => {
 test('builder constants are sent by their container component', () => {
   const gtmDoc = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/subroutines/analytics/gtm.md'), 'utf8');
   const ga4Doc = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md'), 'utf8');
+  // ga4-direct documents generate_lead as emitted by the thank-you page seed it names.
+  const seedCode = fs.readFileSync(path.join(repoRoot, '.claude/skills/dev-build-astro/kit/thank-you.astro'), 'utf8');
   for (const event of GTM_BUILDER_EVENTS) {
     expect(
       gtmDoc.includes(`event: '${event}'`),
       `gtm.md Analytics.astro must push event '${event}' for it to hold a builder constant`
     ).toBe(true);
   }
+  // An emission literal only: `gtag('event', '{e}'` or `event: '{e}'` in the
+  // component or its documented seed, plus gtag('config') for page_view. A
+  // quoted or backticked name reference is not a sender (see the `cta_click`
+  // conditional in the component).
+  const emits = (text: string, event: string): boolean =>
+    text.includes(`gtag('event', '${event}'`) || text.includes(`event: '${event}'`);
   const sendsGa4 = (event: string): boolean =>
-    ga4Doc.includes(`'${event}'`) || ga4Doc.includes(`\`${event}\``) || (event === 'page_view' && ga4Doc.includes("gtag('config'"));
+    emits(ga4Doc, event) || emits(seedCode, event) || (event === 'page_view' && ga4Doc.includes("gtag('config'"));
   for (const event of GA4_DIRECT_BUILDER_EVENTS) {
-    expect(sendsGa4(event), `ga4-direct.md component must send '${event}' for it to hold a builder constant`).toBe(true);
+    expect(sendsGa4(event), `ga4-direct.md component or its named seed must emit '${event}' for it to hold a builder constant`).toBe(true);
   }
+});
+
+test('ga4-direct opens an unbound sign_up goal', () => {
+  const { dir, expected } = setupCase('ga4-direct-unbound');
+  const notes = fs.readFileSync(path.join(dir, 'notes.md'), 'utf8');
+  const today = new Date().toISOString().slice(0, 10);
+  const lines = openLines(notes).sort();
+  const want = [...expected.open_items].sort().map((name) => expectedLine(name, today));
+  expect(lines, 'sign_up with no on: click binding is an open item').toEqual(want);
+  expect(lines).toContain(expectedLine('sign_up', today));
 });
 
 test('storefront item fires only on a supplied ecommerce_platform', () => {
