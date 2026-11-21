@@ -908,8 +908,25 @@ function runSourceChecksSelfTest() {
     write(mockups, 'two.html', '<html><body><section>c</section><section>d</section></body></html>');
     for (const [mode, extra] of [['normal', []], ['strict', ['--strict']]]) {
       const run = runCli(project, ['--mockup-path', mockups, ...extra]);
-      const ratio = /Component coverage: \d+\/\d+ \(\d+(\.\d+)?%/.test(run.blockOf('Check 7'));
-      report(`coverage-ratio-${mode}`, run.status === 0 && ratio,
+      report(`coverage-ratio-${mode}`, run.status === 0
+        && run.blockOf('Check 7').includes('Component coverage: 0/4'),
+        `exit ${run.status}; check7: ${run.blockOf('Check 7').slice(0, 200)}`);
+    }
+  }
+
+  // Check 7 with a file --mockup-path: the pre-page-gate handoff passes one
+  // HTML file. Check 7 must run and count that file's sections only (0/2,
+  // not the folder's 0/4).
+  {
+    const project = materialize('coverage-file');
+    const mockups = path.join(project, 'mockups');
+    const file = path.join(mockups, 'one.html');
+    write(mockups, 'one.html', '<html><body><section>a</section><section>b</section></body></html>');
+    write(mockups, 'two.html', '<html><body><section>c</section><section>d</section></body></html>');
+    for (const [mode, extra] of [['normal', []], ['strict', ['--strict']]]) {
+      const run = runCli(project, ['--mockup-path', file, ...extra]);
+      report(`coverage-file-path-${mode}`, run.status === 0
+        && run.blockOf('Check 7').includes('Component coverage: 0/2'),
         `exit ${run.status}; check7: ${run.blockOf('Check 7').slice(0, 200)}`);
     }
   }
