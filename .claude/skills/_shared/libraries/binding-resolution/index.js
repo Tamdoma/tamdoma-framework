@@ -125,6 +125,141 @@ function resolvePropValues(binding, inventory, componentProps) {
   return { values, units };
 }
 
+// --------------------------------------------------------------------------
+// blankShownCovered
+// --------------------------------------------------------------------------
+
+const NORM_INLINE = /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]*)\]\(([^)]+)\)/g;
+
+// Rendered-copy normalization for shown-coverage compares: images and links
+// collapse to alt/label, formatting markers strip, whitespace folds,
+// lowercase. The same reduction check-extracted-entries' norm applies.
+function normText(value) {
+  return String(value)
+    .replace(NORM_INLINE, (match, alt, _src, label) => (alt !== undefined ? alt : label))
+    .replace(/(\*\*|__|~~|`+)/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function scalarLeaves(node, out) {
+  if (node === null || node === undefined) return out;
+  if (typeof node !== 'object') {
+    out.push(node);
+    return out;
+  }
+  for (const value of Array.isArray(node) ? node : Object.values(node)) {
+    scalarLeaves(value, out);
+  }
+  return out;
+}
+
+// blankShownCovered(prop, { props, render, units, evidence }) -> boolean:
+// true means a blank shown prop stays covered and its blank-shown finding
+// drops; false leaves the per-prop rule standing. props is the caller's
+// binding prop map; render maps prop -> claimed unit ids (or unit objects),
+// as a Map or plain object; units is the caller's inventory ({units:[...]} or
+// the bare array). A prop not ref-bound, or bound to refs claiming only
+// heading units, is never covered.
+//
+// Coverage needs another ref-bound prop rendering non-heading body text of
+// the blank prop's own ref sources (heading-equal text does not count).
+// evidence null selects the render-claim form: the claimed units themselves
+// carry that text. With evidence present ({sourceHeadings, bodyTexts,
+// entry}), a bodyTexts Map swaps the substrate to propTexts — non-blocks
+// entry scalar leaves plus joined top-level values, normalized — matched
+// against the source's bodyTexts on normalized equality or either-way
+// includes with an 8-char shorter side; bodyTexts null keeps render claims.
+// Either way every H1/H2 text of each ref source must appear in propTexts:
+// sourceHeadings null derives them from units (kind 'heading', level <= 2).
+function blankShownCovered(prop, options) {
+  const opts = options || {};
+  const props = opts.props && typeof opts.props === 'object' && !Array.isArray(opts.props)
+    ? opts.props
+    : {};
+  const bound = propBinding(props[prop]);
+  if (bound.kind !== 'ref') return false;
+  const unitList = Array.isArray(opts.units)
+    ? opts.units
+    : (opts.units && Array.isArray(opts.units.units) ? opts.units.units : []);
+  const refSources = [...new Set(bound.refs.map((ref) => parseRef(ref).source))];
+  const ownUnits = bound.refs.flatMap((ref) => resolveRefTargets(ref, { units: unitList }).units);
+  if (ownUnits.length > 0 && ownUnits.every(isHeading)) return false;
+
+  const render = opts.render;
+  const claimsOf = (name) => render instanceof Map
+    ? (render.get(name) || [])
+    : (render && typeof render === 'object' && !Array.isArray(render) ? (render[name] || []) : []);
+  const unitById = new Map(unitList.map((unit) => [unit.id, unit]));
+  const headingTextsBySource = new Map();
+  const headingTextsOf = (source) => {
+    if (!headingTextsBySource.has(source)) {
+      headingTextsBySource.set(source, new Set(unitList
+        .filter((unit) => unit.source_ref === source && isHeading(unit))
+        .map((unit) => normText(unit.text || ''))));
+    }
+    return headingTextsBySource.get(source);
+  };
+  const renderClaimsCover = () => {
+    for (const other of Object.keys(props)) {
+      if (other === prop) continue;
+      if (propBinding(props[other]).kind !== 'ref') continue;
+      for (const claim of claimsOf(other)) {
+        const unit = typeof claim === 'string' ? unitById.get(claim) : claim;
+        if (unit === null || typeof unit !== 'object') continue;
+        if (isHeading(unit) || !refSources.includes(unit.source_ref)) continue;
+        const text = normText(unit.text || '');
+        if (text.length === 0 || headingTextsOf(unit.source_ref).has(text)) continue;
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const evidence = opts.evidence;
+  if (!evidence) return renderClaimsCover();
+
+  const propTexts = new Set();
+  const entry = evidence.entry;
+  if (entry !== null && typeof entry === 'object') {
+    for (const [key, value] of Object.entries(entry)) {
+      if (key === 'blocks') continue;
+      const leaves = scalarLeaves(value, []);
+      for (const leaf of leaves) {
+        const text = normText(leaf);
+        if (text.length > 0) propTexts.add(text);
+      }
+      const joined = normText(leaves.join(' '));
+      if (joined.length > 0) propTexts.add(joined);
+    }
+  }
+  const sourceHeadingTexts = (source) => {
+    const map = evidence.sourceHeadings;
+    const texts = map instanceof Map
+      ? (map.get(source) || [])
+      : unitList
+        .filter((unit) => unit.source_ref === source && isHeading(unit) && unit.level <= 2)
+        .map((unit) => unit.text || '');
+    return texts.map(normText).filter((text) => text.length > 0);
+  };
+  const headingsCovered = refSources.every((source) =>
+    sourceHeadingTexts(source).every((text) => propTexts.has(text)));
+  if (!headingsCovered) return false;
+  if (!(evidence.bodyTexts instanceof Map)) return renderClaimsCover();
+  return refSources.some((source) => {
+    const excluded = new Set(sourceHeadingTexts(source));
+    const bodies = (evidence.bodyTexts.get(source) || [])
+      .map(normText)
+      .filter((text) => text.length > 0);
+    return bodies.some((body) => [...propTexts].some((propText) =>
+      !excluded.has(propText) &&
+      (propText === body ||
+        (Math.min(propText.length, body.length) >= 8 &&
+          (propText.includes(body) || body.includes(propText))))));
+  });
+}
+
 module.exports = {
   isHeading,
   parseRef,
@@ -134,4 +269,5 @@ module.exports = {
   valueBlank,
   resolvePropValue,
   resolvePropValues,
+  blankShownCovered,
 };
