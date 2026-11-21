@@ -250,6 +250,72 @@ async function main() {
     fs.rmSync(srcScripts, { recursive: true, force: true });
   }
 
+  // Simultaneous findings on several routes (first-paint-parallel-pairs
+  // criterion 2): the pooled gate reports the same finding set and exit as
+  // the serial gate — exactly 8 FIRST_PAINT_HIDDEN lines, one per
+  // route x viewport, order free.
+  {
+    const routes = ['/hidden-reveal', '/hidden-keyframe-delay', '/hidden-scroll-io', '/hidden-bg'];
+    const distRoot = makeDist(siteDir, 'simultaneous', new Set(routes));
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    const hidden = output.split('\n').filter((l) => l.startsWith('FIRST_PAINT_HIDDEN:'));
+    let ok = res.code !== 0 && hidden.length === 8;
+    for (const r of routes) {
+      for (const vp of ['412x823', '1440x900']) {
+        if (!output.includes('FIRST_PAINT_HIDDEN:' + r + ':' + vp + ':')) ok = false;
+      }
+    }
+    report(ok, 'gate case simultaneous-findings',
+      'exit ' + res.code + ' hidden=' + hidden.length + ' :: ' + output.slice(-1200));
+  }
+
+  // Sentinel stop bound (first-paint-parallel-pairs criterion 2): /aaa fails
+  // the pass-A sentinel and no more than half of the 80 pairs may be
+  // measured. The pair-pool claims while the sentinel read is in flight, so
+  // the bound is not exact; <= 40 of 80 proves new pairs stopped starting.
+  {
+    const distRoot = makeDist(siteDir, 'sentinel-pool', new Set(['/sentinel-kill', '/pass']));
+    fs.renameSync(path.join(distRoot, 'sentinel-kill.html'), path.join(distRoot, 'aaa.html'));
+    for (let i = 1; i <= 39; i += 1) {
+      fs.copyFileSync(path.join(distRoot, 'pass.html'), path.join(distRoot, 'r' + String(i).padStart(3, '0') + '.html'));
+    }
+    fs.rmSync(path.join(distRoot, 'pass.html'));
+    const casePrefix = (l) => l.startsWith('aaa-') || /^r\d{3}-/.test(l);
+    for (const l of fs.readdirSync(EFFECTIVE_TRACE_DIR)) {
+      if (casePrefix(l)) fs.rmSync(path.join(EFFECTIVE_TRACE_DIR, l), { force: true });
+    }
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    const measured = fs.readdirSync(EFFECTIVE_TRACE_DIR)
+      .filter((l) => casePrefix(l) && l.endsWith('-passA.zip')).length;
+    const ok = res.code !== 0
+      && output.includes('FIRST_PAINT_PASS_A_SENTINEL_MISSING')
+      && measured <= 40;
+    report(ok, 'gate case sentinel-stops-pairs',
+      'exit ' + res.code + ' measured=' + measured + '/80 :: ' + output.slice(-800));
+  }
+
+  // The first route has a mobile finding and fails the desktop sentinel.
+  // The second route also has findings, but sits after the failed pair.
+  {
+    const distRoot = makeDist(siteDir, 'sentinel-finding-boundary', new Set(['/hidden-reveal']));
+    const html = fs.readFileSync(path.join(distRoot, 'hidden-reveal.html'), 'utf8');
+    const head = [
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<script>if (matchMedia("(min-width: 1000px)").matches) delete window.__firstPaintStub;</script>',
+      '</head>'
+    ].join('\n');
+    fs.writeFileSync(path.join(distRoot, 'aaa.html'), html.replace('</head>', head));
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    const findings = output.split('\n').filter((line) => line.startsWith('FIRST_PAINT_'));
+    const ok = res.code === 1 && findings.length === 2
+      && expectFinding(output, '/aaa', '412x823', 'reveal')
+      && findings.includes('FIRST_PAINT_PASS_A_SENTINEL_MISSING');
+    report(ok, 'gate case sentinel-finding-boundary', 'exit ' + res.code + ' :: ' + output.slice(-800));
+  }
+
   // External request containment.
   {
     const distRoot = makeDist(siteDir, 'external', new Set(['/external']));
@@ -299,6 +365,28 @@ async function main() {
     }
     if (ok && c.code === 0) ok = !output.includes('FIRST_PAINT_CANDIDATE_MISSING');
     report(ok, 'gate case ' + c.name, 'exit ' + res.code + ' :: ' + output.slice(-1200));
+  }
+
+  // The mobile animation makes the desktop pair finish first. The missing
+  // candidate still belongs to the first viewport in the serial scan.
+  {
+    const distRoot = makeDist(siteDir, 'media-viewport-order', new Set(['/media-plain']));
+    const page = path.join(distRoot, 'media-plain.html');
+    const head = [
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<style>',
+      '@keyframes mobile-enter { from { transform: translateX(-8px); } to { transform: translateX(0); } }',
+      '@media (max-width: 767px) { h1 { animation: mobile-enter 1s ease-out; } }',
+      '</style>',
+      '</head>'
+    ].join('\n');
+    fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('</head>', head));
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    const missing = output.split('\n').filter((line) => line.startsWith('FIRST_PAINT_CANDIDATE_MISSING:'));
+    const ok = res.code === 1 && missing.length === 1
+      && missing[0].startsWith('FIRST_PAINT_CANDIDATE_MISSING:/media-plain:412x823:');
+    report(ok, 'gate case media-viewport-order', 'exit ' + res.code + ' :: ' + output.slice(-800));
   }
 
   // A dist without any site media map carries no candidate-bearing photos
@@ -516,7 +604,7 @@ async function main() {
       && routes === 'build-verify,default,page-assembly-finalize'
       && Array.isArray(gate.args) && gate.args.join(' ').includes('${project_path}')
       && gate.args.join(' ').includes('--dist-root ${dist_root}')
-      && typeof gate.timeout_ms === 'number' && gate.timeout_ms > 0;
+      && gate.timeout_ms === 600000;
     report(ok, 'verification-gates.json first-paint entry',
       ok ? '' : JSON.stringify(gate || null).slice(0, 800));
   }
