@@ -290,6 +290,17 @@ describe("capture reuse at the captureFinishedSite boundary", () => {
       manifest = await capture(site);
       expect(routeEntry(manifest, "/about").reused).toBe(false);
       expect(routeEntry(manifest, "/").reused).toBe(true);
+
+      // A tampered stored measured JSON no longer matches its hash.
+      const json = join(site.outDir, "about-360.json");
+      const jsonBytes = readFileSync(json);
+      jsonBytes[10] ^= 0xff;
+      writeFileSync(json, jsonBytes);
+      writeReview(site, manifest);
+      rebuild(site);
+      manifest = await capture(site);
+      expect(routeEntry(manifest, "/about").reused).toBe(false);
+      expect(routeEntry(manifest, "/").reused).toBe(true);
     }),
   );
 
