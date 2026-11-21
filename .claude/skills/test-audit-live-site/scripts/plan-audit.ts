@@ -243,7 +243,9 @@ function locList(value: { loc?: string }[] | { loc?: string } | undefined): stri
 	return rows.map((row) => (typeof row.loc === 'string' ? row.loc : '')).filter((loc) => loc !== '');
 }
 
-async function sitemapPathnames(site: string, fetchPage: AuditFetch): Promise<string[]> {
+// Returns the published locs; pathnames are kept beside each loc for the
+// live/planned comparison, while the fetch list keeps the URL as published.
+async function sitemapUrls(site: string, fetchPage: AuditFetch): Promise<{ loc: string; pathname: string }[]> {
 	const parser = new XMLParser({ ignoreAttributes: true });
 	const origin: string = new URL(site.includes('://') ? site : `https://${site}`).origin;
 	const fetchXml = async (url: string): Promise<SitemapDocument> => {
@@ -258,22 +260,26 @@ async function sitemapPathnames(site: string, fetchPage: AuditFetch): Promise<st
 		if (validation !== true) refuse('SITEMAP_INVALID', `${url}: ${validation.err.msg}`);
 		return parser.parse(result.body) as SitemapDocument;
 	};
-	const urlsetPaths = (doc: SitemapDocument, url: string): string[] => {
+	const urlsetLocs = (doc: SitemapDocument, url: string): { loc: string; pathname: string }[] => {
 		if (doc.urlset === undefined) refuse('SITEMAP_INVALID', `${url}: expected a sitemap urlset`);
-		return locList(doc.urlset === '' ? undefined : doc.urlset.url).map((loc) => sitemapLocation(loc).pathname);
+		return locList(doc.urlset === '' ? undefined : doc.urlset.url).map((loc) => {
+			const parsed: URL = sitemapLocation(loc);
+			if (!isAuditOrigin(parsed, origin)) refuse('SITEMAP_INVALID', `${loc}: outside the audit origin ${origin}`);
+			return { loc, pathname: parsed.pathname };
+		});
 	};
 	const rootUrl: string = `${origin}/sitemap.xml`;
 	const root = await fetchXml(rootUrl);
 	if (root.sitemapindex !== undefined) {
 		const children: string[] = locList(root.sitemapindex === '' ? undefined : root.sitemapindex.sitemap);
-		const pathnames: string[] = [];
+		const locs: { loc: string; pathname: string }[] = [];
 		for (const child of children) {
 			const doc = await fetchXml(child);
-			pathnames.push(...urlsetPaths(doc, child));
+			locs.push(...urlsetLocs(doc, child));
 		}
-		return pathnames;
+		return locs;
 	}
-	return urlsetPaths(root, rootUrl);
+	return urlsetLocs(root, rootUrl);
 }
 
 function sitemapLocation(loc: string): URL {
@@ -412,8 +418,8 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 
 	// ---- live reads ----
 	const origin = new URL(options.site.includes('://') ? options.site : `https://${options.site}`).origin;
-	const sitemapPaths = await sitemapPathnames(options.site, options.fetchPage ?? defaultSitemapFetch);
-	const liveSet = new Set(sitemapPaths.map(stripOneSlash));
+	const sitemapLocs = await sitemapUrls(options.site, options.fetchPage ?? defaultSitemapFetch);
+	const liveByPath = new Map(sitemapLocs.map((entry) => [stripOneSlash(entry.pathname), entry.loc]));
 	const plannedRoutes = pagePlan.routes;
 	const officeByRoute = new Map<string, string>();
 	for (const route of plannedRoutes) {
@@ -436,10 +442,10 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 				keyword: typeof route.keyword === 'string' && route.keyword !== '-' ? route.keyword : NO_PHRASE,
 				services: route.services ?? [],
 				office,
-				status: liveSet.has(normalized) ? 'live-and-planned' : 'planned-not-live',
+				status: liveByPath.has(normalized) ? 'live-and-planned' : 'planned-not-live',
 			};
 		}),
-		...[...liveSet]
+		...[...liveByPath.keys()]
 			.filter((pathname) => !plannedSet.has(pathname))
 			.map((pathname) => ({
 				route: pathname,
@@ -452,7 +458,7 @@ export async function planAudit(options: PlanAuditOptions): Promise<PlanAuditRes
 
 	const fetch_list = routes
 		.filter((route) => route.status === 'live-and-planned')
-		.map((route) => `${origin}${route.route}`);
+		.map((route) => liveByPath.get(route.route)!);
 
 	// ---- run folder ----
 	mkdirSync(siteDir, { recursive: true });
