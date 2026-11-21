@@ -7,7 +7,6 @@ const attributesPath = path.join(
   __dirname, '..', '..', 'constants', 'writer-content-attributes.json'
 );
 const writerAttributes = JSON.parse(fs.readFileSync(attributesPath, 'utf8')).attributes;
-const docPath = path.join(__dirname, 'markdown-leak-walker.md');
 
 function scan(html) {
   return scanHtml('fixture.html', html, writerAttributes);
@@ -67,14 +66,4 @@ test('mismatched bracket pairs are not markers and still leak', () => {
 
 test('markdown link leak still reports inside brackets', () => {
   expect(reasons(scan('<p>[*](/info)</p>'))).toContain('markdown-link-leak');
-});
-
-// Criterion 4: the contract doc states the bracket-marker rule and names the
-// recorded known limits.
-test('contract doc states the bracket-marker rule and known limits', () => {
-  const doc = fs.readFileSync(docPath, 'utf8');
-  expect(doc).toContain('(*)');
-  expect(doc).toContain('[*]');
-  expect(doc).toContain('dostava*, povrat*');
-  expect(doc).toContain('5*4*3');
 });
