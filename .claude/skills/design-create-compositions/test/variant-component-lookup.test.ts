@@ -38,7 +38,9 @@ test('a variant whose file is missing yields props-unavailable with no base fall
   const result: SpawnSyncReturns<string> = run('composition-missing-file.json', 'component-map-missing-file.json');
   expect(result.stderr).toBe('');
   expect(result.status).toBe(1);
-  expect(result.stdout).toContain('props-unavailable');
+  // Exact blocking line: a base-Props fallback would add props-misfit findings
+  // for the shown props the base lacks (criterion's no-fallback clause).
+  expect(result.stdout.trim()).toBe('page1 hero props-unavailable comp-hero-image:unreadable design-create-compositions');
 });
 
 test.skipIf(process.getuid?.() === 0 || process.platform === 'win32')('an unreadable image variant yields props-unavailable', () => {
