@@ -442,7 +442,9 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       } else if (!fits(unit, item.text)) {
         continue;
       }
-      if (!alreadyMatched) matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
+      if (!alreadyMatched) {
+        matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group), at: values.indexOf(item) });
+      }
       propClaims?.add(unit.id);
     }
   }
@@ -467,12 +469,19 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   }
 
   // Joint coverage: a unit split across consecutive values (e.g. a bold
-  // lead-in stored as a block heading plus its body) certifies when their
-  // join contains its complete text. Grouping-sensitive units (parts,
-  // captions, links, images, table rows, ordered steps) never certify jointly.
-  const JOINABLE = new Set(['paragraph', 'heading', 'list']);
+  // lead-in stored as a block heading plus its body, or a step stored as
+  // {title, body}) certifies when their join contains its complete text.
+  // Grouping-sensitive units (parts, captions, links, images, table rows)
+  // never certify jointly.
+  // An ordered step joins only values of one array item ({title, body}), so
+  // fragments spread across items never certify a step out of order.
+  const JOINABLE = new Set(['paragraph', 'heading', 'list', 'ordered-step']);
+  const arrayItemOf = (leafPath) => {
+    const match = String(leafPath || '').match(/^(.*\[\d+\])/);
+    return match ? match[1] : null;
+  };
   const contentItems = values.filter((item) => !item.keyValue);
-  const joinTarget = (unit) => unit.kind === 'paragraph'
+  const joinTarget = (unit) => unit.kind === 'paragraph' || unit.kind === 'ordered-step'
     ? [norm(unit.text || ''), norm(stripInline(unit.text || ''))]
     : [norm(unit.text || '')];
   for (const unit of candidates) {
@@ -482,10 +491,13 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     if (targets.length === 0) continue;
     for (let start = 0; start < contentItems.length; start += 1) {
       let window = '';
+      const startItem = arrayItemOf(contentItems[start].path);
       for (let end = start; end < contentItems.length; end += 1) {
+        if (unit.kind === 'ordered-step' &&
+            (startItem === null || arrayItemOf(contentItems[end].path) !== startItem)) break;
         window = window.length === 0 ? contentItems[end].text : window + ' ' + contentItems[end].text;
         if (targets.some((target) => window.includes(target))) {
-          matched.set(unit.id, { key: contentItems[start].key, group: groupOf(contentItems[start].key, contentItems[start].group) });
+          matched.set(unit.id, { key: contentItems[start].key, group: groupOf(contentItems[start].key, contentItems[start].group), at: values.indexOf(contentItems[start]) });
           break;
         }
       }
@@ -574,8 +586,11 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
 
   // Refs per key, excluding headings: a heading ref would expansion-claim its
   // nested units and mask drops, so headings certify through the audit below.
+  // Units order by the value that claimed them, so ordered steps claimed in
+  // different passes keep document order; links claim no value position.
   const byKey = new Map();
-  for (const [id, info] of matched) {
+  const valueAt = ([, info]) => (typeof info.at === 'number' ? info.at : values.length);
+  for (const [id, info] of [...matched].sort((a, b) => valueAt(a) - valueAt(b))) {
     if (isHeading(unitsById.get(id))) continue;
     if (!byKey.has(info.key)) byKey.set(info.key, []);
     byKey.get(info.key).push(id);
