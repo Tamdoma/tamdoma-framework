@@ -105,6 +105,15 @@ async function runCheck(root: string): Promise<CheckResult> {
   return runNamedCheck('check-dilutor-liveness', handoff(root));
 }
 
+// satellite-test-waits criterion 2: the fixture runner's /hang case injects
+// a short probe bound; this check fails if the real default value changes.
+// Read through a lazy import so a missing export fails this test alone, not
+// every test in the file.
+test('check-dilutor-liveness keeps its real probe default bound', async () => {
+  const auditCore = await import('../scripts/audit-core');
+  expect(auditCore.DILUTOR_TIMEOUT_MS).toBe(20000);
+});
+
 const sitemap: Sitemap = {
   _schema_version: '0.1.0',
   site_id: 'site-1',

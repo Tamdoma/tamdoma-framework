@@ -167,7 +167,7 @@ const dilutorServer = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
   // Bun.serve defaults idleTimeout to 10 s; /hang must hold the socket past
-  // the probe's 20 s timeout for the timeout outcome to be observable.
+  // the probe bound each case injects so the timeout outcome is observable.
   idleTimeout: 60,
   fetch(req: Request): Response | Promise<Response> {
     const path = new URL(req.url).pathname;
@@ -4048,11 +4048,16 @@ async function run(): Promise<CaseResult[]> {
       reset();
       const site = makeSite('site-1', { pages: 1 });
       writeDilutorsManifest(site, 'site-1', ['p1'], () => dilutorBase + '/hang');
+      // Injected probe bound (satellite-test-waits): each fetch aborts after
+      // 250 ms instead of the exported DILUTOR_TIMEOUT_MS default. The
+      // elapsed check fails when the bound never reaches the probe.
+      const t0 = Date.now();
       try {
-        await runPerSite(perSiteHandoff('site-1', site));
+        await runPerSite(perSiteHandoff('site-1', site), { dilutorTimeoutMs: 250 });
         fail('runPerSite did not halt');
       } catch (error) {
         if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
+        if (Date.now() - t0 >= 15000) fail('injected probe bound applied');
         const details = JSON.parse(error.checkResult.details) as { urls: Array<{ reason: string; attempts: number }> };
         const row = details.urls[0];
         if (!(row && row.reason === 'timeout' && row.attempts === 2)) fail('timeout retried once');
