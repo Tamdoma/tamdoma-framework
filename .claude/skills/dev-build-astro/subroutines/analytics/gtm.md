@@ -161,10 +161,6 @@ const gtmId = analytics.gtm_container_id;
       }
     </script>
 
-    {/* GTM deferred start - loads container on the first of the timer, first
-        interaction, or DOMContentLoaded on a thank-you (?form=) page. #786's
-        measurement put the 1500 ms constant: parse-time gtm.js cost mobile
-        LCP 2.8-7.5 s where the same deferral held 1.5-1.7 s. */}
     <script is:inline define:vars={{ gtmId, debug }}>
       var gtmStarted = false;
       function startGtm() {
@@ -182,6 +178,7 @@ const gtmId = analytics.gtm_container_id;
         }
       }
 
+      // The 1500 ms delay comes from the site measurements in #786.
       window.addEventListener('load', function () { setTimeout(startGtm, 1500); });
       for (const evt of ['pointerdown', 'keydown', 'scroll', 'touchstart']) {
         window.addEventListener(evt, startGtm, { once: true });
@@ -439,11 +436,14 @@ forwarding; this entry only embeds its output before the deferred start.
 
 ### Deferred start costs (recorded)
 
-Recorded costs of the deferred start, held for review (loader-policy fork):
-visitors who leave before load + 1.5 s are not counted; first-tap native
-click conversions are unmeasured; Conversion Linker lands late on fast ad
-bounces; GA4 engagement numbers shift on rebuild; `lighthouse-floor` scores
-may vary run to run because a load + 1.5 s start can fall inside one
+In #786, mobile LCP on one site ranged from 2.8 to 7.5 s with GTM in the head
+and 1.5 to 1.7 s with GTM removed. Most pages measured 1.5 to 1.7 s after
+the deferral was applied.
+
+Visitors who leave before any start trigger may be missed. The effect on
+first-tap native click conversions is unmeasured. Conversion Linker can run too
+late on fast ad bounces, and GA4 engagement numbers can shift on rebuild.
+`lighthouse-floor` scores may vary because the delayed start can fall inside one
 Lighthouse trace and outside another.
 
 ### SPA Page View Tracking
