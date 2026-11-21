@@ -58,6 +58,7 @@ PROMOTE REMEDIATION PLAN
 
 ### seo-spider-preflight
 - Run `bun run integration seo-spider doctor`
+- Run `bun run integration pagespeed doctor`
 - Collect the target URL
 - Block until required setup checks pass
 

@@ -2,7 +2,7 @@
 name: phases/whole-skill-setup
 parent_skill: test-audit-technical-seo
 version: "1.0.0"
-description: Execute SEO Spider doctor-first setup and preflight readiness.
+description: Execute SEO Spider and PageSpeed doctor-first setup and preflight readiness.
 inputs:
   required: []
   optional:
@@ -35,13 +35,15 @@ When this phase selects sibling leaf procedures, read each selected leaf subrout
 
 Run `bun run integration seo-spider doctor`.
 
+Run `bun run integration pagespeed doctor`.
+
 ### S2. Drive Preflight Forward
 
-If doctor fails:
+If either doctor fails:
 1. Read the first failing step.
 2. Apply any straightforward fix you can perform directly in the repo or over SSH.
-3. Re-run doctor immediately.
-4. Repeat until doctor passes or you hit a real external blocker.
+3. Re-run the failing doctor immediately.
+4. Repeat until both doctors pass or you hit a real external blocker.
 
 Only prompt the user when you need something you cannot obtain or change yourself, such as:
 - VPS IP or hostname
@@ -54,4 +56,4 @@ If `target_url` is missing, get it before the crawl phase begins.
 
 ### S4. Stop Until Ready
 
-Do not proceed until doctor passes all required checks and the target URL is known.
+Do not proceed until both `bun run integration seo-spider doctor` and `bun run integration pagespeed doctor` pass and the target URL is known.

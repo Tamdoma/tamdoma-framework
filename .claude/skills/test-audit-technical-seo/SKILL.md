@@ -364,7 +364,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `finalize/audit-merge` | Aggregate batch outputs into final metadata and schema deliverables. | Parallel planning batches need consolidation. | yes |
 | `phases/whole-skill-crawl` | Run remote SEO Spider crawl and verify crawl artifacts. | `scope=crawl` or crawl objective without explicit targets. | no |
 | `phases/whole-skill-planning` | Generate SEO planning deliverables from the page plan and wireframes, then check them with `check-seo-plan.ts` at P5. | `scope=planning` or metadata/schema planning objective. | no |
-| `phases/whole-skill-setup` | Run SEO Spider doctor-first setup and preflight readiness. | `scope=setup` or setup objective. | no |
+| `phases/whole-skill-setup` | Run SEO Spider and PageSpeed doctor-first setup and preflight readiness. | `scope=setup` or setup objective. | no |
 | `phases/whole-skill-validation` | Run technical SEO validation and findings report generation. | validation/full/crawl-only/architecture-only/security-only objective. | no |
 | `planning/ecommerce-meta-tag-generation` | Generate product-focused ecommerce title tags and meta descriptions. | Ecommerce scope or hybrid ecommerce addon planning. | yes |
 | `planning/ecommerce-schema-recommendation` | Recommend Product, Offer, and ItemList JSON-LD. | Ecommerce scope or hybrid ecommerce addon planning. | yes |
@@ -403,6 +403,7 @@ SEO Spider setup and crawl commands:
 
 ```bash
 bun run integration seo-spider doctor
+bun run integration pagespeed doctor
 bun run integration seo-spider pull --url <target>
 ```
 
