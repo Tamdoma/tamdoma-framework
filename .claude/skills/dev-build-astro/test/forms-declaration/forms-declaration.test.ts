@@ -329,11 +329,11 @@ const GATE_CASES: ReadonlyArray<readonly [string, Record<string, string>, readon
   // status-page-obligations: a rendered form's _redirect/_error path must be
   // a built route on the build's own origin; query and foreign origin never
   // compare. Forms without control fields are out of scope (pass fixture).
-  ['target-not-built', { 'index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/nowhere/?form=site%2Fquote`, `${BUILD_SITE}/form-error/`)), 'form-error/index.html': PAGE('<p>err</p>') }, ['/'], ['FORM_TARGET_NOT_BUILT:/']],
-  ['target-error-not-built', { 'index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/thank-you/?form=k`, `${BUILD_SITE}/oops/`)), 'thank-you/index.html': PAGE('<p>ty</p>') }, ['/'], ['FORM_TARGET_NOT_BUILT:/']],
+  ['target-not-built', { 'index.html': PAGE(POST_FORM), 'a/index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/nowhere/?form=site%2Fquote`, `${BUILD_SITE}/form-error/`)), 'form-error/index.html': PAGE('<p>err</p>') }, ['/', '/a/'], [`FORM_TARGET_NOT_BUILT:/a:${ACTION}:${BUILD_SITE}/nowhere/?form=site%2Fquote`]],
+  ['target-error-not-built', { 'index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/thank-you/?form=k`, `${BUILD_SITE}/oops/`)), 'thank-you/index.html': PAGE('<p>ty</p>') }, ['/'], [`FORM_TARGET_NOT_BUILT:/:${ACTION}:${BUILD_SITE}/oops/`]],
   ['target-ok', { 'index.html': PAGE(POST_FORM_CONTROL(`${BUILD_SITE}/thank-you/?form=site%2Fquote`, `${BUILD_SITE}/form-error/`)), 'thank-you/index.html': PAGE('<p>ty</p>'), 'form-error/index.html': PAGE('<p>err</p>') }, ['/'], []],
   ['target-foreign', { 'index.html': PAGE(POST_FORM_CONTROL('https://other.example/nowhere/?form=k', 'https://cdn.other.example/oops/')) }, ['/'], []],
-  ['target-relative', { 'index.html': PAGE(POST_FORM_CONTROL('/gone/?form=k', null)) }, ['/'], ['FORM_TARGET_NOT_BUILT:/']],
+  ['target-relative', { 'index.html': PAGE(POST_FORM_CONTROL('/gone/?form=k', null)) }, ['/'], [`FORM_TARGET_NOT_BUILT:/:${ACTION}:/gone/?form=k`]],
 ];
 
 for (const [name, files, sources, expected] of GATE_CASES) {
