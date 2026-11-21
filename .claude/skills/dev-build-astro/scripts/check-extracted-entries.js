@@ -620,6 +620,10 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       const root = h3Root(unitsById.get(id), unitsById);
       return root.source_ref + '#' + root.id;
     })).size === 1;
+  // A slice ref expands in writer order. Keep the extracted order for the relation check.
+  const orderedStepUnits = collapseToSlice
+    ? [...byKey.values()].map((ids) => ids.map((id) => unitsById.get(id)))
+    : undefined;
   if (collapseToSlice) {
     const root = h3Root(unitsById.get([...matched.keys()][0]), unitsById);
     const slice = root.source_ref + '#' + (root.slug || root.localId);
@@ -644,7 +648,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   for (const [id, info] of matched) {
     claimedByProp.get(info.key)?.add(id);
   }
-  return { binding, direct, roles, claimedByProp };
+  return { binding, direct, roles, claimedByProp, orderedStepUnits };
 }
 
 // Coverage audit over direct matches. Mirrors checkBinding's unbound-unit
@@ -1062,6 +1066,7 @@ function main() {
         siblings,
         authority: entry.authority,
         assetRoot: args['asset-root'],
+        orderedStepUnits: current.orderedStepUnits,
       });
       const brokenTargets = new Set(sectionFindings
         .filter((finding) => finding.rule === 'broken-relation')
