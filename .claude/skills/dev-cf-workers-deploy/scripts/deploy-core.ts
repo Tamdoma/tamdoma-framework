@@ -4181,8 +4181,11 @@ export const runGoLive = async (
     }
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {
-      if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
-      await writeFailure(handoff.outputs.log_path, runId, error, undefined, undefined, wranglerInvocations);
+      try {
+        if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
+      } finally {
+        await writeFailure(handoff.outputs.log_path, runId, error, undefined, undefined, wranglerInvocations);
+      }
     }
     throw error;
   }
