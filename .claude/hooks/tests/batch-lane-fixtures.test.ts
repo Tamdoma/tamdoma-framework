@@ -224,6 +224,35 @@ repairs:
   for (const f of emittedIn(dir)) expectValid('write-batch', path.join(dir, f));
 });
 
+test('writer repair carries manifest sources from a non-batch phase handoff', () => {
+  const outdir: string = envRef('writer-repair/out');
+  const voice: string = rootRef('writer-repair/voice.md');
+  const research: string = rootRef('writer-repair/research.md');
+  writeFixture('writer-repair/voice.md', '# Brand voice\n');
+  writeFixture('writer-repair/research.md', '# Customer research\n');
+  writeFixture('writer-repair/spec.yaml', 'unit_id: homepage\n');
+  writeFixture('writer-repair/out/index.md', '# Homepage\n');
+  writeFixture('writer-repair/out/manifest.yaml', `units:
+- unit_id: homepage
+  source_paths: [${voice}, ${research}]
+`);
+  writeFixture('writer-repair/phase.json', JSON.stringify({ inputs: { output_path: outdir } }));
+  const gate = writeFixture('writer-repair/gate.json', JSON.stringify({
+    id: 'gate-fixture-1',
+    inputs: { phase_handoff_path: envRef('writer-repair/phase.json') },
+    outputs: { log_path: envRef('gate-log.md') },
+  }));
+  const repairs = writeFixture('gate-fixture-1/repairs-writer-sources.json', JSON.stringify({
+    blueprint: 'local-business-website', output_dir: outdir, gate_handoff_id: 'gate-fixture-1',
+    repairs: [{ unit_id: 'homepage', unit_type: 'core-page', path: 'index.md',
+      spec_path: rootRef('writer-repair/spec.yaml'), kind: 'violations', items: ['Add the state to the city name.'] }],
+  }));
+  const dir: string = path.join(fixtureRoot, 'writer-repair/handoffs');
+  const result: RunResult = runRepairWithGate(rel(repairs), dir, 'wrs', '.spec/testing/logs/write-batch', 'write-batch', rel(gate));
+  expect(result.code, result.stderr).toBe(0);
+  expect(firstItems(dir).map((item) => item.source_paths)).toEqual([[voice, research]]);
+});
+
 test('dev-extract-batch create handoffs cover every page unit and validate', () => {
   writeFixture('dx/specs/p1.yaml', 'unit_id: dx1\n');
   writeFixture('dx/specs/p2.yaml', 'unit_id: dx2\n');
