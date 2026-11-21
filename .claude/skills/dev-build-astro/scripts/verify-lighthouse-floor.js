@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // Lighthouse performance-floor gate: serves the built dist over loopback HTTP
-// and runs the framework-installed Lighthouse CLI once per selected page under
+// and runs the framework-installed Lighthouse CLI for selected pages without a stored pass under
 // the default mobile preset (simulated throttling). Exits non-zero when any
 // measured page scores below the floor. Lighthouse resolves from the framework
 // install via createRequire (never PATH); Chrome comes from @playwright/test
@@ -23,7 +23,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { createRequire } = require('node:module');
-const { pathToFileURL } = require('node:url');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 const {
   normalizeRoute,
@@ -31,6 +31,7 @@ const {
   entryForRoute,
   routeFileFor,
 } = require('./lib/architecture/composition-page-map-resolver.js');
+const { openRouteVerdicts } = require('../../_shared/libraries/route-verdicts/index.cjs');
 
 const FLOOR = 85;
 const PAGE_LIMIT = 5;
@@ -61,7 +62,7 @@ function routeFor(rel) {
 // order. Sample the first candidate ('/' when present), then each multi-route
 // page file's first candidate in path order, then single-route pages to reach
 // PAGE_LIMIT. Routes without exactly one src/pages source join that pool.
-// Returns {pages, candidates, pageFiles}; null when no candidates exist;
+// Returns {pages, candidates, pageFiles, pageRels}; null when no candidates exist;
 // {error} when the page map is missing or malformed.
 function selectPages(projectPath, distRoot) {
   const mapPath = path.resolve(projectPath, '.page-map.json');
@@ -82,11 +83,11 @@ function selectPages(projectPath, distRoot) {
   const resolved = listHtmlFiles(distRoot)
     .map((file) => path.relative(distRoot, file).split(path.sep).join('/'))
     .filter((rel) => path.posix.basename(rel) !== '404.html')
-    .map((rel) => routeFor(rel))
-    .sort()
-    .map((route) => {
+    .map((rel) => ({ rel, route: routeFor(rel) }))
+    .sort((left, right) => left.route < right.route ? -1 : Number(left.route > right.route))
+    .map(({ rel, route }) => {
       const entry = entryForRoute(map, route);
-      return { route, file: entry === null ? undefined : routeFileFor(entry).file };
+      return { rel, route, file: entry === null ? undefined : routeFileFor(entry).file };
     });
   if (resolved.length === 0) return null;
 
@@ -110,7 +111,13 @@ function selectPages(projectPath, distRoot) {
   const pageFiles = new Set(
     resolved.filter((item) => pages.has(item.route) && item.file).map((item) => item.file)
   );
-  return { pages: [...pages], candidates, pageFiles: pageFiles.size };
+  const relByRoute = new Map(resolved.map(({ route, rel }) => [route, rel]));
+  return {
+    pages: [...pages],
+    candidates,
+    pageFiles: pageFiles.size,
+    pageRels: [...pages].map((route) => relByRoute.get(route)),
+  };
 }
 
 // Floor verdict for one parsed Lighthouse report: the exact lines main()
@@ -226,6 +233,104 @@ function fail(code, detail) {
   console.error(detail === undefined ? code : code + ': ' + detail);
 }
 
+// One real Lighthouse launch for one URL: runs the CLI, then reads the
+// report it wrote; report stays undefined when none was produced, which the
+// loop reports as LIGHTHOUSE_REPORT_MISSING.
+async function measurePage(cliPath, url, reportPath, chromePath) {
+  const run = await runLighthouse(cliPath, url, reportPath, chromePath);
+  let report;
+  if (!run.error && run.status === 0 && fs.existsSync(reportPath)) {
+    report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+  }
+  return { ...run, report };
+}
+
+// The sampled-page loop with pass reuse: a selected page keeps its stored
+// pass while its HTML, the shared dist outputs, this checker's files and its
+// settings are unchanged; everything else is measured through runPage, one
+// call per attempted run, returning the parsed report. main() supplies the
+// real Lighthouse runner; the verdicts store lives under
+// <project>/node_modules/.cache/route-verdicts.
+async function runSampledPages(opts) {
+  const verdicts = openRouteVerdicts({
+    checker: 'lighthouse-floor',
+    projectPath: opts.projectPath,
+    distRoot: opts.distRoot,
+    dependsOn: [
+      __filename,
+      require.resolve('./lib/dist-dir.js'),
+      require.resolve('./lib/architecture/composition-page-map-resolver.js'),
+      fileURLToPath(STATIC_HTTP),
+      path.resolve(__dirname, '..', '..', '..', '..', 'integrations', 'lens', 'mockup-types.ts'),
+    ],
+    settings: {
+      FLOOR,
+      PAGE_LIMIT,
+      MAX_PAGE_RUNS,
+      ENVIRONMENT_BENCHMARK_MAX,
+      lighthouseVersion: opts.lighthouseVersion,
+      chromeVersion: opts.chromeVersion,
+      throttling: 'simulate',
+    },
+  });
+  const toRun = opts.selected.filter((rel) => verdicts.reused(rel) === undefined);
+  const reused = opts.selected.length - toRun.length;
+  if (toRun.length === 0) {
+    verdicts.save();
+    return { code: 0, ran: 0, reused };
+  }
+  const { serveStatic } = await import(STATIC_HTTP);
+  const server = await serveStatic(opts.distRoot, null);
+  const origin = server.origin;
+  let belowFloor = 0;
+  try {
+    for (const rel of toRun) {
+      const route = routeFor(rel);
+      const url = origin + route;
+      const reports = [];
+      while (true) {
+        // Async wait, not spawnSync: a synchronous wait would freeze the loop
+        // and the in-process static server could not answer Chrome's requests.
+        const run = await opts.runPage({ url });
+        if (run.error || run.status !== 0) {
+          const exit = typeof run.status === 'number' ? run.status : 1;
+          fail('LIGHTHOUSE_RUN_FAILED:' + route + ':exit=' + exit);
+          if (run.stderr) process.stderr.write(run.stderr);
+          return { code: exit, ran: toRun.length, reused };
+        }
+        if (run.report === undefined) {
+          fail('LIGHTHOUSE_REPORT_MISSING:' + route);
+          return { code: 1, ran: toRun.length, reused };
+        }
+        reports.push(run.report);
+        console.log(evaluatePage(route, reports[reports.length - 1]).routeLine);
+        const decision = decidePageRun(route, reports);
+        if (decision.kind === 'rerun') continue;
+        if (decision.kind === 'scoreMissing') {
+          fail(decision.line);
+          return { code: 1, ran: toRun.length, reused };
+        }
+        if (decision.kind === 'environment') {
+          console.log(decision.line);
+          return { code: 1, ran: toRun.length, reused };
+        }
+        if (decision.kind === 'floor') {
+          belowFloor += 1;
+          console.log(decision.floorLine);
+          for (const line of decision.blockingLines) console.log(line);
+        } else {
+          verdicts.pass(rel);
+        }
+        break;
+      }
+    }
+  } finally {
+    await server.close();
+  }
+  verdicts.save();
+  return { code: belowFloor > 0 ? 1 : 0, ran: toRun.length, reused };
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const parsed = parseDistRoot(argv);
@@ -275,61 +380,26 @@ async function main() {
   console.log('lighthouse-floor: version=' + lighthouseVersion
     + ' chrome="' + chromeVersion + '" throttling=simulate');
 
-  const { serveStatic } = await import(STATIC_HTTP);
-  const server = await serveStatic(distRoot, null);
-  const origin = server.origin;
   const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lighthouse-floor-'));
-  let belowFloor = 0;
+  let runSeq = 0;
   try {
-    for (const [index, route] of selected.pages.entries()) {
-      const url = origin + route;
-      const reportPath = path.join(reportDir, index + '.json');
-      const reports = [];
-      while (true) {
-        // Async wait, not spawnSync: a synchronous wait would freeze the loop
-        // and the in-process static server could not answer Chrome's requests.
-        const run = await runLighthouse(cliPath, url, reportPath, chromePath);
-        if (run.error || run.status !== 0) {
-          const exit = typeof run.status === 'number' ? run.status : 1;
-          fail('LIGHTHOUSE_RUN_FAILED:' + route + ':exit=' + exit);
-          if (run.stderr) process.stderr.write(run.stderr);
-          return exit;
-        }
-        if (!fs.existsSync(reportPath)) {
-          fail('LIGHTHOUSE_REPORT_MISSING:' + route);
-          return 1;
-        }
-        reports.push(JSON.parse(fs.readFileSync(reportPath, 'utf8')));
-        console.log(evaluatePage(route, reports[reports.length - 1]).routeLine);
-        const decision = decidePageRun(route, reports);
-        if (decision.kind === 'rerun') continue;
-        if (decision.kind === 'scoreMissing') {
-          fail(decision.line);
-          return 1;
-        }
-        if (decision.kind === 'environment') {
-          console.log(decision.line);
-          return 1;
-        }
-        if (decision.kind === 'floor') {
-          belowFloor += 1;
-          console.log(decision.floorLine);
-          for (const line of decision.blockingLines) console.log(line);
-        }
-        break;
-      }
+    const result = await runSampledPages({
+      projectPath,
+      distRoot,
+      selected: selected.pageRels,
+      runPage: ({ url }) => measurePage(cliPath, url, path.join(reportDir, 'run-' + runSeq++ + '.json'), chromePath),
+      lighthouseVersion,
+      chromeVersion,
+    });
+    if (result.code === 0) {
+      console.log('lighthouse-floor: ok (' + selected.pages.length + ' pages, '
+        + selected.candidates.length + ' routes, ' + selected.pageFiles + ' page files; ran '
+        + result.ran + ', reused ' + result.reused + ')');
     }
+    return result.code;
   } finally {
     fs.rmSync(reportDir, { recursive: true, force: true });
-    await server.close();
   }
-
-  if (belowFloor > 0) {
-    return 1;
-  }
-  console.log('lighthouse-floor: ok (' + selected.pages.length + ' pages, '
-    + selected.candidates.length + ' routes, ' + selected.pageFiles + ' page files)');
-  return 0;
 }
 
 module.exports = {
@@ -341,6 +411,7 @@ module.exports = {
   selectPages,
   evaluatePage,
   decidePageRun,
+  runSampledPages,
 };
 
 if (require.main === module) {
