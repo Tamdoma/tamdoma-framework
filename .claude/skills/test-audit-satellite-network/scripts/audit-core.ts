@@ -406,14 +406,14 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   };
 }
 
-export async function runNamedCheck(checkId: string, handoff: AuditHandoff): Promise<CheckResult> {
+export async function runNamedCheck(checkId: string, handoff: AuditHandoff, opts?: AuditProbeOptions): Promise<CheckResult> {
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const config = readConfig(handoff);
   const siteId = resolveSiteId(handoff, siteRoot, config);
   auditContract(handoff);
   if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
   if (checkId === 'check-reachability') return await checkReachability(siteRoot, siteId);
-  if (checkId === 'check-dilutor-liveness') return await checkDilutorLiveness(siteRoot, config, resolveRepoPathField(handoff.inputs.ledger_path as string), nowIso(handoff));
+  if (checkId === 'check-dilutor-liveness') return await checkDilutorLiveness(siteRoot, config, resolveRepoPathField(handoff.inputs.ledger_path as string), nowIso(handoff), opts);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') await checkLighthouse(siteRoot, handoff, config);
@@ -435,16 +435,16 @@ function genericCheckResult(checkId: string): CheckResult {
   };
 }
 
-export async function runPerSite(handoff: AuditHandoff): Promise<Readiness> {
+export async function runPerSite(handoff: AuditHandoff, opts?: AuditProbeOptions): Promise<Readiness> {
   try {
-    return await runPerSiteStrict(handoff);
+    return await runPerSiteStrict(handoff, opts);
   } catch (error) {
     if (error instanceof AuditHalt) return failPerSite(handoff, error);
     throw error;
   }
 }
 
-async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
+async function runPerSiteStrict(handoff: AuditHandoff, opts?: AuditProbeOptions): Promise<Readiness> {
   const preflightContext = resolvePreflight(handoff);
   const config = readConfig(handoff);
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
@@ -455,7 +455,7 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}`);
   auditContract(handoff);
   const checks: CheckResult[] = [];
-  for (const checkId of perSiteCheckIds()) checks.push(await runNamedCheck(checkId, handoff));
+  for (const checkId of perSiteCheckIds()) checks.push(await runNamedCheck(checkId, handoff, opts));
   const readiness: Readiness = {
     _schema_version: '2.0.0',
     audit_skill_version: skillVersion,
@@ -1090,7 +1090,10 @@ async function checkReachability(siteRoot: string, siteId: string): Promise<Chec
 // the same request the sourcing probe sends. Redirects are followed by hand so a loop or a deep
 // chain is evidence rather than a fetch error, and challenge detection is
 // header-only.
-const DILUTOR_TIMEOUT_MS = 20000;
+// Exported so tests assert the real default while injecting a short bound
+// through the optional parameter (satellite-test-waits).
+export const DILUTOR_TIMEOUT_MS = 20000;
+export interface AuditProbeOptions { dilutorTimeoutMs?: number }
 const DILUTOR_MAX_HOPS = 5;
 const DILUTOR_MAX_ATTEMPTS = 2;
 const DILUTOR_RETRY_DELAY_MS = 50;
@@ -1136,7 +1139,7 @@ function citedDilutorUrls(manifest: DilutorsFile): Map<string, string[]> {
   return new Map([...cited].map(([url, slugs]) => [url, [...slugs]]));
 }
 
-async function fetchDilutorOnce(url: string): Promise<DilutorAttempt> {
+async function fetchDilutorOnce(url: string, timeoutMs: number): Promise<DilutorAttempt> {
   const visited = new Set([url]);
   let current = url;
   let hops = 0;
@@ -1146,7 +1149,7 @@ async function fetchDilutorOnce(url: string): Promise<DilutorAttempt> {
       response = await fetch(current, {
         headers: PROBE_REQUEST_HEADERS,
         redirect: 'manual',
-        signal: AbortSignal.timeout(DILUTOR_TIMEOUT_MS)
+        signal: AbortSignal.timeout(timeoutMs)
       });
     } catch (error) {
       const kind = (error as Error).name === 'TimeoutError' ? 'timeout' : 'connection_failure';
@@ -1186,19 +1189,19 @@ function sleepMs(milliseconds: number): Promise<void> {
   return new Promise((done) => setTimeout(done, milliseconds));
 }
 
-async function probeDilutorUrl(url: string, citedBy: string[]): Promise<DilutorEvidenceRow> {
-  let attempt = await fetchDilutorOnce(url);
+async function probeDilutorUrl(url: string, citedBy: string[], timeoutMs: number): Promise<DilutorEvidenceRow> {
+  let attempt = await fetchDilutorOnce(url, timeoutMs);
   let attempts = 1;
   while (attempts < DILUTOR_MAX_ATTEMPTS && dilutorRetryable(attempt)) {
     await sleepMs(DILUTOR_RETRY_DELAY_MS);
     attempts += 1;
-    attempt = await fetchDilutorOnce(url);
+    attempt = await fetchDilutorOnce(url, timeoutMs);
   }
   const { outcome, reason } = dilutorOutcome(attempt);
   return { url, final_url: attempt.final_url, status: attempt.status, outcome, reason, cited_by: citedBy, attempts };
 }
 
-async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: number): Promise<DilutorEvidenceRow[]> {
+async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: number, timeoutMs: number): Promise<DilutorEvidenceRow[]> {
   const entries = [...cited];
   const rows: DilutorEvidenceRow[] = [];
   let next = 0;
@@ -1207,7 +1210,7 @@ async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: numbe
       const index = next;
       next += 1;
       const [url, slugs] = entries[index];
-      rows[index] = await probeDilutorUrl(url, slugs);
+      rows[index] = await probeDilutorUrl(url, slugs, timeoutMs);
     }
   };
   const workerCount = Math.min(Math.max(concurrency, 1), entries.length);
@@ -1246,9 +1249,9 @@ function dilutorCovered(row: DilutorEvidenceRow): boolean {
   return row.outcome === 'live' || (row.attested_at !== undefined && (row.outcome === 'challenge' || row.outcome === 'unverified'));
 }
 
-async function checkDilutorLiveness(siteRoot: string, config: AuditConfig, ledgerPath: string, now: string): Promise<CheckResult> {
+async function checkDilutorLiveness(siteRoot: string, config: AuditConfig, ledgerPath: string, now: string, opts?: AuditProbeOptions): Promise<CheckResult> {
   const cited = citedDilutorUrls(dilutorsManifest(join(siteRoot, '04-content', 'dilutors.json')));
-  const probed = await probeDilutorUrls(cited, config.dilutor_liveness_concurrency ?? 4);
+  const probed = await probeDilutorUrls(cited, config.dilutor_liveness_concurrency ?? 4, opts?.dilutorTimeoutMs ?? DILUTOR_TIMEOUT_MS);
   const rows = attestedRows(probed, config, ledgerPath, now);
   const uncovered = rows.filter((row) => !dilutorCovered(row));
   const pass = rows.length > 0 && uncovered.length === 0;

@@ -26,8 +26,11 @@ import { join } from 'node:path';
 import { browserEnvTags, ensureBrowserOwner, mintBrowserRuntime, removeBrowserRuntime } from './browser-owner/index.mjs';
 
 const BLEPSIS_INSTALL = 'Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).';
-const OP_TIMEOUT_MS = 30000;
-const LAUNCH_TIMEOUT_MS = 15000;
+// Exported so tests can assert the real defaults while injecting a short
+// bound through the optional per-op/per-launch parameter
+// (satellite-test-waits).
+export const OP_TIMEOUT_MS = 30000;
+export const LAUNCH_TIMEOUT_MS = 15000;
 // Only google-chrome names probe PATH: the codec lane pins real Chrome, and
 // every other lane resolves the Playwright-managed Chromium so no desktop
 // binary or its extensions ever enter a test profile.
@@ -667,7 +670,7 @@ export function resolveBrowserBinary(env) {
 
 // Async spawn: the in-process HTTP server must stay responsive while
 // blepsis ops (navigate waits for load) run as subprocesses.
-function bc(runtimeDir, args) {
+function bc(runtimeDir, args, opts) {
   return new Promise((resolvePromise) => {
     // Ops run through the pm- link but blepsis must pin the real profile the
     // browser was launched with. A dead link means the runtime is gone:
@@ -690,7 +693,7 @@ function bc(runtimeDir, args) {
     // with exactly one target) travels through the runtime's serve session;
     // everything else keeps the per-call spawn below.
     if (onSession(args)) {
-      bcSession(runtimeDir, realDir, profileDir, args, resolvePromise);
+      bcSession(runtimeDir, realDir, profileDir, args, resolvePromise, opts);
       return;
     }
     const child = spawn('blepsis', args, {
@@ -700,7 +703,7 @@ function bc(runtimeDir, args) {
     let stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.on('data', (d) => { stderr += d; });
-    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, OP_TIMEOUT_MS);
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, opts?.opTimeoutMs ?? OP_TIMEOUT_MS);
     child.on('error', (e) => {
       clearTimeout(timer);
       resolvePromise({ status: 1, stdout, stderr: stderr + String(e) + '\n' + BLEPSIS_INSTALL, spawnError: true });
@@ -803,7 +806,7 @@ function handleServeLine(session, line) {
   p.resolve({ status: msg.status, stdout: msg.stdout, stderr: msg.stderr, viaSession: true });
 }
 
-function bcSession(runtimeDir, realDir, profileDir, args, resolvePromise) {
+function bcSession(runtimeDir, realDir, profileDir, args, resolvePromise, opts) {
   let session = sessions.get(realDir);
   if (session === undefined || session.dead) {
     let child;
@@ -831,6 +834,9 @@ function bcSession(runtimeDir, realDir, profileDir, args, resolvePromise) {
       exited: false,
       closing: false,
       dead: false,
+      // Sessions pin the bound their first call carried; later calls on the
+      // same session use their own bound for their request timer only.
+      opTimeoutMs: opts?.opTimeoutMs ?? OP_TIMEOUT_MS,
       watchdog: null,
     };
     sessions.set(realDir, session);
@@ -853,7 +859,7 @@ function bcSession(runtimeDir, realDir, profileDir, args, resolvePromise) {
     });
     child.stdin.on('error', () => { if (!session.dead) retireSession(session, 'stdin'); });
     session.watchdog = setInterval(() => {
-      if (session.pending.size > 0 && sessionSilentFor(session) >= OP_TIMEOUT_MS) retireSession(session, 'silent');
+      if (session.pending.size > 0 && sessionSilentFor(session) >= session.opTimeoutMs) retireSession(session, 'silent');
     }, 1000);
     // An open session never keeps its owning process alive; a pending
     // request's own timer stays referenced so an awaited op holds the loop.
@@ -872,6 +878,7 @@ function bcSession(runtimeDir, realDir, profileDir, args, resolvePromise) {
   if (session.pending.size === 0) session.pendingSince = Date.now();
   const id = session.nextId;
   session.nextId += 1;
+  const requestTimeoutMs = opts?.opTimeoutMs ?? session.opTimeoutMs;
   session.pending.set(id, {
     args,
     resolve: resolvePromise,
@@ -881,9 +888,9 @@ function bcSession(runtimeDir, realDir, profileDir, args, resolvePromise) {
       // nothing for the full bound retires the whole session in the same
       // tick — a wholly silent child must not survive by dropping its last
       // pending entry first.
-      if (!session.dead && sessionSilentFor(session) >= OP_TIMEOUT_MS) retireSession(session, 'silent');
-      resolvePromise({ status: 1, stdout: '', stderr: 'blepsis serve: no response within ' + OP_TIMEOUT_MS + ' ms for ' + args[0], viaSession: true, ambiguous: true });
-    }, OP_TIMEOUT_MS),
+      if (!session.dead && sessionSilentFor(session) >= requestTimeoutMs) retireSession(session, 'silent');
+      resolvePromise({ status: 1, stdout: '', stderr: 'blepsis serve: no response within ' + requestTimeoutMs + ' ms for ' + args[0], viaSession: true, ambiguous: true });
+    }, requestTimeoutMs),
   });
   try {
     session.child.stdin.write(JSON.stringify({ id, args }) + '\n');
@@ -915,7 +922,7 @@ async function closeSession(runtimeDir) {
     try {
       await Promise.race([
         once(session.child, 'close').then(() => { session.exited = true; }),
-        new Promise((res) => { timer = setTimeout(res, OP_TIMEOUT_MS + SERVE_CLOSE_GRACE_MS); }),
+        new Promise((res) => { timer = setTimeout(res, (session.opTimeoutMs ?? OP_TIMEOUT_MS) + SERVE_CLOSE_GRACE_MS); }),
       ]);
     } finally {
       clearTimeout(timer);
@@ -955,14 +962,14 @@ function bcRetryable(result) {
   return false;
 }
 
-async function bcTransient(runtimeDir, args) {
-  let r = await bc(runtimeDir, args);
+async function bcTransient(runtimeDir, args, opts) {
+  let r = await bc(runtimeDir, args, opts);
   // Under load a daemon respawn storm can eat consecutive attempts; two
   // retries with a short settle absorb the burst while staying bounded.
   for (let attempt = 1; attempt <= 2 && bcRetryable(r); attempt += 1) {
     process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' failure (exit ' + r.status + '); retry ' + attempt + '/2\n');
     await new Promise((res) => setTimeout(res, 2000));
-    r = await bc(runtimeDir, args);
+    r = await bc(runtimeDir, args, opts);
   }
   return r;
 }
@@ -975,10 +982,10 @@ async function bcTransient(runtimeDir, args) {
 // measurement-boundary restart (runPlaybackProbe/runMotionProbe).
 const TRANSIENT_RETRY_OPS = new Set(['open_tab', 'navigate', 'list_tabs', 'new_tab']);
 
-export async function bcOk(runtimeDir, args) {
+export async function bcOk(runtimeDir, args, opts) {
   const r = TRANSIENT_RETRY_OPS.has(args[0])
-    ? await bcTransient(runtimeDir, args)
-    : await bc(runtimeDir, args);
+    ? await bcTransient(runtimeDir, args, opts)
+    : await bc(runtimeDir, args, opts);
   if (r.status !== 0) {
     throw new Error('blepsis ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());
   }
@@ -1000,7 +1007,7 @@ async function stopBrowser(child) {
  * caller can carry the install message. The child's stderr is captured in a
  * bounded tail so launch failures name what the browser printed.
  */
-async function launchBrowser(binary, runtime) {
+async function launchBrowser(binary, runtime, launchTimeoutMs) {
   const profileDir = join(runtime.dir, 'browser-profile');
   mkdirSync(profileDir, { recursive: true });
   // The google-chrome wrapper sets CHROME_WRAPPER, which makes chrome
@@ -1016,7 +1023,7 @@ async function launchBrowser(binary, runtime) {
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'], env });
   const portFile = join(profileDir, 'DevToolsActivePort');
-  const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
+  const deadline = Date.now() + launchTimeoutMs;
   let stderrTail = '';
   let settled = false;
   let spawnError = null;
@@ -1050,7 +1057,7 @@ async function launchBrowser(binary, runtime) {
   if (!settled) await stopBrowser(child);
   if (spawnError) return { diagnostic: 'launch error: ' + spawnError.message };
   if (exitCode !== null) return { diagnostic: 'exited ' + exitCode + ' during launch' + tail() };
-  return { diagnostic: 'timeout after ' + LAUNCH_TIMEOUT_MS + ' ms waiting for DevToolsActivePort' + tail() };
+  return { diagnostic: 'timeout after ' + launchTimeoutMs + ' ms waiting for DevToolsActivePort' + tail() };
 }
 
 /**
@@ -1064,7 +1071,7 @@ async function launchBrowser(binary, runtime) {
 // and the kernel limit is ~107 bytes, so ops and the browser's TMPDIR go
 // through the mint's short pm- link while the profile and registration stay
 // on the real dir under TMPDIR (browser-socket-runtime D3).
-async function attemptLaunch(runtime) {
+async function attemptLaunch(runtime, launchTimeoutMs) {
   const requestedVar = process.env.CDP_BROWSER_BINARY?.trim() ? 'CDP_BROWSER_BINARY' : 'CHROME_PATH';
   const requested = process.env.CDP_BROWSER_BINARY?.trim() || process.env.CHROME_PATH?.trim() || null;
   const binary = resolveBrowserBinary(process.env);
@@ -1083,12 +1090,12 @@ async function attemptLaunch(runtime) {
   const transient = (d) => /exited -?\d+ during launch/.test(d)
     || /timeout after \d+ ms waiting for DevToolsActivePort/.test(d)
     || /browser_launch_failed/.test(d);
-  let launched = await launchBrowser(binary, runtime);
+  let launched = await launchBrowser(binary, runtime, launchTimeoutMs);
   for (let attempt = 1; attempt <= 2 && launched.diagnostic !== undefined && transient(launched.diagnostic); attempt += 1) {
     process.stderr.write('page-measure: transient launch failure (' + launched.diagnostic + '); retry ' + attempt + '/2\n');
     rmSync(join(runtime.dir, 'browser-profile'), { recursive: true, force: true });
     await new Promise((res) => setTimeout(res, 2000));
-    launched = await launchBrowser(binary, runtime);
+    launched = await launchBrowser(binary, runtime, launchTimeoutMs);
   }
   if (launched.blepsisMissing === true) {
     throw new BrowserUnavailableError(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
@@ -1099,14 +1106,14 @@ async function attemptLaunch(runtime) {
   return { binary, launched };
 }
 
-export async function launchIsolatedBrowser() {
+export async function launchIsolatedBrowser(opts) {
   launchStats.attempts += 1;
   ensureBrowserOwner();
   const runtime = mintBrowserRuntime('page-measure-');
   process.stderr.write('page-measure: runtime ' + runtime.link + '\n');
   let attempted = null;
   try {
-    attempted = await attemptLaunch(runtime);
+    attempted = await attemptLaunch(runtime, opts?.launchTimeoutMs ?? LAUNCH_TIMEOUT_MS);
     // Chrome opens a startup about:blank page for the spawn-time URL arg;
     // close it so a launch leaves zero page targets behind.
     const startup = (await pageList(attempted.launched.port)).find((p) => p.type === 'page');
