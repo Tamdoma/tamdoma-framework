@@ -647,13 +647,16 @@ describe('criterion 5: printed plan mirrors plan.json and answers/ is empty', ()
 		expect(lines[0]).toBe(`run folder: ${run.runDir}`);
 		// Each command's printed line must carry its own count, expected spend,
 		// cap and both sources read from plan.json — a dropped amount or source
-		// on one line cannot hide in the whole text.
+		// on one line cannot hide in the whole text. The numbers are parsed
+		// from the line and compared numerically: substring matching accepts a
+		// longer number (`cap $10` contains `cap $1`), which a mutated print
+		// proved.
 		for (const [name, command] of Object.entries(plan.commands)) {
 			const line = lines.find((l) => l.startsWith(`${name}: `))!;
 			expect(line, `line for ${name}`).toBeDefined();
-			expect(line).toContain(`${command.task_count} tasks`);
-			expect(line).toContain(`expected $${command.expected_spend_usd}`);
-			expect(line).toContain(`cap $${command.cap_usd}`);
+			expect(Number(line.match(/(\d+) tasks/)?.[1])).toBe(command.task_count);
+			expect(Number(line.match(/expected \$([\d.]+)/)?.[1])).toBe(command.expected_spend_usd);
+			expect(Number(line.match(/cap \$([\d.]+)/)?.[1])).toBe(command.cap_usd);
 			expect(line).toContain(command.price_source!);
 			expect(line).toContain(command.source);
 		}
