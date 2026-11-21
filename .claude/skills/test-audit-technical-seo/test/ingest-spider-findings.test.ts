@@ -1000,4 +1000,25 @@ describe("ingest-spider-findings CLI", () => {
     }
     expect(triage).toContain("sitemap_only_orphan");
   });
+
+  // csp-report-only-wording criterion 1: the missing-CSP row states the
+  // Report-Only boundary and keeps its warning/review-needed class.
+  test("missing-CSP row keeps warning/review-needed and states the Report-Only boundary", () => {
+    const triage = readFileSync(TRIAGE_MD, "utf8");
+    const cells = (line: string): string[] =>
+      line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    const row = triage
+      .split("\n")
+      .filter((line) => line.includes("`security-header`"))
+      .map(cells)
+      .find((c) => c[1]?.includes("missing CSP"));
+    expect(row, "a security-header row naming missing CSP exists").toBeDefined();
+    expect(row![2]).toBe("`warning`");
+    expect(row![3]).toBe("`review-needed`");
+    const guidance = row![4]!;
+    expect(guidance).toContain("Content-Security-Policy");
+    expect(guidance).toContain("Report-Only");
+    expect(guidance).toMatch(/re-crawl/i);
+    expect(guidance).toMatch(/response.?header/i);
+  });
 });
