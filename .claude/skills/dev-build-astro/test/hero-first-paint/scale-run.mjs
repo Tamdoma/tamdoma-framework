@@ -89,7 +89,7 @@ console.log('scale-run: traces at ' + traceDir);
 process.stdout.write(output.slice(-400));
 
 const ok = result.status === 0
-  && output.includes('first-paint: ok (' + ROUTES + ' routes x 2 viewports)')
+  && output.includes('first-paint: ok (' + ROUTES + ' routes x 2 viewports; ran ' + ROUTES + ', reused 0)')
   && traces === ROUTES * 2;
 console.log(ok ? 'scale-run: PASS' : 'scale-run: FAIL');
 fs.rmSync(root, { recursive: true, force: true });
