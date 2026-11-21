@@ -52,7 +52,11 @@ describe('scanHtml raw comment and excluded-element skips', () => {
     expect(uniqueReasons('<!-- use <pre> for samples --><p>Our **24-hour** team</p><pre>x</pre>')).toEqual(['bold-leak']);
     expect(uniqueReasons('<script>var s="<!--";</script><p>**24-hour**</p><!-- end -->')).toEqual(['bold-leak']);
     expect(uniqueReasons('<div data-x="<!--"><b>*bad*</b><!-- real --></div>')).toEqual(['italic-leak']);
-    expect(uniqueReasons('<pre><!-- </pre> -->*sample*</pre><p>*real*</p>')).toEqual(['italic-leak']);
+    const preFindings = scanHtml('case.html', '<pre><!-- </pre> -->*sample*</pre><p>*real*</p>', writerContentAttributes);
+    expect(preFindings).toHaveLength(1);
+    expect(preFindings[0].reason).toBe('italic-leak');
+    expect(preFindings[0].column).toBe(38);
+    expect(preFindings[0].snippet).toContain('*real*');
     expect(uniqueReasons('<!--><p>**a**</p><!-- x -->')).toEqual(['bold-leak']);
     expect(uniqueReasons('<!---><p>**a**</p>')).toEqual(['bold-leak']);
     expect(uniqueReasons('<!-- a --!><p>**a**</p>')).toEqual(['bold-leak']);
