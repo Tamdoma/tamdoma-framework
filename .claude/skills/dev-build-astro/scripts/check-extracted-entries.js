@@ -81,6 +81,7 @@ const { normalizeContentAuthority, consumerId } = require('./lib/composition/con
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown, EXTERNAL_SCHEME, ASSET_EXT } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
+const { sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
@@ -894,7 +895,11 @@ function main() {
       halt('INVALID_INPUT', compositionPath + ' section order=' +
         (section.order !== undefined ? section.order : index + 1) + ': ' + error.message);
     }
-    const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
+    const resolvedEntry = typeof section.component === 'string'
+      ? sectionComponent(section.component, section, components) : null;
+    // A resolver finding names the resolved id; the loader reports that entry.
+    const mapEntry = resolvedEntry && resolvedEntry.finding
+      ? components[resolvedEntry.component] : resolvedEntry;
     const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
     const componentProps = loadedEntry.props || {};
     const propsUnavailable = loadedEntry.finding === 'unreadable';

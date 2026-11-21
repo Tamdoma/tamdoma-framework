@@ -109,6 +109,7 @@ const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro/scripts/lib/composition/content-authority.js');
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
+const { sectionComponent } = require('../../dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js');
 const { checkActionSection } = require('./lib/action-check.js');
 const { attrValue, extractCompSections, scanElements } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
 
@@ -512,7 +513,11 @@ function main() {
   const normalizedSections = sections.map((section, index) => {
     const label = 'section order=' + (section.order !== undefined ? section.order : index + 1);
     const { normalized, consumer, authorityError } = authorityOf(section);
-    const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
+    const resolvedEntry = typeof section.component === 'string'
+      ? sectionComponent(section.component, section, components) : null;
+    // A resolver finding names the resolved id; the loader reports that entry.
+    const mapEntry = resolvedEntry && resolvedEntry.finding
+      ? components[resolvedEntry.component] : resolvedEntry;
     const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
     const componentProps = loadedEntry.props || {};
     const propsUnavailable = loadedEntry.finding === 'unreadable';
