@@ -139,22 +139,11 @@ function createServer(distDir) {
       req.on('end', () => {
         const params = new URLSearchParams(body);
         const redirect = params.get('_redirect');
-        // Provider-absolute redirects are honored on the same origin as the
-        // request; a foreign origin is refused like a missing one.
-        let location = redirect;
-        if (location && !location.startsWith('/')) {
-          try {
-            const target = new URL(location);
-            location = target.host === req.headers.host ? target.pathname + target.search : null;
-          } catch {
-            location = null;
-          }
-        }
-        if (!location) {
+        if (!redirect || !redirect.startsWith('/')) {
           res.writeHead(400, { 'Content-Type': 'text/plain' }).end('Missing _redirect');
           return;
         }
-        res.writeHead(302, { Location: location }).end();
+        res.writeHead(302, { Location: redirect }).end();
       });
       return;
     }
