@@ -555,3 +555,168 @@ describe("sitemap membership followed-orphans walk (followed-orphans criteria 1-
     expect(JSON.stringify(gaps[0].evidence)).toMatch(/all_inlinks|links_all_inlinks/);
   }));
 });
+
+describe("sitemap membership child sitemap files (sitemap-child-member criteria 1-4)", () => {
+  // Hand-written fixtures built inside the test: no index crawl exists on
+  // this machine. An index lists its child with the same `Type` value
+  // `XML Sitemap` the flat rows use (design: assumed, stated here).
+  const HOME = "https://child.ref.test/";
+  const INDEX = "https://child.ref.test/sitemap-index.xml";
+  const CHILD = "https://child.ref.test/sitemap-child.xml";
+  const PAGE = "https://child.ref.test/page/";
+
+  const LINK_HEAD = '"Type","Source","Destination","Size (Bytes)","Alt Text","Anchor","Status Code","Status","Crawlability","Follow","Target","Rel","Path Type","Link Path","Link Position","Link Origin"\n';
+  const INTERNAL_HEAD = '"Address","Content Type","Status Code","Indexability","Inlinks"\n';
+  const MANIFEST = JSON.stringify({
+    site: HOME, site_slug: "child-ref-test", export_tier: "full", status: "complete",
+    files: [{ name: "internal_all.csv" }, { name: "all_inlinks.csv" }],
+  }, null, 2);
+
+  const sitemapRow = (source: string, destination: string): string =>
+    `"XML Sitemap","${source}","${destination}","100","","","200","","Crawlable","true","","","Absolute","","","Sitemap XML"\n`;
+  const linkRow = (source: string, destination: string): string =>
+    `"Hyperlink","${source}","${destination}","100","","x","200","","Crawlable","true","","","Absolute","","","Body"\n`;
+  const internalRow = (address: string, contentType: string, status: string, indexability = "Indexable"): string =>
+    `"${address}","${contentType}","${status}","${indexability}","0"\n`;
+  // HOME is non-indexable: it seeds the orphan walk as the crawl start but is
+  // never a missing_from_sitemap candidate.
+
+  const bundle = (dir: string, links: string, internal: string): { manifestPath: string; findingsPath: string } => {
+    const crawlDir = join(dir, "crawl");
+    mkdirSync(join(crawlDir, "raw"), { recursive: true });
+    const manifestPath = join(crawlDir, "manifest.json");
+    writeFileSync(manifestPath, MANIFEST, "utf8");
+    writeFileSync(join(crawlDir, "raw", "all_inlinks.csv"), links, "utf8");
+    writeFileSync(join(crawlDir, "raw", "internal_all.csv"), internal, "utf8");
+    return { manifestPath, findingsPath: seedFindings(dir, manifestPath) };
+  };
+
+  const FLAT_LINKS = LINK_HEAD + sitemapRow("https://child.ref.test/sitemap.xml", PAGE);
+  const FLAT_INTERNAL = INTERNAL_HEAD + internalRow(HOME, "text/html", "200", "Non-indexable") + internalRow(PAGE, "text/html", "200");
+
+  test("criterion 1: an index listing one child that lists pages gives the same members, bad members and orphans as the flat listing; neither file appears in findings or the section", () => withTemp((dir) => {
+    const nested = bundle(join(dir, "nested"),
+      LINK_HEAD + sitemapRow(INDEX, CHILD) + sitemapRow(CHILD, PAGE),
+      INTERNAL_HEAD + internalRow(HOME, "text/html", "200", "Non-indexable") + internalRow(PAGE, "text/html", "200") + internalRow(INDEX, "application/xml", "200") + internalRow(CHILD, "text/xml", "200"));
+    const flat = bundle(join(dir, "flat"), FLAT_LINKS, FLAT_INTERNAL);
+    const nestedResult = run(nested.manifestPath, nested.findingsPath);
+    expect(nestedResult.status, nestedResult.stderr).toBe(0);
+    const flatResult = run(flat.manifestPath, flat.findingsPath);
+    expect(flatResult.status, flatResult.stderr).toBe(0);
+
+    const nestedDoc = readDoc(nested.findingsPath);
+    const flatDoc = readDoc(flat.findingsPath);
+    expect(nestedDoc.sitemap_membership?.members).toEqual(flatDoc.sitemap_membership?.members);
+    expect(nestedDoc.sitemap_membership?.bad_members).toEqual(flatDoc.sitemap_membership?.bad_members);
+    expect(nestedDoc.sitemap_membership?.orphans).toEqual(flatDoc.sitemap_membership?.orphans);
+    expect(nestedDoc.sitemap_membership?.members).toEqual([PAGE]);
+    expect(membershipFindings(nestedDoc)).toEqual(membershipFindings(flatDoc));
+    expect(JSON.stringify(nestedDoc.sitemap_membership)).not.toContain("sitemap-index.xml");
+    expect(JSON.stringify(nestedDoc.sitemap_membership)).not.toContain("sitemap-child.xml");
+    expect(JSON.stringify(nestedDoc.findings)).not.toContain("sitemap-index.xml");
+    expect(JSON.stringify(nestedDoc.findings)).not.toContain("sitemap-child.xml");
+    expect(JSON.stringify(nestedDoc.sitemap_membership)).not.toContain("missing_from_sitemap");
+  }));
+
+  test("criterion 1 orphan parity: a page the walk never reaches is sitemap_only_orphan under the index exactly as under the flat listing", () => withTemp((dir) => {
+    const nested = bundle(join(dir, "nested"),
+      LINK_HEAD + sitemapRow(INDEX, CHILD) + sitemapRow(CHILD, PAGE),
+      INTERNAL_HEAD + internalRow(HOME, "text/html", "200", "Non-indexable") + internalRow(PAGE, "text/html", "200") + internalRow(INDEX, "application/xml", "200") + internalRow(CHILD, "text/xml", "200"));
+    const flat = bundle(join(dir, "flat"), FLAT_LINKS, FLAT_INTERNAL);
+    run(nested.manifestPath, nested.findingsPath);
+    run(flat.manifestPath, flat.findingsPath);
+    const nestedOrphans = readDoc(nested.findingsPath).sitemap_membership?.orphans;
+    const flatOrphans = readDoc(flat.findingsPath).sitemap_membership?.orphans;
+    expect(nestedOrphans).toEqual(flatOrphans);
+    expect(nestedOrphans?.map((o) => [o.address, o.cause])).toEqual([[PAGE, "no_inlinks"]]);
+  }));
+
+  test("criterion 2: an index listing an index listing a child drops both index and child files — the mid index is text/html 200, so only the source rule drops it", () => withTemp((dir) => {
+    const MID = "https://child.ref.test/sitemap-mid.xml";
+    const nested = bundle(dir,
+      LINK_HEAD + sitemapRow(INDEX, MID) + sitemapRow(MID, CHILD) + sitemapRow(CHILD, PAGE),
+      INTERNAL_HEAD + internalRow(HOME, "text/html", "200", "Non-indexable") + internalRow(PAGE, "text/html", "200") + internalRow(INDEX, "application/xml", "200") + internalRow(MID, "text/html", "200") + internalRow(CHILD, "text/xml", "200"));
+    const result = run(nested.manifestPath, nested.findingsPath);
+    expect(result.status, result.stderr).toBe(0);
+    const doc = readDoc(nested.findingsPath);
+    expect(doc.sitemap_membership?.members).toEqual([PAGE]);
+    expect(doc.sitemap_membership?.bad_members ?? []).toEqual([]);
+    expect(JSON.stringify(doc.sitemap_membership)).not.toContain(".xml");
+    expect(JSON.stringify(doc.findings)).not.toContain(".xml");
+  }));
+
+  test("criterion 3: a child sitemap listing no pages with a non-200 status stays non_200_member for an XML or an HTML media type; a listing source is excluded whatever its status", () => withTemp((dir) => {
+    const XML_CHILD = "https://child.ref.test/sitemap-xml404.xml";
+    const HTML_CHILD = "https://child.ref.test/sitemap-html404.xml";
+    const DEAD_INDEX = "https://child.ref.test/sitemap-dead.xml";
+    const nested = bundle(dir,
+      LINK_HEAD
+        + sitemapRow(INDEX, XML_CHILD)
+        + sitemapRow(INDEX, HTML_CHILD)
+        + sitemapRow(INDEX, DEAD_INDEX)
+        + sitemapRow(DEAD_INDEX, PAGE),
+      INTERNAL_HEAD
+        + internalRow(HOME, "text/html", "200", "Non-indexable")
+        + internalRow(PAGE, "text/html", "200")
+        + internalRow(INDEX, "application/xml", "200")
+        + internalRow(XML_CHILD, "application/xml", "404")
+        + internalRow(HTML_CHILD, "text/html", "404")
+        + internalRow(DEAD_INDEX, "application/xml", "404"));
+    const result = run(nested.manifestPath, nested.findingsPath);
+    expect(result.status, result.stderr).toBe(0);
+    const doc = readDoc(nested.findingsPath);
+    const bad = new Map((doc.sitemap_membership?.bad_members ?? []).map((m) => [m.address, m]));
+    expect(bad.size).toBe(2);
+    expect(bad.get(XML_CHILD)?.facts).toContain("non_200_member");
+    expect(bad.get(HTML_CHILD)?.facts).toContain("non_200_member");
+    // DEAD_INDEX lists /page/, so the source rule read it: it is excluded
+    // even though its own Internal:All row is 404.
+    expect(JSON.stringify(doc.sitemap_membership)).not.toContain("sitemap-dead.xml");
+    expect(JSON.stringify(doc.findings)).not.toContain("sitemap-dead.xml");
+    // bad members remain members; only the listing source was removed.
+    expect(doc.sitemap_membership?.members).toEqual([PAGE, HTML_CHILD, XML_CHILD].sort());
+  }));
+
+  test("criterion 4: an index whose children list no pages writes no missing finding and one data_not_available gap naming only sitemap files", () => withTemp((dir) => {
+    const CHARSET_CHILD = "https://child.ref.test/sitemap-charset.xml";
+    const nested = bundle(dir,
+      LINK_HEAD + sitemapRow(INDEX, CHARSET_CHILD),
+      INTERNAL_HEAD + internalRow(INDEX, "application/xml", "200") + internalRow(CHARSET_CHILD, "Application/XML; charset=utf-8", "200"));
+    const result = run(nested.manifestPath, nested.findingsPath);
+    expect(result.status, result.stderr).toBe(0);
+    const doc = readDoc(nested.findingsPath);
+    expect(doc.sitemap_membership, "only sitemap files were listed: no section").toBeUndefined();
+    expect(doc.findings.some((f) => JSON.stringify(f).includes("missing_from_sitemap"))).toBe(false);
+    const gaps = doc.findings.filter((f) => f.category === "data_not_available");
+    expect(gaps.length, "exactly one data_not_available finding").toBe(1);
+    expect(gaps[0].handler).toBe("sitemap-membership");
+    const evidence = gaps[0].evidence as { missing?: string[]; recovery?: string };
+    expect(evidence.missing).toEqual(["XML Sitemap page rows"]);
+    expect(evidence.recovery).toBe("the sitemap lists only sitemap files; check that each child sitemap lists pages");
+  }));
+
+  test("stated limits: a listed child that lists nothing stays a member — no Internal:All row keeps member_without_internal_row and a non-XML 200 type stays a plain member", () => withTemp((dir) => {
+    const NO_ROW_CHILD = "https://child.ref.test/sitemap-norow.xml";
+    const EMPTY_CHILD = "https://child.ref.test/sitemap-empty.html";
+    const nested = bundle(dir,
+      LINK_HEAD + sitemapRow(INDEX, NO_ROW_CHILD) + sitemapRow(INDEX, EMPTY_CHILD),
+      INTERNAL_HEAD + internalRow(HOME, "text/html", "200", "Non-indexable") + internalRow(INDEX, "application/xml", "200") + internalRow(EMPTY_CHILD, "text/html", "200"));
+    const result = run(nested.manifestPath, nested.findingsPath);
+    expect(result.status, result.stderr).toBe(0);
+    const doc = readDoc(nested.findingsPath);
+    // EMPTY_CHILD was never a Source of XML Sitemap rows and is not an
+    // XML-typed 200: the member rule keeps it. NO_ROW_CHILD likewise stays,
+    // surfacing as member_without_internal_row. INDEX drops by both rules.
+    expect(doc.sitemap_membership?.members).toEqual([EMPTY_CHILD, NO_ROW_CHILD]);
+    const bad = new Map((doc.sitemap_membership?.bad_members ?? []).map((m) => [m.address, m]));
+    expect(bad.size).toBe(1);
+    expect(bad.get(NO_ROW_CHILD)?.facts).toContain("member_without_internal_row");
+    expect(JSON.stringify(doc.sitemap_membership)).not.toContain("sitemap-index.xml");
+    expect(doc.findings.filter((f) => f.category === "data_not_available")).toEqual([]);
+    // EMPTY_CHILD stays a member and, having no inlinks and no walk reach,
+    // is a sitemap_only_orphan finding — membership kept it, the orphan rule
+    // judges it. NO_ROW_CHILD emits its member_without_internal_row finding.
+    expect(doc.sitemap_membership?.orphans?.map((o) => [o.address, o.cause])).toEqual([[EMPTY_CHILD, "no_inlinks"]]);
+    expect(membershipFindings(doc).map((f) => f.address).sort()).toEqual([EMPTY_CHILD, NO_ROW_CHILD].sort());
+  }));
+});
