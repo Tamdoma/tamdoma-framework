@@ -442,7 +442,9 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       } else if (!fits(unit, item.text)) {
         continue;
       }
-      if (!alreadyMatched) matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group) });
+      if (!alreadyMatched) {
+        matched.set(unit.id, { key: item.key, group: groupOf(item.key, item.group), at: values.indexOf(item) });
+      }
       propClaims?.add(unit.id);
     }
   }
@@ -467,11 +469,34 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   }
 
   // Joint coverage: a unit split across consecutive values (e.g. a bold
-  // lead-in stored as a block heading plus its body) certifies when their
-  // join contains its complete text. Grouping-sensitive units (parts,
-  // captions, links, images, table rows, ordered steps) never certify jointly.
-  const JOINABLE = new Set(['paragraph', 'heading', 'list']);
+  // lead-in stored as a block heading plus its body, or a step stored as
+  // {title, body}) certifies when their join contains its complete text.
+  // Grouping-sensitive units (parts, captions, links, images, table rows)
+  // never certify jointly.
+  // An ordered step joins only values of one array item ({title, body}), so
+  // fragments spread across items never certify a step out of order.
+  const JOINABLE = new Set(['paragraph', 'heading', 'list', 'ordered-step']);
+  const arrayItemOf = (leafPath) => {
+    const match = String(leafPath || '').match(/^(.*\[\d+\])/);
+    return match ? match[1] : null;
+  };
   const contentItems = values.filter((item) => !item.keyValue);
+  const stepFields = new Map();
+  for (const item of contentItems) {
+    const match = item.path.match(/^((.*)\[\d+\])\.(title|body)$/);
+    if (!match) continue;
+    const [, step, array, field] = match;
+    if (!stepFields.has(step)) stepFields.set(step, { array });
+    stepFields.get(step)[field] = item;
+  }
+  // Components render the named title before the body regardless of JSON order.
+  const stepItems = contentItems.flatMap((item) => {
+    const fields = stepFields.get(arrayItemOf(item.path));
+    if (!fields?.title || !fields.body) return [item];
+    return item === fields.title
+      ? [{ ...item, text: item.text + ' ' + fields.body.text, at: values.indexOf(item) }]
+      : [];
+  });
   const joinTarget = (unit) => unit.kind === 'paragraph'
     ? [norm(unit.text || ''), norm(stripInline(unit.text || ''))]
     : [norm(unit.text || '')];
@@ -480,12 +505,17 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     if (unit.kind === 'paragraph' && unit.caption) continue;
     const targets = joinTarget(unit).filter((text) => text.length > 0);
     if (targets.length === 0) continue;
-    for (let start = 0; start < contentItems.length; start += 1) {
+    const items = unit.kind === 'ordered-step' ? stepItems : contentItems;
+    for (let start = 0; start < items.length; start += 1) {
       let window = '';
-      for (let end = start; end < contentItems.length; end += 1) {
-        window = window.length === 0 ? contentItems[end].text : window + ' ' + contentItems[end].text;
+      const owner = items[start];
+      const startItem = arrayItemOf(owner.path);
+      for (let end = start; end < items.length; end += 1) {
+        if (unit.kind === 'ordered-step' &&
+            (startItem === null || arrayItemOf(items[end].path) !== startItem)) break;
+        window = window.length === 0 ? items[end].text : window + ' ' + items[end].text;
         if (targets.some((target) => window.includes(target))) {
-          matched.set(unit.id, { key: contentItems[start].key, group: groupOf(contentItems[start].key, contentItems[start].group) });
+          matched.set(unit.id, { key: owner.key, group: groupOf(owner.key, owner.group), at: owner.at ?? values.indexOf(owner) });
           break;
         }
       }
@@ -572,10 +602,27 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
 
   for (const id of matched.keys()) direct.add(id);
 
+  const stepRecords = [...stepFields.values()];
+  const crossedStepIds = candidates
+    .filter((unit) => unit.kind === 'ordered-step' && !direct.has(unit.id))
+    .filter((unit) => {
+      const text = norm(unit.text);
+      return stepRecords.some((step) => {
+        if (!step.title?.text || !text.startsWith(step.title.text + ' ')) return false;
+        const body = text.slice(step.title.text.length + 1);
+        return stepRecords.some((other) =>
+          other !== step && other.array === step.array && other.body?.text === body);
+      });
+    })
+    .map((unit) => unit.id);
+
   // Refs per key, excluding headings: a heading ref would expansion-claim its
   // nested units and mask drops, so headings certify through the audit below.
+  // Units order by the value that claimed them, so ordered steps claimed in
+  // different passes keep document order; links claim no value position.
   const byKey = new Map();
-  for (const [id, info] of matched) {
+  const valueAt = ([, info]) => (typeof info.at === 'number' ? info.at : values.length);
+  for (const [id, info] of [...matched].sort((a, b) => valueAt(a) - valueAt(b))) {
     if (isHeading(unitsById.get(id))) continue;
     if (!byKey.has(info.key)) byKey.set(info.key, []);
     byKey.get(info.key).push(id);
@@ -587,6 +634,10 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       const root = h3Root(unitsById.get(id), unitsById);
       return root.source_ref + '#' + root.id;
     })).size === 1;
+  // A slice ref expands in writer order. Keep the extracted order for the relation check.
+  const orderedStepUnits = collapseToSlice
+    ? [...byKey.values()].map((ids) => ids.map((id) => unitsById.get(id)))
+    : undefined;
   if (collapseToSlice) {
     const root = h3Root(unitsById.get([...matched.keys()][0]), unitsById);
     const slice = root.source_ref + '#' + (root.slug || root.localId);
@@ -611,7 +662,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   for (const [id, info] of matched) {
     claimedByProp.get(info.key)?.add(id);
   }
-  return { binding, direct, roles, claimedByProp };
+  return { binding, direct, roles, claimedByProp, orderedStepUnits, crossedStepIds };
 }
 
 // Coverage audit over direct matches. Mirrors checkBinding's unbound-unit
@@ -1029,6 +1080,7 @@ function main() {
         siblings,
         authority: entry.authority,
         assetRoot: args['asset-root'],
+        orderedStepUnits: current.orderedStepUnits,
       });
       const brokenTargets = new Set(sectionFindings
         .filter((finding) => finding.rule === 'broken-relation')
@@ -1049,6 +1101,15 @@ function main() {
               evidence: { sourceHeadings: null, bodyTexts: null, entry: rawEntry },
             })) continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
+      }
+      // An entirely crossed list can leave no claimed endpoint for the relation check.
+      if (current.crossedStepIds?.length &&
+          ![...brokenTargets].some((id) => unitsById.get(id).kind === 'ordered-step')) {
+        for (const id of current.crossedStepIds) {
+          if (siblingDirect.has(id)) continue;
+          report(unit.unit_id, entry.cons, 'broken-relation', id);
+          brokenTargets.add(id);
+        }
       }
       // The literal pass proves Props fit for entry keys the Props map or
       // the vocabulary declares; extractor-owned envelope keys (blocks,

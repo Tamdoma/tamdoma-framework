@@ -718,7 +718,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
   // Ordered steps claimed by one prop must arrive in document order.
   const docIndex = new Map(inventory.units.map((unit, index) => [unit.id, index]));
-  for (const units of Object.values(propUnits)) {
+  for (const units of options.orderedStepUnits ?? Object.values(propUnits)) {
     let max = -1;
     for (const unit of units) {
       if (unit.kind !== 'ordered-step') continue;

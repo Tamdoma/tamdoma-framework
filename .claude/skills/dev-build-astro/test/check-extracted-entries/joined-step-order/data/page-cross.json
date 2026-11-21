@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "steps": {
+      "sectionId": "steps",
+      "parseStatus": "structured",
+      "component": "comp-section-steps",
+      "heading": "How It Works",
+      "steps": [
+        { "title": "Isolate", "body": "the failed section." },
+        { "title": "Replace", "body": "the water supply first." },
+        { "title": "Pressure-test the line." }
+      ]
+    }
+  }
+}
