@@ -81,14 +81,17 @@ test.describe('extracted gtm.md component', () => {
     expect(gtmHits).toHaveLength(1);
 
     // Repeat visit: the session flag strips ?form at parse, so the DCL
-    // listener sees no form param and the visit takes the timer path.
+    // listener sees no form param and the visit takes the timer path. The new
+    // document queues no lead and the stub adds none after the timer fires.
     await page.goto('/thank-you/?form=contact', { waitUntil: 'domcontentloaded' });
-    expect(await getLeads(page)).toHaveLength(1);
+    const dlRepeat = await dataLayer(page);
+    expect(dlRepeat.filter((e) => e.form_name === 'contact'), 'repeat visit pushed no lead').toHaveLength(0);
     await page.clock.fastForward(GTM_DELAY_MS - 1);
     expect(gtmHits).toHaveLength(1);
     await page.clock.fastForward(1);
     await expect.poll(() => gtmHits.length, { timeout: 5000 }).toBe(2);
-    expect(await getLeads(page)).toHaveLength(1);
+    await waitLeads(page);
+    expect(await getLeads(page), 'repeat visit landed no lead').toHaveLength(0);
   });
 
   test('direct thank-you visit without form uses the timer', async ({ page }) => {
