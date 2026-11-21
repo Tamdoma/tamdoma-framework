@@ -7,7 +7,7 @@
       "blocks": [
         {
           "heading": "Property Types",
-          "content": "- Ant: kitchens\n- Roach: wall voids",
+          "content": "Ants nest in kitchens, wall voids and slab cracks across Harrison homes.\n- Ant: kitchens\n- Roach: wall voids",
           "shape": "bullets"
         }
       ],

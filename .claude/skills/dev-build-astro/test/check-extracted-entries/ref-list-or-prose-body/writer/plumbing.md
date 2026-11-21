@@ -10,6 +10,8 @@ status: approved
 
 ## Property Types
 
+Ants nest in kitchens, wall voids and slab cracks across Harrison homes.
+
 - Ant: kitchens
 - Roach: wall voids
 
