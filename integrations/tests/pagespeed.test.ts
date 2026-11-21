@@ -483,9 +483,10 @@ describe('lab sampling', () => {
 
   test('collects up to 5 samples per slot in rounds and writes the median-LCP sample', async () => {
     seedRun();
-    // Per slot five counted samples with LCP descending by round; the median
-    // (index 2 of 5 ascending) is the 5000 ms variant, its third call.
-    installRuntime(queueHandler(measuredQueues([9000, 7000, 5000, 3000, 1000])));
+    // Per slot five counted samples whose LCP order is not monotonic: the
+    // sorted median 5000 ms is the first call, so an unsorted pick lands on
+    // the 7000 ms middle call and fails.
+    installRuntime(queueHandler(measuredQueues([5000, 9000, 7000, 3000, 1000])));
     await collect(makeContext());
 
     const order = psiCalls().map((call) => {
@@ -521,13 +522,20 @@ describe('lab sampling', () => {
         'total-blocking-time'
       ]);
       expect(sampleSlot.spread['largest-contentful-paint']).toEqual({ low: 1000, high: 9000 });
+      const countedLcps = sampleSlot.attempts
+        .filter((attempt) => attempt.counted)
+        .map((attempt) => (attempt.slot.status === 'measured' ? attempt.slot.metrics['largest-contentful-paint']!.value : NaN));
+      expect(sampleSlot.spread['largest-contentful-paint']).toEqual({
+        low: Math.min(...countedLcps),
+        high: Math.max(...countedLcps)
+      });
 
       const entry = result.urls.find((candidate) => candidate.url === url)!;
       const lab = entry.lab[strategy];
       expect(lab.status).toBe('measured');
       if (lab.status === 'measured') {
         expect(lab.metrics['largest-contentful-paint']!.value).toBe(5000);
-        expect(lab.fetch_time).toBe(sampleSlot.attempts[2]!.fetch_time);
+        expect(lab.fetch_time).toBe(sampleSlot.attempts[0]!.fetch_time);
         expect(lab.score).toBe(0.5);
         expect(lab.lcp_diagnosis?.element?.node_label).toBe('variant-5000');
       }
@@ -791,6 +799,69 @@ describe('lab sampling', () => {
     expect(readSamples().lab[url]!['mobile']!.attempts).toHaveLength(5);
   });
 
+  test('a slot closed at its attempt bound makes no calls when quota stops the same round', async () => {
+    seedRun();
+    // url1 mobile closes on its 5th counted attempt in round 5 while url1
+    // desktop hits quota on its 5th call. The four later slots keep their
+    // earlier rounds' samples measured and open.
+    const quota = (): (() => Response)[] =>
+      Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-429.json', 429));
+    const queues: Record<string, (() => Response)[]> = {
+      [slotKey('https://example.com/', 'mobile')]: [1, 2, 3, 4, 5].map((n) => measuredCall(n, n * 1000)),
+      [slotKey('https://example.com/', 'desktop')]: [
+        measuredCall(6, 1000),
+        measuredCall(7, 2000),
+        measuredCall(8, 3000),
+        measuredCall(9, 4000),
+        ...quota()
+      ],
+      [slotKey('https://example.com/about', 'mobile')]: [11, 12, 13, 14].map((n) => measuredCall(n, n * 1000)),
+      [slotKey('https://example.com/about', 'desktop')]: [16, 17, 18, 19].map((n) => measuredCall(n, n * 1000)),
+      [slotKey('https://sub.other.org/', 'mobile')]: [21, 22, 23, 24].map((n) => measuredCall(n, n * 1000)),
+      [slotKey('https://sub.other.org/', 'desktop')]: [26, 27, 28, 29].map((n) => measuredCall(n, n * 1000))
+    };
+    installRuntime(queueHandler(queues));
+    await collect(makeContext());
+
+    const firstSamples = readSamples();
+    expect(firstSamples.lab['https://example.com/']!['mobile']!.open).toBe(false);
+    expect(firstSamples.lab['https://example.com/']!['mobile']!.attempts).toHaveLength(5);
+    expect(firstSamples.lab['https://example.com/']!['desktop']!.open).toBe(true);
+    expect(firstSamples.lab['https://example.com/']!['desktop']!.attempts).toHaveLength(4);
+    const first = readResult();
+    for (const entry of first.urls) {
+      for (const strategy of ['mobile', 'desktop'] as const) {
+        expect(entry.lab[strategy].status).toBe('measured');
+      }
+    }
+    expect(first.processed).toBe(false);
+
+    calls.length = 0;
+    installRuntime(
+      queueHandler({
+        [slotKey('https://example.com/', 'desktop')]: [measuredCall(30, 5000)],
+        [slotKey('https://example.com/about', 'mobile')]: [measuredCall(15, 5000)],
+        [slotKey('https://example.com/about', 'desktop')]: [measuredCall(20, 5000)],
+        [slotKey('https://sub.other.org/', 'mobile')]: [measuredCall(25, 5000)],
+        [slotKey('https://sub.other.org/', 'desktop')]: [measuredCall(31, 5000)]
+      })
+    );
+    await collect(makeContext());
+
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(0);
+    for (const [url, strategy] of ALL_SLOTS.slice(1)) {
+      expect(slotCalls(url, strategy)).toHaveLength(1);
+    }
+    const second = readResult();
+    for (const entry of second.urls) {
+      for (const strategy of ['mobile', 'desktop'] as const) {
+        expect(entry.lab[strategy].status).toBe('measured');
+      }
+    }
+    expect(second.processed).toBe(true);
+    expect(second.full_lab_coverage).toBe(true);
+  });
+
   test('a stale pagespeed.json rebuilds lab slots from the sidecar with no PSI call', async () => {
     seedRun();
     installRuntime(queueHandler(measuredQueues([5000, 4000, 3000, 2000, 1000])));
@@ -820,6 +891,51 @@ describe('lab sampling', () => {
     }
     expect(rebuilt.processed).toBe(true);
     expect(rebuilt.urls[0]!.lab.mobile).toEqual(firstLab[0]!.mobile);
+  });
+
+  test('a stop between the sidecar rename and the file write still resumes from the sidecar', async () => {
+    seedRun();
+    // On url1 mobile's 5th call the next pagespeed.json write is broken: the
+    // sidecar commits 5 attempts but the run folder's lab slot keeps the
+    // pre-call projection (4 attempts, median 2000 ms).
+    const queues = measuredQueues([9000, 8000, 7000, 6000, 4000]);
+    queues[slotKey('https://example.com/', 'mobile')] = [
+      measuredCall(40, 1000),
+      measuredCall(41, 2000),
+      measuredCall(42, 3000),
+      measuredCall(43, 4000),
+      () => {
+        fs.mkdirSync(`${pagespeedPath()}.tmp`);
+        return measuredCall(44, 5000)();
+      }
+    ];
+    installRuntime(queueHandler(queues));
+    await expectThrow(collect(makeContext()), /EISDIR|ENOTDIR/);
+
+    const afterStop = readResult();
+    expect(afterStop.urls[0]!.lab.mobile.status).toBe('measured');
+    if (afterStop.urls[0]!.lab.mobile.status === 'measured') {
+      expect(afterStop.urls[0]!.lab.mobile.metrics['largest-contentful-paint']!.value).toBe(2000);
+    }
+    const stoppedSamples = readSamples();
+    expect(stoppedSamples.lab['https://example.com/']!['mobile']!.attempts).toHaveLength(5);
+    expect(stoppedSamples.lab['https://example.com/']!['mobile']!.open).toBe(false);
+
+    fs.rmdirSync(`${pagespeedPath()}.tmp`);
+    calls.length = 0;
+    installRuntime(defaultHandler);
+    await collect(makeContext());
+    // The recovered slot never re-calls: the throw also stopped url1 desktop
+    // one attempt short, so the rerun takes only its single remaining call.
+    expect(slotCalls('https://example.com/', 'mobile')).toHaveLength(0);
+    expect(slotCalls('https://example.com/', 'desktop')).toHaveLength(1);
+
+    const rebuilt = readResult();
+    expect(rebuilt.urls[0]!.lab.mobile.status).toBe('measured');
+    if (rebuilt.urls[0]!.lab.mobile.status === 'measured') {
+      expect(rebuilt.urls[0]!.lab.mobile.metrics['largest-contentful-paint']!.value).toBe(3000);
+    }
+    expect(rebuilt.processed).toBe(true);
   });
 
   test('the new collect output parses and ranks to the same shape', async () => {
