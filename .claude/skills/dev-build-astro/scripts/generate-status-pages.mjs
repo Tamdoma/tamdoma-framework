@@ -682,6 +682,27 @@ function selfTest() {
   const nfData = fs.existsSync(path.join(n, 'src/data/pages/404.json')) ? JSON.parse(fs.readFileSync(path.join(n, 'src/data/pages/404.json'), 'utf8')) : {};
   check('N: 404 seeded copy', typeof nfData.meta === 'object' && typeof nfData.meta.title === 'string' && nfData.meta.title !== '', JSON.stringify(nfData.meta));
 
+  // --- fixture S: planned schema facts reach generated and preserved pages ---
+  const s = path.join(tmp, 's');
+  buildFixture(s);
+  const sOwned = "---\nimport BaseLayout from '../layouts/BaseLayout.astro';\n---\n<BaseLayout title=\"Mine\" theme=\"dark\"><p>mine</p></BaseLayout>\n";
+  write(s, 'src/pages/form-error.astro', sOwned);
+  const sGraph = [{ '@type': 'WebPage', '@id': 'https://example.com/thank-you#webpage', name: '</script>' }];
+  const reportS = generateStatusPages({
+    project: s,
+    entries: [{ name: 'Contact Form' }],
+    statusLeadPath: lead,
+    schemaFacts: { '/thank-you/': { graph: sGraph }, '/form-error': { graph: sGraph } }
+  });
+  const sty = fs.readFileSync(path.join(s, 'src/pages/thank-you.astro'), 'utf8');
+  check('S: planned graph emitted once on the generated page',
+    sty.split('application/ld+json').length === 2 && sty.includes('set:html={jsonLd}') && sty.includes('https://example.com/thank-you#webpage'), sty);
+  check('S: graph text cannot close the script', !sty.includes('</script>"'), sty);
+  check('S: preserved page without the graph is a repair finding',
+    reportS.findings.includes('STATUS_PAGE_REPAIR:src/pages/form-error.astro:application/ld+json:page-batch'), JSON.stringify(reportS.findings));
+  const s404 = fs.readFileSync(path.join(s, 'src/pages/404.astro'), 'utf8');
+  check('S: an unplanned route emits no graph', !s404.includes('application/ld+json'), s404);
+
   if (failures > 0) {
     console.error(failures + ' self-test failure(s)');
     return 1;
