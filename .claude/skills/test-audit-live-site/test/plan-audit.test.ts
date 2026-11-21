@@ -578,6 +578,19 @@ describe('criterion 4: halts before any task file is written', () => {
 		expect(readdirSync(runDir)).toEqual(['plan.json']);
 	});
 
+	test('overlapping audits for the same run folder have one writer', async () => {
+		const options: Parameters<typeof planAudit>[0] = baseOpts(tempDir('out'));
+		const results: PromiseSettledResult<PlanAuditResult>[] = await Promise.allSettled([
+			planAudit(options),
+			planAudit(options),
+		]);
+		expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+		const failures: PromiseRejectedResult[] = results.filter((result) => result.status === 'rejected');
+		expect(failures).toEqual([
+			{ status: 'rejected', reason: expect.objectContaining({ message: expect.stringContaining('RUN_FOLDER_EXISTS') }) },
+		]);
+	});
+
 	test('an expected spend over the command cap halts showing both values', async () => {
 		const ph = phrases();
 		const services = Array.from({ length: 501 }, (_, i) => ({ service: `svc-${i}`, head_term: `term-${i}`, volume: 10 }));
