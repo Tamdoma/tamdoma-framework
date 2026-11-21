@@ -39,3 +39,6 @@ tracking:
     - name: email_click
       selector: "a[href^=\"mailto:\"]"
       on: submit
+    - name: brochure_click
+      selector: "a[download]"
+      on: click

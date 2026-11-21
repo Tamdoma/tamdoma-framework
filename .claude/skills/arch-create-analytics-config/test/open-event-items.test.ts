@@ -122,6 +122,13 @@ test('ga4-direct bound and unbound click goals', () => {
   expect(notes).not.toContain('**cta_click**');
 });
 
+test('ga4-direct documents a configured click event without a matching goal', () => {
+  const { dir } = setupCase('ga4-direct');
+  const tracking = fs.readFileSync(path.join(dir, 'client-side-tracking.md'), 'utf8');
+  expect(tracking).toContain('| `brochure_click` | tracking.custom_events | click binding a[download] |');
+  expect(openLines(tracking).join('\n')).not.toContain('**brochure_click**');
+});
+
 test('gtm cta_click customEvent yields no open item', () => {
   const { dir } = setupCase('gtm-cta-click');
   const notes = fs.readFileSync(path.join(dir, 'notes.md'), 'utf8');
