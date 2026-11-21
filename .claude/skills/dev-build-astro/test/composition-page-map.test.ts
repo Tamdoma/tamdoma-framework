@@ -799,7 +799,7 @@ test('#758: a member page rendering a layout that imports the family sections pa
   }
 });
 
-test('#758: a mixed page with a direct section and a layout-owned section passes check 16', () => {
+function mixedProject(): { project: string; maps: string; library: string; mixedPage: string; mixedLayout: string } {
   const mixedCustom = {
     $schema: 'composition-v1',
     slug: 'gljiva-f',
@@ -837,10 +837,38 @@ import FamilyFaq from '../components/sections/FamilyFaq.astro';
   });
   write(m.project, 'src/layouts/MixedLayout.astro', mixedLayout);
   writeJson(m.project, 'src/data/pages/gljiva-f.json', mixedData);
+  return { ...m, mixedPage, mixedLayout };
+}
 
+test('#758: a mixed page with a direct section and a layout-owned section passes check 16', () => {
+  const m = mixedProject();
   const arch = runArchitecture(m.project, m.maps, m.library);
   const block = checkBlock(arch.output, 'Check 16');
   expect(block, `Check 16 reported a finding:\n${block}`).not.toContain('[FAIL]');
+});
+
+test('break #758: a mixed page rendering the layout FAQ before the direct hero fails check 16', () => {
+  const { project, maps, library, mixedPage, mixedLayout } = mixedProject();
+  const hero = '<PhotoHero {...data.hero} />';
+  const layout = '<MixedLayout {...data} />';
+  const faq = '<FamilyFaq {...Astro.props.faq} />';
+  const wrappedPage = mixedPage.replace(`${hero}${layout}`, `<MixedLayout {...data}>${hero}</MixedLayout>`);
+  const pageFile = 'src/pages/gljive/gljiva-f.astro';
+  const layoutFile = 'src/layouts/MixedLayout.astro';
+
+  write(project, pageFile, wrappedPage);
+  expect(checkBlock(runArchitecture(project, maps, library).output, 'Check 16')).toContain('[PASS]');
+
+  const reversedOrders = [
+    { page: mixedPage.replace(`${hero}${layout}`, `${layout}${hero}`), layout: mixedLayout },
+    { page: wrappedPage, layout: mixedLayout.replace(`<slot />${faq}`, `${faq}<slot />`) },
+  ];
+  for (const reversed of reversedOrders) {
+    write(project, pageFile, reversed.page);
+    write(project, layoutFile, reversed.layout);
+    const block = checkBlock(runArchitecture(project, maps, library).output, 'Check 16');
+    expect(block).toMatch(/gljiva-f: Order mismatch at position 1.*comp-hero.*FamilyFaq/);
+  }
 });
 
 test('#758: a layout-owned overflow section passes check 17 through the layout scope, and missing markup fails it', () => {
