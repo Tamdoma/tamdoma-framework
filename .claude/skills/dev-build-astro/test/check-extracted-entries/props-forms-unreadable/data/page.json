@@ -1,0 +1,22 @@
+{
+  "sections": {
+    "promo": {
+      "sectionId": "promo",
+      "parseStatus": "structured",
+      "component": "comp-intersect",
+      "body": "Member discounts all season."
+    },
+    "promo-b": {
+      "sectionId": "promo-b",
+      "parseStatus": "structured",
+      "component": "comp-import",
+      "body": "Seasonal offer banner."
+    },
+    "promo-c": {
+      "sectionId": "promo-c",
+      "parseStatus": "structured",
+      "component": "comp-extends",
+      "body": "Extra promo copy."
+    }
+  }
+}

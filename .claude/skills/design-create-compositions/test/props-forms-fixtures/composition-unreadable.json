@@ -1,0 +1,53 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "title": "Page One",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-intersect",
+      "shape": "body-prose",
+      "content_source": "promo",
+      "binding": {
+        "consumer_id": "promo",
+        "sources": ["promo"],
+        "component": "comp-intersect",
+        "props": {
+          "body": { "literal": "Member discounts all season." }
+        },
+        "shown": ["body"]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-import",
+      "shape": "body-prose",
+      "content_source": "promo-b",
+      "binding": {
+        "consumer_id": "promo-b",
+        "sources": ["promo-b"],
+        "component": "comp-import",
+        "props": {
+          "body": { "literal": "Seasonal offer banner." }
+        },
+        "shown": ["body"]
+      }
+    },
+    {
+      "order": 3,
+      "component": "comp-extends",
+      "shape": "body-prose",
+      "content_source": "promo-c",
+      "binding": {
+        "consumer_id": "promo-c",
+        "sources": ["promo-c"],
+        "component": "comp-extends",
+        "props": {
+          "body": { "literal": "Extra promo copy." }
+        },
+        "shown": ["body"]
+      }
+    }
+  ]
+}

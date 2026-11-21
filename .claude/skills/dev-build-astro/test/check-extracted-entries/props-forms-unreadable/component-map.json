@@ -1,0 +1,16 @@
+{
+  "components": {
+    "comp-intersect": {
+      "astroComponent": "components/comp-intersect.astro",
+      "status": "matched"
+    },
+    "comp-import": {
+      "astroComponent": "components/comp-import.astro",
+      "status": "matched"
+    },
+    "comp-extends": {
+      "astroComponent": "components/comp-extends.astro",
+      "status": "matched"
+    }
+  }
+}

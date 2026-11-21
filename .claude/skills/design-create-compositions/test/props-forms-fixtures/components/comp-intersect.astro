@@ -1,0 +1,6 @@
+---
+type HeroProps = { heading: string };
+type Extra = { body: string };
+type Props = HeroProps & Extra;
+---
+<section><p>{Astro.props.body}</p></section>

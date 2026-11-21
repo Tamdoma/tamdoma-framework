@@ -1,0 +1,10 @@
+{
+  "description": "type Props forms are read like interface Props: a literal type-literal component and one with an imported alias member pass a correct binding. Absent-prop binding failure lives in props-type-forms-absent.",
+  "runs": [
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
+  ]
+}
