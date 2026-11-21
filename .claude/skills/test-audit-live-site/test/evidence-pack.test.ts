@@ -287,6 +287,18 @@ describe('criterion 3: listing fields are values or "not returned", never "missi
 			expect(row.value).not.toBe(0);
 		}
 	});
+
+	test('replaying the business-info pull retains one listing row per observed field', async () => {
+		const run = writeRun({ packTasks: [] });
+		await replay(run, { serp: false });
+		const original = build(run).rows.filter((row) => row.kind === 'listing');
+		expect(original).not.toHaveLength(0);
+
+		await replay(run, { serp: false });
+		const resumed = build(run).rows.filter((row) => row.kind === 'listing');
+		expect(resumed).toHaveLength(original.length);
+		expect(resumed).toEqual(original);
+	});
 });
 
 describe('criterion 6: charges rows equal their own manifest totals', () => {
