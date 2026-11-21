@@ -5,14 +5,28 @@
  * Each case dir under test/check-extracted-entries/ holds literal inputs:
  *   fixture.json       — description + runs[] ({data, log, expectStatus, expectIncludes, expectCount, expectEvidence})
  *                        + optional fixture fields, each defaulting to the layout above:
- *                          "composition"     — file or dir under the fixture root, default composition.json
+ *                          "composition"     — file or dir under the fixture root; passed only
+ *                                              when declared or composition.json exists
  *                          "component_map"   — component map file under the fixture root, default component-map.json
  *                          "component_root"  — component root under the fixture root, default the fixture root
  *                          "secondary"       — secondary-unit list file under the fixture root; when it
  *                                              exists it is passed as --secondary
  *                          "writer"          — writer dir; when declared, resolved against the fixture dir
  *                                              when that path exists there, else against the copied root
- *                          "writer_manifest" — same resolution rule as "writer"
+ *                          "writer_manifest" — same resolution rule as "writer"; passed only when
+ *                                              it resolves to a real file (never under landing_census)
+ *                          "landing_census"  — landing copy dir; when declared the run passes
+ *                                              --landing-census + --offer-slug instead of
+ *                                              --writer-manifest/--secondary
+ *                          "offer_slug"      — offer slug bound with landing_census
+ *   run fields beyond the legacy set:
+ *     "outcomes"       — unit-outcomes file under the fixture root; copied next to
+ *                        manifest.yaml as unit-outcomes.json before the run (@root
+ *                        tokens inside manifest.yaml and the outcomes file substitute
+ *                        the temp copy path)
+ *     "asset_root"     — per-run --asset-root override under the copied root
+ *     "log"            — batch log under the copied root; optional — when absent no
+ *                        --log flag is passed and the checker reads the outcome record
  *   writer/            — writer deliverable markdown
  *   writer-manifest.yaml, manifest.yaml, log.md (+ per-run log overrides)
  *   composition.json   — sections with binding {consumer_id, sources, component, shown};
@@ -21,7 +35,7 @@
  *   component-map.json + components/*.astro — Props stubs (interface Props text)
  *   data/              — page-data files, one per run
  */
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -33,7 +47,9 @@ const script = join(SCRIPT_DIR, 'check-extracted-entries.js');
 
 interface FixtureRun {
   data: string;
-  log: string;
+  log?: string;
+  outcomes?: string;
+  asset_root?: string;
   expectStatus: 'pass' | 'fail';
   expectIncludes?: string[];
   expectCount?: number;
@@ -49,6 +65,8 @@ interface Fixture {
   secondary?: string;
   writer?: string;
   writer_manifest?: string;
+  landing_census?: string;
+  offer_slug?: string;
 }
 
 function assert(condition: boolean, message: string): void {
@@ -77,23 +95,49 @@ for (const name of cases) {
     };
     try {
       cpSync(fixtureDir, root, { recursive: true });
+      // @root stands for the temp copy inside fixture manifests and outcome
+      // stores so declared paths resolve to real files after the copy.
+      for (const seeded of ['manifest.yaml', 'unit-outcomes.json']) {
+        const seededPath = join(root, seeded);
+        if (existsSync(seededPath)) {
+          writeFileSync(seededPath, readFileSync(seededPath, 'utf8').replaceAll('@root', root));
+        }
+      }
       for (const run of fixture.runs) {
+        if (run.outcomes !== undefined) {
+          const outcomesSource = join(fixtureDir, run.outcomes);
+          assert(existsSync(outcomesSource), name + ': run.outcomes missing ' + run.outcomes);
+          writeFileSync(join(root, 'unit-outcomes.json'),
+            readFileSync(outcomesSource, 'utf8').replaceAll('@root', root));
+        }
+        const writerManifest = fixture.writer_manifest
+          ? resolvedInput(fixture.writer_manifest)
+          : join(root, 'writer-manifest.yaml');
+        const composition = fixture.composition !== undefined
+          ? join(root, fixture.composition)
+          : join(root, 'composition.json');
         const cliArgs = [
           script,
           '--data', join(root, run.data),
           '--writer', fixture.writer ? resolvedInput(fixture.writer) : join(root, 'writer'),
-          '--writer-manifest', fixture.writer_manifest
-            ? resolvedInput(fixture.writer_manifest)
-            : join(root, 'writer-manifest.yaml'),
-          '--composition', join(root, fixture.composition ?? 'composition.json'),
           '--component-map', join(root, fixture.component_map ?? 'component-map.json'),
           '--manifest', join(root, 'manifest.yaml'),
-          '--log', join(root, run.log),
-          '--asset-root', root,
+          '--asset-root', run.asset_root !== undefined ? join(root, run.asset_root) : root,
           '--component-root', fixture.component_root ? join(root, fixture.component_root) : root,
         ];
+        if (fixture.landing_census !== undefined) {
+          cliArgs.push('--landing-census', resolvedInput(fixture.landing_census));
+          assert(typeof fixture.offer_slug === 'string' && fixture.offer_slug.length > 0,
+            name + ': landing_census needs offer_slug');
+          cliArgs.push('--offer-slug', fixture.offer_slug);
+        } else if (existsSync(writerManifest)) {
+          cliArgs.push('--writer-manifest', writerManifest);
+        }
+        if (existsSync(composition)) cliArgs.push('--composition', composition);
+        if (run.log !== undefined) cliArgs.push('--log', join(root, run.log));
         if (existsSync(join(root, 'ia.md'))) cliArgs.push('--ia', join(root, 'ia.md'));
-        if (fixture.secondary && existsSync(join(root, fixture.secondary))) {
+        if (fixture.landing_census === undefined && fixture.secondary &&
+            existsSync(join(root, fixture.secondary))) {
           cliArgs.push('--secondary', join(root, fixture.secondary));
         }
         const result = spawnSync('bun', cliArgs, { cwd: repoRoot, encoding: 'utf8' });
@@ -103,7 +147,7 @@ for (const name of cases) {
         const lines = stdout.length === 0 ? [] : stdout.split('\n');
         const blocking = lines.filter((line) => !line.startsWith('EVIDENCE '));
         const evidence = lines.filter((line) => line.startsWith('EVIDENCE '));
-        const label = `${name} ${run.data} ${run.log}`;
+        const label = `${name} ${run.data} ${run.log ?? '(outcomes)'}`;
         assert(stderr.length === 0, `${label}: stderr must be empty (no HALT):\n${stderr}`);
         for (const needle of run.expectEvidence ?? []) {
           assert(evidence.some((line) => line.includes(needle)),

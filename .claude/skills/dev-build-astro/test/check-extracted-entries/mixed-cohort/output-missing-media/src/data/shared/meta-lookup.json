@@ -1,0 +1,18 @@
+{
+  "/": {
+    "title": "Harrison Home Services",
+    "description": "Plumbing, electrical and sanitation under one roof."
+  },
+  "/services/plumbing/": {
+    "title": "Plumbing Services in Harrison",
+    "description": "Repairs and installs for Harrison homes."
+  },
+  "/services/electrical/": {
+    "title": "Electrical Services in Harrison",
+    "description": "Wiring and repairs for Harrison homes."
+  },
+  "/services/sanitation/": {
+    "title": "Sanitation Services in Harrison",
+    "description": "Commercial sanitation for Harrison storefronts."
+  }
+}

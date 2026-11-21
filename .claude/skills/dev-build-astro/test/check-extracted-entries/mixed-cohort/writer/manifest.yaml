@@ -1,0 +1,18 @@
+blueprint: fixture
+units:
+  - unit_id: homepage
+    path: homepage.md
+    route: /
+    status: complete
+  - unit_id: services-plumbing
+    path: services-plumbing.md
+    route: /services/plumbing/
+    status: complete
+  - unit_id: services-electrical
+    path: services-electrical.md
+    route: /services/electrical/
+    status: complete
+  - unit_id: services-sanitation
+    path: services-sanitation.md
+    route: /services/sanitation/
+    status: complete

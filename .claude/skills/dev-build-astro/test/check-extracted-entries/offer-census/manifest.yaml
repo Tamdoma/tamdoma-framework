@@ -1,0 +1,26 @@
+blueprint: advertising-landing-page
+skill: dev-build-astro
+status: in_progress
+units:
+  - unit_id: landing-page
+    unit_type: page
+    path: src/offers/offer-a/data/pages/landing-page.json
+    spec_path: /.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/landing-page.md
+    context_paths:
+      - "@root/compositions/custom/landing-page.json"
+      - "@root/output/src/offers/offer-a/data/meta-lookup.json"
+    status: complete
+  - unit_id: disclaimer
+    unit_type: page
+    path: src/offers/offer-a/data/pages/disclaimer.json
+    spec_path: /.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/disclaimer.md
+    context_paths:
+      - "@root/output/src/offers/offer-a/data/meta-lookup.json"
+    status: complete
+  - unit_id: privacy-policy
+    unit_type: page
+    path: src/offers/offer-a/data/pages/privacy-policy.json
+    spec_path: /.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/privacy-policy.md
+    context_paths:
+      - "@root/output/src/offers/offer-a/data/meta-lookup.json"
+    status: complete

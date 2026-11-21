@@ -1,0 +1,18 @@
+{
+  "description": "Offer run: --landing-census replaces --writer-manifest and --secondary (B LR2); composition comes from the manifest row, logs from unit-outcomes.json. Reproduces the offer half of #750 item 3: on main the run halts missing --writer-manifest.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
+  "component_root": "output/src/offers/offer-a",
+  "asset_root": "output",
+  "runs": [
+    { "data": "output", "outcomes": "outcomes-full.json", "expectStatus": "pass" },
+    {
+      "data": "output-bad-secondary",
+      "outcomes": "outcomes-full.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["disclaimer  props-misfit content"],
+      "expectCount": 1
+    }
+  ]
+}
