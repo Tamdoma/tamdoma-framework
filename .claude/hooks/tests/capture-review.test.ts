@@ -78,6 +78,6 @@ test('satellite record keeps the prior fixture when the verifier exits nonzero',
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-// Builds a full replay consumer like capture-failure-mode.test.ts, so it
-// takes the same budget: 10.6 s alone, 55.9 s under framework:verify load.
-}, 120_000);
+// Builds a full replay consumer like capture-failure-mode.test.ts: 10.6 s
+// alone, 106-171 s under framework:verify load.
+}, 300_000);
