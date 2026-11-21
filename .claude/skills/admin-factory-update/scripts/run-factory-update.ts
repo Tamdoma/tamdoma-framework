@@ -682,7 +682,7 @@ export const readShippedTuples = (incoming: string, genesis: string, paths: Read
   let pendingMeta: string | null = null;
   for (const record of readRecords(logOut.file, HISTORY_SEP)) {
     if (pendingMeta !== null) {
-      const p: string = record.startsWith("\n") ? record.slice(1) : record;
+      const p: string = record;
       const meta: string[] = pendingMeta.split(" ");
       if (meta.length >= 5 && paths.has(p)) {
         const status: string = meta[4] as string;
