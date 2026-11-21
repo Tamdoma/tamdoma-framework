@@ -4,15 +4,22 @@
       "sectionId": "types",
       "parseStatus": "structured",
       "component": "comp-section-features",
+      "blocks": [
+        {
+          "heading": "Property Types",
+          "content": "- Ant: kitchens\n- Roach: wall voids",
+          "shape": "bullets"
+        }
+      ],
       "heading": "Property Types",
       "body": "",
       "items": [
         {
-          "title": "Ant: kitchens",
+          "title": "Ant",
           "description": "kitchens"
         },
         {
-          "title": "Roach: wall voids",
+          "title": "Roach",
           "description": "wall voids"
         }
       ]
