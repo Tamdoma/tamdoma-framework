@@ -247,6 +247,34 @@ test("reuse: a route with a failing finding is not stored and is measured next r
   }
 }, 300_000);
 
+test("reuse: aliases of the same file keep separate verdicts and findings", () => {
+  const root = mkdtempSync(join(tmpdir(), "contrast-reuse-"));
+  try {
+    const site = makeSite(root);
+    put(site.dist, "404.html", PASS_PAGE("Not found", `
+      <p><span aria-hidden="true">decorative glyph</span></p>
+      <script>
+        if (location.pathname === "/404") document.body.style.cssText = "color:#888;background:#fff";
+      </script>`));
+
+    const cold = runContrast(site);
+    expect(cold.status).toBe(1);
+    expect(cold.report.findings.filter((finding) => finding.state === "fail").map((finding) => finding.route))
+      .toEqual(["/404", "/404"]);
+
+    const warm = runContrast(site);
+    expect(warm.status).toBe(1);
+    expect(counts(warm.report)).toEqual({ ran: 1, reused: ROUTES.length - 1 });
+    expect(warm.report.report.measured_elements).toBe(cold.report.report.measured_elements);
+    for (const route of ["/404", "/404.html"]) {
+      expect(warm.report.findings.filter((finding) => finding.route === route))
+        .toEqual(cold.report.findings.filter((finding) => finding.route === route));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 300_000);
+
 test("reuse: the script's dependsOn names its real inputs", () => {
   const src = readFileSync(SCRIPT, "utf8");
   expect(src).toContain("openRouteVerdicts");
