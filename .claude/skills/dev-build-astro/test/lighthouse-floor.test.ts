@@ -613,6 +613,57 @@ test('reuse: a deleted sampled page leaves the store and is measured when it ret
   expect(calls.map((u) => new URL(u).pathname)).toEqual(['/epsilon/']);
 });
 
+test('reuse: a deleted sampled page with no unsampled replacement leaves the store on the all-reused save and is measured when it returns', async () => {
+  const { project, dist, storeFile } = reuseProject('nospare');
+  // Five pages total: every page is sampled, so deletion has no unsampled
+  // replacement and the post-delete run takes the all-reused early exit.
+  fs.rmSync(path.join(dist, 'gamma', 'index.html'));
+  fs.rmSync(path.join(dist, 'zeta', 'index.html'));
+  const calls: string[] = [];
+  const runPage = makeRunPage(() => passReport(), calls);
+  await gate.runSampledPages(runOpts(project, dist, runPage));
+  calls.length = 0;
+  const storedRels = () =>
+    Object.keys((JSON.parse(fs.readFileSync(storeFile, 'utf8')) as { routes: Record<string, unknown> }).routes).sort();
+  const epsilonBytes = fs.readFileSync(path.join(dist, 'epsilon', 'index.html'));
+  fs.rmSync(path.join(dist, 'epsilon', 'index.html'));
+  const gone = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(gone).toEqual({ code: 0, ran: 0, reused: 4 });
+  expect(calls).toEqual([]);
+  expect(storedRels()).not.toContain('epsilon/index.html');
+  fs.writeFileSync(path.join(dist, 'epsilon', 'index.html'), epsilonBytes);
+  const back = await gate.runSampledPages(runOpts(project, dist, runPage));
+  expect(back).toEqual({ code: 0, ran: 1, reused: 4 });
+  expect(calls.map((u) => new URL(u).pathname)).toEqual(['/epsilon/']);
+});
+
+test('reuse: a resolved Lighthouse or Chrome version change reruns every sampled page', async () => {
+  const { project, dist, sampled } = reuseProject('versions');
+  const calls: string[] = [];
+  const runPage = makeRunPage(() => passReport(), calls);
+  const opts = (lighthouseVersion: string, chromeVersion: string) => ({
+    projectPath: project,
+    distRoot: dist,
+    selected: sampled,
+    runPage,
+    lighthouseVersion,
+    chromeVersion,
+  });
+  await gate.runSampledPages(opts('12.8.2', 'chrome-a'));
+  calls.length = 0;
+  const lighthouseBump = await gate.runSampledPages(opts('12.9.0', 'chrome-a'));
+  expect(lighthouseBump).toEqual({ code: 0, ran: 5, reused: 0 });
+  expect(calls).toHaveLength(5);
+  calls.length = 0;
+  const chromeBump = await gate.runSampledPages(opts('12.9.0', 'chrome-b'));
+  expect(chromeBump).toEqual({ code: 0, ran: 5, reused: 0 });
+  expect(calls).toHaveLength(5);
+  calls.length = 0;
+  const warm = await gate.runSampledPages(opts('12.9.0', 'chrome-b'));
+  expect(warm).toEqual({ code: 0, ran: 0, reused: 5 });
+  expect(calls).toEqual([]);
+});
+
 test('reuse: checker, helper, static server or mockup-types code changes rerun every sampled page', async () => {
   const { project, dist, sampled } = reuseProject('deps');
   const calls: string[] = [];
@@ -657,6 +708,9 @@ test('reuse: checker, helper, static server or mockup-types code changes rerun e
     fs.appendFileSync(file, '\n// ' + name + ' changed\n');
     const res = await mirrorGate.runSampledPages(opts);
     expect(res.ran, name).toBe(5);
+    expect(calls.map((u) => new URL(u).pathname), name).toEqual(
+      ['/', '/alpha/', '/beta/', '/delta/', '/epsilon/'],
+    );
     calls.length = 0;
   }
 });
