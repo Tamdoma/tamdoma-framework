@@ -209,6 +209,130 @@ import data from '../../data/pages/gljiva-b.json';
 <html><body><PhotoHero {...data.sections.hero} /><SectionBody {...data.sections.body} /></body></html>
 `;
 
+// ---------------------------------------------------------------------------
+// #749 item 8: used-import accounting. A base entry and its imageVariant share
+// one .astro file (Buffalo layout/* entries), and a declared wrapper names a
+// map component ("sheet" -> comp-sheet). Both must count as used.
+// ---------------------------------------------------------------------------
+
+/** Map additions: comp-shared + comp-shared-image share one file; comp-sheet is the wrapper. */
+const SHARED_MAP = {
+  ...COMPONENT_MAP,
+  components: {
+    ...COMPONENT_MAP.components,
+    'comp-shared': {
+      status: 'matched',
+      astroComponent: 'sections/SectionShared.astro',
+      imageVariant: 'comp-shared-image',
+    },
+    'comp-shared-image': {
+      status: 'matched',
+      astroComponent: 'sections/SectionShared.astro',
+    },
+    'comp-sheet': {
+      status: 'matched',
+      astroComponent: 'layout/Sheet.astro',
+    },
+  },
+};
+
+/** Variant page: comp-shared's image variant backs the shared file the page imports. */
+const SHARED_VARIANT_COMPOSITION = {
+  $schema: 'composition-v1',
+  slug: 'shared-variant',
+  page: '/shared-variant/',
+  pageType: 'CUSTOM',
+  sections: [
+    { order: 1, component: 'comp-shared', shape: 'body-prose', variant: 'image', content_source: 'body' },
+  ],
+};
+const SHARED_VARIANT_PAGE = `---
+import SharedSplit from '../components/sections/SectionShared.astro';
+import data from '../data/pages/shared-variant.json';
+---
+<html><body><SharedSplit {...data.sections.body} /></body></html>
+`;
+
+/** Wrapper page: the composition declares wrapper "sheet" (comp-sheet) and the page imports Sheet. */
+const WRAPPER_COMPOSITION = {
+  $schema: 'composition-v1',
+  slug: 'wrapped-page',
+  page: '/wrapped-page/',
+  pageType: 'CUSTOM',
+  sections: [
+    { order: 1, component: 'comp-body', shape: 'body-prose', wrapper: 'sheet', content_source: 'body' },
+  ],
+};
+const WRAPPER_PAGE = `---
+import SectionBody from '../components/sections/SectionBody.astro';
+import Sheet from '../components/layout/Sheet.astro';
+import data from '../data/pages/wrapped-page.json';
+---
+<html><body><Sheet><SectionBody {...data.sections.body} /></Sheet></body></html>
+`;
+
+/** Negative: a page importing the shared file its composition does not use. */
+const BARE_COMPOSITION = {
+  $schema: 'composition-v1',
+  slug: 'bare-page',
+  page: '/bare-page/',
+  pageType: 'CUSTOM',
+  sections: [
+    { order: 1, component: 'comp-body', shape: 'body-prose', content_source: 'body' },
+  ],
+};
+const BARE_PAGE = `---
+import SectionBody from '../components/sections/SectionBody.astro';
+import UnusedSplit from '../components/sections/SectionShared.astro';
+import data from '../data/pages/bare-page.json';
+---
+<html><body><SectionBody {...data.sections.body} /></body></html>
+`;
+
+/** Extends the materialized project with the #749 item 8 units (appends .page-map.json entries). */
+function materializeShared(extraCustoms: Record<string, unknown>, extraPages: Record<string, string>, extraData: Record<string, unknown>) {
+  const customs: Record<string, unknown> = { 'gljiva-a': GLJIVA_A, 'gljiva-b': GLJIVA_B, ...extraCustoms };
+  const pages: Record<string, string> = {
+    'src/pages/gljive/gljiva-a.astro': GLJIVA_A_PAGE,
+    'src/pages/gljive/gljiva-b.astro': GLJIVA_B_PAGE,
+    'src/pages/[hub]/[slug].astro': HUB_ROUTE,
+    'src/pages/usluge/[slug].astro': USLUGA_ROUTE,
+    ...extraPages,
+  };
+  const m = materialize({ componentMap: SHARED_MAP, compositionsCustom: customs, pages });
+  write(m.project, 'src/components/sections/SectionShared.astro', '<section />');
+  write(m.project, 'src/components/layout/Sheet.astro', '<div><slot /></div>');
+  for (const [slug, content] of Object.entries(extraData)) {
+    writeJson(m.project, `src/data/pages/${slug}.json`, content);
+  }
+  const pageMap = JSON.parse(readFileSync(join(m.project, '.page-map.json'), 'utf8')) as Array<Record<string, unknown>>;
+  for (const slug of Object.keys(extraCustoms)) {
+    pageMap.push({
+      route: `/${slug}/`,
+      unit_id: slug,
+      data_file: `src/data/pages/${slug}.json`,
+      template: null,
+      sources: [`src/pages/${slug}.astro`],
+    });
+  }
+  writeJson(m.project, '.page-map.json', pageMap);
+  return m;
+}
+
+/** The check-16 block of one architecture run. */
+function check16Block(output: string): string {
+  const idx = output.indexOf('--- Check 16');
+  expect(idx, `Check 16 header missing:\n${output}`).toBeGreaterThan(-1);
+  const tail = output.slice(idx);
+  const end = tail.indexOf('\n--- Check');
+  return end > 0 ? tail.slice(0, end) : tail;
+}
+
+const PAGE_BODY_DATA = (slug: string) => ({
+  meta: { title: slug },
+  sections: { body: { sectionId: 'body', parseStatus: 'structured', component: 'comp-body', blocks: [] } },
+});
+
 const COMPONENT_FILES: Record<string, string> = {
   'src/components/sections/SectionHero.astro': '<section />',
   'src/components/heroes/HeroPhoto.astro': '<section />',
@@ -467,6 +591,37 @@ import AltList from '../../components/sections/AltList.astro';
   arch = runArchitecture(project, maps, library);
   expect(arch.status).toBe(1);
   expect(arch.output).toMatch(/usluga.*order|order.*usluga/i);
+});
+
+test('#749 item 8: an image-variant section on a shared file and a declared wrapper pass check 16', () => {
+  const m = materializeShared(
+    { 'shared-variant': SHARED_VARIANT_COMPOSITION, 'wrapped-page': WRAPPER_COMPOSITION },
+    { 'src/pages/shared-variant.astro': SHARED_VARIANT_PAGE, 'src/pages/wrapped-page.astro': WRAPPER_PAGE },
+    {
+      'shared-variant': {
+        meta: { title: 'Shared Variant' },
+        sections: { body: { sectionId: 'body', parseStatus: 'structured', component: 'comp-shared', blocks: [] } },
+      },
+      'wrapped-page': PAGE_BODY_DATA('wrapped-page'),
+    },
+  );
+  const arch = runArchitecture(m.project, m.maps, m.library);
+  const block = check16Block(arch.output);
+  expect(block, `Check 16 must not flag the shared-file variant import:\n${block}`).not.toContain('SharedSplit');
+  expect(block, `Check 16 must not flag the declared wrapper import:\n${block}`).not.toContain('Sheet');
+  expect(block, `Check 16 must pass for the variant and wrapper pages:\n${block}`).not.toMatch(/shared-variant|wrapped-page/);
+});
+
+test('#749 item 8: an import whose file has only unused map entries still reports extra', () => {
+  const m = materializeShared(
+    { 'bare-page': BARE_COMPOSITION },
+    { 'src/pages/bare-page.astro': BARE_PAGE },
+    { 'bare-page': PAGE_BODY_DATA('bare-page') },
+  );
+  const arch = runArchitecture(m.project, m.maps, m.library);
+  const block = check16Block(arch.output);
+  expect(block, `Check 16 must still flag a genuinely extra import:\n${block}`).toMatch(/extra imported component UnusedSplit/);
+  expect(block).toMatch(/bare-page/);
 });
 
 test('break: extra section component imported in a page is a named finding', () => {

@@ -139,6 +139,9 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
       const expected = [];
 
       for (const section of sorted) {
+        // A declared wrapper that names a map component (wrapper "sheet" ->
+        // comp-sheet) is that component in use.
+        if (typeof section.wrapper === 'string' && components['comp-' + section.wrapper]) usedIds.add('comp-' + section.wrapper);
         if (!section.component) continue;
         const resolved = resolver.sectionComponent(section.component, section, components);
         if (resolved.finding) {
@@ -178,10 +181,12 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
         violations.push(`${file}: import source not resolvable — ${imp.specifier}`);
         continue;
       }
-      const hit = Object.entries(components).find(([, entry]) =>
+      // One file can back several map entries (a base entry and its
+      // imageVariant), so the import is in use when any of them is.
+      const hits = Object.entries(components).filter(([, entry]) =>
         entry.astroComponent && entry.status !== 'inline' && resolver.matchComponent(imp.resolved, entry.astroComponent));
-      if (hit && !usedIds.has(hit[0]) && !WRAPPER_NAMES.has(imp.local)) {
-        violations.push(`${file}: extra imported component ${imp.local} (${hit[0]}) not in composition sections`);
+      if (hits.length > 0 && !hits.some(([id]) => usedIds.has(id)) && !WRAPPER_NAMES.has(imp.local)) {
+        violations.push(`${file}: extra imported component ${imp.local} (${hits[0][0]}) not in composition sections`);
       }
     }
   }
