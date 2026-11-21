@@ -21,6 +21,7 @@ const { invalidateCache } = require('../infrastructure/skill-registry') as typeo
 
 interface DiagnosticEntry {
   code: string;
+  message?: string;
 }
 
 interface EnforcementResultLike {
@@ -119,11 +120,22 @@ test('Positional skill invocation without args is allowed', async () => {
   expect(result.allowed, `Expected positional skill without args to be allowed: ${JSON.stringify(result.blocks)}`).toBe(true);
 });
 
-test('Skill with invalid argument-kind blocks with argument-kind-invalid', async () => {
+test('Skill with missing or invalid argument-kind blocks with argument-kind-invalid', async () => {
+  const missingDir = path.join(tempRoot, '.claude', 'skills', 'test-kind-missing');
+  fs.mkdirSync(missingDir, { recursive: true });
+  fs.writeFileSync(path.join(missingDir, 'SKILL.md'), `---\nname: test-kind-missing\ndescription: Fixture missing kind.\n---\n\n# Fixture\n`, 'utf8');
   const dir = path.join(tempRoot, '.claude', 'skills', 'test-kind-invalid');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'SKILL.md'), `---\nname: test-kind-invalid\ndescription: Fixture invalid kind.\nargument-kind: bogus\n---\n\n# Fixture\n`, 'utf8');
   invalidateCache();
+  const missingResult = await runEnforcement(
+    makeInvocation({ skillName: 'test-kind-missing', raw: { skill: 'test-kind-missing' } }),
+    { phase: 'pre', sessionId: null }
+  );
+  expect(missingResult.allowed, 'Expected missing argument-kind to be blocked').toBe(false);
+  assertHasBlock(missingResult, 'argument-kind-invalid');
+  const missingBlock = (missingResult.blocks || []).find((block) => block.code === 'argument-kind-invalid');
+  expect(missingBlock?.message, 'Expected refusal to name the skill').toContain('test-kind-missing');
   const result = await runEnforcement(
     makeInvocation({ skillName: 'test-kind-invalid', raw: { skill: 'test-kind-invalid' } }),
     { phase: 'pre', sessionId: null }
