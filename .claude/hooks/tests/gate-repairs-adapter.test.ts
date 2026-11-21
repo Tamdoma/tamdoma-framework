@@ -914,3 +914,155 @@ afterAll(() => {
   scratch.cleanup();
   fs.rmSync(vfbRoot, { recursive: true, force: true });
 });
+
+// ============================================================================
+// gate-rerun-supersede criterion 5: repair stages each call from a frozen
+// per-call copy of the validated envelope, never from the live source file.
+// ============================================================================
+
+const { resolveRepoPathField } = require('../../skills/_shared/libraries/repo-paths/index');
+
+// The complete parsed envelope of the file at a handoff's manifest_path,
+// compared field-for-field against the source document that call validated.
+function expectFullEnvelope(manifestPath: string, doc: Record<string, any>): void {
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  let parsed: ReturnType<typeof parseRepairsEnvelope>;
+  try {
+    parsed = parseRepairsEnvelope(resolveRepoPathField(manifestPath));
+  } finally {
+    resetRepoRootCache();
+  }
+  expect(parsed.envelope.blueprint).toBe(doc.blueprint);
+  expect(parsed.envelope.output_dir).toBe(doc.output_dir);
+  expect(parsed.envelope.units_per_batch).toBe(doc.units_per_batch);
+  expect(parsed.envelope.gate_handoff_id).toBe(doc.gate_handoff_id);
+  // parseRepairsEnvelope normalizes each entry with group: null.
+  expect(parsed.envelope.repairs).toEqual((doc.repairs as any[]).map((r) => ({ group: null, ...r })));
+  expect(parsed.envelope.operator_dispositions).toEqual(doc.operator_dispositions ?? []);
+}
+
+test('repair stages each call from a frozen per-call envelope copy', () => {
+  blueprintState('review');
+  writeFixture('frozen-out/u-a.md', '# a\n');
+  writeFixture('frozen-out/u-b.md', '# b\n');
+  writeFixture('frozen-out/u-c.md', '# c\n');
+  const handoff = gateHandoff('gate-frozen-1', rootRef('logs/complete-new.md'));
+  const docA = {
+    blueprint: 'bp', output_dir: rootRef('frozen-out'), units_per_batch: 2,
+    gate_handoff_id: 'gate-frozen-1',
+    repairs: [{ unit_id: 'u-a', path: 'u-a.md', kind: 'violations', items: ['x'], spec_path: rootRef('specs/stale1.md') }],
+  };
+  const receiptA = boundRepairs(handoff, docA);
+  const bytesSourceA = fs.readFileSync(receiptA);
+  const dirA = path.join(fixtureRoot, 'handoffs-frozen-a');
+  const runA = runRepair(receiptA, handoff, dirA);
+  expect(runA.code === 0, runA.stderr).toBe(true);
+  const receiptDir = path.dirname(receiptA);
+  const frozenA = path.join(receiptDir, 'gate-frozen-1.' + path.basename(receiptA));
+  expect(fs.existsSync(frozenA), 'the frozen copy sits beside its source in the bound receipt dir').toBe(true);
+  const bytesA = fs.readFileSync(frozenA);
+  const emittedA = emittedIn(dirA).map((f) => path.join(dirA, f));
+  expect(emittedA.length).toBe(1);
+  const handA = JSON.parse(fs.readFileSync(emittedA[0], 'utf8'));
+  expect(path.basename(handA.inputs.manifest_path).startsWith('gate-frozen-1.'), handA.inputs.manifest_path).toBe(true);
+
+  // A second call on a differently-named source freezes under its own
+  // basename: the round-two overwrite class cannot clobber round one.
+  const docB = {
+    blueprint: 'bp', output_dir: rootRef('frozen-out'), units_per_batch: 2,
+    gate_handoff_id: 'gate-frozen-1',
+    repairs: [{ unit_id: 'u-b', path: 'u-b.md', kind: 'violations', items: ['y'], producer: 'prod-a', spec_path: rootRef('specs/stale1.md') }],
+  };
+  const receiptB = path.join(receiptDir, 'repairs.prod-a.json');
+  fs.writeFileSync(receiptB, JSON.stringify(docB, null, 2) + '\n');
+  const bytesSourceB = fs.readFileSync(receiptB);
+  const dirB = path.join(fixtureRoot, 'handoffs-frozen-b');
+  const runB = runRepair(receiptB, handoff, dirB);
+  expect(runB.code === 0, runB.stderr).toBe(true);
+  const frozenB = path.join(receiptDir, 'gate-frozen-1.repairs.prod-a.json');
+  const bytesB = fs.existsSync(frozenB) ? fs.readFileSync(frozenB) : null;
+  const emittedB = emittedIn(dirB).map((f) => path.join(dirB, f));
+  expect(emittedB.length).toBe(1);
+  const handB = JSON.parse(fs.readFileSync(emittedB[0], 'utf8'));
+  expect(path.basename(handB.inputs.manifest_path)).toBe('gate-frozen-1.repairs.prod-a.json');
+  expect(fs.existsSync(frozenA), 'the second call must not clobber the first frozen copy').toBe(true);
+  expect(bytesB !== null && (bytesB as Buffer).equals(bytesSourceB), 'the frozen copy is the validated source\'s bytes').toBe(true);
+  expect(fs.readFileSync(frozenA).equals(bytesA), 'the second call leaves the first copy byte-identical').toBe(true);
+  expect(fs.readFileSync(receiptB).equals(bytesSourceB),
+    'the source file is never rewritten by the call that read it').toBe(true);
+
+  // Second repair round: a new gate whose bound receipt dir is this same
+  // folder (the shared canonical dir live for gates like
+  // network-review-verify) restages a previously used filtered basename.
+  const handoff2 = writeJson('gate-handoff', gateHandoffDoc('gate-frozen-2', 'content-writing-verify', {
+    log_path: rootRef('logs/complete-old.md'),
+    report_dir: rootRef(path.relative(fixtureRoot, receiptDir)),
+  }));
+  const docC = {
+    blueprint: 'bp', output_dir: rootRef('frozen-out'), units_per_batch: 2,
+    gate_handoff_id: 'gate-frozen-2',
+    repairs: [{ unit_id: 'u-c', path: 'u-c.md', kind: 'violations', items: ['z'], producer: 'prod-a', spec_path: rootRef('specs/stale1.md') }],
+  };
+  const receiptC = path.join(receiptDir, 'repairs.prod-a.json');
+  fs.writeFileSync(receiptC, JSON.stringify(docC, null, 2) + '\n');
+  const dirC = path.join(fixtureRoot, 'handoffs-frozen-c');
+  const runC = runRepair(receiptC, handoff2, dirC);
+  expect(runC.code === 0, runC.stderr).toBe(true);
+  const frozenC = path.join(receiptDir, 'gate-frozen-2.repairs.prod-a.json');
+  expect(fs.existsSync(frozenC), 'the round-two copy freezes under the new gate id').toBe(true);
+  const emittedC = emittedIn(dirC).map((f) => path.join(dirC, f));
+  expect(emittedC.length).toBe(1);
+  const handC = JSON.parse(fs.readFileSync(emittedC[0], 'utf8'));
+  expect(path.basename(handC.inputs.manifest_path)).toBe('gate-frozen-2.repairs.prod-a.json');
+  expect(fs.readFileSync(frozenA).equals(bytesA), 'round two must not touch round one\'s first copy').toBe(true);
+  expect(fs.readFileSync(frozenB).equals(bytesB as Buffer), 'round two must not touch the shared-basename copy').toBe(true);
+
+  // Each emitted handoff's manifest_path parses to the complete envelope its
+  // call validated — read back after every source file has been overwritten
+  // by a later call, so only a frozen copy can supply these bytes.
+  fs.writeFileSync(receiptA, '{"overwritten": true}\n');
+  fs.writeFileSync(receiptC, '{"overwritten": true}\n');
+  expectFullEnvelope(handA.inputs.manifest_path, docA);
+  expectFullEnvelope(handB.inputs.manifest_path, docB);
+  expectFullEnvelope(handC.inputs.manifest_path, docC);
+  expect(handA.inputs.manifest_path, 'the emitted handoff names the frozen copy, not the live source').not.toBe('/' + rel(receiptA));
+});
+
+test('a repair unit staged from a frozen copy reads complete at close', () => {
+  blueprintState('review');
+  writeFixture('close-out/u1.md', '# fixed\n');
+  const handoff = gateHandoff('gate-frozen-close', rootRef('logs/complete-new.md'));
+  const receipt = boundRepairs(handoff, {
+    blueprint: 'bp', output_dir: rootRef('close-out'), units_per_batch: 2,
+    gate_handoff_id: 'gate-frozen-close',
+    repairs: [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'], spec_path: rootRef('specs/stale1.md') }],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-frozen-close');
+  const closeRun = runRepair(receipt, handoff, dir);
+  expect(closeRun.code === 0, closeRun.stderr).toBe(true);
+  const emitted = emittedIn(dir).map((f) => path.join(dir, f));
+  expect(emitted.length).toBe(1);
+  const repairHandoff = JSON.parse(fs.readFileSync(emitted[0], 'utf8'));
+  expect(path.basename(repairHandoff.inputs.manifest_path).startsWith('gate-frozen-close.'),
+    'the close store must be read off the frozen copy, not the live source').toBe(true);
+  const logRel = repairHandoff.outputs.log_path;
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  let logAbs: string;
+  try {
+    logAbs = resolveRepoPathField(logRel);
+    fs.mkdirSync(path.dirname(logAbs), { recursive: true });
+    fs.writeFileSync(logAbs, [
+      '---', 'skill: ' + SKILL, 'result: DONE', 'status: success', 'coverage: complete',
+      'units:', '  - unit_id: u1', '    result: done', '---', '', '# repair log', ''
+    ].join('\n'));
+    const outcomes = require('../../skills/_shared/scripts/unit-outcomes').evaluateAttempt(emitted[0], logRel);
+    expect(outcomes.map((o: { unit_id: string }) => o.unit_id)).toEqual(['u1']);
+    const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
+    const frozenDir = path.dirname(resolveRepoPathField(repairHandoff.inputs.manifest_path));
+    expect(unitStatus(frozenDir, { unit_id: 'u1' }), 'the close store lives at the frozen copy\'s receipt dir').toBe('complete');
+  } finally {
+    resetRepoRootCache();
+  }
+});

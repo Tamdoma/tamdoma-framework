@@ -325,7 +325,7 @@ function viewOf(entry: PhaseRecord): HandoffView | null {
 // A record whose resolved manifest path parses as a repairs envelope is a
 // repair record and adds no generation inventory. The view already holds the
 // parsed envelope; an unresolvable record is not a repair record.
-function isRepairRecord(view: HandoffView | null | undefined): boolean {
+function isRepairRecord(view: HandoffView | null | undefined): view is HandoffView & { repairs_envelope: RepairsEnvelope } {
   return view !== null && view !== undefined && view.repairs_envelope !== null;
 }
 
@@ -361,6 +361,7 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
       && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh);
   });
   if (liveHit) return true;
+  if (repairAcceptedByGateRerun(entry, records, state, fresh)) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
     if (attempt.opened_at <= closedAt) return false;
     if (!candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh)) return false;
@@ -370,6 +371,93 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
       && typeof attemptView.blueprint === 'string'
       && sameBlueprintIdentity(attemptView.blueprint, blueprint)
       && attemptView.phase === view.phase;
+  });
+}
+
+// The repairs.json bound to one gate handoff: the first receipt-dir
+// candidate that parses with gate_handoff_id equal to the handoff's id.
+// A repairs file that cannot parse is not this run's acceptance record.
+function boundGateRepairs(handoff: ParsedHandoff): {
+  found: { path: string; envelope: RepairsEnvelope } | null;
+  tried: string[];
+} {
+  let found: { path: string; envelope: RepairsEnvelope } | null = null;
+  const tried: string[] = [];
+  const phaseHandoffPath = handoff.inputs?.phase_handoff_path;
+  const phaseOutputs: Record<string, unknown> | null = typeof phaseHandoffPath === 'string'
+    ? ((parseHandoffFile(phaseHandoffPath)?.handoff.outputs ?? null) as unknown as Record<string, unknown> | null)
+    : null;
+  for (const dir of gateReceiptDirs(handoff as unknown as GateHandoffLike, phaseOutputs)) {
+    const candidate = path.join(dir, 'repairs.json');
+    if (!fs.existsSync(candidate)) {
+      continue;
+    }
+    tried.push(candidate);
+    try {
+      const { envelope } = parseRepairsEnvelope(candidate);
+      if (envelope.gate_handoff_id === handoff.id) {
+        found = { path: candidate, envelope };
+        break;
+      }
+    } catch {
+      // A repairs file that cannot parse is not this run's acceptance record.
+    }
+  }
+  return { found, tried };
+}
+
+// A failed repair-lane record is superseded by the clean rerun of the gate
+// that issued its repairs: the frozen manifest copy ties the record to the
+// envelope, the envelope names the issuing gate, and a later clean record
+// of the same skill over the same scope and route whose own bound
+// repairs.json lists no repairs is the acceptance that closes the lane.
+// Every tie fails closed: no frozen basename, no parsed repair handoff, no
+// origin gate, or no clean rerun leaves the failed record blocking.
+function repairAcceptedByGateRerun(
+  entry: PhaseRecord,
+  records: PhaseRecord[],
+  state: HookStateData,
+  fresh?: { phaseEnteredAt: number }
+): boolean {
+  const view = viewOf(entry);
+  if (!isRepairRecord(view)) return false;
+  const closedAt = entry.record.completed_at;
+  if (closedAt === undefined) return false;
+  const envelope = view.repairs_envelope;
+  if (view.manifest_path === null) return false;
+  if (!path.basename(view.manifest_path).startsWith(envelope.gate_handoff_id + '.')) return false;
+  if (entry.handoff === null) return false;
+  const origin = records.find((other) => other.handoff?.id === envelope.gate_handoff_id)?.handoff
+    ?? Object.values(state.attempt_records ?? {})
+      .map((attempt) => parseHandoffFile(attempt.handoff_path)?.handoff ?? null)
+      .find((handoff) => handoff?.id === envelope.gate_handoff_id)
+    ?? null;
+  if (origin === null) return false;
+  const originSkill = origin.skill;
+  const matchesOrigin = (candidateHandoff: ParsedHandoff | null, candidateView: HandoffView | null): candidateHandoff is ParsedHandoff =>
+    candidateHandoff !== null
+    && candidateView?.skill === originSkill
+    && candidateHandoff.scope === origin.scope
+    && candidateHandoff.route === origin.route;
+  const hasEmptyReceipt = (handoff: ParsedHandoff): boolean =>
+    boundGateRepairs(handoff).found?.envelope.repairs.length === 0;
+  // The live window must resolve to the issuing gate's identity. One clear
+  // rerun supplies acceptance even when earlier reruns reported findings.
+  const postClose = records.filter((other) =>
+    other.record.opened_at > closedAt && !isRepairRecord(viewOf(other)));
+  if (postClose.every((other): other is PhaseRecord & { handoff: ParsedHandoff } => matchesOrigin(other.handoff, viewOf(other)))
+    && postClose.some((other) => hasEmptyReceipt(other.handoff)
+      && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh))) {
+    return true;
+  }
+  return Object.values(state.attempt_records ?? {}).some((attempt) => {
+    if (attempt.opened_at <= closedAt) return false;
+    const parsed = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
+    const attemptView = viewFor(attempt, parsed);
+    if (attemptView === null || !matchesOrigin(parsed, attemptView) || !hasEmptyReceipt(parsed)) return false;
+    if (attemptView.phase !== view.phase) return false;
+    if (typeof attemptView.blueprint !== 'string' || typeof view.blueprint !== 'string' || !sameBlueprintIdentity(attemptView.blueprint, view.blueprint)) return false;
+    return candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh);
   });
 }
 
@@ -712,28 +800,7 @@ function checkGateRule(
   if (latest.handoff === null) {
     return `gate record ${latest.record.handoff_path} cannot resolve its gate-only fields (handoff file gone; handoff id: ${viewOf(latest)?.handoff_id ?? 'unknown'})`;
   }
-  let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
-  const tried: string[] = [];
-  const phaseHandoffPath = latest.handoff.inputs?.phase_handoff_path;
-  const phaseOutputs: Record<string, unknown> | null = typeof phaseHandoffPath === 'string'
-    ? ((parseHandoffFile(phaseHandoffPath)?.handoff.outputs ?? null) as unknown as Record<string, unknown> | null)
-    : null;
-  for (const dir of gateReceiptDirs(latest.handoff as unknown as GateHandoffLike, phaseOutputs)) {
-    const candidate = path.join(dir, 'repairs.json');
-    if (!fs.existsSync(candidate)) {
-      continue;
-    }
-    tried.push(candidate);
-    try {
-      const { envelope } = parseRepairsEnvelope(candidate);
-      if (envelope.gate_handoff_id === latest.handoff.id) {
-        found = { path: candidate, envelope };
-        break;
-      }
-    } catch {
-      // A repairs file that cannot parse is not this run's acceptance record.
-    }
-  }
+  const { found, tried } = boundGateRepairs(latest.handoff);
   if (found === null) {
     return `no repairs.json bound to gate handoff ${latest.handoff.id} for phase ${from}${tried.length > 0 ? ` (tried: ${tried.join(', ')})` : ''}`;
   }

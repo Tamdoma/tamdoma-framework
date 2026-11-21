@@ -80,7 +80,7 @@ function gateRunDirOf(consumerRoot: string, handoffId: string | null, handoff: J
 // Repair handoffs (batch-lane.ts repair) carry work.items[].repair and point
 // inputs.manifest_path at the repairs envelope holding gate_handoff_id. A gate
 // handoff's failed units are its repairs.json entries in its gate run directory.
-function linksOf(consumerRoot: string, captureDir: string, handoff: Json | null): AttemptLinks {
+export function linksOf(consumerRoot: string, captureDir: string, handoff: Json | null): AttemptLinks {
   if (handoff === null) return { handoff_id: null, gate_handoff_id: null, repair_units: [], failed_units: [], findings: [] };
   const handoffId: string | null = str(handoff.id);
   const work: Json = isRecord(handoff.work) ? handoff.work : {};

@@ -529,7 +529,22 @@ test('repair emits repair units with extra keys passed through', () => {
   const batchesContent = fs.readFileSync(batchesFile, 'utf8');
   expect(/batch_id:\s*1/.test(batchesContent), `batches file missing batch_id line: ${batchesContent}`).toBe(true);
   expect(h.inputs.batch_assignments_path === '/.temp/batch-scripts-test/gate-test-1/repairs.yaml.batches.yaml', `batch_assignments_path: ${h.inputs.batch_assignments_path}`).toBe(true);
-  expect(h.inputs.manifest_path === '/.temp/batch-scripts-test/gate-test-1/repairs.yaml', `manifest_path: ${h.inputs.manifest_path}`).toBe(true);
+  // The emitted manifest_path names the frozen per-call copy in the bound
+  // receipt dir, not the live source: an overwrite of repairs.yaml can
+  // never move the record off this call's validated envelope.
+  expect(path.basename(h.inputs.manifest_path).startsWith('gate-test-1.'), `manifest_path: ${h.inputs.manifest_path}`).toBe(true);
+  const { parseRepairsEnvelope } = require('../../skills/_shared/scripts/repairs-envelope');
+  const { resolveRepoPathField, resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths/index');
+  resetRepoRootCache();
+  setRepoRootOverride(scratch.root);
+  let frozenEnvelope: { envelope: { gate_handoff_id: string; repairs: { unit_id: string }[] } };
+  try {
+    frozenEnvelope = parseRepairsEnvelope(resolveRepoPathField(h.inputs.manifest_path));
+  } finally {
+    resetRepoRootCache();
+  }
+  expect(frozenEnvelope.envelope.gate_handoff_id).toBe('gate-test-1');
+  expect(frozenEnvelope.envelope.repairs.map((r: { unit_id: string }) => r.unit_id).sort()).toEqual(['u2', 'u5']);
   expect('subject_identity' in h, 'subject_identity key must be absent when the envelope lacks it').toBe(false);
 });
 

@@ -366,3 +366,30 @@ test('attempts order by guard-log position on tied and inverted capture mtimes, 
   expect(buildLedger(attempts, null).map((l) => l.tool_use_id)).toEqual(['tu-2', 'tu-3', 'tu-1', 'tu-9']);
   expect(incomplete).toEqual([{ tool_use_id: 'tu-9', reason: 'no-guard-line' }]);
 });
+
+// gate-rerun-supersede criterion 5: a repair handoff's inputs.manifest_path
+// now names a frozen copy in the gate's receipt dir; linksOf must keep
+// resolving the gate_handoff_id off that file exactly as it did off the
+// live repairs.json.
+test('linksOf resolves gate_handoff_id off a frozen-copy manifest_path', () => {
+  const s: Scratch = scratch();
+  const frozenRel = '.temp/receipts/gate-ledger-1.repairs.json';
+  const frozenAbs = path.join(s.root, 'consumer', frozenRel);
+  fs.mkdirSync(path.dirname(frozenAbs), { recursive: true });
+  fs.writeFileSync(frozenAbs, JSON.stringify({
+    blueprint: 'bp', output_dir: '', units_per_batch: 2,
+    gate_handoff_id: 'gate-ledger-1',
+    repairs: [{ unit_id: 'u1', path: 'u1.md', kind: 'violations', items: ['x'] }],
+  }));
+  const { linksOf } = require('../../workflow/scripts/lib/satellite-trial-ledger');
+  const handoff = {
+    id: 'rep-handoff-1', skill: 'write-satellite-content', phase: 'review',
+    inputs: { manifest_path: '/' + frozenRel },
+    work: { items: [{ unit_id: 'u1', repair: { kind: 'violations' } }] },
+    outputs: { log_path: '/logs/rep.md' },
+  };
+  const links = linksOf(path.join(s.root, 'consumer'), s.captureDir, handoff);
+  expect(links.handoff_id).toBe('rep-handoff-1');
+  expect(links.gate_handoff_id).toBe('gate-ledger-1');
+  expect(links.repair_units).toEqual(['u1']);
+});
