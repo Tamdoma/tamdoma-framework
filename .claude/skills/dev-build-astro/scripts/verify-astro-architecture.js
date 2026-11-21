@@ -1078,6 +1078,8 @@ function runSourceChecksSelfTest() {
   // enforces: one JSON import, components-only body, noIndex on the layout.
   {
     const project = materialize('not-found');
+    fs.mkdirSync(path.join(project, 'src', 'components'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'src', 'components', 'StatusPanel.astro'), '---\nconst { data } = Astro.props;\n---\n<section><h1>{data.hero?.title}</h1></section>\n');
     const formsPath = path.join(project, 'forms-empty.json');
     fs.writeFileSync(formsPath, '[]');
     const gen = spawnSync(process.execPath, [statusPageScript, '--project', project, '--forms', formsPath], { encoding: 'utf8' });
