@@ -14,19 +14,13 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Astro project root"
+    - key: component_map
+      type: path
+      description: "Path to _component-map.json for --component-map"
   optional:
-    - key: offer_slug
-      type: string
-      description: "Bound offer slug (join mode). When present, page data files resolve under src/offers/<slug>/data/; when absent, paths are unchanged."
     - key: team_data_path
       type: path
       description: "Structured team JSON"
-    - key: component_map
-      type: path
-      description: "Path to _component-map.json; the coverage checker's --component-map"
-    - key: composition_maps_path
-      type: path
-      description: "Path to composition maps directory; the membership resolver's --compositions and the folder holding _secondary-units.txt"
     - key: ia_path
       type: path
       description: "Path to IA deliverable; optional --ia route source for the coverage checker"
@@ -39,6 +33,9 @@ inputs:
         - key: landing_copy_path
           type: path
           description: "Path to the landing copy deliverable directory; the coverage checker's --landing-census and --writer on offer runs"
+        - key: offer_slug
+          type: string
+          description: "Bound offer slug for --offer-slug and offer-scoped paths"
     - when:
         blueprint:
           - local-business-website
@@ -51,6 +48,9 @@ inputs:
         - key: writer_content_path
           type: path
           description: "Path to writer deliverables folder (contains manifest.yaml); the coverage checker's --writer and --writer-manifest on website runs"
+        - key: composition_maps_path
+          type: path
+          description: "Path to composition maps directory containing _secondary-units.txt for --secondary"
 outputs:
   - key: log_path
     type: path
@@ -73,10 +73,10 @@ Invoke last on the data-extraction-finalize route, after phases/team-data-integr
 |-------|------|----------|-------------|
 | `manifest_path` | path | Yes | Path to content manifest |
 | `output_path` | path | Yes | Astro project root |
-| `offer_slug` | string | No | Bound offer slug (join mode) |
+| `offer_slug` | string | Landing blueprint | Bound offer slug (join mode) |
 | `team_data_path` | string | No | Structured team JSON |
-| `component_map` | path | No | Path to `_component-map.json` |
-| `composition_maps_path` | path | No | Path to composition maps directory |
+| `component_map` | path | Yes | Path to `_component-map.json` |
+| `composition_maps_path` | path | Website blueprints | Path to composition maps directory |
 | `ia_path` | path | No | Path to IA deliverable |
 | `writer_content_path` | path | Website blueprints | Path to writer deliverables folder |
 | `landing_copy_path` | path | Landing blueprint | Path to landing copy deliverable directory |
