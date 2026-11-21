@@ -70,7 +70,9 @@ function stripBlockedBlocks(html, blockPredicate) {
   const collect = (node) => {
     const location = node.sourceCodeLocation;
     if (location && (node.nodeName === '#comment' || (node.tagName && blockPredicate(node.tagName, node.attrs)))) {
-      skipped.push(location);
+      const { startOffset, endOffset, startTag } = location;
+      // parse5 reports an unclosed raw-text element's end before the opening tag ends.
+      skipped.push({ startOffset, endOffset: startTag && endOffset < startTag.endOffset ? html.length : endOffset });
       return;
     }
     for (const child of node.childNodes || []) collect(child);
