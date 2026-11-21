@@ -1,0 +1,17 @@
+{
+  "$schema": "handoff-v1",
+  "id": "open-items-gtm-ecom",
+  "mode": "blueprint",
+  "skill": "arch-create-analytics-config",
+  "route": "plan",
+  "inputs": {
+    "project_slug": "fixture-gtm-ecom",
+    "privacy_context_path": "/.spec/shared/business/legal/privacy-context.yaml",
+    "mode": "plan",
+    "ecommerce_platform": "magento"
+  },
+  "outputs": {
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/2026-11-21-ecom.md",
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/analytics-config/fixture-gtm-ecom"
+  }
+}

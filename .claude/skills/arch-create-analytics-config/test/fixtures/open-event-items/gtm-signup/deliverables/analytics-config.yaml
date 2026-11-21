@@ -1,0 +1,23 @@
+$schema: analytics-config-v1
+created: 2026-11-21
+project_slug: fixture-gtm-signup
+api_mode: disabled
+mode: plan
+
+container:
+  type: gtm
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: gtm_container_id
+
+goals:
+  - goal_type: signup
+    name: "Newsletter Signup"
+    ga4_event: sign_up
+    is_conversion: true
+
+tracking:
+  page_views:
+    enabled: true
+    spa_mode: false
+  custom_events: []

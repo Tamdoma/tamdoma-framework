@@ -1,0 +1,41 @@
+$schema: analytics-config-v1
+created: 2026-11-21
+project_slug: fixture-ga4-direct
+api_mode: disabled
+mode: plan
+
+container:
+  type: ga4-direct
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: ga4_measurement_id
+
+goals:
+  - goal_type: signup
+    name: "Newsletter Signup"
+    ga4_event: sign_up
+    is_conversion: true
+  - goal_type: phone_click
+    name: "Call Us"
+    ga4_event: phone_call
+    is_conversion: true
+  - goal_type: email_click
+    name: "Email Us"
+    ga4_event: email_click
+    is_conversion: false
+  - goal_type: cta_click
+    name: "Hero CTA"
+    ga4_event: cta_click
+    is_conversion: false
+
+tracking:
+  page_views:
+    enabled: true
+    spa_mode: false
+  custom_events:
+    - name: sign_up
+      selector: "[data-track-signup]"
+      on: click
+    - name: email_click
+      selector: "a[href^=\"mailto:\"]"
+      on: submit

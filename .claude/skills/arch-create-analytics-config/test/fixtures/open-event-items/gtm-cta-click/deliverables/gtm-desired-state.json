@@ -1,0 +1,27 @@
+{
+  "$schema": "gtm-desired-state-v1",
+  "triggers": [
+    {
+      "name": "Pageview - All Pages",
+      "type": "pageview",
+      "_trigger_ref": "all_pages"
+    },
+    {
+      "name": "CE - cta_click",
+      "type": "customEvent",
+      "customEventFilter": [
+        {
+          "type": "equals",
+          "parameter": [
+            {"type": "template", "key": "arg0", "value": "{{_event}}"},
+            {"type": "template", "key": "arg1", "value": "cta_click"}
+          ]
+        }
+      ],
+      "_trigger_ref": "goal_0"
+    }
+  ],
+  "tags": [],
+  "variables": [],
+  "conversions": []
+}
