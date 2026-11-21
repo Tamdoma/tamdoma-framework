@@ -45,7 +45,7 @@ outputs_written:
   - path: "[output_path]/.indexability-intent.json"
     description: "Indexability intent manifest listing routes stamped as nonindexable archetypes"
   - path: "[output_path]/src/components/StatusPanel.astro"
-    description: "Status panel component authored in Step 8 from the design's opening hero component when the project ships none; generated page bodies render it exclusively"
+    description: "Status panel component authored in Step 8 from the design's opening hero component when the project ships none. Supplies the visible content of generated status pages."
   - path: "[output_path]/.page-bindings.json"
     description: "Page bindings collected from batch results plus generated status-page bindings, consumed by page-map-writer.cjs at build end"
   - path: "[output_path]/page-map-writer.cjs"
@@ -98,7 +98,7 @@ Invoke after all `dev-assemble-batch` workers have completed for the `page-assem
 
 ### Step 2: Emit the Default 404 Page
 
-The Step 8 generator call emits `src/pages/404.astro` and route-mirrored `src/data/pages/404.json` when no project-authored `404.astro` exists; emitted pages bind `noIndex={true}` and render `StatusPanel` only.
+The Step 8 generator call emits `src/pages/404.astro` and route-mirrored `src/data/pages/404.json` when no project-authored `404.astro` exists. The emitted page binds `noIndex={true}`, renders `StatusPanel`, and inlines the injector's graph when `/404` is planned.
 
 ### Step 5: Write robots.txt
 
@@ -173,7 +173,8 @@ landmark, page-data copy at `src/data/pages/<path>.json` (the emitted page's
 `src/pages/` path mirrored under `src/data/pages/`),
 `src/components/StatusPanel.astro`, and the analytics transport
 from `src/data/analytics.public.json`. When a route's data file is absent the
-generator produces it; generated page bodies render components only.
+generator produces it. Generated pages render `StatusPanel` and inline the
+injector's graph at planned routes.
 
 Before running the generator, make sure `src/components/StatusPanel.astro`
 exists. When the project has none, author it from the opening hero component
@@ -191,11 +192,19 @@ default 404 is emitted.
 
 1. Write the collected entries to a temporary JSON file shaped
    `[{ "name": "<form name>", "form_key": "<form key>", "thank_you_path": "<path>" }]`
-   (`form_key` and `thank_you_path` omitted when absent), then run:
+   (`form_key` and `thank_you_path` omitted when absent). When
+   `schema_recommendations_path` is bound, first run
+   `bun .claude/skills/_shared/scripts/inject-schema-facts.ts [schema_recommendations_path] <facts.json>`
+   with `facts.json` assembled as in `../prep/compute-batch-assignments.md`
+   Step 2.2, save its stdout to a temporary file, and pass it as
+   `--schema-facts`; a generated page at a planned route inlines that route's
+   graph verbatim as its one `application/ld+json` script, and
+   `schema-conformance` checks planned routes even when they are noindex.
+   Then run:
 
    ```bash
    node .claude/skills/dev-build-astro/scripts/generate-status-pages.mjs \
-     --project [output_path] --forms <tmp json>
+     --project [output_path] --forms <tmp json> [--schema-facts <injector output json>]
    ```
 
 2. The script emits `src/pages/form-error.astro`, the shared
@@ -227,7 +236,8 @@ default 404 is emitted.
    `STATUS_LEAD_SCRIPT_MISSING` are findings for the page owner, not halts.
 4. A project file at any emission target is never overwritten (same override
    rule as the 404 writer). The script greps it for `initStatusLead` and
-   `noIndex` (`noIndex` only for `form-error` and `404`) and logs
+   `noIndex` (`noIndex` only for `form-error` and `404`), plus
+   `application/ld+json` at a route `--schema-facts` plans, and logs
    `STATUS_PAGE_REPAIR:<path>:<what>:<owner>` findings naming the page owner.
    Record each finding on the target's `.page-bindings.json` binding
    `sources` note in Step 11.
@@ -262,9 +272,10 @@ build runs after finalize, so finalize never invokes the verifier and never
 consumes `dist_root`.
 
 Finalize's schema role ends at source artifacts: it writes and verifies
-`src/pages/**`, shared manifests, and the records above, and it never writes
+`src/pages/**`, shared manifests, and the records above, and it never authors
 a JSON-LD graph (emission is page assembly's via
-`../../libraries/schema-graph-rendering.md`). When the bound artifact is
+`../../libraries/schema-graph-rendering.md`); the status pages it generates
+inline the injector's resolved graph verbatim (Step 8). When the bound artifact is
 unreadable the gate emits `SCHEMA_SPEC_UNCONSUMED`; when it carries no marked
 plan the gate emits `SCHEMA_PLAN_MISSING`. Both block at post-build-gate, and
 a bound plan's blocking findings flow through the test-verify → gate-repairs
@@ -352,9 +363,9 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` and
 - [ ] Nonindexable archetype routes are matched by exact terminal segment equality.
 - [ ] Archetype pages declare `noIndex={true}` on `BaseLayout`, which emits bare `noindex` and suppresses canonical, `og:url`, and `twitter:url`.
 - [ ] Project-authored indexability overrides are left unchanged.
-- [ ] Status pages were generated by `scripts/generate-status-pages.mjs`, not kit copies; shared `thank-you.astro` is emitted only when an entry lacks `thank_you_path`, one page per distinct `thank_you_path` was emitted, generated bodies hold components only (`StatusPanel.astro` must exist before the generator runs; Step 8 authors it when the project ships none), missing route-mirrored page data is produced, and project-authored targets were preserved with `STATUS_PAGE_REPAIR` findings logged where the lead init or `noIndex` is absent.
+- [ ] Status pages were generated by `scripts/generate-status-pages.mjs`. The shared `thank-you.astro` was emitted only when an entry lacked `thank_you_path`, and one page was emitted per distinct `thank_you_path`. Step 8 supplied `StatusPanel.astro` before generation when the project lacked it. Generated pages render `StatusPanel` and inline the injector's graph at planned routes. Missing route-mirrored page data was produced. Project-authored targets were preserved and their Step 8 `STATUS_PAGE_REPAIR` findings were logged.
 - [ ] Generated thank-you pages inline `kit/status-lead.js` in `slot="head"` with the `initStatusLead({transport, forms})` call stamped from `analytics.public.json`, each `forms[].key` set to the entry's `form_key` verbatim; `form-error.astro` carries no lead script and no page was written with an unsatisfied required prop.
-- [ ] No verifier invocation or JSON-LD graph write happened in finalize; bound schema conformance is left to the `schema-conformance` gate in post-build-gate after build-verify publishes `dist_root`.
+- [ ] No verifier invocation or JSON-LD graph authoring happened in finalize (generated status pages inline the injector's graph); bound schema conformance is left to the `schema-conformance` gate in post-build-gate after build-verify publishes `dist_root`.
 - [ ] `.indexability-intent.json` lists the stamped routes plus every emitted archetype route with `nonindexable-archetype:<terminal-segment>` reasons.
 - [ ] `.page-bindings.json` was written with one `{route, data_file, template, sources, unit_id}` binding per assembled page and per collection entry, plus one per finalize-owned page (including project-authored overrides at status-page targets).
 - [ ] Kit-page bindings set `data_file` only when a route-mirrored project data file exists.

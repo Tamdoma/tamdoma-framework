@@ -562,6 +562,60 @@ describe('stages 8-9: real astro build, published record, post-build gate', () =
   });
 });
 
+describe('stage 11: generated status-page schema pass', () => {
+  const GENERATOR = path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'generate-status-pages.mjs');
+  const STATUS_PLAN = path.join(FIXTURES, 'status-404', 'schema-recommendations.md');
+
+  // The generator's panel exists only after finalize Step 8 authors it; the
+  // fixture site ships none, so the test stages the minimal shape the
+  // generator's own self-test uses before running the real CLI.
+  function status404Project(): string {
+    const project = path.join(SCRATCH, 'status-404');
+    fs.rmSync(project, { recursive: true, force: true });
+    copyDir(SITE, project);
+    fs.writeFileSync(path.join(project, 'src', 'components', 'StatusPanel.astro'),
+      '---\nconst { data } = Astro.props;\n---\n<section>{data.hero.title}</section>\n');
+    const forms = path.join(SCRATCH, 'status-404-forms.json');
+    fs.writeFileSync(forms, '[]\n');
+    const factsOut = run(['bun', INJECTOR, STATUS_PLAN, path.join(FIXTURES, 'status-404', 'facts.json')], ROOT);
+    expect(factsOut.status, 'injector stderr: ' + factsOut.stderr).toBe(0);
+    const factsFile = path.join(SCRATCH, 'status-404-facts-out.json');
+    fs.writeFileSync(factsFile, factsOut.stdout);
+    const gen = run([process.execPath, GENERATOR, '--project', project, '--forms', forms,
+      '--schema-facts', factsFile], project);
+    expect(gen.status, 'generator stderr: ' + gen.stderr).toBe(0);
+    const built = run(['bunx', 'astro', 'build'], project);
+    expect(built.status, 'astro build failed: ' + built.stdout + built.stderr).toBe(0);
+    return project;
+  }
+
+  test('a generated 404 carries its injected graph and passes the gate', () => {
+    const project = status404Project();
+    const html = fs.readFileSync(path.join(project, 'dist', '404.html'), 'utf8');
+    expect(html.toLowerCase()).toContain('noindex');
+    const { blocks } = jsonLdBlocks(html);
+    const bound = blocks.filter((b) => b['@context'] === 'https://schema.org' && Array.isArray(b['@graph']));
+    expect(bound.length, 'built 404 must carry exactly one bound @graph').toBe(1);
+    const injected = (JSON.parse(fs.readFileSync(path.join(SCRATCH, 'status-404-facts-out.json'), 'utf8')) as Record<string, SchemaFacts>)['/404'];
+    expect(bound[0]['@graph']).toEqual(injected.graph);
+    const r = schemaGate(project, STATUS_PLAN);
+    expect(r.status, 'gate stderr: ' + r.stderr).toBe(0);
+    expect(r.stdout).toContain('schema-conformance: ok');
+  });
+
+  test('a planned noindex route with no built page fails SCHEMA_PLANNED_ROUTE_MISSING', () => {
+    const project = status404Project();
+    // Keep one unplanned indexable page so dist is not EMPTY_DIST: the
+    // planned-route check runs over the surviving records.
+    fs.rmSync(path.join(project, 'dist', '404.html'));
+    fs.writeFileSync(path.join(project, 'dist', 'index.html'),
+      '<!doctype html><html><head><title>Home</title></head><body><main>home</main></body></html>\n');
+    const r = schemaGate(project, STATUS_PLAN);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('SCHEMA_PLANNED_ROUTE_MISSING:/404');
+  });
+});
+
 describe('stage 10: repair dispatch carries schema_facts', () => {
   // Shared: a failing development-render-verify findings doc -> gate-repairs
   // emit -> batch-lane repair against the injected manifest under site-out.

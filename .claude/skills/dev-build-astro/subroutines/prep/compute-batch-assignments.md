@@ -110,7 +110,7 @@ The injector prints `{ "<route>": schema_facts }` for every planned route. Attac
 Persist those matching unit IDs as the manifest's top-level `schema_unit_ids` array, independently of the attached facts. `batch-lane.ts create` and `fit` refuse `SCHEMA_FACTS_MISSING:<unit_id>` if an expected unit or its facts are absent. Unplanned units are not included in this array.
 
 HALT conditions:
-- `HALT: SCHEMA_FACTS_MISSING:<route-or-unit>` when the plan binds a route that no page unit covers, or a bound unit's route gets no facts entry in the injector output.
+- `HALT: SCHEMA_FACTS_MISSING:<route-or-unit>` when the plan binds a route that no page unit covers, or a bound unit's route gets no facts entry in the injector output. The status-page routes the finalize generator emits for the run's `form-keys.yaml` rows have no page unit and are named in the log instead of halting: `/404` always; when rows exist, `/form-error`, `/thank-you` for each owner `site` row, and `/<slug>/thank-you` for each owner `offer/<slug>` row, as `generate-status-pages.mjs` `pagePathOf`/`targets` derive them from the row owner (finalize Step 8's `--schema-facts` inlines their graphs, `../finalize/page-assembly-finalize.md`; `schema-conformance` checks planned routes, noindex included). Any other planned route with no unit still halts — including `/thank-you` on a map whose rows are all owner `offer/<slug>`.
 - The injector's stderr codes are HALT names verbatim: `SCHEMA_PLAN_*` failures mean the bound `schema-recommendations.md` carries no readable machine plan; `SCHEMA_FACTS_MISSING:<route>` means the plan binds a route with no `facts.json` routes entry.
 
 ### Step 3: Partition into Batches
