@@ -1,0 +1,31 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services/plumbing/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-gallery",
+      "content_source": "props",
+      "consumer": "gallery",
+      "shape": "client-gallery",
+      "binding": {
+        "consumer_id": "gallery",
+        "sources": [],
+        "component": "comp-section-gallery",
+        "shown": []
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-section-cards",
+      "content_source": "props",
+      "consumer": "cards",
+      "binding": {
+        "consumer_id": "cards",
+        "sources": [],
+        "component": "comp-section-cards",
+        "shown": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "description": "#749 item 5: prose starting with \"...\" is a literal in both checkLeafTargets branches. An asset-role leaf (images[].slot under shape client-gallery) and an undeclared array field (cards[].quote, empty role map) both take the narrowed path tests; a '#'-shaped slot keeps its previous no-finding verdict; a bad relative target still fails through each branch.",
+  "runs": [
+    {
+      "data": "data/pass.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    },
+    {
+      "data": "data/fail-asset.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "unresolved-ref images[0].slot=./missing.png"
+      ]
+    },
+    {
+      "data": "data/fail-route.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "unresolved-ref cards[0].quote=./missing"
+      ]
+    }
+  ]
+}
