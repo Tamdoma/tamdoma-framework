@@ -228,13 +228,13 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
 
   // Members first: distinct XML Sitemap destinations, first link row kept.
   const memberRows = new Map<string, string[]>();
-  const sitemapSources = new Set<string>();
+  const sitemapFiles = new Set<string>();
   for (const row of linkRows.slice(1)) {
     if (lc(row, "Type") !== "XML Sitemap") continue;
     const destination = lc(row, "Destination");
     if (destination !== "" && !memberRows.has(destination)) memberRows.set(destination, row);
     const source = lc(row, "Source");
-    if (source !== "") sitemapSources.add(source);
+    if (source !== "") sitemapFiles.add(source);
   }
   if (memberRows.size === 0) return gap(["XML Sitemap rows"]);
 
@@ -244,16 +244,11 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
     if (address !== "" && !internalByAddress.has(address)) internalByAddress.set(address, row);
   }
 
-  // Sitemap files are not sitemap members. A member is dropped when it is
-  // the Source of XML Sitemap rows (a listing sitemap, whatever its own
-  // status) or when its Internal:All row is 200 with an XML media type.
-  // sitemapFiles keeps the dropped set so the missing loop never reports
-  // them as missing pages either.
-  const sitemapFiles = new Set<string>();
+  // Listing sources are sitemap files regardless of status or media type.
+  // Add 200 XML destinations so the missing scan skips both groups.
   for (const address of [...memberRows.keys()]) {
-    if (sitemapSources.has(address)) {
+    if (sitemapFiles.has(address)) {
       memberRows.delete(address);
-      sitemapFiles.add(address);
       continue;
     }
     const internal = internalByAddress.get(address);
