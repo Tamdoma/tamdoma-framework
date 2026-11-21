@@ -407,7 +407,7 @@ test('finalize drafts bind business_data_path from the shared-business contract'
       mode: 'blueprint',
       blueprint,
       phase: 'composition-maps-finalize',
-      workspace: WS,
+      workspace: blueprint.split('/')[0],
       project: PROJECT,
       blueprintPhases: phases,
       blueprintBindings: bindings,
