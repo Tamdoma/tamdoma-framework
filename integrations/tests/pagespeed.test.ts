@@ -682,6 +682,31 @@ describe('lab sampling', () => {
     expect(second.processed).toBe(true);
   });
 
+  test('a quota stop restores a sample displaced by an earlier API error', async () => {
+    seedRun();
+    const url = LAB_URLS[0]!;
+    const queues = measuredQueues([6000]);
+    queues[slotKey(url, 'mobile')] = [
+      measuredCall(1, 1000),
+      ...Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-5xx.json', 500))
+    ];
+    queues[slotKey(url, 'desktop')] = [
+      measuredCall(2, 2000),
+      ...Array.from({ length: 4 }, () => () => fixtureResponse('handwritten-429.json', 429))
+    ];
+    installRuntime(queueHandler(queues));
+    await collect(makeContext());
+
+    expect(slotCalls(url, 'mobile')).toHaveLength(5);
+    expect(slotCalls(url, 'desktop')).toHaveLength(5);
+    const sampled = readSamples().lab[url]!['mobile']!;
+    expect(sampled.open).toBe(true);
+    expect(sampled.attempts).toHaveLength(1);
+    const result = readResult();
+    expect(result.urls[0]!.lab.mobile).toEqual(sampled.attempts[0]!.slot);
+    expect(result.processed).toBe(false);
+  });
+
   test('a quota stop keeps counted samples measured and a rerun completes only remaining attempts', async () => {
     seedRun();
     // Quota hits url2 mobile's first call in round 1: url1's two slots keep
