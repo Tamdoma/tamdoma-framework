@@ -36,22 +36,27 @@ emit Formspark form wiring.
 
 ### Step 1: Resolve the Receipt Entry and Action URL
 
-Read `/.spec/shared/business/integrations/formspark.yaml` and select the
-entry whose `key` equals `form_key`. The key's scope is `site` for
-`site/<purpose>` or `offer/<slug>` for `offer/<slug>/<purpose>`.
-Require the entry's `owner` and the caller's page `owner` to equal that
-scope, `protection: ready`, a non-empty `form_id`, and a recorded
-`workspace_id`. A missing receipt or entry, a scope mismatch, or an
-unready entry returns `HALT: FORMSPARK_FORM_NOT_READY:<form_key>:<protection-or-missing>`
-before emitting markup. Report the mismatched field when scope, ID, or
-workspace fails. Resolve `form_id` and `botpoison_public_key` from this
-entry and set `source_ref` to the canonical receipt path. The receipt is
-authoritative even when a manifest carries older resolved values.
+The key's scope is `site` for `site/<purpose>` or `offer/<slug>` for
+`offer/<slug>/<purpose>`. Select the entry for `form_key` using the caller's
+access:
 
-A batch worker that may not read the business folder resolves `form_id` and
-`botpoison_public_key` from its unit's `form_keys` row instead. Page-assembly
-prep stamps that row from `form-keys.yaml` after provision reported the key
-`ready`, so the receipt checks above already passed for it.
+- **Restricted batch worker:** Use the unit's stamped `form_keys` row. Prep
+  stamps the row from `form-keys.yaml` after provision reports the key
+  `ready`. A missing row halts with `FORMSPARK_KEY_MISSING:<route>`.
+- **Caller with business-folder access:** Read
+  `/.spec/shared/business/integrations/formspark.yaml` and use the current
+  receipt entry, even when a manifest carries older values. Require
+  `protection: ready` and a recorded `workspace_id`.
+
+Require the selected entry's `owner` and the caller's independently bound
+page `owner` to equal the key's scope, and require a non-empty `form_id`.
+A missing receipt or receipt entry, scope mismatch, invalid ID or workspace,
+or unready receipt entry returns
+`HALT: FORMSPARK_FORM_NOT_READY:<form_key>:<protection-or-missing>` before
+wiring. Report the mismatched field when scope, ID, or workspace fails.
+Resolve `form_id` and `botpoison_public_key` from the selected entry. Set
+`source_ref` to the fixed path
+`/.spec/shared/business/integrations/formspark.yaml` for either caller.
 
 Build the action URL per library rule `endpoint-shape`. Do not inline or
 reinterpret provider endpoint details in this subroutine.
@@ -59,7 +64,7 @@ reinterpret provider endpoint details in this subroutine.
 ### Step 2: Resolve Spam Protection
 
 Botpoison is always on: provision enables it for every form, so there is no
-dashboard-state question. Apply library rule `botpoison` with the receipt entry’s
+dashboard-state question. Apply library rule `botpoison` with the resolved
 `botpoison_public_key` and declare `spam_protection: botpoison`. When
 `botpoison_public_key` is absent, `HALT: MISSING_INPUT` — a missing key
 means the wiring would silently submit unprotected.
@@ -156,10 +161,6 @@ Invoke subroutine: forms/formspark
 
 ## Notes
 
-- **Receipt provenance:** the unit's `form_keys` supplies `form_key`.
-  The caller supplies page scope independently from its site/offer handoff. Step 1 resolves provider fields from the current receipt;
-  the routine never trusts a transported ID or public key as proof of
-  readiness.
 - **Delivery verification:** `validation/form-integration` consumes the same
   library rules plus `forms.yaml`; a consented validation probe is the only
   sanctioned test submission for forms without declared spam protection. A
