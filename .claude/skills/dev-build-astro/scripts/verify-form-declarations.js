@@ -75,26 +75,23 @@ function buildSiteContext(distRoot) {
   return { origin, base };
 }
 
-// The route a _redirect/_error target points at on this build, or null when
-// the target is not comparable: a foreign origin (never compared), a value
-// that is neither an absolute URL nor a rooted path, or a path outside the
-// configured base. Query and fragment never participate.
-function routeForTarget(value, site) {
+// A comparable target must be inside the configured base and match a built
+// route. Query and fragment never participate.
+function isMissingTarget(value, site, routes) {
   let pathname;
   try {
     const url = new URL(value);
-    if (site === null || site.origin === null || url.origin !== site.origin) return null;
+    if (site === null || site.origin === null || url.origin !== site.origin) return false;
     pathname = url.pathname;
   } catch {
-    if (!value.startsWith('/') || value.startsWith('//')) return null;
+    if (!value.startsWith('/') || value.startsWith('//')) return false;
     pathname = value.split('?')[0].split('#')[0];
   }
   if (site !== null && site.base !== '') {
-    if (pathname === site.base) return '/';
-    if (!pathname.startsWith(site.base + '/')) return null;
+    if (pathname !== site.base && !pathname.startsWith(site.base + '/')) return true;
     pathname = pathname.slice(site.base.length);
   }
-  return routeKey(pathname);
+  return !routes.has(routeKey(pathname));
 }
 
 function verify(formsPath, distRoot) {
@@ -134,10 +131,7 @@ function verify(formsPath, distRoot) {
     ...forms.filter((form) => form.method !== 'post')
       .map((form) => `FORM_NOT_POST:${form.route}:${form.action}:method=${form.method}`),
     ...all.flatMap((form) => form.targets
-      .filter((target) => {
-        const targetRoute = routeForTarget(target.value, site);
-        return targetRoute !== null && !routes.has(targetRoute);
-      })
+      .filter((target) => isMissingTarget(target.value, site, routes))
       .map((target) => `FORM_TARGET_NOT_BUILT:${form.route}:${form.action}:${target.value}`)),
   ];
   return { findings: [...new Set(findings)], entries: entries.length, forms: forms.length };
