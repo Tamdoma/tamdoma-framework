@@ -772,6 +772,25 @@ describe('lab sampling', () => {
     expect(secondSamples.lab['https://example.com/']!['mobile']!.open).toBe(false);
   });
 
+  test('a failed sidecar rename leaves the lab slot eligible on rerun', async () => {
+    seedRun();
+    installRuntime((): Response => {
+      fs.mkdirSync(samplesPath());
+      return measuredCall(1, 1000)();
+    });
+    await expectThrow(collect(makeContext()), /EISDIR|ENOTDIR/);
+
+    expect(readResult().urls[0]!.lab.mobile).toEqual({ status: 'pending' });
+    fs.rmdirSync(samplesPath());
+    calls.length = 0;
+    installRuntime(queueHandler(measuredQueues([1000, 2000, 3000, 4000, 5000])));
+    await collect(makeContext());
+
+    const url = LAB_URLS[0]!;
+    expect(slotCalls(url, 'mobile')).toHaveLength(5);
+    expect(readSamples().lab[url]!['mobile']!.attempts).toHaveLength(5);
+  });
+
   test('a stale pagespeed.json rebuilds lab slots from the sidecar with no PSI call', async () => {
     seedRun();
     installRuntime(queueHandler(measuredQueues([5000, 4000, 3000, 2000, 1000])));
