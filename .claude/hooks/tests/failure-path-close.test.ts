@@ -965,7 +965,5 @@ test('gate: a repairs refusal keeps the repair-unit text and ends with the Repai
   const outcome = runDecide({ from: 'review', gateHandoff: gateWithFindings.arg });
   expect(outcome.status).toBe('refused');
   expect(outcome.message).toContain('did not accept');
-  expect(outcome.message).toContain('1 repair unit(s)');
-  expect(outcome.message).toContain('Repair Lane');
-  expect(outcome.message).toContain('parallel.md');
+  expect(outcome.message.endsWith('lists 1 repair unit(s); exits by cause: Repair Lane, .claude/workflow/orchestrator/parallel.md')).toBe(true);
 });
