@@ -52,15 +52,15 @@ run. The subroutine derives each form's `<purpose>` key from the composition
 maps and the business briefs, runs the Formspark integration's provision
 command once, and publishes `form-keys.yaml` (`form-keys-v1`) in the
 unit-specs lane. `prep/compute-batch-assignments` later joins the map onto
-manifest units so batch workers receive `form_keys` in `work.items` and
-resolve readiness in forms/formspark before wiring.
+manifest units so batch workers receive the ready `form_keys` rows in
+`work.items` and resolve provider fields before wiring.
 
 ## When to Use
 
 Invoke on the `page-assembly-prep` route after `analytics/apply-config` and
 before `phases/pre-page-gate`. Compositions and components exist by then, so
-the rendered-form inventory is complete, and the run finishes before the
-first receipt consumer (page assembly).
+the rendered-form inventory is complete. Publish the map before batch
+assignment stamps its rows onto the page units.
 
 ## Input
 
