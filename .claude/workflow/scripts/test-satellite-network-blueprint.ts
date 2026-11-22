@@ -348,15 +348,35 @@ const REPO_ROOT = join(__dirname, '..', '..', '..');
 const ENTRY_NETWORK_ID = 'fixture-entry-net';
 const ENTRY_STATE_PATH = join('.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
 
-function writeEntryWorkspaceState(phase: string, phaseIndex: number): void {
+function v2PhaseIndex(phaseName: string): number {
+  const frontmatter = extractFrontmatter(readText(v2ManifestPath));
+  const phases = (frontmatter === null || isFrontmatterError(frontmatter) ? [] : frontmatter.phases) as BlueprintPhase[];
+  return (Array.isArray(phases) ? phases : []).findIndex((phase) => phase.name === phaseName);
+}
+
+function writeWorkspaceState(networkId: string, phase: string, phaseIndex: number): void {
   mkdirSync(dirname(ENTRY_STATE_PATH), { recursive: true });
   writeFileSync(
     ENTRY_STATE_PATH,
     '---\nmode: blueprint\nblueprint: satellite-network-v2\nblueprint_version: "2.0.0"\n' +
     'workflow_state: phase_active\nphase: ' + phase + '\ncurrent_phase_index: ' + phaseIndex + '\n' +
-    'phase_entered_at: 1\nblueprint_bindings: {"network_id":"' + ENTRY_NETWORK_ID + '"}\nselected_extension_ids: []\n---\n\n# state\n',
+    'phase_entered_at: 1\nblueprint_bindings: {"network_id":"' + networkId + '"}\nselected_extension_ids: []\n---\n\n# state\n',
     'utf8'
   );
+}
+
+// The resolver compares the armed gate against the workspace snapshot, so
+// the probe seeds state.md and the gate for the same bound network.
+function armNetworkHumanGate(networkId: string): void {
+  const phaseIndex = v2PhaseIndex('network-human-gate');
+  writeWorkspaceState(networkId, 'network-human-gate', phaseIndex);
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex,
+    skill: 'manual',
+    approvalSkill: 'admin-satellite-approve'
+  });
 }
 
 // Entry is the rework path: whatever entry_phases declares must resolve
@@ -403,7 +423,7 @@ function validateEntryPhases(): Result {
   mkdirSync(networkArtifactRoot(ENTRY_NETWORK_ID), { recursive: true });
   mkdirSync(dirname(join('.spec', 'orchestrator', 'state.md')), { recursive: true });
   writeFileSync(join('.spec', 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n', 'utf8');
-  writeEntryWorkspaceState('network-human-gate', phaseNames.indexOf('network-human-gate'));
+  writeWorkspaceState(ENTRY_NETWORK_ID, 'network-human-gate', phaseNames.indexOf('network-human-gate'));
 
   const cli = join(REPO_ROOT, '.claude', 'workflow', 'scripts', 'enter-blueprint.ts');
   const enter = (at: string) => spawnSync(
@@ -509,12 +529,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
     indexing: [],
     operator_intents: []
   });
-  setCheckpointGate({
-    blueprint: 'satellite-network',
-    phase: 'network-human-gate',
-    phaseIndex: 15,
-    skill: 'manual'
-  });
+  armNetworkHumanGate(networkId);
   const approveRefused = await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')
     .then(() => false, (error) => (error as Error).message.includes('SATELLITE_APPROVAL_REFUSED'));
   const gateStillPending = getCheckpointGate() !== null;
@@ -640,12 +655,7 @@ function validateStubsExecuted(siteIds: string[]): { deploys: FixtureDeploys; re
 }
 
 async function validatePerSiteRejection(run: FixtureRun): Promise<Result> {
-  setCheckpointGate({
-    blueprint: 'satellite-network',
-    phase: 'network-human-gate',
-    phaseIndex: 15,
-    skill: 'manual'
-  });
+  armNetworkHumanGate(run.networkId);
   await rejectSatelliteGate(run.networkId, ['site-4'], 'operator rejected site');
   const rejectionLedger = readJson<{ sites: Array<{ site_id: string; current_state: string; halt_reason?: string }> }>(join(run.controlRoot, 'ledger.json'));
   const rejectedSite = rejectionLedger.sites.find((site) => site.site_id === 'site-4');
@@ -654,12 +664,7 @@ async function validatePerSiteRejection(run: FixtureRun): Promise<Result> {
 }
 
 async function validateMultiSiteHalt(run: FixtureRun): Promise<Result> {
-  setCheckpointGate({
-    blueprint: 'satellite-network',
-    phase: 'network-human-gate',
-    phaseIndex: 15,
-    skill: 'manual'
-  });
+  armNetworkHumanGate(run.networkId);
   await rejectSatelliteGate(run.networkId, ['site-1', 'site-5'], 'operator halted multiple sites');
   const rejectionLedger = readJson<{ sites: Array<{ site_id: string; current_state: string; halt_reason?: string }> }>(join(run.controlRoot, 'ledger.json'));
   const haltedSites = rejectionLedger.sites.filter((site) => ['site-1', 'site-5'].includes(site.site_id) && site.current_state === 'halted');
