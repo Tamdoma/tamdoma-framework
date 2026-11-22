@@ -321,6 +321,34 @@ test('reconcile-effort-3: reconcile drains a mismatch deferral whose transcript 
   expectMismatchCleared(dispatch, dispatchId, records[0].record_id);
 });
 
+test('reconcile binds deferred gates and completion to the exact handoff attempt', () => {
+  writeFile(`.claude/skills/${SKILL}/verification-gates.json`, JSON.stringify({
+    gates: [{ id: 'coverage', type: 'evidence', blocking: true, evidence: { mustContain: ['Coverage: complete'] } }]
+  }));
+  const transcript = writeForkTranscript('attempt-identity', AGENT, SESSION, [
+    forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)
+  ]);
+  const replaced = seedMismatchDeferral('replaced', transcript);
+  const replacement = seedDispatch('replaced', {
+    tool_use_id: 'tu-replacement',
+    opened_at: replaced.opened_at + 1
+  });
+  const live = seedMismatchDeferral('slash-rooted', transcript);
+  const slashRooted = '/' + live.handoff_path;
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches![live.window_key].handoff_path = slashRooted;
+    state.deferred_progressions![SESSION + ':tu-slash-rooted'].handoff_path = slashRooted;
+  });
+
+  const result = runReconcile();
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  const dispatches = readHookState(true).skill_dispatches!;
+  expect({
+    replacement: dispatches[replacement.window_key],
+    liveOutcome: dispatches[live.window_key].completion_outcome
+  }).toEqual({ replacement, liveOutcome: 'passed' });
+});
+
 test('reconcile-effort-4: the printed recheck command clears a stored mismatch', () => {
   const label = 'mismatch-recheck';
   const transcript = writeForkTranscript(label, AGENT, SESSION, [forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)]);
