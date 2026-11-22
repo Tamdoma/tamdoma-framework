@@ -283,7 +283,7 @@ Follow `kit/process-wireframing.md` and the route's subroutines in order. Script
 
 #### Run Gates
 
-Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set. `prep-evidence` runs on route `prep` and `section-traceability` on route `finalize`.
+Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set or `nothing verified` (a `nothing verified` report is terminal: no gate binds the dispatch). `prep-evidence` runs on route `prep` and `section-traceability` on route `finalize`.
 
 #### Step 10: Write Execution Log
 

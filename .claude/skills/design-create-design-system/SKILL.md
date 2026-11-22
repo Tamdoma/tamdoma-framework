@@ -313,7 +313,7 @@ Do NOT include:
 
 The orchestrator reads the log file for details. Keep the return minimal.
 
-Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set.
+Last step, run gates: `bun .claude/hooks/scripts/run-verification-gates.ts --handoff $ARGUMENTS`; repeat until it reports the complete set or `nothing verified` (a `nothing verified` report is terminal: no gate binds the dispatch).
 
 ## Output
 
