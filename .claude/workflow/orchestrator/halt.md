@@ -123,8 +123,6 @@ Before proceeding with the HALT protocol, verify if the missing inputs already e
 
 The lane is create-only: it refuses to write a file that already exists. A batch larger than one dispatch's window (guideline ~60 records, roughly one product batch) goes to a second dispatch carrying the remainder; never re-dispatch to overwrite.
 
-An operator decision that changes a recorded fact dispatches `admin-amend-business-records` with the decision quoted verbatim in `amends[].decision.words` and with no other dispatch live.
-
 Facts records under `facts/` add these cases to the lane:
 
 - `MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml` (a local project past `info-gathering`): the main session runs record steps 1-5 of the local blueprint's Phase 1 (location lists, `business-info` reads, offices input, build, operator confirmation). It then dispatches the lane with the `build-gbp-profiles.ts` stdout as `records[].content` and the inputs `facts_scope: local`, `facts_serp_list` and `facts_ads_list`.
