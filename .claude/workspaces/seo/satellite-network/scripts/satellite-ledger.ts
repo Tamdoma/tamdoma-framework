@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, renameSync } from 'node:fs';
 import { link, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,18 +177,28 @@ async function readJson<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(path, 'utf8')) as T;
 }
 
-async function writeJsonAtomic(path: string, value: object): Promise<void> {
+type LedgerCommit = (commit: () => void) => void;
+
+async function writeJsonAtomic(path: string, value: object, commitWith?: LedgerCommit): Promise<void> {
   const tempPath = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await writeFile(tempPath, stableJsonForHash(value as never), 'utf8');
-  const waits = [100, 500, 2000];
-  for (let attempt = 0; attempt <= waits.length; attempt += 1) {
-    try {
-      await rename(tempPath, path);
+  try {
+    await writeFile(tempPath, stableJsonForHash(value as never), 'utf8');
+    if (commitWith) {
+      commitWith(() => renameSync(tempPath, path));
       return;
-    } catch (error) {
-      if (attempt === waits.length) throw error;
-      await Bun.sleep(waits[attempt]);
     }
+    const waits = [100, 500, 2000];
+    for (let attempt = 0; attempt <= waits.length; attempt += 1) {
+      try {
+        await rename(tempPath, path);
+        return;
+      } catch (error) {
+        if (attempt === waits.length) throw error;
+        await Bun.sleep(waits[attempt]);
+      }
+    }
+  } finally {
+    if (commitWith) await rm(tempPath, { force: true });
   }
 }
 
@@ -306,7 +316,8 @@ export async function createNetworkLedger(networkId: string, ledger: NetworkLedg
 
 export async function updateNetworkLedger(
   ledgerPath: string,
-  mutate: (ledger: NetworkLedger) => NetworkLedger
+  mutate: (ledger: NetworkLedger) => NetworkLedger,
+  commitWith?: LedgerCommit
 ): Promise<NetworkLedger> {
   return withLedgerLock(ledgerPath, async () => {
     const current = await readJson<NetworkLedger>(ledgerPath);
@@ -315,7 +326,7 @@ export async function updateNetworkLedger(
       throw new Error(`HALT: LEDGER_VERSION_CHANGED: ${ledgerPath}: ${String(current._schema_version)} -> ${String(next._schema_version)}`);
     }
     assertLedgerSchemaValid(next, ledgerPath);
-    await writeJsonAtomic(ledgerPath, next);
+    await writeJsonAtomic(ledgerPath, next, commitWith);
     return next;
   });
 }
@@ -459,7 +470,7 @@ export async function writeSiteDomainAt(ledgerPath: string, siteId: string, doma
   });
 }
 
-export async function writeHaltReasons(networkId: string, siteIds: string[], reason: string): Promise<void> {
+export async function writeHaltReasons(networkId: string, siteIds: string[], reason: string, commitWith?: LedgerCommit): Promise<void> {
   await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
     const halted = new Set(siteIds);
     for (const siteId of siteIds) {
@@ -473,7 +484,7 @@ export async function writeHaltReasons(networkId: string, siteIds: string[], rea
       ? { ...site, current_state: 'halted', halt_reason: reason }
       : site);
     return ledger;
-  });
+  }, commitWith);
 }
 
 export async function writeHandoffState(networkId: string, siteId: string): Promise<void> {
