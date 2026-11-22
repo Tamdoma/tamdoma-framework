@@ -512,6 +512,31 @@ test('stem gate: wireframe_path not of the wireframes/<name>.md form fails namin
   }
 });
 
+test('stem gate: reports malformed non-null wireframe declarations', () => {
+  const trailingSlash = path.join(stemSet, 'wireframes', 'service.md') + '/';
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, [
+    ...standardPlanner('service-location'),
+    { unit_id: 'empty-path', path: 'custom/empty-path.json', wireframe_path: '' },
+    { unit_id: 'trailing-slash', path: 'custom/trailing-slash.json', wireframe_path: trailingSlash },
+  ]);
+  try {
+    fs.appendFileSync(path.join(dir, 'compositions', 'manifest.yaml'),
+      '  - unit_id: numeric-path\n    path: custom/numeric-path.json\n    wireframe_path: 42\n');
+    const r = check(dir);
+    expect(r.code, r.stdout + r.stderr).toBe(1);
+    const errors = parseErrors(r).filter((e) => e.error === 'WIREFRAME_PATH_INVALID');
+    expect(errors.map((e) => e.unit)).toEqual(['empty-path', 'numeric-path', 'trailing-slash']);
+    expect(errors[0]!.detail).toContain("''");
+    expect(errors[1]!.detail).toContain('42');
+    expect(errors[2]!.detail).toContain(trailingSlash);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('stem gate: wireframe root holding no readable set fails naming the path', () => {
   const badRoot = path.join(os.tmpdir(), 'no-such-wireframes');
   const bad = path.join(badRoot, 'wireframes', 'service.md');
