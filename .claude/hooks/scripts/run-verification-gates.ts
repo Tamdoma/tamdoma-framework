@@ -21,11 +21,14 @@
  * --window binds gate args, and the run stamps the selector args verbatim.
  *
  * Exit: 0 when every applicable gate holds a fresh attempt-bound record
- * (pass or fail — the consume judges verdicts); 1 on refusal, applicability
- * error, executor error or gates still unrecorded; 2 on malformed args.
- * Never takes the session lease.
+ * (pass or fail — the consume judges verdicts), or when no enabled blocking
+ * gate binds the dispatch, printing the truthful line; 1 on refusal,
+ * applicability error, executor error or gates still unrecorded; 2 on
+ * malformed args. Never takes the session lease.
  */
 
+import * as fs from 'fs';
+import * as path from 'path';
 import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { getSkillByName } from '../infrastructure/skill-registry';
@@ -110,23 +113,36 @@ interface GateTarget {
 }
 
 // Applicable enabled blocking gates still missing a current attempt-bound
-// record after execution; an applicability error blocks the whole list.
-function unrecordedGates(target: GateTarget): { error: string } | { missing: string[] } {
+// record after execution; an applicability error blocks the whole list. The
+// binding set and the registry's presence come back with the misses so main
+// can say truthfully when nothing applied at all.
+function unrecordedGates(target: GateTarget): { error: string } | {
+  missing: string[];
+  applicable: Record<string, unknown>[];
+  dispatchRoute: { route: string } | null;
+  registry: boolean;
+} {
   const skill = getSkillByName(target.skillName);
   if (skill === null) return { error: 'unknown skill ' + target.skillName };
   const applicability = resolveGateApplicability(skill, target.skillName, target.handoff, target.phase);
   if (!applicability.ok) return { error: applicability.detail };
   const runs = Object.values(readHookState(true).gate_runs ?? {});
-  const missing = applicability.gates
+  const applicable = applicability.gates
     .filter((gate) => gate.enabled !== false && gate.blocking === true
-      && typeof gate.id === 'string'
-      && gateBindingMatches(gate, target.phase, applicability.dispatchRoute))
+      && gateBindingMatches(gate, target.phase, applicability.dispatchRoute));
+  const missing = applicable
+    .filter((gate) => typeof gate.id === 'string')
     .map((gate) => gate.id as string)
     .filter((gateId) => !runs.some((run: GateRun) =>
       run.skill.toLowerCase() === target.skillName.toLowerCase()
       && run.gateId === gateId && run.phase === target.phase
       && gateRunCurrent(run, target.attempt)));
-  return { missing };
+  return {
+    missing,
+    applicable,
+    dispatchRoute: applicability.dispatchRoute,
+    registry: fs.existsSync(path.join(path.dirname(skill.path), 'verification-gates.json'))
+  };
 }
 
 function main(): number {
@@ -187,6 +203,19 @@ function main(): number {
   if (check.missing.length > 0) {
     console.log('run-verification-gates: gates still unrecorded for this attempt: ' + check.missing.join(', '));
     return 1;
+  }
+  // No enabled blocking gate bound this dispatch: say what the run verified
+  // (nothing) instead of claiming records. A resolved route names the route;
+  // a phase-bound registry names the phase; a missing file names the
+  // registry. All three stay exit 0 — gateless is by design.
+  if (check.applicable.length === 0) {
+    const line = !check.registry
+      ? 'no gate registry for ' + target.skillName + '; nothing verified by this run'
+      : check.dispatchRoute !== null
+        ? 'no gate binds route ' + check.dispatchRoute.route + ' for ' + target.skillName + '; nothing verified by this run'
+        : 'no gate binds phase ' + target.phase + ' for ' + target.skillName + '; nothing verified by this run';
+    console.log('run-verification-gates: ' + line);
+    return 0;
   }
   console.log('run-verification-gates: ' + target.skillName + ' gates recorded for attempt '
     + target.attempt.session + '/' + target.attempt.opened_at
