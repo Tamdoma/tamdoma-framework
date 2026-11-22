@@ -1050,3 +1050,171 @@ test('break: composition maps path with no .page-map.json reports PAGE_MAP_MISSI
   expect(cov.status).toBe(1);
   expect(cov.output).toContain('PAGE_MAP_MISSING');
 });
+
+// ---------------------------------------------------------------------------
+// #813: Check 16 reads real import declarations in the frontmatter. A default
+// import and `{ default as X }` bind local X; `import * as X` binds local
+// X.default; `import type` declarations and `type` specifiers bind nothing.
+// A given composition maps path that does not exist fails checks 16 and 17
+// instead of silently skipping.
+// ---------------------------------------------------------------------------
+
+/** Custom composition pinning the hero through its imageVariant (HeroPhoto.astro). */
+const HERO_FORM_COMPOSITION = (slug: string) => ({
+  $schema: 'composition-v1',
+  slug,
+  page: `/${slug}/`,
+  pageType: 'CUSTOM',
+  sections: [
+    { order: 1, component: 'comp-hero', shape: 'hero', variant: 'image', content_source: 'hero' },
+  ],
+});
+
+const HERO_FORM_DATA = (slug: string) => ({
+  meta: { title: slug },
+  sections: {
+    hero: { sectionId: 'hero', parseStatus: 'structured', component: 'comp-hero', eyebrow: 'E', heading: 'H', subheadline: 'S', blocks: [] },
+  },
+});
+
+/** Custom composition pinning comp-body (SectionBody.astro). */
+const BODY_FORM_COMPOSITION = (slug: string) => ({
+  $schema: 'composition-v1',
+  slug,
+  page: `/${slug}/`,
+  pageType: 'CUSTOM',
+  sections: [
+    { order: 1, component: 'comp-body', shape: 'body-prose', content_source: 'body' },
+  ],
+});
+
+/** Page templates for the #813 forms; the hero is imported in a different shape each time. */
+const FORM_PAGES: Record<string, string> = {
+  'src/pages/form-mixed.astro': `---
+import HeroPhoto, { type HeroVariant } from '../components/heroes/HeroPhoto.astro';
+import { type AltListProps } from '../components/sections/AltList.astro';
+import data from '../data/pages/form-mixed.json';
+---
+<html><body><HeroPhoto {...data.sections.hero} /></body></html>
+`,
+  'src/pages/form-multiline.astro': `---
+import PhotoHero,
+  { type HeroProps }
+from '../components/heroes/HeroPhoto.astro';
+import data from '../data/pages/form-multiline.json';
+---
+<html><body><PhotoHero {...data.sections.hero} /></body></html>
+`,
+  'src/pages/form-ns.astro': `---
+import * as Ns from '../components/heroes/HeroPhoto.astro';
+import data from '../data/pages/form-ns.json';
+---
+<html><body><Ns.default {...data.sections.hero} /></body></html>
+`,
+  'src/pages/form-named.astro': `---
+import { default as RenamedBody } from '../components/sections/SectionBody.astro';
+import data from '../data/pages/form-named.json';
+---
+<html><body><RenamedBody {...data.sections.body} /></body></html>
+`,
+  'src/pages/form-type-only.astro': `---
+import type { BodyProps } from '../components/sections/SectionBody.astro';
+import data from '../data/pages/form-type-only.json';
+---
+<html><body><BodyTag {...data.sections.body} /></body></html>
+`,
+  'src/pages/form-no-import.astro': `---
+import data from '../data/pages/form-no-import.json';
+---
+<html><body><BodyTag {...data.sections.body} /></body></html>
+`,
+  'src/pages/form-broken-multi.astro': `---
+import { default as Gone, AlsoGone } from '../components/sections/Nope.astro';
+import data from '../data/pages/form-broken-multi.json';
+---
+<html><body><Gone {...data.sections.body} /></body></html>
+`,
+};
+
+/** The #813 form pages appended onto the shared-file project shape. */
+function formsProject(slugs: string[], pages: Record<string, string>) {
+  const customs: Record<string, unknown> = {};
+  const data: Record<string, unknown> = {};
+  for (const slug of slugs) {
+    const composition = slug === 'form-named' || slug.startsWith('form-type') || slug.startsWith('form-no') || slug.startsWith('form-broken')
+      ? BODY_FORM_COMPOSITION(slug)
+      : HERO_FORM_COMPOSITION(slug);
+    customs[slug] = composition;
+    data[slug] = composition.sections[0].component === 'comp-body' ? PAGE_BODY_DATA(slug) : HERO_FORM_DATA(slug);
+  }
+  return materializeShared(customs, pages, data);
+}
+
+test('#813: pages importing the component through mixed, multiline, namespace, and named-default forms pass check 16', () => {
+  const slugs = ['form-mixed', 'form-multiline', 'form-ns', 'form-named'];
+  const pages: Record<string, string> = {};
+  for (const slug of slugs) pages[`src/pages/${slug}.astro`] = FORM_PAGES[`src/pages/${slug}.astro`];
+  const m = formsProject(slugs, pages);
+
+  const arch = runArchitecture(m.project, m.maps, m.library);
+  const block = check16Block(arch.output);
+  for (const slug of slugs) {
+    expect(block, `Check 16 must accept the import form on ${slug}:\n${block}`).not.toContain(slug);
+  }
+  expect(block, `Check 16 must not flag a type specifier as a component import:\n${block}`).not.toContain('AltListProps');
+  expect(block, `Check 16 must not flag the namespace binding itself:\n${block}`).not.toContain('extra imported component Ns');
+});
+
+test('#813: a type-only component import, no component import, and a shared broken multi-binding fail check 16', () => {
+  const slugs = ['form-type-only', 'form-no-import', 'form-broken-multi'];
+  const pages: Record<string, string> = {};
+  for (const slug of slugs) pages[`src/pages/${slug}.astro`] = FORM_PAGES[`src/pages/${slug}.astro`];
+  const m = formsProject(slugs, pages);
+
+  const arch = runArchitecture(m.project, m.maps, m.library);
+  const block = check16Block(arch.output);
+  expect(block, `Check 16 must fail:\n${block}`).toContain('[FAIL]');
+  expect(block).toMatch(/form-type-only: missing import for comp-body/);
+  expect(block).toMatch(/form-no-import: missing import for comp-body/);
+  expect(block).toMatch(/form-broken-multi: missing import for comp-body/);
+  // One unresolvable declaration binds two locals but reports its specifier once.
+  expect((block.match(/Nope\.astro/g) ?? []).length, `Nope.astro must be reported exactly once:\n${block}`).toBe(1);
+});
+
+test('#813: a composition maps path that does not exist fails checks 16 and 17 naming the path; an absent flag still skips', () => {
+  const { project, library } = materialize();
+  const missingMaps = join(project, 'no-such-maps');
+
+  const arch = runArchitecture(project, missingMaps, library);
+  expect(arch.status, `run must fail:\n${arch.output}`).toBe(1);
+  for (const name of ['Check 16', 'Check 17']) {
+    const block = checkBlock(arch.output, name);
+    expect(block, `${name} must fail:\n${block}`).toContain('[FAIL]');
+    expect(block, `${name} must name the missing maps path:\n${block}`).toContain(missingMaps);
+  }
+
+  const skipped = spawnSync('node', [
+    ARCH, project,
+    '--component-library-path', library,
+    '--strict',
+    '--dist-root', join(project, 'dist'),
+  ], { encoding: 'utf8' });
+  const skippedOutput = `${skipped.stdout ?? ''}${skipped.stderr ?? ''}`;
+  const block16 = checkBlock(skippedOutput, 'Check 16');
+  expect(block16, `Check 16 without --composition-maps-path must skip:\n${block16}`).toContain('skipped');
+  expect(block16).not.toContain('[FAIL]');
+});
+
+test('#813: typescript-resolve prefers the framework copy over the project copy', () => {
+  const { resolveTypeScriptPath } = require('../scripts/lib/architecture/typescript-resolve.js') as {
+    resolveTypeScriptPath: (projectPath: string) => string;
+  };
+  const { project } = materialize();
+  // A site copy exists but the framework's own node_modules must win (paths: [__dirname, projectPath]).
+  write(project, 'node_modules/typescript/package.json', '{ "name": "typescript", "version": "6.0.3", "main": "./index.js" }\n');
+  write(project, 'node_modules/typescript/index.js', 'module.exports = {};\n');
+
+  const resolved = resolveTypeScriptPath(project);
+  expect(resolved.startsWith(ROOT), `resolveTypeScriptPath must return the framework copy, got ${resolved}`).toBe(true);
+  expect(resolved).toContain(join('node_modules', 'typescript'));
+});
