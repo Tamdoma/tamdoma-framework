@@ -638,7 +638,12 @@ function validateResolvedTarget(
   phases: ParsedPhase[]
 ): PhaseValidationResult {
   warnBlueprintVersion(state, target.blueprint);
-  if (state.phase && typeof state.current_phase_index === 'number') {
+  // The finished state sits past every slot: expected next is the index one
+  // past the last phase, so a walk's earlier-phase target lands on the
+  // "Returning to phase" allow. The saved-phase tuple check is skipped only
+  // for it; every other shape keeps today's logic.
+  const finished = state.phase === 'completed';
+  if (!finished && state.phase && typeof state.current_phase_index === 'number') {
     const savedIndex = state.current_phase_index;
     const indexedName = phases[savedIndex]?.name;
     if (indexedName !== state.phase) {
@@ -654,7 +659,7 @@ function validateResolvedTarget(
       return { allowed: false, message: '[tamdoma][BLOCK][phase-sequence] ' + message };
     }
   }
-  const expectedNextIndex = getCurrentPhaseIndex(state, phases) - 1 + 1;
+  const expectedNextIndex = finished ? phases.length : getCurrentPhaseIndex(state, phases) - 1 + 1;
   const slots = computePhaseSlots(phases);
   const expectedSlot = expectedNextIndex < phases.length
     ? getSlotForPhaseIndex(slots, expectedNextIndex)
