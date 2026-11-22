@@ -5,11 +5,15 @@ import {
   FORM_FACTORS,
   type FieldSlot,
   type FormFactor,
+  LAB_METRIC_IDS,
   type LabMetricValue,
   type LabOpportunity,
+  type LabSampleAttempt,
+  type LabSampleSlot,
   type LabSlot,
   type LcpDiagnosis,
   type PagespeedFile,
+  type PagespeedSamplesFile,
   RETRIED_STATUSES,
   STRATEGIES,
   type SlotStatus,
@@ -18,8 +22,11 @@ import {
   listEligibleUrls,
   originOf,
   parsePagespeedFile,
+  parsePagespeedSamplesFile,
   redact,
-  runDirFor
+  representativeSample,
+  runDirFor,
+  spreadOfSamples
 } from '../shared';
 
 const PSI_ENDPOINT = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
@@ -27,13 +34,6 @@ const CRUX_ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryRec
 const RETRY_WAITS_MS = [10_000, 30_000, 60_000];
 const CRUX_MIN_INTERVAL_MS = 500;
 const HOLD_REASONS: ReadonlySet<string> = new Set(['API_KEY_INVALID', 'SERVICE_DISABLED', 'PERMISSION_DENIED']);
-const LAB_METRIC_IDS = [
-  'largest-contentful-paint',
-  'cumulative-layout-shift',
-  'total-blocking-time',
-  'first-contentful-paint',
-  'speed-index'
-];
 const CRUX_METRIC_IDS = ['largest_contentful_paint', 'interaction_to_next_paint', 'cumulative_layout_shift'];
 
 class HoldError extends Error {}
@@ -402,7 +402,13 @@ function everySlot(file: PagespeedFile, visit: (status: SlotStatus) => void): vo
   }
 }
 
-function refreshSummary(file: PagespeedFile): void {
+function anySampleSlotOpen(samples: PagespeedSamplesFile): boolean {
+  return Object.values(samples.lab).some((perStrategy) =>
+    Object.values(perStrategy).some((slot) => slot.open)
+  );
+}
+
+function refreshSummary(file: PagespeedFile, samples: PagespeedSamplesFile): void {
   const lab: Record<Strategy, { expected: number; measured: number }> = {
     mobile: { expected: 0, measured: 0 },
     desktop: { expected: 0, measured: 0 }
@@ -458,15 +464,29 @@ function refreshSummary(file: PagespeedFile): void {
       }
     }
   }
-  file.processed = !retried;
+  file.processed = !retried && !anySampleSlotOpen(samples);
   file.full_lab_coverage = !labUnmeasured;
 }
 
-function persist(file: PagespeedFile, filePath: string): void {
-  refreshSummary(file);
+function persist(file: PagespeedFile, filePath: string, samples: PagespeedSamplesFile): void {
+  refreshSummary(file, samples);
   const tmpPath = `${filePath}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(file, null, 2));
   fs.renameSync(tmpPath, filePath);
+}
+
+function persistSamples(samples: PagespeedSamplesFile, samplesPath: string): void {
+  const tmpPath = `${samplesPath}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(samples, null, 2));
+  fs.renameSync(tmpPath, samplesPath);
+}
+
+// The pagespeed.json value a sampled slot projects: the representative sample
+// while any sample counted, else the last recorded attempt (always page_error
+// there, since api_error and quota are never recorded).
+function projectLabSlot(sampleSlot: LabSampleSlot): LabSlot {
+  const representative = representativeSample(sampleSlot);
+  return representative ?? sampleSlot.attempts[sampleSlot.attempts.length - 1]!.slot;
 }
 
 interface ApiStats {
@@ -503,36 +523,97 @@ function checkIdenticalFailure(apiLabel: string, stats: ApiStats): void {
   }
 }
 
-async function labPass(file: PagespeedFile, apiKey: string, filePath: string): Promise<void> {
+async function labPass(
+  file: PagespeedFile,
+  apiKey: string,
+  filePath: string,
+  samples: PagespeedSamplesFile,
+  samplesPath: string
+): Promise<void> {
   const stats: ApiStats = { attempted: 0, measured: 0, apiErrors: [] };
-  let quota = false;
-  for (const entry of file.urls) {
-    for (const strategy of STRATEGIES) {
-      const slot = entry.lab[strategy];
-      if (!RETRIED_STATUSES.has(slot.status)) {
-        continue;
+  // An API error ends sampling for its slot this run, even if the sidecar stays open.
+  const doneThisRun = new Set<string>();
+  const slotEligible = (entry: PagespeedFile['urls'][number], strategy: Strategy): boolean => {
+    if (doneThisRun.has(`${entry.url}#${strategy}`)) {
+      return false;
+    }
+    const sampleSlot = samples.lab[entry.url]?.[strategy];
+    return sampleSlot === undefined ? RETRIED_STATUSES.has(entry.lab[strategy].status) : sampleSlot.open;
+  };
+  const stopForQuota = (): void => {
+    for (const entry of file.urls) {
+      for (const strategy of STRATEGIES) {
+        const sampleSlot = samples.lab[entry.url]?.[strategy];
+        if (slotEligible(entry, strategy)) {
+          entry.lab[strategy] = sampleSlot === undefined ? { status: 'quota_exhausted' } : projectLabSlot(sampleSlot);
+        } else if (entry.lab[strategy].status === 'api_error' && sampleSlot !== undefined) {
+          entry.lab[strategy] = representativeSample(sampleSlot) ?? entry.lab[strategy];
+        }
       }
-      if (quota) {
-        entry.lab[strategy] = { status: 'quota_exhausted' };
-        persist(file, filePath);
-        continue;
-      }
-      stats.attempted += 1;
-      const result = await runPsiSlot(entry.url, strategy, apiKey);
-      if (result === 'quota') {
-        quota = true;
-        entry.lab[strategy] = { status: 'quota_exhausted' };
-      } else {
-        entry.lab[strategy] = result;
+    }
+    persist(file, filePath, samples);
+  };
+  for (;;) {
+    let called = false;
+    for (const entry of file.urls) {
+      for (const strategy of STRATEGIES) {
+        if (!slotEligible(entry, strategy)) {
+          continue;
+        }
+        const key = `${entry.url}#${strategy}`;
+        called = true;
+        stats.attempted += 1;
+        const result = await runPsiSlot(entry.url, strategy, apiKey);
+        if (result === 'quota') {
+          stopForQuota();
+          return;
+        }
+        if (result.status === 'api_error') {
+          doneThisRun.add(key);
+          entry.lab[strategy] = result;
+          recordSlot(stats, result);
+          persist(file, filePath, samples);
+          continue;
+        }
+        // measured or page_error: one recorded attempt.
+        const perUrl = samples.lab[entry.url];
+        const priorAttempts: LabSampleAttempt[] = perUrl?.[strategy]?.attempts ?? [];
+        const fetchTime = result.status === 'measured' ? (result.fetch_time ?? null) : null;
+        const counted =
+          result.status === 'measured' &&
+          (fetchTime === null || !priorAttempts.some((attempt) => attempt.counted && attempt.fetch_time === fetchTime));
+        const attempts: LabSampleAttempt[] = [...priorAttempts, { slot: result, fetch_time: fetchTime, counted }];
+        // Duplicate extras are uncounted measured attempts; page_error
+        // attempts count toward the 5 but spend no duplicate budget.
+        const extras = attempts.filter((attempt) => !attempt.counted && attempt.slot.status === 'measured').length;
+        const sampleSlot: LabSampleSlot = {
+          open: attempts.length - extras < 5 && extras < 2,
+          attempts,
+          spread: spreadOfSamples(attempts)
+        };
+        const nextSamples: PagespeedSamplesFile = {
+          lab: { ...samples.lab, [entry.url]: { ...perUrl, [strategy]: sampleSlot } }
+        };
+        persistSamples(nextSamples, samplesPath);
+        samples.lab = nextSamples.lab;
+        entry.lab[strategy] = projectLabSlot(sampleSlot);
         recordSlot(stats, result);
+        persist(file, filePath, samples);
       }
-      persist(file, filePath);
+    }
+    if (!called) {
+      break;
     }
   }
   checkIdenticalFailure('PageSpeed Insights', stats);
 }
 
-async function fieldPass(file: PagespeedFile, apiKey: string, filePath: string): Promise<void> {
+async function fieldPass(
+  file: PagespeedFile,
+  apiKey: string,
+  filePath: string,
+  samples: PagespeedSamplesFile
+): Promise<void> {
   const stats: ApiStats = { attempted: 0, measured: 0, apiErrors: [] };
   const runtime = getPagespeedRuntime();
   let quota = false;
@@ -564,7 +645,7 @@ async function fieldPass(file: PagespeedFile, apiKey: string, filePath: string):
         continue;
       }
       entry.field[formFactor] = quota ? { status: 'quota_exhausted' } : await runSlot({ url: entry.url }, formFactor);
-      persist(file, filePath);
+      persist(file, filePath, samples);
     }
   }
   for (const [origin, slots] of Object.entries(file.origin_field)) {
@@ -574,7 +655,7 @@ async function fieldPass(file: PagespeedFile, apiKey: string, filePath: string):
         continue;
       }
       slots[formFactor] = quota ? { status: 'quota_exhausted' } : await runSlot({ origin }, formFactor);
-      persist(file, filePath);
+      persist(file, filePath, samples);
     }
   }
   checkIdenticalFailure('Chrome UX Report', stats);
@@ -648,17 +729,31 @@ const collect: IntegrationCommand = async (ctx): Promise<IntegrationCommandResul
       DESKTOP: { status: 'pending' }
     };
   }
-  persist(file, filePath);
+  const samplesPath = path.join(runDir, 'pagespeed-samples.json');
+  const samples: PagespeedSamplesFile = fs.existsSync(samplesPath)
+    ? parsePagespeedSamplesFile(fs.readFileSync(samplesPath, 'utf8'))
+    : { lab: {} };
+  // The sidecar is the source of truth for recorded lab attempts: project each
+  // sampled slot into pagespeed.json before any call (the rebuild path).
+  for (const entry of file.urls) {
+    for (const strategy of STRATEGIES) {
+      const sampleSlot = samples.lab[entry.url]?.[strategy];
+      if (sampleSlot !== undefined && sampleSlot.attempts.length > 0) {
+        entry.lab[strategy] = projectLabSlot(sampleSlot);
+      }
+    }
+  }
+  persist(file, filePath, samples);
 
   let failure: unknown = null;
   try {
-    await labPass(file, apiKey, filePath);
-    await fieldPass(file, apiKey, filePath);
+    await labPass(file, apiKey, filePath, samples, samplesPath);
+    await fieldPass(file, apiKey, filePath, samples);
   } catch (error) {
     failure = error;
   }
   file.collected.push({ started, ended: runtime.now().toISOString() });
-  persist(file, filePath);
+  persist(file, filePath, samples);
   if (failure !== null) {
     throw failure;
   }

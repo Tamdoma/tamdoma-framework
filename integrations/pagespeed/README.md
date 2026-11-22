@@ -2,10 +2,10 @@
 
 Measures lab and field page speed for every eligible URL of a crawl run.
 
-Reads `<run>/raw/internal_all.csv` (from a `seo-spider pull`), calls the PageSpeed
-Insights API for lab data (mobile and desktop) and the Chrome UX Report API for field
-data (per URL plus once per origin), then writes `<run>/pagespeed.json` after every
-slot so an interrupted run resumes where it stopped.
+Reads `<run>/raw/internal_all.csv` (from a `seo-spider pull`), samples the PageSpeed
+Insights API for lab data (mobile and desktop) and calls the Chrome UX Report API for
+field data (per URL plus once per origin), writing `<run>/pagespeed.json` as it goes
+so an interrupted run resumes where it stopped.
 
 ## Setup
 
@@ -24,6 +24,15 @@ Run `bun run integration pagespeed doctor` to confirm the key resolves.
 
 Collects page speed for all `text/html` rows with status 200 in the run's
 `internal_all.csv`. Safe to re-run: only unfinished slots are fetched again.
+
+Each lab slot takes up to 5 PSI samples per URL per strategy, in rounds across all
+slots, and closes after 5 attempts plus at most 2 extra calls spent on a duplicate
+`fetchTime`. A re-run resumes open slots. `<run>/pagespeed.json` holds the median-LCP
+sample: counted samples sorted by LCP ascending, index floor((n-1)/2), with every
+metric and the LCP diagnosis taken from that one sample. `<run>/pagespeed-samples.json`
+is the sidecar holding every attempt plus per-metric low/high, written before
+`pagespeed.json` by temp file and rename. A re-run rebuilds the `pagespeed.json` lab
+state from it.
 
 Each slot lands on one named status:
 
