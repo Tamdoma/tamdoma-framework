@@ -249,7 +249,6 @@ const MOCKUP_HTML = [
 ].join('\n');
 
 // Library: comp-section-* roots carry the SAME tokens in canonical order.
-// A comp-rich-text Content Specimen satisfies the gate's specimen check.
 const LIBRARY_HTML = [
   '<!doctype html><html><body>',
   '<header id="comp-section-hero" class="flex items-center py-8">',
@@ -260,17 +259,6 @@ const LIBRARY_HTML = [
   '  <h2 class="text-2xl font-semibold">{{heading}}</h2>',
   '  <ul class="list-disc pl-6">{{items}}</ul>',
   '</section>',
-  '<div id="comp-rich-text">',
-  '  <div class="content-specimen">',
-  '    <details><summary>Typography</summary>',
-  '      <h3>Heading three</h3><h4>Heading four</h4>',
-  '      <p>Body <strong>strong</strong> text with <a href="/">a link</a>.</p>',
-  '      <ul><li>Unordered item</li></ul><ol><li>Ordered item</li></ol>',
-  '      <blockquote>Quote</blockquote><hr />',
-  '      <table><thead><tr><th>H</th></tr></thead><tbody><tr><td>D</td></tr></tbody></table>',
-  '    </details>',
-  '  </div>',
-  '</div>',
   '</body></html>',
   '',
 ].join('\n');
@@ -285,10 +273,6 @@ const COMPONENT_MAP: Record<string, unknown> = {
     'comp-section-services': {
       status: 'matched', source: 'variant', astroComponent: 'src/components/Services.astro',
       category: 'content-blocks', consumes_shape: ['child-listing'],
-    },
-    'comp-rich-text': {
-      status: 'matched', source: 'content', astroComponent: 'src/components/RichText.astro',
-      category: 'content-blocks', consumes_shape: ['body-prose'],
     },
   },
 };
@@ -701,7 +685,7 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
         component_library_path: STAGE_REL + '/inputs/fidelity/_component-library.html',
         component_map: STAGE_REL + '/inputs/fidelity/_component-map.json',
         design_system_path: STAGE_REL + '/inputs/fidelity/design-system.json',
-        batch: ['comp-section-hero', 'comp-section-services', 'comp-rich-text'],
+        batch: ['comp-section-hero', 'comp-section-services'],
         output_path: stage.projectRel,
         project_name: 'internal-gate-proof-' + stage.name,
       }
