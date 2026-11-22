@@ -32,6 +32,8 @@ const MARK_DIR = path.join(TEMP_ROOT, '.temp', 'gate-marks');
 
 const PLAIN = 'test-gate-plain';
 const PINNED = 'test-gate-pinned';
+const ROUTED = 'test-gate-routed';
+const BARE = 'test-gate-bare';
 
 const {
   invalidateCache,
@@ -46,11 +48,14 @@ function writeFile(filePath: string, content: string): void {
   fs.writeFileSync(filePath, content, 'utf8');
 }
 
-function writeSkill(name: string, pinned: boolean): void {
+function writeSkill(name: string, pinned: boolean, routes?: Record<string, string[]>): void {
   const pin = pinned ? 'claude-opus-5-5' : 'claude-haiku-5-5';
+  const routesYaml = routes === undefined ? '' : 'routes:\n' + Object.entries(routes)
+    .map(([route, entries]) => '  ' + route + ':\n' + entries.map((entry) => '    - ' + entry).join('\n'))
+    .join('\n') + '\n';
   writeFile(
     path.join(TEMP_ROOT, '.claude', 'skills', name, 'SKILL.md'),
-    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Gate-runner fixture"\nmodel: ' + pin + '\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Gate-runner fixture"\nmodel: ' + pin + '\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n' + routesYaml + '---\n\n# ' + name + '\n'
   );
 }
 
@@ -239,13 +244,14 @@ function pathsFor(label: string, skill: string): { handoff: string; log: string 
   };
 }
 
-function writeHandoff(handoffPath: string, logPath: string, id: string, skill: string): void {
+function writeHandoff(handoffPath: string, logPath: string, id: string, skill: string, extra: Record<string, unknown> = {}): void {
   writeFile(
     path.join(TEMP_ROOT, handoffPath.replace(/^\/+/, '')),
     JSON.stringify({
       $schema: 'handoff-v1', id, mode: 'direct', skill,
       inputs: {}, outputs: { log_path: logPath },
-      user_confirmation: { proceed: true }
+      user_confirmation: { proceed: true },
+      ...extra
     }, null, 2) + '\n'
   );
 }
@@ -450,6 +456,9 @@ test('t2-runner: --handoff runs missing gates and stamps the attempt identity', 
 
   const run = runGateRunner(['--handoff', handoff]);
   expect(run.status, 'runner exit: ' + run.stderr).toBe(0);
+  expect(run.stdout, 'a bound route keeps the recorded line').toContain(PLAIN + ' gates recorded for attempt');
+  expect(run.stdout, 'the recorded line names the executed gates').toContain('; executed: gate-a, gate-b');
+  expect(run.stdout).not.toContain('nothing verified');
   expect(markerNames().sort(), 'both gates executed').toEqual(['gate-a', 'gate-b']);
   const runs = gateRuns();
   expect(runs.length).toBe(2);
@@ -892,6 +901,66 @@ test('F1: real analytics gate results expire when its non-unit inputs change', (
     cwd: SOURCE_ROOT, env: { ...process.env, ...env({ CLAUDE_PROJECT_DIR: SOURCE_ROOT }) }, encoding: 'utf8'
   });
   expect(probe.status, probe.stdout + probe.stderr).toBe(0);
+}, { timeout: 120000 });
+
+// ============================================================================
+// Criterion: a run no gate binds prints the true line, never "gates recorded"
+// ============================================================================
+
+test('t10a-unbound-route: a dispatch route no gate binds prints the route line and exits 0', () => {
+  clearStateArtifacts();
+  writeSkill(ROUTED, false, { build: ['phases/build'], 'apply-change': ['subroutines/targeted/apply-change.md'] });
+  writeGateScripts(ROUTED);
+  writeGates(ROUTED, [{ ...blockingGate('build-gate', 'gate-a.ts'), routes: ['build'] }]);
+  const { handoff, log } = pathsFor('unbound-route', ROUTED);
+  writeHandoff(handoff, log, 'gates-unbound-route', ROUTED, { route: 'apply-change' });
+
+  const run = runGateRunner(['--step', ROUTED, '--session', 'sess-unbound-route', '--window', handoff, '--opened_at', '1']);
+  expect(run.status, 'unbound route exits 0: ' + describeSpawn(run)).toBe(0);
+  expect(run.stdout).toContain('no gate binds route apply-change for ' + ROUTED + '; nothing verified by this run');
+  expect(run.stdout, 'the false success is gone').not.toContain('gates recorded');
+  expect(markerNames(), 'no gate ran').toEqual([]);
+}, { timeout: 120000 });
+
+test('t10b-unbound-phase: a phase-bound registry with no match prints the phase line and exits 0', () => {
+  clearStateArtifacts();
+  writeGates(PLAIN, [{ ...blockingGate('assemble-gate', 'gate-a.ts'), phases: ['assemble'] }]);
+  const { handoff, log } = pathsFor('unbound-phase', PLAIN);
+  writeHandoff(handoff, log, 'gates-unbound-phase', PLAIN, { phase: 'build' });
+
+  const run = runGateRunner(['--step', PLAIN, '--session', 'sess-unbound-phase', '--window', handoff, '--opened_at', '2']);
+  expect(run.status, 'unbound phase exits 0: ' + describeSpawn(run)).toBe(0);
+  expect(run.stdout).toContain('no gate binds phase build for ' + PLAIN + '; nothing verified by this run');
+  expect(run.stdout).not.toContain('gates recorded');
+  expect(markerNames(), 'no gate ran').toEqual([]);
+}, { timeout: 120000 });
+
+test('t10c-no-registry: a skill with no verification-gates.json prints the registry line and exits 0', () => {
+  clearStateArtifacts();
+  writeSkill(BARE, false);
+  const { handoff, log } = pathsFor('no-registry', BARE);
+  writeHandoff(handoff, log, 'gates-no-registry', BARE);
+
+  const run = runGateRunner(['--step', BARE, '--session', 'sess-no-registry', '--window', handoff, '--opened_at', '3']);
+  expect(run.status, 'no registry exits 0: ' + describeSpawn(run)).toBe(0);
+  expect(run.stdout).toContain('no gate registry for ' + BARE + '; nothing verified by this run');
+  expect(run.stdout).not.toContain('gates recorded');
+}, { timeout: 120000 });
+
+test('t10d-already-recorded: a bound route whose gates hold current records keeps the recorded line', () => {
+  clearStateArtifacts();
+  const { handoff, log } = admitPlain('recorded');
+  writeSuccessLog(log, PLAIN);
+  const attempt = attemptOf(dispatchFor(handoff));
+  seedGateRun(PLAIN, 'gate-a', 'direct-mode', attempt);
+  seedGateRun(PLAIN, 'gate-b', 'direct-mode', attempt);
+
+  const run = runGateRunner(['--handoff', handoff]);
+  expect(run.status, 'recorded run exits 0: ' + describeSpawn(run)).toBe(0);
+  expect(run.stdout).toContain(PLAIN + ' gates recorded for attempt');
+  expect(run.stdout, 'recorded gates do not re-execute').not.toContain('; executed:');
+  expect(run.stdout).not.toContain('nothing verified');
+  expect(markerNames(), 'no gate re-ran').toEqual([]);
 }, { timeout: 120000 });
 
 afterAll(() => {
