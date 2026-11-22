@@ -85,7 +85,6 @@ context_loading:
         libraries:
           - libraries/consent-patterns.md
           - libraries/spa-tracking.md
-          - libraries/goal-event-mapping.md
       planning/generate-desired-state:
         libraries:
           - libraries/goal-event-mapping.md
@@ -399,6 +398,14 @@ Execute: subroutines/output/write-deliverables.md
 
 ```
 Write execution log to: handoff.outputs.log_path
+
+# Plan route only (never on apply/execute/targeted/offer-import routes, whose
+# offer-import-preflight rewrites gtm-desired-state.json): after writing the
+# log, run the open-event-items script over the final artifacts. It generates
+# the client-side-tracking.md events section, and inserts the dated open-item
+# block into notes.md Follow-up Required and this log's Handoff Notes.
+bun .claude/skills/arch-create-analytics-config/scripts/open-event-items.ts \
+  --deliverable-dir "<deliverable_dir>" --handoff "$ARGUMENTS" --log "<log_path>"
 
 RETURN:
 DONE

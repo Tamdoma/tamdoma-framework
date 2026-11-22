@@ -1,0 +1,16 @@
+{
+  "$schema": "handoff-v1",
+  "id": "open-items-gtm-cta",
+  "mode": "blueprint",
+  "skill": "arch-create-analytics-config",
+  "route": "plan",
+  "inputs": {
+    "project_slug": "fixture-gtm-cta",
+    "privacy_context_path": "/.spec/shared/business/legal/privacy-context.yaml",
+    "mode": "plan"
+  },
+  "outputs": {
+    "log_path": "/.spec/workspaces/website/logs/x.md",
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/analytics-config/fixture-gtm-cta"
+  }
+}

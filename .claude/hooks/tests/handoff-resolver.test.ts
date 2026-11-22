@@ -2520,6 +2520,26 @@ describe('project-binding', () => {
     }
   });
 
+  test('ecommerce-website analytics-config phase resolves ecommerce_platform into the draft handoff', () => {
+    try {
+      setBlueprintState('website/ecommerce-website', 'analytics-config');
+      const report = draft({
+        skillName: 'arch-create-analytics-config',
+        mode: 'blueprint',
+        blueprint: 'ecommerce-website',
+        phase: 'analytics-config',
+        scope: 'plan',
+        workspace: 'website',
+        manifest: getSkillInputs('arch-create-analytics-config'),
+        dependencyRegistry: loadSkillDependencies(),
+        fileExists: () => false
+      });
+      expect(report.draft_handoff.inputs?.ecommerce_platform, 'resolved handoff must carry inputs.ecommerce_platform: custom from the phase').toBe('custom');
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
   test('real component-build subroutine manifest drafts diverge on [project] verification paths per bound slug', () => {
     const manifest = loadSubroutineInputs('dev-build-astro', 'phases/component-build');
     expect(manifest, 'Expected real component-build subroutine manifest').toBeTruthy();

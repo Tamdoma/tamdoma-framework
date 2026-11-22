@@ -41,31 +41,6 @@ Path: `src/data/analytics.public.json`
 
 ---
 
-## GTM Installation
-
-### Head Section (Required)
-
-```html
-<!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-REAL1234');</script>
-<!-- End Google Tag Manager -->
-```
-
-### Body Section (Noscript Fallback)
-
-```html
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-REAL1234"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
-```
-
----
-
 ## Loading gtm-container-import.json
 
 File: `{deliverable_dir}/gtm-container-import.json`
@@ -139,7 +114,6 @@ Add these domains to your Content Security Policy:
 
 ## Verification Checklist
 
-- [ ] GTM container loading in head
 - [ ] GA4 - Config tag firing on all pages
 - [ ] Goal triggers activating correctly
 - [ ] Event tags sending data to GA4

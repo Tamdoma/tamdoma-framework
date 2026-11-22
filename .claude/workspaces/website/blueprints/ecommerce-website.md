@@ -154,6 +154,7 @@ phases:
     scope: plan
     inputs:
       privacy_context_path: /.spec/shared/business/legal/privacy-context.yaml
+      ecommerce_platform: custom
     route: plan
   - name: development-data-extraction-prep
     skill: dev-build-astro
@@ -1120,14 +1121,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
 
 **E-commerce-specific tracking:**
-- Add-to-cart events (product ID, name, price, quantity)
-- Checkout funnel steps (shipping -> payment -> review -> confirmation)
-- Product view events (product detail page impressions)
-- Category browsing events (filter usage, sort changes, pagination)
-- Revenue tracking (transaction-level and item-level)
-- Cart abandonment tracking (funnel drop-off detection)
-- Promo code usage tracking
-- Search query tracking (internal site search)
+- Storefront funnel events (add-to-cart, checkout steps, product views, category browsing, revenue, cart abandonment, promo codes, internal search) have no framework builder; they become a dated open item naming no established owner, closed only by an operator-approved storefront event build.
 
 ---
 

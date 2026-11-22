@@ -446,83 +446,10 @@ Tamdoma supports 22 built-in goal types, covering lead generation, engagement, a
 
 ## E-commerce Platform Support
 
-Tamdoma generates platform-specific implementation guides based on your e-commerce platform.
+Tamdoma does not generate platform-specific e-commerce code. When the handoff supplies an `ecommerce_platform` input, the plan deliverables carry exactly one dated open item: `storefront funnel` names the platform as given, names no established owner, and closes with an operator-approved storefront event build.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                E-COMMERCE PLATFORM SUPPORT                      │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  SHOPIFY                                                        │
-│  ═══════                                                        │
-│  Implementation: Shopify Pixels API                             │
-│  Location: theme.liquid                                         │
-│                                                                 │
-│  Example code generated:                                        │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │ analytics.subscribe('product_viewed', (event) => {       │   │
-│  │   dataLayer.push({                                       │   │
-│  │     event: 'view_item',                                  │   │
-│  │     ecommerce: {                                         │   │
-│  │       items: [{                                          │   │
-│  │         item_id: event.data.productVariant.id,           │   │
-│  │         item_name: event.data.productVariant.product...  │   │
-│  │       }]                                                 │   │
-│  │     }                                                    │   │
-│  │   });                                                    │   │
-│  │ });                                                      │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                 │
-│  WOOCOMMERCE                                                    │
-│  ═══════════                                                    │
-│  Implementation: GTM4WP Plugin                                  │
-│  Setup: Install plugin, enable data layer                       │
-│                                                                 │
-│  The plugin automatically pushes events:                        │
-│  • view_item on product pages                                   │
-│  • add_to_cart when adding to cart                              │
-│  • purchase on thank-you page                                   │
-│                                                                 │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                 │
-│  MAGENTO                                                        │
-│  ═══════                                                        │
-│  Implementation: Built-in GTM Extension                         │
-│  Setup: Admin > Stores > Configuration > Sales > GTM            │
-│                                                                 │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                 │
-│  BIGCOMMERCE                                                    │
-│  ═══════════                                                    │
-│  Implementation: Stencil Event Handlers                         │
-│  Location: Theme JavaScript files                               │
-│                                                                 │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                 │
-│  CUSTOM                                                         │
-│  ══════                                                         │
-│  Implementation: Manual dataLayer.push                          │
-│                                                                 │
-│  Example code generated:                                        │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │ // On product page load                                  │   │
-│  │ dataLayer.push({                                         │   │
-│  │   event: 'view_item',                                    │   │
-│  │   ecommerce: {                                           │   │
-│  │     items: [{                                            │   │
-│  │       item_id: product.sku,                              │   │
-│  │       item_name: product.name,                           │   │
-│  │       price: product.price,                              │   │
-│  │       quantity: 1                                        │   │
-│  │     }]                                                   │   │
-│  │   }                                                      │   │
-│  │ });                                                      │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
+Goal-mapped e-commerce events (`view_item`, `add_to_cart`, `purchase`, ...) still produce GTM triggers and GA4 event tags, but no framework builder pushes them to the site dataLayer. Each becomes a dated open item in client-side-tracking.md, notes.md Follow-up Required, and the execution log Handoff Notes; each closes when a builder pushes the event to the site dataLayer.
+
 
 ---
 
@@ -548,8 +475,7 @@ Tamdoma generates platform-specific implementation guides based on your e-commer
 │  │                                                              │
 │  ├── client-side-tracking.md                                    │
 │  │   └─ Documentation for your developers                       │
-│  │   └─ Contains: dataLayer events to implement                 │
-│  │   └─ Platform-specific code examples                         │
+│  │   └─ Contains: dataLayer events to implement, dated open items │
 │  │                                                              │
 │  ├── outputs.json (only if mode=apply)                          │
 │  │   └─ Real IDs of created resources                           │
@@ -984,7 +910,7 @@ Tamdoma's analytics automation:
 2. **Uses goal-based tracking** - Tell it what you want, not how to configure it
 3. **Supports 22 built-in goals** - Plus custom escape hatch for anything else
 4. **Preview before deploying** - Plan mode shows exactly what will be created
-5. **Platform-aware** - Generates platform-specific code for Shopify, WooCommerce, Magento, BigCommerce, and custom platforms
+5. **Open-item rule** - No platform-specific code is generated; events no framework builder sends (and a `storefront funnel` item when `ecommerce_platform` is supplied) become dated open items in the plan deliverables
 6. **GDPR-safe by default** - Consent mode configured with denied defaults
 7. **Fully auditable** - Every API call logged, previous versions saved
 8. **Optional Microsoft Clarity** - Heatmaps and session recording via GTM

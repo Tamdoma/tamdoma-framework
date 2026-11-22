@@ -110,8 +110,13 @@ Populate with:
   - ecommerce_platform
   - container_type
   - spa_mode
-  - goals (for dataLayer events)
-  - Platform-specific code examples from libraries/goal-event-mapping.md
+  - consent_mode_section
+
+The "## DataLayer Events Required" section is script-owned: leave the
+<!-- open-items-start --> / <!-- open-items-end --> marker pair empty.
+scripts/open-event-items.ts fills it at the end of the plan route with the
+config event rows and the dated open-item lines; do not hand-write event
+rows or open items there.
 
 Write to: {deliverable_dir}/client-side-tracking.md
 
@@ -210,6 +215,11 @@ Content:
   ## Follow-up Required
 
   {Any manual steps needed}
+
+The writer keeps its own Follow-up lines here. The dated open-item block
+(between <!-- open-items-start --> / <!-- open-items-end --> markers) is
+separate: scripts/open-event-items.ts appends and replaces only that block
+on the plan route, after the log is written.
 
 Write to: {deliverable_dir}/notes.md
 
