@@ -435,6 +435,11 @@ describe("carry through the mirrored capture CLI", () => {
           join(mirror, ".claude/skills/_shared/libraries/finished-site-review/site-capture.ts"),
           readFileSync(join(REPO, ".claude/skills/_shared/libraries/finished-site-review/site-capture.ts"), "utf8") + "\n// mirror touch\n",
         ));
+      rerunsEverything("capture CLI code", () =>
+        writeFileSync(
+          join(mirror, MIRROR_CLI),
+          readFileSync(join(REPO, MIRROR_CLI), "utf8") + "\n// mirror touch\n",
+        ));
       rerunsEverything("mockup-types MIME map", () =>
         writeFileSync(
           join(mirror, "integrations/lens/mockup-types.ts"),
