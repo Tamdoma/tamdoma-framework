@@ -3,6 +3,7 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import type { WriteLaneContract, WriteLaneEvaluator, WriteLaneProbe } from '../validation/validate-write-lane-reachability';
 import { afterAll, test, expect } from 'bun:test';
 import { resetWorkspaceCache } from './harness/state-fixtures';
@@ -10,7 +11,8 @@ import { resetWorkspaceCache } from './harness/state-fixtures';
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('write-lane-reachability-');
 const tempRoot = project.root;
-for (const subtree of [['skills'], ['workspaces'], ['schemas'], ['workflow'], ['extensions'], ['browser-packs']]) {
+copySkillDefinitions(sourceRoot, tempRoot);
+for (const subtree of [['workspaces'], ['schemas'], ['workflow'], ['extensions'], ['browser-packs']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
     path.join(tempRoot, '.claude', ...subtree),

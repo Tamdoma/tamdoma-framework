@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import type { BlueprintExtensionPoint, ParsedPhase, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
 import type { ExtensionDefinition, ExtensionRegistryResult } from '../infrastructure/extension-registry';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import { describe, test, expect } from 'bun:test';
 
 import { afterAll } from 'bun:test';
@@ -24,13 +25,13 @@ import { blueprintPhaseCount, blueprintPhaseIndex, resetWorkspaceCache } from '.
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('phase-actor-');
 const tempRoot = project.root;
+copySkillDefinitions(sourceRoot, tempRoot);
 for (const subtree of [
   ['workspaces', 'website'],
   ['workspaces', 'landing-pages'],
   ['workspaces', 'global'],
   ['extensions'],
   ['schemas'],
-  ['skills'],
   ['workflow']
 ]) {
   fs.cpSync(

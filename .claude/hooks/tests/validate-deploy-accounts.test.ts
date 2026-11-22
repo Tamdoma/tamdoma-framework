@@ -1,16 +1,12 @@
-import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, test, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('validate-deploy-accounts-');
 const tempRoot = project.root;
-fs.cpSync(
-  path.join(sourceRoot, '.claude', 'skills'),
-  path.join(tempRoot, '.claude', 'skills'),
-  { recursive: true }
-);
+copySkillDefinitions(sourceRoot, tempRoot);
 
 const { preWriteValidation } = require('../index') as typeof import('../index');
 const { decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
