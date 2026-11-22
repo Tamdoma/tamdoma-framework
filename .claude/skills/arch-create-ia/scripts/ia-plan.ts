@@ -460,23 +460,29 @@ function pageProblems({ inputs, plan }: Context): Problem[] {
 
 function entryProblems({ inputs, plan, rows }: Context): Problem[] {
   const local = inputs.kind === 'city';
+  const cityServiceEntries: PlanEntry[] = plan.filter((entry: PlanEntry) => entry.page_role === 'city_service');
   const typeOf = (route: string): string | undefined => rows.find((row: IaRow) => routeKey(row.route) === routeKey(route))?.type;
   const byRoute = (route: string): PlanEntry | undefined => plan.find((entry: PlanEntry) => routeKey(entry.route) === routeKey(route));
   const readsOf = (pages: readonly string[]): string[] =>
     unique(inputs.okReads.filter((read: SavedRead) => pages.some((page: string) => read.pages.includes(page))).map((read: SavedRead) => read.id));
   return plan.flatMap((entry: PlanEntry): Problem[] => {
     const office = inputs.phrases.offices.find((item: OfficePhrases) => item.office === entry.office);
+    const cityKey: string | undefined = office === undefined ? undefined : `city/${officeCity(office)}`;
+    const geoService: boolean = entry.page_role === 'geo_service';
+    const services: string[] = entry.services ?? [];
     const geoKey =
-      entry.page_role === 'geo_area' && office !== undefined
-        ? `city/${officeCity(office)}`
-        : entry.page_role === 'geo_service' && office !== undefined && (entry.services ?? []).length === 1
-          ? `city/${officeCity(office)}/${entry.services![0]}`
+      entry.page_role === 'geo_area'
+        ? cityKey
+        : geoService && cityKey !== undefined && services.length === 1
+          ? `${cityKey}/${services[0]}`
           : undefined;
-    const holder = geoKey === undefined ? undefined : plan.find((item: PlanEntry) => (item.pages ?? []).includes(geoKey));
-    const lent = entry.page_role === 'geo_service' && office !== undefined ? unique(plan.flatMap((item: PlanEntry) => (item.pages ?? []).filter((page: string) => page.startsWith(`city/${officeCity(office)}/`)).flatMap(servicesOfPage))) : [];
+    const holder = geoKey === undefined ? undefined : (geoService ? cityServiceEntries : plan).find((item: PlanEntry) => (item.pages ?? []).includes(geoKey));
     const ownServices = unique((entry.pages ?? []).flatMap(servicesOfPage));
-    const services = entry.services ?? [];
-    const servicesHold = entry.page_role === 'geo_service' ? services.length === 1 && services.every((service: string) => lent.includes(service)) : sameSet(services, ownServices);
+    const servicesHold = geoService ? holder !== undefined : sameSet(services, ownServices);
+    const cityServices: string[] =
+      geoService && !servicesHold && cityKey !== undefined
+        ? unique(cityServiceEntries.flatMap((item: PlanEntry) => (item.pages ?? []).filter((page: string) => page.startsWith(`${cityKey}/`)).flatMap(servicesOfPage)))
+        : [];
     const reads = readsOf((geoKey === undefined ? entry.pages : holder?.pages) ?? []);
     const type = typeOf(entry.route);
     const parent = entry.parent === undefined ? undefined : byRoute(entry.parent.route);
@@ -486,8 +492,8 @@ function entryProblems({ inputs, plan, rows }: Context): Problem[] {
         : [
             problem(
               'SERVICES_MISMATCH',
-              entry.page_role === 'geo_service'
-                ? `${entry.route}: services [${services.join(', ')}] must be one service of office ${entry.office ?? 'absent'}'s city_service services [${lent.join(', ')}]`
+              geoService
+                ? `${entry.route}: services [${services.join(', ')}] must be one service of office ${entry.office ?? 'absent'}'s city_service services [${cityServices.join(', ')}]`
                 : `${entry.route}: services must be [${ownServices.join(', ')}]`
             )
           ]),
