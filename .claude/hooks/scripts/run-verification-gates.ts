@@ -211,14 +211,11 @@ function main(): number {
   }
   if (check.missing.length > 0) {
     console.log('run-verification-gates: gates still unrecorded for this attempt: ' + check.missing.join(', '));
-    return 1;
   }
-  if (check.failed.length > 0) {
-    for (const gate of check.failed) {
-      console.log('run-verification-gates: failed gates: ' + gate.gateId + ': ' + gate.output);
-    }
-    return 1;
+  for (const gate of check.failed) {
+    console.log('run-verification-gates: failed gates: ' + gate.gateId + ': ' + gate.output);
   }
+  if (check.missing.length > 0 || check.failed.length > 0) return 1;
   // A gateless dispatch stays exit 0 with a diagnostic naming what did not bind.
   if (!check.hasApplicableGates) {
     const line = !check.registry
