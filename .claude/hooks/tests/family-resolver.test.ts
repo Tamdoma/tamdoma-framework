@@ -441,22 +441,36 @@ test('stem gate: member route with no stem brief fails naming the member and rou
 });
 
 test('stem gate: two wireframe roots fails naming both', () => {
-  const other = path.join(stemSet, '..', 'stem-set');
   const dir = stemDir({
     'service': ['SERVICE', SERVICE_MEMBERS],
     'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
-  }, [
-    serviceUnit,
-    { unit_id: 'service-location', path: 'templates/service-location.json', wireframe_path: other + '/../stem-set/wireframes/service-location.md' },
-  ]);
+  }, null);
   try {
+    const altRoot = path.join(dir, 'alt-wireframes');
+    fs.cpSync(stemSet, altRoot, { recursive: true });
+    const altPath = path.join(altRoot, 'wireframes', 'service-location.md');
+    fs.writeFileSync(path.join(dir, 'compositions', 'manifest.yaml'), [
+      'blueprint: fixture-blueprint',
+      'skill: design-create-compositions',
+      'status: in_progress',
+      'units:',
+      '  - unit_id: service',
+      '    unit_type: template',
+      '    path: templates/service.json',
+      `    wireframe_path: "${serviceUnit.wireframe_path}"`,
+      '  - unit_id: service-location',
+      '    unit_type: template',
+      '    path: templates/service-location.json',
+      `    wireframe_path: "${altPath}"`,
+      '',
+    ].join('\n'));
     const r = check(dir);
     expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
     const errors = parseErrors(r);
     const hit = errors.find((e) => e.error === 'WIREFRAME_ROOTS_DISAGREE');
     expect(hit, 'WIREFRAME_ROOTS_DISAGREE in ' + r.stdout).toBeDefined();
     expect(hit?.detail).toContain(stemSet);
-    expect(hit?.detail).toContain('stem-set/wireframes');
+    expect(hit?.detail).toContain(altRoot);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
