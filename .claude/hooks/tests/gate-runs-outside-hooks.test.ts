@@ -924,6 +924,34 @@ test('t11-rerun: a failed gate re-runs in its attempt and the runner reports it'
   expect(fs.readFileSync(path.join(MARK_DIR, 'gate-a'), 'utf8'), 'a passed record is not re-executed').toBe('sentinel');
 }, { timeout: 120000 });
 
+test('runner reports every current failure when another gate becomes unrecorded', () => {
+  clearStateArtifacts();
+  const pageMap = path.join(TEMP_ROOT, '.temp', '.page-map.json');
+  writeFile(pageMap, JSON.stringify([{ route: '/' }]));
+  const metadataOutput = 'first metadata finding\nsecond metadata finding';
+  writeFile(path.join(TEMP_ROOT, '.claude', 'skills', PLAIN, 'scripts', 'fail-after-publish.ts'), [
+    "import { writeFileSync } from 'node:fs';",
+    // A replacement publish invalidates the earlier gate's input before
+    // the runner reads back the results. The failing gate has no such input.
+    `writeFileSync(${JSON.stringify(pageMap)}, '[{"route":"/revised/"}]');`,
+    `process.stdout.write(${JSON.stringify(metadataOutput)});`,
+    'process.exit(1);'
+  ].join('\n'));
+  writeGates(PLAIN, [
+    { ...blockingGate('page-map', 'gate-a.ts'), artifacts: [pageMap] },
+    blockingGate('metadata-boundary', 'fail-after-publish.ts'),
+    blockingGate('another-gate', 'marker-fail.ts')
+  ]);
+  const { handoff, log } = admitPlain('mixed-status');
+  writeSuccessLog(log, PLAIN);
+
+  const run = runGateRunner(['--handoff', handoff]);
+  expect(run.status, run.stdout + run.stderr).toBe(1);
+  expect(run.stdout).toContain('gates still unrecorded for this attempt: page-map');
+  expect(run.stdout).toContain('metadata-boundary: ' + metadataOutput);
+  expect(run.stdout).toContain('another-gate: gate failed hard');
+}, { timeout: 120000 });
+
 test('metadata gate checks added page data after a same-attempt no-subject pass', () => {
   clearStateArtifacts();
   const skill = 'dev-build-astro';
