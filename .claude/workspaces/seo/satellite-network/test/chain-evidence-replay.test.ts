@@ -91,6 +91,8 @@ const recordedPass = async (ctx: Ctx, stateDir: string, markerDir: string): Prom
 };
 
 describe('recorded replay', () => {
+  // The limit is three times the slowest passing land run under host load
+  // (11.1 s).
   chainTest(import.meta.path, 'both audited chain passes replay the committed set without live tools', async () => {
     const project = createTempProjectRoot('chain-evidence-recorded-');
     try {
@@ -111,5 +113,5 @@ describe('recorded replay', () => {
     } finally {
       project.cleanup();
     }
-  }, 15_000);
+  }, 34_000);
 });
