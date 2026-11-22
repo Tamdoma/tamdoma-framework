@@ -63,6 +63,7 @@ import {
   websiteCaseDir,
   websiteRoot,
 } from './fixtures/client-voice-spine/replay';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import type { ParsedHandoff } from '../types';
 import { buildProperNounAllowlist, validateProperNounSources } from '../../skills/test-verify/scripts/proper-noun-core';
@@ -2551,7 +2552,8 @@ describe('landing chain proof (producer-walk-check)', () => {
   const chainProject = createTempProjectRoot('landing-chain-proof-');
   const chainRoot = chainProject.root;
   tmpRoots.push(chainRoot);
-  for (const subtree of [['skills'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
+  copySkillDefinitions(chainSourceRoot, chainRoot);
+  for (const subtree of [['skills', '_shared', 'constants'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
     fs.cpSync(
       path.join(chainSourceRoot, '.claude', ...subtree),
       path.join(chainRoot, '.claude', ...subtree),

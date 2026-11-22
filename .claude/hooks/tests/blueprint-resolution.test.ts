@@ -11,6 +11,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { writeActiveWorkspaceState } from './harness/state-fixtures';
 import type { ResolvedBlueprint } from '../infrastructure/blueprint-resolution';
@@ -27,11 +28,11 @@ let resetWorkspaceCache: () => void;
 beforeAll(() => {
   project = createTempProjectRoot('blueprint-resolution-');
   tempRoot = project.root;
+  copySkillDefinitions(sourceRoot, tempRoot);
   for (const subtree of [
     ['workspaces'],
     ['extensions'],
     ['schemas'],
-    ['skills'],
     ['workflow']
   ]) {
     fs.cpSync(
