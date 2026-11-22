@@ -1,0 +1,18 @@
+{
+  "session_id": "0fe8d820-df13-42e1-b9a7-73bb0bbfd2fd",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-wf-evidence-FDyj-wireframes-buffalo-consumer/0fe8d820-df13-42e1-b9a7-73bb0bbfd2fd.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9f486507-8372-4346-bf54-e0405b8b7a2c",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a82070b4b79c46a1b",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-wf-evidence-FDyj-wireframes-buffalo-consumer/0fe8d820-df13-42e1-b9a7-73bb0bbfd2fd/subagents/agent-a82070b4b79c46a1b.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-22-buffalo-prep.md\n\nPrep for buffalo finished, and the prep gate passed with no findings. Every prep script exited 0.\n\n- **Evidence:** 10 Google search result sets (\"reads\"), 58 competitor pages, 53 of them usable. The pages were already saved from an earlier run, so the fetch reused them and cost $0.\n- **Route facts:** written for 40 pages.\n- **Units:** 10, one per read, written to `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/units/`. Pages that share a read share one unit.\n- **Manifest and batches:** in `.spec/workspaces/website/context/architecture/buffalo/unit-specs/`. Batch 1 holds 8 units and batch 2 holds 2. The batch fit check passed.\n- **Pages with no read of their own:** these get facts-only briefs, which is expected.\n  - `/flies` and `/ticks`, plus their Buffalo pages, were never read.\n  - The 16 `/locations/buffalo-ny/<town>` pages are geo pages, which never get a read.\n- **Things the next steps will handle:**\n  - The bed-bug read has only 2 usable first-page competitors, below the usual 3. The unit worker weighs this when deciding how to use that read.\n  - \"Termite control service\" is not something the business offers, so it gets dropped from `/locations/buffalo-ny` when the briefs are built.\n  - One competitor result, at position 20 of the mouse read, was left out of the parse list.\n\nThe log's frontmatter passes the repo's log-facts check. The next phase runs the 10 units through the batch workers.",
+  "background_tasks": [],
+  "session_crons": []
+}

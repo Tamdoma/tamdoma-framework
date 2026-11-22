@@ -1,144 +1,112 @@
 read: buffalo-new-york-united-states--mouse-exterminator-near-me
 call:
   use: sections
-  rationale: Four usable page-1 results and eleven digests, several of them detailed mouse and rodent pages. They agree on signs, seasonal entry, entry points, a multi-visit removal process, health risks and cost, so the page shape is clear.
+  rationale: Four usable page-1 results and several deep mouse and rodent pages that agree on signs, entry points, season, where mice live, why traps fail, a multi-visit process, cost and FAQs. The digests show what the page should hold.
 topics:
-  - topic: Signs of mice in the house
+  - topic: Mouse control service in Buffalo
     service: mice
-    heading_ids: [eaf520fc2b9b4a92.2, e03b96a4aa8e0036.5, 2e389ff86aa07938.3, 2e389ff86aa07938.16, f1f52d7972b31bb3.16]
-    resolution_brief: Droppings, scratching in walls at night and gnaw marks are the first signs of mice. List the signs and when to call.
-    required_topics:
-      - Droppings
-      - Scratching noises
-      - Gnaw marks and nests
-      - When to call
-  - topic: Identifying the mouse or rodent
+    heading_ids: [eaf520fc2b9b4a92.1, eaf520fc2b9b4a92.3, eaf520fc2b9b4a92.19, 9469f52cd1e122b3.1, 9469f52cd1e122b3.4, 373f2ffe9fe9bef7.9, 2e389ff86aa07938.1, 2e389ff86aa07938.11, ea1689c1f8e82540.1, ea1689c1f8e82540.6, f1f52d7972b31bb3.1, f1f52d7972b31bb3.2, f1f52d7972b31bb3.8, f1f52d7972b31bb3.23, 3f67aa69d95783fd.1, 3f67aa69d95783fd.4, d229a9e39399c628.1, d229a9e39399c628.2, d229a9e39399c628.3, 7ae6c870f3a094f9.5]
+    heading_directive: Name mouse removal and Buffalo together
+    resolution_brief: We remove mice from Buffalo homes and seal the gaps so they stay out. Resolve what the service covers and who it serves.
+    required_topics: [Removal and exclusion, Homes and businesses, Buffalo and Erie County]
+  - topic: Signs of mice
+    service: mice
+    heading_ids: [eaf520fc2b9b4a92.2, e03b96a4aa8e0036.5, 2e389ff86aa07938.3, 2e389ff86aa07938.16, f1f52d7972b31bb3.16, f1f52d7972b31bb3.18]
+    resolution_brief: Droppings, scratching in walls and gnawed food packaging are the usual signs of mice. Resolve how to recognize them and what to do next.
+    required_topics: [Droppings, Scratching noises, Gnaw marks, What to do after a sighting]
+  - topic: Identifying the mouse
     service: mice
     heading_ids: [eaf520fc2b9b4a92.4, 2e389ff86aa07938.2, ea1689c1f8e82540.4, ea1689c1f8e82540.5]
-    resolution_brief: Most Buffalo homes deal with house mice or deer mice, and telling them from rats changes the treatment. Help the searcher identify what they have.
-    required_topics:
-      - House mice versus deer mice
-      - Mice versus rats
-  - topic: Mouse season and local conditions
+    resolution_brief: House mice and deer mice are the common species in Buffalo, and telling mice from rats changes the plan. Resolve which rodent you have.
+    required_topics: [House mouse, Deer mouse, Mice versus rats]
+  - topic: Mouse season in Buffalo
     service: mice
     heading_ids: [eaf520fc2b9b4a92.5, 2e389ff86aa07938.4, 2e389ff86aa07938.5, 2e389ff86aa07938.12, 373f2ffe9fe9bef7.12]
-    resolution_brief: Mice move indoors in fall when Buffalo turns cold. Explain the seasonal pattern and the best time to act.
-    required_topics:
-      - Fall migration indoors
-      - Month by month activity
-      - Best time to act
-  - topic: Where mice live in a Buffalo house
+    resolution_brief: Mice move indoors in fall when Buffalo weather turns cold, and activity stays high through winter. Resolve when activity peaks and why.
+    required_topics: [Fall move indoors, Winter activity, Local weather conditions]
+  - topic: Where mice live in the house
     service: mice
-    heading_ids: [eaf520fc2b9b4a92.6, eaf520fc2b9b4a92.7, eaf520fc2b9b4a92.8, eaf520fc2b9b4a92.9, eaf520fc2b9b4a92.10, eaf520fc2b9b4a92.11, 2e389ff86aa07938.13]
-    heading_directive: Go room by room.
-    resolution_brief: Mice nest in kitchens, wall voids, basements, attics and garages, especially in older homes. Explain where to look in each area.
-    required_topics:
-      - Kitchen
-      - Inside walls
-      - Basement and attic
-      - Garage and vehicles
-      - Older homes
+    heading_ids: [eaf520fc2b9b4a92.6, eaf520fc2b9b4a92.7, eaf520fc2b9b4a92.8, eaf520fc2b9b4a92.9, eaf520fc2b9b4a92.10, eaf520fc2b9b4a92.11]
+    resolution_brief: Mice nest in walls, basements, attics, kitchens and garages. Resolve the common spots room by room.
+    required_topics: [Kitchen, Inside walls, Basement, Attic, Garage and vehicles]
   - topic: Entry points and sealing
     service: mice
-    heading_ids: [2e389ff86aa07938.6, 2e389ff86aa07938.9, 2e389ff86aa07938.10, 9469f52cd1e122b3.3, ea1689c1f8e82540.2, f1f52d7972b31bb3.20]
-    resolution_brief: Mice squeeze through gaps the width of a pencil, so sealing entry points is what stops repeat problems. Show where to check and how sealing works.
-    required_topics:
-      - How small a gap mice need
-      - Common entry points
-      - Exclusion and sealing
-  - topic: Why DIY mouse traps fail
+    heading_ids: [2e389ff86aa07938.6, 2e389ff86aa07938.9, 2e389ff86aa07938.10, 9469f52cd1e122b3.2, 9469f52cd1e122b3.3, f1f52d7972b31bb3.20]
+    resolution_brief: Mice fit through gaps about the width of a pencil, so sealing entry points stops repeat problems. Resolve where to check and how gaps are closed.
+    required_topics: [Gap size mice can use, Common entry points, Sealing materials, Keeping them out]
+  - topic: Why DIY traps fail
     service: mice
-    heading_ids: [eaf520fc2b9b4a92.12, eaf520fc2b9b4a92.13, f1f52d7972b31bb3.13]
-    resolution_brief: Traps catch some mice but do not stop new ones getting in, so DIY rarely ends the problem. Explain what does not work and why.
-    required_topics:
-      - Trap placement mistakes
-      - Methods that do not work
-      - When to call a professional
+    heading_ids: [eaf520fc2b9b4a92.12, eaf520fc2b9b4a92.13, f1f52d7972b31bb3.13, f1f52d7972b31bb3.15]
+    resolution_brief: Traps catch some mice but do not close the gaps they come through, so the problem returns. Resolve what does not work and what does.
+    required_topics: [Trap placement mistakes, Ineffective products, What works for good]
   - topic: Mouse removal process
     service: mice
-    heading_ids: [eaf520fc2b9b4a92.14, eaf520fc2b9b4a92.15, eaf520fc2b9b4a92.16, eaf520fc2b9b4a92.17, e03b96a4aa8e0036.2, 9469f52cd1e122b3.1, 9469f52cd1e122b3.2, f1f52d7972b31bb3.15]
-    heading_directive: Describe the process visit by visit.
-    resolution_brief: Removal takes a few visits to find and trap the mice, seal the house, then check, clean and confirm they are gone. Walk through each visit.
-    required_topics:
-      - Inspection and trapping
-      - Sealing the house
-      - Check, cleanup and confirmation
+    heading_ids: [eaf520fc2b9b4a92.14, eaf520fc2b9b4a92.15, eaf520fc2b9b4a92.16, eaf520fc2b9b4a92.17, e03b96a4aa8e0036.2, ea1689c1f8e82540.2]
+    heading_directive: Present the process as ordered visits or steps
+    resolution_brief: We find the mice and start trapping, seal the house, then return to check, clean and confirm. Resolve each visit.
+    required_topics: [Inspection and trapping, Sealing entry points, Follow-up and confirmation]
   - topic: Mice and health risks
     service: mice
-    heading_ids: [eaf520fc2b9b4a92.18, eaf520fc2b9b4a92.20, f1f52d7972b31bb3.17]
-    resolution_brief: Mouse droppings and urine can spread disease, so cleanup needs care. Explain the risks and how to clean garages, sheds and cottages safely.
-    required_topics:
-      - Health risks
-      - Safe cleanup
+    heading_ids: [eaf520fc2b9b4a92.18, f1f52d7972b31bb3.17]
+    resolution_brief: Mice contaminate food and surfaces and can spread disease through droppings and urine. Resolve the health risks.
+    required_topics: [Food contamination, Disease from droppings, Allergies]
+  - topic: Safe cleanup after mice
+    service: mice
+    heading_ids: [eaf520fc2b9b4a92.20]
+    resolution_brief: Clean droppings with gloves and disinfectant, never by sweeping or vacuuming dry. Resolve safe cleanup of garages, sheds and cottages.
+    required_topics: [Protective gear, Wet cleaning method, Seasonal buildings]
   - topic: Mouse removal cost
     service: mice
     heading_ids: [eaf520fc2b9b4a92.21, f1f52d7972b31bb3.12, f1f52d7972b31bb3.21]
-    resolution_brief: Cost depends on home size, activity and how much sealing is needed. Explain the price factors with typical home examples and why professional removal is worth it.
-    required_topics:
-      - Factors affecting price
-      - Typical home examples
-      - Value of professional removal
-  - topic: Mouse control for rentals and businesses
+    resolution_brief: Cost depends on home size, entry points and how many visits are needed. Resolve typical price drivers and whether it is worth it.
+    required_topics: [Price factors, Typical home examples, Value versus DIY]
+  - topic: Rentals, older homes and businesses
     service: mice
-    heading_ids: [eaf520fc2b9b4a92.22, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.25]
-    resolution_brief: Mouse control covers doubles, rentals and small businesses as well as single homes. Say how service works for these properties.
-    required_topics:
-      - Doubles and rentals
-      - Small businesses
+    heading_ids: [eaf520fc2b9b4a92.22, 2e389ff86aa07938.13, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.20, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.23, 373f2ffe9fe9bef7.24, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.26, 373f2ffe9fe9bef7.27]
+    resolution_brief: Doubles, rentals, older homes and small businesses need a plan that covers shared walls and basements. Resolve service by property type.
+    required_topics: [Doubles and rentals, Older homes and basements, Small businesses]
   - topic: Safe methods for families and pets
     service: mice
-    heading_ids: [2e389ff86aa07938.15, f1f52d7972b31bb3.19]
-    resolution_brief: Methods are chosen to protect kids and pets, with limited use of rodenticides. Explain what is used and why.
-    required_topics:
-      - Rodenticide use
-      - Kids and pets
-  - topic: Preparing for mouse control
+    heading_ids: [f1f52d7972b31bb3.19, 2e389ff86aa07938.15]
+    resolution_brief: We use trapping and exclusion first and place any rodenticide where kids and pets cannot reach it. Resolve product safety.
+    required_topics: [Rodenticide use, Child and pet safety]
+  - topic: Preparing for service
     service: mice
     heading_ids: [2e389ff86aa07938.14]
-    resolution_brief: A little preparation helps the first visit go faster. List what the homeowner should do before the technician arrives.
-    required_topics:
-      - Clearing access
-      - Food storage
-  - topic: Ongoing rodent prevention plans
+    resolution_brief: Clear access to basements, attics and under sinks before the visit. Resolve the preparation steps.
+    required_topics: [Clear access areas, Store food securely]
+  - topic: Ongoing prevention plans
     service: mice
-    heading_ids: [f1f52d7972b31bb3.6, f1f52d7972b31bb3.14, 373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14]
-    resolution_brief: Ongoing plans keep mice out after the initial removal. Describe the plan options.
-    required_topics:
-      - Annual or recurring plans
-      - What plans include
-  - topic: Why choose a local mouse exterminator
+    heading_ids: [f1f52d7972b31bb3.14, f1f52d7972b31bb3.6, 373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.16]
+    resolution_brief: Recurring plans keep mice out with scheduled checks. Resolve one-time versus ongoing service.
+    required_topics: [One-time removal, Annual plan, What a plan covers]
+  - topic: Why choose a local exterminator
     service: mice
-    heading_ids: [e03b96a4aa8e0036.3, e03b96a4aa8e0036.4, ea1689c1f8e82540.3, ea1689c1f8e82540.7, 7ae6c870f3a094f9.6, 7ae6c870f3a094f9.7, 3f67aa69d95783fd.2]
-    resolution_brief: A local team knows Buffalo's older homes and stands behind its work. List the reasons to trust the business, backed by facts.
-    required_topics:
-      - Local experience
-      - Satisfaction guarantee
-      - Customer care
+    heading_ids: [e03b96a4aa8e0036.3, e03b96a4aa8e0036.4, ea1689c1f8e82540.3, ea1689c1f8e82540.7, 3f67aa69d95783fd.2, 7ae6c870f3a094f9.6, 7ae6c870f3a094f9.7, 43b17600cfe4400e.5, f1f52d7972b31bb3.9, 373f2ffe9fe9bef7.5]
+    resolution_brief: A local, experienced team with a satisfaction guarantee is the reason to hire us. Resolve the trust points.
+    required_topics: [Local experience, Satisfaction guarantee, Customer care]
   - topic: Customer reviews
     service: mice
-    heading_ids: [f1f52d7972b31bb3.10, 373f2ffe9fe9bef7.5]
-    resolution_brief: Past customers describe getting mice out for good. Show real reviews from mouse jobs.
-    required_topics:
-      - Real customer reviews
-  - topic: Mouse control service area
-    service: mice
-    heading_ids: [2e389ff86aa07938.11, f1f52d7972b31bb3.8]
-    resolution_brief: Mouse control is available across Buffalo and the surrounding suburbs. Name the areas served.
-    required_topics:
-      - Areas served
-  - topic: Mouse control questions
+    heading_ids: [f1f52d7972b31bb3.10]
+    resolution_brief: Customers say the mice were gone and stayed gone. Resolve proof from real customers.
+    required_topics: [Customer testimonials]
+  - topic: Mouse control FAQs
     service: mice
     heading_ids: [eaf520fc2b9b4a92.24, 2e389ff86aa07938.8, f1f52d7972b31bb3.11, 373f2ffe9fe9bef7.28]
-    resolution_brief: Answer the questions homeowners ask most about mice in short direct answers.
-    required_topics:
-      - How long removal takes
-      - Will they come back
-      - How to keep them out
+    heading_directive: Phrase as a questions section
+    resolution_brief: Answer the questions Buffalo homeowners ask about mice in short direct answers. Resolve timing, recurrence and safety.
+    required_topics: [How long removal takes, Whether mice come back, Safety]
   - topic: Calling a mouse exterminator
     service: mice
-    heading_ids: [eaf520fc2b9b4a92.23, 2e389ff86aa07938.7, f1f52d7972b31bb3.18, 3f67aa69d95783fd.3, d229a9e39399c628.2]
-    resolution_brief: If you just saw a mouse, call for an inspection before the problem grows. Explain what to do next and how to book.
-    required_topics:
-      - What to do after seeing a mouse
-      - Free consultation
-      - How to book
+    heading_ids: [eaf520fc2b9b4a92.23, 2e389ff86aa07938.7, 3f67aa69d95783fd.3, 373f2ffe9fe9bef7.3]
+    resolution_brief: Call or request a free consultation to book an inspection. Resolve how to reach us and what happens on the first call.
+    required_topics: [Free consultation, What the first call covers, Phone and form]
+  - topic: Other pests treated
+    heading_ids: [43b17600cfe4400e.3, 43b17600cfe4400e.4, 7ae6c870f3a094f9.1, 7ae6c870f3a094f9.2, 7ae6c870f3a094f9.3, 7ae6c870f3a094f9.4, 7ae6c870f3a094f9.8, 373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11, f1f52d7972b31bb3.3]
+    resolution_brief: Beyond mice we treat the other common Buffalo pests. Resolve related services.
+    required_topics: [Related pest services]
+  - topic: Offers and discounts
+    service: mice
+    heading_ids: [f1f52d7972b31bb3.4, f1f52d7972b31bb3.5, f1f52d7972b31bb3.7]
+    resolution_brief: Current discounts and bundles lower the cost of rodent service. Resolve any offers the business actually runs.
+    required_topics: [Service bundles, Military discount]

@@ -9,8 +9,8 @@ status: final
 
 1. hero
 2. services-grid
-3. treatment-options
-4. pest-causes
+3. pest-season
+4. pricing-plans
 5. commercial-service
 6. trust-signals
 7. testimonials

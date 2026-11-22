@@ -1,7 +1,15 @@
 reads:
   - read: buffalo-new-york-united-states--ant-exterminator
     topics:
-      - topic: Ant species found in Buffalo homes
+      - topic: Ant control service in Buffalo
+        usable_page1: 4
+        usable_page2: 5
+        winners_with: 3
+        page2_with: 5
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Carpenter ants
         usable_page1: 4
         usable_page2: 5
         winners_with: 2
@@ -9,15 +17,23 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Signs you need an ant exterminator
+      - topic: Common ant types in Buffalo homes
         usable_page1: 4
         usable_page2: 5
         winners_with: 1
-        page2_with: 3
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Moisture and seasonal causes of ant problems
+      - topic: Why ants come inside and finding the nest
+        usable_page1: 4
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: When to call for ant control
         usable_page1: 4
         usable_page2: 5
         winners_with: 1
@@ -28,8 +44,8 @@ reads:
       - topic: Ant treatment process
         usable_page1: 4
         usable_page2: 5
-        winners_with: 2
-        page2_with: 5
+        winners_with: 1
+        page2_with: 3
         punished: false
         inconclusive: true
         not_offered: false
@@ -41,15 +57,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Preventing ants from returning
+      - topic: Preventing ants
         usable_page1: 4
         usable_page2: 5
         winners_with: 1
-        page2_with: 2
+        page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Safety, scheduling and guarantee
+      - topic: Safety and guarantee
         usable_page1: 4
         usable_page2: 5
         winners_with: 2
@@ -57,11 +73,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Ant control for rentals and businesses
+      - topic: Ant control FAQs
         usable_page1: 4
         usable_page2: 5
         winners_with: 1
-        page2_with: 2
+        page2_with: 3
         punished: false
         inconclusive: true
         not_offered: false
@@ -69,14 +85,30 @@ reads:
         usable_page1: 4
         usable_page2: 5
         winners_with: 1
-        page2_with: 3
+        page2_with: 4
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Ant control service area
+      - topic: Ant control for rentals and businesses
         usable_page1: 4
         usable_page2: 5
-        winners_with: 1
+        winners_with: 0
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Ant season and booking
+        usable_page1: 4
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Protection plans
+        usable_page1: 4
+        usable_page2: 5
+        winners_with: 0
         page2_with: 1
         punished: false
         inconclusive: true
@@ -84,30 +116,30 @@ reads:
       - topic: Other pests treated
         usable_page1: 4
         usable_page2: 5
-        winners_with: 1
+        winners_with: 0
         page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Ant control questions
+      - topic: Free estimate and contact
         usable_page1: 4
         usable_page2: 5
-        winners_with: 0
-        page2_with: 3
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Booking an ant inspection
-        usable_page1: 4
-        usable_page2: 5
-        winners_with: 2
-        page2_with: 2
+        winners_with: 3
+        page2_with: 4
         punished: false
         inconclusive: true
         not_offered: false
   - read: buffalo-new-york-united-states--bed-bug-exterminator
     topics:
-      - topic: Signs of a bed bug infestation
+      - topic: Bed bug treatment in Buffalo
+        usable_page1: 2
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 4
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Signs of bed bugs
         usable_page1: 2
         usable_page2: 4
         winners_with: 1
@@ -135,7 +167,7 @@ reads:
         usable_page1: 2
         usable_page2: 4
         winners_with: 1
-        page2_with: 2
+        page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
@@ -155,15 +187,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Urgent bed bug response
+      - topic: Why choose a local bed bug specialist
         usable_page1: 2
         usable_page2: 4
-        winners_with: 0
-        page2_with: 2
+        winners_with: 1
+        page2_with: 3
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Bed bug treatment for apartments, hotels and businesses
+      - topic: Properties served
         usable_page1: 2
         usable_page2: 4
         winners_with: 1
@@ -171,11 +203,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Why choose a local bed bug specialist
+      - topic: Urgent bed bug help
         usable_page1: 2
         usable_page2: 4
-        winners_with: 1
-        page2_with: 3
+        winners_with: 0
+        page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
@@ -187,15 +219,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Bed bug service area
+      - topic: Service area
         usable_page1: 2
         usable_page2: 4
         winners_with: 1
-        page2_with: 1
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Bed bug questions
+      - topic: Bed bug FAQs
         usable_page1: 2
         usable_page2: 4
         winners_with: 0
@@ -203,7 +235,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Free bed bug quote
+      - topic: Free quote and contact
         usable_page1: 2
         usable_page2: 4
         winners_with: 0
@@ -213,31 +245,39 @@ reads:
         not_offered: false
   - read: buffalo-new-york-united-states--bee-removal-near-me
     topics:
-      - topic: Bees and stinging insects removed
+      - topic: Bee and wasp removal in Buffalo
+        usable_page1: 5
+        usable_page2: 3
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Stinging insects removed
         usable_page1: 5
         usable_page2: 3
         winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: When to call for bee removal
-        usable_page1: 5
-        usable_page2: 3
-        winners_with: 3
         page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Nest and hive removal method
+      - topic: When to call a professional
         usable_page1: 5
         usable_page2: 3
-        winners_with: 3
+        winners_with: 2
         page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Honeybee colony removal
+      - topic: Hive removal at the source
+        usable_page1: 5
+        usable_page2: 3
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Sting risks for family and pets
         usable_page1: 5
         usable_page2: 3
         winners_with: 1
@@ -253,11 +293,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Seasonal and local stinging insect patterns
+      - topic: Honeybee colony removal
         usable_page1: 5
         usable_page2: 3
-        winners_with: 0
-        page2_with: 1
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
@@ -269,31 +309,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Commercial stinging insect control
-        usable_page1: 5
-        usable_page2: 3
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Customer reviews
-        usable_page1: 5
-        usable_page2: 3
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Why choose a local bee removal team
-        usable_page1: 5
-        usable_page2: 3
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Bee removal questions
+      - topic: Bee removal FAQs
         usable_page1: 5
         usable_page2: 3
         winners_with: 0
@@ -301,7 +317,47 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Request bee removal
+      - topic: Customer reviews
+        usable_page1: 5
+        usable_page2: 3
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Why choose a local exterminator
+        usable_page1: 5
+        usable_page2: 3
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Stinging insect season in Buffalo
+        usable_page1: 5
+        usable_page2: 3
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Other pests and protection plans
+        usable_page1: 5
+        usable_page2: 3
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Commercial stinging insect control
+        usable_page1: 5
+        usable_page2: 3
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Fast quote and contact
         usable_page1: 5
         usable_page2: 3
         winners_with: 2
@@ -311,7 +367,7 @@ reads:
         not_offered: false
   - read: buffalo-new-york-united-states--cockroach-exterminator
     topics:
-      - topic: Cockroach control service overview
+      - topic: Cockroach extermination service in Buffalo
         usable_page1: 4
         usable_page2: 7
         winners_with: 2
@@ -327,7 +383,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Cockroach types and health risks
+      - topic: What to know about cockroaches
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
@@ -335,19 +391,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: How cockroaches get in and local conditions
-        usable_page1: 4
-        usable_page2: 7
-        winners_with: 1
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Cockroach treatment process
+      - topic: How cockroach treatment works
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
-        page2_with: 3
+        page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
@@ -359,7 +407,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: DIY roach products versus professional treatment
+      - topic: How cockroaches get into homes
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
@@ -367,7 +415,31 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Pet-friendly and family-safe treatment
+      - topic: Local climate and seasonal pest activity
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: DIY roach killers versus professional treatment
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Pet-friendly treatment
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Why choose this exterminator
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
@@ -383,23 +455,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Why choose a local exterminator
-        usable_page1: 4
-        usable_page2: 7
-        winners_with: 1
-        page2_with: 3
-        punished: false
-        inconclusive: true
-        not_offered: false
       - topic: Customer reviews
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
-        page2_with: 1
+        page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: One-time and ongoing protection plans
+      - topic: Protection plans and one-time service
         usable_page1: 4
         usable_page2: 7
         winners_with: 1
@@ -423,7 +487,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Cockroach control FAQ
+      - topic: Local company and service area
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 2
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Cockroach FAQs
         usable_page1: 4
         usable_page2: 7
         winners_with: 1
@@ -431,16 +503,24 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Contact and booking
+      - topic: Contact and same-day booking
         usable_page1: 4
         usable_page2: 7
-        winners_with: 3
-        page2_with: 4
+        winners_with: 2
+        page2_with: 5
         punished: false
         inconclusive: true
         not_offered: false
   - read: buffalo-new-york-united-states--flea-exterminator
     topics:
+      - topic: Flea treatment service
+        usable_page1: 3
+        usable_page2: 0
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
       - topic: Signs of fleas
         usable_page1: 3
         usable_page2: 0
@@ -452,7 +532,7 @@ reads:
       - topic: How fleas get into the home
         usable_page1: 3
         usable_page2: 0
-        winners_with: 2
+        winners_with: 1
         page2_with: 0
         punished: false
         inconclusive: true
@@ -473,15 +553,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Flea service guarantee
-        usable_page1: 3
-        usable_page2: 0
-        winners_with: 2
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Preventing fleas from returning
+      - topic: Preparing for flea treatment
         usable_page1: 3
         usable_page2: 0
         winners_with: 1
@@ -489,7 +561,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Flea control questions
+      - topic: Why choose us and guarantee
+        usable_page1: 3
+        usable_page2: 0
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Flea control FAQs
         usable_page1: 3
         usable_page2: 0
         winners_with: 1
@@ -499,11 +579,27 @@ reads:
         not_offered: false
   - read: buffalo-new-york-united-states--mosquito-control-near-me
     topics:
-      - topic: Why professional mosquito control matters
+      - topic: Mosquito control in Buffalo
         usable_page1: 5
         usable_page2: 7
-        winners_with: 0
+        winners_with: 4
+        page2_with: 4
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Why professional mosquito control
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 1
         page2_with: 2
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Breeding sites on the property
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 1
         punished: false
         inconclusive: false
         not_offered: false
@@ -515,39 +611,31 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Mosquito breeding sites
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Local conditions and mosquito season
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 1
-        page2_with: 2
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Mosquito treatment options
+      - topic: Treatment options and plans
         usable_page1: 5
         usable_page2: 7
         winners_with: 3
-        page2_with: 1
+        page2_with: 3
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: How mosquito service works
+      - topic: Mosquito service visit process
         usable_page1: 5
         usable_page2: 7
         winners_with: 3
-        page2_with: 1
+        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Treatment safety for family, pets and plants
+      - topic: Results, duration and weather
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Safety for kids, pets and plants
         usable_page1: 5
         usable_page2: 7
         winners_with: 1
@@ -563,39 +651,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Tick control add-on
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Professional treatment versus municipal spraying
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Residential, commercial and HOA service
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Satisfaction guarantee
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 2
-        page2_with: 3
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Why choose a local mosquito team
+      - topic: Mosquito season in Buffalo
         usable_page1: 5
         usable_page2: 7
         winners_with: 2
@@ -603,11 +659,43 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Customer reviews
+      - topic: Tick control
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Other pests treated
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 4
+        page2_with: 2
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Commercial and HOA mosquito control
         usable_page1: 5
         usable_page2: 7
         winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Compared with municipal spraying
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 0
         page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Why choose us and guarantee
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 5
+        page2_with: 3
         punished: false
         inconclusive: false
         not_offered: false
@@ -619,41 +707,49 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Other pests treated
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 4
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Mosquito service area
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 2
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Mosquito control questions
-        usable_page1: 5
-        usable_page2: 7
-        winners_with: 3
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Request a mosquito control quote
+      - topic: Customer reviews
         usable_page1: 5
         usable_page2: 7
         winners_with: 1
         page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Mosquito control FAQs
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Service area
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Free quote and contact
+        usable_page1: 5
+        usable_page2: 7
+        winners_with: 2
+        page2_with: 2
         punished: false
         inconclusive: false
         not_offered: false
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
     topics:
-      - topic: Signs of mice in the house
+      - topic: Mouse control service in Buffalo
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 3
+        page2_with: 6
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Signs of mice
         usable_page1: 4
         usable_page2: 7
         winners_with: 1
@@ -661,7 +757,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Identifying the mouse or rodent
+      - topic: Identifying the mouse
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
@@ -669,7 +765,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Mouse season and local conditions
+      - topic: Mouse season in Buffalo
         usable_page1: 4
         usable_page2: 7
         winners_with: 1
@@ -677,11 +773,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Where mice live in a Buffalo house
+      - topic: Where mice live in the house
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
-        page2_with: 2
+        page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
@@ -689,11 +785,11 @@ reads:
         usable_page1: 4
         usable_page2: 7
         winners_with: 1
-        page2_with: 3
+        page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Why DIY mouse traps fail
+      - topic: Why DIY traps fail
         usable_page1: 4
         usable_page2: 7
         winners_with: 1
@@ -704,7 +800,7 @@ reads:
       - topic: Mouse removal process
         usable_page1: 4
         usable_page2: 7
-        winners_with: 1
+        winners_with: 0
         page2_with: 3
         punished: false
         inconclusive: true
@@ -717,6 +813,14 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
+      - topic: Safe cleanup after mice
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
       - topic: Mouse removal cost
         usable_page1: 4
         usable_page2: 7
@@ -725,11 +829,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Mouse control for rentals and businesses
+      - topic: Rentals, older homes and businesses
         usable_page1: 4
         usable_page2: 7
         winners_with: 1
-        page2_with: 1
+        page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
@@ -741,7 +845,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Preparing for mouse control
+      - topic: Preparing for service
         usable_page1: 4
         usable_page2: 7
         winners_with: 0
@@ -749,7 +853,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Ongoing rodent prevention plans
+      - topic: Ongoing prevention plans
         usable_page1: 4
         usable_page2: 7
         winners_with: 2
@@ -757,10 +861,10 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Why choose a local mouse exterminator
+      - topic: Why choose a local exterminator
         usable_page1: 4
         usable_page2: 7
-        winners_with: 1
+        winners_with: 4
         page2_with: 3
         punished: false
         inconclusive: true
@@ -768,20 +872,12 @@ reads:
       - topic: Customer reviews
         usable_page1: 4
         usable_page2: 7
-        winners_with: 2
+        winners_with: 1
         page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Mouse control service area
-        usable_page1: 4
-        usable_page2: 7
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Mouse control questions
+      - topic: Mouse control FAQs
         usable_page1: 4
         usable_page2: 7
         winners_with: 2
@@ -793,13 +889,29 @@ reads:
         usable_page1: 4
         usable_page2: 7
         winners_with: 2
-        page2_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Other pests treated
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Offers and discounts
+        usable_page1: 4
+        usable_page2: 7
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
   - read: buffalo-new-york-united-states--pest-control
     topics:
-      - topic: Pests treated
+      - topic: Pest control services in Buffalo
         usable_page1: 5
         usable_page2: 2
         winners_with: 3
@@ -807,7 +919,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: One-time and ongoing pest plans
+      - topic: Pests we treat
+        usable_page1: 5
+        usable_page2: 2
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Buffalo climate and seasonal pests
         usable_page1: 5
         usable_page2: 2
         winners_with: 1
@@ -815,7 +935,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Seasonal pests and local climate
+      - topic: Pest protection plans
         usable_page1: 5
         usable_page2: 2
         winners_with: 1
@@ -831,15 +951,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Local experience and ownership
+      - topic: Local experience and family ownership
         usable_page1: 5
         usable_page2: 2
-        winners_with: 3
+        winners_with: 2
         page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Service guarantee
+      - topic: Satisfaction guarantee
         usable_page1: 5
         usable_page2: 2
         winners_with: 2
@@ -855,15 +975,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Office and service area
+      - topic: Service area and office
         usable_page1: 5
         usable_page2: 2
-        winners_with: 2
+        winners_with: 3
         page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Pest control questions
+      - topic: Pest control FAQs
         usable_page1: 5
         usable_page2: 2
         winners_with: 1
@@ -871,11 +991,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Scheduling pest control
+      - topic: Same-day service and contact
         usable_page1: 5
         usable_page2: 2
-        winners_with: 2
-        page2_with: 1
+        winners_with: 3
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
@@ -897,7 +1017,23 @@ reads:
         not_offered: false
   - read: buffalo-new-york-united-states--rat-exterminator
     topics:
-      - topic: Why rats are a problem in Buffalo homes
+      - topic: Rat control service in Buffalo
+        usable_page1: 3
+        usable_page2: 3
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Why rodents persist in Buffalo homes
+        usable_page1: 3
+        usable_page2: 3
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Weather and rodent season
         usable_page1: 3
         usable_page2: 3
         winners_with: 1
@@ -913,7 +1049,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Identifying rats and other rodents
+      - topic: Rodent types
         usable_page1: 3
         usable_page2: 3
         winners_with: 1
@@ -924,12 +1060,20 @@ reads:
       - topic: Rat removal process
         usable_page1: 3
         usable_page2: 3
-        winners_with: 2
+        winners_with: 1
         page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Where rats are removed from
+      - topic: Why bait alone fails
+        usable_page1: 3
+        usable_page2: 3
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Where rats hide in homes
         usable_page1: 3
         usable_page2: 3
         winners_with: 1
@@ -945,14 +1089,6 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Seasonal rat activity
-        usable_page1: 3
-        usable_page2: 3
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
       - topic: Rat control cost
         usable_page1: 3
         usable_page2: 3
@@ -961,15 +1097,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Why choose a local rat exterminator
-        usable_page1: 3
-        usable_page2: 3
-        winners_with: 3
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Rat control for homes and businesses
+      - topic: Safe methods for families and pets
         usable_page1: 3
         usable_page2: 3
         winners_with: 1
@@ -977,15 +1105,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Rat control service area
-        usable_page1: 3
-        usable_page2: 3
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Booking rat removal
+      - topic: Why choose a local rodent team
         usable_page1: 3
         usable_page2: 3
         winners_with: 2
@@ -993,13 +1113,29 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
+      - topic: Service area
+        usable_page1: 3
+        usable_page2: 3
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Free quote and contact
+        usable_page1: 3
+        usable_page2: 3
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
   - read: buffalo-new-york-united-states--rodent-exterminator
     topics:
-      - topic: Mice and rat removal for homes and businesses
+      - topic: What rodent control covers
         usable_page1: 4
         usable_page2: 2
         winners_with: 3
-        page2_with: 0
+        page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
@@ -1035,7 +1171,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Entry points and exclusion
+      - topic: Entry points and sealing
         usable_page1: 4
         usable_page2: 2
         winners_with: 1
@@ -1043,7 +1179,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Rodent control process
+      - topic: The rodent removal process
         usable_page1: 4
         usable_page2: 2
         winners_with: 1
@@ -1051,7 +1187,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Where rodents hide in homes
+      - topic: Where rodents hide in the home
         usable_page1: 4
         usable_page2: 2
         winners_with: 1
@@ -1075,15 +1211,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Preparing for rodent service
-        usable_page1: 4
-        usable_page2: 2
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Family and pet safety
+      - topic: Safety for family and pets
         usable_page1: 4
         usable_page2: 2
         winners_with: 1
@@ -1091,7 +1219,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Why choose this rodent service
+      - topic: Preparing for a rodent visit
+        usable_page1: 4
+        usable_page2: 2
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Why choose a local rodent team
         usable_page1: 4
         usable_page2: 2
         winners_with: 3
@@ -1115,7 +1251,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Service area
+      - topic: Areas served
         usable_page1: 4
         usable_page2: 2
         winners_with: 1
@@ -1123,10 +1259,10 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Get a free quote
+      - topic: How to book service
         usable_page1: 4
         usable_page2: 2
-        winners_with: 2
+        winners_with: 3
         page2_with: 1
         punished: false
         inconclusive: true
@@ -1136,28 +1272,20 @@ reads:
       - topic: Stinging insects removed
         usable_page1: 3
         usable_page2: 2
-        winners_with: 2
-        page2_with: 1
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
       - topic: Why wasp control matters
         usable_page1: 3
         usable_page2: 2
-        winners_with: 1
+        winners_with: 0
         page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: When to call a wasp exterminator
-        usable_page1: 3
-        usable_page2: 2
-        winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: What wasp removal includes
+      - topic: Signs you need wasp removal
         usable_page1: 3
         usable_page2: 2
         winners_with: 1
@@ -1165,15 +1293,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Permanent nest removal and prevention
+      - topic: What to do when you find a nest
         usable_page1: 3
         usable_page2: 2
-        winners_with: 2
+        winners_with: 1
         page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Urgent and same-day wasp removal
+      - topic: Urgent nest removal
         usable_page1: 3
         usable_page2: 2
         winners_with: 0
@@ -1181,7 +1309,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Family and pet safety
+      - topic: What a wasp removal job includes
+        usable_page1: 3
+        usable_page2: 2
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: When wasps are active in Buffalo
         usable_page1: 3
         usable_page2: 2
         winners_with: 0
@@ -1189,47 +1325,31 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Wasp control for businesses and rentals
+      - topic: Safety for family and pets
         usable_page1: 3
         usable_page2: 2
         winners_with: 0
-        page2_with: 2
+        page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: How booking works
+      - topic: Preparing for wasp treatment
         usable_page1: 3
         usable_page2: 2
         winners_with: 1
-        page2_with: 1
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Service area
+      - topic: Wasp removal for businesses and rentals
         usable_page1: 3
         usable_page2: 2
-        winners_with: 0
+        winners_with: 1
         page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Wasp control questions
-        usable_page1: 3
-        usable_page2: 2
-        winners_with: 0
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Why customers choose this service
-        usable_page1: 3
-        usable_page2: 2
-        winners_with: 0
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Buffalo climate and pests
+      - topic: Ongoing protection plans
         usable_page1: 3
         usable_page2: 2
         winners_with: 0
@@ -1237,18 +1357,34 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Protection plans
+      - topic: Why choose a local wasp team
         usable_page1: 3
         usable_page2: 2
         winners_with: 0
-        page2_with: 1
+        page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Other pests treated
+      - topic: Wasp removal questions
         usable_page1: 3
         usable_page2: 2
         winners_with: 0
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Areas served
+        usable_page1: 3
+        usable_page2: 2
+        winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: How to book wasp removal
+        usable_page1: 3
+        usable_page2: 2
+        winners_with: 1
         page2_with: 1
         punished: false
         inconclusive: true

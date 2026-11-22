@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 286551,
+  "duration_api_ms": 334916,
   "stop_reason": "end_turn",
-  "session_id": "b18c83b4-87ee-4728-a80f-961a9e86fd73",
-  "total_cost_usd": 1.3334515,
+  "session_id": "5bfd078c-f1a3-444f-a818-508039bba927",
+  "total_cost_usd": 1.4985461,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 21470,
-    "cache_read_input_tokens": 43805,
-    "output_tokens": 201,
+    "cache_creation_input_tokens": 20627,
+    "cache_read_input_tokens": 46409,
+    "output_tokens": 203,
     "output_tokens_details": {
       "thinking_tokens": 0
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 21470,
+      "ephemeral_1h_input_tokens": 20627,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 86,
-        "cache_read_input_tokens": 31178,
-        "cache_creation_input_tokens": 2919,
+        "output_tokens": 88,
+        "cache_read_input_tokens": 33397,
+        "cache_creation_input_tokens": 242,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 2919
+          "ephemeral_1h_input_tokens": 242
         },
         "type": "message"
       }
@@ -40,31 +40,31 @@
   "modelUsage": {
     "claude-sonnet-5-5": {
       "inputTokens": 4,
-      "outputTokens": 201,
-      "cacheReadInputTokens": 43805,
-      "cacheCreationInputTokens": 21470,
+      "outputTokens": 203,
+      "cacheReadInputTokens": 46409,
+      "cacheCreationInputTokens": 20627,
       "webSearchRequests": 0,
-      "costUSD": 0.0922785,
+      "costUSD": 0.08918690000000001,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
       "thinkingTokens": 0,
       "cacheCreationEphemeral5mInputTokens": 0,
-      "cacheCreationEphemeral1hInputTokens": 21470,
+      "cacheCreationEphemeral1hInputTokens": 20627,
       "canonicalModel": "claude-sonnet-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     },
     "claude-opus-5-5": {
       "inputTokens": 5,
-      "outputTokens": 31165,
-      "cacheReadInputTokens": 140690,
-      "cacheCreationInputTokens": 117943,
+      "outputTokens": 35867,
+      "cacheReadInputTokens": 137546,
+      "cacheCreationInputTokens": 132898,
       "webSearchRequests": 0,
-      "costUSD": 1.241173,
+      "costUSD": 1.4093592000000001,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 6638,
-      "cacheCreationEphemeral5mInputTokens": 117943,
+      "thinkingTokens": 8007,
+      "cacheCreationEphemeral5mInputTokens": 132898,
       "cacheCreationEphemeral1hInputTokens": 0,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
@@ -104,15 +104,15 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "Batch `wireframe-cards-r1-b1` finished with complete coverage.\n\nLog: `/.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-17-wireframe-cards-r1-b1.md`",
-  "ttft_ms": 2287,
+  "result": "Skill `meta-batch-slot-1` finished with status DONE and coverage complete.\n\nLog: `/.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-22-wireframe-cards-r1-b1.md`",
+  "ttft_ms": 1832,
   "type": "result",
-  "duration_ms": 287409,
-  "uuid": "a1ee7284-11fd-4107-bc25-6b4963a7bf3e",
-  "ttft_stream_ms": 1788,
-  "time_to_request_ms": 117,
-  "first_content_frame_ms": 1788,
+  "duration_ms": 336892,
+  "uuid": "7f615628-d2fd-41a4-8f70-40a22767ad30",
+  "ttft_stream_ms": 1370,
+  "time_to_request_ms": 202,
+  "first_content_frame_ms": 1370,
   "queued_turn_count": 0,
   "result_index": 0,
-  "credential_expires_at": "2026-11-25T10:02:54.606Z"
+  "credential_expires_at": "2026-12-20T21:51:50.686Z"
 }

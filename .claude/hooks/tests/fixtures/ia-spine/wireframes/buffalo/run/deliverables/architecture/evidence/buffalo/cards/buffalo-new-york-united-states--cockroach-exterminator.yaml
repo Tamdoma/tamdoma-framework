@@ -2,204 +2,197 @@ read: buffalo-new-york-united-states--cockroach-exterminator
 call:
   use: sections
   rationale: >-
-    Four usable page-1 results plus page-2 digests give a clear shared pattern.
-    Most pages cover the same cockroach-specific subjects: what the service is,
-    signs of a problem, how roaches get in, how treatment runs, preparing the
-    home, guarantees and a local call to action. That is enough to say what the
-    read's pages should hold.
+    Four usable page-1 results and nine usable digests, most of them
+    cockroach-specific service pages. Their headings repeat clear subjects a
+    searcher wants answered (signs, what roaches are, treatment process,
+    preparation, entry points, local conditions, guarantees, FAQs), so the
+    digests show what the read's pages should hold.
 topics:
-  - topic: Cockroach control service overview
+  - topic: Cockroach extermination service in Buffalo
     service: cockroaches
     heading_ids:
       - 1489b8b8434f734d.1
-      - 373f2ffe9fe9bef7.1
-      - 373f2ffe9fe9bef7.8
       - 459890c5dbd9cbec.1
       - 851a2a11438be910.1
+      - 851a2a11438be910.3
       - 851a2a11438be910.5
-      - a87480d8d212b640.1
-      - a87480d8d212b640.3
+      - 373f2ffe9fe9bef7.8
       - a87480d8d212b640.11
       - ae1876ebeafd8f38.1
       - ae1876ebeafd8f38.13
       - ddeeb3a3f8c08a94.1
     resolution_brief: >-
-      Yes, we find and remove cockroaches from Buffalo homes and keep them from
-      coming back. Resolve what the service covers, who it is for and why a
-      professional treatment beats living with the problem.
+      Yes, we remove cockroaches from Buffalo homes and keep them from coming
+      back. Resolve what the service covers, who it is for and how it protects
+      the home after the first treatment.
     required_topics:
       - What the cockroach service includes
-      - Service area in and around Buffalo
-      - Homes and businesses served
-      - Outcome the searcher can expect
+      - Homes and properties served in Buffalo
+      - How treatment keeps roaches from returning
   - topic: Signs of a cockroach problem
     service: cockroaches
     heading_ids:
       - 1489b8b8434f734d.2
-    heading_directive: Name the warning signs directly.
+    heading_directive: Name the signs a homeowner can spot themselves.
     resolution_brief: >-
-      If you see droppings, egg cases, a musty smell or live roaches at night,
-      you likely have an infestation. Resolve how to recognise the signs and
-      when they mean it is time to call.
+      Droppings, egg cases, a musty smell and roaches seen at night are the
+      clearest signs of an infestation. Resolve how a homeowner can tell they
+      have a cockroach problem and when to call for help.
     required_topics:
       - Droppings and smear marks
       - Egg cases and shed skins
-      - Musty odour
-      - Roaches seen in daylight or at night
-      - When signs point to a larger infestation
-  - topic: Cockroach types and health risks
+      - Musty odor
+      - Daytime sightings as a sign of a large infestation
+  - topic: What to know about cockroaches
     service: cockroaches
     heading_ids:
       - 459890c5dbd9cbec.3
       - 851a2a11438be910.2
     resolution_brief: >-
-      Most Buffalo infestations are German cockroaches, and all roaches spread
-      bacteria and allergens. Resolve which species show up locally, how to tell
-      them apart and why they are a health concern.
+      Cockroaches are hardy pests that spread bacteria and allergens, and the
+      German cockroach is the one most often found indoors. Resolve which
+      species show up locally, why they are hard to get rid of and the health
+      risks they bring.
     required_topics:
-      - Common species in the area
-      - Size, colour and behaviour
-      - How fast they breed
-      - Bacteria, allergens and asthma triggers
-  - topic: How cockroaches get in and local conditions
+      - Common species in Buffalo homes
+      - Why roaches survive and spread
+      - Health risks from bacteria and allergens
+  - topic: How cockroach treatment works
     service: cockroaches
     heading_ids:
-      - ddeeb3a3f8c08a94.2
-      - ddeeb3a3f8c08a94.4
-      - 373f2ffe9fe9bef7.12
-      - a87480d8d212b640.7
-      - a87480d8d212b640.8
-    resolution_brief: >-
-      Roaches usually enter through gaps around pipes, doors and utility lines,
-      and Buffalo's cold winters push them indoors toward warmth and water.
-      Resolve the common entry points and how local weather and housing raise
-      the risk.
-    required_topics:
-      - Gaps around pipes, doors and utility lines
-      - Shared walls in multi-unit buildings
-      - Winter cold driving roaches indoors
-      - Seasonal activity in spring and fall
-  - topic: Cockroach treatment process
-    service: cockroaches
-    heading_ids:
-      - 851a2a11438be910.3
-      - ddeeb3a3f8c08a94.3
       - ae1876ebeafd8f38.6
       - ae1876ebeafd8f38.7
       - ae1876ebeafd8f38.8
       - ae1876ebeafd8f38.9
       - ae1876ebeafd8f38.10
       - ae1876ebeafd8f38.11
-      - ae1876ebeafd8f38.15
-    heading_directive: Lay the process out as clear steps.
+      - ddeeb3a3f8c08a94.3
+    heading_directive: Walk through the visit as ordered steps.
     resolution_brief: >-
-      Treatment starts with an inspection, then targeted treatment where roaches
-      hide, followed by monitoring and follow-up visits until activity stops.
-      Resolve what happens at each step and what the first visit checks.
+      Treatment starts with an inspection to find where roaches hide, then a
+      targeted treatment and follow-up visits to confirm they are gone. Resolve
+      what happens at the first visit and each step after it.
     required_topics:
-      - Initial inspection and what it checks
-      - Identifying species and hiding spots
-      - Targeted treatment methods
-      - Monitoring and follow-up visits
-      - Reporting results to the customer
+      - What the initial inspection checks
+      - How the treatment plan is chosen
+      - Follow-up visits and monitoring
+      - Reporting results to the homeowner
   - topic: Preparing your home for treatment
     service: cockroaches
     heading_ids:
       - 459890c5dbd9cbec.4
       - 66a8aff35ed1d71b.1
     resolution_brief: >-
-      Clear cabinets, clean food debris and reduce clutter before the visit so
-      treatment reaches where roaches hide. Resolve the preparation steps the
-      customer should take before and after treatment.
+      Clearing counters, emptying cabinets and storing food before the visit
+      helps the treatment reach where roaches live. Resolve what the homeowner
+      should do before and after treatment.
     required_topics:
-      - Emptying kitchen and bathroom cabinets
-      - Cleaning crumbs and grease
-      - Storing food and pet food sealed
-      - Reducing clutter and cardboard
-      - What to do after treatment
-  - topic: DIY roach products versus professional treatment
+      - Kitchen and cabinet preparation
+      - Food and pet dish storage
+      - What to avoid after treatment
+  - topic: How cockroaches get into homes
+    service: cockroaches
+    heading_ids:
+      - ddeeb3a3f8c08a94.2
+    resolution_brief: >-
+      Cockroaches usually get in through small gaps around pipes, doors and
+      utility lines, or ride in on boxes and bags. Resolve the common entry
+      points in local homes and how to close them.
+    required_topics:
+      - Gaps around pipes and utility lines
+      - Doors and windows
+      - Items carried in from outside
+      - Sealing entry points
+  - topic: Local climate and seasonal pest activity
+    heading_ids:
+      - 373f2ffe9fe9bef7.12
+      - ddeeb3a3f8c08a94.4
+      - a87480d8d212b640.7
+      - a87480d8d212b640.8
+    resolution_brief: >-
+      Buffalo's cold winters push roaches and other pests indoors, where heated
+      homes and apartments let them breed year round. Resolve how local weather
+      and housing affect pest activity through the seasons.
+    required_topics:
+      - Winter pressure driving pests indoors
+      - Older and multi-unit housing
+      - Spring and fall pest activity
+  - topic: DIY roach killers versus professional treatment
     service: cockroaches
     heading_ids:
       - ae1876ebeafd8f38.3
       - ae1876ebeafd8f38.4
       - ae1876ebeafd8f38.5
+    heading_directive: Answer the product questions homeowners ask directly.
     resolution_brief: >-
-      Store-bought powders, gels and electric devices can kill some roaches but
-      rarely end an infestation. Resolve how each DIY option works, where it
-      falls short and when to call a professional.
+      Powders, gels and electric killers can kill some roaches but rarely end
+      an infestation. Resolve what store products do and why professional
+      treatment reaches the nests they miss.
     required_topics:
-      - Powders such as boric acid
-      - Bait gels
-      - Electric and ultrasonic devices
-      - Why DIY often fails on established infestations
-  - topic: Pet-friendly and family-safe treatment
-    service: cockroaches
+      - Roach powders
+      - Roach gel baits
+      - Electric roach killers
+      - When to call a professional
+  - topic: Pet-friendly treatment
     heading_ids:
       - ae1876ebeafd8f38.12
     resolution_brief: >-
-      Treatment can be done safely around children and pets when products are
-      chosen and placed with care. Resolve what precautions are taken and what
-      the household needs to do.
+      Treatment can be done in a way that is safe for pets and families when
+      products are placed correctly. Resolve how the home stays safe for pets
+      and children during and after treatment.
     required_topics:
-      - Product choice and placement
-      - Precautions for pets and children
-      - Re-entry timing after treatment
+      - Product placement around pets and children
+      - What to do with pets on treatment day
+  - topic: Why choose this exterminator
+    heading_ids:
+      - 459890c5dbd9cbec.2
+    resolution_brief: >-
+      Homeowners should pick an exterminator that responds fast and tailors
+      treatment to their home. Resolve what sets the business apart for a
+      cockroach job.
+    required_topics:
+      - Response speed
+      - Tailored treatment
+      - Local experience
   - topic: Satisfaction guarantee
     heading_ids:
       - 851a2a11438be910.4
       - ae1876ebeafd8f38.14
     resolution_brief: >-
-      If roaches come back between visits, we return at no extra cost. Resolve
-      what the guarantee covers and how to use it.
+      If roaches come back between visits, the technician returns at no extra
+      charge. Resolve what the guarantee covers and how to use it.
     required_topics:
       - What the guarantee covers
-      - Free return visits
-      - How to request a callback
-  - topic: Why choose a local exterminator
-    heading_ids:
-      - 459890c5dbd9cbec.2
-      - 373f2ffe9fe9bef7.2
-      - 373f2ffe9fe9bef7.5
-      - cfdd8aaace655f25.1
-      - cfdd8aaace655f25.2
-    resolution_brief: >-
-      A local team knows Buffalo housing and pest pressure and can respond
-      fast. Resolve what sets the business apart: local office, experience,
-      response time and what customers say.
-    required_topics:
-      - Local office and service area
-      - Years of experience
-      - Response time and same-day service
-      - Customer reviews
+      - How to request a return visit
   - topic: Customer reviews
     heading_ids:
+      - 373f2ffe9fe9bef7.5
       - ae1876ebeafd8f38.2
     resolution_brief: >-
-      Customers report kitchens and homes free of roaches after treatment.
-      Resolve proof of results through real customer feedback.
+      Local customers say the roaches were gone after treatment. Resolve what
+      past customers experienced, in their own words.
     required_topics:
-      - Short customer quotes about cockroach results
-      - Rating or review count where available
-  - topic: One-time and ongoing protection plans
+      - Customer quotes about cockroach results
+      - Local reviewers
+  - topic: Protection plans and one-time service
     heading_ids:
-      - a87480d8d212b640.4
-      - a87480d8d212b640.5
-      - a87480d8d212b640.6
       - 373f2ffe9fe9bef7.13
       - 373f2ffe9fe9bef7.14
       - 373f2ffe9fe9bef7.15
       - 373f2ffe9fe9bef7.16
       - 373f2ffe9fe9bef7.18
+      - a87480d8d212b640.4
+      - a87480d8d212b640.5
+      - a87480d8d212b640.6
     resolution_brief: >-
-      You can book a one-time treatment or a recurring plan that keeps roaches
-      and other pests out year-round. Resolve the difference between the
-      options and who each suits.
+      You can book a one-time treatment or an ongoing plan that keeps pests out
+      all year. Resolve the plan options and which fits a cockroach problem.
     required_topics:
       - One-time treatment
-      - Recurring protection plan
-      - What each plan includes
-      - Who each option suits
+      - Ongoing protection plan
+      - What each option includes
   - topic: Commercial cockroach control
+    service: cockroaches
     heading_ids:
       - 373f2ffe9fe9bef7.17
       - 373f2ffe9fe9bef7.19
@@ -213,31 +206,34 @@ topics:
       - 373f2ffe9fe9bef7.27
       - a87480d8d212b640.9
     resolution_brief: >-
-      We also treat cockroaches in businesses such as restaurants, apartments
-      and healthcare facilities. Resolve which property types are served and
-      how commercial service differs.
+      Businesses such as restaurants, apartments and healthcare facilities can
+      get cockroach control built for their property. Resolve which property
+      types are served and how commercial service differs.
     required_topics:
       - Restaurants and food service
-      - Multi-family housing
+      - Multi-family housing and property management
       - Healthcare, schools and hospitality
       - Warehouses and food facilities
   - topic: Other pests treated
     heading_ids:
+      - 373f2ffe9fe9bef7.1
       - 373f2ffe9fe9bef7.4
       - 373f2ffe9fe9bef7.6
       - 373f2ffe9fe9bef7.7
       - 373f2ffe9fe9bef7.9
       - 373f2ffe9fe9bef7.10
       - 373f2ffe9fe9bef7.11
+      - a87480d8d212b640.1
       - a87480d8d212b640.2
+      - a87480d8d212b640.3
       - a87480d8d212b640.10
       - a87480d8d212b640.12
       - a87480d8d212b640.13
       - a87480d8d212b640.14
       - a87480d8d212b640.15
     resolution_brief: >-
-      Beyond cockroaches, we handle the other common pests in Buffalo homes.
-      Resolve which other pests are treated so the searcher knows where to go
+      Besides cockroaches, the same team treats other common Buffalo pests.
+      Resolve which other pests are covered so the homeowner knows where to go
       next.
     required_topics:
       - Ants
@@ -245,37 +241,46 @@ topics:
       - Mice and rats
       - Termites
       - Stinging insects
-  - topic: Cockroach control FAQ
-    service: cockroaches
+  - topic: Local company and service area
+    heading_ids:
+      - 373f2ffe9fe9bef7.2
+      - a87480d8d212b640.17
+      - cfdd8aaace655f25.1
+      - cfdd8aaace655f25.2
+    resolution_brief: >-
+      The team is based locally and serves Buffalo and nearby towns. Resolve
+      where the office is, which areas are covered and how long the business
+      has served them.
+    required_topics:
+      - Office location
+      - Towns and neighborhoods served
+      - Years serving the area
+  - topic: Cockroach FAQs
     heading_ids:
       - 373f2ffe9fe9bef7.28
       - a87480d8d212b640.16
       - ddeeb3a3f8c08a94.5
     resolution_brief: >-
-      Most cockroach problems clear within a few weeks of treatment and
-      follow-up. Resolve the common questions Buffalo residents ask before
-      booking.
+      The questions Buffalo homeowners ask most have short direct answers.
+      Resolve cost, timing, safety and how many visits a cockroach job takes.
     required_topics:
       - How long treatment takes to work
       - How many visits are needed
-      - Cost factors
-      - Whether roaches will come back
-      - Safety of treatment
-  - topic: Contact and booking
+      - Cost of cockroach treatment
+      - Safety for family and pets
+  - topic: Contact and same-day booking
     heading_ids:
       - 1489b8b8434f734d.3
       - 373f2ffe9fe9bef7.3
       - 459890c5dbd9cbec.5
-      - a87480d8d212b640.17
+      - ae1876ebeafd8f38.15
       - cfdd8aaace655f25.3
       - cfdd8aaace655f25.4
       - ddeeb3a3f8c08a94.6
     resolution_brief: >-
-      Call or book online to get a cockroach inspection in Buffalo, often the
-      same day. Resolve how to reach the business, where it is and what happens
-      after contact.
+      Call or book online to get a technician out, often the same day. Resolve
+      how to reach the team and how fast they can come.
     required_topics:
       - Phone and booking options
-      - Office address and hours
-      - Areas served around Buffalo
-      - What happens after you call
+      - Same-day availability
+      - Service hours

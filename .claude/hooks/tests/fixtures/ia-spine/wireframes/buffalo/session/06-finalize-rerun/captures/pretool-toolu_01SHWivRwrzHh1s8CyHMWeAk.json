@@ -1,0 +1,17 @@
+{
+  "session_id": "cf95efcf-3f0b-47e2-98b4-86380139581b",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-wf-evidence-FDyj-wireframes-buffalo-consumer/cf95efcf-3f0b-47e2-98b4-86380139581b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "bb015c61-3f1c-4817-a0b8-2afa17224b64",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/finalize-rerun.json"
+  },
+  "tool_use_id": "toolu_01SHWivRwrzHh1s8CyHMWeAk"
+}

@@ -11,36 +11,71 @@ evidence:
     place: Buffalo,New York,United States
   call:
     use: sections
-    rationale: Six usable digests with four usable page-1 results share a clear set of subjects. Most pages cover signs of activity, why older Buffalo homes get rodents, entry points and exclusion, the removal process and contact steps. Several also cover species, seasons, cost and safety. That is enough agreement to say what these pages should hold.
+    rationale: Four usable page-1 results and six usable digests, most with many focused headings on rodent signs, local housing causes, seasons, entry points, the removal process, cost and safety. The headings agree on what a rodent page in Buffalo should answer, so they can shape the sections.
 required_sections:
   - section_id: hero
     source:
       kind: default
       ref: hero
     required_topics: []
-    resolution_brief: This page names the pest and says the local team removes it from Buffalo homes and businesses. State the service, the place and the main way to book.
+    resolution_brief: We get rid of this pest for Buffalo-area homes and businesses. Name the pest, the service and the area, and give the one next step.
     word_ceiling: null
   - section_id: service-intro
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Mice and rat removal for homes and businesses
+      kind: consensus
+      ref: buffalo-new-york-united-states--rodent-exterminator#What rodent control covers
     required_topics:
-      - topic: Mice and rat removal for homes and businesses
+      - topic: What rodent control covers
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#What rodent control covers
+      - topic: Mice and rats both handled
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#What rodent control covers
+      - topic: Homes, apartments and businesses served
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#What rodent control covers
+      - topic: Removal plus long-term prevention, not just bait
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#What rodent control covers
+    resolution_brief: This service removes the pest and keeps it from coming back. Resolve what the service covers, which species it handles and who it is for.
+    word_ceiling: 100
+  - section_id: pest-signs
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
+    required_topics:
+      - topic: Signs of a rodent problem
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Mice and rat removal for homes and businesses
-      - topic: Mice and rats in attics, walls and basements
+          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
+      - topic: Droppings and urine smell
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Mice and rat removal for homes and businesses
-      - topic: Residential and commercial properties served
+          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
+      - topic: Gnaw marks and chewed wiring or food packaging
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Mice and rat removal for homes and businesses
-      - topic: Removal plus long-term prevention
+          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
+      - topic: Noises in walls, ceilings or the attic at night
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Mice and rat removal for homes and businesses
+          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
+      - topic: When to call instead of waiting
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
+    heading_directive: Name the signs so a reader can check their own home
+    resolution_brief: These are the signs that you have this pest and need a professional. Resolve what to look for and the point at which to call.
+    word_ceiling: 70
+  - section_id: pest-identification
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rodent-exterminator#Which rodent you are dealing with
+    required_topics:
       - topic: Which rodent you are dealing with
         source:
           kind: rare
@@ -53,49 +88,14 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Which rodent you are dealing with
-      - topic: Voles and moles in lawns
+      - topic: Voles and moles and lawn tunnels
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Which rodent you are dealing with
-      - topic: Whether yard tunnels mean an indoor problem
+      - topic: Whether yard activity means rodents inside
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Which rodent you are dealing with
-    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
-    word_ceiling: 60
-  - section_id: signs-of-infestation
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
-    required_topics:
-      - topic: Signs of a rodent problem
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
-      - topic: Droppings and urine odor
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
-      - topic: Gnaw marks and chewed wiring or packaging
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
-      - topic: Noises in walls, attic or ceiling at night
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
-      - topic: When signs mean it is time to call
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Signs of a rodent problem
-    heading_directive: Name the warning signs a homeowner can check for.
-    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
-    word_ceiling: 50
-  - section_id: pest-causes
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Why Buffalo homes get rodents
-    required_topics:
       - topic: Why Buffalo homes get rodents
         source:
           kind: rare
@@ -104,18 +104,41 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Why Buffalo homes get rodents
-      - topic: Balloon-frame wall cavities
+      - topic: Balloon-frame walls that let rodents travel between floors
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Why Buffalo homes get rodents
-      - topic: Foundation cracks from freeze-thaw
+      - topic: Freeze-thaw damage to foundations
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Why Buffalo homes get rodents
-      - topic: Postwar construction gaps
+      - topic: Gaps common in postwar houses
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Why Buffalo homes get rodents
+      - topic: Where rodents hide in the home
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in the home
+      - topic: Attics
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in the home
+      - topic: Walls and ceilings
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in the home
+      - topic: Basements and crawl spaces
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in the home
+    resolution_brief: Knowing which species you have and where it lives decides the treatment. Resolve the species found in Buffalo, why they get in and where they hide.
+    word_ceiling: 60
+  - section_id: pest-season
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rodent-exterminator#When rodent activity peaks
+    required_topics:
       - topic: When rodent activity peaks
         source:
           kind: rare
@@ -124,138 +147,110 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#When rodent activity peaks
-      - topic: Winter freeze-thaw and entry points
+      - topic: Winter weather and shelter seeking
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#When rodent activity peaks
-      - topic: Best season to schedule control
+      - topic: Best season to start control
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#When rodent activity peaks
-      - topic: Where rodents hide in homes
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in homes
-      - topic: Attics and wall voids
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in homes
-      - topic: Basements and crawl spaces
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in homes
-      - topic: Garages and outbuildings
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Where rodents hide in homes
-    heading_directive: Tie the heading to Buffalo's older housing.
-    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
+    resolution_brief: Buffalo weather sets when this pest is most active. Resolve the months of peak activity and what that means for timing service.
     word_ceiling: 70
-  - section_id: pest-risks
+  - section_id: treatment-safety
     source:
-      kind: default
-      ref: pest-risks
-    required_topics: []
-    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
-    word_ceiling: null
+      kind: rare
+      ref: buffalo-new-york-united-states--rodent-exterminator#Safety for family and pets
+    required_topics:
+      - topic: Safety for family and pets
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Safety for family and pets
+      - topic: Pet and child safe methods
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Safety for family and pets
+      - topic: Placement of traps and bait
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Safety for family and pets
+    resolution_brief: The treatment is safe for your family and pets when done by a trained technician. Resolve the risks the pest itself brings and how the treatment protects people and pets.
+    word_ceiling: 30
   - section_id: treatment-options
     source:
       kind: default
       ref: treatment-options
     required_topics: []
-    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
+    resolution_brief: Professional treatment works where store-bought fixes fail. Resolve the treatment options and why do-it-yourself methods fall short.
     word_ceiling: null
   - section_id: process-steps
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control process
+      kind: consensus
+      ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and sealing
     required_topics:
-      - topic: Rodent control process
+      - topic: Entry points and sealing
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control process
-      - topic: First call
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control process
-      - topic: Inspection with findings explained before work
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control process
-      - topic: Trapping and removal
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control process
-      - topic: Exclusion, restoration and cleanup
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control process
-      - topic: Preparing for rodent service
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for rodent service
-      - topic: Access to problem areas
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for rodent service
-      - topic: Food storage
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for rodent service
-      - topic: Pets during the visit
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for rodent service
-    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
-    word_ceiling: 30
-  - section_id: treatment-safety
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Family and pet safety
-    required_topics:
-      - topic: Family and pet safety
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Family and pet safety
-      - topic: Placement of traps and bait
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Family and pet safety
-      - topic: Precautions for children and pets
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Family and pet safety
-    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
-    word_ceiling: 30
-  - section_id: prevention
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and exclusion
-    required_topics:
-      - topic: Entry points and exclusion
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and exclusion
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and sealing
       - topic: Common entry points around the property
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and exclusion
-      - topic: Sealing and proofing methods
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and sealing
+      - topic: Sealing and proofing materials
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and exclusion
-      - topic: Why bait alone fails
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and sealing
+      - topic: Why exclusion prevents repeat problems
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and exclusion
-      - topic: Exclusion as part of the plan, not an add-on
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and sealing
+      - topic: The rodent removal process
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Entry points and exclusion
-    heading_directive: Make sealing entry points the point of the heading.
-    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#The rodent removal process
+      - topic: Inspection and findings explained first
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#The rodent removal process
+      - topic: Trapping and removal
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#The rodent removal process
+      - topic: Exclusion and repairs
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#The rodent removal process
+      - topic: Cleanup and sanitation
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#The rodent removal process
+      - topic: Why bait alone does not solve it
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#The rodent removal process
+    heading_directive: Present the process as ordered steps
+    resolution_brief: Service follows a clear sequence from inspection to follow-up. Resolve each step of the visit and what the customer sees at each one.
     word_ceiling: 30
-  - section_id: service-cost
+  - section_id: prepare-prevent
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for a rodent visit
+    required_topics:
+      - topic: Preparing for a rodent visit
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for a rodent visit
+      - topic: Clearing access to basements and attics
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for a rodent visit
+      - topic: Noting where activity was seen
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Preparing for a rodent visit
+    resolution_brief: A little preparation before the visit and a few habits after it keep the pest away. Resolve what to do before treatment and how to prevent a return.
+    word_ceiling: 30
+  - section_id: pricing-plans
     source:
       kind: rare
       ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control cost
@@ -268,45 +263,41 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control cost
-      - topic: Free estimate before work
+      - topic: Free estimate
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control cost
-    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
+    resolution_brief: The price depends on the size of the problem, and an ongoing plan costs less than repeat visits. Resolve what drives the cost and the plan options.
     word_ceiling: 80
   - section_id: commercial-service
     source:
       kind: default
       ref: commercial-service
     required_topics: []
-    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
+    resolution_brief: We treat rentals, multi-unit buildings and businesses as well as single homes. Resolve which property types we serve and what differs for them.
     word_ceiling: null
   - section_id: trust-signals
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Why choose this rodent service
+      kind: consensus
+      ref: buffalo-new-york-united-states--rodent-exterminator#Why choose a local rodent team
     required_topics:
-      - topic: Why choose this rodent service
+      - topic: Why choose a local rodent team
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose this rodent service
-      - topic: Local team
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose this rodent service
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose a local rodent team
       - topic: Licensed and insured technicians
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose this rodent service
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose a local rodent team
+      - topic: Knowledge of local housing
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose a local rodent team
       - topic: Satisfaction guarantee
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose this rodent service
-      - topic: Experience with Buffalo homes
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose this rodent service
-    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#Why choose a local rodent team
+    resolution_brief: A licensed local team that backs its work is the reason to hire us. Resolve experience, licensing, the guarantee and local knowledge.
     word_ceiling: 40
   - section_id: testimonials
     source:
@@ -317,96 +308,93 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Customer stories
-      - topic: Real customer reviews
+      - topic: Customer reviews or short stories
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rodent-exterminator#Customer stories
-      - topic: Outcomes after service
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Customer stories
-    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
+    resolution_brief: Local customers say the problem was solved. Resolve proof from real customers who had this pest.
     word_ceiling: 90
   - section_id: services-grid
     source:
       kind: default
       ref: services-grid
     required_topics: []
-    resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
+    resolution_brief: We also treat the other pests Buffalo homes deal with. Resolve which other pests we handle and link to each service.
     word_ceiling: null
-  - section_id: service-area-map
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Service area
-    required_topics:
-      - topic: Service area
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Service area
-      - topic: Buffalo neighborhoods
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Service area
-      - topic: Surrounding suburbs and towns
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Service area
-    resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
-    word_ceiling: 20
   - section_id: faq
     source:
-      kind: rare
+      kind: consensus
       ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control questions
     required_topics:
       - topic: Rodent control questions
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control questions
-      - topic: How long removal takes
+      - topic: How long treatment takes
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control questions
       - topic: Whether rodents come back
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control questions
-      - topic: What the visit involves
+      - topic: What the homeowner needs to do
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control questions
-    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
+    heading_directive: Frame as common questions Buffalo homeowners ask
+    resolution_brief: Short direct answers to the questions customers ask about this pest. Resolve the common questions on cost, timing, safety and results.
     word_ceiling: 240
-  - section_id: cta-banner
+  - section_id: service-area-map
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--rodent-exterminator#Emergency rodent removal
+      ref: buffalo-new-york-united-states--rodent-exterminator#Areas served
     required_topics:
-      - topic: Emergency rodent removal
+      - topic: Areas served
         source:
           kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Areas served
+      - topic: Buffalo neighborhoods
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Areas served
+      - topic: Surrounding suburbs and towns
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rodent-exterminator#Areas served
+    resolution_brief: We provide this service across Buffalo and the surrounding towns. Resolve the towns and areas covered.
+    word_ceiling: 20
+  - section_id: cta-banner
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--rodent-exterminator#How to book service
+    required_topics:
+      - topic: How to book service
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#How to book service
+      - topic: Phone and quote request
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#How to book service
+      - topic: What happens after you reach out
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rodent-exterminator#How to book service
+      - topic: Emergency rodent removal
+        source:
+          kind: consensus
           ref: buffalo-new-york-united-states--rodent-exterminator#Emergency rodent removal
       - topic: What counts as an emergency
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--rodent-exterminator#Emergency rodent removal
       - topic: Availability and response time
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--rodent-exterminator#Emergency rodent removal
-      - topic: Get a free quote
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Get a free quote
-      - topic: Ways to contact
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Get a free quote
-      - topic: What happens after the request
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rodent-exterminator#Get a free quote
-    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
-    word_ceiling: 40
+    resolution_brief: Call or book online to get a technician out fast. Resolve how to reach us, how quickly we respond and what urgent help looks like.
+    word_ceiling: 60
 prohibited_topics: []
 prohibited_sections: []
 locks: []

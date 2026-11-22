@@ -1,0 +1,32 @@
+stem: service-area
+template_type: SERVICE-AREA
+routes: [/locations/buffalo-ny/alden, /locations/buffalo-ny/amherst, /locations/buffalo-ny/cheektowaga, /locations/buffalo-ny/clarence, /locations/buffalo-ny/depew, /locations/buffalo-ny/east-aurora, /locations/buffalo-ny/eden, /locations/buffalo-ny/hamburg, /locations/buffalo-ny/kaisertown, /locations/buffalo-ny/kenmore, /locations/buffalo-ny/lackawanna, /locations/buffalo-ny/lancaster, /locations/buffalo-ny/north-buffalo, /locations/buffalo-ny/orchard-park, /locations/buffalo-ny/west-seneca, /locations/buffalo-ny/williamsville]
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: We provide pest control in this town from our nearby office. Name the town, the service and the one next step.
+  - id: services-grid
+    source_tier: default
+    source_name: services-grid
+    topics: []
+    resolution_brief: We treat the common household and commercial pests in this town. Resolve each pest in a line and link to its service page.
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/<office>/geo-areas.md
+    topics: []
+    resolution_brief: This town is part of the area our nearby office serves. Resolve the town's place in the service area, its neighbourhoods and nearby towns.
+  - id: trust-signals
+    source_tier: default
+    source_name: trust-signals
+    topics: []
+    resolution_brief: A licensed, insured local team that stands behind its work serves this town. Resolve licensing, insurance and the service commitment.
+  - id: cta-banner
+    source_tier: default
+    source_name: cta-banner
+    topics: []
+    resolution_brief: Call or book online for service in this town. Resolve how to reach us and what happens next.
+omission_waivers: []
+borrowed_bans: []

@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "c45ff66b-8aa9-484b-8d54-c6342566e5a0",
+    "id": "a6d66165-fceb-4ba6-b381-09415af9cddb",
     "mode": "blueprint",
     "skill": "arch-create-wireframe",
     "inputs": {
@@ -20,7 +20,7 @@
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
-      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-buffalo-finalize-rerun.md"
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-22-buffalo-finalize-rerun.md"
     },
     "blueprint": "local-business-website",
     "phase": "wireframing-finalize",

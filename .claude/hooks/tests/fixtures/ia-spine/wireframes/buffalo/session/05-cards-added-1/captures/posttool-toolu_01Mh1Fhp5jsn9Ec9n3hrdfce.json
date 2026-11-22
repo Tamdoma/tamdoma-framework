@@ -1,0 +1,26 @@
+{
+  "session_id": "d158b7cf-cb67-4ee3-9835-6f8164e38f2e",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-wf-evidence-FDyj-wireframes-buffalo-consumer/d158b7cf-cb67-4ee3-9835-6f8164e38f2e.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "e3e48e1d-59d2-466a-82fc-39a23e86f49b",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-1",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "meta-batch-slot-1",
+    "status": "forked",
+    "agentId": "a3bf427e88097cdc2",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-22-wireframe-cards-r2-bb-g1-1.md\nCoverage: complete",
+    "toolsUsedLine": "<tools-used-before-summary>Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01Mh1Fhp5jsn9Ec9n3hrdfce",
+  "duration_ms": 60869
+}

@@ -1,0 +1,17 @@
+{
+  "session_id": "f8f95fec-3a88-4e03-96ad-66d8bce586ad",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-wf-evidence-FDyj-wireframes-buffalo-consumer/f8f95fec-3a88-4e03-96ad-66d8bce586ad.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "3309c2c7-1d2e-4d85-a5ed-2105623c0bde",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-2",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json"
+  },
+  "tool_use_id": "toolu_016jQuR7W8rz66t8Eah1VXAA"
+}

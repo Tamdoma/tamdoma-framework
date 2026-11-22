@@ -1,116 +1,87 @@
 read: buffalo-new-york-united-states--ant-exterminator
 call:
   use: sections
-  rationale: Four usable page-1 results and eight digests, most of them dedicated ant pages, agree on species identification, signs, the treatment process, prevention and local trust. The headings give a clear picture of what an ant page should cover.
+  rationale: Four usable page-1 results and eight digests with dedicated ant pages. They agree on a clear set of subjects (carpenter ants, finding the colony, when to call, a stepwise treatment, prevention, safety and FAQs), so the digests show what the page should hold.
 topics:
-  - topic: Ant species found in Buffalo homes
+  - topic: Ant control service in Buffalo
     service: ants
-    heading_ids: [2277fbde090784c6.2, da7e5508c5c6b3a7.2, da7e5508c5c6b3a7.3, da7e5508c5c6b3a7.7, da7e5508c5c6b3a7.8, da7e5508c5c6b3a7.9, 303949ba6f72d634.3]
-    heading_directive: Name the ants a Buffalo homeowner is likely seeing, with carpenter ants called out.
-    resolution_brief: Most indoor ants around Buffalo are carpenter ants or pantry-raiding ants that nest outside, and the two need different treatment. Explain how to tell them apart and why carpenter ants are the bigger risk to wood.
-    required_topics:
-      - Carpenter ants versus other common ants
-      - How to tell carpenter ants apart by size and behavior
-      - Ants nesting indoors versus ants foraging from outside
-      - Why big black ants show up indoors in spring
-  - topic: Signs you need an ant exterminator
+    heading_ids: [2d9d0f0c9c0d4ef3.4, 33d61c2c23bc271e.1, 33d61c2c23bc271e.3, 373f2ffe9fe9bef7.6, 6afdcbe046f1ac36.3, 6afdcbe046f1ac36.5, eda1800681226fb3.1, eda1800681226fb3.4, eda1800681226fb3.11, eda1800681226fb3.12, 303949ba6f72d634.1, 303949ba6f72d634.2, da7e5508c5c6b3a7.1, 45d250f09dd1943b.1, 45d250f09dd1943b.13]
+    heading_directive: Name ant control and Buffalo together
+    resolution_brief: We remove ant colonies from Buffalo homes and businesses at the source, not just the visible trail. Resolve what the service covers, inside and outside, and who it is for.
+    required_topics: [Indoor and outdoor ant problems, Colony elimination rather than trail spraying, Homes and businesses served, Buffalo and nearby towns covered]
+  - topic: Carpenter ants
     service: ants
-    heading_ids: [33d61c2c23bc271e.4, 33d61c2c23bc271e.5, 6afdcbe046f1ac36.2, eda1800681226fb3.3, 45d250f09dd1943b.3]
-    resolution_brief: Call a professional when ants keep coming back, trail from a wall or floor, or you see sawdust near wood. Say which signs point to a hidden nest and why acting early costs less.
-    required_topics:
-      - Recurring trails and indoor sightings
-      - Frass or sawdust near wood
-      - Why ants are in the house
-      - Early action saves money
-  - topic: Moisture and seasonal causes of ant problems
+    heading_ids: [2277fbde090784c6.1, 2277fbde090784c6.2, 303949ba6f72d634.3, da7e5508c5c6b3a7.3, da7e5508c5c6b3a7.4, da7e5508c5c6b3a7.7, da7e5508c5c6b3a7.8, da7e5508c5c6b3a7.12]
+    resolution_brief: Carpenter ants are common in Western New York and damage wood by nesting in it, often where moisture is present. Resolve how to tell them from other ants and why moisture matters.
+    required_topics: [How to tell carpenter ants from other ants, Wood damage from nest galleries, Moisture as the cause, Big black ants indoors in spring, Fixing moisture as part of control]
+  - topic: Common ant types in Buffalo homes
     service: ants
-    heading_ids: [da7e5508c5c6b3a7.4, da7e5508c5c6b3a7.12, eda1800681226fb3.2, eda1800681226fb3.17, eda1800681226fb3.18, 373f2ffe9fe9bef7.12]
-    resolution_brief: Damp wood and Buffalo's warm months drive most ant activity, so fixing moisture and timing treatment matter. Explain how moisture, older homes, basements and the season affect ant problems.
-    required_topics:
-      - Moisture and rotting wood attract carpenter ants
-      - Older homes and basements
-      - Best season for treatment
-      - Local climate and weather
+    heading_ids: [da7e5508c5c6b3a7.2, da7e5508c5c6b3a7.9]
+    resolution_brief: Most Buffalo ant calls involve a few species, and the species decides the treatment. Resolve which ants are treated and how they differ.
+    required_topics: [Species seen locally, Ants nesting indoors versus foraging from outside, Why identification comes first]
+  - topic: Why ants come inside and finding the nest
+    service: ants
+    heading_ids: [45d250f09dd1943b.3, 45d250f09dd1943b.5, 45d250f09dd1943b.6, eda1800681226fb3.2]
+    resolution_brief: Ants come in for food and water and usually nest outside or in a wall void, so the nest must be found to stop them. Resolve what draws ants and how the nest is located.
+    required_topics: [Food and moisture attractants, Following the trail, Nests in walls or outdoors]
+  - topic: When to call for ant control
+    service: ants
+    heading_ids: [33d61c2c23bc271e.4, 33d61c2c23bc271e.5, 6afdcbe046f1ac36.2, eda1800681226fb3.3]
+    resolution_brief: Call when ants keep returning, appear in large numbers, or look like carpenter ants. Resolve the signs that warrant a professional and why early action costs less.
+    required_topics: [Repeat sightings, Large numbers or swarmers, Signs of wood damage, Early action saves money]
   - topic: Ant treatment process
     service: ants
-    heading_ids: [33d61c2c23bc271e.8, 33d61c2c23bc271e.9, 33d61c2c23bc271e.10, 33d61c2c23bc271e.11, 33d61c2c23bc271e.12, 45d250f09dd1943b.5, 45d250f09dd1943b.6, 45d250f09dd1943b.7, 45d250f09dd1943b.8, 45d250f09dd1943b.9, 45d250f09dd1943b.10, 45d250f09dd1943b.11, da7e5508c5c6b3a7.5, da7e5508c5c6b3a7.10, eda1800681226fb3.5, 6afdcbe046f1ac36.3, 303949ba6f72d634.2, 373f2ffe9fe9bef7.6]
-    heading_directive: Describe the service as steps, from inspection to follow-up.
-    resolution_brief: Treatment starts with an inspection to find the nest and the species, then a targeted plan that removes the whole colony and seals entry points. Walk through each step and what every job includes.
-    required_topics:
-      - Inspection and species identification
-      - Finding the nest, not just the trail
-      - Custom treatment plan
-      - Colony elimination and exclusion
-      - Follow-up visits
-      - What every job includes
+    heading_ids: [33d61c2c23bc271e.8, 33d61c2c23bc271e.9, 33d61c2c23bc271e.10, 33d61c2c23bc271e.11, 33d61c2c23bc271e.12, 45d250f09dd1943b.7, 45d250f09dd1943b.8, 45d250f09dd1943b.9, 45d250f09dd1943b.10, 45d250f09dd1943b.11, da7e5508c5c6b3a7.5, da7e5508c5c6b3a7.10, eda1800681226fb3.5]
+    heading_directive: Present the process as ordered steps
+    resolution_brief: Treatment starts with an inspection and species ID, then a targeted plan, colony elimination and a follow-up. Resolve each step and what every job includes.
+    required_topics: [Inspection and species identification, Custom treatment plan, Colony elimination and exclusion, Follow-up visit, What every job includes]
   - topic: DIY versus professional ant control
     service: ants
     heading_ids: [33d61c2c23bc271e.7, 33d61c2c23bc271e.14, 45d250f09dd1943b.4]
-    resolution_brief: Store-bought sprays kill the ants you see but usually miss the colony, so problems return. Compare DIY methods with professional treatment and say when DIY stops working.
-    required_topics:
-      - Why ant spray often fails
-      - What a professional does differently
-      - When to stop trying DIY
-  - topic: Preventing ants from returning
+    resolution_brief: Store-bought sprays kill the ants you see but often scatter the colony, which is why professional treatment works better. Resolve when DIY fails and what a professional does differently.
+    required_topics: [Why ant sprays fall short, Colony splitting, What professional treatment adds]
+  - topic: Preventing ants
     service: ants
-    heading_ids: [33d61c2c23bc271e.13, 2277fbde090784c6.3, 373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14]
-    resolution_brief: Keeping ants out comes down to removing food, water and entry points, plus ongoing protection where needed. Give practical prevention steps and describe ongoing protection options.
-    required_topics:
-      - Food and crumb control
-      - Sealing entry points
-      - Fixing moisture
-      - Ongoing protection plans
-  - topic: Safety, scheduling and guarantee
+    heading_ids: [2277fbde090784c6.3, 33d61c2c23bc271e.13]
+    resolution_brief: Sealing entry points, removing food and fixing moisture keeps ants from coming back. Resolve the practical prevention steps for a Buffalo home.
+    required_topics: [Seal gaps and entry points, Food storage and cleanup, Moisture control, Trim vegetation near the house]
+  - topic: Safety and guarantee
     service: ants
-    heading_ids: [da7e5508c5c6b3a7.6, 33d61c2c23bc271e.20, 45d250f09dd1943b.12, 45d250f09dd1943b.14, 2d9d0f0c9c0d4ef3.3]
-    resolution_brief: Treatments use registered products applied with kids and pets in mind, and work is backed by a service guarantee. State the safety approach, how scheduling works and what the guarantee covers.
-    required_topics:
-      - Safety for kids and pets
-      - Scheduling
-      - Warranty or satisfaction guarantee
-  - topic: Ant control for rentals and businesses
+    heading_ids: [2d9d0f0c9c0d4ef3.2, 2d9d0f0c9c0d4ef3.3, 33d61c2c23bc271e.20, 45d250f09dd1943b.12, 45d250f09dd1943b.14, da7e5508c5c6b3a7.6]
+    resolution_brief: Treatments use products and methods that are safe around kids and pets when applied as directed, and the work is backed by a guarantee. Resolve safety, scheduling and warranty terms.
+    required_topics: [Kid and pet safety, Scheduling, Warranty or guarantee terms]
+  - topic: Ant control FAQs
     service: ants
-    heading_ids: [eda1800681226fb3.13, eda1800681226fb3.15, eda1800681226fb3.16, 6afdcbe046f1ac36.1, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.25]
-    resolution_brief: Ant control covers apartments, rentals, landlords and food businesses as well as homes. Say how the service adapts for these properties.
-    required_topics:
-      - Apartments and rentals
-      - Landlords and property managers
-      - Restaurants and food businesses
+    heading_ids: [33d61c2c23bc271e.6, eda1800681226fb3.6, 373f2ffe9fe9bef7.28, da7e5508c5c6b3a7.11]
+    heading_directive: Phrase as a questions section
+    resolution_brief: Answer the questions Buffalo homeowners ask most about ants in short direct answers. Resolve treatment time, return visits, and related pests.
+    required_topics: [How long treatment takes, Whether ants come back, Whether termites are treated, Preparing for a visit]
   - topic: Why choose a local ant exterminator
     service: ants
-    heading_ids: [33d61c2c23bc271e.2, 33d61c2c23bc271e.16, 33d61c2c23bc271e.17, 33d61c2c23bc271e.18, 33d61c2c23bc271e.19, eda1800681226fb3.7, eda1800681226fb3.8, eda1800681226fb3.9, eda1800681226fb3.10, 2d9d0f0c9c0d4ef3.2, 373f2ffe9fe9bef7.5]
-    resolution_brief: A local team knows Buffalo's ant species and housing and treats the source without pressure. List the reasons a searcher should trust the business, backed by facts.
-    required_topics:
-      - Local roots and experience
-      - Upfront pricing and no pressure
-      - Treating the source
-      - Customer feedback
-  - topic: Ant control service area
+    heading_ids: [33d61c2c23bc271e.2, 33d61c2c23bc271e.16, 33d61c2c23bc271e.17, 33d61c2c23bc271e.18, 33d61c2c23bc271e.19, 6afdcbe046f1ac36.1, eda1800681226fb3.7, eda1800681226fb3.8, eda1800681226fb3.9, eda1800681226fb3.10, 373f2ffe9fe9bef7.5, 45d250f09dd1943b.2]
+    resolution_brief: A local, licensed team that treats the source and explains its findings first is the reason to hire us. Resolve the trust points and what customers say.
+    required_topics: [Local roots, Licensing and experience, No-pressure pricing, Customer reviews]
+  - topic: Ant control for rentals and businesses
     service: ants
-    heading_ids: [eda1800681226fb3.4, eda1800681226fb3.11, eda1800681226fb3.12, 2d9d0f0c9c0d4ef3.4]
-    resolution_brief: Ant control is available across Buffalo and nearby communities. Name the areas served and how to confirm coverage.
-    required_topics:
-      - Buffalo and surrounding towns
-      - Nearby counties
+    heading_ids: [eda1800681226fb3.13, eda1800681226fb3.15, eda1800681226fb3.16, eda1800681226fb3.18, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.20, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.23, 373f2ffe9fe9bef7.24, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.26, 373f2ffe9fe9bef7.27]
+    resolution_brief: We treat ants in apartments, rentals, older homes and food businesses as well as single-family homes. Resolve how service differs by property type.
+    required_topics: [Apartments and landlords, Restaurants and food businesses, Older homes and basements, Commercial properties]
+  - topic: Ant season and booking
+    service: ants
+    heading_ids: [eda1800681226fb3.14, eda1800681226fb3.17, 373f2ffe9fe9bef7.12]
+    resolution_brief: Ant activity in Buffalo peaks in spring and summer, and booking early in the season stops colonies before they grow. Resolve the season and how booking works.
+    required_topics: [Spring and summer peak, How Buffalo weather affects ants, How booking works]
+  - topic: Protection plans
+    service: ants
+    heading_ids: [373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.16, 373f2ffe9fe9bef7.18]
+    resolution_brief: Ongoing plans keep ants and other pests out year-round with scheduled visits. Resolve one-time versus recurring service.
+    required_topics: [One-time treatment, Recurring home protection, What a plan covers]
   - topic: Other pests treated
-    heading_ids: [373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11, da7e5508c5c6b3a7.11]
-    resolution_brief: The same team handles other common household pests. Point to the other pests covered so the searcher knows where to go next.
-    required_topics:
-      - Related pest services
-      - Whether termites are treated
-  - topic: Ant control questions
+    heading_ids: [373f2ffe9fe9bef7.3, 373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11]
+    resolution_brief: Beyond ants we treat the other common Buffalo pests. Resolve which pests and link to them.
+    required_topics: [Related pest services, Links to service pages]
+  - topic: Free estimate and contact
     service: ants
-    heading_ids: [33d61c2c23bc271e.6, eda1800681226fb3.6, 373f2ffe9fe9bef7.28]
-    resolution_brief: Answer the questions searchers ask most about ants in short direct answers. Cover colony removal, kitchen ants, timing and what treatment involves.
-    required_topics:
-      - How to get rid of a colony
-      - Are kitchen ants carpenter ants
-      - How long treatment takes
-  - topic: Booking an ant inspection
-    service: ants
-    heading_ids: [eda1800681226fb3.14, da7e5508c5c6b3a7.13, 6afdcbe046f1ac36.4, 6afdcbe046f1ac36.6, 33d61c2c23bc271e.15, 33d61c2c23bc271e.21, eda1800681226fb3.19]
-    resolution_brief: Booking starts with a call or form for a free estimate and inspection. Explain how booking works and what happens next.
-    required_topics:
-      - Free estimate
-      - How booking works
-      - Contact options
+    heading_ids: [33d61c2c23bc271e.15, 33d61c2c23bc271e.21, 6afdcbe046f1ac36.4, 6afdcbe046f1ac36.6, da7e5508c5c6b3a7.13, eda1800681226fb3.19, 45d250f09dd1943b.15, 373f2ffe9fe9bef7.2, 2d9d0f0c9c0d4ef3.1]
+    resolution_brief: Call or request a free estimate to start ant removal. Resolve how to reach us, hours and the local office.
+    required_topics: [Free estimate, Phone and form, Hours, Local office]

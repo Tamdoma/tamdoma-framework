@@ -12,119 +12,119 @@ required_sections:
       kind: default
       ref: hero
     required_topics: []
-    resolution_brief: This page names the pest and says the local team removes it from Buffalo homes and businesses. State the service, the place and the main way to book.
+    resolution_brief: We get rid of this pest for Buffalo-area homes and businesses. Name the pest, the service and the area, and give the one next step.
     word_ceiling: null
   - section_id: service-intro
     source:
       kind: default
       ref: service-intro
     required_topics: []
-    resolution_brief: The service covers this pest and the types of it common in Buffalo. Say which species or types are treated and how a visitor can tell which one they have.
+    resolution_brief: This service removes the pest and keeps it from coming back. Resolve what the service covers, which species it handles and who it is for.
     word_ceiling: null
-  - section_id: signs-of-infestation
+  - section_id: pest-signs
     source:
       kind: default
-      ref: signs-of-infestation
+      ref: pest-signs
     required_topics: []
-    resolution_brief: These signs mean it is time to call. List the visible signs and the point where a homeowner should stop waiting.
+    resolution_brief: These are the signs that you have this pest and need a professional. Resolve what to look for and the point at which to call.
     word_ceiling: null
-  - section_id: pest-causes
+  - section_id: pest-identification
     source:
       kind: default
-      ref: pest-causes
+      ref: pest-identification
     required_topics: []
-    resolution_brief: The pest comes in because of local housing, moisture and season. Explain why Buffalo properties attract it, where it hides and when activity peaks.
+    resolution_brief: Knowing which species you have and where it lives decides the treatment. Resolve the species found in Buffalo, why they get in and where they hide.
     word_ceiling: null
-  - section_id: pest-risks
+  - section_id: pest-season
     source:
       kind: default
-      ref: pest-risks
+      ref: pest-season
     required_topics: []
-    resolution_brief: Leaving the pest alone or relying on DIY risks health and property damage. State the real risks and why professional treatment works where DIY falls short.
-    word_ceiling: null
-  - section_id: treatment-options
-    source:
-      kind: default
-      ref: treatment-options
-    required_topics: []
-    resolution_brief: More than one treatment exists, and the right one depends on the property and how bad the problem is. Compare the options and who each suits.
-    word_ceiling: null
-  - section_id: process-steps
-    source:
-      kind: default
-      ref: process-steps
-    required_topics: []
-    resolution_brief: Treatment follows a set order from inspection to follow-up. Walk through each step, including what the household does to prepare.
+    resolution_brief: Buffalo weather sets when this pest is most active. Resolve the months of peak activity and what that means for timing service.
     word_ceiling: null
   - section_id: treatment-safety
     source:
       kind: default
       ref: treatment-safety
     required_topics: []
-    resolution_brief: Treatments are applied with children, pets and plants in mind. State the precautions used and anything the household must do.
+    resolution_brief: The treatment is safe for your family and pets when done by a trained technician. Resolve the risks the pest itself brings and how the treatment protects people and pets.
     word_ceiling: null
-  - section_id: prevention
+  - section_id: treatment-options
     source:
       kind: default
-      ref: prevention
+      ref: treatment-options
     required_topics: []
-    resolution_brief: Removal is followed by work that stops the pest coming back. Explain sealing, exclusion, habits and any ongoing plan.
+    resolution_brief: Professional treatment works where store-bought fixes fail. Resolve the treatment options and why do-it-yourself methods fall short.
     word_ceiling: null
-  - section_id: service-cost
+  - section_id: process-steps
     source:
       kind: default
-      ref: service-cost
+      ref: process-steps
     required_topics: []
-    resolution_brief: Cost depends on the pest, the property and the size of the problem, and an inspection sets the price. Explain what drives the cost and how pricing works.
+    resolution_brief: Service follows a clear sequence from inspection to follow-up. Resolve each step of the visit and what the customer sees at each one.
+    word_ceiling: null
+  - section_id: prepare-prevent
+    source:
+      kind: default
+      ref: prepare-prevent
+    required_topics: []
+    resolution_brief: A little preparation before the visit and a few habits after it keep the pest away. Resolve what to do before treatment and how to prevent a return.
+    word_ceiling: null
+  - section_id: pricing-plans
+    source:
+      kind: default
+      ref: pricing-plans
+    required_topics: []
+    resolution_brief: The price depends on the size of the problem, and an ongoing plan costs less than repeat visits. Resolve what drives the cost and the plan options.
     word_ceiling: null
   - section_id: commercial-service
     source:
       kind: default
       ref: commercial-service
     required_topics: []
-    resolution_brief: The same service covers rentals, apartment buildings and businesses. Name the property types served and what changes for them.
+    resolution_brief: We treat rentals, multi-unit buildings and businesses as well as single homes. Resolve which property types we serve and what differs for them.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: default
       ref: trust-signals
     required_topics: []
-    resolution_brief: A local, licensed team stands behind the work with a guarantee. State the real credentials, local experience and what the guarantee covers.
+    resolution_brief: A licensed local team that backs its work is the reason to hire us. Resolve experience, licensing, the guarantee and local knowledge.
     word_ceiling: null
   - section_id: testimonials
     source:
       kind: default
       ref: testimonials
     required_topics: []
-    resolution_brief: Local customers describe the result in their own words. Show real reviews for this service.
+    resolution_brief: Local customers say the problem was solved. Resolve proof from real customers who had this pest.
     word_ceiling: null
   - section_id: services-grid
     source:
       kind: default
       ref: services-grid
     required_topics: []
-    resolution_brief: The team treats related pests too. Link the other services a visitor with this problem may also need.
-    word_ceiling: null
-  - section_id: service-area-map
-    source:
-      kind: default
-      ref: service-area-map
-    required_topics: []
-    resolution_brief: The service covers Buffalo and the surrounding communities. Name the areas served.
+    resolution_brief: We also treat the other pests Buffalo homes deal with. Resolve which other pests we handle and link to each service.
     word_ceiling: null
   - section_id: faq
     source:
       kind: default
       ref: faq
     required_topics: []
-    resolution_brief: Answer the questions people ask most about this service in short, direct answers.
+    resolution_brief: Short direct answers to the questions customers ask about this pest. Resolve the common questions on cost, timing, safety and results.
+    word_ceiling: null
+  - section_id: service-area-map
+    source:
+      kind: default
+      ref: service-area-map
+    required_topics: []
+    resolution_brief: We provide this service across Buffalo and the surrounding towns. Resolve the towns and areas covered.
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: default
       ref: cta-banner
     required_topics: []
-    resolution_brief: Booking takes one call or form, with fast visits for urgent problems. Explain how to book, how soon someone comes and whether the quote is free.
+    resolution_brief: Call or book online to get a technician out fast. Resolve how to reach us, how quickly we respond and what urgent help looks like.
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

@@ -1,0 +1,52 @@
+route: /locations/buffalo-ny/lackawanna
+stem: service-area
+office: buffalo-ny
+page_role: geo_area
+services: []
+area: Lackawanna
+evidence:
+  kind: facts_only
+  reason: no_read
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: We provide pest control in this town from our nearby office. Name the town, the service and the one next step.
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: default
+      ref: services-grid
+    required_topics: []
+    resolution_brief: We treat the common household and commercial pests in this town. Resolve each pest in a line and link to its service page.
+    word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/geo-areas.md
+    required_topics:
+      - topic: Local facts about Lackawanna, this page's own area
+        source:
+          kind: client_fact
+          ref: locations/buffalo-ny/geo-areas.md
+    resolution_brief: This town is part of the area our nearby office serves. Resolve the town's place in the service area, its neighbourhoods and nearby towns.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: default
+      ref: trust-signals
+    required_topics: []
+    resolution_brief: A licensed, insured local team that stands behind its work serves this town. Resolve licensing, insurance and the service commitment.
+    word_ceiling: null
+  - section_id: cta-banner
+    source:
+      kind: default
+      ref: cta-banner
+    required_topics: []
+    resolution_brief: Call or book online for service in this town. Resolve how to reach us and what happens next.
+    word_ceiling: null
+prohibited_topics: []
+prohibited_sections: []
+locks: []
