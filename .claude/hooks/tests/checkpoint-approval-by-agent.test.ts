@@ -332,6 +332,50 @@ test('approve-checkpoint.ts --phase resolves the stamped gate: state.md advances
   expect(typeof outcomes[key].prompt_stamp?.key).toBe('string');
 });
 
+test('approval refuses when its stamped gate is rearmed during the deliverable check', async () => {
+  resetAll();
+  const at: number = blueprintState();
+  const logPath: string = 'logs/caa-race.md';
+  const deliverablePath: string = 'deliverables/caa-race.md';
+  seedDispatch('w-race', logPath, { deliverable_path: deliverablePath });
+  seedDeliverableFailure('w-race', deliverablePath);
+  seedGate(at, { createdAt: at });
+  seedGateWithStamp(at);
+  for (const [relativePath, content] of [
+    [logPath, '---\nskill: ' + SKILL + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\n---\n# Log\n'],
+    [deliverablePath, '# Completed deliverable\n']
+  ]) {
+    const absolutePath: string = path.join(TEMP_ROOT, relativePath);
+    fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+    fs.writeFileSync(absolutePath, content);
+  }
+
+  const lock: string = path.join(orchestratorDir(), 'session-lease.json.lock');
+  fs.writeFileSync(lock, String(process.pid), { flag: 'wx' });
+  const approval: Bun.Subprocess<'ignore', 'pipe', 'pipe'> = Bun.spawn(['bun', APPROVE_SCRIPT, '--phase', PHASE], {
+    env: childEnv(), cwd: TEMP_ROOT, stdout: 'pipe', stderr: 'pipe'
+  });
+  const rearmedAt: number = at + 1;
+  try {
+    const deadline: number = Date.now() + 3000;
+    while (hookState().triage_problems !== undefined && approval.exitCode === null && Date.now() < deadline) {
+      await Bun.sleep(10);
+    }
+    expect(hookState().triage_problems, 'the CLI finished rechecking the old gate before acquiring the lease').toBeUndefined();
+    blueprintState(rearmedAt);
+    seedGate(rearmedAt, { createdAt: rearmedAt });
+  } finally {
+    fs.unlinkSync(lock);
+    await approval.exited;
+  }
+
+  expect(approval.exitCode, await new Response(approval.stderr).text()).toBe(1);
+  expect(readState().phase).toBe(PHASE);
+  expect(hookState().checkpoint_gate?.phase_entered_at).toBe(rearmedAt);
+  expect(hookState().checkpoint_gate?.prompt_stamp).toBeUndefined();
+  expect(hookState().checkpoint_outcomes).toBeUndefined();
+}, 10000);
+
 // ============================================================================
 // C3: refusals — one line, gate stays open
 // ============================================================================
