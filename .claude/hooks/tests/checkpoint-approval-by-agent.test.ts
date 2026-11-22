@@ -380,7 +380,7 @@ test('approval refuses when its stamped gate is rearmed during the deliverable c
 // C3: refusals — one line, gate stays open
 // ============================================================================
 
-test('script refuses a phase that is not the open gate and keeps the gate open', () => {
+test('script refuses a phase that is not the open gate with one line naming the reason and keeps the gate open', () => {
   resetAll();
   const at = blueprintState();
   seedGate(at);
@@ -389,7 +389,11 @@ test('script refuses a phase that is not the open gate and keeps the gate open',
   const result = runApproveScript(['--phase', 'not-the-gate']);
 
   expect(result.status).not.toBe(0);
-  expect(String(result.stderr + result.stdout).trim().length).toBeGreaterThan(0);
+  const refusal = String(result.stderr).trim();
+  const lines = refusal.split('\n');
+  expect(lines, 'one refusal line').toHaveLength(1);
+  expect(lines[0], 'the line names the wrong phase and the open gate').toContain('not-the-gate');
+  expect(lines[0]).toContain(PHASE);
   expect(hookState().checkpoint_gate?.status).toBe('awaiting_user');
   expect(readState().phase).toBe(PHASE);
 });
@@ -450,6 +454,43 @@ test('a forked caller of the script is refused by pretool-bash-lease', () => {
 // ============================================================================
 // C4: notifications write nothing; control prompts still run
 // ============================================================================
+
+test('a compact-class prompt while a gate awaits warns and leaves the gate awaiting', () => {
+  resetAll();
+  // A compact-boundary prompt only warns when the workspace is not resume-ready.
+  const wsOrch = path.join(TEST_SPEC_ROOT, 'workspaces', 'caa-ws', 'orchestrator');
+  fs.mkdirSync(wsOrch, { recursive: true });
+  fs.writeFileSync(statePath(), '---\nmode: blueprint\nworkspace: caa-ws\n---\n# state\n');
+  fs.writeFileSync(path.join(wsOrch, 'state.md'), '---\nmode: blueprint\nworkflow_state: ready\n---\n# ws state\n');
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.checkpoint_gate = {
+      blueprint: BP, phase: PHASE, phaseIndex: 0, skill: SKILL, scope: null,
+      status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null, phase_entered_at: Date.now()
+    };
+  });
+
+  const result = runPrompt('compact the conversation');
+
+  expect(result.status).toBe(0);
+  expect(String(result.stdout + result.stderr), 'compact-class prompt still warns').toContain('compact');
+  const gate = hookState().checkpoint_gate;
+  expect(gate?.status).toBe('awaiting_user');
+  expect(gate?.prompt_stamp?.text).toBe('compact the conversation');
+});
+
+test('PARALLEL OVERRIDE while a gate awaits sets the override and leaves the gate awaiting', () => {
+  resetAll();
+  const at = blueprintState();
+  seedGate(at);
+
+  const result = runPrompt('PARALLEL OVERRIDE: ALLOW_SEQUENTIAL');
+
+  expect(result.status).toBe(0);
+  const state = hookState();
+  expect(state.checkpoint_gate?.status).toBe('awaiting_user');
+  expect(state.checkpoint_gate?.prompt_stamp?.text).toBe('PARALLEL OVERRIDE: ALLOW_SEQUENTIAL');
+  expect(state.parallel_override, 'parallel override recorded').toBeDefined();
+});
 
 test('a task notification while a gate awaits writes no stamp and keeps the earlier stamp', () => {
   resetAll();

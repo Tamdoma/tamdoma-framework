@@ -572,7 +572,7 @@ test('renderer approval rejects invalid caps programmatically without touching t
 
 // ---------- gate-approval-skill leaf: owning skill still resolves (criterion 3) ----------
 
-test('approveSatelliteGate resolves an armed approval_skill gate, records caps, and advances the phase', async () => {
+test('approveSatelliteGate resolves an armed approval_skill gate, records caps, advances the phase, and records the owner as outcome origin', async () => {
   await writeRendererNetwork();
   await writeRendererReviews();
   setCheckpointGate({
@@ -593,6 +593,45 @@ test('approveSatelliteGate resolves an armed approval_skill gate, records caps, 
   expect(ledger.current_state).toBe('approved');
   const state = readFileSync(stateMdPath, 'utf8');
   expect(state.includes('phase: per-site-domain-purchase'), 'phase advanced past the gate').toBe(true);
+  const outcomes = (readHookState(true).checkpoint_outcomes ?? {}) as Record<string, { outcome: string; origin: string; phase: string }>;
+  const outcome = Object.values(outcomes).find((entry) => entry.phase === 'network-human-gate');
+  expect(outcome?.outcome, 'approved outcome recorded').toBe('approved');
+  expect(outcome?.origin, 'outcome names the owning skill as origin').toBe('admin-satellite-approve');
+});
+
+test('a resolver refusal on an approval_skill gate leaves the gate and the ledger unchanged', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual',
+    approvalSkill: 'a-different-owner'
+  });
+  const before = readFileSync(networkLedgerPath(networkId), 'utf8');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 })).rejects.toThrow('SATELLITE_APPROVAL_RESOLVE_REFUSED');
+  expect(getCheckpointGate()?.status, 'refused gate stays awaiting').toBe('awaiting_user');
+  expect(readFileSync(networkLedgerPath(networkId), 'utf8'), 'ledger untouched by a refused resolution').toBe(before);
+  expect(Object.keys((readHookState(true).checkpoint_outcomes ?? {}) as Record<string, unknown>), 'refusal records no outcome').toHaveLength(0);
+});
+
+test('the legacy reject approve path resolves an armed approval_skill gate and records the rejecting script as origin', async () => {
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual',
+    approvalSkill: 'admin-satellite-approve'
+  });
+  await rejectSatelliteGate(networkId, ['site-1'], 'operator rejected site-1');
+  expect(getCheckpointGate() === null, 'legacy reject approve resolves the gate').toBe(true);
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { sites: { site_id: string; current_state: string }[] };
+  expect(ledger.sites.find((site) => site.site_id === 'site-1')?.current_state, 'named site halted').toBe('halted');
+  const outcomes = (readHookState(true).checkpoint_outcomes ?? {}) as Record<string, { outcome: string; origin: string; phase: string }>;
+  const outcome = Object.values(outcomes).find((entry) => entry.phase === 'network-human-gate');
+  expect(outcome?.outcome, 'approved outcome recorded').toBe('approved');
+  expect(outcome?.origin, 'outcome names the rejecting script as origin').toBe('admin-satellite-reject');
 });
 
 // CLI-level caps parsing (B-F1): bad flag shapes halt before any approval work.

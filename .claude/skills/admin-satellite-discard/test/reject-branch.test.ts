@@ -21,7 +21,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     const fix: DiscardFixture = await createFixture({ noCycle: true });
     try {
       fix.writeGatePhase();
-      fix.writeGate();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
       const beforeGate = fix.readGate();
       const beforeState: string = readFileSync(fix.stateMdPath(), 'utf8');
       const beforeLedger = fix.readLedger();
@@ -41,7 +41,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
   test('a 0.3.0 ledger with named sites halts them, resolves approve, prints DONE, returns void', async () => {
     const fix = await createFixture({ frozenLedger: true });
     try {
-      fix.writeGate();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
       const result = fix.runReject(['site-1'], 'frozen reason');
       expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
@@ -53,6 +53,10 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       expect(site1?.halt_reason).toBe('frozen reason');
       expect(site2?.current_state).toBe('live');
       expect(fix.readGate()).toBeNull();
+      const outcomes = JSON.parse(readFileSync(fix.hookStatePath(), 'utf8')) as { checkpoint_outcomes?: Record<string, { origin: string; outcome: string }> };
+      const outcome = Object.values(outcomes.checkpoint_outcomes ?? {})[0];
+      expect(outcome?.outcome, 'approved outcome recorded').toBe('approved');
+      expect(outcome?.origin, 'the rejecting script is the recorded origin').toBe('admin-satellite-reject');
 
       // void return: the same call in-process yields undefined.
       fix.writeGate();
@@ -62,6 +66,25 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       );
       expect(probe.code, probe.stderr).toBe(0);
       expect(probe.stdout).toContain('RECEIPT=void');
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
+  test('a refused resolution on a skill-owned gate leaves the ledger and gate unchanged', async () => {
+    const fix = await createFixture({ frozenLedger: true });
+    try {
+      fix.writeGate('awaiting_user', { approvalSkill: 'a-different-owner' });
+      const beforeGate = fix.readGate();
+      const beforeLedger = readFileSync(fix.ledgerPath(), 'utf8');
+
+      const result = fix.runReject(['site-1'], 'frozen reason');
+
+      expect(result.code, 'reject halts on the refused resolution').not.toBe(0);
+      expect(result.stderr).toContain('SATELLITE_RESOLVE_REFUSED');
+      expect(result.stderr).toContain('a-different-owner');
+      expect(fix.readGate()).toEqual(beforeGate);
+      expect(readFileSync(fix.ledgerPath(), 'utf8')).toBe(beforeLedger);
     } finally {
       fix.project.cleanup();
     }

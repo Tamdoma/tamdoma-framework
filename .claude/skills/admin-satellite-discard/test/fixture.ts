@@ -96,7 +96,7 @@ export interface DiscardFixture {
   hookStatePath(): string;
   stateMdPath(): string;
   readGate(): CheckpointGateState | null;
-  writeGate(status?: string): void;
+  writeGate(status?: string, options?: { approvalSkill?: string }): void;
   writeGatePhase(options?: { phaseIndex?: number; phase?: string; enteredAtMs?: number }): void;
   recordGateIntent(options?: { recordedAt?: string; discardSites?: string[]; intentSites?: string[]; distDriftSites?: string[] }): Promise<GateIntent>;
   rebuildCycleSite(siteId: string): Promise<void>;
@@ -456,7 +456,7 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
       const state = JSON.parse(readFileSync(fixture.hookStatePath(), 'utf8')) as { checkpoint_gate?: CheckpointGateState };
       return state.checkpoint_gate ?? null;
     },
-    writeGate(status = 'awaiting_user') {
+    writeGate(status = 'awaiting_user', options: { approvalSkill?: string } = {}) {
       const gate: CheckpointGateState = {
         blueprint: 'satellite-network-v2',
         phase: 'network-human-gate',
@@ -466,7 +466,8 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
         status,
         createdAt: Date.now(),
         resolvedAt: status === 'awaiting_user' ? null : Date.now(),
-        override: null
+        override: null,
+        ...(options.approvalSkill !== undefined ? { approval_skill: options.approvalSkill } : {})
       };
       writeJson(fixture.hookStatePath(), { checkpoint_gate: gate });
     },
