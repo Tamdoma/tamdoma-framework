@@ -14,6 +14,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { writeHomeDisplay } from '../../dev-render-satellite/test/fixture-ctx';
+import { pinnedRendererViolations } from '../libraries/pinned-renderer-check';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..', '..');
@@ -666,15 +667,8 @@ describe('check-site-design render coverage', () => {
 describe('check-site-design pinned renderer prepare', () => {
 	const NET_DIR = '00-network';
 	const UPGRADE_FILE = 'renderer-upgrade.json';
-	const RENDERERS_DIR = join(
-		REPO,
-		'.claude',
-		'skills',
-		'dev-render-satellite',
-		'renderers',
-	);
 
-	const writeUpgrade = (siteRoot: string, toVersion: string, siteIds: string[]): string => {
+	const writeUpgrade =(siteRoot: string, toVersion: string, siteIds: string[]): string => {
 		const netDir = join(dirname(siteRoot), NET_DIR);
 		mkdirSync(netDir, { recursive: true });
 		const upgradePath = join(netDir, UPGRADE_FILE);
@@ -957,23 +951,24 @@ describe('check-site-design pinned renderer prepare', () => {
 		}
 	});
 
-	test('an untested runtime halts to one violation line naming version and source', () => {
+	// Parallel tests copy this checkout, so the stub renderer lives in a
+	// private skill directory and the pass is called with that directory.
+	test('an untested runtime halts to one violation line naming version and source', async () => {
 		const siteRoot = stageSite('site-1');
-		const stubDir = join(RENDERERS_DIR, '1.99.9');
+		const skillDir = mkdtempSync(join(tmpdir(), 'check-site-design-skill-'));
+		roots.push(skillDir);
+		const stubDir = join(skillDir, 'renderers', '1.99.9');
 		try {
 			mkdirSync(stubDir, { recursive: true });
 			writeFileSync(join(stubDir, 'render.js'), 'process.exit(0);\n');
 			writeFileSync(join(stubDir, 'runtimes.json'), JSON.stringify({ bun: [] }) + '\n');
 			const upgradePath = writeUpgrade(siteRoot, '1.99.9', ['site-1']);
-			const result = runCheck(siteRoot);
-			expect(result.status).toBe(1);
-			const lines = oneViolation(result.out);
-			expect(lines).toHaveLength(1);
-			expect(lines[0]).toContain('RENDERER_RUNTIME_UNTESTED');
-			expect(lines[0]).toContain('1.99.9');
-			expect(lines[0]).toContain(upgradePath);
+			const violations = await pinnedRendererViolations(siteRoot, skillDir);
+			expect(violations).toHaveLength(1);
+			expect(violations[0].rule).toBe('RENDERER_RUNTIME_UNTESTED');
+			expect(violations[0].detail).toContain('1.99.9');
+			expect(violations[0].detail).toContain(upgradePath);
 		} finally {
-			rmSync(stubDir, { recursive: true, force: true });
 			cleanup();
 		}
 	});
