@@ -5,7 +5,7 @@
  * renderer pins. Each case spawns render-fixture-run.ts in a fresh run root.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -42,6 +42,13 @@ const SCHEMA = join(
 const RUNS = mkdtempSync(join(tmpdir(), "favicon-e2e-"));
 const SEED = join(RUNS, "seed");
 afterAll(() => rmSync(RUNS, { recursive: true, force: true }));
+// Each test removes the run folders it made, so no single hook has to
+// remove every run of the file within one hook timeout.
+afterEach(() => {
+	for (const entry of readdirSync(RUNS)) {
+		if (entry !== "seed") rmSync(join(RUNS, entry), { recursive: true, force: true });
+	}
+});
 
 beforeAll(() => {
 	// The 4-site upstream fixture network is built once per file; every child
