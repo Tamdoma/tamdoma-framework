@@ -3,10 +3,8 @@ name: phases/post-build-gate
 parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
-  Post-execution verification gate. Runs architecture, data-granularity,
-  content-safety, composition-compliance, and completeness checks before
-  the skill reports completion; also carries hook-enforced gate docs and
-  the gate failure-recovery table.
+  Post-execution verification gate. Defines post-build checks, the
+  verification report, and recovery steps for gate findings.
 inputs:
   optional:
   - key: project_path

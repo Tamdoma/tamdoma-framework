@@ -853,7 +853,7 @@ Run this phase after component build and before the pre-page-assembly checkpoint
 
 ### CHECKPOINT GATE: Pre-Page Assembly (BLOCKING)
 
-Run this gate before Phase 10. A non-zero exit blocks page assembly.
+Before Phase 10, run the automated architecture check in [pre-page-gate.md](pre-page-gate.md#process) and complete the manual checklist below. A non-zero exit blocks page assembly.
 
 **Manual verification checklist (ALL must be TRUE):**
 
@@ -1182,7 +1182,7 @@ Write execution log to `handoff.outputs.log_path`.
 
 ### Phase 18: Post-Execution Architecture Verification (BLOCKING)
 
-This phase runs the full architecture compliance check to ensure no violations were introduced during development.
+Use the gate runner results from [Final Verification](../../SKILL.md#final-verification) in the report below.
 
 **Verification Report (include in execution log):**
 
