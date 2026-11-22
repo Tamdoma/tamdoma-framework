@@ -79,7 +79,7 @@
     "test:section-content-purity": "node .claude/skills/dev-build-astro/scripts/verify-section-content-purity-fixtures.js",
     "test:analytics-id-gate": "node .claude/skills/dev-build-astro/scripts/verify-analytics-id.js --self-test",
     "test:open-event-items": "bun test --isolate ./.claude/skills/arch-create-analytics-config/test/open-event-items.test.ts",
-    "test:analytics-config": "bun test --isolate ./.claude/skills/arch-create-analytics-config/test/",
+    "test:analytics-config": "bun test --isolate --path-ignore-patterns=.claude/skills/arch-create-analytics-config/test/open-event-items.test.ts ./.claude/skills/arch-create-analytics-config/test/",
     "test:gtm-import-gate": "node .claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js --self-test",
     "test:analytics-apply-gate": "node .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js --self-test",
     "test:offer-import-gate": "node .claude/skills/arch-create-analytics-config/scripts/verify-offer-import.js --self-test",
