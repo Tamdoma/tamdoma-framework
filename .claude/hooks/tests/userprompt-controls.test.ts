@@ -3,6 +3,8 @@
  *
  * Validates batchCompletionLine in userprompt-controls.ts: one status line
  * per completed batch when a <task-notification> arrives via UserPromptSubmit.
+ * Approve-shaped prompts are not notifications: they return null here so the
+ * hook's checkpoint stamping path sees them.
  */
 
 import { expect, test } from 'bun:test';
@@ -67,6 +69,12 @@ test('notification without log path falls back to task id', () => {
 test('prompt without a task notification returns null', () => {
   expect(batchCompletionLine('PROCEED'), 'plain prompt').toBeNull();
   expect(batchCompletionLine(''), 'empty prompt').toBeNull();
+});
+
+test('approve-shaped prompts return null so they reach the checkpoint stamping path', () => {
+  for (const prompt of ['A', 'Approve', 'APPROVE', 'approved.']) {
+    expect(batchCompletionLine(prompt), 'approval prompt is not a notification: ' + prompt).toBeNull();
+  }
 });
 
 test('malformed notification does not throw', () => {
