@@ -2550,6 +2550,7 @@ describe('landing chain proof (producer-walk-check)', () => {
   const chainSourceRoot = path.resolve(__dirname, '../../..');
   const chainProject = createTempProjectRoot('landing-chain-proof-');
   const chainRoot = chainProject.root;
+  tmpRoots.push(chainRoot);
   for (const subtree of [['skills'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
     fs.cpSync(
       path.join(chainSourceRoot, '.claude', ...subtree),
