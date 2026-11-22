@@ -53,7 +53,7 @@ const MIME = {
   '.png': 'image/png',
 };
 
-// Fixture projects whose status pages are generated, built and served in turn.
+// Playwright specs in execution order, including rebuilds of shared fixtures.
 // 'generated' lists the generator's emission targets: run.js deletes them
 // before each run so the generator writes them fresh every time.
 const PROJECTS = [
@@ -116,6 +116,18 @@ const PROJECTS = [
       check(report.main_landmark === 'content', 'main_landmark=content, got ' + report.main_landmark);
       check(report.findings.length === 0, 'no findings, got ' + JSON.stringify(report.findings));
     },
+  },
+  {
+    name: 'shared-gtm[defer_gtm]',
+    fixture: 'shared-gtm',
+    spec: 'e2e/shared-gtm-deferred.spec.ts',
+    run: runDeferredGtm,
+  },
+  {
+    name: 'shared-gtm[extracted]',
+    fixture: 'shared-gtm',
+    spec: 'e2e/extracted-gtm.spec.ts',
+    run: runExtractedGtm,
   },
 ];
 
@@ -242,7 +254,11 @@ async function main() {
   const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lead-e2e-'));
 
   for (const p of PROJECTS) {
-    const projectDir = path.join(here, 'projects', p.name);
+    const projectDir = path.join(here, 'projects', p.fixture ?? p.name);
+    if (p.run) {
+      if (!await p.run(projectDir, p, outputRoot)) failed = true;
+      continue;
+    }
 
     for (const rel of p.generated) fs.rmSync(path.join(projectDir, rel), { force: true });
 
@@ -277,32 +293,45 @@ async function main() {
     if (!ok) { console.error('lead-trigger: ' + p.name + ' spec failed'); failed = true; }
   }
 
+  const traces = findTraces(outputRoot);
+  console.log('lead-trigger: trace artifacts:');
+  if (traces.length === 0) console.log('  (none found under ' + outputRoot + ')');
+  for (const t of traces) console.log('  ' + t);
+
+  if (failed) { console.error('lead-trigger: FAILED'); process.exit(1); }
+  console.log('lead-trigger: ok');
+}
+
+async function runDeferredGtm(gtmProjectDir, { name, spec }, outputRoot) {
   // Deferred consent: the same project rebuilt with defer_gtm:true. Cheaper than
   // cloning shared-gtm into a fourth project; the sink file is restored after.
-  const gtmProjectDir = path.join(here, 'projects', 'shared-gtm');
   const sinkPath = path.join(gtmProjectDir, 'src', 'data', 'analytics.public.json');
   const sinkBefore = fs.readFileSync(sinkPath, 'utf-8');
   try {
     const sink = JSON.parse(sinkBefore);
     sink.defer_gtm = true;
     fs.writeFileSync(sinkPath, JSON.stringify(sink, null, 2) + '\n');
-    await build(gtmProjectDir, 'shared-gtm[defer_gtm]');
-    const ok = await serveSpec(path.join(gtmProjectDir, 'dist'), 'e2e/shared-gtm-deferred.spec.ts', 'shared-gtm[defer_gtm]', outputRoot);
-    if (!ok) { console.error('lead-trigger: shared-gtm deferred spec failed'); failed = true; }
+    await build(gtmProjectDir, name);
+    const ok = await serveSpec(path.join(gtmProjectDir, 'dist'), spec, name, outputRoot);
+    if (!ok) console.error('lead-trigger: shared-gtm deferred spec failed');
+    return ok;
   } finally {
     fs.writeFileSync(sinkPath, sinkBefore);
   }
+}
 
+async function runExtractedGtm(gtmProjectDir, { name, spec }, outputRoot) {
   // Extracted component: the same project rebuilt with Analytics.astro written
   // from gtm.md's fenced block (consent filled), then the deferred-start cases
   // and the three dist gates. Runs after defer_gtm, which needs the project's
   // own consent-gated Analytics.astro. The component file is restored after.
   const componentPath = path.join(gtmProjectDir, 'src', 'components', 'Analytics.astro');
   const componentBefore = fs.readFileSync(componentPath, 'utf-8');
+  let failed = false;
   try {
     fs.writeFileSync(componentPath, extractedComponent());
-    await build(gtmProjectDir, 'shared-gtm[extracted]');
-    const ok = await serveSpec(path.join(gtmProjectDir, 'dist'), 'e2e/extracted-gtm.spec.ts', 'shared-gtm[extracted]', outputRoot);
+    await build(gtmProjectDir, name);
+    const ok = await serveSpec(path.join(gtmProjectDir, 'dist'), spec, name, outputRoot);
     if (!ok) { console.error('lead-trigger: extracted spec failed'); failed = true; }
 
     const distDir = path.join(gtmProjectDir, 'dist');
@@ -348,14 +377,7 @@ async function main() {
   } finally {
     fs.writeFileSync(componentPath, componentBefore);
   }
-
-  const traces = findTraces(outputRoot);
-  console.log('lead-trigger: trace artifacts:');
-  if (traces.length === 0) console.log('  (none found under ' + outputRoot + ')');
-  for (const t of traces) console.log('  ' + t);
-
-  if (failed) { console.error('lead-trigger: FAILED'); process.exit(1); }
-  console.log('lead-trigger: ok');
+  return !failed;
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
