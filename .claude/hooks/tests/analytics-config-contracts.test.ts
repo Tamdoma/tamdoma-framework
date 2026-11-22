@@ -52,13 +52,12 @@ const WEBSITE_ANALYTICS_BLUEPRINTS = [
 
 const LANDING_BLUEPRINT = '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md';
 
-// Preflight must stay non-mutating: it checks credentials and records the
-// apply/decline branch, but never resolves a workspace, runs the create
-// sequence, creates a version, or publishes.
+// Preflight must stay non-mutating: it checks credentials, signs in read-only
+// and records the apply/decline branch, but never runs the execute procedure
+// (workspace, resources, version, publish).
 const FORBIDDEN_PREFLIGHT_TARGETS = [
-  'apply/execute-api-sequence',
-  'api/workspace-resolver',
-  'api/resolve-target'
+  'apply/execute-run',
+  'apply/declined-import'
 ];
 
 // Execute stays bounded to one receiving procedure; declined-import is called
@@ -66,7 +65,6 @@ const FORBIDDEN_PREFLIGHT_TARGETS = [
 // happen inside it too.
 const FORBIDDEN_EXECUTE_TARGETS = [
   'apply/declined-import',
-  'api/resolve-target',
   'api/fetch-docs',
   'output/write-deliverables'
 ];
@@ -386,10 +384,11 @@ function run(): void {
   expect(sharedSubroutine.includes('Pageview - All Pages'), 'goal-to-gtm.md must define an explicit "Pageview - All Pages" trigger').toBe(true);
   expect(sharedSubroutine.includes('"firingTriggerId": ["__TRIGGER_REF__all_pages__"]'), 'goal-to-gtm.md GA4 Configuration tag must reference __TRIGGER_REF__all_pages__').toBe(true);
 
-  // Check trigger ref resolution in execute-api-sequence.md (where the logic lives)
-  const executeApiSequence = readText('.claude/skills/arch-create-analytics-config/subroutines/apply/execute-api-sequence.md');
-  expect(executeApiSequence.includes('__TRIGGER_REF__(.+)__'), 'execute-api-sequence.md must resolve __TRIGGER_REF__ placeholders (apply mode)').toBe(true);
-  expect(executeApiSequence.includes('remove_keys_starting_with(tag_payload, "$")'), 'execute-api-sequence.md must strip $-prefixed metadata keys before API calls').toBe(true);
+  // Apply mode pushes the serialized import file, whose trigger refs the
+  // serializer already resolved; the apply script maps import trigger IDs to
+  // the real ones (covered by arch-create-analytics-config/test/apply-gtm-api.test.ts).
+  const applyScript = readText('.claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts');
+  expect(applyScript.includes('gtm-container-import.json'), 'apply-gtm-api.ts must apply the serialized import file').toBe(true);
 
   assertClarityConsentContract();
 
