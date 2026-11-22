@@ -589,36 +589,7 @@ export const contentAreaClassesTight = [
 ].join(' ');
 ```
 
-**Required: Add `mdInline()` to `src/utils/markdown.ts`:**
-
-```typescript
-import { marked } from 'marked';
-import sanitizeHtml from 'sanitize-html';
-
-/** Block-level markdown -> sanitized HTML. Produces <p>, <ul>, <h3>, etc. */
-export function md(input: string): string {
-  const raw = marked.parse(input, { async: false }) as string;
-  return sanitizeHtml(raw, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      img: ['src', 'alt', 'width', 'height'],
-    },
-  });
-}
-
-/** Inline markdown -> sanitized HTML. No wrapping <p>. Use inside <li>, <span>, <td>. */
-export function mdInline(input: string): string {
-  const raw = marked.parseInline(input, { async: false }) as string;
-  return sanitizeHtml(raw, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      img: ['src', 'alt', 'width', 'height'],
-    },
-  });
-}
-```
+**Required:** Follow [Content rendering helpers](../subroutines/phases/content-rendering-helpers.md) to create `src/utils/markdown.ts` and copy `src/utils/markdown-guard.ts`.
 
 **Hard rules:**
 1. Every `set:html` receiving a `Markdown`-typed value MUST wrap it in `md()`. No exceptions.
