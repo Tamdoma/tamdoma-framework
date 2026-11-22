@@ -186,7 +186,7 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
       } else if (stems.length === 1) {
         const stem = stems[0]!;
         stemsSeen.set(stem, [...(stemsSeen.get(stem) ?? []), t.key]);
-        if (!claimedPaths.has('templates/' + t.key + '.json')) {
+        if (t.key !== stem && !claimedPaths.has('templates/' + t.key + '.json')) {
           errors.push(err('TEMPLATE_KEY_NOT_STEM', t.key, 'composer',
             'template file ' + t.key + '.json is named ' + t.key + ' but its members resolve to stem ' + stem
             + ' and no manifest unit claims templates/' + t.key + '.json'));
