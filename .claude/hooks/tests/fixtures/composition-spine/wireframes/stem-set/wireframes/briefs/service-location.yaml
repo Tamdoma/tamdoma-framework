@@ -1,0 +1,15 @@
+stem: service-location
+template_type: SERVICE-LOCATION
+routes:
+  - /buffalo-ny/
+  - /rochester-ny/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the service in this location.
+    word_ceiling: 60
+prohibited_sections: []

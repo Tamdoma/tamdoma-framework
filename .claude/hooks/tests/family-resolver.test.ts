@@ -231,3 +231,400 @@ test('oversized template members[] refuses batch-lane fit with a reason= line', 
   expect(m !== null, 'no reason= refusal line in stderr: ' + r.stderr).toBe(true);
   expect(['context-over-limit', 'unit-over-limit']).toContain(m?.[1] ?? '');
 });
+
+// ---------------------------------------------------------------------------
+// template-files-are-stems: when <compositions>/manifest.yaml holds the
+// planner manifest with a non-null wireframe_path, check resolves each
+// template's members' stems through the shared wireframe reader and refuses a
+// template spanning stems, two template files sharing one stem, an unclaimed
+// file not named its stem, a member with no resolvable route, and a manifest
+// whose wireframe_path values are malformed, disagree, or point at no set.
+// Every case builds its dir in tmpdir with the committed stem-set wireframes.
+// ---------------------------------------------------------------------------
+
+const stemSet = path.join(fixtureRoot, 'wireframes', 'stem-set');
+const SERVICE_MEMBERS = ['drain-cleaning', 'leak-detection', 'plumbing-repair', 'sewer-repair', 'water-heaters'];
+const LOCATION_MEMBERS = ['buffalo-ny', 'rochester-ny'];
+const LOCATION_ROUTES: Record<string, string> = { 'buffalo-ny': '/buffalo-ny/', 'rochester-ny': '/rochester-ny/' };
+
+const templateJson = (templateType: string, pages: string[]): string => JSON.stringify({
+  $schema: 'template-composition-v1',
+  templateType,
+  pageCount: pages.length,
+  pages,
+  chrome: { header: 'site-header', footer: 'site-footer', sidebar: null, breadcrumbs: null },
+  contentArea: { sections: [] },
+}, null, 2) + '\n';
+
+interface PlannerUnit { unit_id: string; path: string; wireframe_path: string | null }
+
+// Builds a compositions dir whose writer census is happy's units plus the two
+// service-location pages, with content files written so no artifact error
+// fires. `templates` maps file key to [templateType, member unit_ids].
+function stemDir(files: Record<string, [string, string[]]>, planner: PlannerUnit[] | null, routes?: Record<string, string | null>): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'family-stem-'));
+  fs.cpSync(path.join(fixtureRoot, 'happy'), dir, { recursive: true });
+  const templates = path.join(dir, 'compositions', 'templates');
+  for (const [key, [templateType, pages]] of Object.entries(files)) {
+    fs.writeFileSync(path.join(templates, key + '.json'), templateJson(templateType, pages));
+  }
+  let yaml = fs.readFileSync(path.join(dir, 'writer-manifest.yaml'), 'utf8');
+  for (const unit of LOCATION_MEMBERS) {
+    const route = routes?.[unit] !== undefined ? routes[unit] : LOCATION_ROUTES[unit];
+    yaml += [
+      `  - unit_id: ${unit}`,
+      '    unit_type: service-location-page',
+      `    path: content/${unit}.md`,
+      `    route: ${route === null ? 'null' : route}`,
+      '    status: complete',
+      '    page_type: service-location',
+    ].join('\n') + '\n';
+    fs.writeFileSync(path.join(dir, 'content', unit + '.md'), '# ' + unit + '\n');
+  }
+  fs.writeFileSync(path.join(dir, 'writer-manifest.yaml'), yaml);
+  if (planner !== null) {
+    fs.writeFileSync(path.join(dir, 'compositions', 'manifest.yaml'), [
+      'blueprint: fixture-blueprint',
+      'skill: design-create-compositions',
+      'status: in_progress',
+      'units:',
+      ...planner.flatMap((u) => [
+        `  - unit_id: ${u.unit_id}`,
+        '    unit_type: ' + (u.path.startsWith('templates/') ? 'template' : 'custom'),
+        `    path: ${u.path}`,
+        `    wireframe_path: ${u.wireframe_path === null ? 'null' : '"' + u.wireframe_path + '"'}`,
+      ]),
+      '',
+    ].join('\n'));
+  }
+  return dir;
+}
+
+const serviceUnit: PlannerUnit = { unit_id: 'service', path: 'templates/service.json', wireframe_path: path.join(stemSet, 'wireframes', 'service.md') };
+const locationUnit = (key: string): PlannerUnit => ({ unit_id: key, path: 'templates/' + key + '.json', wireframe_path: path.join(stemSet, 'wireframes', 'service-location.md') });
+const standardPlanner = (key: string): PlannerUnit[] => [serviceUnit, locationUnit(key),
+  { unit_id: 'about', path: 'custom/about.json', wireframe_path: path.join(stemSet, 'wireframes', 'about.md') }];
+
+test('stem gate: manifest + one file per stem prints the same output as the manifest-less dir', () => {
+  const withManifest = stemDir({
+    service: ['SERVICE', SERVICE_MEMBERS],
+    location: ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, standardPlanner('location'));
+  const noManifest = stemDir({
+    service: ['SERVICE', SERVICE_MEMBERS],
+    location: ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, null);
+  try {
+    const a = check(path.join(withManifest, ''));
+    const b = check(path.join(noManifest, ''));
+    expect(a.code, 'with manifest exited ' + a.code + ': ' + a.stdout + a.stderr).toBe(0);
+    expect(b.code, 'without manifest exited ' + b.code + ': ' + b.stdout + b.stderr).toBe(0);
+    expect(a.stdout, 'manifest changes the resolved output').toBe(b.stdout);
+    const out = JSON.parse(a.stdout) as Sets;
+    expect(out.families.location).toEqual(LOCATION_MEMBERS);
+    expect(out.families.service).toEqual([...SERVICE_MEMBERS].sort());
+  } finally {
+    fs.rmSync(withManifest, { recursive: true, force: true });
+    fs.rmSync(noManifest, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: accepts a stem-named template without a planner claim', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, [serviceUnit]);
+  try {
+    const r = check(dir);
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    const out = JSON.parse(r.stdout) as Sets;
+    expect(out.families['service-location']).toEqual(LOCATION_MEMBERS);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: buffalo split into two files fails naming both files and the stem', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', ['buffalo-ny']],
+    'service-location-7': ['SERVICE-LOCATION', ['rochester-ny']],
+  }, standardPlanner('service-location'));
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'STEM_IN_TWO_TEMPLATES');
+    expect(hit, 'STEM_IN_TWO_TEMPLATES error in ' + r.stdout).toBeDefined();
+    expect(hit?.unit).toBe('service-location');
+    expect(hit?.detail).toContain('service-location.json');
+    expect(hit?.detail).toContain('service-location-7.json');
+    expect(hit?.detail).toContain('service-location');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: one service-location-7.json holding the family fails naming its key and stem', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location-7': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, standardPlanner('service-location'));
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'TEMPLATE_KEY_NOT_STEM' && e.unit === 'service-location-7');
+    expect(hit, 'TEMPLATE_KEY_NOT_STEM on service-location-7 in ' + r.stdout).toBeDefined();
+    expect(hit?.detail).toContain('service-location-7');
+    expect(hit?.detail).toContain('service-location');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: an unclaimed renamed file fails even when templateType names it', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location-7': ['SERVICE-LOCATION-7', LOCATION_MEMBERS],
+  }, standardPlanner('service-location'));
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    expect(errors.some((e) => e.error === 'TEMPLATE_KEY_NOT_STEM' && e.unit === 'service-location-7'),
+      'templateType cannot rename an unclaimed file: ' + r.stdout).toBe(true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: template whose members span two stems fails naming the template and both stems', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', [...SERVICE_MEMBERS, 'buffalo-ny']],
+    'service-location': ['SERVICE-LOCATION', ['rochester-ny']],
+  }, standardPlanner('service-location'));
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'FAMILY_SPLIT_STEMS' && e.unit === 'service');
+    expect(hit, 'FAMILY_SPLIT_STEMS on service in ' + r.stdout).toBeDefined();
+    expect(hit?.detail).toContain('service');
+    expect(hit?.detail).toContain('service-location');
+    expect(errors.some((e) => e.error === 'STEM_IN_TWO_TEMPLATES' && e.unit === 'service-location'),
+      'rochester alone does not share its stem: ' + r.stdout).toBe(false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: member with null route fails naming the member and route', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, standardPlanner('service-location'), { 'buffalo-ny': null });
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'MEMBER_NO_STEM' && e.unit === 'buffalo-ny');
+    expect(hit, 'MEMBER_NO_STEM on buffalo-ny in ' + r.stdout).toBeDefined();
+    expect(hit?.detail).toContain('buffalo-ny');
+    expect(hit?.detail).toMatch(/null/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: member route with no stem brief fails naming the member and route', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, standardPlanner('service-location'), { 'buffalo-ny': '/nowhere/' });
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'MEMBER_NO_STEM' && e.unit === 'buffalo-ny');
+    expect(hit, 'MEMBER_NO_STEM on buffalo-ny in ' + r.stdout).toBeDefined();
+    expect(hit?.detail).toContain('buffalo-ny');
+    expect(hit?.detail).toContain('/nowhere/');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: two wireframe roots fails naming both', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, null);
+  try {
+    const altRoot = path.join(dir, 'alt-wireframes');
+    fs.cpSync(stemSet, altRoot, { recursive: true });
+    const altPath = path.join(altRoot, 'wireframes', 'service-location.md');
+    fs.writeFileSync(path.join(dir, 'compositions', 'manifest.yaml'), [
+      'blueprint: fixture-blueprint',
+      'skill: design-create-compositions',
+      'status: in_progress',
+      'units:',
+      '  - unit_id: service',
+      '    unit_type: template',
+      '    path: templates/service.json',
+      `    wireframe_path: "${serviceUnit.wireframe_path}"`,
+      '  - unit_id: service-location',
+      '    unit_type: template',
+      '    path: templates/service-location.json',
+      `    wireframe_path: "${altPath}"`,
+      '',
+    ].join('\n'));
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'WIREFRAME_ROOTS_DISAGREE');
+    expect(hit, 'WIREFRAME_ROOTS_DISAGREE in ' + r.stdout).toBeDefined();
+    expect(hit?.detail).toContain(stemSet);
+    expect(hit?.detail).toContain(altRoot);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: wireframe_path not of the wireframes/<name>.md form fails naming the path', () => {
+  const bad = path.join(stemSet, 'service.md');
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, [
+    { unit_id: 'service', path: 'templates/service.json', wireframe_path: bad },
+    locationUnit('service-location'),
+  ]);
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'WIREFRAME_PATH_INVALID' && e.unit === 'service');
+    expect(hit, 'WIREFRAME_PATH_INVALID on service in ' + r.stdout).toBeDefined();
+    expect(hit?.detail).toContain(bad);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: reports malformed non-null wireframe declarations', () => {
+  const trailingSlash = path.join(stemSet, 'wireframes', 'service.md') + '/';
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, [
+    ...standardPlanner('service-location'),
+    { unit_id: 'empty-path', path: 'custom/empty-path.json', wireframe_path: '' },
+    { unit_id: 'trailing-slash', path: 'custom/trailing-slash.json', wireframe_path: trailingSlash },
+  ]);
+  try {
+    fs.appendFileSync(path.join(dir, 'compositions', 'manifest.yaml'),
+      '  - unit_id: numeric-path\n    path: custom/numeric-path.json\n    wireframe_path: 42\n');
+    const r = check(dir);
+    expect(r.code, r.stdout + r.stderr).toBe(1);
+    const errors = parseErrors(r).filter((e) => e.error === 'WIREFRAME_PATH_INVALID');
+    expect(errors.map((e) => e.unit)).toEqual(['empty-path', 'numeric-path', 'trailing-slash']);
+    expect(errors[0]!.detail).toContain("''");
+    expect(errors[1]!.detail).toContain('42');
+    expect(errors[2]!.detail).toContain(trailingSlash);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: wireframe root holding no readable set fails naming the path', () => {
+  const badRoot = path.join(os.tmpdir(), 'no-such-wireframes');
+  const bad = path.join(badRoot, 'wireframes', 'service.md');
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, [
+    { unit_id: 'service', path: 'templates/service.json', wireframe_path: bad },
+    { unit_id: 'service-location', path: 'templates/service-location.json', wireframe_path: path.join(badRoot, 'wireframes', 'service-location.md') },
+  ]);
+  try {
+    const r = check(dir);
+    expect(r.code, 'check exited ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    const hit = errors.find((e) => e.error === 'WIREFRAME_PATH_INVALID' && e.unit === 'service');
+    expect(hit, 'WIREFRAME_PATH_INVALID on service in ' + r.stdout).toBeDefined();
+    expect(hit?.detail).toContain(bad);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: empty wireframe directory fails naming the declared path', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, null);
+  try {
+    const wireframes = path.join(dir, 'wireframes');
+    fs.mkdirSync(wireframes);
+    const declared = path.join(wireframes, 'service.md');
+    fs.writeFileSync(path.join(dir, 'compositions', 'manifest.yaml'),
+      'units:\n  - unit_id: service\n    path: templates/service.json\n    wireframe_path: ' + JSON.stringify(declared) + '\n');
+    const r = check(dir);
+    expect(r.code, r.stdout + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    expect(errors.map(({ error, unit }) => ({ error, unit }))).toEqual([
+      { error: 'WIREFRAME_PATH_INVALID', unit: 'service' },
+    ]);
+    expect(errors[0]!.detail).toContain(declared);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: manifest whose every wireframe_path is null prints the manifest-less output', () => {
+  const nullPlanner: PlannerUnit[] = [serviceUnit, locationUnit('service-location')].map((u) => ({ ...u, wireframe_path: null }));
+  const withManifest = stemDir({
+    service: ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, nullPlanner);
+  const noManifest = stemDir({
+    service: ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, null);
+  try {
+    const a = check(withManifest);
+    const b = check(noManifest);
+    expect(a.code, 'all-null manifest exited ' + a.code + ': ' + a.stdout + a.stderr).toBe(0);
+    expect(a.stdout, 'all-null manifest changes the resolved output').toBe(b.stdout);
+  } finally {
+    fs.rmSync(withManifest, { recursive: true, force: true });
+    fs.rmSync(noManifest, { recursive: true, force: true });
+  }
+});
+
+test('stem gate: census mode never opens manifest.yaml', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'family-stem-census-'));
+  try {
+    const copyDir = path.join(dir, 'copy');
+    fs.mkdirSync(path.join(copyDir, 'prep'), { recursive: true });
+    fs.writeFileSync(path.join(copyDir, 'landing-page.md'), '# Landing\n\n## Hero\n\nCopy.\n');
+    fs.writeFileSync(path.join(copyDir, 'disclaimer.md'), '# Disclaimer\n');
+    fs.writeFileSync(path.join(copyDir, 'privacy-policy.md'), '# Privacy\n');
+    fs.writeFileSync(path.join(copyDir, 'prep', 'section-sequence.md'), '# Sections\n\n1. **Hero**\n');
+    const compositions = path.join(dir, 'compositions');
+    fs.mkdirSync(path.join(compositions, 'custom'), { recursive: true });
+    fs.writeFileSync(path.join(compositions, 'custom', 'landing-page.json'), JSON.stringify({ page: '/offer-a' }));
+    fs.writeFileSync(path.join(compositions, 'manifest.yaml'), 'units: [{{{\n');
+    const proc = run(['bun', script, 'check',
+      '--compositions', compositions,
+      '--landing-census', copyDir,
+      '--offer-slug', 'offer-a']);
+    expect(proc.code, 'census with malformed manifest exited ' + proc.code + ': ' + proc.stdout + proc.stderr).toBe(0);
+    const out = JSON.parse(proc.stdout) as Sets;
+    expect(out.custom).toEqual(['landing-page']);
+    expect(out.secondary.sort()).toEqual(['disclaimer', 'privacy-policy']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

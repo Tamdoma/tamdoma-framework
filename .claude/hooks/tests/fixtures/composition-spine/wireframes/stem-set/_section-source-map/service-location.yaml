@@ -1,0 +1,14 @@
+stem: service-location
+template_type: SERVICE-LOCATION
+routes:
+  - /buffalo-ny/
+  - /rochester-ny/
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: Name the service in this location.
+omission_waivers: []
+borrowed_bans: []

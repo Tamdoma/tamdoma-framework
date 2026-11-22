@@ -25,11 +25,25 @@
 // or UNIT_NO_ARTIFACT_NO_ASSIGNMENT when unassigned. An existing artifact
 // without an assignment fails UNASSIGNED_PAGE.
 // Exit 2 on usage errors.
+//
+// Stem gate (page-planner.md Step 2b's one-template-per-stem rule): in
+// writer-manifest mode, when <compositions>/manifest.yaml exists and some
+// unit carries a non-null wireframe_path of the form
+// <root>/wireframes/<name>.md, check resolves each template member's census
+// route through the shared wireframe reader at <root> and refuses a
+// template whose members span stems, two template files holding one stem,
+// and a template file no manifest unit claims that is not named its stem.
+// Landing census mode never opens the manifest, and a missing or all-null
+// manifest leaves the output below unchanged.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { inspect } from 'node:util';
 import * as yaml from 'js-yaml';
 import { fileExists } from './batch-size-fit';
 import { readLandingCensus } from '../libraries/landing-census';
+import { resolveRepoPathField } from '../libraries/repo-paths/index';
+import { joinRoute, readWireframes, WireframeError } from '../libraries/wireframe/wireframe';
+import type { Wireframes } from '../libraries/wireframe/wireframe';
 import { offerRoutes } from './offer-routes';
 import { routeKey } from './route-key';
 
@@ -61,10 +75,24 @@ export interface WriterManifest {
   units: WriterUnit[];
 }
 
+// One unit of the planner manifest.yaml found in the compositions dir:
+// path is the unit's composition output path relative to the dir.
+export interface PlannerUnitRef {
+  unit_id: string;
+  path: string;
+}
+
+export interface StemGate {
+  set: Wireframes;
+  manifestUnits: PlannerUnitRef[];
+}
+
 export interface ResolveInput {
   compositions: { custom: CustomComposition[]; templates: TemplateComposition[] };
   writerManifest: WriterManifest;
   secondaryUnitIds: string[];
+  stemGate?: StemGate;
+  manifestErrors?: AssignmentError[];
 }
 
 export interface AssignmentError {
@@ -84,6 +112,7 @@ const err = (error: string, unit: string, producer: Producer, detail: string): A
 export const resolveFamilies = (input: ResolveInput): ResolveResult => {
   const units = input.writerManifest.units;
   const errors: AssignmentError[] = [];
+  errors.push(...(input.manifestErrors ?? []));
 
   const idCount = new Map<string, number>();
   for (const u of units) idCount.set(u.unit_id, (idCount.get(u.unit_id) ?? 0) + 1);
@@ -115,6 +144,9 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
   const templates = [...input.compositions.templates].sort((a, b) =>
     a.key.localeCompare(b.key));
   const familyOf = new Map<string, string[]>();
+  const routeOf = new Map<string, string | null>(units.map((u) => [u.unit_id, u.route]));
+  const claimedPaths = new Set<string>((input.stemGate?.manifestUnits ?? []).map((u) => u.path));
+  const stemsSeen = new Map<string, string[]>();
   for (const t of templates) {
     for (const p of t.pages) familyOf.set(p, [...(familyOf.get(p) ?? []), t.key]);
     if (t.pages.length === 0) {
@@ -126,6 +158,44 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
         errors.push(err('FAMILY_MEMBER_NO_WRITER_PAGE', p, 'composer',
           'family ' + t.key + ' pages[] lists ' + p + ' but no writer census unit carries that unit_id'));
       }
+    }
+    if (input.stemGate !== undefined) {
+      const stems: string[] = [];
+      for (const p of t.pages) {
+        const route = routeOf.get(p);
+        if (route === undefined) continue;
+        if (route === null) {
+          errors.push(err('MEMBER_NO_STEM', p, 'composer',
+            'family ' + t.key + ' member ' + p + ' has census route null'));
+          continue;
+        }
+        try {
+          const stem = joinRoute(input.stemGate.set, route).stem;
+          if (!stems.includes(stem)) stems.push(stem);
+        } catch (e) {
+          if (!(e instanceof WireframeError)) throw e;
+          errors.push(err('MEMBER_NO_STEM', p, 'composer',
+            'family ' + t.key + ' member ' + p + ' route ' + route + ': ' + e.message));
+        }
+      }
+      if (stems.length > 1) {
+        errors.push(err('FAMILY_SPLIT_STEMS', t.key, 'composer',
+          'template ' + t.key + ' members resolve to stems ' + [...stems].sort().join(' ')));
+      } else if (stems.length === 1) {
+        const stem = stems[0]!;
+        stemsSeen.set(stem, [...(stemsSeen.get(stem) ?? []), t.key]);
+        if (t.key !== stem && !claimedPaths.has('templates/' + t.key + '.json')) {
+          errors.push(err('TEMPLATE_KEY_NOT_STEM', t.key, 'composer',
+            'template file ' + t.key + '.json is named ' + t.key + ' but its members resolve to stem ' + stem
+            + ' and no manifest unit claims templates/' + t.key + '.json'));
+        }
+      }
+    }
+  }
+  for (const [stem, keys] of stemsSeen) {
+    if (keys.length > 1) {
+      errors.push(err('STEM_IN_TWO_TEMPLATES', stem, 'composer',
+        'stem ' + stem + ' is held by template files ' + keys.map((k) => k + '.json').join(' ')));
     }
   }
 
@@ -289,6 +359,58 @@ const required = (flags: Map<string, string>, key: string): string => {
   return v;
 };
 
+// Builds the stem gate from the manifest's non-null wireframe_path values.
+// Every declared path must have the <root>/wireframes/<name>.md form, all
+// roots must agree, and the one root must hold a readable wireframe set;
+// violations become manifestErrors and leave stemGate null so the resolve
+// still runs without stem checks and the errors print in the same sorted
+// array.
+const stemGateOf = (file: string): { stemGate: StemGate | null; manifestErrors: AssignmentError[] } => {
+  const data = yaml.load(readFileSync(file, 'utf8'));
+  const rec = isRecord(data) ? data : {};
+  const rawUnits = Array.isArray(rec.units) ? rec.units : [];
+  const manifestUnits: PlannerUnitRef[] = [];
+  const manifestErrors: AssignmentError[] = [];
+  const roots: { unit: string; raw: string; resolved: string }[] = [];
+  for (const entry of rawUnits) {
+    const u = isRecord(entry) ? entry : {};
+    const unit: string = typeof u.unit_id === 'string' && u.unit_id !== '' ? u.unit_id : '<unnamed unit>';
+    const path: string = typeof u.path === 'string' ? u.path : '';
+    manifestUnits.push({ unit_id: unit, path });
+    const p = u.wireframe_path;
+    if (p === null || p === undefined) continue;
+    if (typeof p !== 'string' || !/\/wireframes\/[^/]+\.md$/.test(p)) {
+      manifestErrors.push(err('WIREFRAME_PATH_INVALID', unit, 'planner',
+        'unit ' + unit + ' wireframe_path ' + inspect(p) + ' is not of the form <root>/wireframes/<name>.md'));
+      continue;
+    }
+    const root: string = dirname(dirname(p));
+    roots.push({ unit, raw: p, resolved: resolve(resolveRepoPathField(root)) });
+  }
+  const distinctRoots = [...new Set(roots.map((r) => r.resolved))];
+  if (distinctRoots.length > 1) {
+    manifestErrors.push(err('WIREFRAME_ROOTS_DISAGREE', 'manifest.yaml', 'planner',
+      'manifest wireframe_path values resolve to two roots ' + distinctRoots.slice(0, 2).join(' and ')));
+    return { stemGate: null, manifestErrors };
+  }
+  if (manifestErrors.length > 0 || roots.length === 0) return { stemGate: null, manifestErrors };
+  const root: string = roots[0]!.resolved;
+  try {
+    const set: Wireframes = readWireframes(root);
+    if (set.stems.size === 0) {
+      throw new WireframeError('LAYOUT_INVALID', join(root, 'wireframes'), 'no stem markdown files');
+    }
+    return { stemGate: { set, manifestUnits }, manifestErrors };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    for (const r of roots) {
+      manifestErrors.push(err('WIREFRAME_PATH_INVALID', r.unit, 'planner',
+        'unit ' + r.unit + ' wireframe_path ' + r.raw + ' names a root holding no readable wireframe set: ' + message));
+    }
+    return { stemGate: null, manifestErrors };
+  }
+};
+
 const check = (args: string[]): void => {
   const flags = new Map<string, string>();
   for (let i = 0; i < args.length; i++) {
@@ -300,14 +422,20 @@ const check = (args: string[]): void => {
   const censusMode = flags.has('--landing-census');
   const expected = [...(censusMode ? CENSUS_FLAGS : WRITER_FLAGS)].sort().join(' ');
   if ([...flags.keys()].sort().join(' ') !== expected) usage();
-  const compositions = loadCompositions(required(flags, '--compositions'));
+  const compositionsDir = required(flags, '--compositions');
+  const compositions = loadCompositions(compositionsDir);
   const census = censusMode ? loadCensus(required(flags, '--landing-census'), required(flags, '--offer-slug')) : null;
+  const gate = !censusMode && existsSync(join(compositionsDir, 'manifest.yaml'))
+    ? stemGateOf(join(compositionsDir, 'manifest.yaml'))
+    : null;
   const result = resolveFamilies(
     census === null
       ? {
         compositions,
         writerManifest: loadWriterManifest(required(flags, '--writer-manifest')),
         secondaryUnitIds: loadSecondary(required(flags, '--secondary')),
+        stemGate: gate?.stemGate ?? undefined,
+        manifestErrors: gate !== null && gate.manifestErrors.length > 0 ? gate.manifestErrors : undefined,
       }
       : { compositions, writerManifest: census.manifest, secondaryUnitIds: census.secondaryUnitIds },
   );

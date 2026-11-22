@@ -1,0 +1,18 @@
+stem: service
+template_type: SERVICE
+routes:
+  - /plumbing-repair/
+  - /drain-cleaning/
+  - /water-heaters/
+  - /leak-detection/
+  - /sewer-repair/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the service and the service area.
+    word_ceiling: 60
+prohibited_sections: []
