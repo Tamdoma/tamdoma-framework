@@ -5685,6 +5685,23 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
     expect(result.stderr).toMatch(/SERVICES_MISMATCH [^:\n]+: [^\n]*\bunicorns\b/);
   });
 
+  test('[gso-c3] a geo_service row cannot stand in for its office city_service row', () => {
+    const cityService = '/bed-bugs/buffalo-ny';
+    const recorded = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const cityPages = recorded.routes.find((entry: PlanEntry) => entry.route === cityService)!.pages!;
+    const dir = withRow('buffalo', 'gso-missing-city-service', gsoRow(GEO_SERVICE), geoService({ pages: cityPages }));
+    const iaFile = path.join(dir, 'ia.md');
+    const planFile = path.join(dir, 'page-plan.yaml');
+    const lines = fs.readFileSync(iaFile, 'utf8').split('\n');
+    fs.writeFileSync(iaFile, lines.filter((line: string) => !line.includes(` | ${cityService} | `)).join('\n'));
+    const plan = readYaml<PagePlan>(planFile);
+    writeYaml(planFile, { routes: plan.routes.filter((entry: PlanEntry) => entry.route !== cityService) });
+
+    const result = gsoChecked(dir);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain(`SERVICES_MISMATCH ${GEO_SERVICE}: services [bed-bugs]`);
+  });
+
   test('[gso-c4] the plan-units-before folders keep only the national and ecommerce rows', () => {
     expect(fs.readdirSync(PLAN_UNITS_BEFORE).sort()).toEqual(['ecommerce', 'national']);
     expect(fs.existsSync(path.join(PLAN_UNITS_BEFORE, 'buffalo')), 'buffalo before folder').toBe(false);
