@@ -49,7 +49,7 @@ For each phase after approval:
 5. Read the returned log, then verify outputs per `/.claude/workflow/orchestrator/verification.md`.
 6. Update state and Recent-Actions rows per `/.claude/workflow/orchestrator/state-and-modes.md`.
 
-Checkpoint behavior is unchanged: `checkpoint: true` creates a `checkpoint_gate`; for non-review phases `checkpoint: false` auto-advances after deterministic verification passes. A review phase closes under `/.claude/workflow/orchestrator/parallel.md` "Repair Lane", on a fresh run that writes `repairs: []`, never through `advance-phase.ts`.
+`checkpoint: true` creates a `checkpoint_gate`. For non-review phases, `checkpoint: false` auto-advances after deterministic verification passes. A review that carries a repairs phase closes under `/.claude/workflow/orchestrator/parallel.md` "Repair Lane" on a fresh run that writes `repairs: []`. Skip `advance-phase.ts` for this walk close. A review without a repairs phase closes on its passing log and normal verification.
 
 ## Handoff Construction
 
