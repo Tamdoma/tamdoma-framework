@@ -37,7 +37,7 @@ const ITEMS: Record<PageName, MapItem[]> = Object.fromEntries(
 type Observed = { before: boolean; after: boolean; reduced_motion: boolean; js_off: boolean };
 const observed: Record<string, Record<string, Observed>> = {};
 
-async function snap(page: Page, selector: string): Promise<{ visible: boolean }> {
+async function snap(page: Page, selector: string): Promise<{ visible: boolean; in_viewport: boolean }> {
   return JSON.parse(await page.evaluate(itemVisibilityExpr(selector)));
 }
 
@@ -66,6 +66,10 @@ async function reach(page: Page, item: MapItem): Promise<void> {
     if (box) {
       await page.mouse.move(180, 400);
       await page.mouse.wheel(0, box.y + box.height / 2);
+      // mouse.wheel returns once the event is sent; the page scrolls on a
+      // later frame. Wait until the target is in the viewport, so no caller
+      // samples a page that has not scrolled yet.
+      await expect.poll(async () => (await snap(page, item.target as string)).in_viewport).toBe(true);
     }
   } else if (item.state === 'controlled' && item.controls) {
     for (const c of item.controls) await page.click(c.selector);
