@@ -220,13 +220,13 @@ function seedGateWithStamp(at: number): void {
   expect(hookState().checkpoint_gate?.prompt_stamp?.text).toBe('ship it');
 }
 
-function seedDispatch(windowKey: string, logPath: string): void {
+function seedDispatch(windowKey: string, logPath: string, outputs: Record<string, string> = {}): void {
   const handoffPath = `/.spec/handoffs/caa-${windowKey}.json`;
   const abs = path.join(TEST_SPEC_ROOT, 'handoffs', `caa-${windowKey}.json`);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, JSON.stringify({
     $schema: 'handoff-v1', id: `caa-${windowKey}`, mode: 'blueprint', skill: SKILL,
-    blueprint: BP, phase: PHASE, inputs: {}, outputs: { log_path: logPath }
+    blueprint: BP, phase: PHASE, inputs: {}, outputs: { log_path: logPath, ...outputs }
   }));
   mutateHookStateStrict((state: Record<string, any>) => {
     state.skill_dispatches = state.skill_dispatches || {};
@@ -378,7 +378,7 @@ test('script refuses an approval_skill gate naming the owning skill', () => {
 test('script refuses on an open deliverable failure and keeps the gate open', () => {
   resetAll();
   const at = blueprintState();
-  seedDispatch('w-deliverable', 'logs/caa-deliverable.md');
+  seedDispatch('w-deliverable', 'logs/caa-deliverable.md', { deliverable_path: 'deliverables/caa-missing.md' });
   seedDeliverableFailure('w-deliverable', 'deliverables/caa-missing.md');
   seedGate(at);
   seedGateWithStamp(at);
