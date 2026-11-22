@@ -73,7 +73,7 @@ const rule: Rule = {
       return result;
     }
 
-    // STOP BLOCKS ALL SPAWNS - user said "D) Stop"
+    // A stopped gate blocks all spawns until RESUME.
     if (checkpointGate.status === 'stopped') {
       pushBlock(result, 'checkpoint-stopped',
         `Workflow stopped for phase "${checkpointGate.phase}". Type RESUME to continue workflow.`,
@@ -172,8 +172,11 @@ const rule: Rule = {
       const requestedSlotIdx = requestedSlot?.index ?? requestedPhaseIndex;
 
       if (requestedSlotIdx > gatedSlotIdx) {
+        const approvalInstruction: string = checkpointGate.approval_skill
+          ? `When the operator approves, run ${checkpointGate.approval_skill}.`
+          : `When the operator approves, run bun .claude/workflow/scripts/approve-checkpoint.ts --phase ${checkpointGate.phase}.`;
         pushBlock(result, 'checkpoint-gate',
-          `Checkpoint required for phase "${checkpointGate.phase}". When the operator approves, run bun .claude/workflow/scripts/approve-checkpoint.ts --phase ${checkpointGate.phase}.`,
+          `Checkpoint required for phase "${checkpointGate.phase}". ${approvalInstruction}`,
           {
             gatedPhase: checkpointGate.phase,
             gatedSkill: checkpointGate.skill,

@@ -65,7 +65,7 @@ Before writing the handoff JSON, check the receiving procedure's declared input 
 
 At invocation time, `pretool-skill` checks the receiving contract and runs the Skill-applicable enforcement rules against the normalized invocation (`Skill` tool name, skill name, handoff path, parsed handoff):
 
-- `checkpoint-gate` — a pending checkpoint blocks until the user approves, skips, or stops.
+- `checkpoint-gate` — a pending checkpoint blocks later phases until approval or an allowed SKIP. A stopped gate blocks all Skill calls until `RESUME`.
 - `user-phase-gate` — phases whose actor is the user block skill invocation.
 - `verification-gate-failure` — a failed blocking verification gate blocks until resolved.
 - `handoff-schema` — the handoff must satisfy the field contract, including removed-field blocks.
@@ -74,7 +74,7 @@ At invocation time, `pretool-skill` checks the receiving contract and runs the S
 - `context-embed` — required embedded context inputs must be populated.
 - `parallel-execution` — parallelizable skills must run through the parallel lane.
 
-Remaining user controls on this lane: checkpoint approval (`A`/`Approve`), `RESUME` after a stopped checkpoint, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`. `user_confirmation.proceed` is compatibility metadata, never authority.
+When the operator approves a checkpoint, run `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>` or invoke the skill named by the gate's `approval_skill`. The other user controls are `RESUME` after a stopped checkpoint, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`. `user_confirmation.proceed` is compatibility metadata, never authority.
 
 ### Step 5: Write the Handoff
 
