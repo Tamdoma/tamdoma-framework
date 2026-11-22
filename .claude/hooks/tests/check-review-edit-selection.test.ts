@@ -30,6 +30,8 @@ function run(args: string[]): RunResult {
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
+// review-edit-guards: the hero carries a body line; a heading-only section is
+// a section_blank finding now, and this fixture asserts unrelated outcomes.
 const pageText = (title: string, extra = ''): string => [
   '---',
   'title: ' + title,
@@ -37,6 +39,7 @@ const pageText = (title: string, extra = ''): string => [
   '',
   '<!-- section: hero -->',
   '# ' + title,
+  'A line of body copy.',
   '<!-- /section -->',
   '',
   '<!-- METADATA -->',

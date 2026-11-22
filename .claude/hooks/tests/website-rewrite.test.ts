@@ -451,6 +451,16 @@ describe('rewrite recording: copy review step', () => {
   });
 
   test('r3: the recorded check-review-edit check website --units ran on the dispatch set and reruns to exit 0', () => {
+    // review-edit-guards criterion 4: the before record comes from the real
+    // `record` over this temp project's recorded trees. The temp project
+    // copies artifacts/workspaces/website, so the recorded record argv lands
+    // its output on the artifact's own rewrite-before.json path.
+    const recordArgv: string[] = scriptSteps()[stepIndex('check-review-edit record')].argv;
+    expect(recordArgv.slice(1, 3)).toEqual(['record', 'website']);
+    expect(recordArgv).toContain('--units');
+    fs.mkdirSync(path.join(project.root, WS_REL, 'logs/writing/check-review-edit'), { recursive: true });
+    const reRecord: RunResult = runIn(['bun', ...recordArgv]);
+    expect(reRecord.code, reRecord.stdout + reRecord.stderr).toBe(0);
     const argv: string[] = scriptSteps()[stepIndex('check-review-edit check')].argv;
     expect(argv.slice(1, 3)).toEqual(['check', 'website']);
     expect(argv).toContain('--units');
