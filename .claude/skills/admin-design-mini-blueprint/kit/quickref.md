@@ -30,9 +30,6 @@ phases:
     objective: "Audit the updated copy and mockup deliverables."
     inputs:
       target_skill: design-create-mockup
-      deliverable_paths:
-        - "<filled-by-orchestrator:update-hero-copy>"
-        - "<filled-by-orchestrator:update-home-mockup>"
     checkpoint: false
 
   - name: update-service-pages
@@ -56,8 +53,6 @@ phases:
     objective: "Audit all mini-blueprint changes before operator approval."
     inputs:
       target_skill: write-content
-      deliverable_paths:
-        - "<filled-by-orchestrator>"
     checkpoint: true
 ```
 
