@@ -8,9 +8,9 @@
     }
   ],
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case buffalo",
-  "source_revision": "e3244e31483fbd23845f9e2f6f27e947c346dafe",
-  "recorded_at": "2026-11-17T16:19:17.767Z",
-  "claude_version": "2.1.326 (Claude Code)",
+  "source_revision": "8e77e7bf9b10d647bebc024de82f5281dfd72e6e",
+  "recorded_at": "2026-11-22T19:34:14.911Z",
+  "claude_version": "2.1.330 (Claude Code)",
   "workspace": "website",
   "blueprint": "local-business-website",
   "phase": "seo-planning",
@@ -20,8 +20,8 @@
     "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "total_cost_usd": 3.032353199999999,
-  "wall_ms": 483470,
+  "total_cost_usd": 2.664647199999999,
+  "wall_ms": 432448,
   "sessions": [
     {
       "label": "seo-planning",
@@ -31,27 +31,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "bde283d5-9323-4575-9c60-0150e66710b5",
+      "session_id": "1462ac81-018f-4d3a-90a8-21db0460897c",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 101,
-          "outputTokens": 43865,
-          "cacheReadInputTokens": 5892711,
-          "cacheCreationInputTokens": 181956,
+          "inputTokens": 75,
+          "outputTokens": 43312,
+          "cacheReadInputTokens": 4212306,
+          "cacheCreationInputTokens": 178279,
           "webSearchRequests": 0,
-          "costUSD": 3.032353199999999,
+          "costUSD": 2.664647199999999,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 16160,
-          "cacheCreationEphemeral5mInputTokens": 159847,
-          "cacheCreationEphemeral1hInputTokens": 22109,
+          "thinkingTokens": 15386,
+          "cacheCreationEphemeral5mInputTokens": 156862,
+          "cacheCreationEphemeral1hInputTokens": 21417,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 3.032353199999999,
-      "wall_ms": 483470,
+      "total_cost_usd": 2.664647199999999,
+      "wall_ms": 432448,
       "launch_command": [
         "claude",
         "-p",
