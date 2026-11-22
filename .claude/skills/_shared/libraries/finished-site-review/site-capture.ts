@@ -257,7 +257,7 @@ const tileName = (slug: string, width: number, index: number): string =>
 const EXPR_ACTION_INVENTORY = `JSON.stringify((() => {
   const toLocal = (u) => { try {
     const p = new URL(u, location.href);
-    return p.host === location.host ? p.pathname : u;
+    return p.origin === location.origin ? p.pathname + p.search + p.hash : u;
   } catch { return u; } };
   const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
     .replace(/\\s+/g, ' ').trim().slice(0, 120);
