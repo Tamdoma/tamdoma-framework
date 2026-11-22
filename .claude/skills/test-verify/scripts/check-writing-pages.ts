@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { load, YAMLException } from 'js-yaml';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { LandingCensusError, readLandingCensus } from '../../_shared/libraries/landing-census';
+import { hasSectionBody, splitSections } from '../../_shared/libraries/page-sections';
 import { ValidatorHalt } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 import { validateRenderReadyFields } from './render-ready-core';
 import { buildProperNounAllowlist, requiresProperNounEvidence, validateProperNounSources, type ProperNounSpec } from './proper-noun-core';
@@ -264,19 +265,24 @@ function readText(path: string): string | null {
 
 function structureIssues(source: string, route: string, sections: string[]): PageIssue[] {
   const page = source.replace(/\r\n/g, '\n');
-  const markers = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((match) => match[1]);
+  const split = splitSections(page);
+  const markers = split.map((section) => section.id);
+  const bodies = new Map<string, string>();
+  for (const section of split) {
+    if (!bodies.has(section.id)) bodies.set(section.id, section.body);
+  }
   const specOrder = sections.filter((id) => markers.includes(id));
   const pageOrder = markers.filter((id) => sections.includes(id));
   const metadataAt = page.indexOf('<!-- METADATA -->');
   return [
     ...frontmatterIssues(page, route).map(structure),
     ...sections.filter((id) => !markers.includes(id)).map((id) => missingSection(`${id}: no section marker`)),
-    ...[...new Set(pageOrder)].filter((id) => sectionBody(page, id).trim() === '').map((id) => missingSection(`${id}: section is blank`)),
+    ...[...new Set(pageOrder)].filter((id) => !hasSectionBody(bodies.get(id) ?? '')).map((id) => missingSection(`${id}: section is blank`)),
     ...markers.filter((id) => !sections.includes(id)).map((id) => structure(`unexpected section marker ${id}`)),
     ...(pageOrder.join(',') === specOrder.join(',') ? [] : [structure(`section markers ${pageOrder.join(', ')} are not in spec order ${specOrder.join(', ')}`)]),
     ...(metadataAt === -1 ? [structure('missing <!-- METADATA -->')] : []),
     ...(metadataAt !== -1 && metadataAt < page.lastIndexOf('<!-- section: ') ? [structure('<!-- METADATA --> comes before the last section marker')] : []),
-    ...(markers.includes('hero') && !/^# \S/m.test(sectionBody(page, 'hero')) ? [structure('hero section has no # H1')] : [])
+    ...(markers.includes('hero') && !/^# \S/m.test(bodies.get('hero') ?? '') ? [structure('hero section has no # H1')] : [])
   ];
 }
 
@@ -289,13 +295,6 @@ function frontmatterIssues(page: string, route: string): string[] {
     ...(nonEmpty(frontmatter.slug) ? [] : ['frontmatter slug is empty']),
     ...(frontmatter.route === route ? [] : [`frontmatter route ${String(frontmatter.route)} differs from manifest route ${route}`])
   ];
-}
-
-// Mirrors sectionBody in client-voice-spine.test.ts: the text between a marker and the next marker or METADATA.
-function sectionBody(page: string, id: string): string {
-  const rest = page.slice(page.indexOf(`<!-- section: ${id} -->`)).split('\n').slice(1).join('\n');
-  const next = rest.search(/^<!-- (section: |METADATA)/m);
-  return next === -1 ? rest : rest.slice(0, next);
 }
 
 const structure = (detail: string): PageIssue => ({ check: 'structure', kind: 'violations', detail });
