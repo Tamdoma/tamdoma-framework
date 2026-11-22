@@ -226,24 +226,28 @@ function replayKind(state: HookStateData, record: SkillDispatch): ReplayKind {
   return 'completion';
 }
 
-function latestEvidenceRecord(dispatchId: string): EffortEvidenceRecord | null {
+function dispatchEvidenceRecords(dispatchId: string): EffortEvidenceRecord[] {
   let content: string;
   try {
     content = fs.readFileSync(specPath('orchestrator', 'effort-evidence.jsonl'), 'utf8');
   } catch {
-    return null;
+    return [];
   }
-  let latest: EffortEvidenceRecord | null = null;
+  const records: EffortEvidenceRecord[] = [];
   for (const line of content.split('\n')) {
     if (line.trim() === '') continue;
     try {
       const record = JSON.parse(line) as EffortEvidenceRecord;
-      if (record.dispatch_id === dispatchId) latest = record;
+      if (record.dispatch_id === dispatchId) records.push(record);
     } catch {
       continue;
     }
   }
-  return latest;
+  return records;
+}
+
+function latestEvidenceRecord(dispatchId: string): EffortEvidenceRecord | null {
+  return dispatchEvidenceRecords(dispatchId).at(-1) ?? null;
 }
 
 // The worker's transcript and agent for an evidence rebuild: the retained
@@ -451,10 +455,16 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   const { dispatch } = attempt.match;
   const dispatchId = dispatchIdOf(dispatch);
   const ledger = ledgerEntry(state, dispatch);
+  const records: EffortEvidenceRecord[] = dispatchEvidenceRecords(dispatchId);
+  const latestStart = ledger?.events.findLast((event) => event.kind === 'start');
+  const taskStopWithoutLedgerStop: boolean = ledger !== null
+    && !ledger.events.some((event) => event.kind === 'stop')
+    && records.some((record) => record.source === 'taskstop'
+      && (latestStart === undefined || Date.parse(record.recorded_at) >= latestStart.at));
   let terminalEvidence: string | undefined;
   let lastMessage: string | null = null;
   let recovered: RecoveredChildProof[] = [];
-  if (ledger === null) {
+  if (ledger === null || taskStopWithoutLedgerStop) {
     const terminal = legacyTerminalEvidence(state, dispatch, dispatch.agent_id);
     if ('unresolved' in terminal) {
       // The deferred route stays handback-only: every refusal after the
