@@ -709,7 +709,10 @@ test('effort-g: mismatch with unrun ordinary gates still blocks progression', ()
   // (consume-only semantics). The notice the worker would have seen is
   // queued on the record for the next admission.
   const key = normalizeRepoRelative(run.handoff);
-  expect(String(getDispatches()[key]?.notice_line ?? ''), 'unrun gate blocks the completion').toContain('GATE_UNRUN');
+  const notice = String(getDispatches()[key]?.notice_line ?? '');
+  expect(notice, 'unrun gate blocks the completion').toContain('GATE_UNRUN');
+  expect(notice).toContain('effort evidence mismatch (model-mismatch)');
+  expect(notice).toContain('recheck-completion.ts --step');
   expect(String(getDispatches()[key]?.failure_evidence ?? ''), 'the unrun gate names the failure').toContain('verification gates unrun: coverage-complete');
 
   const record = expectSingleEvidence(run, EFFORT_GATED_WORKER);
