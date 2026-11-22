@@ -29,7 +29,7 @@ import type { GateRunWork } from './hook-state-tracking';
 import { readPublishedBuildRecord } from './published-build';
 import { loadDeclaredArgTypes } from './subroutine-registry';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
-import { canonicalJson, gateInputRevision, gateRunCurrent, readResidueFreshness } from './residue-triage';
+import { canonicalJson, gateInputRevision, gateRunCurrent, gateSourceTreeRevision, readResidueFreshness } from './residue-triage';
 import { readHookState } from './hook-state-core';
 import type { GateAttempt, GateInput, SignalOrigin, SkillDispatch, TriageBindings, TriageBuildBinding } from './hook-state-core';
 import type { ParsedHandoff } from '../types';
@@ -517,7 +517,7 @@ export function resolveGateApplicability(
 // directory carries no claim worth hashing — completion and sibling writes
 // under it would void the run — so directories are skipped (D). Declared
 // artifacts are already refused as config errors when they resolve to one.
-function gateInputs(gate: Record<string, unknown>, skillDir: string, binding: GateArgBinding, window: string): GateInput[] {
+function gateInputs(gate: Record<string, unknown>, skillName: string, skillDir: string, binding: GateArgBinding, window: string): GateInput[] {
   const rawArgs: string[] = Array.isArray(gate.args) ? gate.args as string[] : [];
   const evidence: { path?: string } | undefined = gate.evidence as { path?: string } | undefined;
   const explicit: string[] = Array.isArray(gate.artifacts) ? gate.artifacts as string[] : [];
@@ -532,9 +532,19 @@ function gateInputs(gate: Record<string, unknown>, skillDir: string, binding: Ga
   const paths: string[] = [...resolvePaths(templates), path.join(skillDir, 'verification-gates.json'),
     ...(typeof gate.script === 'string' ? [path.join(skillDir, gate.script)] : []),
     ...(window !== '' ? [resolveRepoPathField(window)] : [])];
-  return [...new Set(paths)]
+  const inputs = [...new Set(paths)]
     .filter((inputPath: string): boolean => !(fs.existsSync(inputPath) && fs.statSync(inputPath).isDirectory()))
     .map((inputPath: string): GateInput => ({ path: inputPath, excludes: [], revision: gateInputRevision(inputPath) }));
+  // This verifier scans src/data itself. Keep its result bound to that tree,
+  // including an absent tree, without hashing the whole project directory.
+  if (skillName.toLowerCase() === 'dev-build-astro' && gate.id === 'metadata-boundary') {
+    const project = resolveGateProjectPath(binding);
+    if (project.ok) {
+      const dataPath = path.join(project.value, 'src/data');
+      inputs.push({ path: dataPath, excludes: [], revision: gateSourceTreeRevision(dataPath) });
+    }
+  }
+  return inputs;
 }
 
 /**
@@ -604,13 +614,13 @@ export function executeVerificationGates(input: {
         && Object.values(readHookState(true).gate_runs ?? {}).some((run) =>
           run.skill.toLowerCase() === input.skillName.toLowerCase()
           && run.gateId === gateId && run.phase === input.phase
-          && gateRunCurrent(run, input.attempt)
-          && run.outcome?.kind === 'passed')) {
+          && run.outcome?.kind === 'passed'
+          && gateRunCurrent(run, input.attempt))) {
         continue;
       }
       if (gateId !== null) ran.push(gateId);
 
-      const inputs: GateInput[] = gateInputs(gate, skillDir, gateArgBinding, input.attempt.window_key);
+      const inputs: GateInput[] = gateInputs(gate, input.skillName, skillDir, gateArgBinding, input.attempt.window_key);
       const recordRun = (id: string, outcome: { kind: 'passed' } | { kind: 'failed'; output: string }, build?: TriageBuildBinding): void => {
         recordGateRun(input.skillName, id, input.phase, Date.now(), problemCtx.artifacts, build, { ...runWork(outcome), inputs }, input.attempt);
       };

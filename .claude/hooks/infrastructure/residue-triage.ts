@@ -457,9 +457,6 @@ export function runArtifactsCurrent(artifacts: Record<string, string>): boolean 
   return true;
 }
 
-// File revisions only: a bound input is always a file — gate inputs skip
-// directories at run time — so a stored directory path reports stale (its
-// tree hash no longer recomputes) rather than hashing again.
 export function gateInputRevision(inputPath: string): string | null {
   const root: string = resolveRepoPathField(inputPath);
   if (!fs.existsSync(root)) return null;
@@ -467,15 +464,40 @@ export function gateInputRevision(inputPath: string): string | null {
   return createHash('sha256').update(fs.readFileSync(root)).digest('hex');
 }
 
-export function gateInputsCurrent(run: GateRun): boolean {
-  return (run.inputs ?? []).every((input: GateInput): boolean => gateInputRevision(input.path) === input.revision);
+const SOURCE_TREE_REVISION_PREFIX = 'tree:';
+
+export function gateSourceTreeRevision(inputPath: string): string {
+  const root = resolveRepoPathField(inputPath);
+  const status = fs.statSync(root, { throwIfNoEntry: false });
+  if (status === undefined) return SOURCE_TREE_REVISION_PREFIX + 'absent';
+  if (!status.isDirectory()) return SOURCE_TREE_REVISION_PREFIX + 'not-directory';
+  return SOURCE_TREE_REVISION_PREFIX + treeHashSync(root, []);
 }
 
-// Which bound inputs drifted since the run: changed file bytes, missing
-// files, and stored directory paths (unhashable since the walk was removed).
+function gateInputCurrent(input: GateInput): boolean {
+  if (!input.revision?.startsWith(SOURCE_TREE_REVISION_PREFIX)) {
+    return gateInputRevision(input.path) === input.revision;
+  }
+  try {
+    return gateSourceTreeRevision(input.path) === input.revision;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return false;
+    throw error;
+  }
+}
+
+export function gateInputsCurrent(run: GateRun): boolean {
+  return (run.inputs ?? []).every(gateInputCurrent);
+}
+
 export function gateInputDrift(run: GateRun): string[] {
   const drift: string[] = [];
   for (const input of run.inputs ?? []) {
+    if (input.revision?.startsWith(SOURCE_TREE_REVISION_PREFIX)) {
+      if (!gateInputCurrent(input)) drift.push(input.path);
+      continue;
+    }
     const resolved = resolveRepoPathField(input.path);
     if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
       drift.push(input.path + ' (was directory)');
