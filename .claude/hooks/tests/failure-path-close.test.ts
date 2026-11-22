@@ -1,6 +1,7 @@
 import { test, expect, beforeAll, afterAll, spyOn } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { copySkillDefinitions } from './harness/skill-definitions';
 
 /**
  * failure-path-close Test (new-rules-pilot criteria 5 and 8)
@@ -83,13 +84,23 @@ function repairSkillMd(name: string): void {
 
 // batch-lane.ts repair and its context-build import anchor every .claude
 // lookup at the script's own location plus the detected repo root, so the
-// spawned call must run a copy of the whole skills tree under TEMP_ROOT and
-// reach the real hooks modules through a symlink.
+// spawned call must run a copy of the skills it reads under TEMP_ROOT and
+// reach the real hooks modules through a symlink. The copy holds every skill's
+// definition plus the module closure batch-lane.ts loads, not the whole tree:
+// the whole tree is 16,000 entries that afterAll then has to remove.
 function installRepairSkillTrees(): void {
   const src = path.join(SOURCE_ROOT, '.claude');
   const dst = path.join(TEMP_ROOT, '.claude');
   fs.mkdirSync(dst, { recursive: true });
-  for (const rel of ['skills', 'workflow', 'workspaces']) {
+  copySkillDefinitions(SOURCE_ROOT, TEMP_ROOT);
+  for (const rel of [
+    'skills/_shared',
+    'skills/write-content',
+    'skills/dev-render-satellite/scripts',
+    'skills/test-audit-satellite-network/scripts/contrast-core.ts',
+    'workflow',
+    'workspaces',
+  ]) {
     fs.cpSync(path.join(src, rel), path.join(dst, rel), { recursive: true });
   }
   if (!fs.existsSync(path.join(dst, 'hooks'))) {
