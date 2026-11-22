@@ -924,6 +924,51 @@ test('t11-rerun: a failed gate re-runs in its attempt and the runner reports it'
   expect(fs.readFileSync(path.join(MARK_DIR, 'gate-a'), 'utf8'), 'a passed record is not re-executed').toBe('sentinel');
 }, { timeout: 120000 });
 
+test('metadata gate checks added page data after a same-attempt no-subject pass', () => {
+  clearStateArtifacts();
+  const skill = 'dev-build-astro';
+  const skillPath = path.join('.claude', 'skills', skill);
+  const registryPath = path.join(skillPath, 'verification-gates.json');
+  const registry = JSON.parse(fs.readFileSync(path.join(SOURCE_ROOT, registryPath), 'utf8')) as {
+    gates: { id: string; script: string }[];
+  };
+  const gate = registry.gates.find((entry) => entry.id === 'metadata-boundary')!;
+  for (const file of [path.join(skillPath, 'SKILL.md'), path.join(skillPath, gate.script),
+    '.claude/skills/_shared/constants/metadata-boundary.json']) {
+    writeFile(path.join(TEMP_ROOT, file), fs.readFileSync(path.join(SOURCE_ROOT, file), 'utf8'));
+  }
+  fs.symlinkSync(path.join(SOURCE_ROOT, skillPath, 'subroutines'), path.join(TEMP_ROOT, skillPath, 'subroutines'));
+  writeFile(path.join(TEMP_ROOT, registryPath), JSON.stringify({ ...registry, gates: [gate] }));
+
+  const site = path.join(TEMP_ROOT, 'metadata-site');
+  fs.mkdirSync(site);
+  const { handoff, log } = pathsFor('metadata-source', skill);
+  writeFile(path.join(TEMP_ROOT, handoff.slice(1)), JSON.stringify({
+    $schema: 'handoff-v1', id: 'metadata-source', skill, mode: 'direct', route: 'default',
+    inputs: { project_path: site }, outputs: { log_path: log }
+  }));
+  const args = ['--step', skill, '--session', 'metadata-source', '--window', handoff, '--opened_at', '1'];
+  const first = runGateRunner(args);
+  expect(first.status, first.stdout + first.stderr).toBe(0);
+  expect(gateRuns()[0].outcome?.kind).toBe('passed');
+
+  const homeFixture = path.join(import.meta.dir, 'fixtures/internal-gate-function/recordings/pre-page/project/src/data/pages/home.json');
+  const home = JSON.parse(fs.readFileSync(homeFixture, 'utf8')) as Record<string, string>;
+  const dataFile = path.join(site, 'src/data/pages/home.json');
+  writeFile(dataFile, JSON.stringify({ ...home, importedWriterText: '## SEO Principles Applied' }, null, 2));
+  const rerun = runGateRunner(args);
+  expect(rerun.status, rerun.stdout + rerun.stderr).toBe(1);
+  expect(rerun.stdout).toContain('SEO Principles Applied');
+
+  writeFile(dataFile, JSON.stringify(home));
+  const fixed = runGateRunner(args);
+  expect(fixed.status, fixed.stdout + fixed.stderr).toBe(0);
+  writeFile(dataFile, JSON.stringify({ ...home, importedWriterText: '## Handoff Notes' }, null, 2));
+  const edited = runGateRunner(args);
+  expect(edited.status, edited.stdout + edited.stderr).toBe(1);
+  expect(edited.stdout).toContain('Handoff Notes');
+}, { timeout: 120000 });
+
 test('F1: real analytics gate results expire when its non-unit inputs change', () => {
   clearStateArtifacts();
   const fixtures: string = path.join(SOURCE_ROOT, '.claude/skills/arch-create-analytics-config/scripts/fixtures/analytics-apply');
