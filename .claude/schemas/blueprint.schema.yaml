@@ -47,7 +47,7 @@ fields:
         required: false
         always_check_type: true
         pattern: "^[a-z][a-z0-9-]*$"
-        description: "Optional skill name that owns this checkpoint's approval. When set, a generic Approve or CHECKPOINT OVERRIDE: SKIP is refused naming this skill; only the named skill resolves the gate. always_check_type refuses a non-string value even on documents pinned at a legacy schema version."
+        description: "Optional skill name that owns this checkpoint's approval. When set, the generic approve path (workflow/scripts/approve-checkpoint.ts) and CHECKPOINT OVERRIDE: SKIP are refused naming this skill; only the named skill resolves the gate. always_check_type refuses a non-string value even on documents pinned at a legacy schema version."
       actor:
         type: enum
         values: ["user", "system", "skill"]
