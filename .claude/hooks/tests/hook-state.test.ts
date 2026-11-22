@@ -319,6 +319,27 @@ blocked: false`);
     expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').includes('None - checkpoint resolved.'), 'unavailable approval should clear pending checkpoint context').toBe(true);
   });
 
+  test('checkpoint approval still checks the phase and owner when phase context is unavailable', () => {
+    writeWorkspaceStateMd(`mode: direct
+phase: direct
+current_phase_index: 0`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'content-writing',
+      phaseIndex: blueprintPhaseIndex('local-business-website', 'content-writing'),
+      skill: 'write-batch',
+      approvalSkill: 'admin-satellite-approve'
+    });
+    const gate = hookState.getCheckpointGate();
+
+    const wrongPhase = hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'admin-satellite-approve' });
+    const wrongOwner = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'admin-satellite-reject' });
+
+    expect(wrongPhase.status).toBe('invalid-gate');
+    expect(wrongOwner.status).toBe('invalid-gate');
+    expect(hookState.getCheckpointGate()).toEqual(gate);
+  });
+
   test('advancePhase transitions final phase to completed', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
