@@ -32,7 +32,7 @@ import {
 } from './phase-actor';
 import { checkerProblemGate, findingUnitIds, gateRunCurrent, runCoversFinding } from './residue-triage';
 import { getSkillByName } from './skill-registry';
-import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
+import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   AgentLifecycleEntry,
   AgentLifecycleEvent,
@@ -182,7 +182,7 @@ export function denialHits(
   return resolved;
 }
 
-type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths' | 'create_only_business_paths' | 'read_business_paths'>;
+type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths' | 'create_only_business_paths' | 'amend_business_paths' | 'read_business_paths'>;
 
 function normalizeDirectoryRoot(filePath: string): string {
   return normalizeRepoRelative(filePath).replace(/\/+$/, '');
@@ -203,12 +203,14 @@ export function buildDeclaredOutputAuthority(
 
   const businessPaths: string[] = (handoff.outputs.business_paths ?? []).map(normalizeRepoRelative);
   const createOnly: boolean = handoff.skill === BUSINESS_RECORD_LANE_SKILL;
+  const amend: boolean = handoff.skill === BUSINESS_RECORD_AMEND_SKILL;
   return {
     handoff_path: handoffPath,
     exact_paths: exactPaths,
     directory_roots: directoryRoots,
-    business_paths: createOnly ? [] : businessPaths,
+    business_paths: createOnly || amend ? [] : businessPaths,
     ...(createOnly ? { create_only_business_paths: businessPaths, claimed_business_paths: [] } : {}),
+    ...(amend ? { amend_business_paths: businessPaths } : {}),
     ...(sourcePathLists.length === 0
       ? {}
       : { read_business_paths: [...new Set(sourcePathLists.flat().map(normalizeRepoRelative))] })
@@ -2601,6 +2603,10 @@ export function matchDeclaredBusinessOutput(normalizedPath: string, now: number 
 
 export function matchCreateOnlyBusinessOutput(normalizedPath: string, now: number = Date.now()): boolean {
   return anyLiveDeclaredOutputWindow((window) => window.create_only_business_paths?.includes(normalizedPath) === true, now);
+}
+
+export function matchAmendBusinessOutput(normalizedPath: string, now: number = Date.now()): boolean {
+  return anyLiveDeclaredOutputWindow((window) => window.amend_business_paths?.includes(normalizedPath) === true, now);
 }
 
 // Stamps the create an admitted lane Write stands for: the pretool allows the

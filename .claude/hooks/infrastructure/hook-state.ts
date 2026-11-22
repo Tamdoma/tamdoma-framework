@@ -28,7 +28,7 @@
  * }
  */
 
-export { CACHE_TTL_MS, BUSINESS_RECORD_LANE_SKILL, readHookState, writeHookState, mutateHookStateStrict, resetState, invalidateCache, shouldEmitNotice, getNoticeStats, appendRetiredSignal } from './hook-state-core';
+export { CACHE_TTL_MS, BUSINESS_RECORD_LANE_SKILL, BUSINESS_RECORD_AMEND_SKILL, readHookState, writeHookState, mutateHookStateStrict, resetState, invalidateCache, shouldEmitNotice, getNoticeStats, appendRetiredSignal } from './hook-state-core';
 export type {
   AttemptRecord,
   DeclaredOutputWindow,
@@ -73,6 +73,7 @@ export {
   matchDeclaredOutputWindow,
   matchDeclaredBusinessOutput,
   matchCreateOnlyBusinessOutput,
+  matchAmendBusinessOutput,
   claimCreateOnlyBusinessOutput,
   businessReadDecision,
   declaredOutputWindowKeysForPath,

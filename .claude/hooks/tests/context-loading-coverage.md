@@ -6,6 +6,7 @@
 | admin-activate-partner | no_libraries | 0 | 0 | - |
 | admin-activate-workspace | no_libraries | 0 | 0 | - |
 | admin-add-business-records | no_libraries | 0 | 0 | - |
+| admin-amend-business-records | no_libraries | 0 | 0 | - |
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
 | admin-client-handover | no_libraries | 0 | 0 | - |
 | admin-create-resume-state | no_libraries | 0 | 0 | - |

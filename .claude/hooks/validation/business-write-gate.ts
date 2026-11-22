@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { formatInvalidSelection, getCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { PhaseActorResult, PhaseActorResolution } from '../infrastructure/phase-actor';
-import { BUSINESS_RECORD_LANE_SKILL, claimCreateOnlyBusinessOutput, matchCreateOnlyBusinessOutput, matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
+import { BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, claimCreateOnlyBusinessOutput, matchAmendBusinessOutput, matchCreateOnlyBusinessOutput, matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
 import { businessDir, normalizeRepoRelative, repoRoot, rootSpecDir } from '../infrastructure/paths';
 import type { ProducesEntry } from '../types/contracts';
 export type BusinessRealPathStatus = 'outside-root' | 'inside-root' | 'inside-from-client' | 'rejected';
@@ -236,7 +236,7 @@ export function classifyDeclaredBusinessPath(rawPath: string, produces: Produces
   if (rawPath.endsWith('/') || pr.status !== 'inside-root' || pr.normalized === businessRoot) {
     return 'invalid';
   }
-  if (skillName === BUSINESS_RECORD_LANE_SKILL) {
+  if (skillName === BUSINESS_RECORD_LANE_SKILL || skillName === BUSINESS_RECORD_AMEND_SKILL) {
     return 'declared';
   }
   const declared: boolean = (produces ?? []).some(function (entry: ProducesEntry): boolean {
@@ -317,6 +317,25 @@ function decideRecordLaneWrite(input: DecideBusinessWriteInput, pr: BusinessReal
     phase: phase
   };
 }
+// The amend lane admits a declared path for Edit-only changes: a worker's
+// Edit to a file that already exists is allowed; every other operation on
+// that list denies here and never reaches info-gathering.
+function decideAmendLaneWrite(input: DecideBusinessWriteInput, pr: BusinessRealPathResult, phase: BusinessPhasePermission): DecideBusinessWriteResult {
+  const exists: boolean = pr.absolutePath !== null && fs.existsSync(pr.absolutePath);
+  if (input.operation === 'Edit' && exists) {
+    return { allowed: true, reason: 'declared-business-output' };
+  }
+  const detail: string = input.operation === 'Edit'
+    ? 'the record file does not exist'
+    : 'the amend lane admits Edit only';
+  return {
+    allowed: false,
+    type: 'user-phase-write',
+    message: '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ': business record amend records are edit-only (' + detail + '). ' + suffix() + ' path=' + pr.normalized,
+    phase: phase
+  };
+}
+
 export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusinessWriteResult {
   const filePath: string = input.filePath;
   const operation: string = input.operation;
@@ -340,6 +359,9 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
   }
   if (input.agentId !== null && input.agentId !== '' && matchCreateOnlyBusinessOutput(pr.normalized)) {
     return decideRecordLaneWrite(input, pr, phase);
+  }
+  if (input.agentId !== null && input.agentId !== '' && matchAmendBusinessOutput(pr.normalized)) {
+    return decideAmendLaneWrite(input, pr, phase);
   }
   if (input.agentId !== null && input.agentId !== '' && matchDeclaredBusinessOutput(pr.normalized)) {
     return { allowed: true, reason: 'declared-business-output' };

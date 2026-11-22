@@ -15,6 +15,7 @@ import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { getSkillByName, getSkillEffortPin, skillLogPath } from '../infrastructure/skill-registry';
 import { classifyDeclaredBusinessPath } from './business-write-gate';
+import { BUSINESS_RECORD_AMEND_SKILL } from '../infrastructure/hook-state';
 import {
   activeWorkspace,
   repoRelativePath,
@@ -1148,6 +1149,33 @@ function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   }
   validateBatchOutputs(h, errors);
   validateBusinessPaths(h, errors);
+  validateAmendDecisions(h, errors);
+}
+
+// Amend items carry the operator's quoted decision; a blank words or date
+// is refused here at dispatch. Unlisted paths and missing files are refused
+// by the write gate, not here.
+function validateAmendDecisions(h: HandoffObject, errors: string[]): void {
+  if (h.skill !== BUSINESS_RECORD_AMEND_SKILL) {
+    return;
+  }
+  const amends: unknown = h.inputs?.amends;
+  if (!Array.isArray(amends)) {
+    return;
+  }
+  amends.forEach((item: unknown, index: number): void => {
+    const record: Record<string, unknown> | null = item !== null && typeof item === 'object' && !Array.isArray(item) ? item as Record<string, unknown> : null;
+    const decision: unknown = record?.decision;
+    const decRecord: Record<string, unknown> | null = decision !== null && typeof decision === 'object' && !Array.isArray(decision) ? decision as Record<string, unknown> : null;
+    const words: unknown = decRecord?.words;
+    const date: unknown = decRecord?.date;
+    if (typeof words !== 'string' || words.trim() === '') {
+      errors.push(`handoff-amend-decision-invalid: inputs.amends[${index}] decision.words must be a non-blank string`);
+    }
+    if (typeof date !== 'string' || date.trim() === '') {
+      errors.push(`handoff-amend-decision-invalid: inputs.amends[${index}] decision.date must be a non-blank string`);
+    }
+  });
 }
 
 function validateBusinessPaths(h: HandoffObject, errors: string[]): void {
