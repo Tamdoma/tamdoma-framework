@@ -329,6 +329,21 @@ test('stem gate: manifest + one file per stem prints the same output as the mani
   }
 });
 
+test('stem gate: accepts a stem-named template without a planner claim', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, [serviceUnit]);
+  try {
+    const r = check(dir);
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    const out = JSON.parse(r.stdout) as Sets;
+    expect(out.families['service-location']).toEqual(LOCATION_MEMBERS);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('stem gate: buffalo split into two files fails naming both files and the stem', () => {
   const dir = stemDir({
     'service': ['SERVICE', SERVICE_MEMBERS],
