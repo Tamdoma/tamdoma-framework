@@ -394,8 +394,13 @@ const stemGateOf = (file: string): { stemGate: StemGate | null; manifestErrors: 
     return { stemGate: null, manifestErrors };
   }
   if (manifestErrors.length > 0 || roots.length === 0) return { stemGate: null, manifestErrors };
+  const root: string = roots[0]!.resolved;
   try {
-    return { stemGate: { set: readWireframes(roots[0]!.resolved), manifestUnits }, manifestErrors };
+    const set: Wireframes = readWireframes(root);
+    if (set.stems.size === 0) {
+      throw new WireframeError('LAYOUT_INVALID', join(root, 'wireframes'), 'no stem markdown files');
+    }
+    return { stemGate: { set, manifestUnits }, manifestErrors };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     for (const r of roots) {
