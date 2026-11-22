@@ -5676,6 +5676,120 @@ describe('[gsp-c2] plan-units and resolveStem borrow through borrows (geo-servic
   }
 });
 
+// ---------- geo-pages-own-stem: geo pages take BASE_STEMS with facts-only evidence ----------
+
+describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criteria 1-5)', () => {
+  const GEO_AREA = '/locations/buffalo-ny/alden';
+  const GEO_SERVICE = `${GEO_AREA}/bed-bugs`;
+  const geoService = (over: Partial<PlanEntry> = {}): PlanEntry => ({
+    route: GEO_SERVICE, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: '/locations/buffalo-ny' },
+    reads: readYaml<PagePlan>(scopeFile('buffalo')).routes.find((entry: PlanEntry) => entry.route === '/bed-bugs/buffalo-ny')!.reads!, ...over
+  });
+  const gsoRow = (route: string): string => `│   │   └── 🔧 Bed Bug Exterminator in Alden | ${route} | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "bed bug exterminator alden"`;
+  const gsoChecked = (dir: string): Run => checkPlan(dir, recordedInputs('buffalo'));
+  const gsoUnitRoutes = (set: WfSet): string[] =>
+    fs.readdirSync(path.join(set.evidence, 'units')).flatMap((file: string) => readYaml<WfUnit>(path.join(set.evidence, 'units', file)).routes);
+
+  test('[gso-c1] on the committed Buffalo page plan every geo_area page takes stem service-area with facts_only no_read evidence, and no page carries borrowed_from', () => {
+    const set = { ...replaySet('buffalo'), scope: scopeFile('buffalo') };
+    const scope = readYaml<PagePlan>(scopeFile('buffalo')).routes;
+    const geo = scope.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
+    expect(geo.length).toBe(16);
+    const result = planUnits(set);
+    expectOk(result, 'plan-units on the Buffalo evidence scope');
+    for (const entry of geo) {
+      const page = factOf(set, entry.route);
+      expect(page.stem, `${entry.route} stem`).toBe('service-area');
+      expect(page.evidence, `${entry.route} evidence`).toEqual({ kind: 'facts_only', reason: 'no_read' });
+      expect(result.stdout, `${entry.route} FACTS_ONLY line`).toContain(`FACTS_ONLY ${entry.route} no_read`);
+    }
+    for (const page of routeFacts(set)) {
+      expect(page.evidence, `${page.route} borrowed_from`).not.toHaveProperty('borrowed_from');
+    }
+  });
+
+  test('[gso-c2] a geo_service entry takes stem service-area-combo with the same facts-only evidence and is in no unit', () => {
+    const base = replaySet('buffalo');
+    const scope = readYaml<PagePlan>(base.scope).routes;
+    const reads = scope.find((entry: PlanEntry) => entry.route === '/bed-bugs/buffalo-ny')!.reads!;
+    const scopeFile = path.join(base.root, 'gso-scope.yaml');
+    writeYaml(scopeFile, {
+      routes: [
+        ...scope,
+        {
+          route: GEO_SERVICE, name: 'Bed Bug Exterminator in Alden', type: 'SERVICE-AREA-COMBO', page_type: 'SERVICE-AREA-COMBO',
+          keyword: 'bed bug exterminator alden', tree_parent: GEO_AREA,
+          page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: '/locations/buffalo-ny' },
+          reads
+        }
+      ]
+    });
+    const set = { ...base, scope: scopeFile };
+    const result = planUnits(set);
+    expectOk(result, 'plan-units with a geo_service entry');
+    const page = factOf(set, GEO_SERVICE);
+    expect(page).toMatchObject({ page_role: 'geo_service', template_type: 'SERVICE-AREA-COMBO', office: 'buffalo-ny', area: 'Alden' });
+    expect(page.stem).toBe('service-area-combo');
+    expect(page.evidence).toEqual({ kind: 'facts_only', reason: 'no_read' });
+    expect(gsoUnitRoutes(set), 'no unit holds the geo_service page').not.toContain(GEO_SERVICE);
+    expect(result.stdout).not.toContain(`READ_NOTE ${GEO_SERVICE} `);
+    expect(result.stdout).toContain(`FACTS_ONLY ${GEO_SERVICE} no_read`);
+  });
+
+  test('[gso-c3] the page plan reader refuses an entry carrying a borrows key as an unknown key', () => {
+    const dir = withRow('buffalo', 'gso-borrows-key', gsoRow(GEO_SERVICE), geoService());
+    fs.writeFileSync(
+      path.join(dir, 'page-plan.yaml'),
+      dump({
+        routes: readYaml<PagePlan>(path.join(dir, 'page-plan.yaml')).routes.map(
+          (entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, borrows: '/bed-bugs/buffalo-ny' } : entry)
+        )
+      })
+    );
+    const result = gsoChecked(dir);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('PAGE_PLAN_INVALID');
+    expect(result.stderr).toContain('borrows');
+  });
+
+  test('[gso-c3] stamp-page-plan writes no borrows key, and a geo_service entry naming a service its office has no city_service page for is refused naming it', () => {
+    const dir = withRow('buffalo', 'gso-stamp', gsoRow(GEO_SERVICE), geoService());
+    const stamped = readYaml<PagePlan>(path.join(dir, 'page-plan.yaml')).routes;
+    for (const entry of stamped) expect(entry, `${entry.route} borrows`).not.toHaveProperty('borrows');
+    fs.writeFileSync(
+      path.join(dir, 'page-plan.yaml'),
+      dump({
+        routes: stamped.map(
+          (entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, services: ['unicorns'], reads: [] } : entry)
+        )
+      })
+    );
+    const result = gsoChecked(dir);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toMatch(/SERVICES_MISMATCH [^:\n]+: [^\n]*\bunicorns\b/);
+  });
+
+  test('[gso-c4] the plan-units-before folders keep only the national and ecommerce rows', () => {
+    expect(fs.readdirSync(PLAN_UNITS_BEFORE).sort()).toEqual(['ecommerce', 'national']);
+    expect(fs.existsSync(path.join(PLAN_UNITS_BEFORE, 'buffalo')), 'buffalo before folder').toBe(false);
+    expect(fs.existsSync(path.join(PLAN_UNITS_BEFORE, 'buffalo-first')), 'buffalo-first before folder').toBe(false);
+  });
+
+  test('[gso-c5] every geo page brief of the re-recorded Buffalo set sits in a sidecar whose base stem is service-area', () => {
+    const { set } = replayOf('buffalo');
+    const w = wfPaths(set.wireframes);
+    const scope = readYaml<PagePlan>(set.scope).routes;
+    const geo = scope.filter((entry: PlanEntry) => entry.page_role === 'geo_area').map((entry: PlanEntry) => entry.route);
+    expect(geo.length).toBeGreaterThan(0);
+    for (const route of geo) {
+      const brief = pageBrief(set, route);
+      const sidecar = readYaml<WfSidecar>(w.sidecar(brief.stem));
+      expect(sidecar.base_stem ?? sidecar.stem, `${route} sidecar base stem`).toBe('service-area');
+      expect(sidecar.routes, `${route} sidecar membership`).toContain(route);
+    }
+  });
+});
+
 // ---------- stage 7: SEO planning ----------
 
 type SeoMetaRecord = { route: string; title: string; description: string; h1: string; primary_keyword: string };
