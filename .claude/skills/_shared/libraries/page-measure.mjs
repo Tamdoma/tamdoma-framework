@@ -1490,7 +1490,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
     if (evidence && typeof evidence.tiles === 'function') {
       let lastScroll = 0;
       for (let i = 1; i <= 50; i += 1) {
-        await evalVoid(browser, target, 'window.scrollTo(0, ' + String(i * 800) + '), null');
+        await evalVoid(browser, target, `window.scrollTo({ top: ${i * 800}, behavior: "instant" })`);
         await settlePage(browser, target);
         if (holdMs > 0) await hold();
         const scrollY = await evalOnPage(browser, target, 'JSON.stringify(Math.round(window.scrollY))');
