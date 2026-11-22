@@ -57,14 +57,14 @@ For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}
 
 ```json
 {
-  "name": "Pageview - Thank You - {goal_name}",
-  "type": "pageview",
+  "name": "Dom Ready - Thank You - {goal_name}",
+  "type": "domReady",
   "filter": [
     {
-      "type": "equals",
+      "type": "matchRegex",
       "parameter": [
         {"type": "template", "key": "arg0", "value": "{{Page Path}}"},
-        {"type": "template", "key": "arg1", "value": "{thank_you_path}"}
+        {"type": "template", "key": "arg1", "value": "{thank_you_pattern}"}
       ]
     },
     {
@@ -188,7 +188,7 @@ For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
+    {"type": "template", "key": "measurementIdOverride", "value": "{measurement_id}"},
     {"type": "template", "key": "eventName", "value": "{event_name}"}
   ],
   "firingTriggerId": ["__TRIGGER_REF__{trigger_ref}__"]
@@ -202,35 +202,35 @@ For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
+    {"type": "template", "key": "measurementIdOverride", "value": "{measurement_id}"},
     {"type": "template", "key": "eventName", "value": "{event_name}"},
-    {"type": "list", "key": "eventParameters", "list": [
+    {"type": "list", "key": "eventSettingsTable", "list": [
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "transaction_id"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.transaction_id}}"}
+          {"type": "template", "key": "parameter", "value": "transaction_id"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.transaction_id}}"}
         ]
       },
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "items"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.items}}"}
+          {"type": "template", "key": "parameter", "value": "items"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.items}}"}
         ]
       },
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "value"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.value}}"}
+          {"type": "template", "key": "parameter", "value": "value"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.value}}"}
         ]
       },
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "currency"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.currency}}"}
+          {"type": "template", "key": "parameter", "value": "currency"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.currency}}"}
         ]
       }
     ]}
@@ -260,13 +260,7 @@ Goals marked as conversions should be flagged in GA4 Admin:
 - `begin_checkout`
 - `purchase`
 
-**To mark as conversion via GA4 Admin API:**
-```
-POST /properties/{property_id}/conversionEvents
-{
-  "eventName": "{event_name}"
-}
-```
+`scripts/apply-gtm-api.ts` marks them as GA4 key events on the apply arm.
 
 ## Usage from Skills
 

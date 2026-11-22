@@ -19,7 +19,7 @@ mode:
   type: string
   enum: [plan, apply]
   required: true
-  description: "plan=preview only (no API mutations), apply=resources created"
+  description: "plan=preview only (no API mutations), apply=configured via API or console import"
 api_mode:
   type: string
   enum: [enabled, disabled]

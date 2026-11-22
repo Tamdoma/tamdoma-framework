@@ -51,36 +51,7 @@ $schema: handoff-v1
 | Mode | API Mutations | Output |
 |------|---------------|--------|
 | `plan` | No | gtm-desired-state.json with `__TRIGGER_REF__` placeholders |
-| `apply` | Yes | Real IDs in outputs.json, resolved trigger IDs |
-
-### Mode Decision Matrix
-
-| Mode | Credentials | Operator election | Result |
-|------|-------------|-------------------|--------|
-| `plan` | Any | (n/a) | Proceed (no API calls) |
-| `apply` | Present | (automatic) | `apply-elected` → resolve target, create/configure, publish, write `outputs.json` |
-| `apply` | Missing | apply | `HALT: MISSING_CREDENTIALS` with the missing NAMES; configure and re-run `analytics-apply-preflight` |
-| `apply` | Missing | decline | `declined` → ship un-configured; build stays green; the gate passes (records `analytics-apply-branch.json`) |
-
-A missing-credentials apply run is no longer forced to `mode=plan`: declining is
-an explicit, recorded branch. See `## Apply Branch Contract` below for the
-authoritative decision matrix and the `analytics-apply-branch.json` source of truth.
-
-### API Mode Detection
-
-Check environment variables:
-```
-GOOGLE_OAUTH_CLIENT_ID
-GOOGLE_OAUTH_CLIENT_SECRET
-GOOGLE_OAUTH_REFRESH_TOKEN
-```
-
-AND integrations file at `/.spec/shared/business/integrations/google-analytics.yaml`.
-
-| Condition | api_mode |
-|-----------|----------|
-| All env vars present AND integrations file exists | `enabled` |
-| Any missing | `disabled` |
+| `apply` (apply-elected) | Yes | gtm-container-import.json, then real IDs and the live readback in outputs.json |
 
 ### GSC Configuration (Optional)
 
@@ -195,8 +166,8 @@ explicit `false` and `[]` values are kept. The resolved
 `providers.clarity` is always defined — `undefined` no longer occurs.
 
 `analytics_requirements.clarity.project_id` is optional except on the
-`mode=apply`, `decision=declined`, GTM import branch when Clarity is enabled.
-That branch requires the non-secret public value before import generation and
+`mode=apply` GTM import branches (`apply-elected` and `declined`) when Clarity
+is enabled. Those branches require the non-secret public value before import generation and
 HALTs with `MISSING_IMPORT_INPUT` when it is absent or empty.
 
 ### Clarity Decision Rules
@@ -227,7 +198,7 @@ For reliable apply mode execution:
 
 2. In plan mode, tags use `firingTriggerId: ["__TRIGGER_REF__{trigger_ref}__"]`
 
-3. In apply mode, resolve all `__TRIGGER_REF__*__` placeholders to real trigger IDs
+3. `scripts/serialize-gtm-import.js` resolves every `__TRIGGER_REF__*__` placeholder in the import file
 
 ### Required Resources
 
@@ -252,15 +223,6 @@ DataLayer variables required:
 - `ecommerce.currency`
 - `ecommerce.transaction_id`
 
-### Conversion Marking
-
-Default conversions (mark in GA4 Admin when mode=apply):
-- `form_submission` (generate_lead)
-- `phone_click` (phone_call)
-- `signup` (sign_up)
-- `begin_checkout`
-- `purchase`
-
 ## Output Artifacts Contract
 
 ### Required Files (All Modes)
@@ -280,7 +242,7 @@ Default conversions (mark in GA4 Admin when mode=apply):
 |------|-----------|
 | `outputs.json` | Only if `mode=apply` AND apply was elected and executed |
 | `analytics-apply-branch.json` | Always in `mode=apply` (preflight/execute); records the apply/decline decision |
-| `gtm-container-import.json` | Only if `mode=apply`, `decision=declined`, container type is `gtm`, and all required public values are non-empty |
+| `gtm-container-import.json` | Only if `mode=apply`, `decision` is `apply-elected` or `declined`, container type is `gtm`, and all required public values are non-empty |
 
 ### Config File Rules
 
@@ -294,11 +256,7 @@ Default conversions (mark in GA4 Admin when mode=apply):
 
 ## Apply Branch Contract
 
-The orchestrator asks the operator apply or decline before each
-`analytics-apply-preflight` dispatch and passes the answer as
-`inputs.analytics_election` on the preflight handoff. The answer is authority
-for that run only; a change of mind is a new election and a new preflight.
-Declining is an explicit operator decision, not a silent skip.
+The election rules live in `api/check-credentials` Step 4.
 
 ### Branch Artifact (`analytics-apply-branch.json`)
 
@@ -332,21 +290,23 @@ produce `outputs.json`).
 **Secret rule:** the artifact carries only the decision, non-secret IDs, and
 missing-env-var NAMES. OAuth secret values are env-only and never written here.
 
-### Decision Matrix (apply mode)
+### Decision Matrix
 
-| analytics_election | Readiness | Result |
-|--------------------|-----------|--------|
-| apply | OAuth + `gtm.container_public_id` + `ga4.property_id` present | `apply-elected` → resolve target, configure, publish, write `outputs.json` |
-| apply | any of those missing | `HALT: MISSING_CREDENTIALS` with the missing names; configure and re-run preflight |
-| decline | any | `declined` → ship un-configured; build stays green; gate passes; no Google call |
-| landing offer walk | — | `offer-import` → operator Merge import; gates pass via `offer-import-verify` |
+| Mode | Credentials | Operator election | Result |
+|------|-------------|-------------------|--------|
+| `plan` | Any | (n/a) | Proceed (no API calls) |
+| `apply` | Present, access check passes | apply (blueprint default) | `apply-elected` → build the import file, push it through the API, publish, read back, write `outputs.json` |
+| `apply` | Missing | apply | `HALT: MISSING_CREDENTIALS` with the missing NAMES; add them to `.env` and re-run `analytics-apply-preflight` |
+| `apply` | Present, access check fails | apply | `HALT: ACCESS_CHECK_FAILED` with Google's error; fix access or IDs and re-run |
+| `apply` | Any | decline | `declined` → JSON container import for the operator, zero API calls (records `analytics-apply-branch.json`) |
+| `apply` | (n/a) | landing offer walk | `offer-import` → operator Merge import; gates pass via `offer-import-verify` |
 
 ### Declined GTM Import Matrix
 
 | Branch | `gtm-container-import.json` result |
 |--------|------------------------------------|
 | `mode=plan` | Not written; the internal desired state is not an import claim |
-| `mode=apply`, `decision=apply-elected` | Not written; the credentialed API path configures and publishes GTM |
+| `mode=apply`, `decision=apply-elected`, container type `gtm` | Written by `apply/declined-import` inside `apply/execute-run`, checked by `verify-gtm-import.js`, then pushed through the API by `scripts/apply-gtm-api.ts` |
 | `mode=apply`, `decision=declined`, container type `gtm`, all required public values present | Written by `scripts/serialize-gtm-import.js` (`apply/declined-import` inside `apply/execute-run` on the execute route, `write-deliverables` Step 4 on the plan/full route) and checked by the `analytics-apply-output` gate via `verify-gtm-import.js` |
 | `mode=apply`, `decision=declined`, container type `gtm`, any required public value missing | `HALT: MISSING_IMPORT_INPUT` naming every missing field; no import is written |
 | Container type `ga4-direct` | Not written; no GTM import applies |
@@ -358,12 +318,7 @@ serializer validates all required values before writing the import file.
 
 ### Apply Target
 
-Apply configures existing resources only: `gtm.container_public_id` and
-`ga4.property_id` (collected at info-gathering) name the target.
-`api/resolve-target` resolves the target before `workspace-resolver`.
-Configure-existing is bounded-idempotent (create-or-skip on exact name; HALT
-on ambiguity) and HALTs on an already Tamdoma-published container.
-Update-in-place is out of scope.
+Apply configures existing resources only. See `apply/execute-run` Step 3c.
 
 ## Clarity Configuration Contract
 
@@ -491,9 +446,7 @@ Do NOT include content samples, explanations, or next steps.
 - [ ] Custom goals have required custom config
 - [ ] GA4 - Config tag exists and fires on All Pages
 - [ ] Tags reference triggers via `__TRIGGER_REF__` in plan output
-- [ ] Apply mode resolves all `__TRIGGER_REF__*__` placeholders
 - [ ] E-commerce goals have dataLayer variable setup
-- [ ] Conversions identified and marked (if mode=apply)
 
 ### Clarity Processing
 - [ ] `providers.clarity` resolved from the privacy-context record (always defined)
