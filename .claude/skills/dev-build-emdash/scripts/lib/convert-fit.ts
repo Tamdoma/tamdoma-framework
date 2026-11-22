@@ -936,7 +936,13 @@ function generatedFileFindings(projectDir: string): FitFinding[] {
       });
       continue;
     }
-    if (sha256File(file) === hash) continue;
+    const currentHash: string = sha256File(file);
+    if (currentHash === hash) continue;
+    // The CSP writer refreshes this copy after conversion.
+    if (rel === "src/emdash/csp-policy.json") {
+      const projectPolicy: string = path.join(projectDir, "csp-policy.json");
+      if (existsSync(projectPolicy) && sha256File(projectPolicy) === currentHash) continue;
+    }
     findings.push({
       code: "GENERATED_FILE_CHANGED",
       path: rel,

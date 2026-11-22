@@ -101,15 +101,14 @@ function runWritePolicy(projectDir: string): { policy: CspPolicyFile; headersTex
     fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
     embedArgs.push('--embed', notePath);
   });
+  // The writer discovers the note by name at <project>/font-delivery.json.
+  fs.copyFileSync(path.join(INPUTS, 'font-delivery.json'), path.join(projectDir, 'font-delivery.json'));
   assertRun('write-policy.ts', 'bun', [
     WRITE_POLICY,
     '--project', projectDir,
     '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
     '--forms', path.join(INPUTS, 'forms.yaml'),
-    '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
     ...embedArgs,
-    '--out-headers', 'public/_headers',
-    '--out-policy', 'csp-policy.json',
   ]);
   return {
     policy: readJson(path.join(projectDir, 'csp-policy.json')) as CspPolicyFile,

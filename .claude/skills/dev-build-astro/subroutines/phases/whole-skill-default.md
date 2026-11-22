@@ -1151,7 +1151,7 @@ If `testing: true`:
 
 **Runtime Scripts Pre-Check (BLOCKING):** Before running any build command, verify `scripts.build` exists in `package.json`. If missing, return to environment-check to add missing scripts. This pre-check is required because resume paths bypass Gate 2.
 
-Run production build and verify:
+Run the pre-build CSP policy command from `phases/setup.md` after font setup, using the available contribution inputs. Then run the production build and verify:
 
 ```bash
 npm run build

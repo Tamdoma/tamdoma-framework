@@ -7522,7 +7522,13 @@ describe("go-live preflight gates", () => {
       expect(clientCalls.count).toBe(0);
       if (defect !== "static-absent") {
         expect(outcome?.context?.path).toBe("src/emdash/csp-policy.json");
+        // csp-finds-fonts-and-outputs criterion 3: the printed remedy names
+        // write-policy.ts and holds none of the removed flags — the writer
+        // finds its inputs and fixes its outputs itself.
         expect(String(outcome?.context?.remedy)).toContain("write-policy.ts");
+        for (const flag of ["--font-delivery", "--out-headers", "--out-policy"]) {
+          expect(String(outcome?.context?.remedy)).not.toContain(flag);
+        }
       }
     },
   );

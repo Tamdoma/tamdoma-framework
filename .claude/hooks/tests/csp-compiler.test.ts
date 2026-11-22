@@ -9,6 +9,11 @@
  *   api.botpoison.com connect-src
  * - analytics-on contributions yield the GA4/GTM/Clarity sources
  * - analytics-off (no --analytics input) still compiles forms/fonts/embeds
+ * - font delivery notes are discovered by name at <project>/font-delivery.json
+ *   and <project>/src/offers/<slug>/font-delivery.json with no flag
+ * - outputs land at <project>/public/_headers and <project>/csp-policy.json
+ *   whatever the cwd, plus src/emdash/csp-policy.json when src/emdash/ exists;
+ *   the removed --font-delivery/--out-headers/--out-policy flags exit 2
  * - review-applicability contributions never reach the output
  * - byte-equal output across two runs with differently ordered inputs
  * - malformed input exits 1 naming the file
@@ -190,7 +195,7 @@ function tmpdir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'csp-compiler-'));
 }
 
-function runWritePolicy(dir: string, inputs: Record<string, string[]>, files: Record<string, string>): RunResult {
+function runWritePolicy(dir: string, inputs: Record<string, string[]>, files: Record<string, string>, cwd: string = ROOT): RunResult {
   for (const [name, content] of Object.entries(files)) {
     fs.writeFileSync(path.join(dir, name), content);
   }
@@ -198,8 +203,7 @@ function runWritePolicy(dir: string, inputs: Record<string, string[]>, files: Re
   for (const [flag, values] of Object.entries(inputs)) {
     for (const value of values) args.push(flag, value);
   }
-  args.push('--out-headers', 'public/_headers', '--out-policy', 'csp-policy.json');
-  const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
+  const run = spawnSync('bun', args, { cwd, encoding: 'utf8' });
   const headersPath = path.join(dir, 'public', '_headers');
   const policyPath = path.join(dir, 'csp-policy.json');
   return {
@@ -406,12 +410,11 @@ describe('write-policy CLI', () => {
       dir,
       {
         '--forms': ['forms.yaml'],
-        '--font-delivery': ['_font-delivery.json'],
         '--embed': ['embed-youtube.json'],
       },
       {
         'forms.yaml': FORMS_YAML,
-        '_font-delivery.json': FONT_DELIVERY,
+        'font-delivery.json': FONT_DELIVERY,
         'embed-youtube.json': EMBED_NOTE,
       },
     );
@@ -443,7 +446,7 @@ describe('write-policy CLI', () => {
   test('byte-equal output across differently ordered inputs', () => {
     const files = {
       'forms.yaml': FORMS_YAML,
-      '_font-delivery.json': FONT_DELIVERY,
+      'font-delivery.json': FONT_DELIVERY,
       'embed-youtube.json': EMBED_NOTE,
       'embed-vimeo.json': JSON.stringify({ source: 'https://player.vimeo.com', kind: 'iframe' }),
       'analytics.yaml': ANALYTICS_YAML,
@@ -454,7 +457,6 @@ describe('write-policy CLI', () => {
       {
         '--analytics': ['analytics.yaml'],
         '--forms': ['forms.yaml'],
-        '--font-delivery': ['_font-delivery.json'],
         '--embed': ['embed-youtube.json', 'embed-vimeo.json'],
       },
       files,
@@ -464,7 +466,6 @@ describe('write-policy CLI', () => {
       dirB,
       {
         '--embed': ['embed-vimeo.json', 'embed-youtube.json'],
-        '--font-delivery': ['_font-delivery.json'],
         '--forms': ['forms.yaml'],
         '--analytics': ['analytics.yaml'],
       },
@@ -662,7 +663,7 @@ test('font delivery preserves local Fontsource and mixed local/provider font req
   ]) {
     const dir: string = tmpdir();
     try {
-      const result: RunResult = runWritePolicy(dir, { '--font-delivery': ['font-delivery.json'] }, {
+      const result: RunResult = runWritePolicy(dir, {}, {
         'font-delivery.json': JSON.stringify({ fonts }),
       });
       expect(result.status).toBe(0);
@@ -672,4 +673,134 @@ test('font delivery preserves local Fontsource and mixed local/provider font req
       fs.rmSync(dir, { recursive: true, force: true });
     }
   }
+});
+
+// csp-finds-fonts-and-outputs criterion 1: the writer finds
+// font-delivery.json at the project root and under src/offers/<slug>/ by
+// name, with no flag — a root note and an offer note both contribute.
+describe('write-policy font-delivery discovery', () => {
+  const ROOT_NOTE = JSON.stringify({
+    assets_root: 'public/fonts',
+    fonts: [{ family: 'Kit Serif', source: 'provider-embed', files: [], embed_url: 'https://use.typekit.net/rootkit.css' }],
+  });
+  const OFFER_NOTE = JSON.stringify({
+    assets_root: '/offers/winter/fonts',
+    fonts: [{ family: 'Offer Kit', source: 'provider-embed', files: [], embed_url: 'https://offerfonts.example.com/kit.css' }],
+  });
+
+  test('discovers font-delivery.json at the project root and under src/offers/<slug>/', () => {
+    const dir = tmpdir();
+    try {
+      fs.mkdirSync(path.join(dir, 'src', 'offers', 'winter'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'src', 'offers', 'winter', 'font-delivery.json'), OFFER_NOTE);
+      const result = runWritePolicy(dir, {}, { 'font-delivery.json': ROOT_NOTE });
+      expect(result.status, result.stderr).toBe(0);
+      const csp = cspLine(result.headersText);
+      expect(csp).toContain('https://use.typekit.net');
+      expect(csp).toContain('https://offerfonts.example.com');
+      expect(csp).toContain("font-src 'self'");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a malformed discovered font-delivery.json exits 1 naming the file', () => {
+    const dir = tmpdir();
+    try {
+      const result = runWritePolicy(dir, {}, { 'font-delivery.json': '{not json' });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('font-delivery.json');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a _font-delivery.json design note or a note outside root/src/offers/* contributes nothing', () => {
+    const dir = tmpdir();
+    try {
+      fs.mkdirSync(path.join(dir, 'public'), { recursive: true });
+      const sentinel = JSON.stringify({
+        assets_root: 'x',
+        fonts: [{ family: 'Sneaky', source: 'provider-embed', files: [], embed_url: 'https://sneaky.example.com/kit.css' }],
+      });
+      fs.writeFileSync(path.join(dir, '_font-delivery.json'), sentinel);
+      fs.writeFileSync(path.join(dir, 'public', 'font-delivery.json'), sentinel);
+      const result = runWritePolicy(dir, {}, {});
+      expect(result.status, result.stderr).toBe(0);
+      expect(cspLine(result.headersText)).not.toContain('sneaky.example.com');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// csp-finds-fonts-and-outputs criterion 2: outputs are fixed under
+// --project — public/_headers and csp-policy.json always,
+// src/emdash/csp-policy.json only when src/emdash/ exists — and the removed
+// flags exit 2 naming the flag.
+describe('write-policy fixed outputs and removed flags', () => {
+  test('writes public/_headers and csp-policy.json under --project whatever the cwd', () => {
+    const dir = tmpdir();
+    const cwd = tmpdir();
+    try {
+      const result = runWritePolicy(dir, {}, {}, cwd);
+      expect(result.status, result.stderr).toBe(0);
+      expect(fs.existsSync(path.join(dir, 'public', '_headers'))).toBe(true);
+      expect(fs.existsSync(path.join(dir, 'csp-policy.json'))).toBe(true);
+      expect(fs.existsSync(path.join(cwd, 'public'))).toBe(false);
+      expect(fs.existsSync(path.join(cwd, 'csp-policy.json'))).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test('writes src/emdash/csp-policy.json only when src/emdash/ exists', () => {
+    const withEmdash = tmpdir();
+    const withoutEmdash = tmpdir();
+    try {
+      fs.mkdirSync(path.join(withEmdash, 'src', 'emdash'), { recursive: true });
+      const a = runWritePolicy(withEmdash, {}, {});
+      expect(a.status, a.stderr).toBe(0);
+      const emdashPolicy = path.join(withEmdash, 'src', 'emdash', 'csp-policy.json');
+      expect(fs.existsSync(emdashPolicy)).toBe(true);
+      expect(fs.readFileSync(emdashPolicy, 'utf8')).toBe(
+        fs.readFileSync(path.join(withEmdash, 'csp-policy.json'), 'utf8'),
+      );
+      const b = runWritePolicy(withoutEmdash, {}, {});
+      expect(b.status, b.stderr).toBe(0);
+      expect(fs.existsSync(path.join(withoutEmdash, 'src', 'emdash', 'csp-policy.json'))).toBe(false);
+    } finally {
+      fs.rmSync(withEmdash, { recursive: true, force: true });
+      fs.rmSync(withoutEmdash, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ['--font-delivery', ['note.json']],
+    ['--out-headers', ['public/_headers']],
+    ['--out-policy', ['csp-policy.json']],
+  ] as const)('removed flag %s exits 2 naming it', (flag, values) => {
+    const dir = tmpdir();
+    try {
+      const run = spawnSync('bun', [WRITE_POLICY, '--project', dir, flag, ...values], { cwd: ROOT, encoding: 'utf8' });
+      expect(run.status ?? -1).toBe(2);
+      expect(run.stderr).toContain('removed');
+      expect(run.stderr).toContain(flag);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a removed flag with no value still exits 2 naming it', () => {
+    const dir = tmpdir();
+    try {
+      const run = spawnSync('bun', [WRITE_POLICY, '--project', dir, '--out-headers'], { cwd: ROOT, encoding: 'utf8' });
+      expect(run.status ?? -1).toBe(2);
+      expect(run.stderr).toContain('removed');
+      expect(run.stderr).toContain('--out-headers');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

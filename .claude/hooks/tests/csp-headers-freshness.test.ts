@@ -49,7 +49,7 @@ const ANALYTICS_YAML = [
 
 function writeProject(withAnalytics: boolean): { project: string; header: string; sha: string; verifyArgs: string[] } {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-hf-'));
-  const args = ['--project', project, '--out-headers', 'public/_headers', '--out-policy', 'csp-policy.json'];
+  const args = ['--project', project];
   const verifyArgs = ['--project', project, '--dist-root', path.join(project, 'dist')];
   if (withAnalytics) {
     fs.writeFileSync(path.join(project, 'analytics.yaml'), ANALYTICS_YAML);
@@ -144,5 +144,50 @@ describe('verify-csp-freshness region compare', () => {
     fs.rmSync(path.join(dist, '.build-origin.json'));
     const fresh = runVerify(verifyArgs);
     expect(fresh.status, fresh.stderr).toBe(0);
+  });
+
+  // csp-finds-fonts-and-outputs criterion 1/4: the verifier discovers
+  // font-delivery.json by name too — a discovered note counts as a
+  // contribution input, so a post-build font change is CSP_STALE and a
+  // font-only project with no recorded csp block fails no_recorded_csp.
+  test('a font-delivery.json at the project root counts as an input: font change is CSP_STALE, no record is no_recorded_csp', () => {
+    const fontNote = (url: string): string => JSON.stringify({
+      assets_root: 'public/fonts',
+      fonts: [{ family: 'Kit', source: 'provider-embed', files: [], embed_url: url }],
+    });
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-hf-'));
+    fs.writeFileSync(path.join(project, 'font-delivery.json'), fontNote('https://kit-one.example.com/k.css'));
+    const write = spawnSync('bun', [WRITE_POLICY, '--project', project], { cwd: ROOT, encoding: 'utf8' });
+    expect(write.status ?? -1, write.stderr).toBe(0);
+    const csp = /Content-Security-Policy:\s*(.+)/.exec(
+      fs.readFileSync(path.join(project, 'public', '_headers'), 'utf8'),
+    )?.[1]?.trim();
+    expect(csp).toContain('kit-one.example.com');
+    const policy = JSON.parse(
+      fs.readFileSync(path.join(project, 'csp-policy.json'), 'utf8'),
+    ) as { header: string; contributions_sha256: string };
+    shipRendered(project, policy.header, policy.contributions_sha256);
+    const verifyArgs = ['--project', project, '--dist-root', path.join(project, 'dist')];
+    const fresh = runVerify(verifyArgs);
+    expect(fresh.status, fresh.stderr).toBe(0);
+
+    // A post-build font-note edit recomputes a different fingerprint.
+    fs.writeFileSync(path.join(project, 'font-delivery.json'), fontNote('https://kit-two.example.com/k.css'));
+    const stale = runVerify(verifyArgs);
+    expect(stale.status, stale.stderr).toBe(1);
+    expect(stale.stderr).toContain('CSP_STALE');
+
+    // A font-only project whose record carries no csp block fails the record check.
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-hf-'));
+    fs.writeFileSync(path.join(empty, 'font-delivery.json'), fontNote('https://kit-one.example.com/k.css'));
+    fs.mkdirSync(path.join(empty, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(empty, 'dist', '.build-origin.json'), JSON.stringify({}));
+    fs.copyFileSync(path.join(project, 'public', '_headers'), path.join(empty, 'dist', '_headers'));
+    const noRecord = runVerify(['--project', empty, '--dist-root', path.join(empty, 'dist')]);
+    expect(noRecord.status, noRecord.stderr).toBe(1);
+    expect(noRecord.stderr).toContain('CSP_STALE');
+    expect(noRecord.stderr).toContain('no_recorded_csp');
+    fs.rmSync(project, { recursive: true, force: true });
+    fs.rmSync(empty, { recursive: true, force: true });
   });
 });

@@ -237,15 +237,27 @@ test('(g) advertising-landing-page orders forms-declaration < build-verify < ren
   expect(renderVerify, 'development-render-verify must exist').toBeDefined();
 
   // The landing copy of the website build-verify phase must keep the same
-  // skill, scope, route and three inputs so the walk compiles its CSP from
-  // the declared forms before the build that ships.
+  // skill, scope, route and two inputs so the walk compiles its CSP from
+  // the declared forms before the build that ships; the writer finds
+  // font-delivery.json itself (csp-finds-fonts-and-outputs criterion 3).
   expect(buildVerify!.skill).toBe('dev-build-astro');
   expect(buildVerify!.scope).toBe('build-verify');
   expect(buildVerify!.route).toBe('build-verify');
   expect(buildVerify!.checkpoint, 'development-build-verify must not checkpoint').toBe(false);
   const inputs = (buildVerify!.inputs ?? {}) as Record<string, unknown>;
-  for (const key of ['forms_path', 'analytics_config_path', 'font_delivery_path']) {
+  for (const key of ['forms_path', 'analytics_config_path']) {
     expect(inputs[key], `development-build-verify input ${key}`).toBeDefined();
+  }
+
+  // No blueprint binds font_delivery_path on development-build-verify: the
+  // writer discovers font-delivery.json under the project root by name.
+  for (const blueprint of ENUMERATED_BLUEPRINTS) {
+    const phases = parseBlueprintPhases(blueprint);
+    if (!phases) continue;
+    const verify = phases.find((phase) => phase.name === 'development-build-verify');
+    if (verify === undefined) continue;
+    const bound = (verify.inputs ?? {}) as Record<string, unknown>;
+    expect(bound['font_delivery_path'], `${blueprint} development-build-verify must not bind font_delivery_path`).toBeUndefined();
   }
 
   const order = phases.map((phase) => phase.name);

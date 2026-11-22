@@ -26,14 +26,19 @@
  * Usage:
  *   bun verify-csp-freshness.ts --project <root> --dist-root <dist> \
  *     [--analytics <analytics-config.yaml>] [--forms <forms.yaml>] \
- *     [--font-delivery <_font-delivery.json>] [--embed <note.json>]...
+ *     [--embed <note.json>]...
  *
+ * Font delivery notes are discovered by name exactly as write-policy.ts
+ * discovers them (<project>/font-delivery.json and
+ * <project>/src/offers/<slug>/font-delivery.json), so no flag exists for them.
  * Supply the same contribution inputs the pre-build write-policy.ts run used;
- * flags absent there stay absent here.
+ * flags absent there stay absent here. The removed --font-delivery flag
+ * exits 2 naming it.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { CspPolicyFile } from '../../_shared/libraries/csp/compile';
+import { discoverFontDeliveryNotes } from '../../_shared/libraries/csp/discovery';
 import {
   checkHeadersRegion,
   collectContributions,
@@ -52,15 +57,15 @@ interface Args {
   distRoot: string | null;
   analytics: string | null;
   forms: string | null;
-  fontDelivery: string | null;
   embeds: string[];
 }
 
-const FLAG_MAP: Record<string, 'analytics' | 'forms' | 'fontDelivery'> = {
+const FLAG_MAP: Record<string, 'analytics' | 'forms'> = {
   '--analytics': 'analytics',
   '--forms': 'forms',
-  '--font-delivery': 'fontDelivery',
 };
+
+const REMOVED_FLAGS: ReadonlySet<string> = new Set<string>(['--font-delivery']);
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
@@ -68,11 +73,11 @@ function parseArgs(argv: string[]): Args {
     distRoot: null,
     analytics: null,
     forms: null,
-    fontDelivery: null,
     embeds: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
+    if (REMOVED_FLAGS.has(flag)) throw new Error('removed flag ' + flag + ' (font notes are discovered by name under --project)');
     const value = argv[i + 1];
     if (value === undefined) throw new Error('missing value for ' + flag);
     if (flag === '--project') {
@@ -92,7 +97,7 @@ function parseArgs(argv: string[]): Args {
   }
   if (args.project === null || args.distRoot === null) {
     throw new Error(
-      'usage: verify-csp-freshness.ts --project <root> --dist-root <dist> [--analytics <path>] [--forms <path>] [--font-delivery <path>] [--embed <path>]...',
+      'usage: verify-csp-freshness.ts --project <root> --dist-root <dist> [--analytics <path>] [--forms <path>] [--embed <path>]...',
     );
   }
   return args;
@@ -189,12 +194,11 @@ function run(argv: string[]): number {
     project,
     analytics: args.analytics,
     forms: args.forms,
-    fontDelivery: args.fontDelivery,
     embeds: args.embeds,
   };
   const hasInputs =
     inputs.analytics !== null || inputs.forms !== null ||
-    inputs.fontDelivery !== null || inputs.embeds.length > 0;
+    inputs.embeds.length > 0 || discoverFontDeliveryNotes(project).length > 0;
 
   let recorded: RecordedCsp;
   try {

@@ -849,7 +849,7 @@ test("conversion materializes the compiled Worker policy and exports its path", 
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const writer: string = path.resolve(HERE, "../../_shared/libraries/csp/scripts/write-policy.ts");
   const policyRun = Bun.spawnSync([process.execPath, writer, "--project", projectDir,
-    "--analytics", "inputs/analytics-config.yaml", "--out-headers", "public/_headers", "--out-policy", "csp-policy.json"],
+    "--analytics", "inputs/analytics-config.yaml"],
     { stdout: "pipe", stderr: "pipe" });
   expect(policyRun.exitCode).toBe(0);
   const policy: string = readFileSync(path.join(projectDir, "csp-policy.json"), "utf8");
@@ -863,6 +863,32 @@ test("conversion materializes the compiled Worker policy and exports its path", 
   // carry the generated canonical host file beside security-headers.json.
   const hostRel: string = path.join("src", "emdash", "canonical-host.json").split(path.sep).join("/");
   expect(computeWrittenPaths(projectDir)).toContain(hostRel);
+}, 120000);
+
+test("rerunning conversion accepts a Worker policy refreshed by the CSP writer", async () => {
+  const projectDir: string = await copyFixture("fixture", os.tmpdir());
+  try {
+    const first: RunResult = runWriteProfile(baseArgs(projectDir));
+    expect(first.exitCode, first.out).toBe(0);
+
+    const workerPolicyPath: string = path.join(projectDir, "src", "emdash", "csp-policy.json");
+    const previous: string = readFileSync(workerPolicyPath, "utf8");
+    const fontNote: string = path.resolve(HERE, "../../dev-build-astro/scripts/fixtures/font-delivery/hosted-kit/font-delivery.json");
+    await cp(fontNote, path.join(projectDir, "font-delivery.json"));
+    const writer: string = path.resolve(HERE, "../../_shared/libraries/csp/scripts/write-policy.ts");
+    const refreshed: Bun.SyncSubprocess<"pipe", "pipe"> = Bun.spawnSync([process.execPath, writer, "--project", projectDir,
+      "--analytics", "inputs/analytics-config.yaml"], { stdout: "pipe", stderr: "pipe" });
+    expect(refreshed.exitCode, refreshed.stderr.toString()).toBe(0);
+    const policy: string = readFileSync(path.join(projectDir, "csp-policy.json"), "utf8");
+    expect(policy).not.toBe(previous);
+    expect(readFileSync(workerPolicyPath, "utf8")).toBe(policy);
+
+    const second: RunResult = runWriteProfile(baseArgs(projectDir));
+    expect(second.exitCode, second.out).toBe(0);
+    expect(readFileSync(workerPolicyPath, "utf8")).toBe(policy);
+  } finally {
+    await rm(path.dirname(projectDir), { recursive: true, force: true });
+  }
 }, 120000);
 
 test("two components under one registry key refuse conversion before any write", async () => {
