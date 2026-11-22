@@ -106,6 +106,30 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     }
   });
 
+  test('legacy partial reject preserves a stopped checkpoint until RESUME', async () => {
+    const fix: DiscardFixture = await createFixture({ frozenLedger: true });
+    try {
+      fix.writeGatePhase();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
+      const stop = fix.runReject([], 'operator stopped the network');
+      expect(stop.code, stop.stderr).toBe(0);
+      expect(fix.readGate()?.status).toBe('stopped');
+      const beforeGate: string = readFileSync(fix.hookStatePath(), 'utf8');
+      const beforeState: string = readFileSync(fix.stateMdPath(), 'utf8');
+      const beforeLedger: string = readFileSync(fix.ledgerPath(), 'utf8');
+
+      const result = fix.runReject(['site-1'], 'operator rejected a selected site');
+
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain('RESUME');
+      expect(readFileSync(fix.hookStatePath(), 'utf8')).toBe(beforeGate);
+      expect(readFileSync(fix.stateMdPath(), 'utf8')).toBe(beforeState);
+      expect(readFileSync(fix.ledgerPath(), 'utf8')).toBe(beforeLedger);
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
   test('a 0.4.0 ledger with no cycle uses 0.3.0 semantics: named sites halt and the gate approves', async () => {
     const fix = await createFixture({ noCycle: true });
     try {
