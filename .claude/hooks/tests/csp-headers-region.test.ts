@@ -59,8 +59,6 @@ function runWritePolicy(project: string, extraArgs: string[] = []): PolicyRun {
   const args = [
     WRITE_POLICY,
     '--project', project,
-    '--out-headers', 'public/_headers',
-    '--out-policy', 'csp-policy.json',
     ...extraArgs,
   ];
   const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });

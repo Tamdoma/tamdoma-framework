@@ -849,7 +849,7 @@ test("conversion materializes the compiled Worker policy and exports its path", 
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const writer: string = path.resolve(HERE, "../../_shared/libraries/csp/scripts/write-policy.ts");
   const policyRun = Bun.spawnSync([process.execPath, writer, "--project", projectDir,
-    "--analytics", "inputs/analytics-config.yaml", "--out-headers", "public/_headers", "--out-policy", "csp-policy.json"],
+    "--analytics", "inputs/analytics-config.yaml"],
     { stdout: "pipe", stderr: "pipe" });
   expect(policyRun.exitCode).toBe(0);
   const policy: string = readFileSync(path.join(projectDir, "csp-policy.json"), "utf8");

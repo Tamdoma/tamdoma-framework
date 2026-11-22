@@ -8,7 +8,8 @@
  *   dist/_headers line and the project csp-policy.json at astro:build:done
  * - missing csp-policy.json yields contributions_sha256: null and missing
  *   _headers yields header: null (legal on a no-integrations site)
- * - phases/setup.md names write-policy.ts with --out-headers/--out-policy
+ * - phases/setup.md names write-policy.ts and its fixed outputs
+ *   (public/_headers + csp-policy.json) with none of the removed flags
  * - pattern-emdash-worker.ts imports csp-policy.json and sets
  *   Content-Security-Policy on its fetch path (source assertion: the module
  *   imports @emdash-cms/cloudflare, which is unavailable in this suite;
@@ -197,10 +198,16 @@ describe('pattern-build-origin.cjs csp record', () => {
 
 describe('phases/setup.md policy step', () => {
   const doc = fs.readFileSync(SETUP_MD, 'utf8');
-  test('names write-policy.ts with --out-headers and --out-policy', () => {
+  // csp-finds-fonts-and-outputs criterion 3: setup.md teaches the fixed
+  // outputs and carries none of the removed flags.
+  test('names write-policy.ts with fixed outputs and no removed flags', () => {
     expect(doc).toContain('write-policy.ts');
-    expect(doc).toContain('--out-headers');
-    expect(doc).toContain('--out-policy');
+    expect(doc).toContain('public/_headers');
+    expect(doc).toContain('csp-policy.json');
+    expect(doc).toContain('font-delivery.json');
+    for (const flag of ['--font-delivery', '--out-headers', '--out-policy']) {
+      expect(doc).not.toContain(flag);
+    }
   });
   test('documents csp-policy.json and the pre-build ordering', () => {
     expect(doc).toContain('csp-policy.json');

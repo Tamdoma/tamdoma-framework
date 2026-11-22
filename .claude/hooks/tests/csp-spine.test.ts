@@ -152,15 +152,14 @@ function runWritePolicy(projectDir: string, opts: { analyticsOn: boolean; forms?
       fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
       embedArgs.push('--embed', notePath);
     });
+    // The writer discovers the note by name at <project>/font-delivery.json.
+    fs.copyFileSync(path.join(INPUTS, 'font-delivery.json'), path.join(projectDir, 'font-delivery.json'));
     const args = [
       WRITE_POLICY,
       '--project', projectDir,
       ...(opts.analyticsOn ? ['--analytics', path.join(INPUTS, 'analytics-config-on.yaml')] : []),
       '--forms', opts.forms ?? path.join(INPUTS, 'forms.yaml'),
-      '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
       ...embedArgs,
-      '--out-headers', 'public/_headers',
-      '--out-policy', 'csp-policy.json',
     ];
     const run = spawnSync('bun', args, { cwd: ROOT, encoding: 'utf8' });
     const headersPath = path.join(projectDir, 'public', '_headers');
@@ -488,7 +487,6 @@ function runFreshnessScenario(freshForms: string): { embedDir: string } {
       '--dist-root', path.join(SITE, 'dist'),
       '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
       '--forms', forms,
-      '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
       ...embedArgs,
     ];
     const fresh = spawnSync('bun', freshnessArgs(freshForms), {
@@ -605,8 +603,6 @@ describe('stage 5: runPrep requires the built _headers byte-equal in public/', (
       const baselineRun = spawnSync('bun', [
         WRITE_POLICY,
         '--project', baselineSite,
-        '--out-headers', 'public/_headers',
-        '--out-policy', 'csp-policy.json',
       ], { cwd: ROOT, encoding: 'utf8' });
       expect(baselineRun.status ?? -1, baselineRun.stderr).toBe(0);
       const baseline = fs.readFileSync(path.join(baselineSite, 'public', '_headers'), 'utf8');
@@ -678,13 +674,11 @@ describe('stage 6: emdash worker responses carry the compiled CSP', () => {
         '};',
         '',
       ].join('\n'));
+      // src/emdash/ exists, so the writer itself emits
+      // src/emdash/csp-policy.json beside <project>/csp-policy.json.
       const policy = runWritePolicy(scratch, { analyticsOn: true });
       expect(policy.status, policy.stderr).toBe(0);
-      fs.mkdirSync(emdashDir, { recursive: true });
-      fs.copyFileSync(
-        path.join(scratch, 'csp-policy.json'),
-        path.join(emdashDir, 'csp-policy.json'),
-      );
+      expect(fs.existsSync(path.join(emdashDir, 'csp-policy.json'))).toBe(true);
       const worker = (await import(path.join(srcDir, 'worker.ts'))).default as {
         fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response>;
       };

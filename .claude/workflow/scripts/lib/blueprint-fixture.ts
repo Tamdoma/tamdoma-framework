@@ -428,9 +428,6 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   const policyArgs = [
     writePolicy,
     '--project', siteAbs,
-    '--font-delivery', 'font-delivery.json',
-    '--out-headers', 'public/_headers',
-    '--out-policy', 'csp-policy.json',
   ];
   if (spec.analytics === true) {
     policyArgs.push('--analytics', path.join(consumer, analyticsConfigRel ?? ''));

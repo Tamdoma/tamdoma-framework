@@ -50,7 +50,7 @@ function generatedCsp(): string {
     fs.writeFileSync(path.join(tmp, 'forms.yaml'), FORMS_YAML);
     const run = spawnSync(
       'bun',
-      [WRITE_POLICY, '--project', tmp, '--forms', 'forms.yaml', '--out-headers', 'public/_headers', '--out-policy', 'csp-policy.json'],
+      [WRITE_POLICY, '--project', tmp, '--forms', 'forms.yaml'],
       { encoding: 'utf8' },
     );
     if (run.status !== 0) throw new Error('write-policy failed: ' + run.stderr);
