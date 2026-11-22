@@ -1,0 +1,39 @@
+{
+  "description": "Mixed manifest (one custom page + template family members) resolved from manifest-row context_paths; batch logs come from unit-outcomes.json beside the manifest, not a --log flag. Reproduces #750 item 3: on main the run halts missing --composition.",
+  "writer_manifest": "writer/manifest.yaml",
+  "runs": [
+    {
+      "data": "output",
+      "outcomes": "outcomes-full.json",
+      "expectStatus": "pass",
+      "asset_root": "output",
+      "component_root": "output/src/components"
+    },
+    {
+      "data": "output-missing-media",
+      "outcomes": "outcomes-partial.json",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "services-plumbing gallery unresolved-ref",
+        "services-sanitation  missing-unit log:no-outcome-record"
+      ],
+      "expectCount": 2,
+      "asset_root": "output-missing-media",
+      "component_root": "output-missing-media/src/components"
+    },
+    {
+      "data": "output",
+      "outcomes": "outcomes-full.json",
+      "log": "logs/log-b2.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "homepage  missing-unit log:log-b2.md",
+        "services-plumbing  missing-unit log:log-b2.md"
+      ],
+      "expectCount": 2,
+      "asset_root": "output",
+      "component_root": "output/src/components"
+    }
+  ],
+  "secondary": "compositions/_secondary-units.txt"
+}

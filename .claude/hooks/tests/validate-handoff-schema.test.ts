@@ -1150,8 +1150,11 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/whole-skill-default:site_url',
     'dev-build-astro/prep/compute-content-batch-assignments:ia_path',
     'dev-build-astro/prep/compute-content-batch-assignments:component_map',
-    'dev-build-astro/prep/compute-content-batch-assignments:offer_slug',
-    'dev-build-astro/prep/offer-reservation:offer_slug',
+    // checker-command: finalize route requires component_map, but the
+    // parent skill cannot demand it at admission — mockup-analysis
+    // produces it inside the build, same debt class as the phases entries.
+    'dev-build-astro/finalize/completion-check:component_map',
+    'dev-build-astro/finalize/coverage:component_map',
     'dev-build-astro/targeted/apply-site-annotations:annotations_path',
     'dev-build-emdash/add-offer/add-offer-check:offer_slug',
     'dev-build-emdash/add-offer/add-offer-publish:offer_slug',

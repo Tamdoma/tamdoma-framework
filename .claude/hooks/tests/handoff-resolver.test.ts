@@ -74,6 +74,43 @@ function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
   return (repoRelativePath: string): boolean => normalized.has(repoRelativePath.replace(/^\/+/, ''));
 }
 
+test('data extraction finalize binds the checker inputs for websites and offers', () => {
+  const cases = [
+    { workspace: 'website', name: 'local-business-website', projectName: 'test-site', paths: {
+      writer_content_path: '/.spec/workspaces/website/deliverables/writing/pages/test-site/',
+      composition_maps_path: '/.spec/workspaces/website/deliverables/design/compositions/test-site/',
+    } },
+    { workspace: 'landing-pages', name: 'advertising-landing-page', projectName: 'offer-a', paths: {
+      landing_copy_path: '/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/',
+    } },
+  ];
+  for (const { workspace, name, projectName, paths } of cases) {
+    const blueprint = `${workspace}/${name}`;
+    const phases = parseBlueprintPhases(blueprint);
+    expect(phases).not.toBeNull();
+    const componentMap = `/.spec/workspaces/${workspace}/deliverables/design/components/${projectName}/_component-map.json`;
+    const checkerPaths = { component_map: componentMap, ...paths };
+    const manifestPath = workspace === 'website' ? 'website/manifest.yaml'
+      : `/.spec/workspaces/${workspace}/context/development/${projectName}/manifest.yaml`;
+    const offerBindings = workspace === 'landing-pages' ? { offer_slug: projectName } : null;
+    const report = draft({
+      skillName: 'dev-build-astro', mode: 'blueprint', blueprint, project: projectName, workspace,
+      phase: 'development-data-extraction-finalize', scope: 'data-extraction-finalize',
+      blueprintPhases: phases!,
+      blueprintBindings: offerBindings ?? {},
+      existingHandoff: {
+        id: 'checker-finalize',
+        inputs: { manifest_path: manifestPath, output_path: 'website' },
+      },
+      dependencyRegistry: loadSkillDependencies(),
+      fileExists: existsFromSet(['website', manifestPath, ...Object.values(checkerPaths)]),
+      loadInvariants: () => [],
+    });
+    expect(report.status).toBe('RESOLVED');
+    expect(report.draft_handoff.inputs).toMatchObject({ ...checkerPaths, ...offerBindings });
+  }
+});
+
 function setWorkspace(workspace: string | null): void {
   writeActiveWorkspaceState(STATE_PATH, workspace);
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: direct', '---'].join('\n'), 'utf8');

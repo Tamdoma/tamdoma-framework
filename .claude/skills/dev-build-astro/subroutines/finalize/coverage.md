@@ -14,13 +14,43 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Astro project root"
+    - key: component_map
+      type: path
+      description: "Path to _component-map.json for --component-map"
   optional:
-    - key: offer_slug
-      type: string
-      description: "Bound offer slug (join mode). When present, page data files resolve under src/offers/<slug>/data/; when absent, paths are unchanged."
     - key: team_data_path
       type: path
       description: "Structured team JSON"
+    - key: ia_path
+      type: path
+      description: "Path to IA deliverable; optional --ia route source for the coverage checker"
+  variants:
+    - when:
+        blueprint:
+          - advertising-landing-page
+          - landing-pages/advertising-landing-page
+      required:
+        - key: landing_copy_path
+          type: path
+          description: "Path to the landing copy deliverable directory; the coverage checker's --landing-census and --writer on offer runs"
+        - key: offer_slug
+          type: string
+          description: "Bound offer slug for --offer-slug and offer-scoped paths"
+    - when:
+        blueprint:
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
+          - website/local-business-website
+          - website/ecommerce-website
+          - website/national-brand-website
+      required:
+        - key: writer_content_path
+          type: path
+          description: "Path to writer deliverables folder (contains manifest.yaml); the coverage checker's --writer and --writer-manifest on website runs"
+        - key: composition_maps_path
+          type: path
+          description: "Path to composition maps directory containing _secondary-units.txt for --secondary"
 outputs:
   - key: log_path
     type: path
@@ -43,8 +73,13 @@ Invoke last on the data-extraction-finalize route, after phases/team-data-integr
 |-------|------|----------|-------------|
 | `manifest_path` | path | Yes | Path to content manifest |
 | `output_path` | path | Yes | Astro project root |
-| `offer_slug` | string | No | Bound offer slug (join mode) |
+| `offer_slug` | string | Landing blueprint | Bound offer slug (join mode) |
 | `team_data_path` | string | No | Structured team JSON |
+| `component_map` | path | Yes | Path to `_component-map.json` |
+| `composition_maps_path` | path | Website blueprints | Path to composition maps directory |
+| `ia_path` | path | No | Path to IA deliverable |
+| `writer_content_path` | path | Website blueprints | Path to writer deliverables folder |
+| `landing_copy_path` | path | Landing blueprint | Path to landing copy deliverable directory |
 
 ## Process
 
@@ -58,7 +93,21 @@ When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and
 
 Coverage scope is the resolved member set from `family-membership.ts check` — every `custom`, `families`, and `secondary` unit the resolver returned. A data file for a unit outside the resolved set never counts as coverage: a stale file left behind by a member moved to another family does not cover that member.
 
-After all media and team integrations complete, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the final working files across the resolved member set (not per-page): independent source inventory with relationships, resolved N:1 bindings, Props fit, and the [required-field rule](../../kit/contracts.md#g-required-section-fields). Pass the resolved secondary list (the planner `secondary_pages.pages` unit-ID file) as `--secondary <file>` so secondary units check against their own `{meta, content}` extraction contract instead of a composition. The old 90%/50% key census is retired; a dropped block or broken relationship fails as a named finding instead of a percentage.
+After all media and team integrations complete, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the final working files across the resolved member set (not per-page): independent source inventory with relationships, resolved N:1 bindings, Props fit, and the [required-field rule](../../kit/contracts.md#g-required-section-fields). The old 90%/50% key census is retired; a dropped block or broken relationship fails as a named finding instead of a percentage.
+
+On a website run (`writer_content_path` bound), run exactly:
+
+```
+bun .claude/skills/dev-build-astro/scripts/check-extracted-entries.js --data <output_path> --writer <writer_content_path> --writer-manifest <writer_content_path>/manifest.yaml --component-map <component_map> --manifest <manifest_path> --asset-root <output_path> --component-root <output_path>/src/components [--ia <ia_path>] --secondary <composition_maps_path>/_secondary-units.txt
+```
+
+On an offer run (`offer_slug` bound), the landing census replaces the writer manifest and secondary list (landing prep writes neither), and the component root scopes to the offer:
+
+```
+bun .claude/skills/dev-build-astro/scripts/check-extracted-entries.js --data <output_path> --writer <landing_copy_path> --landing-census <landing_copy_path> --offer-slug <offer_slug> --component-map <component_map> --manifest <manifest_path> --asset-root <output_path> --component-root <output_path>/src/offers/<offer_slug>/components
+```
+
+Every flag binds a declared input or named handoff field: `--data` and `--asset-root` are the Astro project root `<output_path>` (manifest `units[].path` resolves under it, and a published `/media/x` value resolves to `<output_path>/public/media/x`); `--component-map` is `component_map`; `--manifest` is `manifest_path`; `--secondary` is the planner `secondary_pages.pages` unit-ID file (`_secondary-units.txt` beside the composition maps). Each manifest unit's composition resolves from the unit's own `context_paths` row (`custom/<unit_id>.json` or `templates/<family>.json`), so one command covers a manifest mixing custom and template units; each unit's batch log resolves from `unit-outcomes.json` beside the manifest. Pass the resolved secondary list so secondary units check against their own `{meta, content}` extraction contract instead of a composition.
 
 Each finding line ends with the producer of the wrong artifact, and the branch reads that label, never the running skill's name. Only `dev-extract-batch` findings are data this finalize repairs: fix the page data and rerun the check under the repair rule. For a finding naming another producer, `design-create-compositions` names the composition operation and `dev-build-astro` names the component-build operation.
 

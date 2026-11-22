@@ -1,0 +1,22 @@
+{
+  "intro": {
+    "sectionId": "intro",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "Commercial Sanitation",
+    "body": "Spine Sanitation Co keeps Harrison storefronts clean."
+  },
+  "gallery": {
+    "sectionId": "gallery",
+    "parseStatus": "structured",
+    "component": "comp-section-gallery",
+    "heading": "Recent Work",
+    "images": [
+      {
+        "slot": "primary",
+        "url": "/public/media/sanitation.png",
+        "alt": "Sanitation truck at site"
+      }
+    ]
+  }
+}

@@ -753,10 +753,17 @@ test('live: the four skills carry no variant keyed on subroutines or target', ()
       const deadKeys = Object.keys(variant.when).filter((key) => key === 'subroutines' || key === 'target');
       expect(deadKeys, `${skillName} variant must not key on ${deadKeys.join(', ')}`).toEqual([]);
     }
-    // Variants on other fields stay: dev-build-astro keeps its blueprint variant.
+    // Variants on other fields stay: dev-build-astro keeps its blueprint
+    // variants (website inputs, and offer_slug for the landing blueprint).
     if (skillName === 'dev-build-astro') {
-      expect(variants.length, 'dev-build-astro keeps its blueprint variant').toBe(1);
-      expect(Object.keys(variants[0]?.when ?? {}), 'surviving dev-build-astro variant keys on blueprint').toEqual(['blueprint']);
+      for (const variant of variants) {
+        expect(Object.keys(variant.when ?? {}), 'dev-build-astro variants key on blueprint').toEqual(['blueprint']);
+      }
+      const keepsWebsite = variants.some((variant) => {
+        const blueprint = (variant.when as Record<string, unknown>).blueprint;
+        return Array.isArray(blueprint) && blueprint.includes('local-business-website');
+      });
+      expect(keepsWebsite, 'dev-build-astro keeps its website blueprint variant').toBe(true);
     }
   }
   // Emptied keys are removed, not left as shells (registry normalizes both

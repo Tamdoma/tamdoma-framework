@@ -1,0 +1,12 @@
+{
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-landing-hero",
+      "heading": "One clear plumbing inspection for Harrison owners.",
+      "ctaText": "Get the inspection",
+      "media_path": "/offers/offer-a/media/landing.png"
+    }
+  }
+}

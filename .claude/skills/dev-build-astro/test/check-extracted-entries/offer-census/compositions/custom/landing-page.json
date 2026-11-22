@@ -1,0 +1,12 @@
+{
+  "$schema": "composition-v1",
+  "page": "/offer-a",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-landing-hero",
+      "content_source": "hero",
+      "binding": { "consumer_id": "hero", "sources": ["hero"], "component": "comp-landing-hero", "shown": ["heading", "ctaText"] }
+    }
+  ]
+}

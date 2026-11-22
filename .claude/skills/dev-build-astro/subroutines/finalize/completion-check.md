@@ -14,6 +14,36 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Astro project root"
+    - key: component_map
+      type: path
+      description: "Path to _component-map.json used by finalize/coverage"
+  variants:
+    - when:
+        blueprint:
+          - advertising-landing-page
+          - landing-pages/advertising-landing-page
+      required:
+        - key: landing_copy_path
+          type: path
+          description: "Path to the landing copy census used by finalize/coverage"
+        - key: offer_slug
+          type: string
+          description: "Bound offer slug used by finalize/coverage"
+    - when:
+        blueprint:
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
+          - website/local-business-website
+          - website/ecommerce-website
+          - website/national-brand-website
+      required:
+        - key: writer_content_path
+          type: path
+          description: "Path to writer deliverables containing manifest.yaml for finalize/coverage"
+        - key: composition_maps_path
+          type: path
+          description: "Path to composition maps containing _secondary-units.txt for finalize/coverage"
 outputs:
   - key: batch_status
     type: object
@@ -29,6 +59,8 @@ Verify batch completion before media and team integrations run.
 ## When to Use
 
 Invoke first on the data-extraction-finalize route, before phases/media-asset-integration.
+
+This is the route's receiving input manifest. The checker inputs declared here are passed through to finalize/coverage.
 
 ## Input
 

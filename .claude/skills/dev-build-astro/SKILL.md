@@ -106,6 +106,12 @@ inputs:
         - key: schema_recommendations_path
           type: path
           description: "Path to seo-planning schema-recommendations.md from Phase 2c/2b; bound by the schema-conformance gate"
+    - when:
+        blueprint: ["advertising-landing-page", "landing-pages/advertising-landing-page"]
+      required:
+        - key: offer_slug
+          type: string
+          description: "Bound offer slug for join-mode builds; the finalize routes require it"
 produces:
   - key: media_manifest_path
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/media/media-manifest.json"

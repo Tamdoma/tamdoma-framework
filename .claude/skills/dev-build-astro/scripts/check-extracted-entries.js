@@ -4,10 +4,31 @@
  *
  * Usage:
  *   check-extracted-entries.js --data <page-data.json|dir> --writer <dir>
- *     --writer-manifest <yaml> --composition <composition.json|dir>
- *     --component-map <json> --manifest <yaml> --log <md>
+ *     --component-map <json> --manifest <yaml>
+ *     (--writer-manifest <yaml> [--secondary <file>]
+ *      | --landing-census <dir> --offer-slug <slug>)
+ *     [--composition <composition.json|dir>] [--log <md>]
  *     [--asset-root <dir>] [--ia <md>] [--component-root <dir>]
- *     [--secondary <file>]
+ *
+ * --landing-census names the landing copy deliverable folder (landing-page.md,
+ * disclaimer.md, privacy-policy.md, prep/section-sequence.md) and pairs with
+ * --offer-slug: the shared family-membership census reader supplies the writer
+ * units, their offer routes and the secondary list, replacing
+ * --writer-manifest and --secondary on offer runs (landing prep writes no
+ * writer manifest).
+ *
+ * Each manifest unit's composition resolves from the unit's own
+ * context_paths row (prep names custom/<unit_id>.json or
+ * templates/<family>.json there): the first .json entry that exists and
+ * parses to an object holding sections or contentArea.sections wins, so one
+ * command covers a manifest mixing custom and template units. The
+ * --composition file-or-dir applies only to a unit whose manifest row
+ * carries no context_paths key.
+ *
+ * Each unit's batch log resolves from unit-outcomes.json beside --manifest:
+ * the union of evidence.log_path from development-data-extraction requests,
+ * resolved the same repo-rooted way the outcome writer declares paths.
+ * With --log, only the supplied batch log is checked.
  *
  * --secondary names a file of unit IDs, one per line (the planner
  * secondary_pages.pages list). A listed unit never reads a composition: its
@@ -55,10 +76,10 @@
  * records its per-page coverage choice (finalize/coverage.md). Relations,
  * N:1, Props, blank, CTA, and ref rules come from checkBinding unchanged.
  *
- * A manifest unit with no data file, or absent from the log frontmatter
- * units[] (read via the shared log-facts reader, body ignored), yields a
- * missing-unit finding — never a self-certified pass. A missing log file
- * reports every unit missing; a malformed log halts INVALID_INPUT.
+ * A manifest unit with no data file, or absent from every resolved log's
+ * frontmatter units[] (read via the shared log-facts reader, body ignored),
+ * yields a missing-unit finding — never a self-certified pass. A missing
+ * log file reports the unit missing; a malformed log halts INVALID_INPUT.
  *
  * --composition accepts one composition file (template families) or a
  * directory holding <unit_id>.json per unit (custom pages, mirroring the
@@ -84,6 +105,8 @@ const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_share
 const { componentIdOf, sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
 const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
+const { loadCensus } = require('../../_shared/scripts/family-membership.ts');
+const { resolveRepoPathField } = require('../../_shared/libraries/repo-paths/index.ts');
 
 const PRODUCER = 'dev-extract-batch';
 // Findings name the producer whose artifact is wrong: composition bindings
@@ -871,26 +894,53 @@ function checkSecondaryUnit(unit, dataDir, singleFile, writerRaw, body, routes, 
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  for (const key of ['data', 'writer', 'writer-manifest', 'composition', 'component-map', 'manifest', 'log']) {
+  for (const key of ['data', 'writer', 'component-map', 'manifest']) {
     if (!args[key]) halt('INVALID_INPUT', 'missing --' + key);
+  }
+  const censusMode = typeof args['landing-census'] === 'string';
+  if (censusMode) {
+    if (!args['offer-slug']) halt('INVALID_INPUT', '--landing-census requires --offer-slug');
+    if (args['writer-manifest']) {
+      halt('INVALID_INPUT', '--landing-census replaces --writer-manifest; pass one');
+    }
+  } else if (!args['writer-manifest']) {
+    halt('INVALID_INPUT', 'missing --writer-manifest');
   }
   const dataStat = fs.existsSync(args.data) ? fs.statSync(args.data) : null;
   if (!dataStat) halt('INVALID_INPUT', '--data not found: ' + args.data);
   const dataDir = dataStat.isDirectory() ? args.data : path.dirname(args.data);
   const singleFile = dataStat.isDirectory() ? null : path.resolve(args.data);
 
-  const compositionStat = fs.existsSync(args.composition) ? fs.statSync(args.composition) : null;
-  if (!compositionStat) halt('INVALID_INPUT', '--composition not found: ' + args.composition);
-  const compositionDir = compositionStat.isDirectory() ? args.composition : null;
+  const compositionDir = typeof args.composition === 'string'
+    ? (fs.existsSync(args.composition)
+      ? (fs.statSync(args.composition).isDirectory() ? args.composition : null)
+      : halt('INVALID_INPUT', '--composition not found: ' + args.composition))
+    : null;
   const componentMap = readJson(args['component-map'], 'component-map');
   const dispatchManifest = readYaml(args.manifest, 'manifest');
-  const writerManifest = readYaml(args['writer-manifest'], 'writer-manifest');
   const secondaryUnits = new Set();
-  if (typeof args.secondary === 'string') {
-    if (!fs.existsSync(args.secondary)) halt('INVALID_INPUT', '--secondary not found: ' + args.secondary);
-    for (const line of fs.readFileSync(args.secondary, 'utf8').split('\n')) {
-      const id = line.trim();
-      if (id.length > 0 && !id.startsWith('#')) secondaryUnits.add(id);
+  let writerUnits;
+  if (censusMode) {
+    // The shared census reader supplies writer units, their offer routes and
+    // the secondary list; landing prep writes no writer manifest.
+    let census;
+    try {
+      census = loadCensus(args['landing-census'], args['offer-slug']);
+    } catch (error) {
+      halt('INVALID_INPUT', args['landing-census'] + ': ' +
+        (error instanceof Error ? error.message : String(error)));
+    }
+    writerUnits = census.manifest.units;
+    for (const id of census.secondaryUnitIds) secondaryUnits.add(id);
+  } else {
+    const writerManifest = readYaml(args['writer-manifest'], 'writer-manifest');
+    writerUnits = Array.isArray(writerManifest.units) ? writerManifest.units : [];
+    if (typeof args.secondary === 'string') {
+      if (!fs.existsSync(args.secondary)) halt('INVALID_INPUT', '--secondary not found: ' + args.secondary);
+      for (const line of fs.readFileSync(args.secondary, 'utf8').split('\n')) {
+        const id = line.trim();
+        if (id.length > 0 && !id.startsWith('#')) secondaryUnits.add(id);
+      }
     }
   }
   // --component-root binds the root astroComponent resolves under (the
@@ -904,7 +954,6 @@ function main() {
 
   const manifestUnits = Array.isArray(dispatchManifest.units) ? dispatchManifest.units : [];
   if (manifestUnits.length === 0) halt('INVALID_INPUT', args.manifest + ': no units');
-  const writerUnits = Array.isArray(writerManifest.units) ? writerManifest.units : [];
   const writerById = new Map(writerUnits.map((unit) => [unit.unit_id, unit]));
   routeForWriterFile = makeRouteFor(writerUnits);
   // Every manifest unit's route joins the target set so cross-page links
@@ -920,20 +969,59 @@ function main() {
     findings.push({ unit_id: unitId, consumer_id: consumer, kind, source_ref: sourceRef, producer });
   };
 
-  // Log-facts gate: every dispatched unit must appear in the worker log.
-  if (!fs.existsSync(args.log)) {
-    for (const unit of manifestUnits) report(unit.unit_id, '', 'missing-unit', 'log:missing');
-  } else {
-    let facts;
-    try {
-      facts = parseLogFacts(fs.readFileSync(args.log, 'utf8'), null);
-    } catch (error) {
-      halt('INVALID_INPUT', args.log + ': ' + error.message);
+  // Log-facts gate: every dispatched unit must appear in a worker log.
+  // Logs resolve per unit from unit-outcomes.json beside the manifest
+  // (evidence.log_path, union over extraction requests).
+  const manifestDir = path.dirname(path.resolve(args.manifest));
+  const outcomeLogsByUnit = new Map();
+  const outcomesPath = path.join(manifestDir, 'unit-outcomes.json');
+  if (args.log === undefined && fs.existsSync(outcomesPath)) {
+    const outcomes = readJson(outcomesPath, 'unit-outcomes');
+    const requests = outcomes && typeof outcomes === 'object' ? outcomes.requests : null;
+    if (requests && typeof requests === 'object') {
+      for (const request of Object.values(requests)) {
+        const units = request && request.phase === 'development-data-extraction' ? request.units : null;
+        if (!units || typeof units !== 'object') continue;
+        for (const [unitId, record] of Object.entries(units)) {
+          const logPath = record && record.evidence && typeof record.evidence.log_path === 'string'
+            ? record.evidence.log_path
+            : null;
+          if (logPath === null) continue;
+          if (!outcomeLogsByUnit.has(unitId)) outcomeLogsByUnit.set(unitId, []);
+          const resolved = resolveRepoPathField(logPath);
+          if (!outcomeLogsByUnit.get(unitId).includes(resolved)) {
+            outcomeLogsByUnit.get(unitId).push(resolved);
+          }
+        }
+      }
     }
-    const logged = new Set((facts.units || []).map((unit) => unit.unit_id));
-    for (const unit of manifestUnits) {
-      if (!logged.has(unit.unit_id)) report(unit.unit_id, '', 'missing-unit', 'log:' + path.basename(args.log));
+  }
+  const logFactsCache = new Map();
+  const unitLogVerdict = (unitId) => {
+    const logs = args.log === undefined ? (outcomeLogsByUnit.get(unitId) || []) : [args.log];
+    if (logs.length === 0) return { logged: false, ref: 'log:no-outcome-record' };
+    for (const logPath of logs) {
+      if (!fs.existsSync(logPath)) continue;
+      if (!logFactsCache.has(logPath)) {
+        try {
+          logFactsCache.set(logPath,
+            new Set(parseLogFacts(fs.readFileSync(logPath, 'utf8'), null).units
+              .map((entry) => entry.unit_id)));
+        } catch (error) {
+          halt('INVALID_INPUT', logPath + ': ' + error.message);
+        }
+      }
+      if (logFactsCache.get(logPath).has(unitId)) return { logged: true };
     }
+    const first = logs[0];
+    return {
+      logged: false,
+      ref: fs.existsSync(first) ? 'log:' + path.basename(first) : 'log:missing',
+    };
+  };
+  for (const unit of manifestUnits) {
+    const verdict = unitLogVerdict(unit.unit_id);
+    if (!verdict.logged) report(unit.unit_id, '', 'missing-unit', verdict.ref);
   }
 
   const normalizeSections = (sections, compositionPath) => sections.map((section, index) => {
@@ -964,10 +1052,11 @@ function main() {
     };
   });
 
+  const writerSource = censusMode ? args['landing-census'] : args['writer-manifest'];
   for (const unit of manifestUnits) {
     const writerUnit = writerById.get(unit.unit_id);
     if (!writerUnit || typeof writerUnit.path !== 'string') {
-      halt('INVALID_INPUT', args['writer-manifest'] + ': no path for unit ' + unit.unit_id);
+      halt('INVALID_INPUT', writerSource + ': no path for unit ' + unit.unit_id);
     }
     const writerFile = path.join(args.writer, writerUnit.path);
     if (!fs.existsSync(writerFile)) {
@@ -990,11 +1079,38 @@ function main() {
       continue;
     }
 
-    const compositionPath = compositionDir !== null
-      ? path.join(compositionDir, unit.unit_id + '.json')
-      : args.composition;
-    if (compositionDir !== null && !fs.existsSync(compositionPath)) {
-      halt('INVALID_INPUT', compositionPath + ': no composition for unit ' + unit.unit_id);
+    // The manifest row's context_paths names the unit's own composition
+    // (custom/<unit_id>.json or templates/<family>.json); --composition
+    // applies only to a row without the key.
+    let compositionPath;
+    if (Array.isArray(unit.context_paths)) {
+      compositionPath = unit.context_paths
+        .filter((entry) => typeof entry === 'string' && entry.endsWith('.json'))
+        .map((entry) => resolveRepoPathField(entry))
+        .find((filePath) => {
+          if (!fs.existsSync(filePath)) return false;
+          try {
+            const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+            return parsed !== null && typeof parsed === 'object' &&
+              (Array.isArray(parsed.sections) ||
+                (parsed.contentArea && Array.isArray(parsed.contentArea.sections)));
+          } catch (error) {
+            return false;
+          }
+        });
+      if (compositionPath === undefined) {
+        halt('INVALID_INPUT', unit.unit_id + ': context_paths names no composition');
+      }
+    } else {
+      if (args.composition === undefined) {
+        halt('INVALID_INPUT', unit.unit_id + ': no context_paths and no --composition');
+      }
+      compositionPath = compositionDir !== null
+        ? path.join(compositionDir, unit.unit_id + '.json')
+        : args.composition;
+      if (compositionDir !== null && !fs.existsSync(compositionPath)) {
+        halt('INVALID_INPUT', compositionPath + ': no composition for unit ' + unit.unit_id);
+      }
     }
     const unitComposition = compositionSections(compositionPath);
     const composition = unitComposition.composition;

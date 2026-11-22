@@ -1,0 +1,12 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-content",
+      "content_source": "intro",
+      "binding": { "consumer_id": "intro", "sources": ["intro"], "component": "comp-section-content", "shown": ["heading", "body"] }
+    }
+  ]
+}
