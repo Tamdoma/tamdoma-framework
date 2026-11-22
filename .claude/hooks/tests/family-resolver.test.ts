@@ -498,13 +498,14 @@ test('stem gate: wireframe_path not of the wireframes/<name>.md form fails namin
 });
 
 test('stem gate: wireframe root holding no readable set fails naming the path', () => {
-  const bad = path.join(os.tmpdir(), 'no-such-wireframes', 'wireframes', 'service.md');
+  const badRoot = path.join(os.tmpdir(), 'no-such-wireframes');
+  const bad = path.join(badRoot, 'wireframes', 'service.md');
   const dir = stemDir({
     'service': ['SERVICE', SERVICE_MEMBERS],
     'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
   }, [
     { unit_id: 'service', path: 'templates/service.json', wireframe_path: bad },
-    locationUnit('service-location'),
+    { unit_id: 'service-location', path: 'templates/service-location.json', wireframe_path: path.join(badRoot, 'wireframes', 'service-location.md') },
   ]);
   try {
     const r = check(dir);
