@@ -111,8 +111,8 @@ function env(): Record<string, string | undefined> {
 }
 
 function run(cmd: string[], opts: { input?: string } = {}): { code: number; stdout: string; stderr: string } {
-  const proc = Bun.spawnSync(cmd, { cwd: TEMP_ROOT, stdout: 'pipe', stderr: 'pipe', input: opts.input, env: env() });
-  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+  const proc = spawnSync(cmd[0], cmd.slice(1), { cwd: TEMP_ROOT, input: opts.input, encoding: 'utf8', env: env() });
+  return { code: proc.status ?? 1, stdout: proc.stdout ?? '', stderr: proc.stderr ?? '' };
 }
 
 function spawnHook(relScript: string, payload: Record<string, unknown>): SpawnSyncReturns<string> {
@@ -182,7 +182,9 @@ interface HookRun { handoff: Record<string, any>; handoffPath: string; handoffRe
 // the claimed completion whose progression is refused out of slot.
 function runGateHandoffCycle(runNo: number, handoff: Record<string, any>, handoffPath: string): void {
   const handoffRef = specRef(handoffPath);
-  const sessionId = 'sess-walk-' + runNo;
+  // One orchestrator session across sequential handoffs, as a walk runs it;
+  // test-verify is lease-scoped so a second session would refuse.
+  const sessionId = 'sess-walk';
   const toolUseId = 'tu-walk-' + runNo;
   const agentId = 'a9walk' + runNo + 'x1';
   const transcriptRel = '.temp/transcripts/' + sessionId + '.jsonl';
@@ -217,6 +219,12 @@ function runGateHandoffCycle(runNo: number, handoff: Record<string, any>, handof
     JSON.stringify({ type: 'user', agentId, sessionId, toolUseResult: { success: true, message: 'Handback delivered to parent' }, toolEndsTurn: true, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_handback', content: 'Handback delivered to parent' }] } })
   ];
   writeFile(forkTranscript, lines.join('\n') + '\n');
+  const handback = spawnHook('posttool/lifecycle-posttool.ts', {
+    tool_name: 'SubagentHandback', tool_use_id: 'toolu_handback',
+    tool_input: { message: 'DONE' }, tool_response: { success: true },
+    session_id: sessionId, agent_id: agentId
+  });
+  expect(handback.status, 'handback receipt exit: ' + String(handback.stderr)).toBe(0);
   const stop = spawnHook('posttool/subagentstop-skill.ts', {
     session_id: sessionId, agent_id: agentId,
     last_assistant_message: 'DONE\nLog: ' + logRef + '\nCoverage: complete',
@@ -225,8 +233,9 @@ function runGateHandoffCycle(runNo: number, handoff: Record<string, any>, handof
   });
   expect(stop.status, 'stop exit: ' + String(stop.stderr)).toBe(0);
   invalidateCache();
-  const completed = inScratch(() => (readHookState(true).skill_dispatches ?? {})[handoffRef.replace(/^\/+/, '')]);
-  expect(completed?.claimed_at, 'completion claims the dispatch record').not.toBeUndefined();
+  const dispatches = inScratch(() => readHookState(true).skill_dispatches ?? {});
+  const completed = dispatches[handoffRef.replace(/^\/+/, '')];
+  expect(completed?.claimed_at, 'completion claims the dispatch record; stop stdout: ' + String(stop.stdout) + ' keys: ' + Object.keys(dispatches).join(',')).not.toBeUndefined();
 
   const runDir = run(['bun', GATE_REPAIRS, 'run-dir', specRef(handoffPath)]);
   expect(runDir.code === 0, 'run-dir exit: ' + runDir.stderr).toBe(true);
@@ -241,8 +250,10 @@ function runGateHandoffCycle(runNo: number, handoff: Record<string, any>, handof
 
 function gateRepairHandoffs(repairsPath: string, gateHandoffPath: string, label: string): string[] {
   const outDir = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'repair-handoffs-' + label);
+  const objectivePath = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'objective.txt');
+  writeFile(objectivePath, 'Repair the flagged render findings.\n');
   const r = run(['bun', BATCH_LANE, 'repair', repairsPath, outDir, 'walk' + label, '2',
-    path.join(FIXTURES, 'objective.txt'), '.temp/walk-gates/logs/dev-assemble-batch',
+    objectivePath, path.join(TEMP_ROOT, '.spec', 'workspaces', 'website', 'logs', 'development', 'dev-assemble-batch'),
     GATE_PHASE, 'dev-assemble-batch', gateHandoffPath]);
   expect(r.code === 0, 'repair exit: ' + r.stderr).toBe(true);
   return fs.existsSync(outDir) ? fs.readdirSync(outDir).filter((f) => f.endsWith('.json')).sort().map((f) => path.join(outDir, f)) : [];
@@ -270,8 +281,6 @@ function expectRepairHandoffsValid(files: string[]): void {
     expect(seq.allowed, 'phase-sequence admits ' + file + ': ' + seq.message).toBe(true);
   }
 }
-
-writeFile(path.join(FIXTURES, 'objective.txt'), 'Repair the flagged render findings.\n');
 
 test('criterion 1: draft --mode direct derives the earlier repairs phase and the whole lane runs', () => {
   removeState();
@@ -396,7 +405,7 @@ test('criterion 5: draft refuses a current-or-later slot match naming the phase;
   const applyOverlay = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'c5-apply.json');
   writeFile(applyOverlay, JSON.stringify({ objective: 'walk apply change', route: 'apply-change', inputs: {}, outputs: {} }));
   const direct = run(['bun', RESOLVER, 'draft', 'dev-build-astro', '--mode', 'direct', '--overlay', applyOverlay]);
-  expect(direct.code === 0, 'no-match draft still resolves: ' + direct.stderr).toBe(0);
+  expect(direct.code === 0, 'no-match draft still resolves: ' + direct.stderr).toBe(true);
   const report = JSON.parse(direct.stdout) as Record<string, any>;
   expect(report.draft_handoff.mode, 'no repairs match keeps the walk direct').toBe('direct');
   expect(report.draft_handoff.blueprint, 'no blueprint key lands on a no-match walk').toBeUndefined();
