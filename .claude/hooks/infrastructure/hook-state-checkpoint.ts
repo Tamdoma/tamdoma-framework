@@ -453,14 +453,33 @@ function resolveGateTransition(
       return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 }, write: null };
     }
     const liveGate = persistedGate ?? transientSkipTarget(phaseResolution.status === 'resolved' ? phaseResolution : null, snapshot);
+    if (liveGate && opts && opts.phase !== liveGate.phase) {
+      return {
+        result: emptyTransitionOutcome({
+          status: 'invalid-gate',
+          message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} cannot resolve for phase "${opts.phase}": the open gate is for "${liveGate.phase}"`
+        }),
+        write: null
+      };
+    }
+    if (liveGate?.approval_skill && opts?.owner !== liveGate.approval_skill) {
+      return {
+        result: emptyTransitionOutcome({
+          status: 'invalid-gate',
+          message: `Phase "${liveGate.phase}" is resolved only through ${liveGate.approval_skill}; run that skill to resolve this checkpoint`
+        }),
+        write: null
+      };
+    }
     if (phaseResolution.status === 'unavailable') {
-      // Approval keeps the legacy clear: a gate whose next phase cannot be
-      // computed still resolves. Skip must not clear what it cannot advance.
-      if (outcome === 'skipped' || !liveGate) {
+      // Direct resolver callers keep the legacy clear after the guards pass.
+      // A stamped approval and SKIP both require a computable next phase.
+      if (outcome === 'skipped' || opts?.stampedGate || !liveGate) {
+        const action: string = outcome === 'skipped' ? 'skip' : 'approve';
         return {
           result: emptyTransitionOutcome({
             status: 'invalid-gate',
-            message: `Checkpoint gate ${liveGate?.blueprint ?? 'unknown'}:${liveGate?.phaseIndex ?? snapshot.currentPhaseIndex ?? '?'}:${liveGate?.phase ?? snapshot.phase ?? 'none'} cannot skip: ${phaseResolution.reason}`
+            message: `Checkpoint gate ${liveGate?.blueprint ?? 'unknown'}:${liveGate?.phaseIndex ?? snapshot.currentPhaseIndex ?? '?'}:${liveGate?.phase ?? snapshot.phase ?? 'none'} cannot ${action}: ${phaseResolution.reason}`
           }),
           write: null
         };
@@ -489,25 +508,6 @@ function resolveGateTransition(
         result: emptyTransitionOutcome({
           status: 'invalid-gate',
           message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}; run .claude/workflow/scripts/reconcile-phase.ts to realign the saved phase`
-        }),
-        write: null
-      };
-    }
-
-    if (opts?.phase !== undefined && opts.phase !== liveGate.phase) {
-      return {
-        result: emptyTransitionOutcome({
-          status: 'invalid-gate',
-          message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} cannot resolve for phase "${opts.phase}": the open gate is for "${liveGate.phase}"`
-        }),
-        write: null
-      };
-    }
-    if (liveGate.approval_skill && opts?.owner !== liveGate.approval_skill) {
-      return {
-        result: emptyTransitionOutcome({
-          status: 'invalid-gate',
-          message: `Phase "${liveGate.phase}" is resolved only through ${liveGate.approval_skill}; run that skill to resolve this checkpoint`
         }),
         write: null
       };
