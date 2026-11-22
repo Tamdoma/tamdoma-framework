@@ -1071,10 +1071,20 @@ function headSha(f: Fixture): string {
 }
 
 // Drives the real UserPromptSubmit hook in the fixture repo: a checkpoint
-// armed by an excused completion answers 'A' here.
+// armed by an excused completion is stamped by the prompt, then resolved by
+// the real approve-checkpoint script.
 function runPrompt(f: Fixture, prompt: string): ReturnType<typeof spawnSync> {
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts')], {
     input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'recheck-session', prompt }),
+    env: fixtureEnv(f.root),
+    cwd: f.root,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+}
+
+function runApprove(f: Fixture, phase: string): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'workflow', 'scripts', 'approve-checkpoint.ts'), '--phase', phase], {
     env: fixtureEnv(f.root),
     cwd: f.root,
     encoding: 'utf8',
@@ -1637,17 +1647,21 @@ test('a checkpoint Approve after promotion refuses only the failing file, cleare
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'draft.md')), 'promotion moved the failing file').toBe(true);
   expect(fs.existsSync(path.join(f.root, SHARED_ROOT, 'valid.md')), 'promotion moved the valid sibling').toBe(true);
 
-  const refused = runPrompt(f, 'A');
+  const stamp1 = runPrompt(f, 'A');
+  expect(stamp1.status, `stamp prompt exited ${stamp1.status}`).toBe(0);
+  const refused = runApprove(f, 'promote');
   const refusedOut = `${refused.stdout}\n${refused.stderr}`;
-  expect(refused.status, `approve exited ${refused.status}`).toBe(0);
+  expect(refused.status, `approve exited ${refused.status}`).toBe(1);
   expect(refusedOut, 'the refusal names the failing file').toContain('draft.md');
   expect(refusedOut, 'the refusal never names the valid sibling').not.toContain('valid.md');
   expect(refusedOut, 'the refusal names the phase').toContain('promote');
   expect((readState(f.root).checkpoint_gate as { status?: string } | undefined)?.status, 'gate stays armed').toBe('awaiting_user');
 
   acceptProblems(f, (problem) => isDeliverableChecker(problem));
-  const approved = runPrompt(f, 'A');
-  expect(approved.status, `second approve exited ${approved.status}: ${approved.stdout}`).toBe(0);
+  const stamp2 = runPrompt(f, 'A');
+  expect(stamp2.status, `second stamp exited ${stamp2.status}`).toBe(0);
+  const approved = runApprove(f, 'promote');
+  expect(approved.status, `second approve exited ${approved.status}: ${approved.stderr}`).toBe(0);
   expect(`${approved.stdout}\n${approved.stderr}`).toContain('Checkpoint approved');
   expect(readState(f.root).checkpoint_gate, 'gate cleared by the fresh acceptance').toBeUndefined();
 });
@@ -1681,9 +1695,11 @@ test.each([
     expect(fs.existsSync(path.join(f.root, LOCAL_ROOT, file))).toBe(false);
   }
 
-  const approve = runPrompt(f, 'A');
+  const stamped = runPrompt(f, 'A');
+  expect(stamped.status, `stamp prompt exited ${stamped.status}`).toBe(0);
+  const approve = runApprove(f, 'promote');
   const output: string = `${approve.stdout}\n${approve.stderr}`;
-  expect(approve.status, output).toBe(0);
+  expect(approve.status, output).toBe(hasDraft ? 1 : 0);
   expect(output).not.toContain('valid.md');
   if (hasDraft) {
     expect(output).toContain('draft.md');
@@ -1693,7 +1709,9 @@ test.each([
     const binding = problems[0].bindings as { artifacts: Record<string, string> };
     expect(Object.keys(binding.artifacts)).toEqual([`${SHARED_ROOT}/draft.md`]);
     acceptProblems(f, (problem) => problem.obligation === 'draft.md');
-    const approved = runPrompt(f, 'A');
+    const stamp2 = runPrompt(f, 'A');
+    expect(stamp2.status, `second stamp exited ${stamp2.status}`).toBe(0);
+    const approved = runApprove(f, 'promote');
     expect(approved.status, `${approved.stdout}\n${approved.stderr}`).toBe(0);
   }
   expect(readState(f.root).checkpoint_gate, output).toBeUndefined();

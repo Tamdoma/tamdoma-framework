@@ -65,6 +65,7 @@ const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-sk
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
 const RELEASE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/release-session-lease.ts');
+const APPROVE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/approve-checkpoint.ts');
 
 const FIXTURE_DIR = path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/subagent-stop-completion');
 const SESSION_A = 'sess-lease-a';
@@ -895,9 +896,11 @@ test('r5-c6b: release races advance-phase and checkpoint approval', async () => 
     }
   });
   writeLease(SESSION_B, Date.now());
+  const stamp = runHook(PROMPT_HOOK, { hook_event_name: 'UserPromptSubmit', session_id: SESSION_B, prompt: 'APPROVE' });
+  expect(stamp.status, 'stamp finishes: ' + stamp.stderr).toBe(0);
   const [relB, approve] = await Promise.all([
     spawnAsync([RELEASE_CLI], undefined),
-    spawnAsync([PROMPT_HOOK], { hook_event_name: 'UserPromptSubmit', session_id: SESSION_B, prompt: 'APPROVE' })
+    spawnAsync([APPROVE_CLI, '--phase', 'c1'], undefined)
   ]);
   expect(relB.status, 'release finishes').toBe(0);
   expect(approve.status, 'approval finishes: ' + approve.stderr).toBe(0);
