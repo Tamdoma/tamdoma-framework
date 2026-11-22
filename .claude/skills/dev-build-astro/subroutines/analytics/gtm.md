@@ -161,17 +161,35 @@ const gtmId = analytics.gtm_container_id;
       }
     </script>
 
-    {/* GTM Script - loads container asynchronously */}
     <script is:inline define:vars={{ gtmId, debug }}>
-      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-      })(window,document,'script','dataLayer', gtmId);
+      var gtmStarted = false;
+      function startGtm() {
+        if (gtmStarted) return;
+        gtmStarted = true;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var j = document.createElement('script');
+        j.async = true;
+        j.src = 'https://www.googletagmanager.com/gtm.js?id=' + gtmId;
+        document.head.appendChild(j);
 
-      if (debug) {
-        console.log('[Analytics] GTM container loaded:', gtmId);
+        if (debug) {
+          console.log('[Analytics] GTM container loaded:', gtmId);
+        }
       }
+
+      // The 1500 ms delay comes from the site measurements in #786.
+      window.addEventListener('load', function () { setTimeout(startGtm, 1500); });
+      for (const evt of ['pointerdown', 'keydown', 'scroll', 'touchstart']) {
+        window.addEventListener(evt, startGtm, { once: true });
+      }
+      // The generated thank-you lead seed (kit/status-lead.js) reads the same
+      // 'form' parameter; its is:inline head push precedes gtm.js's message,
+      // so an early leaver still lands the lead. A repeat visit strips the
+      // parameter before DOMContentLoaded and takes the timer path.
+      document.addEventListener('DOMContentLoaded', function () {
+        if (new URLSearchParams(window.location.search).has('form')) startGtm();
+      });
     </script>
 
     {/* SPA Page View Tracking - emitted only when analytics.spa_mode is true.
@@ -273,7 +291,7 @@ import Analytics from '../components/Analytics.astro';
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- GTM scripts load here - must be early in <head> -->
+  <!-- GTM dataLayer and deferred start() live here - early in <head> -->
   <Analytics debug={import.meta.env.DEV}>
     <!-- Slot content renders in <body> position via fragment -->
     <Fragment slot="noscript">
@@ -326,7 +344,7 @@ const gtmId = analytics.gtm_container_id;
 ```
 
 **Placement Notes:**
-- Analytics component renders ONCE in `<head>` - this loads all GTM scripts
+- Analytics component renders ONCE in `<head>` - dataLayer, consent and `start()` register there; the container request waits for its triggers
 - The noscript iframe is for users without JavaScript (accessibility/SEO)
 - Never render `<Analytics />` twice - this causes double GTM initialization
 - The `script-execution` verification gate proves the `gtm.js` loader request fires per page load; do not duplicate that check manually
@@ -384,8 +402,9 @@ Files created/modified:
 - [ ] Analytics.astro exists at `src/components/Analytics.astro`
 - [ ] Component imports `src/data/analytics.public.json`
 - [ ] No hardcoded GTM IDs in component
-- [ ] dataLayer initialized BEFORE GTM script loads
+- [ ] dataLayer and consent initialized BEFORE `start()`'s `gtm.js` message
 - [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
+- [ ] `start()` is idempotent; `gtm.js` is requested at load + 1500 ms, the first pointerdown/keydown/scroll/touchstart, or DOMContentLoaded when the URL carries `form`
 - [ ] When `analytics.spa_mode` is true, SPA page view handler uses `astro:page-load` with `{ once: false }`; when false, GTM trigger covers loads plus `pageshow`-persisted restore push
 - [ ] Custom event handlers use event delegation
 - [ ] Layout imports and renders Analytics component in `<head>`
@@ -413,7 +432,19 @@ This implementation uses GTM as the container. GA4 is configured inside GTM, not
 
 Required for EU compliance. `analytics/consent-lifecycle` owns the consent
 contract — defaults, offered scope, banner storage/restore rules, and CMP
-forwarding; this entry only embeds its output before the GTM loader.
+forwarding; this entry only embeds its output before the deferred start.
+
+### Deferred start costs (recorded)
+
+In #786, mobile LCP on one site ranged from 2.8 to 7.5 s with GTM in the head
+and 1.5 to 1.7 s with GTM removed. Most pages measured 1.5 to 1.7 s after
+the deferral was applied.
+
+Visitors who leave before any start trigger may be missed. The effect on
+first-tap native click conversions is unmeasured. Conversion Linker can run too
+late on fast ad bounces, and GA4 engagement numbers can shift on rebuild.
+`lighthouse-floor` scores may vary because the delayed start can fall inside one
+Lighthouse trace and outside another.
 
 ### SPA Page View Tracking
 
