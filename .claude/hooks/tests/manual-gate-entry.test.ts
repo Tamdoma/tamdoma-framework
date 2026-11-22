@@ -397,7 +397,7 @@ test('consecutive manual checkpoints: entry arms gate-a, approving it arms gate-
   expect(first?.skill).toBe('manual');
   expect(first?.status).toBe('awaiting_user');
 
-  const resolution = resolveCheckpointGate({ action: 'approve' });
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-a', owner: 'approve-checkpoint' });
   expect(resolution.status).toBe('resolved');
   expect(resolution.status === 'resolved' && resolution.advancement?.status === 'advanced').toBe(true);
 

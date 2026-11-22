@@ -473,7 +473,7 @@ test('T4: a transferred page drifted after verification is held by the commit-ti
   // The drift boundary the existing commit-time check owns: bytes change
   // after the verified freeze, observed at the phase-close commit.
   write(pg('t4','p1.md'), 'drifted after verification\n');
-  const resolution = resolveCheckpointGate({ action: 'approve' });
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');

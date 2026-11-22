@@ -29,7 +29,7 @@ let hookStateModule: {
   invalidateCache: () => void;
   setParallelOverride: (type: string) => unknown;
   setCheckpointGate: (gate: { blueprint: string; phase: string; phaseIndex: number; skill: string }) => void;
-  resolveCheckpointGate: (input: { action: string }) => { status: string };
+  resolveCheckpointGate: (input: { action: string; phase?: string; owner?: string }) => { status: string };
   getCheckpointGate: () => unknown;
 };
 let phaseActorModule: {
@@ -285,7 +285,7 @@ blocked: false`);
       skill: 'write-batch'
     });
 
-    hookState.resolveCheckpointGate({ action: 'approve' });
+    hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint' });
     const gate = hookState.getCheckpointGate();
     assertNull(gate, 'checkpoint gate should be cleared');
 
@@ -309,7 +309,7 @@ blocked: false`);
       skill: 'write-batch'
     });
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint' });
 
     expect(result.status, 'unavailable approval should preserve fail-open resolution').toBe('resolved');
     assertNull(hookState.getCheckpointGate(), 'unavailable approval should clear the stale gate');
@@ -355,8 +355,8 @@ selected_extension_ids: [journey-strategy-buildout]`);
       skill: 'dev-index-urls'
     });
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve' });
-    hookState.resolveCheckpointGate({ action: 'approve' });
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'approve-checkpoint' });
+    hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'approve-checkpoint' });
 
     expect(result.status, 'final checkpoint approval status').toBe('resolved');
     const fm = readFrontmatter();
@@ -423,7 +423,7 @@ selected_extension_ids: [ext-alpha]`);
     const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'seo-planning', owner: 'approve-checkpoint' });
 
     expect(result.status, 'approval should return invalid selection').toBe('invalid-selection');
     expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state and pending checkpoint must remain unchanged').toBe(workspaceBefore);
@@ -448,7 +448,7 @@ blocked: false`);
     const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint' });
 
     expect(result.status, 'approval should reject a stale snapshot index').toBe('invalid-gate');
     expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state must remain unchanged').toBe(workspaceBefore);
@@ -746,41 +746,10 @@ test('resolveCheckpointGate approve clears gate', () => {
     skill: 'arch-create-wireframe'
   });
 
-  hookState.resolveCheckpointGate({ action: 'approve' });
+  hookState.resolveCheckpointGate({ action: 'approve', phase: 'wireframes', owner: 'approve-checkpoint' });
 
   const gate = hookState.getCheckpointGate();
   expect(gate, 'Gate should be cleared after approve').toBeNull();
-});
-
-test('resolveCheckpointGate review keeps gate', () => {
-  hookState.setCheckpointGate({
-    blueprint: 'local-business-website',
-    phase: 'wireframes',
-    phaseIndex: 4,
-    skill: 'arch-create-wireframe'
-  });
-
-  hookState.resolveCheckpointGate({ action: 'review' });
-
-  const gate = hookState.getCheckpointGate();
-  expect(gate, 'Gate should still exist').not.toBeNull();
-  expect(gate!.status, 'Status should be reviewing').toBe('reviewing');
-  expect(gate!.resolvedAt, 'resolvedAt should be set').not.toBeNull();
-});
-
-test('resolveCheckpointGate changes keeps gate', () => {
-  hookState.setCheckpointGate({
-    blueprint: 'local-business-website',
-    phase: 'wireframes',
-    phaseIndex: 4,
-    skill: 'arch-create-wireframe'
-  });
-
-  hookState.resolveCheckpointGate({ action: 'changes' });
-
-  const gate = hookState.getCheckpointGate();
-  expect(gate, 'Gate should still exist').not.toBeNull();
-  expect(gate!.status, 'Status should be changes_requested').toBe('changes_requested');
 });
 
 test('resolveCheckpointGate stop keeps gate', () => {
@@ -829,7 +798,7 @@ test('Gate persists without TTL', () => {
 });
 
 test('resolveCheckpointGate returns null when no gate', () => {
-  const result = hookState.resolveCheckpointGate({ action: 'approve' });
+  const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'wireframes', owner: 'approve-checkpoint' });
   expect(result.status, 'Should resolve with no gate').toBe('resolved');
   if (result.status !== 'resolved') throw new Error('Should resolve with no gate');
   expect(result.gate, 'Should return null gate').toBeNull();
@@ -843,7 +812,7 @@ test('Gate can be re-set after approval', () => {
     skill: 'arch-create-wireframe'
   });
 
-  hookState.resolveCheckpointGate({ action: 'approve' });
+  hookState.resolveCheckpointGate({ action: 'approve', phase: 'wireframes', owner: 'approve-checkpoint' });
 
   // Set new gate for next phase
   hookState.setCheckpointGate({
@@ -1002,7 +971,7 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
       phaseIndex: 2,
       skill: 'test-verify'
     });
-    const resolution = hookStateModule.resolveCheckpointGate({ action: 'approve' });
+    const resolution = hookStateModule.resolveCheckpointGate({ action: 'approve', phase: 'fixture-evidence-review', owner: 'approve-checkpoint' });
     const state = phaseActorModule.parseWorkspaceStateSnapshot(fs.readFileSync(WORKSPACE_STATE_PATH(), 'utf8'), WORKSPACE_STATE_PATH());
     expect(resolution.status === 'resolved', `checkpoint approval should resolve: ${JSON.stringify(resolution)}`).toBe(true);
     expect(state?.phase === 'fixture-final-check' && state.currentPhaseIndex === 3, `unexpected advanced state: ${JSON.stringify(state)}`).toBe(true);

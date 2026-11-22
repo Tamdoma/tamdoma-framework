@@ -153,7 +153,7 @@ function seedBaseline(): void {
 
 const approve = (blueprint: string): { status: string; message?: string } => {
   armInfoGate(blueprint);
-  return hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+  return hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
 };
 
 beforeEach(() => {

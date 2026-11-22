@@ -173,7 +173,7 @@ const rule: Rule = {
 
       if (requestedSlotIdx > gatedSlotIdx) {
         pushBlock(result, 'checkpoint-gate',
-          `Checkpoint required for phase "${checkpointGate.phase}". Present checkpoint options (A/B/C/D) and wait for explicit approval.`,
+          `Checkpoint required for phase "${checkpointGate.phase}". When the operator approves, run bun .claude/workflow/scripts/approve-checkpoint.ts --phase ${checkpointGate.phase}.`,
           {
             gatedPhase: checkpointGate.phase,
             gatedSkill: checkpointGate.skill,

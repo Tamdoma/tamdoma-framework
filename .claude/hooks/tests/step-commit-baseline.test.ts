@@ -322,7 +322,7 @@ test('C3a: checkpoint approval holds drift and ignores post-completion files', (
   // Drift and a post-completion file before the checkpoint approval commit.
   write('out-c3a/f.txt', 'drifted after completion\n');
   write('out-c3a/late.txt', 'created after completion\n');
-  const resolution = resolveCheckpointGate({ action: 'approve' });
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
@@ -728,7 +728,7 @@ test('C2b: a checkpoint phase with two completed records lists both records\' ho
   });
   write('out-c2b-b/held.txt', 'later drifted\n');
 
-  const resolution = resolveCheckpointGate({ action: 'approve' });
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');

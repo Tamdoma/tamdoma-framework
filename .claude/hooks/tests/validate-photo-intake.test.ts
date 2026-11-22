@@ -114,7 +114,7 @@ test('C4: approval refuses without a result in each of the four blueprints', () 
     loadModules();
     activateWorkspace(ws, blueprint);
     armInfoGate(blueprint);
-    const result = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
     expect(result.status, `${blueprint} refuses`).toBe('invalid-gate');
     expect(result.message ?? '', `${blueprint} names missing`).toMatch(/missing/);
   }
@@ -127,7 +127,7 @@ test('C4: package-qualified blueprint approvals require a photo result', () => {
     const qualified: string = `${ws}/${blueprint}`;
     activateWorkspace(ws, qualified);
     armInfoGate(qualified);
-    const result: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve' });
+    const result: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' });
     expect(result.status, qualified).toBe('invalid-gate');
     expect(hookState.getCheckpointGate()).not.toBeNull();
   }
@@ -140,7 +140,7 @@ test('C4: stale results refuse, naming membership, source hash, recipe version a
   const staleCase = async (mutate: () => void, pattern: RegExp, label: string): Promise<void> => {
     mutate();
     armInfoGate('local-business-website');
-    const result = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
     expect(result.status, `${label} refuses`).toBe('invalid-gate');
     expect(result.message ?? '', `${label} names cause`).toMatch(pattern);
     await runPhotoIntake(tempRoot);
@@ -171,7 +171,7 @@ test('C4: current result approves and advances', async () => {
   seedSource('a.png', await largePng(2));
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  const result = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string };
+  const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string };
   expect(result.status).toBe('resolved');
   expect(hookState.getCheckpointGate()).toBeNull();
   const fm = fs.readFileSync(wsStatePath('website'), 'utf8');
@@ -183,7 +183,7 @@ test('C4: explicit no-photo result approves an empty intake', async () => {
   fs.mkdirSync(path.join(tempRoot, '.spec/shared/business/media/photos'), { recursive: true });
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  const result = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string };
+  const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string };
   expect(result.status).toBe('resolved');
 }, { timeout: 120000 });
 
@@ -200,7 +200,7 @@ test('C3: unfinished run refuses approval and keeps the previous revision', asyn
   fs.writeFileSync(path.join(treeDir, '.partial-junk.webp'), Buffer.from('junk'));
   fs.writeFileSync(path.join(tempRoot, '.spec/shared/business/media/web/.photo-map.json.new'), Buffer.from('junk'));
   armInfoGate('local-business-website');
-  const result = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+  const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
   expect(result.status).toBe('invalid-gate');
   expect(result.message ?? '').toMatch(/stale|missing/);
   expect(fs.readdirSync(treeDir).filter((f) => !f.startsWith('.partial-')).sort()).toEqual(beforeOutputs);
@@ -224,12 +224,12 @@ test('F4: post-switch interruption refuses approval until retired outputs are re
     expect(proc.exitCode).toBe(77);
     expect(fs.existsSync(path.join(tempRoot, previous.map.entries[0].output_path))).toBe(true);
     armInfoGate('local-business-website');
-    const held: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve' });
+    const held: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' });
     expect(held.status).toBe('invalid-gate');
     expect(hookState.getCheckpointGate()).not.toBeNull();
     await runPhotoIntake(tempRoot);
     expect(fs.existsSync(path.join(tempRoot, previous.map.entries[0].output_path))).toBe(false);
-    const released: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve' });
+    const released: ReturnType<typeof hookState.resolveCheckpointGate> = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' });
     expect(released.status).toBe('resolved');
   } finally {
     fs.rmSync(killerPath);
@@ -242,7 +242,7 @@ test('C5: unsupported upload holds approval until the operator answers', async (
   seedSource('old.heic', Buffer.from('not-a-real-heic-file'));
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  const held = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+  const held = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
   expect(held.status).toBe('invalid-gate');
   expect(held.message ?? '').toMatch(/old\.heic/);
   const problems = triage.readTriageProblems();
@@ -252,7 +252,7 @@ test('C5: unsupported upload holds approval until the operator answers', async (
   const answer = triage.recordAnswer(problems[0].problem_id, 'good enough', 'proceed without it', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   expect((answer as { refused?: boolean }).refused).toBeUndefined();
   armInfoGate('local-business-website');
-  const released = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string };
+  const released = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string };
   expect(released.status).toBe('resolved');
 }, { timeout: 120000 });
 
@@ -262,16 +262,16 @@ test('C5: a fix answer holds until the pool is repaired and rerun', async () => 
   seedSource('old.heic', Buffer.from('not-a-real-heic-file'));
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('invalid-gate');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status).toBe('invalid-gate');
   const problems = triage.readTriageProblems();
   triage.recordAnswer(problems[0].problem_id, 'fix', 'export it', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('invalid-gate');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status).toBe('invalid-gate');
   fs.rmSync(path.join(tempRoot, '.spec/shared/business/media/photos/old.heic'));
   seedSource('old.jpg', await sharp({ create: { width: 2500, height: 900, channels: 3, background: { r: 1, g: 1, b: 1 } } }).jpeg().toBuffer());
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('resolved');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status).toBe('resolved');
 }, { timeout: 120000 });
 
 test('C5: an unsupported-only pool never passes as an empty-intake success', async () => {
@@ -279,14 +279,14 @@ test('C5: an unsupported-only pool never passes as an empty-intake success', asy
   seedSource('old.heic', Buffer.from('not-a-real-heic-file'));
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  const held = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+  const held = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
   expect(held.status).toBe('invalid-gate');
   expect(held.message ?? '').toMatch(/old\.heic/);
   const problems = triage.readTriageProblems();
   expect(problems).toHaveLength(1);
   triage.recordAnswer(problems[0].problem_id, 'good enough', 'proceed without it', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('resolved');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status).toBe('resolved');
 }, { timeout: 120000 });
 
 // ----------------------------------------------------------------------------
@@ -311,7 +311,7 @@ test('DC1: undersized photo holds info-gathering approval in all four blueprints
     writeEmptyVideoMap();
     await runPhotoIntake(tempRoot);
     armInfoGate(blueprint);
-    const held = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+    const held = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
     expect(held.status, `${blueprint} holds`).toBe('invalid-gate');
     expect(held.message ?? '', `${blueprint} names the photo`).toMatch(/a\.png/);
     expect(held.message ?? '', `${blueprint} names dimensions`).toMatch(/1919/);
@@ -323,7 +323,7 @@ test('DC1: undersized photo holds info-gathering approval in all four blueprints
     const answer = triage.recordAnswer(problems[0].problem_id, 'good enough', 'use it as is', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
     expect((answer as { refused?: boolean }).refused).toBeUndefined();
     armInfoGate(blueprint);
-    const released = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string };
+    const released = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string };
     expect(released.status, `${blueprint} releases on proceed`).toBe('resolved');
     const map = JSON.parse(fs.readFileSync(path.join(tempRoot, PHOTO_MAP_PATH), 'utf8')) as { entries: { source_path: string; output_path: string; width: number; height: number }[] };
     expect(map.entries, `${blueprint} keeps the entry`).toHaveLength(1);
@@ -337,20 +337,20 @@ test('DC2: fix keeps the hold, a replaced photo asks again and an unchanged phot
   seedSource('small.png', await undersizedPng(41, 1919, 1000));
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('invalid-gate');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status).toBe('invalid-gate');
   const first = sizeProblems();
   expect(first).toHaveLength(1);
   triage.recordAnswer(first[0].problem_id, 'fix', 'get the original', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status, 'fix keeps the hold').toBe('invalid-gate');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status, 'fix keeps the hold').toBe('invalid-gate');
   // Replacing the source bytes first refuses as stale (hash mismatch), then
   // after the optimizer rerun the photo is asked again under a new problem.
   seedSource('small.png', await undersizedPng(42, 1919, 1000));
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status, 'replaced bytes are caught').toBe('invalid-gate');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status, 'replaced bytes are caught').toBe('invalid-gate');
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  const reheld = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+  const reheld = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
   expect(reheld.status, 'replaced photo holds again').toBe('invalid-gate');
   const second = sizeProblems();
   // Old problems are never deleted (applyTriageProblems upserts); the rerun
@@ -359,7 +359,7 @@ test('DC2: fix keeps the hold, a replaced photo asks again and an unchanged phot
   expect(reopened, 'replaced photo is a new problem').toHaveLength(1);
   triage.recordAnswer(reopened[0].problem_id, 'good enough', 'fine anyway', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('resolved');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status).toBe('resolved');
 }, { timeout: 240000 });
 
 test('DC2: an unchanged photo keeps its proceed answer across intake reruns', async () => {
@@ -367,7 +367,7 @@ test('DC2: an unchanged photo keeps its proceed answer across intake reruns', as
   seedSource('same.png', await undersizedPng(43, 1919, 1000));
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('invalid-gate');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status).toBe('invalid-gate');
   const problems = sizeProblems();
   triage.recordAnswer(problems[0].problem_id, 'good enough', 'ship the small crop', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   // Bytes unchanged, the intake rerun rebuilds the same problem id: the
@@ -375,7 +375,7 @@ test('DC2: an unchanged photo keeps its proceed answer across intake reruns', as
   await runPhotoIntake(tempRoot);
   expect(sizeProblems().map((p) => p.problem_id)).toEqual([problems[0].problem_id]);
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status, 'unchanged photo keeps its answer').toBe('resolved');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status, 'unchanged photo keeps its answer').toBe('resolved');
 }, { timeout: 240000 });
 
 test('DC3: no size hold at the floor at 1920, for a portrait photo or for a logo of any size', async () => {
@@ -386,7 +386,7 @@ test('DC3: no size hold at the floor at 1920, for a portrait photo or for a logo
   seedSource('logos/brand.svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"></svg>'));
   await runPhotoIntake(tempRoot);
   armInfoGate('local-business-website');
-  const held = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+  const held = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
   expect(held.status, 'only the undersized portrait holds').toBe('invalid-gate');
   expect(held.message ?? '', 'names the undersized portrait').toMatch(/tall\.png/);
   expect(held.message ?? '', 'the at-floor photo raises no hold').not.toMatch(/exact\.png/);
@@ -397,7 +397,7 @@ test('DC3: no size hold at the floor at 1920, for a portrait photo or for a logo
   expect(problems[0].location).toBe('.spec/shared/business/media/photos/tall.png');
   triage.recordAnswer(problems[0].problem_id, 'good enough', 'fine', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   armInfoGate('local-business-website');
-  expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status, 'rest resolves after the one proceed').toBe('resolved');
+  expect((hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string }).status, 'rest resolves after the one proceed').toBe('resolved');
 }, { timeout: 240000 });
 
 test('DC4: a map whose entries lack width, height or kind refuses as a failed result', async () => {
@@ -413,7 +413,7 @@ test('DC4: a map whose entries lack width, height or kind refuses as a failed re
     delete map.entries[0][field];
     fs.writeFileSync(mapPath, JSON.stringify(map), 'utf8');
     armInfoGate('local-business-website');
-    const result = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
     expect(result.status, `missing ${field} refuses`).toBe('invalid-gate');
     expect(result.message ?? '', `missing ${field} says rerun`).toMatch(/rerun the photo intake optimizer/);
     expect(result.message ?? '', `missing ${field} is a failed result`).toMatch(/failed/);

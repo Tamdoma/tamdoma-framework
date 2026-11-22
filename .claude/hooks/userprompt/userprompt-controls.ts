@@ -15,10 +15,6 @@ import { activeWorkspace, specPath } from '../infrastructure/paths';
 import { evaluateResumeReadiness, type WorkspaceStateFrontmatter } from '../validation/freshness-predicates';
 import { formatInvalidSelection } from '../infrastructure/phase-actor';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
-import { latestCompletedPhaseDispatch } from '../infrastructure/walk-receipt';
-import { openDeliverableProblems, recordDeliverableOutcome, runDeliverableVerification } from '../infrastructure/deliverable-verification';
-import { readResidueFreshness } from '../infrastructure/residue-triage';
-import { resolveEffectiveOwnership, validatedPromotionRoots } from '../infrastructure/shared-promotion';
 
 type HookStateControls = typeof import('../infrastructure/hook-state');
 type HookReadResult = Awaited<ReturnType<typeof readHookStdinJsonResult>>;
@@ -83,134 +79,6 @@ function handleCompactBoundary(prompt: string): boolean {
   return true;
 }
 
-type CheckpointDecision = {
-  action: 'approve' | 'review' | 'changes' | 'stop';
-  message: string;
-};
-
-function checkpointDecision(prompt: string, phase: string): CheckpointDecision | null {
-  if (/^(A|APPROVE|APPROVED?)[.!]?$/i.test(prompt)) {
-    return { action: 'approve', message: `Checkpoint approved for "${phase}"; next phase may proceed.` };
-  }
-  if (/^(B|REVIEW)[.!]?$/i.test(prompt)) {
-    return { action: 'review', message: `Checkpoint set to reviewing for "${phase}"; show deliverables to user.` };
-  }
-  if (/^(C|CHANGES?|REVISE|REVISION)[.!]?$/i.test(prompt)) {
-    return { action: 'changes', message: `Checkpoint set to changes_requested for "${phase}"; respawn skill for revisions.` };
-  }
-  return /^(D|STOP)[.!]?$/i.test(prompt)
-    ? { action: 'stop', message: `Checkpoint stopped for "${phase}"; workflow paused.` }
-    : null;
-}
-
-function deliverableRefusal(gate: { blueprint: string; phase: string; skill: string }, controls: HookStateControls): string | null {
-  const fresh = readResidueFreshness();
-  const latest = latestCompletedPhaseDispatch(controls.readHookState(true), gate.blueprint, gate.phase);
-  if (latest === null) {
-    const recorded = openDeliverableProblems(controls.readHookState(true), { phase: gate.phase, skill: gate.skill }, fresh);
-    return recorded.length === 0 ? null : formatDeliverableRefusal(gate.phase, gate.skill, recorded, null);
-  }
-  const handoff = latest.handoff;
-  const logPath = typeof handoff.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  // An excused completion can have promoted the shared deliverable root:
-  // obligations under the local root then resolve where the bytes live, so
-  // healthy promoted siblings pass while a moved failing file re-binds to
-  // its shared path and still needs a fresh answer.
-  const isSharedOutput = resolveEffectiveOwnership(handoff).ownership === 'shared';
-  const deliverablePath = isSharedOutput && typeof handoff.outputs?.deliverable_dir === 'string'
-    && handoff.outputs.deliverable_dir.trim() !== ''
-    ? handoff.outputs.deliverable_dir
-    : null;
-  const promotion = isSharedOutput && deliverablePath !== null
-    ? validatedPromotionRoots(deliverablePath) ?? undefined
-    : undefined;
-  const verification = runDeliverableVerification(logPath, handoff as unknown as Record<string, unknown>, gate.skill, promotion);
-  recordDeliverableOutcome({
-    phase: gate.phase,
-    dispatchKey: latest.windowKey,
-    skill: gate.skill,
-    logPath,
-    failed: verification.failed,
-    unknown: verification.unknown,
-    handoff: handoff as unknown as Record<string, unknown>,
-    handoffPath: latest.windowKey
-  });
-  const open = openDeliverableProblems(controls.readHookState(true), { phase: gate.phase, dispatch: latest.windowKey }, fresh);
-  return open.length === 0 ? null : formatDeliverableRefusal(gate.phase, gate.skill, open, logPath);
-}
-
-function formatDeliverableRefusal(
-  phase: string,
-  skill: string,
-  problems: Array<{ kind: string; obligation: string; effect: string; evidence: string }>,
-  logPath: string | null
-): string {
-  const details = problems
-    .map((problem) => problem.kind === 'unknown' ? problem.evidence : `${problem.obligation} (${problem.effect})`)
-    .join('; ');
-  const capped = details.length > 1200 ? details.slice(0, 1200) + '...' : details;
-  return `Phase "${phase}" still fails verification for skill ${skill}: ${capped}. Evidence: ${logPath ?? 'none'}.`;
-}
-
-function handleCheckpoint(prompt: string, controls: HookStateControls): boolean {
-  const gate = controls.getCheckpointGate();
-  const actionable = gate && ['awaiting_user', 'reviewing', 'changes_requested'].includes(gate.status);
-  if (!actionable) {
-    return false;
-  }
-  const decision = checkpointDecision(prompt, gate.phase);
-  if (!decision) {
-    return false;
-  }
-  if (decision.action === 'approve') {
-    if (gate.approval_skill) {
-      const reason = `Phase "${gate.phase}" is approved only through ${gate.approval_skill}; run that skill to resolve this checkpoint — this response resolved nothing.`;
-      emit('BLOCK', 'checkpoint-approval-skill-blocked', reason, {
-        phase: gate.phase,
-        skill: gate.skill,
-        action: decision.action
-      });
-      writeHookSpecificOutput('UserPromptSubmit', { additionalContext: reason });
-      return true;
-    }
-    const refusal = deliverableRefusal(gate, controls);
-    if (refusal !== null) {
-      emit('BLOCK', 'checkpoint-verification-blocked', refusal, {
-        phase: gate.phase,
-        skill: gate.skill,
-        action: decision.action
-      });
-      writeHookSpecificOutput('UserPromptSubmit', { additionalContext: refusal });
-      return true;
-    }
-  }
-  const resolution = controls.resolveCheckpointGate({ action: decision.action });
-  if (resolution.status !== 'resolved') {
-    const failureMessage = resolution.status === 'invalid-selection'
-      ? formatInvalidSelection(resolution)
-      : resolution.status === 'invalid-gate'
-        ? resolution.message
-        : `Checkpoint could not be resolved: ${resolution.reason}`;
-    emit('BLOCK', 'checkpoint-resolution-blocked', failureMessage, {
-      phase: gate.phase,
-      skill: gate.skill,
-      action: decision.action
-    });
-    writeHookSpecificOutput('UserPromptSubmit', { additionalContext: failureMessage });
-    return true;
-  }
-  emit('INFO', 'checkpoint-resolved', `User responded with ${decision.action.toUpperCase()} for checkpoint`, {
-    phase: gate.phase,
-    skill: gate.skill,
-    action: decision.action
-  });
-  const heldLines = controls.renderHeldPrint(controls.readLiveHeldFiles().entries);
-  writeHookSpecificOutput('UserPromptSubmit', {
-    additionalContext: heldLines.length ? decision.message + '\n' + heldLines.join('\n') : decision.message
-  });
-  return true;
-}
-
 function handleResume(prompt: string, controls: HookStateControls): boolean {
   if (!/^RESUME[.!]?$/i.test(prompt)) {
     return false;
@@ -249,29 +117,6 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
     writeHookSpecificOutput('UserPromptSubmit', { additionalContext: reason });
     return true;
   }
-  const target = gate ?? controls.unrunCheckpointSkipTarget();
-  if (target !== null && target.approval_skill) {
-    const reason = `Phase "${target.phase}" is resolved only through ${target.approval_skill}; run that skill to resolve this checkpoint — this response resolved nothing.`;
-    emit('BLOCK', 'checkpoint-approval-skill-blocked', reason, {
-      phase: target.phase,
-      skill: target.skill,
-      action: 'skip'
-    });
-    writeHookSpecificOutput('UserPromptSubmit', { additionalContext: reason });
-    return true;
-  }
-  if (target !== null) {
-    const refusal = deliverableRefusal(target, controls);
-    if (refusal !== null) {
-      emit('BLOCK', 'checkpoint-verification-blocked', refusal, {
-        phase: target.phase,
-        skill: target.skill,
-        action: 'skip'
-      });
-      writeHookSpecificOutput('UserPromptSubmit', { additionalContext: refusal });
-      return true;
-    }
-  }
   const resolution = controls.resolveCheckpointGate({ action: 'skip' });
   if (resolution.status !== 'resolved') {
     const failureMessage = resolution.status === 'invalid-selection'
@@ -289,10 +134,10 @@ function handleCheckpointOverride(prompt: string, controls: HookStateControls): 
   }
   const message = resolution.advancement?.status === 'advanced'
     ? `Checkpoint skipped for "${resolution.advancement.from}" — advanced to "${resolution.advancement.to}".`
-    : `Checkpoint skipped for "${target?.phase ?? 'checkpoint'}".`;
+    : `Checkpoint skipped for "${resolution.gate?.phase ?? 'checkpoint'}".`;
   emit('INFO', 'checkpoint-skipped', 'User skipped checkpoint through the checked transition', {
-    phase: target?.phase,
-    skill: target?.skill
+    phase: resolution.gate?.phase,
+    skill: resolution.gate?.skill
   });
   const heldLines = controls.renderHeldPrint(controls.readLiveHeldFiles().entries);
   writeHookSpecificOutput('UserPromptSubmit', {
@@ -343,6 +188,13 @@ export function batchCompletionLine(prompt: string): string | null {
 
 export function drainCompletionNotices(sessionId: string | null, controls: HookStateControls): boolean {
   if (!sessionId) {
+    return false;
+  }
+  // Read before the mutation: takeCompletionNotices persists unconditionally,
+  // and a prompt with nothing pending must leave hook state byte-identical.
+  const hasPending = controls.completionNoticeRecords(controls.readHookState(true))
+    .some((record) => record.session_id === sessionId && record.notice_pending);
+  if (!hasPending) {
     return false;
   }
   const lines = controls.takeCompletionNotices(sessionId);
@@ -408,10 +260,38 @@ function handleTaskNotification(prompt: string, controls: HookStateControls, ses
   return true;
 }
 
+/**
+ * Stamp the operator prompt onto the awaiting checkpoint gate. The stamp is
+ * the approval record the approve-checkpoint script reads; no prompt resolves
+ * a gate from here. Non-exiting: a gate that stops awaiting inside the lock
+ * simply keeps its state.
+ */
+function stampCheckpointPrompt(prompt: string, controls: HookStateControls, sessionId: string | null): void {
+  if (prompt.includes('<task-notification')) {
+    return;
+  }
+  const gate = controls.getCheckpointGate();
+  if (!gate || gate.status !== 'awaiting_user') {
+    return;
+  }
+  const now = Date.now();
+  controls.mutateHookStateStrict((state) => {
+    const live = state.checkpoint_gate;
+    if (!live || live.status !== 'awaiting_user') {
+      return;
+    }
+    live.prompt_stamp = {
+      key: 'prompt:' + (sessionId ?? 'none') + ':' + now,
+      at: now,
+      text: prompt
+    };
+  });
+}
+
 function dispatchPrompt(prompt: string, controls: HookStateControls, sessionId: string | null): void {
   if (handleTaskNotification(prompt, controls, sessionId)) exitAllow();
+  stampCheckpointPrompt(prompt, controls, sessionId);
   if (handleCompactBoundary(prompt)) exitAllow();
-  if (handleCheckpoint(prompt, controls)) exitAllow();
   if (handleResume(prompt, controls)) exitAllow();
   if (handleCheckpointOverride(prompt, controls)) exitAllow();
   if (handleParallelOverride(prompt, controls)) exitAllow();

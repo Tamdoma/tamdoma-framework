@@ -459,7 +459,7 @@ function writeFactsLog(handoff: Record<string, any>, facts?: Array<{ unit_id: st
     'skill: ' + handoff.skill,
     'result: ' + (residue ? 'PARTIAL' : 'DONE'),
     ...(residue ? ['coverage:', '  residue:', '    - unfinished units remain'] : ['coverage: complete']),
-    'units:',
+    ...(units.length === 0 ? ['units: []'] : ['units:']),
     ...units.flatMap((u: { unit_id: string; result: string }) => [
       '  - unit_id: ' + u.unit_id,
       '    result: ' + u.result,
@@ -570,8 +570,8 @@ function runReconcile(): any {
 }
 
 function runApprove(): any {
-  const { resolveCheckpointGate } = require('../infrastructure/hook-state');
-  return resolveCheckpointGate({ action: 'approve' });
+  const { getCheckpointGate, resolveCheckpointGate } = require('../infrastructure/hook-state');
+  return resolveCheckpointGate({ action: 'approve', phase: getCheckpointGate()?.phase, owner: 'approve-checkpoint' });
 }
 
 // An accepted-current triage problem seed: the record-residue-acceptance
@@ -3436,7 +3436,11 @@ interface SweepItems {
 }
 
 function seedSweepItems(phase: string, blueprint: string, opts: { accept?: boolean; orphanAcceptance?: boolean } = {}): SweepItems {
-  const record = seedRecord('test-pa-worker', phase, blueprint);
+  // facts: [] writes the DONE log a real completion leaves, and the record
+  // claims the checkpoint phase's own 'manual' skill: approve re-verifies
+  // the latest completed record, so a record with no log or a worker skill
+  // the manual gate never dispatched is a deliverable refusal, not a close.
+  const record = seedRecord('manual', phase, blueprint, { facts: [] });
   const enteredAt = readState().phaseEnteredAt;
   const attemptKey = record.key + ':' + (enteredAt + 40);
   const problemIds: string[] = [];
