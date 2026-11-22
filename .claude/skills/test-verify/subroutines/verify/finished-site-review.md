@@ -68,11 +68,13 @@ Exit 0 writes `capture-manifest.json` shaped `{capture_id, total_routes, routes:
 
 A looked-at route is `reused: true` when its `render_key` — the tile hashes plus the `REVIEW_EVIDENCE_FIELDS` pick of both measured JSONs (`site-capture.ts` exports the list) plus the judging inputs (capture code, the handoff's design inputs, this checklist, capture settings) — matches the previous bound manifest/review's key for the route. Its `prior_review` carries that route entry verbatim (whatever its result) and `prior_findings` every prior finding naming it. Every other looked-at route is captured fresh with `reused: false`.
 
+For each carried route, use `prior_review` in the new review's `routes` and include its `prior_findings` in the new review's `findings`, including findings from routes that failed. Apply the existing sanctions and verdict rules to the combined findings.
+
 A non-zero exit printing a `DIST_ROOT_*` code or `BROWSER_UNAVAILABLE` on stderr is a `HALT:` propagating that code verbatim. These are the only HALT paths; no review finding ever halts.
 
 ## Step 2: Judge
 
-For every `reused: false` route of the looked-at routes in `capture-manifest.json`, read both PNG widths and the measured JSON beside the approved design inputs and apply the checklist. One finding per defect. A `reused: true` route is not judged again: its `prior_review` entry goes into `site-review.json` as is.
+For every looked-at route with `reused: false` in `capture-manifest.json`, read all tiles in `captures[].tiles` in order and the measured JSON at each width beside the approved design inputs, then apply the checklist. One finding per defect. A `reused: true` route is not judged again: its `prior_review` entry goes into `site-review.json` as is.
 
 | judgment | question | evidence inputs | valid variations |
 |---|---|---|---|
