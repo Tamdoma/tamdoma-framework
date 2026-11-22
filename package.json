@@ -133,7 +133,7 @@
     "test:audit-satellite-network:integration": "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts --integration",
     "test:satellite-network-decommission": "bun .claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts && bun test --isolate ./.claude/skills/admin-satellite-network-decommission/test/",
     "test:satellite-shutdown-proof": "bun .claude/skills/admin-satellite-network-decommission/test/shutdown-proof.ts",
-    "test:satellite-network": "bun test --isolate --parallel=4 ./.claude/workspaces/seo/satellite-network/test/",
+    "test:satellite-network": "bun test --isolate ./.claude/workspaces/seo/satellite-network/test/",
     "test:satellite-network-plan": "bun test --isolate --parallel=4 --timeout=30000 ./.claude/skills/arch-plan-satellite-network/test/",
     "test:satellite-anatomy": "bun test --isolate ./.claude/skills/arch-differentiate-satellite-anatomy/test/",
     "test:provider-discovery": "bun test --isolate ./.claude/skills/arch-discover-providers/test/",
