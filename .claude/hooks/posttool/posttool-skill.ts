@@ -199,7 +199,6 @@ async function main(): Promise<void> {
                 transcriptPath: held.agent_transcript_path ?? null,
                 agentId: forkedReceipt.agentId,
                 sessionId: sessionId ?? '',
-                hookEffortLevel: held.effort_level ?? null,
                 lastAssistantMessage: held.last_assistant_message ?? null
               },
               evidenceSource: 'early-stop'
@@ -248,7 +247,6 @@ async function main(): Promise<void> {
                   transcriptPath: held.agent_transcript_path ?? null,
                   agentId: forkedReceipt.agentId,
                   sessionId: sessionId ?? '',
-                  hookEffortLevel: held.effort_level ?? null,
                   lastAssistantMessage: held.last_assistant_message ?? null
                 },
                 evidenceSource: 'early-stop',
@@ -264,7 +262,6 @@ async function main(): Promise<void> {
                 last_assistant_message: held.last_assistant_message,
                 background_tasks: held.background_tasks,
                 permission_mode: held.permission_mode,
-                effort_level: held.effort_level,
                 conditions
               });
               // Only a re-judged suspension that still stands on children

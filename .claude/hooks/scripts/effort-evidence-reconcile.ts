@@ -112,7 +112,7 @@ function metaFromPending(entry: PendingInlineCompletion, supersedes: string | nu
   };
 }
 
-function rebuildInput(record: EffortEvidenceRecord): EffortObservationInput | null {
+function rebuildInput(record: EffortEvidenceRecord, lastAssistantMessage: string | null = null): EffortObservationInput | null {
   if (record.interval !== null) {
     const end = record.interval.end;
     return {
@@ -130,17 +130,17 @@ function rebuildInput(record: EffortEvidenceRecord): EffortObservationInput | nu
       transcriptPath: record.transcript_path,
       agentId: record.agent_id,
       sessionId: record.session_id,
-      hookEffortLevel: record.observed.hook_effort_level,
-      // Pre-ledger records carry no stop message: they verify only on the
-      // handback-result tail, matching completion-replay's legacy rule.
-      lastAssistantMessage: null
+      // The deferred entry carries the stop's last message so a plain-text
+      // tail re-verifies without a rerun; pre-ledger records carry none and
+      // verify only on the handback-result tail.
+      lastAssistantMessage: lastAssistantMessage
     };
   }
   return null;
 }
 
-function rebuildRecord(record: EffortEvidenceRecord): EffortEvidenceRecord | null {
-  const input = rebuildInput(record);
+function rebuildRecord(record: EffortEvidenceRecord, lastAssistantMessage: string | null = null): EffortEvidenceRecord | null {
+  const input = rebuildInput(record, lastAssistantMessage);
   if (input === null) return null;
   const meta = metaFromRecord(record);
   const next = input.kind === 'fork'
@@ -201,7 +201,7 @@ export function reconcileBlocked(state: HookStateData, dispatchId: string, logPa
   return null;
 }
 
-function applyDeferredProgression(dispatchId: string): void {
+function applyDeferredProgression(dispatchId: string, input: EffortObservationInput | null): void {
   const stored = readHookState(true).deferred_progressions?.[dispatchId];
   // The drain consumes runs bound to the completing dispatch's attempt;
   // entries predating opened_at carry no consumable identity and drain
@@ -225,17 +225,41 @@ function applyDeferredProgression(dispatchId: string): void {
   const deferred = takeDeferredProgression(dispatchId);
   if (deferred === null) return;
   const handoff = parseHandoff(deferred.handoff_path);
-  const result = completeDispatchResult(null, {
-    skillName: deferred.skillName,
-    argsPath: deferred.handoff_path ?? '',
-    handoff,
-    toolOutput: 'Log: ' + deferred.logPath,
-    opened_at: deferred.opened_at,
-    ...(attempt !== null ? { gateAttempt: attempt, gateRecovery: 'reconcile' as const } : {})
-  });
+  // A live dispatch drains through the completer on its own record so the
+  // deferred completion finalizes it (completion_outcome passed); a pruned
+  // record takes the dispatch-less drain. Unlike a pending inline entry,
+  // a deferred progression only exists because its completion blocked, so
+  // a claimed record re-finalizes rather than skipping the drain.
+  const liveDispatch = deferred.handoff_path !== null
+    ? resolveDispatchByWindowKey(normalizeRepoRelative(deferred.handoff_path))
+    : null;
+  const result = liveDispatch !== null
+    ? completeDispatchResult(liveDispatch, {
+        skillName: deferred.skillName,
+        argsPath: liveDispatch.window_key,
+        handoff,
+        toolOutput: 'Log: ' + deferred.logPath,
+        opened_at: deferred.opened_at,
+        // A blocked completion claimed the record before it deferred, so
+        // the drain replays that claim (recheck) and the recorder stays
+        // off — reconcile already appended the superseding record. An
+        // unclaimed record claims itself through the plain path and
+        // records the same rebuilt evidence instead.
+        ...(liveDispatch.claimed_at !== undefined
+          ? { recheck: true as const }
+          : input !== null ? { effortEvidence: input } : {})
+      })
+    : completeDispatchResult(null, {
+        skillName: deferred.skillName,
+        argsPath: deferred.handoff_path ?? '',
+        handoff,
+        toolOutput: 'Log: ' + deferred.logPath,
+        opened_at: deferred.opened_at,
+        ...(attempt !== null ? { gateAttempt: attempt, gateRecovery: 'reconcile' as const } : {})
+      });
   // Unrun gates keep the entry for the next sweep, which executes them
   // under this same retained identity before draining again.
-  if (result.outcome === 'blocked' && result.code === 'GATE_UNRUN' && attempt !== null) {
+  if (result !== null && result.outcome === 'blocked' && result.code === 'GATE_UNRUN' && attempt !== null) {
     putDeferredProgression(dispatchId, deferred);
   }
 }
@@ -350,7 +374,7 @@ function main(): void {
         summary[dispatchId] = 'skipped-unclassifiable';
         continue;
       }
-      const next = rebuildRecord(latest);
+      const next = rebuildRecord(latest, deferred[dispatchId]?.last_assistant_message ?? null);
       if (next === null) {
         summary[dispatchId] = 'skipped-unrebuildable';
         continue;
@@ -374,7 +398,7 @@ function main(): void {
           summary[dispatchId] = 'blocked:' + blocked;
           continue;
         }
-        applyDeferredProgression(dispatchId);
+        applyDeferredProgression(dispatchId, rebuildInput(latest, deferred[dispatchId]?.last_assistant_message ?? null));
       } else {
         writeFailure(dispatchId, latest.skill, latest.handoff_path, next);
       }

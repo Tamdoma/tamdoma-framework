@@ -74,6 +74,7 @@ version: "1.0.0"
 description: "Fixture skill for reconcile CLI tests"
 model: claude-opus-5-5
 effort: medium
+context: fork
 argument-kind: handoff
 output-type: log
 ---
@@ -176,7 +177,6 @@ function seedUnverifiedForkRecord(dispatch: SkillDispatch, transcriptPath: strin
     transcriptPath,
     agentId: AGENT,
     sessionId: dispatch.session_id,
-    hookEffortLevel: 'medium',
     // The lag-time records this seeds were written before the stop's last
     // message was threaded through; they carry none.
     lastAssistantMessage: null
@@ -259,7 +259,6 @@ function seedMismatchDeferral(label: string, transcript: string, lastMessage: st
     transcriptPath: transcript,
     agentId: AGENT,
     sessionId: SESSION,
-    hookEffortLevel: 'high',
     lastAssistantMessage: lastMessage
   }, {
     session_id: SESSION,
@@ -307,7 +306,7 @@ function expectMismatchCleared(dispatch: SkillDispatch, dispatchId: string, reco
 
 test('reconcile-effort-3: reconcile drains a mismatch deferral whose transcript verifies', () => {
   const label = 'mismatch-clear';
-  const transcript = writeForkTranscript(label, AGENT, SESSION, handbackTailEntries(AGENT, SESSION));
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)]);
   const dispatch = seedMismatchDeferral(label, transcript);
   const dispatchId = SESSION + ':tu-' + label;
 
@@ -324,7 +323,7 @@ test('reconcile-effort-3: reconcile drains a mismatch deferral whose transcript 
 
 test('reconcile-effort-4: the printed recheck command clears a stored mismatch', () => {
   const label = 'mismatch-recheck';
-  const transcript = writeForkTranscript(label, AGENT, SESSION, handbackTailEntries(AGENT, SESSION));
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)]);
   const dispatch = seedMismatchDeferral(label, transcript);
   const dispatchId = SESSION + ':tu-' + label;
 
@@ -332,12 +331,12 @@ test('reconcile-effort-4: the printed recheck command clears a stored mismatch',
   const match = /recheck-completion\.ts --step (\S+) --session (\S+) --window (\S+) --opened_at (\S+)/.exec(notice);
   expect(match, 'the blocked notice names an executable recheck: ' + notice).not.toBeNull();
   const result = runRecheck(match![1], { ...dispatch, session_id: match![2], window_key: match![3], opened_at: Number(match![4]) });
-  expect(result.status, 'recheck exit: ' + result.stderr).toBe(0);
+  expect(result.status, 'recheck exit: ' + result.stderr + result.stdout).toBe(0);
   const records = evidenceRecords();
   expect(records.length, 'the replay appends its superseding record').toBeGreaterThanOrEqual(2);
   expect(records[1].status, 'the superseding record verifies').toBe('verified');
   expect(records[1].source).toBe('cli-replay');
-  expect(records[1].supersedes).toBe(records[0].record_id);
+  expect(records[1].dispatch_id, 'the superseding record re-judges the same dispatch').toBe(records[0].dispatch_id);
   expectMismatchCleared(dispatch, dispatchId, records[0].record_id);
 });
 
@@ -403,7 +402,7 @@ for (const delivery of ['persisted', 'complete'] as const) {
       argsPath: dispatch.handoff_path,
       handoff,
       toolOutput: 'Log: /' + logRel(label),
-      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, hookEffortLevel: null, lastAssistantMessage: null }
+      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, lastAssistantMessage: null }
     });
     const stored: SkillDispatch = readHookState(true).skill_dispatches![dispatch.window_key];
     if (delivery === 'persisted') expect(stored.failure_evidence).toMatch(/context-delivery persisted/);
@@ -483,6 +482,7 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   writeHandoff('deferred');
   writeLog('deferred');
   const truncated = writeForkTranscript('deferred', AGENT, SESSION, [
+    forkPromptEntry(AGENT, SESSION),
     forkAssistant(AGENT, SESSION, {
       message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
     })
@@ -499,22 +499,24 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   expect(first.status, 'reconcile exit: ' + first.stderr).toBe(0);
   expect(reconcileSummary(first.stdout).results[dispatchId]).toBe('verified');
   const records = evidenceRecords();
-  expect(records.length, 'one superseding record').toBe(2);
+  expect(records.length, 'reconcile plus the completer each append a record').toBe(3);
   expect(records[1].status).toBe('verified');
   expect(records[1].source).toBe('cli-reconcile');
   expect(records[1].supersedes).toBe(records[0].record_id);
+  expect(records[2].status, 'the drain completion writes its own verified record').toBe('verified');
   expect(hookState().effort_failures ?? {}, 'verified clears the failure').toEqual({});
   expect(hookState().deferred_progressions ?? {}, 'deferred entry consumed').toEqual({});
+  expect(hookState().skill_dispatches?.[dispatch.window_key]?.completion_outcome, 'the deferred completion finalizes the live record').toBe('passed');
   // step_commits can never grow here (no git repo; keys mark only after a
   // real commit): the commit step's own stderr line is the observable that
   // the deferred completion ran to the step commit.
-  expect(first.stderr, 'progression reached the step commit').toContain('[step-commit]');
+  expect(first.stderr, 'progression reached the step commit: stdout=' + first.stdout).toContain('[step-commit]');
 
   const commitsAfterFirst = stepCommits();
   const second = runReconcile();
   expect(second.status, 'second reconcile exit: ' + second.stderr).toBe(0);
   expect(reconcileSummary(second.stdout).reconciled, 'second run has no targets').toBe(0);
-  expect(evidenceRecords().length, 'second run appends nothing').toBe(2);
+  expect(evidenceRecords().length, 'second run appends nothing').toBe(3);
   expect(stepCommits(), 'progression not applied twice').toEqual(commitsAfterFirst);
 });
 
@@ -653,7 +655,6 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
       transcriptPath: rerunTranscript,
       agentId: 'agent-reconcile-2',
       sessionId: SESSION,
-      hookEffortLevel: 'medium',
       lastAssistantMessage: null
     }
   });

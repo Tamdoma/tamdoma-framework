@@ -168,7 +168,6 @@ describe('classifyEvidence', () => {
     return {
       models: ['claude-opus-5-5'],
       efforts: ['medium'],
-      hookEffortLevel: 'medium',
       hostVersions: ['2.1.280'],
       complete: true,
       assistantMessages: 1,
@@ -180,20 +179,12 @@ describe('classifyEvidence', () => {
     expect(classifyEvidence(expected, observed())).toBe('verified');
   });
 
-  test('null hook effort level still verifies', () => {
-    expect(classifyEvidence(expected, observed({ hookEffortLevel: null }))).toBe('verified');
-  });
-
   test('model disagreement on complete evidence is mismatch', () => {
     expect(classifyEvidence(expected, observed({ models: ['claude-sonnet-4-5'] }))).toBe('mismatch');
   });
 
   test('effort disagreement is mismatch', () => {
     expect(classifyEvidence(expected, observed({ efforts: ['high'] }))).toBe('mismatch');
-  });
-
-  test('hook effort disagreement is mismatch', () => {
-    expect(classifyEvidence(expected, observed({ hookEffortLevel: 'low' }))).toBe('mismatch');
   });
 
   test('below-floor host version is mismatch', () => {
@@ -206,7 +197,7 @@ describe('classifyEvidence', () => {
 
   test('closed interval with zero assistant entries is no-model-request', () => {
     expect(classifyEvidence(expected, observed({
-      models: [], efforts: [], hookEffortLevel: null, hostVersions: [], assistantMessages: 0,
+      models: [], efforts: [], hostVersions: [], assistantMessages: 0,
     }))).toBe('no-model-request');
   });
 

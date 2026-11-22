@@ -481,13 +481,13 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   if (source.transcriptPath === null || dispatch.expected_pin === undefined) {
     return 'unresolved: no worker transcript to rebuild effort from';
   }
+  const deferredEntry = state.deferred_progressions?.[dispatchId];
   const input = {
     kind: 'fork' as const,
     transcriptPath: source.transcriptPath,
     agentId: source.agentId,
     sessionId: dispatch.session_id,
-    hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
-    lastAssistantMessage: lastMessage
+    lastAssistantMessage: lastMessage ?? deferredEntry?.last_assistant_message ?? null
   };
   const rebuilt = buildForkEvidence(dispatch.expected_pin, input, {
     session_id: dispatch.session_id,
@@ -528,7 +528,6 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
       transcriptPath: input.transcriptPath,
       agentId: input.agentId,
       sessionId: input.sessionId,
-      hookEffortLevel: input.hookEffortLevel,
       lastAssistantMessage: input.lastAssistantMessage
     },
     recovered_children: recovered.length > 0 ? recovered : undefined,
@@ -622,7 +621,6 @@ function replayForkAttempt(state: HookStateData, attempt: Attempt, held: Paramet
       transcriptPath: source.transcriptPath,
       agentId: source.agentId,
       sessionId: dispatch.session_id,
-      hookEffortLevel: dispatch.suspended_stop?.effort_level ?? source.held?.effort_level ?? null,
       lastAssistantMessage: lastMessage ?? source.held?.last_assistant_message ?? null
     },
     recovered_children: recovered.length > 0 ? recovered : undefined,
@@ -673,7 +671,6 @@ function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Para
       transcriptPath: effort.transcriptPath,
       agentId: effort.agentId,
       sessionId: dispatch.session_id,
-      hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
       lastAssistantMessage: lastMessage
     },
     recovered_children: recovered.length > 0 ? recovered : undefined,

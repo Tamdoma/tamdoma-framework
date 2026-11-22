@@ -892,7 +892,7 @@ test('positional-failed-log: a positional handback naming a FAILED log blocks LO
   expect(notice).toContain('blocked: LOG_RESULT_FAILED');
 }, { timeout: 120000 });
 
-test('positional-effort: a positional fork whose effort evidence mismatches blocks EFFORT_UNVERIFIED', () => {
+test('positional-effort: a positional fork whose effort evidence mismatches blocks EFFORT_MISMATCH', () => {
   clearStateArtifacts();
   const run = runPositionalDispatch('effort', 'acme');
   expect(positionalDispatch(run).expected_pin, 'positional record carries the launch pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
@@ -901,7 +901,8 @@ test('positional-effort: a positional fork whose effort evidence mismatches bloc
   const stop = runSubagentStop({ session_id: run.sessionId, agent_id: run.agentId, last_assistant_message: 'DONE', agent_transcript_path: run.forkTranscript, effort: { level: 'medium' } });
   expect(stop.status, 'positional stop exit: ' + stop.stderr).toBe(0);
   const notice = String(positionalDispatch(run).notice_line ?? '');
-  expect(notice).toContain('blocked: EFFORT_UNVERIFIED');
+  expect(notice).toContain('blocked: EFFORT_MISMATCH');
+  expect(notice).toContain('recheck with');
   expect(notice).not.toMatch(/Skill \S+ passed/);
 }, { timeout: 120000 });
 

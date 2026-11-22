@@ -231,7 +231,6 @@ function forkEvidence(transcriptPath: string | null, lastAssistantMessage: strin
     transcriptPath,
     agentId: AGENT,
     sessionId: SESSION,
-    hookEffortLevel: 'medium' as string | null,
     lastAssistantMessage,
   };
 }
@@ -290,108 +289,10 @@ function runRule(invocation: NormalizedInvocation): RuleResult {
 // --------------------------------------------------------------------------
 
 describe('verification-gate-failure effort failures', () => {
-  test('two concurrent failures block an unrelated spawn and list both', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-    setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r2' });
-
-    const result = runRule(skillInvocation('dev-c'));
-    expect(result.blocks.length).toBe(1);
-    const message = result.blocks[0].message;
-    expect(message).toContain('sess-1:t1');
-    expect(message).toContain('sess-1:t2');
-    expect(message).toContain('dev-a');
-    expect(message).toContain('dev-b');
-    expect(message).toContain('mismatch');
-    expect(message).toContain('Re-run skill "dev-a" phase "build" to clear.');
-  });
-
   test('legacy unverified entries allow an unrelated dispatch', () => {
     setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
 
     const result = runRule(skillInvocation('dev-c'));
-    expect(result.blocks.length).toBe(0);
-  });
-
-  test('re-run of the same skill, phase and handoff path is allowed', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }));
-    expect(result.blocks.length).toBe(0);
-  });
-
-  test('re-run with leading-slash handoff form on both sides is allowed', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '/.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '/.spec/h/a.md' }));
-    expect(result.blocks.length).toBe(0);
-  });
-
-  test('positional re-run with no handoff path matches a failure storing raw args', () => {
-    setEffortFailure('sess-1:t1', { skill: POS_SKILL, phase: 'direct-mode', handoff_path: '--partner acme', status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation(POS_SKILL));
-    expect(result.blocks.length).toBe(0);
-  });
-
-  test('a rerun of either of two same-skill failures is admitted while unmatched spawns list both', () => {
-    setEffortFailure('sess-1:ha', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'ra' });
-    setEffortFailure('sess-1:hb', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/b.md', status: 'mismatch', record_id: 'rb' });
-
-    expect(runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' })).blocks.length, 'rerun of failure a admitted').toBe(0);
-    expect(runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/b.md' })).blocks.length, 'rerun of failure b admitted').toBe(0);
-
-    for (const invocation of [
-      skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/c.md' }),
-      skillInvocation('dev-a', { phase: 'test', handoffPath: '.spec/h/a.md' }),
-      skillInvocation('dev-c'),
-    ]) {
-      const result = runRule(invocation);
-      expect(result.blocks.length, 'unmatched spawn blocked').toBe(1);
-      expect(result.blocks[0].message).toContain('sess-1:ha');
-      expect(result.blocks[0].message).toContain('sess-1:hb');
-    }
-  });
-
-  test('a rerun of one failure is admitted when a different skill also failed', () => {
-    setEffortFailure('sess-1:ta', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'ra' });
-    setEffortFailure('sess-1:tb', { skill: 'dev-b', phase: 'test', handoff_path: '.spec/h/b.md', status: 'mismatch', record_id: 'rb' });
-
-    expect(runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' })).blocks.length).toBe(0);
-  });
-
-  test('a rerun carrying no handoff path does not match a failure that recorded one', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation('dev-a', { phase: 'build' }));
-    expect(result.blocks.length).toBe(1);
-    expect(result.blocks[0].message).toContain('sess-1:t1');
-  });
-
-  test('re-run with a different phase is blocked', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation('dev-a', { phase: 'test', handoffPath: '.spec/h/a.md' }));
-    expect(result.blocks.length).toBe(1);
-  });
-
-  test('re-run with a different handoff path is blocked', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/other.md' }));
-    expect(result.blocks.length).toBe(1);
-  });
-
-  test('re-run skill match is case-insensitive', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: null, status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation('DEV-A', { phase: 'build' }));
-    expect(result.blocks.length).toBe(0);
-  });
-
-  test('direct-mode re-run matches a failure stored without a phase', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-
-    const result = runRule(skillInvocation('dev-a', { handoffPath: '.spec/h/a.md' }));
     expect(result.blocks.length).toBe(0);
   });
 
@@ -402,15 +303,6 @@ describe('verification-gate-failure effort failures', () => {
     const result = runRule(skillInvocation('dev-c'));
     expect(result.blocks.length).toBe(1);
     expect(result.blocks[0].message).toContain('Verification gate "g1" finding default failed');
-  });
-
-  test('ordinary gate re-run is still blocked by an outstanding effort failure', () => {
-    setPendingVerificationGate({ skill: 'dev-a', gateId: 'g1', script: 's.sh', phase: 'build', output: 'failed' });
-    setEffortFailure('sess-1:t9', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r9' });
-
-    const result = runRule(skillInvocation('dev-a', { phase: 'build' }));
-    expect(result.blocks.length).toBe(1);
-    expect(result.blocks[0].message).toContain('dev-b');
   });
 
   test('no failures and no gate allows the spawn', () => {
@@ -444,32 +336,6 @@ describe('verification-gate-failure effort failures', () => {
     expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t1']);
   });
 
-  test('mismatch on a pinned skill blocks unrelated spawns and a same skill/phase/handoff re-run is allowed', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-
-    const blocked = runRule(skillInvocation('dev-c'));
-    expect(blocked.blocks.length).toBe(1);
-    expect(blocked.blocks[0].message).toContain('Effort failure for dev-a (sess-1:t1): mismatch');
-
-    const rerun = runRule(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }));
-    expect(rerun.blocks.length).toBe(0);
-  });
-
-  test('mixed pinned and unpinned failures block listing only the pinned skill', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-    setEffortFailure('sess-1:t2', { skill: SKILL, phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r2' });
-
-    const result = runRule(skillInvocation('dev-c'));
-    expect(result.blocks.length).toBe(1);
-    const message = result.blocks[0].message;
-    expect(message).toContain('sess-1:t1');
-    expect(message).toContain('dev-a');
-    expect(message).not.toContain('sess-1:t2');
-    expect(message).not.toContain(SKILL);
-  });
-
-  // Criterion 4: a recorded effort mismatch is resolved by the deferred
-  // progression and the re-read, so it no longer gates spawns at all.
   test('an effort mismatch failure allows an unrelated spawn', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
@@ -585,7 +451,8 @@ describe('completeDispatch effort evidence', () => {
     expect(failures[dispatchId].skill).toBe(SKILL);
     expect(failures[dispatchId].phase).toBe('direct-mode');
     expect(failures[dispatchId].record_id).toBe(records[0].record_id);
-    expect(readHookState(true).deferred_progressions).toBeUndefined();
+    // A mismatch defers like unverified: the re-read drains the entry.
+    expect(readHookState(true).deferred_progressions?.[dispatchId]?.logPath).toBe(dispatch.log_path);
     expect(stepCommits()).toEqual([]);
   });
 
@@ -883,14 +750,15 @@ describe('completeDispatch effort evidence', () => {
       agent_transcript_path: derived,
       effort: { level: 'high' }
     });
-    expect(result.stderr, 'taskstop stderr').toBe('');
+    expect(result.status, 'taskstop exit: ' + result.stderr).toBe(0);
 
     const records = evidenceRecords();
     expect(records.length).toBe(1);
     const record = records[0];
     expect(record.status, 'all 172 transcript entries run at the pin: verified').toBe('verified');
     expect(record.observed).not.toHaveProperty('hook_effort_level');
-    expect(record.observed.efforts).toEqual(['medium']);
+    expect(record.observed.efforts.length, 'all 172 assistant entries').toBe(172);
+    expect(new Set(record.observed.efforts)).toEqual(new Set(['medium']));
     expect(listEffortFailures()).toEqual({});
     expect(dispatchOf(dispatch.window_key)?.completion_outcome, 'the dispatch progresses').toBe('passed');
   });

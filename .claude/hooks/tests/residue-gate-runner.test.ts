@@ -293,7 +293,7 @@ describe('residue gate runner', () => {
       skillName: SKILL,
       argsPath: dispatch.handoff_path,
       handoff: directHandoff(dispatch.log_path),
-      effortEvidence: { kind: 'fork', transcriptPath: path.join(project.root, 'missing-transcript.jsonl'), agentId: null, sessionId: SESSION, hookEffortLevel: null, lastAssistantMessage: null }
+      effortEvidence: { kind: 'fork', transcriptPath: path.join(project.root, 'missing-transcript.jsonl'), agentId: null, sessionId: SESSION, lastAssistantMessage: null }
     });
 
     const facts = Object.values(readHookState(true).hard_breaks ?? {});

@@ -1076,7 +1076,6 @@ test('effort: p6 and p10 unmodified transcripts verify on the handback-result ta
         transcriptPath: path.join(FIXTURES, `transcript-${c.probe}-fork.jsonl`),
         agentId: c.agentId,
         sessionId: c.sessionId,
-        hookEffortLevel: null,
         lastAssistantMessage: ''
       }, meta);
       expect(record.status, c.probe + ' handback tail verifies with null stop_reason').toBe('verified');
@@ -1100,7 +1099,6 @@ test('effort: p11 and p12 unmodified transcripts verify on last-message equality
         transcriptPath: path.join(FIXTURES, `transcript-${c.probe}-fork.jsonl`),
         agentId: c.agentId,
         sessionId: c.sessionId,
-        hookEffortLevel: null,
         lastAssistantMessage: c.last
       }, meta);
       expect(record.status, c.probe + ' last-message equality verifies').toBe('verified');
@@ -1122,14 +1120,14 @@ test('effort: a transcript cut before its last entry stays unverified; a model m
     fs.writeFileSync(cut, lines.slice(0, -2).join('\n') + '\n');
     const cutRecord = buildForkEvidence({ model: 'claude-haiku-5-5', effort: 'medium' }, {
       kind: 'fork', transcriptPath: cut, agentId: 'a4d074602992e0d9f', sessionId: P6_SESSION,
-      hookEffortLevel: null, lastAssistantMessage: ''
+      lastAssistantMessage: ''
     }, meta);
     expect(cutRecord.status, 'cut transcript unverified').toBe('unverified');
 
     const mismatch = buildForkEvidence({ model: 'claude-opus-4-5', effort: 'medium' }, {
       kind: 'fork',
       transcriptPath: path.join(FIXTURES, 'transcript-p6-fork.jsonl'),
-      agentId: 'a4d074602992e0d9f', sessionId: P6_SESSION, hookEffortLevel: null, lastAssistantMessage: ''
+      agentId: 'a4d074602992e0d9f', sessionId: P6_SESSION, lastAssistantMessage: ''
     }, meta);
     expect(mismatch.status, 'model mismatch still refused').toBe('mismatch');
   });

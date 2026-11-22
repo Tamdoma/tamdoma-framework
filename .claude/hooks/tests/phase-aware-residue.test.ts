@@ -402,9 +402,11 @@ test('re-entry into the accepted phase voids the acceptance again', async () => 
 
 // Criterion 3 (rewritten): closed-phase residue is history. The unaccepted
 // phase-A problem still refuses A's own close and blocks while A is current,
-// but in B it blocks nothing — pending findings, checker problems and effort
-// mismatches all go quiet outside the current slot. Direct-mode, unknown and
-// unlisted phase names keep today's blocking and rerun admission.
+// but in B it blocks nothing — pending findings and checker problems go
+// quiet outside the current slot. Direct-mode, unknown and unlisted phase
+// names keep today's blocking and rerun admission. Effort failures block
+// no spawn at all now (effort-from-transcript): the leaf deleted the
+// gate's effort branch.
 test('unaccepted residue of a closed phase admits dispatch; direct-mode and unknown still block', async () => {
   writeState('a', 0, ENTERED);
   seedProblem(checkerProblem('a'));
@@ -415,17 +417,13 @@ test('unaccepted residue of a closed phase admits dispatch; direct-mode and unkn
   expect((await gateBlocks('other-skill', 'a')).join(';')).toContain('g1');
 
   // Outside the current slot, the same unaccepted finding admits — plus an
-  // effort mismatch seeded for A.
+  // effort mismatch seeded for A (still drained through reconcile).
   seedEffortMismatch('d-eff-a', 'a');
   writeState('b', 1);
   expect(await gateBlocks('other-skill', 'b')).toEqual([]);
   expect(reconcileBlocked(readHookState(true), 'd-eff-a', null, { skill: EFFORT_SKILL, phase: 'a' })).toBeNull();
 
   // Residue attributed to non-walk phases stays open under today's rules.
-  // The effort branch is asserted first: the rule returns at the first
-  // blocking branch, so pending findings would hide a blocked effort entry.
-  seedEffortMismatch('d-eff-unk', 'unknown');
-  expect((await gateBlocks('other-skill', 'b')).join(';')).toContain('d-eff-unk');
   seedProblem(checkerProblem('direct-mode', { id: 'f-dm' }));
   seedProblem(checkerProblem('ghost', { id: 'f-ghost' }));
   const blocked = (await gateBlocks('other-skill', 'b')).join(';');
@@ -440,13 +438,6 @@ test('unaccepted residue of a closed phase admits dispatch; direct-mode and unkn
   } as never, { phase: 'pre' } as never);
   if (rerun === null) throw new Error('gate rule returned null');
   expect((rerun.blocks as Array<{ message: string }>).map((b) => b.message).join(';')).not.toContain('f-dm');
-  const effortRerun = await gateRule.run({
-    tool: 'Skill', skillName: EFFORT_SKILL, subagentType: null, taskPrompt: null,
-    handoffPath: null, handoff: { phase: 'unknown' }, skillPath: null, filePath: null,
-    content: null, model: null, raw: {}
-  } as never, { phase: 'pre' } as never);
-  if (effortRerun === null) throw new Error('gate rule returned null');
-  expect((effortRerun.blocks as Array<{ message: string }>).map((b) => b.message).join(';')).not.toContain('d-eff-unk');
 });
 
 // Criterion 1 (rewritten; #492 shape): a checker problem accepted at A's

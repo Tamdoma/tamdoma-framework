@@ -32,7 +32,7 @@ import {
 } from './phase-actor';
 import { checkerProblemGate, findingUnitIds, gateRunCurrent, runCoversFinding } from './residue-triage';
 import { getSkillByName } from './skill-registry';
-import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
+import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   AgentLifecycleEntry,
   AgentLifecycleEvent,
@@ -2049,7 +2049,7 @@ export function holdPendingStop(
   sessionId: string,
   agentId: string,
   lastAssistantMessage?: string,
-  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'effort_level' | 'rule_outcome' | 'stop_event_index' | 'conditions' | 'permission_mode' | 'background_tasks'>,
+  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'rule_outcome' | 'stop_event_index' | 'conditions' | 'permission_mode' | 'background_tasks'>,
   now: number = Date.now()
 ): void {
   mutateHookStateStrict((state) => {
@@ -2065,9 +2065,6 @@ export function holdPendingStop(
     }
     if (fields?.agent_transcript_path !== undefined) {
       stop.agent_transcript_path = fields.agent_transcript_path;
-    }
-    if (fields?.effort_level !== undefined) {
-      stop.effort_level = fields.effort_level;
     }
     if (fields?.rule_outcome !== undefined) {
       stop.rule_outcome = fields.rule_outcome;
@@ -2248,8 +2245,10 @@ export function clearEffortFailure(dispatchId: string): void {
     if (Object.keys(state.effort_failures).length === 0) {
       delete state.effort_failures;
     }
-    // Genuine resolution supersedes the break: drop its open problem.
+    // Genuine resolution supersedes the break: drop its fact and open
+    // problem, keying the fact exactly as setEffortFailure wrote it.
     if (failure !== undefined) {
+      delete state.hard_breaks?.[hardBreakKey('effort', failure.phase, dispatchId, `${failure.skill} ${failure.phase}`)];
       delete state.triage_problems?.[effortProblemId(dispatchId, failure)];
       delete state.residue_acceptances?.[effortProblemId(dispatchId, failure)];
     }

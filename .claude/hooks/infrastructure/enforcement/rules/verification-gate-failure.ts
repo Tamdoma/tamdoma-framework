@@ -15,18 +15,14 @@
  * skill in its phase, which a slot-rendered dispatch reaches only through the
  * handoff's declared skill (live-replay run 8 deadlock).
  *
- * effort-failure: prevents later spawns after a dispatch ran a pinned skill at
- * an effort other than its pin. Admits a spawn rerunning at least one open
- * pinned mismatch under the shared rerun identity; unmatched spawns stay
- * blocked listing every open failure. Accepts unverified effort entries, which
- * hold only their own dispatch.
+ * Effort failures hold only their own dispatch: the deferred progression and
+ * the transcript re-read resolve them, so no spawn block exists for them.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
-import { effortFailureRerunMatch, listEffortFailures, listPendingVerificationGates, readHookState } from '../../hook-state';
+import { listPendingVerificationGates, readHookState } from '../../hook-state';
 import { checkerProblemId, phaseIsHistory, readResidueFreshness, residueDisposition } from '../../residue-triage';
-import { getSkillEffortPin } from '../../skill-registry';
 
 const rule: Rule = {
   id: 'verification-gate-failure',
@@ -95,35 +91,6 @@ const rule: Rule = {
         { problems: unmatchedProblems.map((problem) => problem.problem_id) });
       return result;
     }
-
-    // Only mismatch blocks later spawns; unverified holds only its own
-    // dispatch. Legacy unverified entries are ignored in place.
-    // Effort entries keep entry-based verdicts: a mismatch is an effort veto
-    // (hard break), which the disposition would refuse identically.
-    const failures = listEffortFailures();
-    const entries = Object.entries(failures)
-      .filter(([, failure]) => failure.status === 'mismatch')
-      .filter(([, failure]) => !phaseIsHistory(failure.phase, fresh))
-      .filter(([, failure]) => getSkillEffortPin(failure.skill.toLowerCase()) !== null);
-    if (entries.length === 0) {
-      return result;
-    }
-    const phase = invocation.handoff?.phase;
-    const invocationPhase = typeof phase === 'string' ? phase : 'direct-mode';
-    const skillName = invocation.skillName;
-    const rerun = skillName !== null && entries.some(([, failure]) =>
-      effortFailureRerunMatch(failure, skillName, invocationPhase, invocation.handoffPath));
-    if (rerun) {
-      return result;
-    }
-
-    const message = entries
-      .map(([dispatchId, failure]) =>
-        `Effort failure for ${failure.skill} (${dispatchId}): ${failure.status}. Re-run skill "${failure.skill}" phase "${failure.phase}" to clear.`)
-      .join('\n');
-    pushBlock(result, 'effort-failure', message, {
-      failures: entries.map(([dispatchId, failure]) => ({ dispatch_id: dispatchId, ...failure }))
-    });
 
     return result;
   }

@@ -36,7 +36,6 @@ export interface ForkObservationInput {
   transcriptPath: string | null;
   agentId: string | null;
   sessionId: string;
-  hookEffortLevel: string | null;
   // The stop's last_assistant_message: arrival equality is judged against
   // it, not against stop_reason. Null when the source carries none
   // (TaskStop, cli reconcile).
@@ -101,7 +100,6 @@ export interface EffortEvidenceRecord {
   observed: {
     models: string[];
     efforts: string[];
-    hook_effort_level: string | null;
     host_versions: string[];
     assistant_messages: number;
   };
@@ -289,7 +287,7 @@ function isOperatorPrompt(entry: TranscriptEntry): boolean {
     && !hasToolResultBlock(entry);
 }
 
-function collectObserved(entries: TranscriptEntry[], hookEffortLevel: string | null, complete: boolean): EvidenceObserved {
+function collectObserved(entries: TranscriptEntry[], complete: boolean): EvidenceObserved {
   const real = entries.filter((entry) => {
     const message = entry.message;
     return !(message !== null && typeof message === 'object'
@@ -310,7 +308,6 @@ function collectObserved(entries: TranscriptEntry[], hookEffortLevel: string | n
   return {
     models,
     efforts,
-    hookEffortLevel,
     hostVersions,
     complete,
     assistantMessages: real.length,
@@ -330,7 +327,7 @@ function mismatchReason(expected: EvidenceExpected, observed: EvidenceObserved):
     || observed.hostVersions.some((version) => compareVersions(version, HOST_VERSION_FLOOR) < 0)) {
     return 'host-version-below-floor';
   }
-  return 'hook-effort-mismatch';
+  return 'unclassified-mismatch';
 }
 
 function buildRecord(
@@ -362,7 +359,6 @@ function buildRecord(
     observed: {
       models: fields.observed.models,
       efforts: fields.observed.efforts,
-      hook_effort_level: fields.observed.hookEffortLevel,
       host_versions: fields.observed.hostVersions,
       assistant_messages: fields.observed.assistantMessages,
     },
@@ -808,7 +804,7 @@ export function buildForkEvidence(
     reason = 'incomplete-transcript';
   }
 
-  const observed = collectObserved(assistantEntries, input.hookEffortLevel, complete);
+  const observed = collectObserved(assistantEntries, complete);
   const status = classifyEvidence(expected, observed);
   if (status === 'mismatch') {
     reason = mismatchReason(expected, observed);
@@ -890,7 +886,7 @@ export function buildInlineEvidence(
   // The transcript scan decides completeness; a caller-supplied boundary never
   // closes an interval the scan left open, so the record keeps end: null.
   const complete = scanned.end !== null;
-  const observed = collectObserved(scanned.entries, null, complete);
+  const observed = collectObserved(scanned.entries, complete);
   const status = classifyEvidence(expected, observed);
   const reason = status === 'unverified'
     ? 'interval-open'
@@ -941,7 +937,6 @@ export function waitForForkComplete(transcriptPath: string, agentId: string, ses
       transcriptPath,
       agentId,
       sessionId,
-      hookEffortLevel: null,
       lastAssistantMessage
     }, PROBE_META);
     if (probe.status !== 'unverified' || probe.reason === 'unattributed-entries') {
