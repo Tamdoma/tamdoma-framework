@@ -1,4 +1,4 @@
-import { spawnSync } from 'child_process';
+import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -245,7 +245,7 @@ function runHandbackReceipt(sessionId: string, agentId: string): ReturnType<type
   });
 }
 
-function runGateRunner(args: string[], extraEnv: Record<string, string> = {}): ReturnType<typeof spawnSync> {
+function runGateRunner(args: string[], extraEnv: Record<string, string> = {}): SpawnSyncReturns<string> {
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks/scripts/run-verification-gates.ts'), ...args], {
     cwd: TEMP_ROOT, encoding: 'utf8', timeout: 30000, env: env(extraEnv)
   });
