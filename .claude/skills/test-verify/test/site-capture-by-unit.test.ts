@@ -386,6 +386,32 @@ describe("criterion 3: prior looked-at member wins an unchanged-light tie", () =
   }, 120_000);
 });
 
+test("scrolled tiles cover a smooth-scrolling page at both widths", async () => {
+  const root = mkdtempSync(join(tmpdir(), "smooth-scroll-tiles-"));
+  try {
+    const site = join(root, "site");
+    cpSync(LOOP, site, { recursive: true });
+    const distRoot = join(site, "dist");
+    writeFileSync(join(distRoot, "index.html"), `<!doctype html>
+      <style>html { scroll-behavior: smooth; } body { margin: 0; } main { height: 2050px; }</style>
+      <main>Page content</main>`);
+    const manifest = await captureFinishedSite({
+      distRoot,
+      projectPath: join(site, "project"),
+      outDir: join(root, "capture"),
+      browser: await realBrowser(),
+      dependsOn: [],
+    });
+    const home = manifest.routes.find((route) => route.url_path === "/");
+    expect(home?.captures.map(({ width, tiles }) => [width, tiles.map((tile) => tile.scroll_y)])).toEqual([
+      [360, [0, 800, 1250]],
+      [1440, [0, 800, 1250]],
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
 describe("criterion 5: looping animation held at the stated time", () => {
   test("two captures from one build give equal tile and evidence hashes, origin-relative URLs", async () => {
     const root = mkdtempSync(join(tmpdir(), "loop-hold-"));
