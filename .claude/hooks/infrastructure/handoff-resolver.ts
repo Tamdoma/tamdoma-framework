@@ -10,6 +10,7 @@ import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { validatePathSecurity } from './path-security';
 import { formatInvalidSelection, phaseAdmitsSkill, phaseRouteForSkill, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { sameBlueprintIdentity } from './blueprint-resolution';
+import { resolveWalkRepairsPhaseMatch, walkSlotRefusal } from './handoff-route';
 import { skillLogPath } from './skill-registry';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
@@ -1093,9 +1094,40 @@ function resolverReport(context: DraftResolutionContext): ResolverReport {
   };
 }
 
+// Walk-gate carry (#816): a direct-mode draft naming no phase whose (skill,
+// route) matches the unique repairs_with phase earlier than the current slot
+// carries that phase's identity. phaseInputs {} is truthy, so
+// effectivePhaseInputs merges nothing: walk handoffs keep their drafted inputs
+// (development-render-verify's page_mockups_path never enters one). A
+// current-or-later match is refused; no match leaves the draft direct.
+function deriveWalkRepairsIdentity(input: ResolverInput): ResolverInput {
+  const read = readEffectivePhaseSnapshot();
+  const match = resolveWalkRepairsPhaseMatch({
+    skill: input.skillName,
+    route: input.userOverlay?.route ?? input.existingHandoff?.route
+  }, read);
+  if (match.status === 'current-or-later') {
+    throw new Error(walkSlotRefusal(match.phase));
+  }
+  if (match.status === 'none' || read.kind === 'missing-state') {
+    return input;
+  }
+  return {
+    ...input,
+    mode: 'blueprint',
+    blueprint: read.resolution.status === 'resolved' ? read.resolution.blueprint : input.blueprint,
+    phase: match.phase.name,
+    scope: match.phase.scope ?? undefined,
+    phaseInputs: {}
+  };
+}
+
 export function draft(input: ResolverInput): ResolverReport {
   const blueprintContext = resolveDraftBlueprintContext(input);
-  const resolvedInput = resolveDraftIdentity(input, blueprintContext);
+  const resolvedInput = resolveDraftIdentity(
+    input.mode === 'direct' && input.phase === undefined ? deriveWalkRepairsIdentity(input) : input,
+    blueprintContext
+  );
   const bound = boundProjectValue(resolvedInput, blueprintContext);
   if (bound !== undefined && !PROJECT_BINDING_VALUE_PATTERN.test(bound)) {
     throw new Error(`PROJECT_BINDING_CONFLICT: bound project value ${JSON.stringify(bound)} does not match the required slug pattern`);

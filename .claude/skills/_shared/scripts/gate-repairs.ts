@@ -20,7 +20,8 @@
 import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { repoRoot, resolveInRepo, resolveRepoPathField } from '../libraries/repo-paths/index';
-import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
+import { resolveHandoffPhaseDetailed, resolveWalkRepairsPhaseMatch, walkSlotRefusal } from '../../../hooks/infrastructure/handoff-route';
+import { readEffectivePhaseSnapshot } from '../../../hooks/infrastructure/phase-actor';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
@@ -71,6 +72,7 @@ export interface GateHandoffLike {
   skill?: string;
   phase?: string;
   scope?: string;
+  route?: string;
   outputs?: Record<string, unknown>;
   inputs?: Record<string, unknown>;
 }
@@ -338,6 +340,23 @@ const runDir = (args: string[]): number => {
   const handoff = readGateHandoff(args[0]);
   gateHandoffIdOf(handoff);
   const resolution = resolveHandoffPhaseDetailed(handoff, handoff.skill);
+  if (resolution.status !== 'resolved' && handoff.mode !== 'blueprint') {
+    // Walk-gate carry (#816): a direct walk handoff is judged by the same
+    // lookup draft used — earlier match: name the phase it must carry;
+    // current-or-later: the shared slot refusal; none: not a repairs gate.
+    const match = resolveWalkRepairsPhaseMatch(
+      { skill: handoff.skill, route: handoff.route },
+      readEffectivePhaseSnapshot()
+    );
+    if (match.status === 'earlier') {
+      fail(`walk handoff matches earlier repairs phase "${match.phase.name}"; carry mode "blueprint" with phase "${match.phase.name}"`);
+    }
+    if (match.status === 'current-or-later') {
+      fail(walkSlotRefusal(match.phase));
+    }
+    process.stdout.write('NOT_REPAIRS_GATE\n');
+    return 0;
+  }
   const repairsGate = resolution.status === 'resolved'
     ? resolution.phase.repairs_with !== undefined
     : fail(resolution.reason);

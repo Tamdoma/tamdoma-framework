@@ -42,14 +42,14 @@ For each phase after approval:
 
 1. Confirm the target skill through `bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>`.
 2. Resolve inputs per `/.claude/workflow/orchestrator/invoke-contract.md` Steps 2 and 3.
-3. Write one `handoff-v1` JSON under the existing handoff path:
+3. Draft every walk phase handoff through `draft --mode direct` (`bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill> --mode direct --overlay <json-file>`) and write the resolved `draft_handoff` to the existing handoff path; the planner chooses no mode and names no phase. The resolver fills `outputs.log_path` and, on a workspace in blueprint mode, carries an earlier repairs phase's identity itself so the review's findings route to repair units. The one exception is the "Design Request Walk", which keeps its own "Walk rules" in `/.claude/skills/admin-design-mini-blueprint/SKILL.md`.
    - no active workspace: `/.spec/orchestrator/handoffs/[id].json`
    - active workspace: `/.spec/workspaces/<name>/orchestrator/handoffs/[id].json`
 4. Invoke each phase through the normal invoke path: call the `Skill` tool with the handoff path as the argument. Inline execution is never a permissible fallback.
 5. Read the returned log, then verify outputs per `/.claude/workflow/orchestrator/verification.md`.
 6. Update state and Recent-Actions rows per `/.claude/workflow/orchestrator/state-and-modes.md`.
 
-Checkpoint behavior is unchanged: `checkpoint: true` creates a `checkpoint_gate`; `checkpoint: false` auto-advances after deterministic verification passes.
+`checkpoint: true` creates a `checkpoint_gate`. For non-review phases, `checkpoint: false` auto-advances after deterministic verification passes. A review that carries a repairs phase closes under `/.claude/workflow/orchestrator/parallel.md` "Repair Lane" on a fresh run that writes `repairs: []`. Skip `advance-phase.ts` for this walk close. A review without a repairs phase closes on its passing log and normal verification.
 
 ## Handoff Construction
 

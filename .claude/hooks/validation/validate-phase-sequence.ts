@@ -638,8 +638,9 @@ function validateResolvedTarget(
   phases: ParsedPhase[]
 ): PhaseValidationResult {
   warnBlueprintVersion(state, target.blueprint);
-  if (state.phase && typeof state.current_phase_index === 'number') {
-    const savedIndex = state.current_phase_index;
+  const savedIndex = state.current_phase_index;
+  const finished = state.phase === 'completed' && typeof savedIndex === 'number' && savedIndex >= phases.length;
+  if (!finished && state.phase && typeof savedIndex === 'number') {
     const indexedName = phases[savedIndex]?.name;
     if (indexedName !== state.phase) {
       const message = 'Saved phase "' + state.phase + '" does not match current_phase_index ' + savedIndex +
@@ -654,7 +655,7 @@ function validateResolvedTarget(
       return { allowed: false, message: '[tamdoma][BLOCK][phase-sequence] ' + message };
     }
   }
-  const expectedNextIndex = getCurrentPhaseIndex(state, phases) - 1 + 1;
+  const expectedNextIndex = finished ? phases.length : getCurrentPhaseIndex(state, phases) - 1 + 1;
   const slots = computePhaseSlots(phases);
   const expectedSlot = expectedNextIndex < phases.length
     ? getSlotForPhaseIndex(slots, expectedNextIndex)
