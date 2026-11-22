@@ -119,31 +119,58 @@ function componentIdOf(entry, components) {
   return Object.keys(components).find((id) => components[id] === entry) || null;
 }
 
-// Each default .astro import, its specifier, and the specifier resolved against
-// the page file's directory to a real file. Non-relative or unresolvable
-// specifiers are the named finding 'import-source-unresolvable'.
-function pageImports(pageFileAbs) {
+// Each .astro import local, its specifier, and the specifier resolved against
+// the page file's directory to a real file. The frontmatter is parsed with the
+// TypeScript parser: a default import and `{ default as X }` bind local X,
+// `import * as X` binds local X.default, and `import type` declarations or
+// `type` specifiers bind nothing. Non-relative or unresolvable specifiers are
+// the named finding 'import-source-unresolvable'.
+function pageImports(pageFileAbs, projectPath) {
   let content;
   try {
     content = fs.readFileSync(pageFileAbs, 'utf8');
   } catch (_) {
     return [];
   }
-  const imports = [];
-  const re = /import\s+(\w+)\s+from\s+['"]([^'"]+\.astro)['"]/g;
-  let match;
-  while ((match = re.exec(content)) !== null) {
-    const specifier = match[2];
-    if (!specifier.startsWith('./') && !specifier.startsWith('../')) {
-      imports.push({ local: match[1], specifier, resolved: { finding: 'import-source-unresolvable' } });
-      continue;
+  const { splitFrontmatter } = require('./scan-helpers.js');
+  const frontmatter = splitFrontmatter(content).frontmatter;
+  if (!frontmatter) return [];
+  const { loadTypeScript } = require('./typescript-resolve.js');
+  const ts = loadTypeScript(projectPath);
+  const source = ts.createSourceFile(pageFileAbs, frontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+  // Render-able local names bound by one import clause.
+  const localsOf = (clause) => {
+    if (!clause || clause.isTypeOnly) return [];
+    const locals = clause.name ? [clause.name.text] : [];
+    const bindings = clause.namedBindings;
+    if (bindings) {
+      if (ts.isNamespaceImport(bindings)) {
+        locals.push(`${bindings.name.text}.default`);
+      } else {
+        for (const specifier of bindings.elements) {
+          if (!specifier.isTypeOnly) locals.push(specifier.name.text);
+        }
+      }
     }
-    const resolvedPath = path.resolve(path.dirname(pageFileAbs), specifier);
-    imports.push({
-      local: match[1],
-      specifier,
-      resolved: fs.existsSync(resolvedPath) ? resolvedPath : { finding: 'import-source-unresolvable' },
-    });
+    return locals;
+  };
+
+  const imports = [];
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const specifier = ts.isStringLiteral(statement.moduleSpecifier) ? statement.moduleSpecifier.text : null;
+    if (!specifier || !specifier.endsWith('.astro')) continue;
+    const locals = localsOf(statement.importClause);
+    if (locals.length === 0) continue;
+    let resolved;
+    if (specifier.startsWith('./') || specifier.startsWith('../')) {
+      const resolvedPath = path.resolve(path.dirname(pageFileAbs), specifier);
+      resolved = fs.existsSync(resolvedPath) ? resolvedPath : { finding: 'import-source-unresolvable' };
+    } else {
+      resolved = { finding: 'import-source-unresolvable' };
+    }
+    for (const local of locals) imports.push({ local, specifier, resolved });
   }
   return imports;
 }

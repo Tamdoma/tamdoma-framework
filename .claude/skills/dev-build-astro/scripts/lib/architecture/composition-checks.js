@@ -97,8 +97,11 @@ function check16Units(entries, customs, templates, violations) {
 // route file serving several families is checked for presence only, with a
 // [WARN] naming the file and families.
 function checkCompositionParity(projectPath, compositionMapsPath, strict, componentLibraryPath, mockupPath) {
-  if (!compositionMapsPath || !fs.existsSync(compositionMapsPath)) {
+  if (!compositionMapsPath) {
     return { ok: true, message: 'Composition maps not provided — skipped', files: [] };
+  }
+  if (!fs.existsSync(compositionMapsPath)) {
+    return { ok: false, message: 'Composition parity violations found: 1', files: [`COMPOSITION_MAPS_MISSING: ${compositionMapsPath}`] };
   }
 
   const pageMap = resolver.readPageMap(projectPath);
@@ -182,9 +185,14 @@ function checkCompositionParity(projectPath, compositionMapsPath, strict, compon
     }
 
     for (const scope of scopes) {
+      const reportedSpecifiers = new Set();
       for (const imp of scope.imports) {
         if (imp.resolved && imp.resolved.finding) {
-          violations.push(`${scope.name}: import source not resolvable — ${imp.specifier}`);
+          // One declaration can bind several locals; its specifier reports once.
+          if (!reportedSpecifiers.has(imp.specifier)) {
+            reportedSpecifiers.add(imp.specifier);
+            violations.push(`${scope.name}: import source not resolvable — ${imp.specifier}`);
+          }
           continue;
         }
         // One file can back several map entries (a base entry and its
@@ -210,7 +218,7 @@ function renderElements(content) {
   const body = stripNonMarkupText(splitFrontmatter(content).body)
     .replace(/<(?!\/?(?:[A-Z]|slot\b))/g, ' ');
   return scanElements(body).flatMap(({ tag, openTag, start, end }) => {
-    const component = /^<([A-Z][A-Za-z0-9]*)[\s/>]/.exec(openTag);
+    const component = /^<([A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)*)[\s/>]/.exec(openTag);
     if (component) return [{ local: component[1], start, end }];
     if (tag === 'slot' && !/\bname\s*=/.test(openTag)) return [{ local: tag, start, end }];
     return [];
@@ -244,7 +252,7 @@ function renderScopes(projectPath, relFile, components) {
     name: relFile,
     abs: fileAbs,
     content,
-    imports: resolver.pageImports(fileAbs),
+    imports: resolver.pageImports(fileAbs, projectPath),
     elements: renderElements(content),
   };
   const scopes = [pageScope];
@@ -265,7 +273,7 @@ function renderScopes(projectPath, relFile, components) {
       name: path.relative(projectPath, imp.resolved).replace(/\\/g, '/'),
       abs: imp.resolved,
       content: layoutContent,
-      imports: resolver.pageImports(imp.resolved),
+      imports: resolver.pageImports(imp.resolved, projectPath),
       elements: renderElements(layoutContent),
     });
   }
@@ -280,8 +288,15 @@ function renderScopes(projectPath, relFile, components) {
 // (the page import matching astroComponent). Missing page-map entries and
 // missing route/component files are named findings, never skipped.
 function checkOverflowCompliance(projectPath, compositionMapsPath, componentLibraryPath, mockupPath) {
-  if (!compositionMapsPath || !fs.existsSync(compositionMapsPath)) {
+  if (!compositionMapsPath) {
     return { ok: true, message: 'Composition maps not provided — overflow check skipped', files: [] };
+  }
+  if (!fs.existsSync(compositionMapsPath)) {
+    return {
+      ok: false,
+      message: 'Found 1 overflow compliance violation(s)',
+      files: [{ file: compositionMapsPath, section: '-', issue: 'COMPOSITION_MAPS_MISSING' }],
+    };
   }
 
   const pageMap = resolver.readPageMap(projectPath);
