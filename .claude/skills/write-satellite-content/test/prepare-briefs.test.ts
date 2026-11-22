@@ -3140,44 +3140,55 @@ describe('content-forecast', () => {
       }
     }
     const root = '/var/tmp/akrogon-content-run-baseline-repo';
-    fs.rmSync(root, { recursive: true, force: true });
-    tmpRoots.push(root);
-    const repo: RepoFixture = {
-      root,
-      control: path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID),
-      artifact: path.join(root, 'seo/satellite-network', NETWORK_ID)
-    };
-    fs.mkdirSync(repo.control, { recursive: true });
-    fs.mkdirSync(repo.artifact, { recursive: true });
-    writeJson(path.join(root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
-      session_max_claims: 5,
-      groups: [
-        { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
-        { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
-      ]
-    });
-    writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
-      '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\ncontext: fork\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
-    writeConfig(repo, ['site-1', 'site-2']);
-    writeLedger(repo, ['site-1', 'site-2'], null);
-    for (const id of ['site-1', 'site-2']) writeSite(repo, id, pages(3));
-    writePools(repo);
-    expectOk(await runPrep(repo));
-    for (const siteId of ['site-1', 'site-2']) {
-      for (const p of pages(3)) writePage(repo, siteId, p.slug, p.page_kind, PAGE_BODY);
-    }
-    recordOutcomes(repo, ['site-1', 'site-2'].flatMap((siteId) => pages(3).map((p) => pageOutcome(siteId, p.slug))));
-    // A second run on the finished network resumes and prints NO_UNITS.
-    const settle = await runPrep(repo);
-    expectOk(settle);
-    expect(settle.stdout).toContain('NO_UNITS');
+    // The lock is held only while this test uses the fixed path. Holding it
+    // until the process ends made a second suite wait past its test limit.
+    // The root is removed before the lock is released, not by afterEach, so
+    // the next holder never loses its tree to this run's cleanup.
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+      const repo: RepoFixture = {
+        root,
+        control: path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID),
+        artifact: path.join(root, 'seo/satellite-network', NETWORK_ID)
+      };
+      fs.mkdirSync(repo.control, { recursive: true });
+      fs.mkdirSync(repo.artifact, { recursive: true });
+      writeJson(path.join(root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
+        session_max_claims: 5,
+        groups: [
+          { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+          { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+        ]
+      });
+      writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
+        '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\ncontext: fork\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      for (const id of ['site-1', 'site-2']) writeSite(repo, id, pages(3));
+      writePools(repo);
+      expectOk(await runPrep(repo));
+      for (const siteId of ['site-1', 'site-2']) {
+        for (const p of pages(3)) writePage(repo, siteId, p.slug, p.page_kind, PAGE_BODY);
+      }
+      recordOutcomes(repo, ['site-1', 'site-2'].flatMap((siteId) => pages(3).map((p) => pageOutcome(siteId, p.slug))));
+      // A second run on the finished network resumes and prints NO_UNITS.
+      const settle = await runPrep(repo);
+      expectOk(settle);
+      expect(settle.stdout).toContain('NO_UNITS');
 
-    const produced = treeFiles(repo.root, repo.root);
-    const baseline = treeFiles(FORECAST_BASELINE);
-    expect(baseline.size, 'baseline fixture missing or empty: ' + FORECAST_BASELINE).toBeGreaterThan(0);
-    expect([...produced.keys()].sort()).toEqual([...baseline.keys()].sort());
-    for (const [rel, body] of produced) {
-      expect(body, rel + ' differs from base').toBe(baseline.get(rel));
+      const produced = treeFiles(repo.root, repo.root);
+      const baseline = treeFiles(FORECAST_BASELINE);
+      expect(baseline.size, 'baseline fixture missing or empty: ' + FORECAST_BASELINE).toBeGreaterThan(0);
+      expect([...produced.keys()].sort()).toEqual([...baseline.keys()].sort());
+      for (const [rel, body] of produced) {
+        expect(body, rel + ' differs from base').toBe(baseline.get(rel));
+      }
+    } finally {
+      try {
+        fs.rmSync(root, { recursive: true, force: true });
+      } finally {
+        fs.closeSync(lockFd);
+      }
     }
   });
 
