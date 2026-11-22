@@ -1,7 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { splitFrontmatter } = require('./scan-helpers.js');
-const { loadTypeScript } = require('./typescript-resolve.js');
 
 // D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
 // cannot import framework code.
@@ -134,8 +132,10 @@ function pageImports(pageFileAbs, projectPath) {
   } catch (_) {
     return [];
   }
+  const { splitFrontmatter } = require('./scan-helpers.js');
   const frontmatter = splitFrontmatter(content).frontmatter;
   if (!frontmatter) return [];
+  const { loadTypeScript } = require('./typescript-resolve.js');
   const ts = loadTypeScript(projectPath);
   const source = ts.createSourceFile(pageFileAbs, frontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
