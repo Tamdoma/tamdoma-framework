@@ -159,7 +159,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       mkdirSync(dirname(boundLedgerPath), { recursive: true });
       const boundLedger: string = JSON.stringify({ ...fix.readLedger(), network_id: boundNetwork });
       writeFileSync(boundLedgerPath, boundLedger);
-      const beforeGate: string = readFileSync(fix.hookStatePath(), 'utf8');
+      const beforeGate: ReturnType<DiscardFixture['readGate']> = fix.readGate();
       const beforeLedger: string = readFileSync(fix.ledgerPath(), 'utf8');
 
       const result = fix.runReject(['site-1'], 'operator rejected a site on the other network');
@@ -167,7 +167,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       expect(result.code).not.toBe(0);
       expect(result.stderr).toContain(boundNetwork);
       expect(result.stderr).toContain(fix.networkId);
-      expect(readFileSync(fix.hookStatePath(), 'utf8')).toBe(beforeGate);
+      expect(fix.readGate()).toEqual(beforeGate);
       expect(readFileSync(fix.stateMdPath(), 'utf8')).toBe(beforeState);
       expect(readFileSync(fix.ledgerPath(), 'utf8')).toBe(beforeLedger);
       expect(readFileSync(boundLedgerPath, 'utf8')).toBe(boundLedger);
