@@ -886,7 +886,9 @@ test('accept: a different analytics failure needs consumption and its own accept
 
   fs.unlinkSync(path.join(deliverables, 'analytics-apply-branch.json'));
   const runner: ReturnType<typeof runScript> = runScript(path.join(SOURCE_ROOT, '.claude/hooks/scripts/run-verification-gates.ts'), selector);
-  expect(runner.status).toBe(0);
+  // The gate re-ran and still failed: the runner reports failed records and
+  // exits 1 (one-gate-path); the recorded output carries the real finding.
+  expect(runner.status).toBe(1);
   expect(JSON.stringify(hookState().gate_runs)).toContain('ANALYTICS_APPLY_BRANCH_MISSING');
   expect(Object.keys(hookState().triage_problems)).toEqual([problems[0].problem_id]);
   const close: ReturnType<typeof advance> = advance(['--from', phase, '--gate-handoff', specRef(g.abs)]);

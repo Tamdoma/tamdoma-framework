@@ -89,6 +89,18 @@ function writeGateScripts(name: string): void {
     "process.exit(0);"
   ].join('\n');
   writeFile(path.join(TEMP_ROOT, '.claude', 'skills', name, 'scripts', 'gate-kill.ts'), killer);
+  // Flaky gates fail until the caller sets their FIX env var, so a "fixed"
+  // rerun provably re-executed without any gate input drifting.
+  for (const [script, flag] of [['gate-flaky.ts', 'FLAKY_GATE_PASS'], ['gate-flaky2.ts', 'FLAKY_GATE2_PASS']] as const) {
+    writeFile(path.join(TEMP_ROOT, '.claude', 'skills', name, 'scripts', script), [
+      "import * as fs from 'fs';",
+      "import * as path from 'path';",
+      "const dir = process.env.GATE_MARK_DIR;",
+      `if (process.env.${flag} !== '1') { process.stdout.write('flaky gate broke: fix the cause'); process.exit(1); }`,
+      `if (dir) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, '${script.replace('.ts', '')}'), 'ran'); }`,
+      "process.exit(0);"
+    ].join('\n'));
+  }
 }
 
 function writeGates(name: string, gates: Array<Record<string, unknown>>): void {
@@ -233,8 +245,10 @@ function runHandbackReceipt(sessionId: string, agentId: string): ReturnType<type
   });
 }
 
-function runGateRunner(args: string[]): ReturnType<typeof spawnSync> {
-  return spawnScript('hooks/scripts/run-verification-gates.ts', args);
+function runGateRunner(args: string[], extraEnv: Record<string, string> = {}): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks/scripts/run-verification-gates.ts'), ...args], {
+    cwd: TEMP_ROOT, encoding: 'utf8', timeout: 30000, env: env(extraEnv)
+  });
 }
 
 function pathsFor(label: string, skill: string): { handoff: string; log: string } {
@@ -866,6 +880,48 @@ test('F3: a live runner refuses result writes after its attempt is replaced', as
   } finally {
     writeGateScripts(PLAIN);
   }
+}, { timeout: 120000 });
+
+// ============================================================================
+// Criteria 1+2 (one-gate-path): a failed current record re-runs in its
+// attempt, and the runner reports every failed gate with its output
+// ============================================================================
+
+test('t11-rerun: a failed gate re-runs in its attempt and the runner reports it', () => {
+  clearStateArtifacts();
+  writeGates(PLAIN, [
+    blockingGate('gate-a', 'gate-a.ts'),
+    blockingGate('flaky-gate', 'gate-flaky.ts'),
+    blockingGate('flaky-gate2', 'gate-flaky2.ts')
+  ]);
+  const { handoff, log } = admitPlain('rerun');
+  writeSuccessLog(log, PLAIN);
+
+  // Both flaky gates fail: the runner exits 1 and names each failed id with
+  // its recorded output, not just the first.
+  const first = runGateRunner(['--handoff', handoff]);
+  expect(first.status, 'a failed gate exits 1: ' + first.stdout + first.stderr).toBe(1);
+  expect(first.stdout, 'each failed gate id is printed').toContain('flaky-gate');
+  expect(first.stdout, 'each failed gate id is printed').toContain('flaky-gate2');
+  expect(first.stdout, 'each failed gate output is printed').toContain('flaky gate broke');
+
+  // Fixing one flaky gate (no input drift: the failed record stays current)
+  // re-executes it; the still-failed sibling keeps exit 1 and is the only
+  // gate reported.
+  const second = runGateRunner(['--handoff', handoff], { FLAKY_GATE_PASS: '1' });
+  expect(second.status, 'a still-failed gate keeps exit 1: ' + second.stdout + second.stderr).toBe(1);
+  expect(second.stdout).toContain('flaky-gate2');
+  expect(second.stdout).not.toContain('flaky-gate:');
+  expect(markerNames(), 'the fixed gate re-executed').toContain('gate-flaky');
+  const flakyRuns = gateRuns().filter((run) => run.gateId === 'flaky-gate');
+  expect(flakyRuns.length, 'the rerun overwrote the failed record').toBe(1);
+  expect(flakyRuns[0].outcome?.kind).toBe('passed');
+
+  // A passed current record is still skipped: the sentinel marker survives.
+  fs.writeFileSync(path.join(MARK_DIR, 'gate-a'), 'sentinel');
+  const third = runGateRunner(['--handoff', handoff], { FLAKY_GATE_PASS: '1', FLAKY_GATE2_PASS: '1' });
+  expect(third.status, 'all-pass exits 0: ' + third.stdout + third.stderr).toBe(0);
+  expect(fs.readFileSync(path.join(MARK_DIR, 'gate-a'), 'utf8'), 'a passed record is not re-executed').toBe('sentinel');
 }, { timeout: 120000 });
 
 test('F1: real analytics gate results expire when its non-unit inputs change', () => {
