@@ -236,6 +236,8 @@ function runGateHandoffCycle(runNo: number, handoff: Record<string, any>, handof
   const dispatches = inScratch(() => readHookState(true).skill_dispatches ?? {});
   const completed = dispatches[handoffRef.replace(/^\/+/, '')];
   expect(completed?.claimed_at, 'completion claims the dispatch record; stop stdout: ' + String(stop.stdout) + ' keys: ' + Object.keys(dispatches).join(',')).not.toBeUndefined();
+  expect(completed?.completed_at, 'completion finalizes the dispatch record').not.toBeUndefined();
+  expect(completed?.completion_outcome, 'terminal completion outcome is passed').toBe('passed');
 
   const runDir = run(['bun', GATE_REPAIRS, 'run-dir', specRef(handoffPath)]);
   expect(runDir.code === 0, 'run-dir exit: ' + runDir.stderr).toBe(true);
@@ -338,8 +340,8 @@ test('criteria 2+3: two distinct drafted handoffs of the same gate complete; sta
     expect(handoff.mode, 'handoff ' + runNo + ' derives blueprint mode').toBe('blueprint');
     expect(handoff.phase, 'handoff ' + runNo + ' derives the gate phase').toBe(GATE_PHASE);
     runGateHandoffCycle(runNo, handoff, handoffPath);
+    expect(stateBytes(), 'workspace state.md byte-identical after completion ' + runNo).toBe(before);
   }
-  expect(stateBytes(), 'workspace state.md byte-identical after two earlier-phase completions').toBe(before);
 });
 
 test('criterion 4: the finished state derives the same identity and admits the handoff and repair handoffs', () => {
@@ -436,12 +438,18 @@ test('criterion 6: run-dir on the committed Buffalo handoff names the earlier ph
   const earlier = run(['bun', GATE_REPAIRS, 'run-dir', buffalo]);
   expect(earlier.code === 1, 'direct walk handoff exits 1: ' + earlier.stdout).toBe(true);
   expect(earlier.stderr.includes(GATE_PHASE), 'refusal names development-render-verify: ' + earlier.stderr).toBe(true);
+  expect(earlier.stderr.includes('carry mode "blueprint"'), 'earlier match prints the carry instruction: ' + earlier.stderr).toBe(true);
 
+  const overlayPath = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'c6-overlay.json');
+  writeFile(overlayPath, JSON.stringify({ objective: 'walk', route: 'render', inputs: {}, outputs: {} }));
   for (const phase of [GATE_PHASE, 'development-build-verify']) {
     writeState(phase, blueprintPhaseIndex(BLUEPRINT, phase), { enteredAt: Date.now() - 60000 });
     const r = run(['bun', GATE_REPAIRS, 'run-dir', buffalo]);
     expect(r.code === 1, phase + ': current-or-later slot exits 1: ' + r.stdout).toBe(true);
     expect(r.stderr.includes(GATE_PHASE), phase + ': slot refusal names the phase: ' + r.stderr).toBe(true);
+    const d = run(['bun', RESOLVER, 'draft', 'test-verify', '--mode', 'direct', '--overlay', overlayPath]);
+    expect(d.code === 1, phase + ': draft refuses the same slot match: ' + d.stdout).toBe(true);
+    expect(r.stderr, phase + ': run-dir prints the same refusal draft throws, modulo the adapter prefix: run-dir=' + r.stderr + ' draft=' + d.stderr).toBe('gate-repairs: ' + d.stderr);
   }
 
   removeState();
