@@ -17,7 +17,6 @@ import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatche
 import https from "node:https";
 import http from "node:http";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, collectCustomDomainReadiness, createPublicAddressResolver, createRouteProbe, createTlsProbe, type CustomDomainReadinessDependencies, type ReadinessFacts } from "../scripts/libraries/domain-readiness";
@@ -10926,19 +10925,28 @@ test("capture records requests whose observation stalls past the old quiet windo
   const browserPid: number | undefined = browserServer.process().pid;
   if (browserPid === undefined) throw new Error("launchServer browser process has no pid");
 
-  const processTable = (): Array<{ pid: number; ppid: number; args: string }> =>
-    execFileSync("ps", ["-eo", "pid=,ppid=,args="], { encoding: "utf8" })
-      .split("\n")
-      .map((line) => line.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/))
-      .filter((m): m is RegExpMatchArray => m !== null)
-      .map((m) => ({ pid: Number(m[1]), ppid: Number(m[2]), args: m[3] }));
-  const descendantOfBrowser = (rows: Array<{ pid: number; ppid: number; args: string }>, pid: number): boolean => {
-    const ppidOf = new Map(rows.map((row) => [row.pid, row.ppid]));
-    for (let cur: number = pid; cur !== 0; cur = ppidOf.get(cur) ?? 0) {
-      if (cur === browserPid) return true;
+  // The browser's own process tree, read from /proc. The host process table
+  // grows with every other run on the machine and overflowed a `ps -e` buffer.
+  const procRead = <T>(read: () => T, gone: T): T => {
+    try {
+      return read();
+    } catch (error) {
+      // A process of the tree can exit between its listing and the read.
+      const code: string | undefined = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "ESRCH") return gone;
+      throw error;
     }
-    return false;
   };
+  const childPids = (pid: number): number[] =>
+    procRead((): string[] => readdirSync(`/proc/${pid}/task`), [])
+      .flatMap((tid: string): string[] => procRead((): string => readFileSync(`/proc/${pid}/task/${tid}/children`, "utf8"), "").split(/\s+/))
+      .filter((text: string): boolean => text !== "")
+      .map(Number);
+  const browserTree = (pid: number): Array<{ pid: number; args: string }> =>
+    childPids(pid).flatMap((child: number): Array<{ pid: number; args: string }> => [
+      { pid: child, args: procRead((): string => readFileSync(`/proc/${child}/cmdline`, "utf8"), "") },
+      ...browserTree(child),
+    ]);
 
   let networkPid = -1;
   const stalls: number[] = [];
@@ -10951,8 +10959,7 @@ test("capture records requests whose observation stalls past the old quiet windo
     await warmup.goto(`${served.url}/`);
     await warmup.close();
     for (let attempt = 0; attempt < 100 && networkPid === -1; attempt += 1) {
-      const rows = processTable();
-      const hit = rows.find((row) => row.args.includes("network.mojom.NetworkService") && descendantOfBrowser(rows, row.pid));
+      const hit = browserTree(browserPid).find((row) => row.args.includes("network.mojom.NetworkService"));
       if (hit !== undefined) networkPid = hit.pid;
       else await new Promise((resolve) => setTimeout(resolve, 100));
     }
