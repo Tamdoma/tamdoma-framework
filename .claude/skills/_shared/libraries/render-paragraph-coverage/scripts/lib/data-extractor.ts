@@ -6,6 +6,7 @@ import {
   type SectionFieldRole,
   type SectionRole,
 } from '../../../../schemas/section-shape-contract';
+import { extractHtmlText } from '../../../mockup-paragraph-coverage/scripts/lib/mockup-extractor';
 import { normalizeText } from '../../../mockup-paragraph-coverage/scripts/lib/normalizer';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
@@ -316,7 +317,7 @@ function buildParagraphs(file: string, state: WalkState): WriterParagraph[] {
       .replace(/\r\n/g, '\n')
       .split('\n')
       .map((text, index) => ({ text, line: lineOffset + index + 1 }));
-    paragraphs.push(...extractParagraphsFromLines(lines, file).map(withLabelBodyPair));
+    paragraphs.push(...extractParagraphsFromLines(lines, file).flatMap(toRenderedParagraph));
     lineOffset += lines.length;
   }
   for (const typed of state.copyValues) {
@@ -341,13 +342,17 @@ function toTypedParagraph(value: string, file: string, line: number): WriterPara
   // A typed value may keep a markdown heading or ordered-list marker at its
   // head (worker-kept H3, "1. Step"); the renderer strips the marker or shows
   // the number as its own element, so the census strips it line-wise too.
-  const text = stripInlineMarkdown(stripHtmlComments(value))
+  const raw = stripInlineMarkdown(stripHtmlComments(value))
     .replace(/\r\n/g, '\n')
     .split('\n')
     .map((lineText) => lineText.replace(/^#{1,6}\s+/, '').replace(/^\d+[.)]\s+/, ''))
     .join(' ')
     .trim();
-  if (text.length === 0) return null;
+  if (raw.length === 0) return null;
+  return toTypedResult(extractHtmlText(raw), file, line);
+}
+
+function toTypedResult(text: string, file: string, line: number): WriterParagraph | null {
   const normalized = normalizeText(text);
   if (normalized.length === 0) return null;
   const pair = labelBodyPair(text);
@@ -362,9 +367,16 @@ function toTypedParagraph(value: string, file: string, line: number): WriterPara
   };
 }
 
-function withLabelBodyPair(paragraph: WriterParagraph): WriterParagraph {
-  const pair = labelBodyPair(paragraph.text);
-  return pair === undefined ? paragraph : { ...paragraph, pair };
+// Inline markup in data copy renders as text on the page, so each paragraph is
+// converted through the rendered side's text path after splitting: splitting
+// stays unchanged while tags drop, attribute text leaves the pair fields and
+// entities decode to their rendered form.
+function toRenderedParagraph(paragraph: WriterParagraph): WriterParagraph[] {
+  const text = extractHtmlText(paragraph.text).trim();
+  const normalized = normalizeText(text);
+  if (normalized.length === 0) return [];
+  const pair = labelBodyPair(text);
+  return [{ ...paragraph, text, normalized, ...(pair === undefined ? {} : { pair }) }];
 }
 
 // A value shaped "label: body" renders as two elements in some components;

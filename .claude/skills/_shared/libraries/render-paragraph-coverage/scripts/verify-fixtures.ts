@@ -16,6 +16,7 @@ interface ExpectedFixture {
   skipped_files?: number;
   skipped_paragraphs?: number;
   unclassified?: number;
+  matched_texts?: string[];
 }
 
 interface FixtureResult {
@@ -157,6 +158,11 @@ function expectedMismatch(report: RenderCoverageReport, expected: ExpectedFixtur
   }
   if (expected.unclassified !== undefined && report.unclassified.length !== expected.unclassified) {
     problems.push(`expected ${expected.unclassified} unclassified fields, got ${report.unclassified.length}`);
+  }
+  for (const wanted of expected.matched_texts ?? []) {
+    const found = report.reports.some((routeReport) =>
+      routeReport.paragraphs.some((paragraph) => paragraph.status === 'MATCHED' && paragraph.text === wanted));
+    if (!found) problems.push(`no MATCHED paragraph with text ${JSON.stringify(wanted)}`);
   }
   return problems;
 }
