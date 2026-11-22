@@ -1045,6 +1045,21 @@ test('emit prints all findings for an exhausted unit and kind on one halt line',
   expect(JSON.parse(fs.readFileSync(outAbs, 'utf8')).repairs).toEqual(findings);
 });
 
+test('emit reports operator dispositions on a halted mixed review', () => {
+  const parent: string = path.join(fixtureRoot, 'round-bound-halt-dispositions');
+  const repair = { unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'], judgment: 'colors', producer: 'dev-assemble-batch' };
+  const operator = { unit_id: 'site-review:/404.html:status-page', kind: 'rendered_review', path: '/404.html', items: ['Missing heading'], judgment: 'status-page', producer: 'operator' };
+  stageGateRun(parent, 'gate-first', 1_000, { repairs: [repair] });
+  stageGateRun(parent, 'gate-second', 2_000, { repairs: [repair] });
+
+  const { r, outAbs } = emitInRunDir(parent, 'gate-third', {
+    ...BOUND_DOC, gate_handoff_id: 'gate-third', findings: [repair, operator],
+  });
+  expect(r.code, r.stderr).toBe(1);
+  expect(r.stdout.trimEnd().split('\n')).toContain('OPERATOR_DISPOSITION:' + operator.unit_id + ':' + operator.judgment);
+  expect(parseRepairsEnvelope(outAbs).raw.operator_dispositions).toEqual([operator]);
+});
+
 test('emit does not halt across kinds or operator-produced stagings', () => {
   const parent = path.join(fixtureRoot, 'round-bound-t2');
   // Two failing_checks stagings of u2 cannot halt a rendered_review run.
