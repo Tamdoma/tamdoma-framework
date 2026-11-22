@@ -8,7 +8,9 @@
  * the phase declares approval_required. With no live gate, SKIP derives a
  * transient target from the locked snapshot only when the current effective
  * phase is checkpoint:true with a phase entry time, runs the same checked
- * transition, and refuses otherwise; APPROVE with no gate does nothing.
+ * transition, and refuses otherwise; an approve prompt only stamps the gate
+ * so approve-checkpoint.ts --phase can resolve it, and an approve prompt
+ * with no gate does nothing.
  * Driven through the real UserPromptSubmit entry point against real
  * hook-state and state.md, with the completion boundary proving the next
  * phase's dispatch is credited. Harness follows
@@ -43,6 +45,7 @@ const SKILL_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.t
 const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
 const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-skill.ts');
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
+const APPROVE_SCRIPT = path.join(SOURCE_ROOT, '.claude/workflow/scripts/approve-checkpoint.ts');
 
 const SESSION = 'session-skip';
 const SKILL = 'test-skip-worker';
@@ -80,11 +83,30 @@ function runPrompt(prompt: string, timeout = 30000) {
   }, timeout);
 }
 
+function runApproveScript(args: string[], timeout = 30000) {
+  return spawnSync('bun', [APPROVE_SCRIPT, ...args], {
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout
+  });
+}
+
 function skipCheckpoint(): ReturnType<typeof runPrompt> {
   // A completed batch dispatch leaves a notice_pending line; the first
   // UserPromptSubmit drains it, so the control prompt lands on the second.
   runPrompt('continue');
   return runPrompt('CHECKPOINT OVERRIDE: SKIP');
+}
+
+// Approval is the operator flow: a prompt stamps the awaiting gate, then the
+// script resolves the stamped gate through the same checked transition.
+function approveCheckpointFor(phase: string, noticeDrain: boolean = true): ReturnType<typeof runApproveScript> {
+  if (noticeDrain) {
+    runPrompt('continue');
+  }
+  runPrompt('APPROVE');
+  return runApproveScript(['--phase', phase]);
 }
 
 // ============================================================================
@@ -464,8 +486,7 @@ test('qualified batch handoff stays visible through checkpoint approval and reti
     content
   );
 
-  runPrompt('continue');
-  const approval: ReturnType<typeof runPrompt> = runPrompt('APPROVE');
+  const approval: ReturnType<typeof runApproveScript> = approveCheckpointFor('worker_gate');
   // step-baseline BLOCKLIST_PATTERNS excludes every .spec/-rooted output and
   // resolveStepOutputs never includes log_path, so this dispatch declares no
   // committable file and its log must stay uncommitted.
@@ -728,9 +749,9 @@ test('SKIP at backlink-review (approval_required) refuses; approve advances to b
   expect(hookState().checkpoint_gate.status).toBe('awaiting_user');
   expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
 
-  // Approving the same gate still advances to backlink-promote.
-  runPrompt('continue');
-  const approve = runPrompt('APPROVE');
+  // Approving the same gate still advances to backlink-promote: the prompt
+  // stamps the gate, then the script resolves it.
+  const approve = approveCheckpointFor('backlink-review');
   expect(approve.status).toBe(0);
   expect(String(approve.stdout)).toContain('Checkpoint approved');
   expect(readState().phase).toBe('backlink-promote');
@@ -789,16 +810,14 @@ test('held-print-summary C1: checkpoint approve and skip print the grouped held 
     { path: 'other-hold/lone.md', reason: 'outputs never frozen', step: 'lone-step', skill: SKILL }
   ]);
 
-  runPrompt('continue');
-  const approval = runPrompt('APPROVE');
+  const approval = approveCheckpointFor('worker_gate');
   expect(approval.status).toBe(0);
   const approvedOut = String(approval.stdout);
   expect(approvedOut, 'one line for the 3-path group').toContain('held: changed since baseline: untracked — 3 paths under checkpoint-hold (step hold-step, skill ' + SKILL + ')');
   expect(approvedOut, 'singleton keeps its full line').toContain('held: outputs never frozen — other-hold/lone.md (step lone-step, skill ' + SKILL + ', commit seed-key)');
   expect(approvedOut, 'reader command named for the full list').toContain('bun .claude/hooks/scripts/held-files.ts');
-  // additionalContext arrives JSON-encoded on stdout; held lines are
-  // separated by the literal \n escape inside the encoded string.
-  const approvedHeld = approvedOut.split('\\n').filter((line) => line.startsWith('held:'));
+  // The script prints one held line per group plus one per singleton.
+  const approvedHeld = approvedOut.split('\n').filter((line) => line.startsWith('held:'));
   expect(approvedHeld, 'one line per group plus one per singleton').toHaveLength(2);
 
   // Resolve those holds, reseed a 2-path group in a second directory, and
@@ -834,8 +853,7 @@ test('C6: the checkpoint hook output carries the live held list; an empty list p
     commitKey: 'c6-seed'
   });
 
-  runPrompt('continue');
-  const approval = runPrompt('APPROVE');
+  const approval = approveCheckpointFor('worker_gate');
   expect(approval.status).toBe(0);
   expect(String(approval.stdout), 'checkpoint output carries the held path').toContain('held-c6/pre.txt');
   expect(String(approval.stdout)).toContain('overlapping dispatch');
