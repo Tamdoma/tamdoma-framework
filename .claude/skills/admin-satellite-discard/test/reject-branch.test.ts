@@ -5,8 +5,8 @@
 // Runs the real reject script as a subprocess (D9).
 
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { createFixture, treeDigest, type DiscardFixture } from './fixture';
 
@@ -141,6 +141,36 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       expect(ledger.sites.find((site) => site.site_id === 'site-1')?.current_state).toBe('halted');
       expect(ledger.sites.find((site) => site.site_id === 'site-2')?.current_state).toBe('live');
       expect(fix.readGate()).toBeNull();
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
+  test('legacy partial reject preserves the checkpoint bound to a different network', async () => {
+    const fix: DiscardFixture = await createFixture({ noCycle: true });
+    try {
+      fix.writeGatePhase();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
+      const boundNetwork: string = 'discard-bound-2026-q4';
+      const beforeState: string = readFileSync(fix.stateMdPath(), 'utf8')
+        .replace(`network_id: ${fix.networkId}`, `network_id: ${boundNetwork}`);
+      writeFileSync(fix.stateMdPath(), beforeState);
+      const boundLedgerPath: string = join(dirname(fix.controlRoot), boundNetwork, 'ledger.json');
+      mkdirSync(dirname(boundLedgerPath), { recursive: true });
+      const boundLedger: string = JSON.stringify({ ...fix.readLedger(), network_id: boundNetwork });
+      writeFileSync(boundLedgerPath, boundLedger);
+      const beforeGate: string = readFileSync(fix.hookStatePath(), 'utf8');
+      const beforeLedger: string = readFileSync(fix.ledgerPath(), 'utf8');
+
+      const result = fix.runReject(['site-1'], 'operator rejected a site on the other network');
+
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain(boundNetwork);
+      expect(result.stderr).toContain(fix.networkId);
+      expect(readFileSync(fix.hookStatePath(), 'utf8')).toBe(beforeGate);
+      expect(readFileSync(fix.stateMdPath(), 'utf8')).toBe(beforeState);
+      expect(readFileSync(fix.ledgerPath(), 'utf8')).toBe(beforeLedger);
+      expect(readFileSync(boundLedgerPath, 'utf8')).toBe(boundLedger);
     } finally {
       fix.project.cleanup();
     }
