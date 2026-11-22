@@ -44,9 +44,10 @@ import {
   takeDeferredProgression,
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
-import type { HookStateData } from '../infrastructure/hook-state';
+import type { HookStateData, SkillDispatch } from '../infrastructure/hook-state';
 import { effortProblemId, phaseIsHistory, readResidueFreshness, residueDisposition } from '../infrastructure/residue-triage';
 import type { GateAttempt, PendingInlineCompletion } from '../infrastructure/hook-state';
+import { withLeaseLock } from '../infrastructure/session-lease';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
 import { completeDispatchResult } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -201,67 +202,81 @@ export function reconcileBlocked(state: HookStateData, dispatchId: string, logPa
   return null;
 }
 
-function applyDeferredProgression(dispatchId: string, input: EffortObservationInput | null): void {
+function applyDeferredProgression(next: EffortEvidenceRecord, input: EffortObservationInput | null): string {
+  const dispatchId: string = next.dispatch_id;
   const stored = readHookState(true).deferred_progressions?.[dispatchId];
+  if (stored === undefined) return next.status;
+  const handoff = parseHandoff(stored.handoff_path);
+  const phase: string = typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode';
+  const windowKey: string = stored.handoff_path === null ? '' : normalizeRepoRelative(stored.handoff_path);
   // The drain consumes runs bound to the completing dispatch's attempt;
   // entries predating opened_at carry no consumable identity and drain
   // without a gate pass.
-  const attempt: GateAttempt | null = stored !== undefined && typeof stored.opened_at === 'number'
+  const attempt: GateAttempt | null = typeof stored.opened_at === 'number'
     ? {
         session: stored.session_id ?? dispatchId.split(':')[0],
-        window_key: stored.handoff_path ?? '',
+        window_key: windowKey,
         opened_at: stored.opened_at
       }
     : null;
-  if (attempt !== null && stored !== undefined) {
-    const handoff = parseHandoff(stored.handoff_path);
+  const resolveAttemptDispatch = (): SkillDispatch | 'replaced' | null => {
+    const live = resolveDispatchByWindowKey(windowKey);
+    if (live === null) return null;
+    return attempt !== null && live.session_id === attempt.session && live.opened_at === attempt.opened_at
+      && (live.tool_use_id ?? null) === next.tool_use_id ? live : 'replaced';
+  };
+  const preflightResult: string | null = withLeaseLock(null, () => {
+    if (resolveAttemptDispatch() === 'replaced') {
+      clearEffortFailure(dispatchId);
+      takeDeferredProgression(dispatchId);
+      return next.status;
+    }
+    if (next.status === 'verified') {
+      clearMatchingEffortFailures(dispatchId, next.skill, phase, next.handoff_path);
+    } else {
+      clearEffortFailure(dispatchId);
+    }
+    const reason = reconcileBlocked(readHookState(true), dispatchId, stored.logPath, { skill: next.worker ?? next.skill, phase });
+    return reason === null ? null : 'blocked:' + reason;
+  });
+  if (preflightResult !== null) return preflightResult;
+  if (attempt !== null) {
     executeVerificationGates({
       skillName: stored.skillName,
       handoff,
-      phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
+      phase,
       attempt
     });
   }
-  const deferred = takeDeferredProgression(dispatchId);
-  if (deferred === null) return;
-  const handoff = parseHandoff(deferred.handoff_path);
-  // A live dispatch drains through the completer on its own record so the
-  // deferred completion finalizes it (completion_outcome passed); a pruned
-  // record takes the dispatch-less drain. Unlike a pending inline entry,
-  // a deferred progression only exists because its completion blocked, so
-  // a claimed record re-finalizes rather than skipping the drain.
-  const liveDispatch = deferred.handoff_path !== null
-    ? resolveDispatchByWindowKey(normalizeRepoRelative(deferred.handoff_path))
-    : null;
-  const result = liveDispatch !== null
-    ? completeDispatchResult(liveDispatch, {
-        skillName: deferred.skillName,
-        argsPath: liveDispatch.window_key,
-        handoff,
-        toolOutput: 'Log: ' + deferred.logPath,
-        opened_at: deferred.opened_at,
-        // A blocked completion claimed the record before it deferred, so
-        // the drain replays that claim (recheck) and the recorder stays
-        // off — reconcile already appended the superseding record. An
-        // unclaimed record claims itself through the plain path and
-        // records the same rebuilt evidence instead.
-        ...(liveDispatch.claimed_at !== undefined
-          ? { recheck: true as const }
-          : input !== null ? { effortEvidence: input } : {})
-      })
-    : completeDispatchResult(null, {
-        skillName: deferred.skillName,
-        argsPath: deferred.handoff_path ?? '',
-        handoff,
-        toolOutput: 'Log: ' + deferred.logPath,
-        opened_at: deferred.opened_at,
-        ...(attempt !== null ? { gateAttempt: attempt, gateRecovery: 'reconcile' as const } : {})
-      });
-  // Unrun gates keep the entry for the next sweep, which executes them
-  // under this same retained identity before draining again.
-  if (result !== null && result.outcome === 'blocked' && result.code === 'GATE_UNRUN' && attempt !== null) {
-    putDeferredProgression(dispatchId, deferred);
-  }
+  withLeaseLock(null, (held) => {
+    const deferred = takeDeferredProgression(dispatchId);
+    if (deferred === null) return;
+    // A new admission can replace the record while the gates run.
+    const liveDispatch = resolveAttemptDispatch();
+    if (liveDispatch === 'replaced') return;
+    const completion = {
+      skillName: deferred.skillName,
+      argsPath: windowKey,
+      handoff,
+      toolOutput: 'Log: ' + deferred.logPath,
+      opened_at: deferred.opened_at
+    };
+    const result = liveDispatch !== null
+      ? completeDispatchResult(liveDispatch, {
+          ...completion,
+          ...(liveDispatch.claimed_at !== undefined
+            ? { recheck: true as const }
+            : input !== null ? { effortEvidence: input } : {})
+        }, held)
+      : completeDispatchResult(null, {
+          ...completion,
+          ...(attempt !== null ? { gateAttempt: attempt, gateRecovery: 'reconcile' as const } : {})
+        }, held);
+    if (result?.outcome === 'blocked' && result.code === 'GATE_UNRUN' && attempt !== null) {
+      putDeferredProgression(dispatchId, deferred);
+    }
+  });
+  return next.status;
 }
 
 function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletion, supersedes: string | null): string {
@@ -387,22 +402,11 @@ function main(): void {
       }
       appendEvidence(next);
       if (next.status === 'verified' || next.status === 'no-model-request') {
-        if (next.status === 'verified') {
-          clearMatchingEffortFailures(dispatchId, latest.skill, phaseOf(latest.handoff_path), latest.handoff_path);
-        } else {
-          clearEffortFailure(dispatchId);
-        }
-        const logPath = readHookState(true).deferred_progressions?.[dispatchId]?.logPath ?? null;
-        const blocked = reconcileBlocked(readHookState(true), dispatchId, logPath, { skill: latest.worker ?? latest.skill, phase: phaseOf(latest.handoff_path) });
-        if (blocked !== null) {
-          summary[dispatchId] = 'blocked:' + blocked;
-          continue;
-        }
-        applyDeferredProgression(dispatchId, rebuildInput(latest, deferred[dispatchId]?.last_assistant_message ?? null));
+        summary[dispatchId] = applyDeferredProgression(next, rebuildInput(latest, deferred[dispatchId]?.last_assistant_message ?? null));
       } else {
         writeFailure(dispatchId, latest.skill, latest.handoff_path, next);
+        summary[dispatchId] = next.status;
       }
-      summary[dispatchId] = next.status;
     } catch (error) {
       summary[dispatchId] = 'error: ' + (error as Error).message;
     }
