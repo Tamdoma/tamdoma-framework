@@ -5,7 +5,7 @@
 // returns the full set when the pass output spans several read chunks
 // with a record split across a chunk boundary.
 
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { HISTORY_CHUNK_BYTES } from "../scripts/run-factory-update";
@@ -71,4 +71,5 @@ const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-parity-"));
   assert(oldOut.stdout === newOut.stdout, "tuple set differs from the base reader on two published releases");
 }
 
+rmSync(tmpRoot, { recursive: true, force: true });
 process.stdout.write("history-read-parity-ok\n");
