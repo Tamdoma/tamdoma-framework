@@ -1148,30 +1148,42 @@ test('an envelope that did not stage the unit ends the consecutive chain', () =>
 });
 
 test('envelopes of another route or blueprint are not counted', () => {
-  const parent = path.join(fixtureRoot, 'round-bound-t4');
-  // Same unit and kind, different blueprint: a different gate.
-  stageGateRun(parent, 'gate-other-bp-1', 1_000, {
+  // Blueprint isolation: same unit and kind, different blueprint — a
+  // different gate, never counted.
+  const parentBp = path.join(fixtureRoot, 'round-bound-t4bp');
+  stageGateRun(parentBp, 'gate-other-bp-1', 1_000, {
     blueprint: 'bp-other',
     repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['x'] }],
   });
-  stageGateRun(parent, 'gate-other-bp-2', 2_000, {
+  stageGateRun(parentBp, 'gate-other-bp-2', 2_000, {
     blueprint: 'bp-other',
     repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['y'] }],
   });
-  // Route isolation (C4): the newest envelopes stage u4 for the same
-  // rendered_review kind under another route's findings doc, so counting
-  // without the route predicate halts this rendered_review run; kind is held
-  // constant so only the route differs. Real gates never emit rendered_review
-  // under content-writing-verify — the staged envelope isolates the key.
-  stageGateRun(parent, 'gate-other-route-1', 3_000, {
-    route: 'content-writing-verify',
-    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v1'] }],
-    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v1'] }],
+  const docBp = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-current-t4bp',
+    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['failing'] }],
+  };
+  const rBp = emitInRunDir(parentBp, 'gate-current-t4bp', docBp).r;
+  expect(rBp.code === 0, 'foreign-blueprint envelopes never count, got ' + rBp.code + ': ' + rBp.stderr).toBe(true);
+  expect(rBp.stderr.includes('HALT'), 'no halt: ' + rBp.stderr).toBe(false);
+
+  // Route isolation (C4): two render stagings of u4 bracket a real
+  // content-writing-verify receipt for violations — the pair its gate can
+  // emit — so skipping it keeps the chain intact and this third render
+  // failure halts; retaining it as an empty run would end the chain and
+  // wrongly pass.
+  const parent = path.join(fixtureRoot, 'round-bound-t4');
+  stageGateRun(parent, 'gate-rr-1', 1_000, {
+    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['x'] }],
   });
-  stageGateRun(parent, 'gate-other-route-2', 4_000, {
+  stageGateRun(parent, 'gate-foreign-cw', 2_000, {
     route: 'content-writing-verify',
-    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v2'] }],
-    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v2'] }],
+    findings: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v1'] }],
+    repairs: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v1'] }],
+  });
+  stageGateRun(parent, 'gate-rr-2', 3_000, {
+    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['y'] }],
   });
 
   const currentDoc = {
@@ -1179,9 +1191,11 @@ test('envelopes of another route or blueprint are not counted', () => {
     gate_handoff_id: 'gate-current-t4',
     findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['failing'] }],
   };
-  const { r } = emitInRunDir(parent, 'gate-current-t4', currentDoc);
-  expect(r.code === 0, 'foreign-gate envelopes never count, got ' + r.code + ': ' + r.stderr).toBe(true);
-  expect(r.stderr.includes('HALT'), 'no halt: ' + r.stderr).toBe(false);
+  const { r, outAbs } = emitInRunDir(parent, 'gate-current-t4', currentDoc);
+  expect(r.code, 'the foreign-route receipt must not break the render chain, got ' + r.code + ': ' + r.stderr).toBe(1);
+  expect(/HALT: INCOMPLETE:u4:rendered_review/.test(r.stderr), 'halt names u4 rendered_review: ' + r.stderr).toBe(true);
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.repairs).toEqual(currentDoc.findings);
 });
 
 test('a reused run dir whose envelope names another gate handoff is refused', () => {
