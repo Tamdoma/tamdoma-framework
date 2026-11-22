@@ -487,6 +487,15 @@ function resolveGateTransition(
         write: null
       };
     }
+    if (liveGate?.status === 'stopped') {
+      return {
+        result: emptyTransitionOutcome({
+          status: 'invalid-gate',
+          message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} is stopped; type RESUME to continue`
+        }),
+        write: null
+      };
+    }
     if (phaseResolution.status === 'unavailable') {
       // Direct resolver callers keep the legacy clear after the guards pass.
       // A stamped approval and SKIP both require a computable next phase.
@@ -530,15 +539,6 @@ function resolveGateTransition(
     }
 
     if (outcome === 'skipped') {
-      if (liveGate.status === 'stopped') {
-        return {
-          result: emptyTransitionOutcome({
-            status: 'invalid-gate',
-            message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} is stopped; type RESUME to continue`
-          }),
-          write: null
-        };
-      }
       if (gatedPhase?.approval_required === true) {
         return {
           result: emptyTransitionOutcome({
