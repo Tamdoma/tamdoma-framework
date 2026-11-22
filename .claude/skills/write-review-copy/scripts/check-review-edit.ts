@@ -10,8 +10,8 @@
 // Targets: website the pages dir, landing the project copy dir, pitch the
 // pitch-copy.json path, satellite the network_root (scans */04-content).
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve, sep } from 'node:path';
 import { load } from 'js-yaml';
 import {
   BODY_LINK_SENTINEL,
@@ -20,17 +20,19 @@ import {
   type FrontmatterValue,
   type JsonValue,
 } from '../../write-satellite-content/scripts/content-weaver-contract.ts';
+import { hasSectionBody, splitSections } from '../../_shared/libraries/page-sections/index.ts';
+import { repoRelativePath, resolveRepoPathField, setRepoRootOverride } from '../../_shared/libraries/repo-paths/index.ts';
 
 export type ReviewLane = 'website' | 'landing' | 'pitch' | 'satellite';
 export type EditFinding = { kind: string; page: string; detail: string };
 
-type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; metadata_delimiters: number; approved_spans: string[] };
+type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; blank_sections: string[]; metadata_delimiters: number; approved_spans: string[] };
 type LandingPage = { kind: 'landing'; headings: string[]; page_titles: string[] };
 type PitchPage = { kind: 'pitch'; structure: JsonValue; empty_prose: string[] };
 type SatelliteBody = { kind: 'satellite-body'; sentinel_count: number; link_targets: string[] };
 type SatellitePage = { kind: 'satellite-page'; title: FrontmatterValue };
 export type PageInvariants = WebsitePage | LandingPage | PitchPage | SatelliteBody | SatellitePage;
-export type LaneRecord = { lane: ReviewLane; pages: Record<string, PageInvariants> };
+export type LaneRecord = { lane: ReviewLane; pages: Record<string, PageInvariants>; input_hashes?: Record<string, string> };
 
 const LANES: readonly ReviewLane[] = ['website', 'landing', 'pitch', 'satellite'];
 const CONSTANTS_DIR: string = join(import.meta.dir, '..', '..', '_shared', 'constants');
@@ -59,6 +61,7 @@ const websitePage = (text: string): WebsitePage => {
     sha256: createHash('sha256').update(text).digest('hex'),
     frontmatter: text.match(FRONTMATTER)?.[0] ?? '',
     section_ids: lines.flatMap((line) => line.match(SECTION_START)?.slice(1, 2) ?? []),
+    blank_sections: splitSections(text).filter((section) => !hasSectionBody(section.body)).map((section) => section.id),
     metadata_delimiters: lines.filter((line) => line === METADATA_DELIMITER).length,
     approved_spans: text.match(APPROVED_SPAN) ?? [],
   };
@@ -112,6 +115,76 @@ const satellitePage = (text: string): SatellitePage => ({
 
 const read = (target: string, file: string): string => readFileSync(join(target, file), 'utf8');
 
+// Every units[].spec_path string in the manifest beside the target. A missing,
+// empty, unparseable or row-less manifest yields none (candidates are optional).
+const specPathRows = (target: string): string[] => {
+  const manifestPath: string = join(target, 'manifest.yaml');
+  if (!existsSync(manifestPath)) return [];
+  let manifest: unknown;
+  try {
+    manifest = load(readFileSync(manifestPath, 'utf8'));
+  } catch {
+    return [];
+  }
+  const units: unknown = (manifest as { units?: unknown } | null)?.units;
+  return (Array.isArray(units) ? units : []).flatMap((unit) => {
+    const specPath: unknown = (unit as { spec_path?: unknown } | null)?.spec_path;
+    return typeof specPath === 'string' && specPath !== '' ? [specPath] : [];
+  });
+};
+
+// The workspace root is the parent of the last `deliverables` segment in the
+// resolved target (same derivation as test-meta-content-coverage-cases.ts
+// workspaceRootFromLogPath). No `deliverables` ancestor -> no workspace glob.
+const workspaceRootFromTarget = (target: string): string | undefined => {
+  const parts: string[] = resolve(target).split(sep);
+  const at: number = parts.lastIndexOf('deliverables');
+  return at === -1 ? undefined : parts.slice(0, at).join(sep) || sep;
+};
+
+// The project root is the parent of the first `.spec` segment in the resolved
+// target. Binding it ahead of repo-paths makes spec_path rows and
+// /.spec/shared/business resolve inside the target's own checkout: a review
+// record can spawn with no CLAUDE_PROJECT_DIR/TAMDOMA_TEST_SPEC_ROOT env, so
+// the ambient repo root must not decide where `/.spec/...` lands.
+const projectRootFromTarget = (target: string): string | undefined => {
+  const parts: string[] = resolve(target).split(sep);
+  const at: number = parts.indexOf('.spec');
+  return at === -1 ? undefined : parts.slice(0, at).join(sep) || sep;
+};
+
+// Website record inputs: every manifest spec_path row, every regular file
+// under /.spec/shared/business, and each seo-planning meta-mapping.md in the
+// workspace. Resolutions go through resolveRepoPathField; keys are repo-relative
+// paths of files present at collection time. spec_path rows that resolve but
+// do not exist report back through missing_specs for the record CLI to refuse.
+type WebsiteInputs = { hashes: Record<string, string>; missing_specs: string[] };
+
+const collectWebsiteInputs = (target: string): WebsiteInputs => {
+  const projectRoot: string | undefined = projectRootFromTarget(target);
+  if (projectRoot !== undefined) setRepoRootOverride(projectRoot);
+  const specPaths: string[] = specPathRows(target);
+  const businessDir: string = resolveRepoPathField('/.spec/shared/business');
+  const workspace: string | undefined = workspaceRootFromTarget(target);
+  const candidates: string[] = [
+    ...specPaths.map((specPath) => resolveRepoPathField(specPath)),
+    ...(existsSync(businessDir)
+      ? [...new Bun.Glob('**/*').scanSync({ cwd: businessDir })].sort().map((file) => join(businessDir, file))
+      : []),
+    ...(workspace === undefined
+      ? []
+      : [...new Bun.Glob('deliverables/testing/seo-planning/*/meta-mapping.md').scanSync({ cwd: workspace })].sort().map((file) => join(workspace, file))),
+  ];
+  const isFile = (path: string): boolean => existsSync(path) && statSync(path).isFile();
+  const hashes: [string, string][] = candidates
+    .filter(isFile)
+    .map((candidate): [string, string] => [repoRelativePath(candidate), createHash('sha256').update(readFileSync(candidate)).digest('hex')]);
+  return {
+    hashes: Object.fromEntries([...new Map(hashes)].sort()),
+    missing_specs: specPaths.filter((specPath) => !isFile(resolveRepoPathField(specPath))),
+  };
+};
+
 export function recordLane(lane: ReviewLane, target: string, selection?: ReadonlySet<string>): LaneRecord {
   const pages: [string, PageInvariants][] =
     lane === 'website'
@@ -130,7 +203,9 @@ export function recordLane(lane: ReviewLane, target: string, selection?: Readonl
                 satellitePage(read(target, file)),
               ]),
             ];
-  return { lane, pages: Object.fromEntries(pages) };
+  return lane === 'website'
+    ? { lane, pages: Object.fromEntries(pages), input_hashes: collectWebsiteInputs(target).hashes }
+    : { lane, pages: Object.fromEntries(pages) };
 }
 
 const differ = (kind: string, page: string, before: unknown, after: unknown): EditFinding[] => {
@@ -158,6 +233,7 @@ const comparePage = (page: string, before: PageInvariants, after: PageInvariants
         ...differ('section_markers_changed', page, before.section_ids, a.section_ids),
         ...(a.metadata_delimiters === 1 ? [] : [{ kind: 'metadata_delimiter', page, detail: `count=${a.metadata_delimiters} expected=1` }]),
         ...differ('approved_text_changed', page, before.approved_spans, a.approved_spans),
+        ...a.blank_sections.map((id) => ({ kind: 'section_blank', page, detail: id })),
       ];
     }
     case 'landing': {
@@ -188,12 +264,26 @@ const comparePage = (page: string, before: PageInvariants, after: PageInvariants
 
 export function compareLane(before: LaneRecord, after: LaneRecord): EditFinding[] {
   if (before.lane !== after.lane) throw new Error(`lane mismatch: before=${before.lane} after=${after.lane}`);
-  return Object.entries(before.pages).flatMap(([page, invariants]) => {
+  const findings: EditFinding[] = Object.entries(before.pages).flatMap(([page, invariants]) => {
     const current: PageInvariants | undefined = after.pages[page];
     return current === undefined
       ? [{ kind: 'page_missing', page, detail: 'present in before record, absent now' }]
       : comparePage(page, invariants, current);
   });
+  if (before.lane !== 'website') return findings;
+  if (before.input_hashes === undefined) throw new Error('website before record has no input_hashes');
+  if (after.input_hashes === undefined) throw new Error('website after record has no input_hashes');
+  const beforeHashes: Record<string, string> = before.input_hashes;
+  const afterHashes: Record<string, string> = after.input_hashes;
+  const inputFindings: EditFinding[] = [...new Set([...Object.keys(beforeHashes), ...Object.keys(afterHashes)])]
+    .sort()
+    .flatMap((key) => {
+      const b: string | undefined = beforeHashes[key];
+      const a: string | undefined = afterHashes[key];
+      const detail: string = b === undefined ? 'added' : a === undefined ? 'removed' : 'changed';
+      return b === a ? [] : [{ kind: 'input_changed', page: key, detail }];
+    });
+  return [...findings, ...inputFindings];
 }
 
 // --units ids bind to manifest.yaml beside the target: units[].unit_id ->
@@ -231,6 +321,10 @@ if (import.meta.main) {
   const selection: ReadonlySet<string> | undefined = ids === undefined ? undefined : resolveSelection(target, ids);
   const current: LaneRecord = recordLane(lane as ReviewLane, target, selection);
   if (command === 'record') {
+    if (lane === 'website') {
+      const missingSpec: string | undefined = collectWebsiteInputs(target).missing_specs[0];
+      if (missingSpec !== undefined) throw new Error(`spec_path ${missingSpec} does not resolve to an existing file`);
+    }
     writeFileSync(recordPath, `${JSON.stringify(current, null, 2)}\n`);
     process.exit(0);
   }
