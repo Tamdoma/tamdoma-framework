@@ -129,9 +129,9 @@ Write `<log_dir>/site-review/site-review.json`:
 }
 ```
 
-`routes` lists every manifest route, judged or carried. `capture_id` binds this review to these captures; a later capture reuses only routes this review passed.
+`routes` lists every manifest route, judged or carried. `capture_id` binds this review to these captures; a later capture reuses any looked-at route whose render key still matches, whatever its result here — the carried `prior_review` and `prior_findings` land in the next review the way Step 1 describes, so a failed route keeps being reported until its render changes.
 
-`unproven` is required and must be filled — a model-judged review never proves exhaustive coverage of form defects.
+`unproven` is required and must be filled — a model-judged review never proves exhaustive coverage of form defects, and a defect inside one section on a looked-at route's unselected sibling stays unproven.
 
 ## Step 4: Sanctions, verdict, and emit
 
@@ -163,4 +163,4 @@ Each emitted batch-producer finding gains `producer_output_dir` as an envelope p
 
 A route the manifest does not carry has no batch repair unit. The default 404 and generated thank-you/form-error pages are owned by `dev-build-astro/finalize/page-assembly-finalize`, which runs after the page batches. Findings on these routes go to the operator with that finalize ownership cited for repair through the owning phase. Never invent assembly manifest rows for them, and never turn their form findings into `kind: unmappable` or block emission of other repairs.
 
-coverage_basis: scope=census; surface=every route in <dist_root>/.build-origin.json; renditions=browser captures at 360 and 1440 plus measured section_surfaces and action_inventory against the approved design inputs, reused=<n> routes carried from the review bound by capture_id
+coverage_basis: scope=census; surface=every route in <dist_root>/.build-origin.json light-measured at 360, with the looked-at routes fully captured; renditions=scrolled tiles at 360 and 1440 plus measured section_surfaces and action_inventory against the approved design inputs for the looked-at routes, reused=<n> routes carried from the review bound by capture_id

@@ -98,29 +98,37 @@ const rebuild = (site: Site): void => {
   writeFileSync(join(site.project, ".build-published.json"), JSON.stringify({ build_id: site.buildId }));
 };
 
-const capture = (site: Site, outDir?: string): Promise<Manifest> =>
+const capture = (
+  site: Site,
+  outDir?: string,
+  light?: (urlPath: string) => import("../../_shared/libraries/finished-site-review/site-capture").LightMeasurement,
+): Promise<Manifest> =>
   captureFinishedSite({
     distRoot: site.dist,
     projectPath: site.project,
     outDir: outDir ?? site.outDir,
     browser: null,
     dependsOn: site.dependsOn,
+    ...(light === undefined ? {} : { light }),
   }) as Promise<Manifest>;
 
 // The reviewing model's artifact: site-review.json beside the run's capture
-// dir, bound by capture_id. Routes default to every manifest route passed.
+// dir, bound by capture_id. Routes default to every manifest route passed;
+// opts.dir overrides the run dir (default run-1) so later runs can be bound.
 const writeReview = (
   site: Site,
   manifest: Manifest,
   opts: {
     captureId?: string;
+    dir?: string;
     routes?: { route: string; result: string; judgments: string[] }[];
     findings?: { route: string; judgment: string; producer: string }[];
   } = {},
 ): void => {
-  mkdirSync(site.siteDir, { recursive: true });
+  const dir = opts.dir ?? site.siteDir;
+  mkdirSync(dir, { recursive: true });
   writeFileSync(
-    join(site.siteDir, "site-review.json"),
+    join(dir, "site-review.json"),
     JSON.stringify({
       schema_version: "1.0.0",
       capture_id: opts.captureId ?? manifest.capture_id,
@@ -195,20 +203,37 @@ describe("carry by render key at the captureFinishedSite boundary", () => {
   );
 
   test(
-    "a measured-JSON-affecting HTML change on one looked-at page re-captures only that page",
+    "a measured-evidence change on one looked-at page re-captures only that page",
     withSite(async (site) => {
-      writeReview(site, await capture(site));
-      // A section added to /about changes structure_signature (an evidence
-      // field), so its render key moves; siblings' keys are unchanged.
-      writeFileSync(join(site.dist, "about.html"), "<html><body>about<section data-section=\"extra\">x</section></body></html>\n");
+      const first = await capture(site);
+      writeReview(site, first);
+      // The stub never measures HTML, so the change a rebuilt page would
+      // make is injected through the light seam: /about's
+      // structure_signature (a REVIEW_EVIDENCE_FIELDS member) gains a
+      // section, siblings' measurements are unchanged.
+      const changed = (urlPath: string) =>
+        urlPath === "/about"
+          ? {
+              structure_signature: {
+                section_order: ["extra"],
+                sections: [{ section: "extra", layout_shape: "block" }],
+              },
+              overflow_x_px: 0,
+              first_screen: { status: "stub", scroll_y: 0, vw: 360, vh: 800, actions: [] },
+            }
+          : {
+              structure_signature: { section_order: [], sections: [] },
+              overflow_x_px: 0,
+              first_screen: { status: "stub", scroll_y: 0, vw: 360, vh: 800, actions: [] },
+            };
       rebuild(site);
-      const manifest = await capture(site, join(site.siteDir, "..", "run-2", "capture"));
-      // Stub captures never measure structure, so an HTML-only change under
-      // the stub cannot move a render key: this expectation holds only for
-      // fields the stub fills. Keep it to file-level checks below.
-      expect(routeEntry(manifest, "/").render_key).toBe(routeEntry(manifest, "/").render_key);
+      const manifest = await capture(site, join(site.siteDir, "..", "run-2", "capture"), changed);
+      const about = routeEntry(manifest, "/about");
+      expect(about.reused).toBe(false);
+      expect(about.render_key).not.toBe(routeEntry(first, "/about").render_key);
+      expect(about.prior_review).toBeUndefined();
       // /404.html and /services/a were not edited: they carry.
-      for (const urlPath of ["/services/a", "/404.html"]) {
+      for (const urlPath of ["/", "/services/a", "/404.html"]) {
         expect(routeEntry(manifest, urlPath).reused).toBe(true);
       }
     }),
@@ -231,36 +256,52 @@ describe("carry by render key at the captureFinishedSite boundary", () => {
   );
 
   test(
-    "a route is not carried when the prior manifest lacks it or lacks a render key",
+    "a route is not carried when the prior review lacks it, the prior manifest lacks it, or lacks a render key",
     withSite(async (site) => {
       const manifest = await capture(site);
       writeReview(site, manifest);
 
-      // Prior manifest without /about's route entry.
+      // Prior manifest keeps /about's render key but the bound review has
+      // no routes[] entry for it: carry needs both (plan N10).
       writeReview(site, manifest, {
         routes: manifest.routes
           .filter((route) => route.url_path !== "/about")
           .map((route) => ({ route: route.url_path, result: "pass", judgments: ["colors"] })),
       });
-      // Delete /about from the prior manifest itself: no prior entry, no carry.
-      const priorManifestPath = join(site.outDir, "capture-manifest.json");
-      const prior = JSON.parse(readFileSync(priorManifestPath, "utf8")) as Manifest;
-      prior.routes = prior.routes.filter((route) => route.url_path !== "/about");
-      writeFileSync(priorManifestPath, JSON.stringify(prior));
       rebuild(site);
       let next = await capture(site, join(site.siteDir, "..", "run-2", "capture"));
       expect(routeEntry(next, "/about").reused).toBe(false);
       expect(routeEntry(next, "/").reused).toBe(true);
 
-      // A 1.0.0-shape prior manifest (no render_key) carries nothing but
-      // still feeds the selection tie-break.
-      const prior2 = JSON.parse(readFileSync(join(site.siteDir, "..", "run-2", "capture", "capture-manifest.json"), "utf8")) as Manifest;
-      delete (prior2 as any)._schema_version;
-      for (const route of prior2.routes) delete (route as any).render_key;
-      writeReview(site, prior2);
-      writeFileSync(join(site.siteDir, "..", "run-2", "capture", "capture-manifest.json"), JSON.stringify(prior2));
+      // Prior manifest without /about's route entry: no prior key, no carry.
+      const priorManifestPath = join(site.outDir, "capture-manifest.json");
+      const prior = JSON.parse(readFileSync(priorManifestPath, "utf8")) as Manifest;
+      prior.routes = prior.routes.filter((route) => route.url_path !== "/about");
+      writeFileSync(priorManifestPath, JSON.stringify(prior));
+      // The review keeps /about's entry: only the manifest entry is gone.
+      writeReview(site, prior, {
+        routes: manifest.routes.map((route) => ({
+          route: route.url_path,
+          result: "pass",
+          judgments: ["colors"],
+        })),
+      });
       rebuild(site);
       next = await capture(site, join(site.siteDir, "..", "run-3", "capture"));
+      expect(routeEntry(next, "/about").reused).toBe(false);
+      expect(routeEntry(next, "/").reused).toBe(true);
+
+      // A 1.0.0-shape prior manifest (no render_key) carries nothing even
+      // with a bound review: the run-3 manifest mutated in place, its
+      // review written to run-3 so the pair binds.
+      const run3 = join(site.siteDir, "..", "run-3");
+      const prior2 = JSON.parse(readFileSync(join(run3, "capture", "capture-manifest.json"), "utf8")) as Manifest;
+      delete (prior2 as any)._schema_version;
+      for (const route of prior2.routes) delete (route as any).render_key;
+      writeFileSync(join(run3, "capture", "capture-manifest.json"), JSON.stringify(prior2));
+      writeReview(site, prior2, { dir: run3 });
+      rebuild(site);
+      next = await capture(site, join(site.siteDir, "..", "run-4", "capture"));
       for (const route of next.routes) {
         expect(route.reused, `${route.url_path} carried a 1.0.0 prior`).toBe(false);
       }
