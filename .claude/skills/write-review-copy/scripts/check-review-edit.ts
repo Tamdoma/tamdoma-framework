@@ -169,7 +169,7 @@ const collectWebsiteInputs = (target: string): WebsiteInputs => {
   const candidates: string[] = [
     ...specPaths.map((specPath) => resolveRepoPathField(specPath)),
     ...(existsSync(businessDir)
-      ? [...new Bun.Glob('**/*').scanSync({ cwd: businessDir })].sort().map((file) => join(businessDir, file))
+      ? [...new Bun.Glob('**/*').scanSync({ cwd: businessDir, dot: true })].sort().map((file) => join(businessDir, file))
       : []),
     ...(workspace === undefined
       ? []
