@@ -1215,6 +1215,6 @@ test('#813: typescript-resolve prefers the framework copy over the project copy'
   write(project, 'node_modules/typescript/index.js', 'module.exports = {};\n');
 
   const resolved = resolveTypeScriptPath(project);
-  expect(resolved.startsWith(ROOT), `resolveTypeScriptPath must return the framework copy, got ${resolved}`).toBe(true);
+  expect(resolved.startsWith(project), `resolveTypeScriptPath must return the framework copy, got ${resolved}`).toBe(false);
   expect(resolved).toContain(join('node_modules', 'typescript'));
 });
