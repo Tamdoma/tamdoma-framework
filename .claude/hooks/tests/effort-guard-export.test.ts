@@ -3,6 +3,7 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
+import { copyEffortGuardRoot } from './harness/effort-guard-root';
 
 interface Receipt {
   run: string;
@@ -37,6 +38,8 @@ console.log(JSON.stringify({ session_id: session }));
 `);
     chmodSync(stub, 0o755);
     const receiptsPath: string = join(scratch, 'holder', 'runs.json');
+    const frameworkRoot: string = join(scratch, 'framework');
+    copyEffortGuardRoot(repoRoot, frameworkRoot);
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       HOME: join(scratch, 'home'),
@@ -46,7 +49,7 @@ console.log(JSON.stringify({ session_id: session }));
     const runner: SpawnSyncReturns<string> = spawnSync(
       process.execPath,
       ['./.claude/workflow/scripts/run-effort-guard-live.ts', '--receipts', receiptsPath],
-      { cwd: repoRoot, env, encoding: 'utf8', timeout: 120000 },
+      { cwd: frameworkRoot, env, encoding: 'utf8', timeout: 120000 },
     );
     expect(runner.status, runner.stdout + runner.stderr).toBe(0);
     const rootLine: string = runner.stdout.split('\n').find((line: string): boolean => line.startsWith('scratch consumers under: '))!;
