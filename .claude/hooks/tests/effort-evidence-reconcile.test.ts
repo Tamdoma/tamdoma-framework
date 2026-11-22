@@ -381,6 +381,7 @@ test('reconcile-effort-4: the printed recheck command clears a stored mismatch',
   expect(records[1].status, 'the superseding record verifies').toBe('verified');
   expect(records[1].source).toBe('cli-replay');
   expect(records[1].dispatch_id, 'the superseding record re-judges the same dispatch').toBe(records[0].dispatch_id);
+  expect(records[1].supersedes).toBe(records[0].record_id);
   expectMismatchCleared(dispatch, dispatchId, records[0].record_id);
 });
 
