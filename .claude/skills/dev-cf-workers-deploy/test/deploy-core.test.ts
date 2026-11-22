@@ -11323,9 +11323,31 @@ test("disk capture resolves local requests without route.fetch and matches serve
 // ---------------------------------------------------------------------------
 
 let sharedCaptureBrowser: import("@playwright/test").Browser;
-beforeAll(async () => {
+const launchSharedCaptureBrowser = async (): Promise<import("@playwright/test").Browser> => {
   const { chromium: pw } = await import("@playwright/test");
-  sharedCaptureBrowser = await pw.launch({ headless: true });
+  return pw.launch({ headless: true });
+};
+beforeAll(async () => {
+  sharedCaptureBrowser = await launchSharedCaptureBrowser();
+});
+// When a test times out, bun kills every child process of the test process,
+// this browser included, and isConnected() still reads true right after.
+// Open a context before each test and relaunch when that fails, so one
+// timeout fails one test and not every capture test after it. The old
+// browser is closed first: it may still be running when a context fails
+// for another reason.
+beforeEach(async () => {
+  const alive: boolean = await sharedCaptureBrowser.newContext().then(
+    async (context: BrowserContext): Promise<boolean> => {
+      await context.close();
+      return true;
+    },
+    (): boolean => false,
+  );
+  if (!alive) {
+    await sharedCaptureBrowser.close();
+    sharedCaptureBrowser = await launchSharedCaptureBrowser();
+  }
 });
 afterAll(async () => {
   await sharedCaptureBrowser?.close();
