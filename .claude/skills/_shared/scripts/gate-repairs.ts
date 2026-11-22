@@ -324,9 +324,10 @@ const stages = (repairs: Unit[], unitId: string, kind: string): boolean =>
 // chain link); a dir whose envelope did not stage the unit ends the chain.
 const siblingRuns = (runDir: string, route: string, blueprint: string): SiblingRun[] => {
   const parent = dirname(runDir);
+  const currentName: string = basename(runDir);
   const runs: SiblingRun[] = [];
   for (const entry of readdirSync(parent, { withFileTypes: true })) {
-    if (!entry.isDirectory() || join(parent, entry.name) === runDir) continue;
+    if (!entry.isDirectory() || entry.name === currentName) continue;
     const dir = join(parent, entry.name);
     const findingsFile = join(dir, 'findings.json');
     const repairsFile = join(dir, 'repairs.json');
