@@ -541,7 +541,7 @@ function gateInputs(gate: Record<string, unknown>, skillDir: string, binding: Ga
  * Execute every applicable enabled blocking gate under one attempt
  * identity, recording each gate's GateRun immediately after it finishes so
  * a killed executor resumes on the unrecorded remainder. A gate already
- * holding a current record bound to this attempt is skipped. Per-gate
+ * holding a current passed record bound to this attempt is skipped. Per-gate
  * failures record {kind:'failed', output} runs; a script gate's zero exit
  * records {kind:'passed'}. File-level applicability errors return an
  * error string and write no run; an executor-level failure returns the
@@ -604,7 +604,8 @@ export function executeVerificationGates(input: {
         && Object.values(readHookState(true).gate_runs ?? {}).some((run) =>
           run.skill.toLowerCase() === input.skillName.toLowerCase()
           && run.gateId === gateId && run.phase === input.phase
-          && gateRunCurrent(run, input.attempt))) {
+          && gateRunCurrent(run, input.attempt)
+          && run.outcome?.kind === 'passed')) {
         continue;
       }
       if (gateId !== null) ran.push(gateId);

@@ -9,7 +9,7 @@
  * Executes a skill's applicable verification gates through the shared
  * executor, stamping every GateRun with one attempt identity triple so the
  * completing dispatch consumes only its own attempt's evidence. Gates
- * already holding a current record bound to the attempt are skipped; each
+ * already holding a current passed record bound to the attempt are skipped; each
  * finished gate records immediately, so a killed run resumes on the
  * unrecorded remainder.
  *
@@ -20,10 +20,10 @@
  * from --step (the skill name for direct work), the handoff parsed at
  * --window binds gate args, and the run stamps the selector args verbatim.
  *
- * Exit: 0 when every applicable gate holds a fresh attempt-bound record
- * (pass or fail — the consume judges verdicts), or when no enabled blocking
- * gate binds the dispatch, printing the truthful line; 1 on refusal,
- * applicability error, executor error or gates still unrecorded; 2 on
+ * Exit: 0 when every applicable gate holds a fresh attempt-bound passed
+ * record or no enabled blocking gate binds the dispatch; 1 on refusal,
+ * applicability error, executor error, gates still unrecorded, or a current
+ * failed record (each failed gate's id and stored output is printed); 2 on
  * malformed args. Never takes the session lease.
  */
 
@@ -112,13 +112,11 @@ interface GateTarget {
   dispatch?: SkillDispatch;
 }
 
-// Applicable enabled blocking gates still missing a current attempt-bound
-// record after execution; an applicability error blocks the whole list. The
-// binding set and the registry's presence come back with the misses so main
-// can say truthfully when nothing applied at all.
-function unrecordedGates(target: GateTarget): { error: string } | {
+// Inspect the attempt records for each applicable enabled blocking gate.
+function gateRecordStatus(target: GateTarget): { error: string } | {
   missing: string[];
-  applicable: Record<string, unknown>[];
+  failed: { gateId: string; output: string }[];
+  hasApplicableGates: boolean;
   dispatchRoute: { route: string } | null;
   registry: boolean;
 } {
@@ -130,16 +128,27 @@ function unrecordedGates(target: GateTarget): { error: string } | {
   const applicable = applicability.gates
     .filter((gate) => gate.enabled !== false && gate.blocking === true
       && gateBindingMatches(gate, target.phase, applicability.dispatchRoute));
-  const missing = applicable
-    .filter((gate) => typeof gate.id === 'string')
-    .map((gate) => gate.id as string)
-    .filter((gateId) => !runs.some((run: GateRun) =>
+  const missing: string[] = [];
+  const failed: { gateId: string; output: string }[] = [];
+  for (const gate of applicable) {
+    if (typeof gate.id !== 'string') continue;
+    const current = runs.filter((run: GateRun) =>
       run.skill.toLowerCase() === target.skillName.toLowerCase()
-      && run.gateId === gateId && run.phase === target.phase
-      && gateRunCurrent(run, target.attempt)));
+      && run.gateId === gate.id && run.phase === target.phase
+      && gateRunCurrent(run, target.attempt));
+    if (current.length === 0) {
+      missing.push(gate.id);
+      continue;
+    }
+    const failedRun = current.find((run: GateRun) => run.outcome?.kind === 'failed');
+    if (failedRun !== undefined && failedRun.outcome?.kind === 'failed') {
+      failed.push({ gateId: gate.id, output: failedRun.outcome.output });
+    }
+  }
   return {
     missing,
-    applicable,
+    failed,
+    hasApplicableGates: applicable.length > 0,
     dispatchRoute: applicability.dispatchRoute,
     registry: fs.existsSync(path.join(path.dirname(skill.path), 'verification-gates.json'))
   };
@@ -195,7 +204,7 @@ function main(): number {
     console.log('run-verification-gates: error: ' + result.error);
     return 1;
   }
-  const check = unrecordedGates(target);
+  const check = gateRecordStatus(target);
   if ('error' in check) {
     console.log('run-verification-gates: error: ' + check.error);
     return 1;
@@ -204,11 +213,14 @@ function main(): number {
     console.log('run-verification-gates: gates still unrecorded for this attempt: ' + check.missing.join(', '));
     return 1;
   }
-  // No enabled blocking gate bound this dispatch: say what the run verified
-  // (nothing) instead of claiming records. A resolved route names the route;
-  // a phase-bound registry names the phase; a missing file names the
-  // registry. All three stay exit 0 — gateless is by design.
-  if (check.applicable.length === 0) {
+  if (check.failed.length > 0) {
+    for (const gate of check.failed) {
+      console.log('run-verification-gates: failed gates: ' + gate.gateId + ': ' + gate.output);
+    }
+    return 1;
+  }
+  // A gateless dispatch stays exit 0 with a diagnostic naming what did not bind.
+  if (!check.hasApplicableGates) {
     const line = !check.registry
       ? 'no gate registry for ' + target.skillName + '; nothing verified by this run'
       : check.dispatchRoute !== null
