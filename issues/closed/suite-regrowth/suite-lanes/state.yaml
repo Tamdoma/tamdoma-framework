@@ -1,0 +1,50 @@
+slug: suite-lanes
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by:
+  - updater-history-walk
+  - emdash-dev-waits
+  - deploy-core-waits
+  - satellite-test-waits
+  - wiring-checks-cheap
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak17d9b29434dfec1af685713f464615
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t30z
+  B:
+    session: infra
+    address: t314
+prompted:
+  B:
+    turn: 4
+    address: t314
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T01:47:46.479Z
+broadcast:
+  kind: issue
+  name: suite-regrowth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/suite-regrowth
+  pushed: 5383461ec451df29001b892d0772963fe57b5a22
+  sources: []
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: e47b089cc364e01eee3ab2f3db1b931edb357db8
+frozen_cited: []

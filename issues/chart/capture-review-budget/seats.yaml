@@ -1,0 +1,11 @@
+opened: '2026-11-21T23:33:02Z'
+seats:
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/894ee517-f5ea-4f7e-bd10-87d87d8f0547.jsonl
+spans:
+  - from: '2026-11-21T23:33:02Z'
+    to: '2026-11-21T23:53:07Z'

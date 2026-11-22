@@ -1,0 +1,36 @@
+slug: wiring-checks-cheap
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf8524f7e9a2a8239f7b240a909c88e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2zq
+  B:
+    session: infra
+    address: t2zs
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T19:13:04.056Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: 33a5dac2910a09741e152b934217ed4253149571
+frozen_cited: []

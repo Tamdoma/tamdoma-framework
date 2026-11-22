@@ -1,0 +1,47 @@
+slug: sitemap-child-member
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#784"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak49a0ee2281d428dd96ae81775ee2b8
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2y6
+  B:
+    session: infra
+    address: t2yj
+prompted:
+  B:
+    turn: 4
+    address: t2yj
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T19:06:50.787Z
+broadcast:
+  kind: issue
+  name: sitemap-child-files
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/sitemap-child-files
+  pushed: e928553897d5435520ad99856508b72f6199f7f8
+  sources:
+    - "Tamdoma/tamdoma-framework#784"
+frozen:
+  .claude/skills/test-audit-technical-seo/test/sitemap-membership.test.ts: d16718e4f361c519cb31a9d59f232d7970e3cf7f
+frozen_cited: []

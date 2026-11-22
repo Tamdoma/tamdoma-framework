@@ -1,0 +1,36 @@
+slug: emdash-dev-waits
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak2215bd623d14fff0ef92fc7eebd0cf
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2zm
+  B:
+    session: infra
+    address: t2zt
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T19:12:10.869Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/local-dev-deadline.test.ts: 98422f82c7f16662bdabb9b535da94d62fcdf836
+frozen_cited: []

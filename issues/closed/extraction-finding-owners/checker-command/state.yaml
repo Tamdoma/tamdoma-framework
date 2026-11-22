@@ -1,0 +1,100 @@
+slug: checker-command
+phase: merged
+created: 2026-11-20
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#750"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak295174081047bae82d4182bcba1a72
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2x3
+  B:
+    session: infra
+    address: t2xg
+prompted:
+  B:
+    turn: 9
+    address: t2xg
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T16:46:16.222Z
+broadcast:
+  kind: issue
+  name: extraction-finding-owners
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/extraction-finding-owners
+  pushed: 090a36163e059acc033b5027103326d3d501f72d
+  sources:
+    - "Tamdoma/tamdoma-framework#750"
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-check-extracted-entries-fixtures.ts: 3d65184d06331cf4f204c60bc267b87164e0a803
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/component-map.json: c14113500e08a67f7c5cb3de60850781cd43f070
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/components/comp-section-content.astro: 4e91c4370402acc7bcda009592427ce231f3a7bc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/components/comp-section-gallery.astro: 8dc8149c3023924087eb7ddaeb3f642ba70e9d40
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/compositions/custom/homepage.json: d6190a9b110fb4f53e8c5f0bfd27dff06963f579
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/compositions/templates/services.json: 03d09c48f1749a9c1009a7febbfc6f0e45ad0de4
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/fixture.json: 3cacf6441efa44cc414d7ae8addeae2ec3ff669c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/logs/log-b1.md: ab2a2b238a0cbd8131495858773fa0ee3db74018
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/logs/log-b2.md: e2bca0d0b37e578779c67bb57d785140129856ca
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/manifest.yaml: 6cd446496f23fa047c0097522693befa1581165a
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/outcomes-full.json: 55578520a04792710ead1179d2ec2c4d10d734d9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/outcomes-partial.json: e7a135ef1aa1561251ab171d9f29a7266ab77109
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output-missing-media/public/media/heater.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output-missing-media/public/media/panel.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output-missing-media/src/data/pages/homepage.json: b934fb94918f196e6de3b0f418c29b1ff17255e6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output-missing-media/src/data/services/electrical.json: cf889884372d123f8e6592a91b596e99c57db4da
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output-missing-media/src/data/services/plumbing.json: 553629e6e0896faa16fc93a3f251995a5b116315
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output-missing-media/src/data/services/sanitation.json: 3b5d97e712df6258458e5eb51dc0bfe3a8cffb81
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output-missing-media/src/data/shared/meta-lookup.json: 4a7cbc7cd3355e386dcd77f75fa56eeccc35a180
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output/public/media/heater.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output/public/media/panel.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output/src/data/pages/homepage.json: b934fb94918f196e6de3b0f418c29b1ff17255e6
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output/src/data/services/electrical.json: cf889884372d123f8e6592a91b596e99c57db4da
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output/src/data/services/plumbing.json: b17aeff4cf1b8adc18ebdf8f277cfbf59f1e3213
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output/src/data/services/sanitation.json: 3b5d97e712df6258458e5eb51dc0bfe3a8cffb81
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/output/src/data/shared/meta-lookup.json: 4a7cbc7cd3355e386dcd77f75fa56eeccc35a180
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/writer/homepage.md: a7e789b2962efb7508e3dbe48779069aa4236ebd
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/writer/manifest.yaml: c3a6b4c2697be92e1412b8d6828a1a4851dd661e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/writer/services-electrical.md: 3a484ed6e93e5211c94e280710665f184b4b5afa
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/writer/services-plumbing.md: 2ff4833a8d3f71c39c87b487d1a5b2ad7c89d18c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/mixed-cohort/writer/services-sanitation.md: 957a6a95571a7ab09c0e5a872a24fa939449f877
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/component-map.json: 4a392d1234f30259eaccc584e5017a001d223042
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/compositions/custom/landing-page.json: 5aef76d832938e464c273f16deea9834e0a5261f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/fixture.json: 3fb586387452a393e05a845c0c0a729b709e85a8
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/landing_copy/disclaimer.md: 254072f15e75bf2b03b5c023acef9ecc1dcf367a
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/landing_copy/landing-page.md: fa99f530c7890b9cfb613158244c92d8353d5979
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/landing_copy/prep/section-sequence.md: 4d149ca61fdfed330ac6d36d9fae29325eebc0f0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/landing_copy/privacy-policy.md: 7de47498af2262c1673850045b5085292bbc12cf
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/logs/extract-b1.md: 00639e7d067719cceb99c681d54824572233a614
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/logs/extract-b2.md: a1fc78ad34cb961c96b27b59c50d69dce2806fe9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/manifest.yaml: e15cb866dbdf51bbc80b56b671b9fed632012408
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/outcomes-full.json: 90906b4aadd39a0fe8d0088b471f31608e4d32ea
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output-bad-secondary/public/offers/offer-a/media/landing.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output-bad-secondary/src/offers/offer-a/components/landing-hero.astro: 56dc78cdbc7b55ce0a0d6fae074351a76f4da5ce
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output-bad-secondary/src/offers/offer-a/data/meta-lookup.json: fcf6134df5a24610f8a13ba126448a9ad0543436
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output-bad-secondary/src/offers/offer-a/data/pages/disclaimer.json: a5f409d3b86304951d522cb8ca6052848a3a4fec
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output-bad-secondary/src/offers/offer-a/data/pages/landing-page.json: 6c4da2c476ca69406a97fbf0db7fefacf3a29466
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output-bad-secondary/src/offers/offer-a/data/pages/privacy-policy.json: bbd4ebadf90fe132cd63b905f70fca3015a6a7af
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output/public/offers/offer-a/media/landing.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output/src/offers/offer-a/components/landing-hero.astro: 56dc78cdbc7b55ce0a0d6fae074351a76f4da5ce
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output/src/offers/offer-a/data/meta-lookup.json: fcf6134df5a24610f8a13ba126448a9ad0543436
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output/src/offers/offer-a/data/pages/disclaimer.json: fa6cc386972434b78172e1d4728e4d16cf770614
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output/src/offers/offer-a/data/pages/landing-page.json: 6c4da2c476ca69406a97fbf0db7fefacf3a29466
+  .claude/skills/dev-build-astro/test/check-extracted-entries/offer-census/output/src/offers/offer-a/data/pages/privacy-policy.json: bbd4ebadf90fe132cd63b905f70fca3015a6a7af
+frozen_cited: []

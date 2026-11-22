@@ -1,0 +1,40 @@
+slug: satellite-test-waits
+phase: merged
+created: 2026-11-21
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akefda1d8ba9003a19c12418b8bbcd27
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t2zp
+  B:
+    session: infra
+    address: t2zy
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-21T22:01:09.522Z
+frozen:
+  .claude/skills/_shared/libraries/page-measure-runtime.test.ts: 17881d6483e9a1a7ea81fed4c86056e082fb32a3
+  .claude/skills/_shared/libraries/page-measure.test.ts: 58b96d0aaf7aaf74cbc5c5fe58067200c29544a4
+  .claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts: 8d561ba042328116811908c4a20fc775cd5c93af
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 48c0747e8c593f4a5ecd8f3489099370e3b4e055
+  .claude/workspaces/seo/satellite-network/test/chain-capture-private-browser.test.ts: d8bce05c57bd0fa0324907dcdb08bd9a0292cece
+frozen_cited: []
