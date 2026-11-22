@@ -87,6 +87,11 @@ For `test-audit-deliverable`, set:
 - `inputs.deliverable_paths`: each concrete output path under the completed phase's `outputs.deliverable_dir`
 - `inputs.execution_log_path`: the completed phase log when available
 
+For `test-audit-design-impeccable`, set:
+
+- `inputs.phase_handoff_path`: path to the phase handoff being audited
+- `inputs.previous_phase_handoff_path`: previous phase handoff path when a rule needs upstream comparison
+
 If a plan asks for a verification surface that does not exist, halt before writing the verification handoff and require a plan edit.
 
 ## Orchestration Hints
