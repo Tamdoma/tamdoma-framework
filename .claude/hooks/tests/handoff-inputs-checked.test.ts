@@ -57,14 +57,14 @@ describe('handoff-inputs-checked docs', () => {
     const source = fs.readFileSync(MINI_BLUEPRINT_PLAN, 'utf8');
     const section = source.match(/## Verify-Phase Handoffs([\s\S]*?)(?=\n## |\s*$)/);
     expect(section !== null, 'mini-blueprint-plan.md needs a Verify-Phase Handoffs section').toBe(true);
-    const block = section![0];
+    const auditRule = section![0].match(/For `test-audit-design-impeccable`, set:([\s\S]*?)(?=\nFor `|\nIf a plan asks|$)/);
     expect(
-      block.includes('test-audit-design-impeccable'),
-      'Verify-Phase Handoffs must name test-audit-design-impeccable'
+      auditRule !== null,
+      'Verify-Phase Handoffs must carry a `For test-audit-design-impeccable, set:` block'
     ).toBe(true);
     expect(
-      block.includes('inputs.phase_handoff_path'),
-      'The test-audit-design-impeccable rule must set inputs.phase_handoff_path'
+      auditRule![1].includes('inputs.phase_handoff_path'),
+      `The test-audit-design-impeccable rule itself must set inputs.phase_handoff_path; block: ${auditRule![0]}`
     ).toBe(true);
   });
 
