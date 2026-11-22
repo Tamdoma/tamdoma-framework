@@ -381,6 +381,23 @@ test('criterion 4: the finished state derives the same identity and admits the h
   expectRepairHandoffsValid(handoffs);
 });
 
+test('a completed marker with an in-range saved index still uses the slot and requires reconciliation', () => {
+  removeState();
+  writeState('completed', blueprintPhaseIndex(BLUEPRINT, GATE_PHASE));
+  const overlayPath: string = path.join(TEMP_ROOT, '.temp', 'walk-gates', 'stale-completion-overlay.json');
+  writeFile(overlayPath, JSON.stringify({ route: 'render' }));
+
+  const draft: ReturnType<typeof run> = run(['bun', RESOLVER, 'draft', 'test-verify', '--mode', 'direct', '--overlay', overlayPath]);
+  const sequence: ReturnType<typeof validatePhaseSequence> = inScratch(() => validatePhaseSequence({
+    skillName: 'test-verify', blueprintName: BLUEPRINT, phaseName: GATE_PHASE, scope: null,
+    workItems: null, deltaItemsInScope: null, pageToWrite: null, skippedPhases: null
+  }));
+
+  expect({ draftExit: draft.code, admitted: sequence.allowed }).toEqual({ draftExit: 1, admitted: false });
+  expect(draft.stderr).toContain(GATE_PHASE);
+  expect(sequence.message).toContain('.claude/workflow/scripts/reconcile-phase.ts');
+});
+
 test('criterion 5: draft refuses a current-or-later slot match naming the phase; no-match walks stay direct', () => {
   removeState();
   const refs = writePhaseHandoffs();
