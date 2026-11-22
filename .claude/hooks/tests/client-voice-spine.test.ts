@@ -79,7 +79,7 @@ import {
   placeSeed,
   rewriteConsumerPaths,
 } from '../../workflow/scripts/record-satellite-write-stage';
-import { compareLane, recordLane, type ReviewLane } from '../../skills/write-review-copy/scripts/check-review-edit';
+import { compareLane, recordLane, type LaneRecord, type ReviewLane } from '../../skills/write-review-copy/scripts/check-review-edit';
 import {
   acceptableUnchanged,
   applyReviewPlants,
@@ -1907,7 +1907,36 @@ describe('stage 5: review', () => {
       });
 
       test('(c) compareLane finds no invariant change between before/ and after/', () => {
-        expect(compareLane(recordLane(lane, reviewTarget(lane, 'before')), recordLane(lane, reviewTarget(lane, 'after')))).toEqual([]);
+        if (lane !== 'website') {
+          expect(compareLane(recordLane(lane, reviewTarget(lane, 'before')), recordLane(lane, reviewTarget(lane, 'after')))).toEqual([]);
+          return;
+        }
+        // review-edit-guards criterion 4: the website before record comes from
+        // the real `record` over a temp project built from the recording's own
+        // trees (specs under happy/artifacts, business fixture), never the
+        // committed before.json and never a hand-typed hash.
+        const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-review-website-');
+        tmpRoots.push(project.root);
+        try {
+          const root: string = project.root;
+          Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+          fs.cpSync(path.join(websiteRoot, 'happy', 'artifacts', 'workspaces', 'website'), path.join(root, '.spec', 'workspaces', 'website'), { recursive: true });
+          fs.cpSync(WEB_BUSINESS_FIXTURE, path.join(root, '.spec', 'shared', 'business'), { recursive: true });
+          const sides = { before: path.join(root, '.temp', 'review-before'), after: path.join(root, '.temp', 'review-after') };
+          for (const side of ['before', 'after'] as const) {
+            fs.mkdirSync(sides[side], { recursive: true });
+            fs.cpSync(reviewRecorded('website', side), sides[side], { recursive: true });
+          }
+          const records = { before: path.join(root, '.temp', 'website-before.json'), after: path.join(root, '.temp', 'website-after.json') };
+          for (const side of ['before', 'after'] as const) {
+            expectOk(runScript(root, CHECK_REVIEW_EDIT, ['record', 'website', sides[side], records[side]]), 'check-review-edit record ' + side);
+          }
+          const before: LaneRecord = JSON.parse(fs.readFileSync(records.before, 'utf8')) as LaneRecord;
+          const after: LaneRecord = JSON.parse(fs.readFileSync(records.after, 'utf8')) as LaneRecord;
+          expect(compareLane(before, after)).toEqual([]);
+        } finally {
+          project.cleanup();
+        }
       });
 
       test('(d) every planted defect is gone and every brief miss is present in after/', () => {
@@ -2289,23 +2318,44 @@ describe('ecommerce product lane (replayed)', () => {
         });
 
         test('the real check-review-edit check on the recorded review trees reproduces check.json and compareLane finds no invariant change', () => {
-          const copyRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-ecom-review-'));
-          tmpRoots.push(copyRoot);
-          fs.cpSync(ecomRecorded(caseName, 'review', 'after'), copyRoot, { recursive: true });
-          const check: RunResult = runScript(repoRoot, CHECK_REVIEW_EDIT, [
-            'check',
-            'website',
-            copyRoot,
-            ecomRecorded(caseName, 'review', 'before.json'),
-          ]);
-          const recorded: EcomCheck = readJson<EcomCheck>(ecomRecorded(caseName, 'review', 'check.json'));
-          expect(check.code, 'check-review-edit check: ' + check.stderr).toBe(recorded.status);
-          expect(consumerToken(check.stdout, copyRoot)).toBe(recorded.stdout);
-          expect(consumerToken(check.stderr, copyRoot)).toBe(recorded.stderr);
-          const before: string = ecomRecorded(caseName, 'review', 'before');
-          expect(compareLane(recordLane('website', before), recordLane('website', copyRoot))).toEqual([]);
-          ecomRecorded(caseName, 'review', 'log.md');
-          ecomRecorded(caseName, 'review', 'diff.txt');
+          // review-edit-guards criterion 4: both records come from the real
+          // `record` over a temp project built from the recording's trees
+          // (specs, business artifacts, review before/after page dirs); the
+          // committed before.json stays as capture history and is not read.
+          const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-ecom-review-');
+          tmpRoots.push(project.root);
+          try {
+            const root: string = project.root;
+            const copyInto = (src: string, rel: string): void => {
+              fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+              fs.cpSync(src, path.join(root, rel), { recursive: true });
+            };
+            Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+            copyInto(ecomRecorded(caseName, 'artifacts', 'business'), '.spec/shared/business');
+            copyInto(ecomRecorded(caseName, ECOM_WS, ECOM_SPEC_DIR), ECOM_WS_REL + '/' + ECOM_SPEC_DIR);
+            const before: string = path.join(root, '.temp', 'ecom-review-before');
+            const after: string = path.join(root, '.temp', 'ecom-review-after');
+            fs.mkdirSync(before, { recursive: true });
+            fs.mkdirSync(after, { recursive: true });
+            fs.cpSync(ecomRecorded(caseName, 'review', 'before'), before, { recursive: true });
+            fs.cpSync(ecomRecorded(caseName, 'review', 'after'), after, { recursive: true });
+            const beforeJson: string = path.join(root, '.temp', 'review-website.before.json');
+            const afterJson: string = path.join(root, '.temp', 'review-website.after.json');
+            expectOk(runScript(root, CHECK_REVIEW_EDIT, ['record', 'website', before, beforeJson]), 'check-review-edit record before');
+            expectOk(runScript(root, CHECK_REVIEW_EDIT, ['record', 'website', after, afterJson]), 'check-review-edit record after');
+            const check: RunResult = runScript(root, CHECK_REVIEW_EDIT, ['check', 'website', after, beforeJson]);
+            const recorded: EcomCheck = readJson<EcomCheck>(ecomRecorded(caseName, 'review', 'check.json'));
+            expect(check.code, 'check-review-edit check: ' + check.stderr).toBe(recorded.status);
+            expect(consumerToken(check.stdout, root)).toBe(recorded.stdout);
+            expect(consumerToken(check.stderr, root)).toBe(recorded.stderr);
+            const beforeRecord: LaneRecord = JSON.parse(fs.readFileSync(beforeJson, 'utf8')) as LaneRecord;
+            const afterRecord: LaneRecord = JSON.parse(fs.readFileSync(afterJson, 'utf8')) as LaneRecord;
+            expect(compareLane(beforeRecord, afterRecord)).toEqual([]);
+            ecomRecorded(caseName, 'review', 'log.md');
+            ecomRecorded(caseName, 'review', 'diff.txt');
+          } finally {
+            project.cleanup();
+          }
         });
 
         test('verdict.md pins the recorded head revision and a verdict row per written product page', () => {

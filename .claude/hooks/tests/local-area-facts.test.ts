@@ -13,11 +13,15 @@ import { describe, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
 import { childEntries, sessionAt, tierOf, type Pin, type RecordedSession } from './fixtures/client-voice-spine/replay';
 import { logTable } from './fixtures/client-voice-spine/review-plants';
-import { compareLane, recordLane, type LaneRecord } from '../../skills/write-review-copy/scripts/check-review-edit';
+import { compareLane, type LaneRecord } from '../../skills/write-review-copy/scripts/check-review-edit';
+import { createTempProjectRoot } from './harness/temp-project-root';
 
 const REC: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'recording');
 const REVIEW: string = path.join(REC, 'review');
+const REPO_ROOT: string = path.resolve(import.meta.dir, '../../..');
+const CHECK_REVIEW_EDIT: string = path.join(REPO_ROOT, '.claude', 'skills', 'write-review-copy', 'scripts', 'check-review-edit.ts');
 const SPEC_DIR: string = path.join(REC, 'snapshots', 's4', 'unit-specs');
+const SPEC_REL = '.spec/workspaces/website/context/writing/hollow-brook/unit-specs';
 const REVIEW_SKILL = 'write-review-copy';
 // Recorded sources may drop the leading slash.
 const BUSINESS_PREFIX = '.spec/shared/business/';
@@ -101,8 +105,41 @@ describe('local area facts review (replayed S6 write-review-copy)', () => {
     expect(rows[0].source).not.toContain(FACTS_REL);
   });
 
-  test('the real compareLane finds no invariant change between review/before.json and review/after', () => {
-    const before: LaneRecord = JSON.parse(readText(REVIEW, 'before.json')) as LaneRecord;
-    expect(compareLane(before, recordLane('website', path.join(REVIEW, 'after')))).toEqual([]);
+  // review-edit-guards criterion 4: both records come from the real `record`
+  // over a temp project built from the recording's own trees (s4 unit-specs,
+  // the s3 business snapshot, review before/after page dirs). The committed
+  // before.json stays as capture history and is not read.
+  test('the real compareLane finds no invariant change between records the real record made over the recorded trees', () => {
+    const project = createTempProjectRoot('local-area-facts-review-');
+    try {
+      const root: string = project.root;
+      const copyInto = (src: string, rel: string): void => {
+        fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+        fs.cpSync(src, path.join(root, rel), { recursive: true });
+      };
+      Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+      copyInto(SPEC_DIR, SPEC_REL);
+      copyInto(path.join(REC, 'snapshots', 's3', 'business'), '.spec/shared/business');
+      copyInto(path.join(REVIEW, 'before'), '.temp/review-before');
+      copyInto(path.join(REVIEW, 'after'), '.temp/review-after');
+      const run = (args: string[]): { code: number; stderr: string } => {
+        const proc = Bun.spawnSync(['bun', CHECK_REVIEW_EDIT, ...args], {
+          cwd: root,
+          stdout: 'pipe',
+          stderr: 'pipe',
+          env: { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec') },
+        });
+        return { code: proc.exitCode ?? -1, stderr: proc.stderr.toString() };
+      };
+      const beforeJson: string = path.join(root, '.temp', 'review-website.before.json');
+      const afterJson: string = path.join(root, '.temp', 'review-website.after.json');
+      expect(run(['record', 'website', path.join(root, '.temp', 'review-before'), beforeJson]).code).toBe(0);
+      expect(run(['record', 'website', path.join(root, '.temp', 'review-after'), afterJson]).code).toBe(0);
+      const before: LaneRecord = JSON.parse(fs.readFileSync(beforeJson, 'utf8')) as LaneRecord;
+      const after: LaneRecord = JSON.parse(fs.readFileSync(afterJson, 'utf8')) as LaneRecord;
+      expect(compareLane(before, after)).toEqual([]);
+    } finally {
+      project.cleanup();
+    }
   });
 });

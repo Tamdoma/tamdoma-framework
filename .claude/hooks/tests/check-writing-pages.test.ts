@@ -165,6 +165,39 @@ describe('structure and section coverage', () => {
       expect.objectContaining({ page: fx.unit.path, check: 'section-missing', kind: 'missing_sections' }),
     );
   });
+
+  // review-edit-guards criterion 1: a section holding only its heading is
+  // blank too; the writer check passes that shape today (issue #808).
+  test('a section holding only its heading is blank and section-missing', () => {
+    const fx: Fixture = fixture('ecom');
+    editFile(fx.pageFile, (page) =>
+      page.replace(/(<!-- section: care -->\n## Caring for Linen\n)[\s\S]*?(<!-- section: faq -->)/, '$1\n$2'),
+    );
+    expect(checkWritingPages(fx.input)).toContainEqual(
+      expect.objectContaining({ page: fx.unit.path, check: 'section-missing', kind: 'missing_sections', detail: 'care: section is blank' }),
+    );
+  });
+
+  test('a heading-only section stays blank with --- lines, end markers and comments inside', () => {
+    const fx: Fixture = fixture('ecom');
+    editFile(fx.pageFile, (page) =>
+      page.replace(
+        /(<!-- section: care -->\n## Caring for Linen\n)[\s\S]*?(<!-- section: faq -->)/,
+        '$1\n---\n<!-- /section -->\n<!-- trimmed during review --><!-- a\nspanning comment -->\n---\n$2',
+      ),
+    );
+    expect(checkWritingPages(fx.input)).toContainEqual(
+      expect.objectContaining({ page: fx.unit.path, check: 'section-missing', kind: 'missing_sections', detail: 'care: section is blank' }),
+    );
+  });
+
+  test('body text after the heading keeps the section non-blank', () => {
+    const fx: Fixture = fixture('ecom');
+    editFile(fx.pageFile, (page) =>
+      page.replace(/(<!-- section: care -->\n## Caring for Linen\n)[\s\S]*?(<!-- section: faq -->)/, '$1\nWash cold, dry flat.\n$2'),
+    );
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
 });
 
 describe('proper-noun-source', () => {

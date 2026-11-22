@@ -11,6 +11,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 
 const repoRoot: string = path.resolve(__dirname, '../../..');
 const script: string = path.join(repoRoot, '.claude/skills/write-review-copy/scripts/check-review-edit.ts');
@@ -42,6 +43,8 @@ const applyEdit = (edit: Edit): void => {
 };
 
 const websiteSrc: string = path.join(fixtures, 'website/refine/artifacts/workspaces/website/deliverables/writing/pages/hollow-brook');
+const websiteSpecSrc: string = path.join(fixtures, 'website/refine/artifacts/workspaces/website/context');
+const businessSrc: string = path.join(fixtures, 'website/business');
 const landingSrc: string = path.join(fixtures, 'landing/happy/artifacts/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review');
 const pitchSrc: string = path.join(fixtures, 'recordings/stage-4-pitch/accept/output/pitch-copy.json');
 const satelliteSrc: string = path.join(fixtures, 'satellite-write/recording');
@@ -53,13 +56,33 @@ const pitchEdit = (target: string, mutate: (doc: { sections: Record<string, stri
   return { file: target, from, to: JSON.stringify(doc, null, 2) };
 };
 
+// review-edit-guards: the website record resolves manifest spec_path rows,
+// .spec/shared/business and the workspace meta-mapping under the project
+// root, so the website lane records inside a temp project carrying the
+// recording's own context and business trees. No git init: record spawns from
+// repoRoot, and a git checkout at CLAUDE_PROJECT_DIR differing from cwd's
+// trips the detectRepoRoot guard. Other lanes resolve nothing under the env.
+const websiteProjects: TempProjectRoot[] = [];
+afterAll(() => {
+  for (const project of websiteProjects.splice(0)) project.cleanup();
+});
+
+const placeWebsiteProject = (_dir?: string): string => {
+  const project: TempProjectRoot = createTempProjectRoot('review-copy-edit-website-');
+  websiteProjects.push(project);
+  const root: string = project.root;
+  fs.cpSync(websiteSpecSrc, path.join(root, '.spec/workspaces/website/context'), { recursive: true });
+  fs.cpSync(businessSrc, path.join(root, '.spec/shared/business'), { recursive: true });
+  const target: string = path.join(root, '.spec/workspaces/website/deliverables/writing/pages/hollow-brook');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.cpSync(websiteSrc, target, { recursive: true });
+  return target;
+};
+
 const cases: LaneCase[] = [
   {
     lane: 'website',
-    place: (dir) => {
-      fs.cpSync(websiteSrc, dir, { recursive: true });
-      return dir;
-    },
+    place: placeWebsiteProject,
     prose: (target) => ({
       file: path.join(target, 'core-pages/homepage.md'),
       from: 'They tell you what is going on and what it will take.',
@@ -238,10 +261,7 @@ describe('satellite link-target set compare', () => {
 // edit confined to a note value is clean; the delimiter line itself still
 // counts.
 describe('website metadata suffix', () => {
-  const placeWebsite = (dir: string): string => {
-    fs.cpSync(websiteSrc, dir, { recursive: true });
-    return dir;
-  };
+  const placeWebsite = placeWebsiteProject;
 
   test('an edit that changes only a writer note after the delimiter is clean', () => {
     const target: string = placeWebsite(path.join(tmpDir, 'website-notes'));

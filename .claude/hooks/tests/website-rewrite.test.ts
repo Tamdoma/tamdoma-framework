@@ -450,7 +450,63 @@ describe('rewrite recording: copy review step', () => {
     expect(valid.code).toBe(0);
   });
 
+  // The capture ran `record` before the review edited both selected pages,
+  // so the before state is the pre-review copy, not the final tree the temp
+  // project copies. The review transcript's first read of the pages dir is a
+  // `cat -n` pair on both files separated by `=====`: recovering it gives the
+  // exact pre-review bytes, each pinned to the committed before record's
+  // sha256 so a wrong recovery fails loudly.
+  function preReviewPages(): [string, string][] {
+    const dir: string = sessionDirs(REC).find((name) => name.replace(/^\d+-/, '') === 'review') as string;
+    const blocks: Block[] = (childEntries(sessionAt(REC, dir)) as Entry[])
+      .filter((entry) => entry.type === 'assistant' || entry.type === 'user')
+      .flatMap((entry) => (Array.isArray(entry.message?.content) ? entry.message.content : []));
+    const call: Block | undefined = blocks.find((b) => b.type === 'tool_use' && b.name === 'Bash' && /cat -n/.test(b.input?.command ?? '') && /pages\/hollow-brook/.test(b.input?.command ?? ''));
+    expect(call, 'the review transcript reads the selected pages with cat -n').toBeDefined();
+    const result: Block | undefined = blocks.find((b) => b.type === 'tool_result' && b.tool_use_id === (call as Block).id && b.is_error !== true);
+    expect(result, 'the cat -n tool result is present').toBeDefined();
+    const text: string = typeof (result as Block).content === 'string'
+      ? (result as Block).content as string
+      : (((result as Block).content ?? []) as { text?: string }[]).map((part) => part.text ?? '').join('\n');
+    const command: string = (call as Block).input?.command ?? '';
+    const rels: string[] = [...command.matchAll(/cat -n (\S+\.md)/g)].map((m) => m[1]);
+    const parts: string[] = text.split(/^=====\n?/m);
+    expect(parts.length, 'one recovered page per cat -n operand').toBe(rels.length);
+    return rels.map((rel, index) => {
+      const page: string = (parts[index] as string).split('\n').map((line) => line.replace(/^\s*\d+\t/, '')).join('\n');
+      // The transcript trims the result's final newline; both recorded pages end \n.
+      return [rel, page.endsWith('\n') ? page : `${page}\n`] as [string, string];
+    });
+  }
+
   test('r3: the recorded check-review-edit check website --units ran on the dispatch set and reruns to exit 0', () => {
+    // review-edit-guards criterion 4: the before record comes from the real
+    // `record` over the capture's pre-review pages, not the post-review tree
+    // the temp project copies; the post-review pages are restored before
+    // `check`. The record argv lands its output on the artifact's own
+    // rewrite-before.json path.
+    const recordArgv: string[] = scriptSteps()[stepIndex('check-review-edit record')].argv;
+    expect(recordArgv.slice(1, 3)).toEqual(['record', 'website']);
+    expect(recordArgv).toContain('--units');
+    const committedBefore = readJson<{ pages: Record<string, { sha256: string }> }>(
+      recorded('artifacts/workspaces/website/logs/writing/check-review-edit/rewrite-before.json'));
+    const saved: [string, string][] = preReviewPages().map(([rel, text]): [string, string] => {
+      const abs: string = path.join(project.root, CONTENT_REL, rel);
+      expect(createHash('sha256').update(text).digest('hex'), `recovered ${rel} matches the capture's before record`).toBe(committedBefore.pages[rel].sha256);
+      const original: string = fs.readFileSync(abs, 'utf8');
+      fs.writeFileSync(abs, text);
+      return [abs, original];
+    });
+    fs.mkdirSync(path.join(project.root, WS_REL, 'logs/writing/check-review-edit'), { recursive: true });
+    const runRecord = (): RunResult => {
+      try {
+        return runIn(['bun', ...recordArgv]);
+      } finally {
+        for (const [abs, original] of saved) fs.writeFileSync(abs, original);
+      }
+    };
+    const reRecord: RunResult = runRecord();
+    expect(reRecord.code, reRecord.stdout + reRecord.stderr).toBe(0);
     const argv: string[] = scriptSteps()[stepIndex('check-review-edit check')].argv;
     expect(argv.slice(1, 3)).toEqual(['check', 'website']);
     expect(argv).toContain('--units');
