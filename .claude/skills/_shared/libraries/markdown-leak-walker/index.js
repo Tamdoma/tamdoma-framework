@@ -12,6 +12,7 @@ const LEAK_PATTERNS = [
   { name: 'inline-code-leak', pattern: /`[^`]+`/g },
   { name: 'image-leak', pattern: /!\[[^\]]*\]\([^)]+\)/g },
   { name: 'table-leak', pattern: /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm },
+  { name: 'blockquote-leak', pattern: /> ["“]/g },
   { name: 'html-comment-leak', pattern: /<!-{2,}|-{2,}>|<![—–]/g }
 ];
 
