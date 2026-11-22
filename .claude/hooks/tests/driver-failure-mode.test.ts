@@ -4,6 +4,7 @@ import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_proce
 import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
+import { copyEffortGuardRoot } from './harness/effort-guard-root';
 import { createLinkedRepo, type LinkedRepo } from './harness/linked-repo';
 
 /**
@@ -238,6 +239,8 @@ test('run-effort-guard-live: nonzero stub exits still record receipts, export .s
   try {
     const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_EXIT_ONE });
     const receiptsPath: string = join(scratch, 'holder', 'runs.json');
+    const frameworkRoot: string = join(scratch, 'framework');
+    copyEffortGuardRoot(repoRoot, frameworkRoot);
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       TMPDIR: scratch,
@@ -247,7 +250,7 @@ test('run-effort-guard-live: nonzero stub exits still record receipts, export .s
     const run: SpawnSyncReturns<string> = spawnSync(
       process.execPath,
       ['./.claude/workflow/scripts/run-effort-guard-live.ts', '--receipts', receiptsPath],
-      { cwd: repoRoot, env, encoding: 'utf8', timeout: 280000 },
+      { cwd: frameworkRoot, env, encoding: 'utf8', timeout: 280000 },
     );
     expect(run.status, run.stdout + run.stderr).toBe(0);
 
@@ -273,6 +276,8 @@ test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim afte
   try {
     const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_EXIT_ONE });
     const callerRoot: string = join(scratch, 'caller-scratch-root');
+    const frameworkRoot: string = join(scratch, 'framework');
+    copyEffortGuardRoot(repoRoot, frameworkRoot);
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       TMPDIR: scratch,
@@ -282,7 +287,7 @@ test('run-effort-guard-live: caller --scratch-root keeps consumers verbatim afte
     const run: SpawnSyncReturns<string> = spawnSync(
       process.execPath,
       ['./.claude/workflow/scripts/run-effort-guard-live.ts', '--scratch-root', callerRoot],
-      { cwd: repoRoot, env, encoding: 'utf8', timeout: 280000 },
+      { cwd: frameworkRoot, env, encoding: 'utf8', timeout: 280000 },
     );
     expect(run.status, run.stdout + run.stderr).toBe(0);
 
