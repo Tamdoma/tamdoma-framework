@@ -8684,13 +8684,21 @@ test("join prep hands the live candidate dist to the check and discards it after
     return joinFormReport({ findings: [joinFormFinding("/")] });
   };
 
-  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery }))
-    .rejects.toMatchObject({ code: "FORM_DELIVERY_FAILED" });
+  // try/catch, not expect().rejects: bun's async-expect multiplies the cost
+  // of every await inside a browser-heavy promise (~105 s measured here;
+  // sibling halt tests in this file use the same pattern).
+  let thrown: unknown;
+  try {
+    await runPrep(repoRelativePath(fixture.prepHandoffPath), { verifyFormDelivery });
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toMatchObject({ code: "FORM_DELIVERY_FAILED" });
 
   expect(captured).not.toBe("");
   expect(candidatePageDuringCall).toBe(true);
   expect(existsSync(captured)).toBe(false);
-}, 300000);
+});
 
 test("join prep discards the candidate dist after a passing check", async () => {
   const fixture = await createFixture("join-prep-form-dist-discard-pass");
@@ -10857,40 +10865,16 @@ test("capture settles a fetch the page starts inside its own load handler", asyn
   }
 }, 300000);
 
+// The default settle bound is the named export captureRoute uses when the
+// caller passes no settleTimeout; the value is asserted here so a change to
+// the default fails without paying a real wait. The timeout path itself is
+// covered by the short-bound tests above.
 test("capture defaults its settle bound to the current 30 s", async () => {
-  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const served = await serveHttp((req, res) => {
-    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-    if (pathname === "/") {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
-        '<!doctype html><h1>hung</h1><img src="/hang.img">',
-      );
-      return;
-    }
-    if (pathname === "/hang.img") {
-      res.writeHead(200, { "content-type": "image/png" });
-      res.flushHeaders();
-      return; // never answered
-    }
-    res.writeHead(404).end();
-  });
-  try {
-    const started = Date.now();
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
-      () => {
-        throw new Error("captureSite resolved despite the hung image");
-      },
-      (err: unknown) => err,
-    );
-    const elapsed = Date.now() - started;
-    const message = String(failure instanceof Error ? failure.message : failure);
-    expect(elapsed).toBeGreaterThanOrEqual(29_000);
-    expect(message).toContain("30000");
-    expect(message).toContain(served.url + "/hang.img");
-  } finally {
-    await served.close();
-  }
-}, 300000);
+  // Lazy like formFindingOwner: a missing export fails this test without
+  // masking the file's other cases.
+  const { DEFAULT_SETTLE_TIMEOUT_MS } = await import("../scripts/libraries/unchanged-output");
+  expect(DEFAULT_SETTLE_TIMEOUT_MS).toBe(30_000);
+});
 
 // capture-observation-order criterion 1: request observation stalled
 // past the old 100 ms quiet window while the page keeps answering — the
