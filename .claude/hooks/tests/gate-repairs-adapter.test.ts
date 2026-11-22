@@ -1061,29 +1061,23 @@ test('emit reports operator dispositions on a halted mixed review', () => {
 });
 
 test('emit does not halt across kinds or operator-produced stagings', () => {
+  // Kind isolation (C2): the two newest same-gate envelopes stage u2 for
+  // failing_checks with non-operator producers, so counting without the kind
+  // predicate halts while the rendered_review run correctly passes.
   const parent = path.join(fixtureRoot, 'round-bound-t2');
-  // Two failing_checks stagings of u2 cannot halt a rendered_review run.
-  stageGateRun(parent, 'gate-fc-1', 1_000, {
-    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['fc1'] }],
-  });
-  stageGateRun(parent, 'gate-fc-2', 2_000, {
-    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['fc2'] }],
-  });
   // An operator-routed rendered_review finding never enters repairs[], so its
   // envelope does not stage u2 even though the finding named it.
-  stageGateRun(parent, 'gate-op-1', 3_000, {
+  stageGateRun(parent, 'gate-op-1', 1_000, {
     findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit1'], producer: 'operator' }],
   });
-  stageGateRun(parent, 'gate-op-2', 4_000, {
+  stageGateRun(parent, 'gate-op-2', 2_000, {
     findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit2'], producer: 'operator' }],
   });
-  // A legacy or hand-staged envelope can still carry producer: 'operator'
-  // inside repairs[]; those entries are not counted either.
-  stageGateRun(parent, 'gate-legacy-op-1', 5_000, {
-    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['x'], producer: 'operator' }],
+  stageGateRun(parent, 'gate-fc-1', 3_000, {
+    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['fc1'] }],
   });
-  stageGateRun(parent, 'gate-legacy-op-2', 6_000, {
-    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['y'], producer: 'operator' }],
+  stageGateRun(parent, 'gate-fc-2', 4_000, {
+    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['fc2'] }],
   });
 
   const currentDoc = {
@@ -1096,6 +1090,26 @@ test('emit does not halt across kinds or operator-produced stagings', () => {
   expect(r.stderr.includes('HALT'), 'no halt: ' + r.stderr).toBe(false);
   const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
   expect(envelope.repairs).toEqual(currentDoc.findings);
+
+  // Producer isolation: a legacy or hand-staged envelope can carry
+  // producer: 'operator' inside repairs[]; the two newest stagings of u2b
+  // being operator entries, dropping only the producer predicate halts a
+  // rendered_review run that correctly passes.
+  const parentP = path.join(fixtureRoot, 'round-bound-t2p');
+  stageGateRun(parentP, 'gate-legacy-op-1', 1_000, {
+    repairs: [{ unit_id: 'u2b', kind: 'rendered_review', path: 'u2b.md', items: ['x'], producer: 'operator' }],
+  });
+  stageGateRun(parentP, 'gate-legacy-op-2', 2_000, {
+    repairs: [{ unit_id: 'u2b', kind: 'rendered_review', path: 'u2b.md', items: ['y'], producer: 'operator' }],
+  });
+  const docP = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-current-t2p',
+    findings: [{ unit_id: 'u2b', kind: 'rendered_review', path: 'u2b.md', items: ['still failing'] }],
+  };
+  const rp = emitInRunDir(parentP, 'gate-current-t2p', docP).r;
+  expect(rp.code === 0, 'operator-produced stagings never charge a round, got ' + rp.code + ': ' + rp.stderr).toBe(true);
+  expect(rp.stderr.includes('HALT'), 'no halt: ' + rp.stderr).toBe(false);
 });
 
 test('an envelope that did not stage the unit ends the consecutive chain', () => {
@@ -1144,16 +1158,20 @@ test('envelopes of another route or blueprint are not counted', () => {
     blueprint: 'bp-other',
     repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['y'] }],
   });
-  // Same unit, different route (a valid mappable kind for that route).
+  // Route isolation (C4): the newest envelopes stage u4 for the same
+  // rendered_review kind under another route's findings doc, so counting
+  // without the route predicate halts this rendered_review run; kind is held
+  // constant so only the route differs. Real gates never emit rendered_review
+  // under content-writing-verify — the staged envelope isolates the key.
   stageGateRun(parent, 'gate-other-route-1', 3_000, {
     route: 'content-writing-verify',
-    findings: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v1'] }],
-    repairs: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v1'] }],
+    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v1'] }],
+    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v1'] }],
   });
   stageGateRun(parent, 'gate-other-route-2', 4_000, {
     route: 'content-writing-verify',
-    findings: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v2'] }],
-    repairs: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v2'] }],
+    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v2'] }],
+    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['v2'] }],
   });
 
   const currentDoc = {
