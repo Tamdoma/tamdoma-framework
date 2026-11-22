@@ -1158,6 +1158,10 @@ test('#813: pages importing the component through mixed, multiline, namespace, a
 
   const arch = runArchitecture(m.project, m.maps, m.library);
   const block = check16Block(arch.output);
+  // The heading prints before the checker runs, so an absent slug alone cannot
+  // prove the check completed — require its verdict line.
+  expect(block, `Check 16 must complete with a verdict:\n${block}`).toMatch(/\[(PASS|FAIL)\]/);
+  expect(block, `Check 16 must pass on the accepted forms:\n${block}`).toContain('[PASS]');
   for (const slug of slugs) {
     expect(block, `Check 16 must accept the import form on ${slug}:\n${block}`).not.toContain(slug);
   }
@@ -1203,6 +1207,35 @@ test('#813: a composition maps path that does not exist fails checks 16 and 17 n
   const block16 = checkBlock(skippedOutput, 'Check 16');
   expect(block16, `Check 16 without --composition-maps-path must skip:\n${block16}`).toContain('skipped');
   expect(block16).not.toContain('[FAIL]');
+});
+
+test('#813: typescript-resolve falls back to the site copy and throws when nothing carries typescript', () => {
+  // A helper copied outside the framework has no framework node_modules in its
+  // ancestors; the project's own install is the only resolvable copy. The
+  // spawned bun script is the real gate runtime (verification-gates.ts uses
+  // process.execPath): bun's require.resolve('typescript', {paths}) reaches
+  // the install cache before the site copy, so the site copy must be selected
+  // by the walk itself.
+  const root = tmp();
+  write(
+    root,
+    'architecture/typescript-resolve.js',
+    readFileSync(join(import.meta.dir, '..', 'scripts', 'lib', 'architecture', 'typescript-resolve.js'), 'utf8'),
+  );
+  const site = join(root, 'site');
+  write(site, 'node_modules/typescript/package.json', '{ "name": "typescript", "version": "6.0.3", "main": "./index.js" }\n');
+  write(site, 'node_modules/typescript/index.js', 'module.exports = { version: "6.0.3-site" };\n');
+  const probe = write(root, 'probe.cjs', `const h = require(process.argv[2] + '/architecture/typescript-resolve.js');
+console.log('RESOLVED:' + h.resolveTypeScriptPath(process.argv[2] + '/site'));
+console.log('VERSION:' + h.loadTypeScript(process.argv[2] + '/site').version);
+try { h.resolveTypeScriptPath(process.argv[2] + '/bare'); console.log('NOTHREW'); } catch (e) { console.log('THREW'); }
+`);
+
+  const run = spawnSync(process.execPath, [probe, root], { encoding: 'utf8' });
+  const output = `${run.stdout ?? ''}${run.stderr ?? ''}`;
+  expect(output).toContain(`RESOLVED:${join(site, 'node_modules', 'typescript', 'index.js')}`);
+  expect(output).toContain('VERSION:6.0.3-site');
+  expect(output).toContain('THREW');
 });
 
 test('#813: typescript-resolve prefers the framework copy over the project copy', () => {
