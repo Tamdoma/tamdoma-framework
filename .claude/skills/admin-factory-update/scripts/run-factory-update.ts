@@ -1031,7 +1031,9 @@ export const runUpdateWithGenesis = (genesis: string): void => {
         outLine(s.key === undefined ? s.path : s.path + " " + s.key);
       }
     }
-    process.exit(0);
+    // The preview can exceed the pipe buffer. Returning lets the runtime
+    // flush stdout; process.exit here dropped the tail for piped readers.
+    return;
   }
   // N3: the no-op check also requires zero shared writes/removes and zero
   // shared stops.

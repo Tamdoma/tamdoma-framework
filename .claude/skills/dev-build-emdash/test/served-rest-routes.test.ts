@@ -62,10 +62,12 @@ beforeAll(async () => {
   origin = server.origin;
 }, 480000);
 
+// Stops the dev server and removes a full site install, about 61,000 files,
+// which a loaded disk does not finish within the 5 s default.
 afterAll(async () => {
   if (server !== null) await server.stop();
   if (scratchRoot !== "") await rm(scratchRoot, { recursive: true, force: true });
-});
+}, 300000);
 
 async function get(route: string): Promise<{ status: number; body: string }> {
   const res = await fetch(origin + route);

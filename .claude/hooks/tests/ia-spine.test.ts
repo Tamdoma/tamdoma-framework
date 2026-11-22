@@ -224,9 +224,11 @@ function writeConfirmation(text: string): string {
 
 afterEach(() => setDataforseoRuntimeForTests(null));
 
+// Tests share these folders, so they can only be removed here: about 11,600
+// files, which a loaded disk does not remove within the 30 s default.
 afterAll(() => {
   for (const dir of scratch) fs.rmSync(dir, { recursive: true, force: true });
-});
+}, 120_000);
 
 describe('stage table', () => {
   test('stages.json lists the records stage as real', () => {

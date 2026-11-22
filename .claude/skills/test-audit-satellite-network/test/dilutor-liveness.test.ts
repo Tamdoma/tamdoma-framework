@@ -34,12 +34,13 @@ const server = Bun.serve({
   }
 });
 const base = `http://127.0.0.1:${server.port}`;
-const requests: string[] = [];
+// Method and user-agent ride along so a failure names a stray sender.
+const requests: { method: string; path: string; userAgent: string | null }[] = [];
 const counted = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
   fetch(req: Request): Response {
-    requests.push(new URL(req.url).pathname);
+    requests.push({ method: req.method, path: new URL(req.url).pathname, userAgent: req.headers.get('user-agent') });
     return new Response('ok', { status: 200 });
   }
 });
@@ -249,7 +250,7 @@ describe('check-dilutor-liveness', () => {
     writeManifest(root, manifest);
     const result = await runCheck(root);
     expect(result.status).toBe('pass');
-    expect(requests).toEqual(['/shared']);
+    expect(requests.map((request) => request.path), JSON.stringify(requests)).toEqual(['/shared']);
     const row = detailsOf(result).urls[0];
     expect(row.cited_by).toEqual(['home', 'guide']);
     expect(row.attempts).toBe(1);

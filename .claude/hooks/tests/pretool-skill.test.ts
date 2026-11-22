@@ -4,6 +4,7 @@ import * as path from 'path';
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { afterAll, describe, test as runTest, expect } from 'bun:test';
 import { resetHookState } from './harness/index';
+import { copySkillDefinitions } from './harness/skill-definitions';
 
 const { sha256Digest } = require('../validation/freshness-predicates') as {
   sha256Digest: (content: string) => string;
@@ -1570,7 +1571,8 @@ describe('pretool-skill-write-destination', () => {
     fs.writeFileSync(skillPath, '---\n' + yaml.dump(frontmatter, { lineWidth: -1 }) + '---\n' + match![2], 'utf8');
   }
 
-  for (const subtree of ['skills', 'schemas', 'workflow']) {
+  copySkillDefinitions(sourceRoot, tempRoot);
+  for (const subtree of ['schemas', 'workflow']) {
     fs.cpSync(
       path.join(sourceRoot, '.claude', subtree),
       path.join(tempRoot, '.claude', subtree),
@@ -1761,7 +1763,8 @@ describe('scan-kind-warning', () => {
   const tempRoot2 = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-kind-warning-'));
   const pretoolSkillPath2 = path.join(sourceRoot2, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
 
-  for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
+  copySkillDefinitions(sourceRoot2, tempRoot2);
+  for (const subtree of [['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
     fs.cpSync(
       path.join(sourceRoot2, '.claude', ...subtree),
       path.join(tempRoot2, '.claude', ...subtree),

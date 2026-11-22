@@ -12,9 +12,11 @@ const require = createRequire(import.meta.url);
 // so the committed fixture never gains a node_modules tree.
 const siteFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.join(import.meta.dir, "site"));
 const siteDir: string = siteFx.fixtureDir;
+// dispose removes a full site install, about 55,000 files. A loaded disk
+// took 163 s for it in a land run.
 afterAll((): void => {
   siteFx.dispose();
-}, 60_000);
+}, 300_000);
 const astroRoot: string = path.dirname(require.resolve("astro/package.json"));
 let AstroCache: new (provider: ReturnType<typeof memoryCache>) => APIContext["cache"];
 let applyCacheHeaders: (cache: APIContext["cache"], response: Response, request: Request) => void;

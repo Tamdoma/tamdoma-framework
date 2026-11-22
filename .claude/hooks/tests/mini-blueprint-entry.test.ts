@@ -24,6 +24,7 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, describe, test, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 
 const SOURCE_ROOT = path.resolve(__dirname, '../../..');
 const ENTRY_SKILL = path.join(SOURCE_ROOT, '.claude/skills/admin-mini-blueprint/SKILL.md');
@@ -35,7 +36,8 @@ const SHAPE_CONTRACT = '.claude/workflow/skill-shape-contract.md';
 
 const project = createTempProjectRoot('mini-blueprint-entry-');
 const tempRoot = project.root;
-for (const subtree of [['skills'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
+copySkillDefinitions(SOURCE_ROOT, tempRoot);
+for (const subtree of [['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
   fs.cpSync(
     path.join(SOURCE_ROOT, '.claude', ...subtree),
     path.join(tempRoot, '.claude', ...subtree),
