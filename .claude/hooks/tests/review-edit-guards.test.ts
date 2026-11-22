@@ -195,6 +195,20 @@ describe('input_changed: a source file edited by shell between record and check 
     });
   }
 
+  test('a hidden business file edited between record and check fails', () => {
+    const site: Site = buildSite('input-hidden-business', { heroBody: 'Body.' });
+    const rel: string = path.join(BUSINESS_REL, 'brand', '.voice.md');
+    const file: string = path.join(site.root, rel);
+    fs.copyFileSync(path.join(site.root, BUSINESS_REL, 'brand', 'voice.md'), file);
+    expect(record(site).code).toBe(0);
+
+    sh(site.root, `printf '# voice v2\\n' > '${file}'`);
+
+    const result: RunResult = check(site);
+    expect(result.code, result.stderr).toBe(1);
+    expect(result.stdout).toContain(`REVIEW_EDIT_FINDING input_changed ${rel} changed`);
+  });
+
   test('every input unchanged is clean', () => {
     const site: Site = buildSite('input-clean', { heroBody: 'Body.' });
     expect(record(site).code).toBe(0);
