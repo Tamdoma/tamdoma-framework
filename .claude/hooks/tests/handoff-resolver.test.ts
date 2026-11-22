@@ -2,6 +2,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import { spawnSync } from 'child_process';
 import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport, UserOverlay } from '../types/contracts';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
@@ -10,7 +11,8 @@ import { afterAll, describe, test, expect } from 'bun:test';
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('handoff-resolver-');
 const tempRoot = project.root;
-for (const subtree of [['skills'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
+copySkillDefinitions(sourceRoot, tempRoot);
+for (const subtree of [['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
     path.join(tempRoot, '.claude', ...subtree),

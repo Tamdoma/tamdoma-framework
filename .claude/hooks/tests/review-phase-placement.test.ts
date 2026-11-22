@@ -10,12 +10,14 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import type { ResolverReport } from '../types/contracts';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('review-phase-placement-');
 const tempRoot = project.root;
-for (const subtree of [['skills'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
+copySkillDefinitions(sourceRoot, tempRoot);
+for (const subtree of [['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
   fs.cpSync(path.join(sourceRoot, '.claude', ...subtree), path.join(tempRoot, '.claude', ...subtree), { recursive: true });
 }
 

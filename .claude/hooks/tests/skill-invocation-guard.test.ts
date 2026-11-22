@@ -2,12 +2,14 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import type { NormalizedInvocation, ParsedHandoff } from '../types';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('skill-invocation-guard-');
 const tempRoot = project.root;
-for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
+copySkillDefinitions(sourceRoot, tempRoot);
+for (const subtree of [['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
     path.join(tempRoot, '.claude', ...subtree),

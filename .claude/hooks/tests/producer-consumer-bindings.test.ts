@@ -2,6 +2,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import type { ConsumerProducerWalkCheckInput, ConsumerRoutingInputs, ProducerConsumerBindingCheckInput, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
 import type { InputManifest, ProducesConsumerBinding, ProducesEntry } from '../types/contracts';
 
@@ -10,7 +11,8 @@ import { afterAll, test, expect } from 'bun:test';
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('producer-consumer-bindings-');
 const tempRoot = project.root;
-for (const subtree of [['workspaces'], ['skills'], ['extensions'], ['schemas'], ['workflow']]) {
+copySkillDefinitions(sourceRoot, tempRoot);
+for (const subtree of [['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
     path.join(tempRoot, '.claude', ...subtree),

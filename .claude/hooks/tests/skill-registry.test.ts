@@ -5,6 +5,7 @@ import { spawnSync } from 'child_process';
 import { pathToFileURL } from 'url';
 import { afterAll, test, expect } from 'bun:test';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { copySkillDefinitions } from './harness/skill-definitions';
 interface SkillRegistryProbeReport {
   dupPath: string | null;
   dupName: string | null;
@@ -200,7 +201,7 @@ test('batch.reads real batch skills declare non-empty mode lists', function () {
 
 const warnFixtureRoot = (function (): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-registry-warn-'));
-  fs.cpSync(path.join(worktreeRoot, '.claude', 'skills'), path.join(root, '.claude', 'skills'), { recursive: true });
+  copySkillDefinitions(worktreeRoot, root);
   writeSkill(root, 'test-kind-missing', ['name: test-kind-missing', 'description: Fixture missing kind.'], null);
   writeSkill(root, 'test-kind-invalid', ['name: test-kind-invalid', 'description: Fixture invalid kind.'], 'bogus');
   return root;
