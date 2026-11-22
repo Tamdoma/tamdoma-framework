@@ -37,7 +37,10 @@ export default defineConfig({
 
   // configPath is set only by startLocalEmDash, which points dev at the
   // local wrangler.local.jsonc; builds and deploys read wrangler.jsonc.
-  adapter: cloudflare({ configPath: process.env.EMDASH_LOCAL_WRANGLER_CONFIG }),
+  // inspectorPort 0 lets the system pick the dev debugger port. Unset, every
+  // dev server asks for 9229 and up, and two that start together collide:
+  // the second exits with EADDRINUSE.
+  adapter: cloudflare({ configPath: process.env.EMDASH_LOCAL_WRANGLER_CONFIG, inspectorPort: 0 }),
 
   // Edge route caching. Anonymous page loads are cached at the edge and
   // purged per tag; preview and edit sessions bypass (EmDash emits its own
