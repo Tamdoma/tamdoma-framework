@@ -206,7 +206,12 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
     process.stdout.write('purchase approval: ' + approval.sites.map((site) => site.site_id + '=' + site.name + '@' + site.account_id).join(' ') + ' caps network=' + (approval.max_network_spend ?? 'none') + ' account=' + (approval.max_account_spend ?? 'none') + '\n');
   }
 
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'network-human-gate', owner: 'admin-satellite-approve' });
+  const resolution = resolveCheckpointGate({
+    action: 'approve',
+    phase: 'network-human-gate',
+    owner: 'admin-satellite-approve',
+    expectedBinding: { key: 'network_id', value: networkId }
+  });
   if (resolution.status !== 'resolved') {
     throw new Error(`SATELLITE_APPROVAL_RESOLVE_REFUSED: network_id=${networkId} ${resolutionDetail(resolution)}`);
   }

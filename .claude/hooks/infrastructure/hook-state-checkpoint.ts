@@ -402,6 +402,7 @@ interface CheckpointApproval {
   phase: string;
   owner?: string;
   actor?: string;
+  expectedBinding?: { key: string; value: string };
   stampedGate?: StampedCheckpointGate;
   beforeResolve?: () => void;
 }
@@ -495,6 +496,19 @@ function resolveGateTransition(
         }),
         write: null
       };
+    }
+    if (opts?.expectedBinding) {
+      const { key, value } = opts.expectedBinding;
+      const boundValue: string | undefined = snapshot.blueprintBindings[key];
+      if (boundValue !== undefined && boundValue !== value) {
+        return {
+          result: emptyTransitionOutcome({
+            status: 'invalid-gate',
+            message: `Checkpoint gate for "${opts.phase}" is bound to ${key} "${boundValue}"; requested "${value}"`
+          }),
+          write: null
+        };
+      }
     }
     if (phaseResolution.status === 'unavailable') {
       // Direct resolver callers keep the legacy clear after the guards pass.
@@ -699,19 +713,14 @@ function skipCheckpoint(): CheckpointResolutionResult {
  * with the caller's phase and owner, skip its own target derivation, stop
  * keeps the mutate path; anything else is refused as invalid-gate.
  */
-export function resolveCheckpointGate({ action, phase, owner, actor, stampedGate, beforeResolve }: {
+export function resolveCheckpointGate({ action, phase, ...opts }: Partial<CheckpointApproval> & {
   action: string;
-  phase?: string;
-  owner?: string;
-  actor?: string;
-  stampedGate?: StampedCheckpointGate;
-  beforeResolve?: () => void;
 }): CheckpointResolutionResult {
   if (action === 'approve') {
     if (phase === undefined) {
       return { status: 'invalid-gate', message: 'approve requires the phase it resolves; none was given' };
     }
-    return approveCheckpoint({ phase, owner, actor, stampedGate, beforeResolve });
+    return approveCheckpoint({ ...opts, phase });
   }
   if (action === 'skip') {
     return skipCheckpoint();
