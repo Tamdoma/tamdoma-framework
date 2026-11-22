@@ -1176,6 +1176,8 @@ describe("renderer version gating", () => {
 			expect(halt.message).toContain("9.9.9");
 			expect(halt.message).toContain("0.0.0-test");
 			expect(halt.message).toContain(Bun.version);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
 		}
 	});
 });

@@ -75,6 +75,7 @@ import {
   type BackupHandle
 } from './harness/state-fixtures';
 import { createScratchRepo } from './harness/scratch-repo';
+import { copySkillDefinitions } from './harness/skill-definitions';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 
@@ -6689,7 +6690,8 @@ describe('handoff-schema-write-destination', () => {
   beforeAll(() => {
     wdProject = createTempProjectRoot('handoff-schema-write-destination-');
     wdTempRoot = wdProject.root;
-    for (const subtree of ['skills', 'schemas', 'workflow']) {
+    copySkillDefinitions(wdSourceRoot, wdTempRoot);
+    for (const subtree of ['schemas', 'workflow']) {
       fs.cpSync(
         path.join(wdSourceRoot, '.claude', subtree),
         path.join(wdTempRoot, '.claude', subtree),

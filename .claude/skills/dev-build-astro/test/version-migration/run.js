@@ -271,7 +271,12 @@ async function runNegative(fixture) {
   const before = snapshot(projectPath);
   const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-' + fixture.name + '-'));
   console.log('version-migration: ' + fixture.name + ' (expect ' + fixture.code + ')...');
-  const res = await run('node', [engine, projectPath, '--report-dir', reportDir], { cwd: projectPath });
+  // A halted engine keeps its working copy, so it gets a temp dir this run
+  // owns and removes.
+  const engineTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-engine-'));
+  const res = await run('node', [engine, projectPath, '--report-dir', reportDir],
+    { cwd: projectPath, env: { ...process.env, TMPDIR: engineTmp } });
+  fs.rmSync(engineTmp, { recursive: true, force: true });
   process.stdout.write(res.stdout);
   process.stderr.write(res.stderr);
   if (res.code === 0) failures.push('engine exit 0, want non-zero halt');
