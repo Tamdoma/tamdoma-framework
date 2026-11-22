@@ -47,7 +47,7 @@ export async function rejectSatelliteGate(networkId: string, siteIds: string[], 
       // Commit the prepared site halts after the gate checks pass and before it advances.
       await writeHaltReasons(networkId, siteIds, reason, (beforeResolve) => {
         requireResolved(resolveCheckpointGate({
-          action: 'approve', phase: 'network-human-gate', owner: 'admin-satellite-reject', beforeResolve
+          action: 'approve', phase: 'network-human-gate', owner: 'admin-satellite-approve', actor: 'admin-satellite-reject', beforeResolve
         }));
       });
     }

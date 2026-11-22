@@ -401,6 +401,7 @@ type StampedCheckpointGate = CheckpointGateState & {
 interface CheckpointApproval {
   phase: string;
   owner?: string;
+  actor?: string;
   stampedGate?: StampedCheckpointGate;
   beforeResolve?: () => void;
 }
@@ -449,6 +450,17 @@ function resolveGateTransition(
       persistedGate!.status = 'approved';
       persistedGate!.resolvedAt = Date.now();
       delete state.checkpoint_gate;
+      const outcomeKey = `${persistedGate!.blueprint}:${persistedGate!.phaseIndex}:${persistedGate!.phase}:${persistedGate!.phase_entered_at ?? snapshot.phaseEnteredAt}`;
+      state.checkpoint_outcomes = state.checkpoint_outcomes ?? {};
+      state.checkpoint_outcomes[outcomeKey] = {
+        blueprint: persistedGate!.blueprint,
+        phase: persistedGate!.phase,
+        phaseIndex: persistedGate!.phaseIndex,
+        outcome,
+        origin: opts?.actor ?? opts?.owner ?? 'user-command',
+        resolvedAt: persistedGate!.resolvedAt,
+        ...(persistedGate!.prompt_stamp !== undefined ? { prompt_stamp: persistedGate!.prompt_stamp } : {})
+      };
       return { resolution: { status: 'resolved', gate: persistedGate!, advancement: null }, clearedGate: persistedGate!, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
     };
 
@@ -601,7 +613,7 @@ function resolveGateTransition(
       phase: liveGate.phase,
       phaseIndex: liveGate.phaseIndex,
       outcome,
-      origin: opts?.owner ?? 'user-command',
+      origin: opts?.actor ?? opts?.owner ?? 'user-command',
       resolvedAt: liveGate.resolvedAt,
       ...(liveGate.prompt_stamp !== undefined ? { prompt_stamp: liveGate.prompt_stamp } : {})
     };
@@ -687,10 +699,11 @@ function skipCheckpoint(): CheckpointResolutionResult {
  * with the caller's phase and owner, skip its own target derivation, stop
  * keeps the mutate path; anything else is refused as invalid-gate.
  */
-export function resolveCheckpointGate({ action, phase, owner, stampedGate, beforeResolve }: {
+export function resolveCheckpointGate({ action, phase, owner, actor, stampedGate, beforeResolve }: {
   action: string;
   phase?: string;
   owner?: string;
+  actor?: string;
   stampedGate?: StampedCheckpointGate;
   beforeResolve?: () => void;
 }): CheckpointResolutionResult {
@@ -698,7 +711,7 @@ export function resolveCheckpointGate({ action, phase, owner, stampedGate, befor
     if (phase === undefined) {
       return { status: 'invalid-gate', message: 'approve requires the phase it resolves; none was given' };
     }
-    return approveCheckpoint({ phase, owner, stampedGate, beforeResolve });
+    return approveCheckpoint({ phase, owner, actor, stampedGate, beforeResolve });
   }
   if (action === 'skip') {
     return skipCheckpoint();
