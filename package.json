@@ -61,7 +61,7 @@
     "test:cf-domain-purchase:fixtures": "bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts",
     "test:cf-domain-purchase:unit": "bun test --isolate ./.claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts ./.claude/skills/dev-cf-domain-purchase/test/purchase-domains.test.ts ./.claude/skills/dev-cf-domain-purchase/test/check-domains.test.ts ./.claude/skills/dev-cf-domain-purchase/test/domain-ready.test.ts",
     "test:cf-domain-purchase": "bun run --sequential --no-exit-on-error test:cf-domain-purchase:fixtures test:cf-domain-purchase:unit",
-    "test:emdash-kit": "bun test --isolate --parallel=3 ./.claude/skills/dev-build-astro/test/emdash-kit/",
+    "test:emdash-kit": "bun test --isolate ./.claude/skills/dev-build-astro/test/emdash-kit/",
     "test:emdash-conversion": "bun test --isolate ./.claude/skills/dev-build-emdash/test/",
     "test:emdash-content-fixes": "bun test --isolate ./.claude/skills/dev-build-emdash/test/content-update.test.ts ./.claude/skills/dev-build-emdash/test/content-update-lock.test.ts ./.claude/skills/dev-build-emdash/test/served-page-proof.test.ts ./.claude/skills/dev-build-emdash/test/content-fix-flow.test.ts && bun ./.claude/skills/dev-build-emdash/scripts/verify-content-fix-receipt.ts --self-test",
     "spine:emdash": "bun .claude/skills/dev-build-emdash/scripts/spine.ts",
