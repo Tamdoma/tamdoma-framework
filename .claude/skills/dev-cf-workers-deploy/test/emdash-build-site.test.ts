@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createRequire } from "node:module";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -63,7 +63,9 @@ test("emdash site fresh clone builds from committed .env.production with SITE an
   // files are not in it, so a committed .env.production survives conversion.
   expect(computeWrittenPaths(KIT_SITE)).not.toContain(".env.production");
 
-  const fx = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
+  // No install here: only the clone below is installed and built, and git
+  // would not carry a node_modules from this root into it.
+  const fx = createFixtureRoot(KIT_SITE, { installs: [] }) as { fixtureDir: string; dispose(): void };
   let tmpRoot: string | null = null;
   try {
     await materializeTemplateBindings(fx.fixtureDir);
@@ -127,8 +129,11 @@ test("emdash site fresh clone builds from committed .env.production with SITE an
 
 test("kit site builds through buildEmdashProject's real spawn and fails without the SITE injection", async () => {
   const green = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
-  const red = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
+  // The red root's builds halt while the config loads. It uses the green
+  // root's install through a link instead of a second install of its own.
+  const red = createFixtureRoot(KIT_SITE, { installs: [] }) as { fixtureDir: string; dispose(): void };
   try {
+    symlinkSync(path.join(green.fixtureDir, "node_modules"), path.join(red.fixtureDir, "node_modules"), "dir");
     expect(await envFilesIn(green.fixtureDir)).toEqual([]);
     const scrubbed = { SITE: undefined, CF_PAGES_URL: undefined };
 
