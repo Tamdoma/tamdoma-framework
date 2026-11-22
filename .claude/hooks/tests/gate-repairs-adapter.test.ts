@@ -967,6 +967,17 @@ const BOUND_DOC = {
   output_dir: rootRef('round-bound/out'),
 };
 
+test('emit excludes its own receipt when the CLI paths start with ./', () => {
+  const parent: string = path.join(fixtureRoot, 'round-bound-relative-path');
+  const findings = [{ unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'] }];
+  expect(emitInRunDir(parent, 'gate-first', { ...BOUND_DOC, gate_handoff_id: 'gate-first', findings }).r.code).toBe(0);
+
+  const secondDir: string = stageGateRun(parent, 'gate-second', 2_000, { findings, noRepairs: true });
+  const secondPath: string = './' + rel(secondDir);
+  const second: RunResult = run(['bun', gateRepairs, 'emit', secondPath + '/findings.json', secondPath + '/repairs.json']);
+  expect(second.code, second.stderr).toBe(0);
+});
+
 test('emit halts the third consecutive same-gate run staging one unit for one kind', () => {
   const parent = path.join(fixtureRoot, 'round-bound-t1');
   stageGateRun(parent, 'gate-zz-first', 1_000, {
