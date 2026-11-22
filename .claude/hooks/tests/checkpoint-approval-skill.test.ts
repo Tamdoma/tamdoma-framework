@@ -2,14 +2,17 @@
  * Checkpoint approval_skill tests (gate-approval-skill leaf, done-criteria 1-2)
  *
  * A checkpoint phase may declare `approval_skill`, naming the skill that owns
- * its approval. A generic Approve/A/approved. or CHECKPOINT OVERRIDE: SKIP on a
- * gate carrying the field is refused with a reply naming that skill; the gate
- * stays armed and the phase unchanged. The field reaches the record only
- * through real arming: entry/reconcile arming of a manual checkpoint gate,
- * completion-time arming, and the transient skip target of an unrun phase.
- * Driven through the real UserPromptSubmit entry point against real hook-state
- * and workspace state.md seeded on the real seo/satellite-network-v2 blueprint
- * frontmatter. Harness follows checkpoint-skip.test.ts.
+ * its approval. A generic Approve/A/approved. prompt on a gate carrying the
+ * field only stamps the prompt onto the gate: no refusal line names the owner,
+ * the gate stays armed and the phase unchanged. The refusal naming the owner
+ * moves to approve-checkpoint.ts --phase, which exits non-zero, and to
+ * CHECKPOINT OVERRIDE: SKIP, whose resolver refusal still names the owning
+ * skill. The field reaches the record only through real arming:
+ * entry/reconcile arming of a manual checkpoint gate, completion-time arming,
+ * and the transient skip target of an unrun phase. Driven through the real
+ * UserPromptSubmit entry point against real hook-state and workspace state.md
+ * seeded on the real seo/satellite-network-v2 blueprint frontmatter. Harness
+ * follows checkpoint-skip.test.ts.
  */
 
 import { spawnSync } from 'child_process';
@@ -33,6 +36,7 @@ const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor');
 
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
+const APPROVE_SCRIPT = path.join(SOURCE_ROOT, '.claude/workflow/scripts/approve-checkpoint.ts');
 
 const SESSION = 'session-approval-skill';
 const BLUEPRINT = 'satellite-network-v2';
@@ -54,6 +58,15 @@ function runPrompt(prompt: string, timeout = 30000) {
       session_id: SESSION,
       prompt
     }),
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout
+  });
+}
+
+function runApproveScript(args: string[], timeout = 30000) {
+  return spawnSync('bun', [APPROVE_SCRIPT, ...args], {
     env: childEnv(),
     cwd: TEMP_ROOT,
     encoding: 'utf8',
@@ -195,28 +208,48 @@ function seedAtGate(): string {
 }
 
 // ============================================================================
-// C1: a generic approve on an approval_skill gate is refused naming the owner
+// C1: a generic approve on an approval_skill gate only stamps the prompt;
+// the script refuses naming the owner
 // ============================================================================
 
 test.each(['Approve', 'A', 'approved.'])(
-  'generic approve prompt "%s" leaves an approval_skill gate armed, the phase unchanged, and names the owning skill',
+  'generic approve prompt "%s" stamps an approval_skill gate and leaves it armed, the phase unchanged, without naming the owner',
   (prompt) => {
     const before = seedAtGate();
 
     const reply = runPrompt(prompt);
     expect(reply.status).toBe(0);
     const out = String(reply.stdout);
-    expect(out, 'reply names the owning skill').toContain(OWNER);
+    expect(out, 'no refusal line names the owning skill').not.toContain(OWNER);
     expect(out, 'no approval confirmation').not.toContain('Checkpoint approved');
 
     const gate = hookState().checkpoint_gate;
-    expect(gate, 'gate survives the refusal').toBeDefined();
+    expect(gate, 'gate survives the stamp').toBeDefined();
     expect(gate!.phase).toBe(GATE_PHASE);
     expect(gate!.status).toBe('awaiting_user');
-    expect(fs.readFileSync(statePath(), 'utf8'), 'state.md byte-identical after refusal').toBe(before);
-    expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+    expect(gate!.prompt_stamp?.text, 'the prompt text stamps the gate').toBe(prompt);
+    expect(typeof gate!.prompt_stamp?.key).toBe('string');
+    expect(typeof gate!.prompt_stamp?.at).toBe('number');
+    expect(fs.readFileSync(statePath(), 'utf8'), 'state.md byte-identical after stamping').toBe(before);
+    expect(Object.keys(checkpointOutcomes()), 'stamping records no outcome').toHaveLength(0);
   }
 );
+
+test('approve-checkpoint.ts --phase on the approval_skill gate refuses naming the owning skill', () => {
+  const before = seedAtGate();
+  runPrompt('approve');
+
+  const result = runApproveScript(['--phase', GATE_PHASE]);
+  expect(result.status, 'script refuses the skill-owned gate').not.toBe(0);
+  expect(String(result.stderr + result.stdout), 'refusal names the owning skill').toContain(OWNER);
+
+  const gate = hookState().checkpoint_gate;
+  expect(gate, 'gate survives the refusal').toBeDefined();
+  expect(gate!.phase).toBe(GATE_PHASE);
+  expect(gate!.status).toBe('awaiting_user');
+  expect(fs.readFileSync(statePath(), 'utf8'), 'state.md byte-identical after refusal').toBe(before);
+  expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
+});
 
 // ============================================================================
 // C2: skip on the armed gate is refused the same way
