@@ -23,6 +23,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 const { mutateHookStateStrict, readHookState } = require('../infrastructure/hook-state');
 const { recordDeliverableOutcome, runDeliverableVerification } = require('../infrastructure/deliverable-verification');
 const { recordAnswer } = require('../infrastructure/residue-triage');
+const { resetWorkspaceCache } = require('../infrastructure/paths');
 
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const APPROVE_SCRIPT = path.join(SOURCE_ROOT, '.claude/workflow/scripts/approve-checkpoint.ts');
@@ -128,6 +129,13 @@ function writeStateMd(): string {
   ].join('\n'));
 }
 
+const BP_DIR = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global', 'blueprints');
+
+function writeBlueprint(file: string, frontmatter: string): void {
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BP_DIR, file), '---\n' + frontmatter + '---\n# body\n');
+}
+
 beforeAll(() => {
   fs.cpSync(path.join(SOURCE_ROOT, '.claude', 'schemas'), path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
   fs.cpSync(
@@ -135,6 +143,31 @@ beforeAll(() => {
     path.join(TEMP_ROOT, '.claude', 'workflow', '.spec-template'),
     { recursive: true }
   );
+
+  const pkgDir = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+
+  writeBlueprint(BP + '.md', [
+    'name: ' + BP,
+    'version: "1.0.0"',
+    'type: blueprint',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: ' + PHASE,
+    '    skill: ' + SKILL,
+    '    checkpoint: true',
+    ''
+  ].join('\n'));
+
+  resetWorkspaceCache();
+
   const dir = path.join(TEMP_ROOT, '.claude', 'skills', SKILL);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'SKILL.md'), ['---', 'name: ' + SKILL, 'description: u3 fixture', 'argument-kind: handoff', 'output-type: log', '---', '# ' + SKILL, ''].join('\n'));
@@ -148,6 +181,7 @@ beforeEach(() => {
 
 afterAll(() => {
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+  resetWorkspaceCache();
 });
 
 test('A with an unresolved failure is refused naming phase plus check; phase unchanged', () => {
