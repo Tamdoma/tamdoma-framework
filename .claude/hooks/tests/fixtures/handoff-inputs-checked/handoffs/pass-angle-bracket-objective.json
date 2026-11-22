@@ -1,0 +1,20 @@
+{
+  "$schema": "handoff-v1",
+  "id": "hic-pass-angle-bracket",
+  "mode": "direct",
+  "skill": "write-review-copy",
+  "inputs": {
+    "business_data_path": "/.spec/shared/business/",
+    "phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/27bc27d2-1714-4013-91b3-a023f025a05c.json",
+    "previous_phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/e340a1b9-b48c-4994-9beb-5d20995cf58d.json",
+    "writer_brief_path": "/.claude/skills/write-content/libraries/writer-brief.md",
+    "writer_brief_section": "<pest> exterminator",
+    "review_note": "defer <filled-by-orchestrator: units> naming to the orchestrator"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/buffalo-exterminators/",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-22-a4534fc4-4fe3-4419-b8c2-bf829078a600.md"
+  },
+  "objective": "Repeat the walk captured under <filled-by-orchestrator> in the prior review handoff.",
+  "route": "website"
+}

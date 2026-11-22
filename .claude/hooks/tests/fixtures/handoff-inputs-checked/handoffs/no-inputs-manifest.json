@@ -1,0 +1,16 @@
+{
+  "$schema": "handoff-v1",
+  "id": "hic-no-inputs-manifest",
+  "mode": "direct",
+  "skill": "admin-satellite-help",
+  "objective": "Print the satellite command help.",
+  "inputs": {
+    "note": "<filled-by-orchestrator: what to explain>"
+  },
+  "outputs": {
+    "log_path": ".spec/administration/logs/admin-satellite-help/2026-11-22-hic-no-inputs-manifest.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
