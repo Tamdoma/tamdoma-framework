@@ -1,11 +1,14 @@
 /**
  * PRETOOL BASH LEASE OBSERVER TESTS
  *
- * The Bash PreToolUse entry is a fail-open lease observer with no
- * enforcement. Spawned-hook proof: a payload whose session_id matches the
- * lease owner refreshes last_seen once the gap exceeds
+ * The Bash PreToolUse entry is a fail-open lease observer plus a forked
+ * selection-writer guard. Spawned-hook proof: a payload whose session_id
+ * matches the lease owner refreshes last_seen once the gap exceeds
  * LEASE_REFRESH_THROTTLE_MS; a foreign session, malformed stdin, and a
- * missing .spec all exit 0 without touching the lease.
+ * missing .spec all exit 0 without touching the lease. A payload carrying
+ * agent_id whose command names approve-checkpoint.ts is refused: a forked
+ * agent never resolves the open checkpoint gate, while the same command
+ * without agent_id passes.
  */
 
 import { spawnSync } from 'child_process';
@@ -54,8 +57,8 @@ function spawnObserver(root: string, payload: unknown, now: number): ReturnType<
   });
 }
 
-function bashPayload(sessionId: string, command: string): Record<string, unknown> {
-  return { tool_name: 'Bash', tool_input: { command }, session_id: sessionId };
+function bashPayload(sessionId: string, command: string, agentId?: string): Record<string, unknown> {
+  return { tool_name: 'Bash', tool_input: { command }, session_id: sessionId, ...(agentId !== undefined ? { agent_id: agentId } : {}) };
 }
 
 test('matching session_id refreshes last_seen past the refresh throttle', () => {
@@ -123,6 +126,29 @@ test('no lease file and no .spec exits 0 without creating a lease', () => {
     const result = spawnObserver(root, bashPayload('sess-a', 'echo hi'), Date.now());
     expect(result.status, 'leaseless payload exits 0: ' + result.stderr).toBe(0);
     expect(fs.existsSync(leasePathAt(root)), 'observer never creates the lease').toBe(false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a forked approve-checkpoint.ts command is refused; the same command without agent_id passes', () => {
+  const root = makeRoot();
+  try {
+    const now = Date.now();
+    const stale = now - 2 * MIN;
+    writeLease(root, 'sess-a', stale);
+    const command = 'bun .claude/workflow/scripts/approve-checkpoint.ts --phase worker_gate';
+
+    const forked = spawnObserver(root, bashPayload('sess-a', command, 'agent-forked'), now);
+    expect(forked.status, 'forked caller refused: ' + forked.stderr + forked.stdout).not.toBe(0);
+    expect(String(forked.stderr + forked.stdout)).toContain('selection-writer');
+    expect(String(forked.stderr + forked.stdout)).toContain('approve-checkpoint.ts');
+    expect(leaseAt(root), 'a refused forked call still observed the lease').toEqual({ session_id: 'sess-a', last_seen: now });
+
+    writeLease(root, 'sess-a', stale);
+    const main = spawnObserver(root, bashPayload('sess-a', command), now);
+    expect(main.status, 'main session runs the script: ' + main.stderr).toBe(0);
+    expect(leaseAt(root)).toEqual({ session_id: 'sess-a', last_seen: now });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
