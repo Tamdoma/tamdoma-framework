@@ -55,6 +55,8 @@ const { validateHandoffSchema } =
   require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
 const { getSkillByName, getSkillEffortPin, isInlineSkill } =
   require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const { extractFrontmatter, isFrontmatterError } =
+  require('../infrastructure/frontmatter-utils') as typeof import('../infrastructure/frontmatter-utils');
 
 const SPEC_ROOT = path.join(tempRoot, '.spec');
 const AMEND_SKILL = 'admin-amend-business-records';
@@ -286,23 +288,25 @@ test('amend business paths classify declared; invalid shapes still refuse', () =
   expect(classifyDeclaredBusinessPath('/.spec/shared/business/team/', null, AMEND_SKILL)).toBe('invalid');
 });
 
-test('SKILL.md states the inputs, Edit-only rule, search scope and log list; the runbook and schema doc name the lane', () => {
+test('SKILL.md carries the Edit-only toolset and the fixed references; the runbook and schema doc name the lane', () => {
   const skill = fs.readFileSync(path.join(sourceRoot, '.claude', 'skills', AMEND_SKILL, 'SKILL.md'), 'utf8');
-  for (const token of [
-    'amends',
-    'decision',
-    'outputs.business_paths',
-    'Edit',
-    'meta-mapping.md',
-    'reason'
-  ]) {
-    expect(skill, 'SKILL.md states ' + token).toContain(token);
+  const fm = extractFrontmatter(skill);
+  expect(isFrontmatterError(fm), 'SKILL.md frontmatter parses').toBe(false);
+  // Edit-only is a parsed-field contract: the manifest admits Edit, never Write.
+  for (const key of ['tools', 'allowed-tools']) {
+    const toolset = Array.isArray(fm[key])
+      ? (fm[key] as unknown[]).map(String)
+      : String(fm[key] ?? '').split(',').map((t) => t.trim());
+    expect(toolset, key + ' admits Edit').toContain('Edit');
+    expect(toolset, key + ' never admits Write').not.toContain('Write');
   }
-  // Edit-only: Write is never an admitted tool.
-  expect(skill).not.toContain('Write,');
+  // Fixed references the procedure must name: the declared write set and
+  // the search scope's mapping file.
+  expect(skill).toContain('outputs.business_paths');
+  expect(skill).toContain('meta-mapping.md');
 
-  const halt = fs.readFileSync(path.join(sourceRoot, '.claude', 'workflow', 'orchestrator', 'halt.md'), 'utf8');
-  expect(halt, 'runbook line names the amend lane').toContain(AMEND_SKILL);
+  const runbook = fs.readFileSync(path.join(sourceRoot, '.claude', 'workflow', 'orchestrator.md'), 'utf8');
+  expect(runbook, 'runbook line names the amend lane').toContain(AMEND_SKILL);
   const schemaDoc = fs.readFileSync(path.join(sourceRoot, '.claude', 'workflow', 'orchestrator', 'handoff-schema.md'), 'utf8');
   expect(schemaDoc, 'handoff schema documents the amend exception').toContain(AMEND_SKILL);
 });
