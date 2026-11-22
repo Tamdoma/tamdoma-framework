@@ -31,6 +31,7 @@ const {
   putDeferredProgression,
   openPendingInlineCompletion,
   readHookState,
+  recordAgentStart,
   replayCommand,
   setEffortFailure
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
@@ -347,6 +348,21 @@ test('reconcile binds deferred gates and completion to the exact handoff attempt
     replacement: dispatches[replacement.window_key],
     liveOutcome: dispatches[live.window_key].completion_outcome
   }).toEqual({ replacement, liveOutcome: 'passed' });
+});
+
+test('TaskStop recheck uses the handback transcript when the ledger has a start but no stop', () => {
+  const label = 'taskstop-start-only';
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [
+    forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)
+  ]);
+  recordAgentStart(SESSION, AGENT);
+  const dispatch = seedMismatchDeferral(label, transcript);
+  const dispatchId: string = SESSION + ':tu-' + label;
+  const priorRecordId: string = readHookState(true).effort_failures![dispatchId].record_id;
+
+  const result = runRecheck(SKILL, dispatch);
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expectMismatchCleared(dispatch, dispatchId, priorRecordId);
 });
 
 test('reconcile-effort-4: the printed recheck command clears a stored mismatch', () => {
