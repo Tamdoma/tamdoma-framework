@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseHtml } from 'node-html-parser';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
-import { chainTest } from './chain-test';
+import { chainTest, SITE_NAV_ROUTES_LIMIT_MS } from './chain-test';
 import {
   CHAIN_NETWORK_ID,
   chainRoot,
@@ -155,5 +155,5 @@ describe('site nav routes', () => {
     } finally {
       project.cleanup();
     }
-  }, 12_000);
+  }, SITE_NAV_ROUTES_LIMIT_MS);
 });

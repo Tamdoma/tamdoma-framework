@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
-import { chainTest } from './chain-test';
+import { chainTest, RECORDED_REPLAY_LIMIT_MS } from './chain-test';
 import {
   CHAIN_NETWORK_ID,
   chainRoot,
@@ -91,8 +91,6 @@ const recordedPass = async (ctx: Ctx, stateDir: string, markerDir: string): Prom
 };
 
 describe('recorded replay', () => {
-  // The limit is three times the slowest passing land run under host load
-  // (11.1 s).
   chainTest(import.meta.path, 'both audited chain passes replay the committed set without live tools', async () => {
     const project = createTempProjectRoot('chain-evidence-recorded-');
     try {
@@ -113,5 +111,5 @@ describe('recorded replay', () => {
     } finally {
       project.cleanup();
     }
-  }, 34_000);
+  }, RECORDED_REPLAY_LIMIT_MS);
 });

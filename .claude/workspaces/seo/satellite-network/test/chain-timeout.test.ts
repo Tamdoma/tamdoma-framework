@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { RECORDED_REPLAY_LIMIT_MS, SITE_NAV_ROUTES_LIMIT_MS } from './chain-test';
 
 const assertChainDeadline = (file: string, limitMs: number): void => {
   const root: string = mkdtempSync(join(tmpdir(), 'chain-timeout-'));
@@ -40,9 +41,9 @@ const assertChainDeadline = (file: string, limitMs: number): void => {
 };
 
 test('a timed-out chain test stops its checker descendants', () => {
-  assertChainDeadline('site-nav-routes.test.ts', 12_000);
-}, 45_000);
+  assertChainDeadline('site-nav-routes.test.ts', SITE_NAV_ROUTES_LIMIT_MS);
+}, SITE_NAV_ROUTES_LIMIT_MS + 33_000);
 
 test('the recorded-pass chain test enforces its measured deadline', () => {
-  assertChainDeadline('chain-evidence-replay.test.ts', 15_000);
-}, 55_000);
+  assertChainDeadline('chain-evidence-replay.test.ts', RECORDED_REPLAY_LIMIT_MS);
+}, RECORDED_REPLAY_LIMIT_MS + 40_000);
