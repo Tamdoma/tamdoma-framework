@@ -268,6 +268,11 @@ export function getCheckpointGate(): CheckpointGateState | null {
   return state.checkpoint_gate || null;
 }
 
+export function sameCheckpointGateEntry(left: CheckpointGateState, right: CheckpointGateState): boolean {
+  return left.blueprint === right.blueprint && left.phase === right.phase && left.phaseIndex === right.phaseIndex &&
+    left.phase_entered_at === right.phase_entered_at && left.createdAt === right.createdAt;
+}
+
 /**
  * Gate-shaped skip target for an unrun checkpoint phase: when the locked
  * snapshot's current effective phase is checkpoint:true, the checked skip
@@ -389,6 +394,16 @@ interface GateTransitionOutcome {
   commitTotal: number;
 }
 
+type StampedCheckpointGate = CheckpointGateState & {
+  prompt_stamp: NonNullable<CheckpointGateState['prompt_stamp']>;
+};
+
+interface CheckpointApproval {
+  phase: string;
+  owner?: string;
+  stampedGate?: StampedCheckpointGate;
+}
+
 function emptyTransitionOutcome(resolution: CheckpointResolutionResult): GateTransitionOutcome {
   return { resolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
 }
@@ -401,10 +416,24 @@ function emptyTransitionOutcome(resolution: CheckpointResolutionResult): GateTra
  */
 function resolveGateTransition(
   outcome: CheckpointOutcome['outcome'],
-  opts?: { phase?: string; owner?: string }
+  opts?: CheckpointApproval & { gate: CheckpointGateState | null }
 ): CheckpointResolutionResult {
   const result = withLeaseLock(null, () => withProgression<GateTransitionOutcome>((state, snapshot, content): ProgressionOutcome<GateTransitionOutcome> => {
-    const persistedGate = state.checkpoint_gate;
+    const persistedGate: CheckpointGateState | null = state.checkpoint_gate ?? null;
+    if (opts && persistedGate !== opts.gate &&
+      (!persistedGate || !opts.gate || !sameCheckpointGateEntry(persistedGate, opts.gate))) {
+      return {
+        result: emptyTransitionOutcome({ status: 'invalid-gate', message: `Checkpoint gate for "${opts.phase}" changed before approval` }),
+        write: null
+      };
+    }
+    if (opts?.stampedGate && (persistedGate?.status !== 'awaiting_user'
+      || persistedGate.prompt_stamp?.key !== opts.stampedGate.prompt_stamp.key)) {
+      return {
+        result: emptyTransitionOutcome({ status: 'invalid-gate', message: `Checkpoint gate for "${opts.phase}" is no longer awaiting approval on the stamped prompt` }),
+        write: null
+      };
+    }
     if (!persistedGate && outcome !== 'skipped') {
       return {
         result: { resolution: { status: 'resolved', gate: null, advancement: null }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
@@ -625,15 +654,15 @@ function resolveGateTransition(
   return result.resolution;
 }
 
-function approveCheckpoint(opts?: { phase?: string; owner?: string }): CheckpointResolutionResult {
-  const gate = readHookState().checkpoint_gate;
-  if (gate !== undefined && gate !== null) {
+function approveCheckpoint(opts: CheckpointApproval): CheckpointResolutionResult {
+  const gate: CheckpointGateState | null = opts.stampedGate ?? readHookState(true).checkpoint_gate ?? null;
+  if (gate !== null) {
     const refusal = deliverableRefusal(gate);
     if (refusal !== null) {
       return { status: 'invalid-gate', message: refusal };
     }
   }
-  return resolveGateTransition('approved', opts);
+  return resolveGateTransition('approved', { ...opts, gate });
 }
 
 function skipCheckpoint(): CheckpointResolutionResult {
@@ -653,16 +682,17 @@ function skipCheckpoint(): CheckpointResolutionResult {
  * with the caller's phase and owner, skip its own target derivation, stop
  * keeps the mutate path; anything else is refused as invalid-gate.
  */
-export function resolveCheckpointGate({ action, phase, owner }: {
+export function resolveCheckpointGate({ action, phase, owner, stampedGate }: {
   action: string;
   phase?: string;
   owner?: string;
+  stampedGate?: StampedCheckpointGate;
 }): CheckpointResolutionResult {
   if (action === 'approve') {
     if (phase === undefined) {
       return { status: 'invalid-gate', message: 'approve requires the phase it resolves; none was given' };
     }
-    return approveCheckpoint({ phase, owner });
+    return approveCheckpoint({ phase, owner, stampedGate });
   }
   if (action === 'skip') {
     return skipCheckpoint();

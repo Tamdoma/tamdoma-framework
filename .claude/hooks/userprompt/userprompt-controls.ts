@@ -277,7 +277,10 @@ function stampCheckpointPrompt(prompt: string, controls: HookStateControls, sess
   const now = Date.now();
   controls.mutateHookStateStrict((state) => {
     const live = state.checkpoint_gate;
-    if (!live || live.status !== 'awaiting_user') {
+    if (!live || live.status !== 'awaiting_user' || !controls.sameCheckpointGateEntry(gate, live)) {
+      return;
+    }
+    if (live.prompt_stamp && live.prompt_stamp.at > now) {
       return;
     }
     live.prompt_stamp = {

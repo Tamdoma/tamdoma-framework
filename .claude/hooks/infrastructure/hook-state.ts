@@ -204,6 +204,7 @@ export type {
 export {
   setCheckpointGate,
   armManualCheckpointGate,
+  sameCheckpointGateEntry,
   getCheckpointGate,
   unrunCheckpointSkipTarget,
   resolveCheckpointGate,

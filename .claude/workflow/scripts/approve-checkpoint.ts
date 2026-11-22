@@ -51,7 +51,10 @@ function main(): void {
 
   let resolution: CheckpointResolutionResult;
   try {
-    resolution = resolveCheckpointGate({ action: 'approve', phase, owner: 'approve-checkpoint' });
+    resolution = resolveCheckpointGate({
+      action: 'approve', phase, owner: 'approve-checkpoint',
+      stampedGate: { ...gate, prompt_stamp: gate.prompt_stamp }
+    });
   } catch (error) {
     refuse(error instanceof Error ? error.message : String(error));
   }
