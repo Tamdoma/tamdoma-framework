@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { walkFilesCached: walkFiles } = require('../walk-files.js');
 
 // D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
 // cannot import framework code.
@@ -101,13 +100,18 @@ function readComposition(file) {
   }
 }
 
+function compositionFiles(dir) {
+  const { walkFilesCached } = require('../walk-files.js');
+  return walkFilesCached(dir, '.json');
+}
+
 // Custom compositions: { name, composition, finding? } where name is the
 // slug path under custom/. Moved verbatim from composition-checks.js
 // (review-capture-by-unit): one loader shared by the parity checks and the
 // finished-site capture's selection engine.
 function loadCustomCompositions(compositionMapsPath) {
   const customDir = path.join(compositionMapsPath, 'custom');
-  return walkFiles(customDir, '.json').map((file) => ({
+  return compositionFiles(customDir).map((file) => ({
     name: path.relative(customDir, file).replace(/\.json$/, '').replace(/\\/g, '/'),
     ...readComposition(file),
   }));
@@ -117,7 +121,7 @@ function loadCustomCompositions(compositionMapsPath) {
 // templateType (file base name). Moved verbatim from composition-checks.js.
 function loadTemplateCompositions(compositionMapsPath) {
   const templatesDir = path.join(compositionMapsPath, 'templates');
-  return walkFiles(templatesDir, '.json').map((file) => {
+  return compositionFiles(templatesDir).map((file) => {
     const read = readComposition(file);
     return {
       name: (read.composition && (read.composition.templateType || path.basename(file, '.json'))) || path.basename(file, '.json'),
