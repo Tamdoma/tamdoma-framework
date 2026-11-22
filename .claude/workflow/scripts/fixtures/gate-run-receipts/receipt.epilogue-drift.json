@@ -1,5 +1,5 @@
 {
-  "declared_sha256": "958d5c5c2d4547b9abd8920d5db25f165e2969534acbde81eb1955225fe6be4d",
-  "reason": "verify-fail-blocks leaf (2026-10-27) edited the test-verify Repairs epilogue so FAIL on a non-repairs phase logs result: FAILED; the recorded run predates the edit and its lock keeps the bytes the run consumed. A re-record refreshes this file and deletes the drift.",
+  "declared_sha256": "c69c55f628b20fc4efeafe77a8eaea0c782c9e3352aa3e99ef181b7ca8a012b4",
+  "reason": "repair-round-bound leaf (2026-11-22) edited the test-verify Repairs epilogue to document the exit-1 HALT: INCOMPLETE line emitted after the envelope is written on a third consecutive failing run and the OPERATOR_DISPOSITION lines printed on exhaustion; the recorded run predates the edit and its lock keeps the bytes the run consumed. A re-record refreshes this file and deletes the drift.",
   "recorded_sha256": "d1c34cc459ca0034f53b3d59ead647dca1c2d79a79dd8154163f9d292fd873a5"
 }

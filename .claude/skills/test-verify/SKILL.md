@@ -288,7 +288,7 @@ Run emit after the verdict is final:
 bun .claude/skills/_shared/scripts/gate-repairs.ts emit <run_dir>/findings.json <run_dir>/repairs.json
 ```
 
-Exit 0 prints `WRITTEN <path> <unit-count>`. Exit 1 prints `UNMAPPABLE_FINDING:<route>:<code>:<unit>` or a `gate-repairs:` schema error: the FAIL verdict stands, no `repairs.json` is written, and the emit error is recorded in the log. Exit 2 is usage.
+Exit 0 prints `WRITTEN <path> <unit-count>`. Exit 1 prints `UNMAPPABLE_FINDING:<route>:<code>:<unit>` or a `gate-repairs:` schema error: the FAIL verdict stands, no `repairs.json` is written, and the emit error is recorded in the log. Exit 1 also prints `HALT: INCOMPLETE:<unit_id>:<kind>:<items>` after writing the envelope when a third consecutive failing run of the same gate stages a unit for the same kind. The FAIL verdict stands. Record the halt lines at column zero and include any `OPERATOR_DISPOSITION:<unit_id>:<judgment>` lines from emit in the gate log. Exit 2 is usage.
 
 ### Return Format
 
