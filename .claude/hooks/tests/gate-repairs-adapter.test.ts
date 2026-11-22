@@ -1027,6 +1027,24 @@ test('emit halts the third consecutive same-gate run staging one unit for one ki
   expect(envelope.operator_dispositions).toEqual([currentDoc.findings[2]]);
 });
 
+test('emit prints all findings for an exhausted unit and kind on one halt line', () => {
+  const parent: string = path.join(fixtureRoot, 'round-bound-halt-items');
+  const color = { unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'], judgment: 'colors', producer: 'dev-assemble-batch' };
+  const rhythm = { ...color, items: ['Missing section gap'], judgment: 'rhythm' };
+  const checks = { unit_id: 'home', kind: 'failing_checks', path: 'index.astro', items: ['Missing image'] };
+  stageGateRun(parent, 'gate-first', 1_000, { repairs: [color, checks] });
+  stageGateRun(parent, 'gate-second', 2_000, { repairs: [color, checks] });
+
+  const findings = [color, checks, rhythm];
+  const { r, outAbs } = emitInRunDir(parent, 'gate-third', { ...BOUND_DOC, gate_handoff_id: 'gate-third', findings });
+  expect(r.code, r.stderr).toBe(1);
+  expect(r.stderr.trimEnd().split('\n')).toEqual([
+    'HALT: INCOMPLETE:home:rendered_review:Color mismatch; Missing section gap',
+    'HALT: INCOMPLETE:home:failing_checks:Missing image',
+  ]);
+  expect(JSON.parse(fs.readFileSync(outAbs, 'utf8')).repairs).toEqual(findings);
+});
+
 test('emit does not halt across kinds or operator-produced stagings', () => {
   const parent = path.join(fixtureRoot, 'round-bound-t2');
   // Two failing_checks stagings of u2 cannot halt a rendered_review run.
