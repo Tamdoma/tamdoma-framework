@@ -140,8 +140,7 @@ const main = async (): Promise<void> => {
     .map((key: string): string => stringField(inputs, key))
     .filter((value: string): boolean => value.length > 0)
     .map((value: string): string => resolveRepoPathField(value))
-    // The review checklist: a changed rule re-judges every route.
-    .concat(path.join(import.meta.dir, "..", "subroutines", "verify", "finished-site-review.md"));
+    .concat(import.meta.path, path.join(import.meta.dir, "..", "subroutines", "verify", "finished-site-review.md"));
   const stub = process.env.SITE_REVIEW_CAPTURE_STUB === "1";
   const browser: IsolatedBrowser | null = stub
     ? null
