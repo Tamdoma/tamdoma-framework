@@ -5,7 +5,7 @@
 // Runs the real reject script as a subprocess (D9).
 
 import { describe, expect, test } from 'bun:test';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { createFixture, treeDigest, type DiscardFixture } from './fixture';
@@ -17,6 +17,27 @@ const intentOf = (fix: DiscardFixture): { discard_sites: string[]; halt_sites: s
   (fix.readLedger().update_cycles as { gate_intent: unknown }[]).at(-1)?.gate_intent as never;
 
 describe('reject 0.3.0 paths (criteria 1-2)', () => {
+  test('an invalid site leaves the armed legacy checkpoint and ledger unchanged', async () => {
+    const fix: DiscardFixture = await createFixture({ noCycle: true });
+    try {
+      fix.writeGatePhase();
+      fix.writeGate();
+      const beforeGate = fix.readGate();
+      const beforeState: string = readFileSync(fix.stateMdPath(), 'utf8');
+      const beforeLedger = fix.readLedger();
+
+      const result = fix.runReject(['misspelled-site'], 'operator rejected a selected site');
+
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain('SATELLITE_SITE_NOT_FOUND');
+      expect(fix.readGate()).toEqual(beforeGate);
+      expect(readFileSync(fix.stateMdPath(), 'utf8')).toBe(beforeState);
+      expect(fix.readLedger()).toEqual(beforeLedger);
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
   test('a 0.3.0 ledger with named sites halts them, resolves approve, prints DONE, returns void', async () => {
     const fix = await createFixture({ frozenLedger: true });
     try {
