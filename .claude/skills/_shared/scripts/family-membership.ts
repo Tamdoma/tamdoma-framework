@@ -37,6 +37,7 @@
 // manifest leaves the output below unchanged.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { inspect } from 'node:util';
 import * as yaml from 'js-yaml';
 import { fileExists } from './batch-size-fit';
 import { readLandingCensus } from '../libraries/landing-census';
@@ -75,13 +76,10 @@ export interface WriterManifest {
 }
 
 // One unit of the planner manifest.yaml found in the compositions dir:
-// path is the unit's composition output path relative to the dir,
-// wireframe_path the declared <root>/wireframes/<stem>.md (null on landing
-// units and old manifests).
+// path is the unit's composition output path relative to the dir.
 export interface PlannerUnitRef {
   unit_id: string;
   path: string;
-  wireframe_path: string | null;
 }
 
 export interface StemGate {
@@ -361,43 +359,33 @@ const required = (flags: Map<string, string>, key: string): string => {
   return v;
 };
 
-// The planner manifest in the compositions dir: lenient read — a missing
-// units list or missing keys means no declared wireframe paths, matching
-// the absent-manifest behavior.
-const loadPlannerManifest = (file: string): PlannerUnitRef[] => {
-  const data = yaml.load(readFileSync(file, 'utf8'));
-  const rec = isRecord(data) ? data : {};
-  const rawUnits = Array.isArray(rec.units) ? rec.units : [];
-  return rawUnits.map((entry): PlannerUnitRef => {
-    const u = isRecord(entry) ? entry : {};
-    return {
-      unit_id: typeof u.unit_id === 'string' && u.unit_id !== '' ? u.unit_id : '<unnamed unit>',
-      path: typeof u.path === 'string' ? u.path : '',
-      wireframe_path: typeof u.wireframe_path === 'string' && u.wireframe_path !== '' ? u.wireframe_path : null,
-    };
-  });
-};
-
 // Builds the stem gate from the manifest's non-null wireframe_path values.
 // Every declared path must have the <root>/wireframes/<name>.md form, all
 // roots must agree, and the one root must hold a readable wireframe set;
 // violations become manifestErrors and leave stemGate null so the resolve
 // still runs without stem checks and the errors print in the same sorted
 // array.
-const stemGateOf = (manifestUnits: PlannerUnitRef[]): { stemGate: StemGate | null; manifestErrors: AssignmentError[] } => {
+const stemGateOf = (file: string): { stemGate: StemGate | null; manifestErrors: AssignmentError[] } => {
+  const data = yaml.load(readFileSync(file, 'utf8'));
+  const rec = isRecord(data) ? data : {};
+  const rawUnits = Array.isArray(rec.units) ? rec.units : [];
+  const manifestUnits: PlannerUnitRef[] = [];
   const manifestErrors: AssignmentError[] = [];
   const roots: { unit: string; raw: string; resolved: string }[] = [];
-  for (const u of manifestUnits) {
+  for (const entry of rawUnits) {
+    const u = isRecord(entry) ? entry : {};
+    const unit: string = typeof u.unit_id === 'string' && u.unit_id !== '' ? u.unit_id : '<unnamed unit>';
+    const path: string = typeof u.path === 'string' ? u.path : '';
+    manifestUnits.push({ unit_id: unit, path });
     const p = u.wireframe_path;
-    if (p === null) continue;
-    const name = basename(p);
-    const root = dirname(dirname(p));
-    if (basename(dirname(p)) !== 'wireframes' || name === '.md' || !name.endsWith('.md') || root === '' || root === p) {
-      manifestErrors.push(err('WIREFRAME_PATH_INVALID', u.unit_id, 'planner',
-        'unit ' + u.unit_id + ' wireframe_path ' + p + ' is not of the form <root>/wireframes/<name>.md'));
+    if (p === null || p === undefined) continue;
+    if (typeof p !== 'string' || !/\/wireframes\/[^/]+\.md$/.test(p)) {
+      manifestErrors.push(err('WIREFRAME_PATH_INVALID', unit, 'planner',
+        'unit ' + unit + ' wireframe_path ' + inspect(p) + ' is not of the form <root>/wireframes/<name>.md'));
       continue;
     }
-    roots.push({ unit: u.unit_id, raw: p, resolved: resolve(resolveRepoPathField(root)) });
+    const root: string = dirname(dirname(p));
+    roots.push({ unit, raw: p, resolved: resolve(resolveRepoPathField(root)) });
   }
   const distinctRoots = [...new Set(roots.map((r) => r.resolved))];
   if (distinctRoots.length > 1) {
@@ -433,7 +421,7 @@ const check = (args: string[]): void => {
   const compositions = loadCompositions(compositionsDir);
   const census = censusMode ? loadCensus(required(flags, '--landing-census'), required(flags, '--offer-slug')) : null;
   const gate = !censusMode && existsSync(join(compositionsDir, 'manifest.yaml'))
-    ? stemGateOf(loadPlannerManifest(join(compositionsDir, 'manifest.yaml')))
+    ? stemGateOf(join(compositionsDir, 'manifest.yaml'))
     : null;
   const result = resolveFamilies(
     census === null
