@@ -1,5 +1,5 @@
 name: blueprint-schema
-version: "1.0.4"
+version: "1.0.5"
 description: Validates blueprint frontmatter for multi-phase project workflows
 
 required_fields:
