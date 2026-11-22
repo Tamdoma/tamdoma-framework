@@ -58,13 +58,14 @@ const consumerEnv = (): NodeJS.ProcessEnv => {
 // node_modules stays a dir link — nothing derives the repo root from it.
 // The source's own installed-release marker is never copied (review F2):
 // the caller writes the scratch marker as a real file. Secret .env names
-// never land.
+// never land. issues/ never lands either: a release drops it (RELEASE_DROPS
+// in release-build.ts), so no consumer holds it.
 const materializeFramework = (root: string, source: string): void => {
   for (const entry of readdirSync(source, { withFileTypes: true })) {
     const name = entry.name;
     if (name === '.git' || name === '.pi-command-logs' || name === '.temp') continue;
     if (name === '.env' || (name.startsWith('.env.') && name !== '.env.example')) continue;
-    if (name === 'node_modules') continue;
+    if (name === 'node_modules' || name === 'issues') continue;
     const src = join(source, name);
     const dst = join(root, name);
     if (name === '.claude') {

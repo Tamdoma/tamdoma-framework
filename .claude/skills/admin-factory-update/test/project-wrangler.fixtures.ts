@@ -160,6 +160,9 @@ if (!existsSync(toolBin)) {
   throw new Error("tool binary missing after the second --check");
 }
 process.stdout.write("tool-preflight-recovery-ok version=4.54.0" + NL);
+// The scratch half below reads the framework clone only, so the consumer
+// and its installs go before the scratch installs are added.
+rmSync(consumerDir, { recursive: true, force: true });
 
 // Criterion 6 scratch half: root install, tool install, scan and lint all
 // exit 0 on a clone carrying the tool folder's node_modules.
