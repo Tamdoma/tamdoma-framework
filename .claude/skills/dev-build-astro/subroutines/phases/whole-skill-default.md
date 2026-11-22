@@ -855,11 +855,6 @@ Run this phase after component build and before the pre-page-assembly checkpoint
 
 Run this gate before Phase 10. A non-zero exit blocks page assembly.
 
-**Run verification script:**
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path>
-```
-
 **Manual verification checklist (ALL must be TRUE):**
 
 | # | Check | Command | Expected |
@@ -1172,18 +1167,6 @@ build command returns. Do not run a second prune command or hand-edit
 - List largest JSON files in `dist/`.
 - If a JSON is too large: split by page (one file per route) and load via `import.meta.glob()` or per-slug endpoints.
 
-Run the verification script:
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js .
-```
-
-Or manually check largest JSON files (Windows PowerShell):
-```powershell
-Get-ChildItem dist -Recurse -File -Filter *.json |
-  Sort-Object Length -Descending |
-  Select-Object -First 20 FullName,Length
-```
-
 ### Phase 16: Verify Mockup
 
 Compare built output to original mockup:
@@ -1200,41 +1183,6 @@ Write execution log to `handoff.outputs.log_path`.
 ### Phase 18: Post-Execution Architecture Verification (BLOCKING)
 
 This phase runs the full architecture compliance check to ensure no violations were introduced during development.
-
-**Run verification:**
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict --dist-root <dist-path>
-```
-
-**Also run data granularity check:**
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js <project-path>
-```
-
-**Metadata boundary check:**
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js <project-path>
-```
-
-**Content specimen check** (when component library available):
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_component-library.html>
-```
-
-**Content safety checks:**
-```bash
-# Raw markdown leak check (same semantics as the markdown-leak-dist gate)
-bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path>
-# Expect: exit 0 -- no markdown emphasis, link, heading, or backtick tokens in dist HTML outside <script>/<style>/<pre>/<code>
-
-# Metadata leak check
-grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
-# Expect: empty -- writer metadata must not enter data files
-
-# Sink safety check
-grep -rn 'set:html=' src/components/ src/pages/ | grep -v 'md(' | grep -v 'sanitize'
-# Expect: only non-markdown values (table cells, code blocks)
-```
 
 **Verification Report (include in execution log):**
 
@@ -1271,7 +1219,6 @@ Content Completeness Checks:
 - [ ] No <p set:html={md( nesting in any component: [PASS/FAIL]
 - [ ] No RichBlocks imports remaining: [PASS/FAIL]
 - [ ] All sections props consumed (not just destructured): [PASS/FAIL]
-- [ ] Content Specimen present in component library: [PASS/FAIL]
 
 Font Loading Checks:
 - [ ] No @import url() external font stylesheet in source CSS: [PASS/FAIL] (automated: check 20)

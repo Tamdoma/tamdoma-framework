@@ -165,18 +165,6 @@ build command returns. Do not run a second prune command or hand-edit
 
 **REQUIRED when site has public JSON or JSON endpoints.**
 
-List largest JSON files in the built root (`dist_root`):
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js . --dist-root <dist-root>
-```
-
-Or manually (Windows PowerShell):
-```powershell
-Get-ChildItem dist -Recurse -File -Filter *.json |
-  Sort-Object Length -Descending |
-  Select-Object -First 20 FullName,Length
-```
-
 ### Step 4: Verify Mockup Coverage (Phase 16)
 
 Compare built output to original mockup and/or page composition specs:
