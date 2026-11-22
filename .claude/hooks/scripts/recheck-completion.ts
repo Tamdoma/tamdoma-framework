@@ -456,6 +456,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   const dispatchId = dispatchIdOf(dispatch);
   const ledger = ledgerEntry(state, dispatch);
   const records: EffortEvidenceRecord[] = dispatchEvidenceRecords(dispatchId);
+  const supersedes: string | null = records.at(-1)?.record_id ?? null;
   const latestStart = ledger?.events.findLast((event) => event.kind === 'start');
   const taskStopWithoutLedgerStop: boolean = ledger !== null
     && !ledger.events.some((event) => event.kind === 'stop')
@@ -507,7 +508,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     tool_use_id: dispatch.tool_use_id ?? null,
     agent_id: source.agentId,
     source: 'cli-replay',
-    supersedes: null
+    supersedes
   });
   rebuilt.dispatch_id = dispatchId;
 
@@ -542,6 +543,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     },
     recovered_children: recovered.length > 0 ? recovered : undefined,
     evidenceSource: 'cli-replay',
+    effortEvidenceSupersedes: supersedes,
     recheck: true
   }, held);
   return result === null

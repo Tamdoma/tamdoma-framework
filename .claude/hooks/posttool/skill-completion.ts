@@ -126,6 +126,7 @@ export interface CompleteDispatchContext {
   effortEvidence?: EffortObservationInput;
   expectedPin?: { model: string; effort: string };
   evidenceSource?: EvidenceSource;
+  effortEvidenceSupersedes?: string | null;
   // Skill failure text supplied by posttool-failure-skill.ts, or by
   // posttool-taskstop-skill.ts for a stopped positional run; kept ahead of
   // every computed failure class.
@@ -794,7 +795,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
       tool_use_id: dispatch.tool_use_id ?? null,
       agent_id: dispatch.agent_id ?? null,
       source: ctx.evidenceSource ?? (input.kind === 'inline' ? 'inline-reconcile' : 'subagentstop'),
-      supersedes: null
+      supersedes: ctx.effortEvidenceSupersedes ?? null
     };
     record = input.kind === 'fork'
       ? buildForkEvidence(expected, input, meta)
