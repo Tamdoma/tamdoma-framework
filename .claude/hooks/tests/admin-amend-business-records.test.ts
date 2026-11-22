@@ -173,7 +173,12 @@ test('amend handoff declares the record and a worker Edit to the existing file i
   // Criterion 2 inside the same live window: Write, unlisted, missing and
   // from-client stays refused, and the amend list is Edit-only.
   expectDeny(runWrite(TEAM.slice(1), '# overwrite\n', 'amend-worker-1'), 'amend', 'Write to the listed record denied');
-  expectDeny(runEdit(GAPS.slice(1), 'Rating 4.9 stars', 'x', 'amend-worker-1'), 'amend', 'Edit to an unlisted record denied');
+  // A record outside the amend list denies as an ordinary business write,
+  // not with the amend message: the amend window only governs its own paths.
+  expectDeny(runEdit(GAPS.slice(1), 'Rating 4.9 stars', 'x', 'amend-worker-1'), 'business writes', 'Edit to an unlisted record denied');
+  writeTemp(AMEND_HANDOFF.slice(1), amendHandoffJson([TEAM, MISSING], amendsFor([TEAM, MISSING])));
+  closeDeclaredOutputWindow('.spec/orchestrator/handoffs/amend-business-records.json');
+  expect(dispatchHandoff(AMEND_SKILL, AMEND_HANDOFF).exitCode, 'amend dispatch declaring the missing file admitted').toBe(0);
   expectDeny(runEdit(MISSING.slice(1), 'a', 'b', 'amend-worker-1'), 'amend', 'Edit to a listed missing file denied');
   writeTemp(AMEND_HANDOFF.slice(1), amendHandoffJson([TEAM, FROM_CLIENT], amendsFor([TEAM, FROM_CLIENT])));
   expectDeny(runEdit(FROM_CLIENT.slice(1), 'Intake', 'x', 'amend-worker-1'), 'from-client', 'Edit under from-client denied');
