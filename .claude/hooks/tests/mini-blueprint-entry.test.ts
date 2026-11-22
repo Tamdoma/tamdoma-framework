@@ -195,6 +195,19 @@ describe('mini-blueprint-entry', () => {
     expect(approvalIndex < handoffIndex, 'approval precedes handoff writing in the runbook').toBe(true);
   });
 
+  test('runbook drafts every walk phase handoff through draft --mode direct and closes reviews at the Repair Lane (walk-gates-carry-phase criterion 7)', () => {
+    const runbook = readSource('.claude/workflow/orchestrator/mini-blueprint-plan.md');
+    const walking = runbook.split('## Plan Walking')[1]?.split('\n## ')[0] ?? '';
+    expect(walking !== '', 'runbook has a Plan Walking section').toBe(true);
+    assertContains(walking, 'draft --mode direct', 'every walk phase handoff is drafted through draft --mode direct');
+    assertContains(walking, 'Design Request Walk', 'the Design Request Walk exception is named');
+    assertContains(walking, 'repairs: []', 'a walk review closes on a fresh run that writes repairs: []');
+    assertContains(walking, 'Repair Lane', 'the close rule points at parallel.md Repair Lane');
+    assertContains(walking, 'auto-advances after deterministic verification passes', 'the auto-advance claim survives for non-review phases');
+    const autoLine = runbook.split('\n').find((l) => l.includes('auto-advances after deterministic verification passes')) ?? '';
+    expect(autoLine, 'the auto-advance claim names which phases it covers: ' + autoLine).toMatch(/non-review|non-repair|except/i);
+  });
+
   test('the docs and shape contract carry the entry', () => {
     assertContains(readSource(COMMANDS_DOC), '/admin-mini-blueprint', 'commands.md names the typed entry');
     assertContains(readSource(LLM_DOC), 'admin-mini-blueprint', 'llm-context.md names the typed entry');

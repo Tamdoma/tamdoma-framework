@@ -1,0 +1,24 @@
+{
+  "$schema": "handoff-v1",
+  "id": "83a62e88-296e-49a5-959b-26033cff9dfe",
+  "mode": "direct",
+  "skill": "test-verify",
+  "inputs": {
+    "workspace": "website",
+    "project_name": "buffalo-exterminators",
+    "project_path": "/website",
+    "dist_root": "/website/dist",
+    "phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/e7b0cc56-e636-4531-a9fe-ea1e89004a33.json",
+    "previous_phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/4e2dc2d3-8de1-4085-b342-fb53a44b5c6a.json",
+    "component_library_path": "/.spec/workspaces/website/deliverables/design/components/buffalo-exterminators/",
+    "composition_maps_path": "/.spec/workspaces/website/deliverables/design/compositions/buffalo-exterminators/",
+    "design_system_path": "/.spec/shared/deliverables/design/design-system/",
+    "writer_content_path": "/.spec/workspaces/website/deliverables/writing/pages/buffalo-exterminators/"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/render-verify/buffalo-exterminators/",
+    "log_path": "/.spec/workspaces/website/logs/testing/test-verify/2026-11-22-83a62e88-296e-49a5-959b-26033cff9dfe.md"
+  },
+  "objective": "Eighth verify-render run. Capture every route by script as usual, then open and judge captures for the routes changed since the previous review. List every other route in site-review.json routes as carried, not judged this round, and record that in coverage. One finding per defect, with its tile file and section id. Group findings by class with a route list where one defect repeats.",
+  "route": "render"
+}

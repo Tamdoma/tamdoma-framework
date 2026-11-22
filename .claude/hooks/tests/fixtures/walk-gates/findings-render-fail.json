@@ -1,0 +1,28 @@
+{
+  "route": "development-render-verify",
+  "verdict": "fail",
+  "blueprint": "website/local-business-website",
+  "output_dir": "/.temp/walk-gates/render-out",
+  "units_per_batch": 2,
+  "gate_handoff_id": "WALK_GATE_ID",
+  "phase": "development-render-verify",
+  "scope": "render",
+  "findings": [
+    {
+      "unit_id": "src-pages-index",
+      "kind": "rendered_review",
+      "path": "src/pages/index.astro",
+      "items": ["colors: hero uses the wrong surface pair"],
+      "producer": "dev-assemble-batch",
+      "judgment": "colors"
+    },
+    {
+      "unit_id": "src-pages-contact",
+      "kind": "rendered_review",
+      "path": "src/pages/contact.astro",
+      "items": ["empty card: contact form block renders no body"],
+      "producer": "dev-assemble-batch",
+      "judgment": "empty-box"
+    }
+  ]
+}
