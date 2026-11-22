@@ -378,7 +378,7 @@ function stampedTokens(file: string): void {
   expect(stamp.status, `token-contrast --stamp should succeed on fixture: ${stamp.stderr}`).toBe(0);
 }
 
-function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: boolean; writeSatelliteTokens?: boolean; writeSatelliteUnstamped?: boolean; targetedPath?: string | null; shareSpecRoot?: boolean }): string {
+function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: boolean; writeSatelliteTokens?: boolean; writeSatelliteUnstamped?: boolean; targetedPath?: string | null; shareSpecRoot?: boolean; expectedRunnerStatus?: number }): string {
   const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-input-sources-'));
   const outputPath = path.join(fixtureRoot, 'site');
   const deliverableDir = path.join(outputPath, '05-design-system');
@@ -432,7 +432,7 @@ function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: b
       const command = problems.find((problem) => problem.kind === 'unknown')?.evidence?.split('unrun: ')[1];
       if (command !== undefined) {
         const runner = spawnSync('sh', ['-c', command], { cwd: REPO, encoding: 'utf8' });
-        expect(runner.status, `gate runner should exit cleanly: ${runner.stderr}`).toBe(0);
+        expect(runner.status, `gate runner should exit ${opts.expectedRunnerStatus ?? 0}: ${runner.stderr}`).toBe(opts.expectedRunnerStatus ?? 0);
         const replay = spawnPosttool();
         expect(replay.status, `posttool replay should exit cleanly: ${replay.stderr}`).toBe(0);
         out = `${result.stdout}${result.stderr}${runner.stdout}${runner.stderr}${replay.stdout}${replay.stderr}`;
@@ -624,7 +624,7 @@ test('criterion 1+2: default route passes with output_path/tokens.yaml and fails
   expect(pass).toContain('Gate "token-contrast" passed');
 
   // satellite tokens exist but output_path/tokens.yaml does not — no stand-in.
-  const miss = runDesignSystemCompletion('default', { writeSatelliteTokens: true, shareSpecRoot: true });
+  const miss = runDesignSystemCompletion('default', { writeSatelliteTokens: true, shareSpecRoot: true, expectedRunnerStatus: 1 });
   expect(miss).not.toContain('Gate "token-contrast" passed');
   expect(miss).toContain('token-contrast');
   expect(miss).toContain('tokens file not found');
@@ -643,7 +643,7 @@ test('criterion 3: satellite route checks only output_path/05-design-system/toke
 
   // default-route file present, satellite file absent → must fail on the
   // absent bound file, never on the present default file's content.
-  const miss = runDesignSystemCompletion('satellite', { writeDefaultTokens: true, shareSpecRoot: true });
+  const miss = runDesignSystemCompletion('satellite', { writeDefaultTokens: true, shareSpecRoot: true, expectedRunnerStatus: 1 });
   expect(miss).not.toContain('Gate "token-contrast" passed');
   expect(miss).toContain('tokens file not found');
   expect(miss).not.toContain('CONTRAST_VERIFIED_STALE');
