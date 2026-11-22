@@ -140,9 +140,10 @@ test('a forked approve-checkpoint.ts command is refused; the same command withou
     const command = 'bun .claude/workflow/scripts/approve-checkpoint.ts --phase worker_gate';
 
     const forked = spawnObserver(root, bashPayload('sess-a', command, 'agent-forked'), now);
-    expect(forked.status, 'forked caller refused: ' + forked.stderr + forked.stdout).not.toBe(0);
-    expect(String(forked.stderr + forked.stdout)).toContain('selection-writer');
-    expect(String(forked.stderr + forked.stdout)).toContain('approve-checkpoint.ts');
+    expect(forked.status, 'forked caller refused: ' + String(forked.stderr) + String(forked.stdout)).not.toBe(0);
+    const forkedOut = String(forked.stderr) + String(forked.stdout);
+    expect(forkedOut).toContain('selection-writer');
+    expect(forkedOut).toContain('approve-checkpoint.ts');
     expect(leaseAt(root), 'a refused forked call still observed the lease').toEqual({ session_id: 'sess-a', last_seen: now });
 
     writeLease(root, 'sess-a', stale);
