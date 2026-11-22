@@ -469,6 +469,30 @@ describe("criterion 5: looping animation held at the stated time", () => {
   }, 240_000);
 });
 
+test("action inventory keeps the search and fragment of a same-origin link", async () => {
+  const root = mkdtempSync(join(tmpdir(), "capture-action-href-"));
+  try {
+    const site = join(root, "site");
+    cpSync(LOOP, site, { recursive: true });
+    const distRoot = join(site, "dist");
+    writeFileSync(join(distRoot, "index.html"), `<!doctype html>
+      <a href="?intent=inspection#inspection-form">Request an inspection</a>
+      <section id="inspection-form">Inspection form</section>`);
+    const outDir = join(root, "capture");
+    await captureFinishedSite({
+      distRoot,
+      projectPath: join(site, "project"),
+      outDir,
+      browser: await realBrowser(),
+      dependsOn: [],
+    });
+    const measured: { action_inventory: { href: string }[] } = readJson(join(outDir, "home-360.json"));
+    expect(measured.action_inventory.map((action) => action.href)).toContain("/?intent=inspection#inspection-form");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
 describe("criterion 6: carry by render key", () => {
   const writePriorReview = (runDir: string, manifest: any, routes: any[], findings: any[]): void => {
     writeFileSync(
