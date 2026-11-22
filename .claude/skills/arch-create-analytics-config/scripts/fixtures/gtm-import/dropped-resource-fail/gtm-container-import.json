@@ -48,11 +48,11 @@
       },
       {
         "name": "GA4 - Config",
-        "type": "gaawc",
+        "type": "dest_ga",
         "parameter": [
           {
             "type": "TEMPLATE",
-            "key": "measurementId",
+            "key": "destinationId",
             "value": "G-TEST123456"
           }
         ],

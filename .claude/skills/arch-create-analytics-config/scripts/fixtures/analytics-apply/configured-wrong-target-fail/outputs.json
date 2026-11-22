@@ -1,0 +1,58 @@
+{
+  "$schema": "analytics-outputs-v2",
+  "generated": "2026-06-23T10:00:00Z",
+  "mode": "apply",
+  "run": "built",
+  "container": {
+    "container_id": "12345678",
+    "container_path": "accounts/6001234567/containers/12345678",
+    "public_id": "GTM-OTHER99"
+  },
+  "property": {
+    "property_id": "123456789",
+    "property_name": "properties/123456789"
+  },
+  "data_stream": {
+    "stream_id": "9876543210",
+    "measurement_id": "G-REAL123456"
+  },
+  "workspace": {
+    "name": "Tamdoma apply",
+    "deleted_by_version": true
+  },
+  "version": {
+    "published_version": "3",
+    "previous_version": "2"
+  },
+  "triggers_created": [
+    {
+      "id": "11",
+      "name": "Pageview - All Pages"
+    }
+  ],
+  "tags_created": [
+    {
+      "id": "21",
+      "name": "GA4 - Config"
+    }
+  ],
+  "variables_created": [
+    {
+      "id": "31",
+      "name": "const - Clarity Project ID"
+    }
+  ],
+  "conversions_marked": [
+    "form_submission"
+  ],
+  "built_in_variables_enabled": [
+    "pagePath",
+    "pageUrl"
+  ],
+  "readback": {
+    "live_version": "3",
+    "content_differences": [],
+    "key_events_missing": [],
+    "matched": true
+  }
+}

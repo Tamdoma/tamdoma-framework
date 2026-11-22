@@ -1,4 +1,5 @@
-// Thank-you lead seed. Inlined in <head> after the GTM snippet, before gtm.js executes.
+// Thank-you lead seed. Inlined in <head> after the GTM snippet; the lead trigger fires on
+// DOM Ready, after Tag Manager has read this push.
 // Call initStatusLead({transport, forms}) where transport is 'gtm', 'ga4-direct', or 'none'.
 // Transport is the stamped argument only; never sniff the DOM for gtm.js (consent-deferred
 // injection still receives the lead because dataLayer.push queues before the container loads).
@@ -29,7 +30,7 @@
     if (loc) lead.form_location = loc;
     if (transport === 'gtm') {
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push(lead); // GTM: Page View trigger fires the generate_lead tag reading dlv vars
+      window.dataLayer.push(lead); // GTM: DOM Ready trigger fires the generate_lead tag reading dlv vars
     } else if (transport === 'ga4-direct') {
       window.dataLayer = window.dataLayer || [];
       function gtag() { window.dataLayer.push(arguments); }

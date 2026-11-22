@@ -5,19 +5,19 @@ version: "1.0.0"
 description: |
   Transforms goal definitions into GTM trigger and tag payloads.
   Uses deterministic mapping from goal_type to GA4 events and GTM configurations.
-  Returns ready-to-use API payloads for GTM resource creation.
+  Returns ready-to-use desired-state payloads for GTM resource creation.
 ---
 
 # Goal to GTM Transformation
 
 ## Purpose
 
-Transforms business goals into concrete GTM API payloads. Given a list of goals with goal_type, this subroutine produces:
+Transforms business goals into concrete GTM desired-state payloads. Given a list of goals with goal_type, this subroutine produces:
 - GTM trigger JSON payloads
 - GA4 event tag JSON payloads
 - List of events to mark as conversions
 
-The output can be used directly with the `connectors/gtm-api` subroutine.
+The output feeds `planning/generate-desired-state` and the GTM import serializer in `arch-create-analytics-config`.
 
 ## Inputs
 
@@ -25,7 +25,6 @@ The output can be used directly with the `connectors/gtm-api` subroutine.
 |-------|----------|-------------|
 | `goals` | Yes | Array of goal objects (see goals-schema.yaml) |
 | `measurement_id` | Yes | GA4 measurement ID for tag configuration |
-| `workspace_path` | No | GTM workspace path (for endpoint construction) |
 
 ## Offer rule (offer_slug bound)
 
@@ -67,18 +66,18 @@ Add to `triggers[]` first:
 triggers.unshift(allPagesTrigger)
 ```
 
-### Step 1b: Create GA4 Configuration Tag
+### Step 1b: Create the GA4 Destination Tag
 
-Before creating event tags, the GA4 Configuration tag MUST exist. Event tags reference this configuration tag.
+The GA4 destination tag (`dest_ga`) sends the page view to GA4 on every page. It is the Tag Manager shape Google recommends; never emit the Google tag (`googtag`) or the legacy GA4 Configuration tag (`gaawc`).
 
 ```json
 {
   "name": "GA4 - Config",
-  "type": "gaawc",
+  "type": "dest_ga",
   "parameter": [
     {
       "type": "template",
-      "key": "measurementId",
+      "key": "destinationId",
       "value": "{measurement_id}"
     }
   ],
@@ -87,8 +86,11 @@ Before creating event tags, the GA4 Configuration tag MUST exist. Event tags ref
 ```
 
 **Notes:**
-- This tag MUST be added to `tags[]` FIRST before any event tags.
-- In apply mode, resolve `__TRIGGER_REF__all_pages__` to the created trigger ID (do not rely on GTM built-ins).
+- Add this tag to `tags[]` first, before the event tags.
+- Event tags carry the measurement ID themselves as `measurementIdOverride` (a literal, not a reference to this tag).
+- Event parameters use `eventSettingsTable` rows keyed `parameter` / `parameterValue`: the shape Tag Manager stores, so the apply readback compares like with like.
+- This tag is Google's own destination tag for the ID, so Tag Manager adds no tag beside it.
+- `scripts/serialize-gtm-import.js` resolves `__TRIGGER_REF__all_pages__` to the skill's All Pages trigger (not a GTM built-in).
 
 Add to `tags[]`:
 ```
@@ -110,8 +112,14 @@ IF goal.goal_type == "custom":
   is_conversion = goal.is_conversion OR false
 ELSE IF goal.goal_type == "form_submission":
   event_name = generate_lead
-  trigger_type = pageview
-  thank_you_path = goal.thank_you_path OR "/thank-you/"
+  trigger_type = domReady
+    (the page pushes form_name after the GTM snippet; Tag Manager reads
+    messages first in, first out, so a gtm.js page view trigger fires before
+    that push is read and sends the lead without its parameters)
+  thank_you_path = goal.thank_you_path OR "/thank-you"
+  thank_you_pattern = "^" + thank_you_path with one trailing "/" removed + "/?$"
+    (default "^/thank-you/?$"; matches the path with or without the trailing
+    slash, so it holds whatever the build's trailingSlash setting is)
   selector is ignored for this type
   is_conversion = goal.is_conversion OR true
 ELSE:
@@ -131,14 +139,14 @@ For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}
 **Page View (form_submission):**
 ```json
 {
-  "name": "Pageview - Thank You - {goal.name}",
-  "type": "pageview",
+  "name": "Dom Ready - Thank You - {goal.name}",
+  "type": "domReady",
   "filter": [
     {
-      "type": "equals",
+      "type": "matchRegex",
       "parameter": [
         {"type": "template", "key": "arg0", "value": "{{Page Path}}"},
-        {"type": "template", "key": "arg1", "value": "{thank_you_path}"}
+        {"type": "template", "key": "arg1", "value": "{thank_you_pattern}"}
       ]
     },
     {
@@ -252,7 +260,7 @@ Add trigger to `triggers[]` with a temporary ID reference.
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
+    {"type": "template", "key": "measurementIdOverride", "value": "{measurement_id}"},
     {"type": "template", "key": "eventName", "value": "{event_name}"}
   ],
   "firingTriggerId": ["__TRIGGER_REF__{trigger_ref}__"]
@@ -265,21 +273,21 @@ Add trigger to `triggers[]` with a temporary ID reference.
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
+    {"type": "template", "key": "measurementIdOverride", "value": "{measurement_id}"},
     {"type": "template", "key": "eventName", "value": "{event_name}"},
-    {"type": "list", "key": "eventParameters", "list": [
+    {"type": "list", "key": "eventSettingsTable", "list": [
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "form_name"},
-          {"type": "template", "key": "value", "value": "{{dlv - form_name}}"}
+          {"type": "template", "key": "parameter", "value": "form_name"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - form_name}}"}
         ]
       },
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "form_location"},
-          {"type": "template", "key": "value", "value": "{{dlv - form_location}}"}
+          {"type": "template", "key": "parameter", "value": "form_location"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - form_location}}"}
         ]
       }
     ]}
@@ -295,35 +303,35 @@ Add trigger to `triggers[]` with a temporary ID reference.
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
+    {"type": "template", "key": "measurementIdOverride", "value": "{measurement_id}"},
     {"type": "template", "key": "eventName", "value": "{event_name}"},
-    {"type": "list", "key": "eventParameters", "list": [
+    {"type": "list", "key": "eventSettingsTable", "list": [
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "transaction_id"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.transaction_id}}"}
+          {"type": "template", "key": "parameter", "value": "transaction_id"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.transaction_id}}"}
         ]
       },
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "items"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.items}}"}
+          {"type": "template", "key": "parameter", "value": "items"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.items}}"}
         ]
       },
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "value"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.value}}"}
+          {"type": "template", "key": "parameter", "value": "value"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.value}}"}
         ]
       },
       {
         "type": "map",
         "map": [
-          {"type": "template", "key": "name", "value": "currency"},
-          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.currency}}"}
+          {"type": "template", "key": "parameter", "value": "currency"},
+          {"type": "template", "key": "parameterValue", "value": "{{dlv - ecommerce.currency}}"}
         ]
       }
     ]}
@@ -464,8 +472,8 @@ Variables: 6
 --- TRIGGERS ---
 [
   {
-    "name": "Pageview - Thank You - Contact Form",
-    "type": "pageview",
+    "name": "Dom Ready - Thank You - Contact Form",
+    "type": "domReady",
     "filter": [...]
   },
   {

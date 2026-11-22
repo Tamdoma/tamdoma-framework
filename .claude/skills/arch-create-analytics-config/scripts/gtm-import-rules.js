@@ -4,7 +4,37 @@ const REQUIRED_CLARITY_CONSENT_STATUS = 'NEEDED';
 const CLARITY_TAG_NAME = 'Clarity - Session Recording';
 const CLARITY_VARIABLE_NAME = 'const - Clarity Project ID';
 const INTERNAL_KEYS = new Set(['_metadata', '_notes', '_trigger_ref', 'scope']);
-const SHARED_RESOURCE_NAMES = Object.freeze(['GA4 - Config', 'Pageview - All Pages', 'dlv - variant']);
+const GA4_CONFIG_TAG_NAME = 'GA4 - Config';
+const SHARED_RESOURCE_NAMES = Object.freeze([GA4_CONFIG_TAG_NAME, 'Pageview - All Pages', 'dlv - variant']);
+// The parameter that carries the GA4 measurement ID on each tag type: the
+// GA4 destination tag (`dest_ga`) and every GA4 event tag (`gaawe`) hold it as a literal.
+const MEASUREMENT_PARAMETER_KEYS = Object.freeze({ dest_ga: 'destinationId', gaawe: 'measurementIdOverride' });
+// A client container may still hold a Google tag (`googtag`, `tagId`) or the
+// legacy GA4 Configuration tag (`gaawc`, `measurementId`); only offer-import
+// and the apply duplicate check read them, never emit them.
+const LEGACY_CONFIG_ID_KEY = 'measurementId';
+
+function measurementParameter(tag) {
+  const key = MEASUREMENT_PARAMETER_KEYS[tag.type];
+  return key === undefined ? undefined : (tag.parameter || []).find((entry) => entry && entry.key === key);
+}
+
+// The measurement ID a GA4 destination tag, Google tag or legacy GA4
+// Configuration tag loads. A `{{name}}` value resolves through the
+// container's constant variables, the way most client containers hold the ID.
+function configTagId(tag, variables) {
+  const idKey = tag.type === 'dest_ga' ? 'destinationId'
+    : tag.type === 'googtag' ? 'tagId'
+      : tag.type === 'gaawc' ? LEGACY_CONFIG_ID_KEY
+        : undefined;
+  const entry = (tag.parameter || []).find((parameter) => parameter && parameter.key === idKey);
+  const value = entry === undefined ? undefined : entry.value;
+  const reference = typeof value === 'string' ? /^\{\{(.+)\}\}$/.exec(value) : null;
+  if (reference === null) return value;
+  const constant = (variables || []).find((variable) => variable && variable.name === reference[1] && variable.type === 'c');
+  const resolved = constant === undefined ? undefined : (constant.parameter || []).find((parameter) => parameter && parameter.key === 'value');
+  return resolved === undefined ? value : resolved.value;
+}
 const IMPORT_CONSENT_TYPE_PARAMETER = Object.freeze({
   type: 'LIST',
   key: 'consentType',
@@ -282,6 +312,10 @@ module.exports = {
   nonCanonicalEnums,
   builtinVariableEntries,
   SHARED_RESOURCE_NAMES,
+  GA4_CONFIG_TAG_NAME,
+  MEASUREMENT_PARAMETER_KEYS,
+  measurementParameter,
+  configTagId,
   OFFER_NAME_SUFFIX,
   offerPathRegex,
   isOfferResource

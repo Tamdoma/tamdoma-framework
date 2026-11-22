@@ -66,9 +66,9 @@
       "type": "gaawe",
       "parameter": [
         {
-          "type": "tagReference",
-          "key": "measurementId",
-          "value": "GA4 - Config"
+          "type": "template",
+          "key": "measurementIdOverride",
+          "value": "G-TEST123456"
         },
         {
           "type": "template",
@@ -106,11 +106,11 @@
     },
     {
       "name": "GA4 - Config",
-      "type": "gaawc",
+      "type": "dest_ga",
       "parameter": [
         {
           "type": "template",
-          "key": "measurementId",
+          "key": "destinationId",
           "value": "G-TEST123456"
         }
       ],

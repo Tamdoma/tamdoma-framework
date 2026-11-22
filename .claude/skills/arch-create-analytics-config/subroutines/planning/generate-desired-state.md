@@ -11,7 +11,7 @@ description: |
 
 ## Purpose
 
-Generates the `gtm-desired-state.json` file containing all GTM resources that will be created. This file is produced in both `plan` and `apply` modes, but trigger IDs are resolved only in `apply` mode.
+Generates the `gtm-desired-state.json` file containing all GTM resources that will be created. This file is produced in both `plan` and `apply` modes. Trigger references stay placeholders here; `scripts/serialize-gtm-import.js` resolves them in the import file.
 
 ## When to Use
 
@@ -24,7 +24,7 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 | Input | Source | Description |
 |-------|--------|-------------|
 | `goals` | From analyze-requirements | Goal definitions derived from conversion.md |
-| `measurement_id` | From apply-mode API output, committed sink, or declined-branch `integrations.ga4_measurement_id` | GA4 measurement ID |
+| `measurement_id` | From the committed sink or declined-branch `integrations.ga4_measurement_id` | GA4 measurement ID |
 | `clarity_enabled` | From decisions | Clarity status |
 | `clarity_project_id` | From normalized `analytics_requirements.clarity.project_id` | Non-secret Clarity project ID for declined GTM imports |
 | `gtm_container_public_id` | From `integrations.gtm_container_public_id` | Operator-supplied container id for declined GTM imports |
@@ -190,8 +190,8 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 
 ### Resolution
 
-- **Plan mode**: References remain as placeholders
-- **Apply mode**: References resolved to actual trigger IDs after creation
+- **Desired state**: References remain as placeholders
+- **Import file**: `scripts/serialize-gtm-import.js` resolves them to trigger IDs
 
 ## Desired State Structure
 
@@ -210,15 +210,15 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
       "_trigger_ref": "all_pages"
     },
     {
-      "name": "Pageview - Thank You - Contact Form",
-      "type": "pageview",
+      "name": "Dom Ready - Thank You - Contact Form",
+      "type": "domReady",
       "_trigger_ref": "goal_0",
       "filter": [
         {
-          "type": "equals",
+          "type": "matchRegex",
           "parameter": [
             {"type": "template", "key": "arg0", "value": "{{Page Path}}"},
-            {"type": "template", "key": "arg1", "value": "/thank-you/"}
+            {"type": "template", "key": "arg1", "value": "^/thank-you/?$"}
           ]
         },
         {
@@ -235,7 +235,7 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
   "tags": [
     {
       "name": "GA4 - Config",
-      "type": "gaawc",
+      "type": "dest_ga",
       "parameter": [...],
       "firingTriggerId": ["__TRIGGER_REF__all_pages__"]
     },

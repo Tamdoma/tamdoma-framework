@@ -1,0 +1,225 @@
+{
+  "exportFormatVersion": 2,
+  "exportTime": "2026-08-08T00:00:00Z",
+  "containerVersion": {
+    "path": "accounts/0/containers/0/versions/0",
+    "accountId": "0",
+    "containerId": "0",
+    "containerVersionId": "0",
+    "container": {
+      "accountId": "0",
+      "containerId": "0",
+      "name": "GTM-TEST123",
+      "publicId": "GTM-TEST123",
+      "usageContext": [
+        "WEB"
+      ],
+      "fingerprint": "999",
+      "tagManagerUrl": "https://tagmanager.google.com/#/container/accounts/0/containers/0",
+      "path": "accounts/0/containers/0"
+    },
+    "tag": [
+      {
+        "name": "GA4 - Config",
+        "type": "dest_ga",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "destinationId",
+            "value": "G-TEST123456"
+          }
+        ],
+        "firingTriggerId": [
+          "1"
+        ],
+        "consentSettings": {
+          "consentStatus": "NOT_SET"
+        },
+        "tagId": "1",
+        "accountId": "0",
+        "containerId": "0",
+        "fingerprint": "999",
+        "path": "accounts/0/containers/0/versions/0",
+        "tagManagerUrl": "https://tagmanager.google.com/"
+      },
+      {
+        "name": "GA4 - generate_lead - offer-a",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-TEST123456"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "generate_lead"
+          },
+          {
+            "type": "LIST",
+            "key": "eventSettingsTable",
+            "list": [
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "offer_slug"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "offer-a"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "variant"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{dlv - variant}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "form_name"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{dlv - form_name - offer-a}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firingTriggerId": [
+          "2"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "tagId": "2",
+        "accountId": "0",
+        "containerId": "0",
+        "fingerprint": "999",
+        "path": "accounts/0/containers/0/versions/0",
+        "tagManagerUrl": "https://tagmanager.google.com/"
+      }
+    ],
+    "trigger": [
+      {
+        "name": "Pageview - All Pages",
+        "type": "PAGEVIEW",
+        "triggerId": "1",
+        "accountId": "0",
+        "containerId": "0",
+        "fingerprint": "999",
+        "path": "accounts/0/containers/0/versions/0",
+        "tagManagerUrl": "https://tagmanager.google.com/"
+      },
+      {
+        "name": "Pageview - Offer - offer-a",
+        "type": "PAGEVIEW",
+        "filter": [
+          {
+            "type": "MATCH_REGEX",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{Page Path}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "^/offer-a(/|$)"
+              }
+            ]
+          }
+        ],
+        "triggerId": "2",
+        "accountId": "0",
+        "containerId": "0",
+        "fingerprint": "999",
+        "path": "accounts/0/containers/0/versions/0",
+        "tagManagerUrl": "https://tagmanager.google.com/"
+      }
+    ],
+    "variable": [
+      {
+        "name": "dlv - form_name - offer-a",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "form_name"
+          }
+        ],
+        "variableId": "1",
+        "accountId": "0",
+        "containerId": "0",
+        "fingerprint": "999",
+        "path": "accounts/0/containers/0/versions/0",
+        "tagManagerUrl": "https://tagmanager.google.com/"
+      },
+      {
+        "name": "dlv - variant",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "variant"
+          }
+        ],
+        "variableId": "2",
+        "accountId": "0",
+        "containerId": "0",
+        "fingerprint": "999",
+        "path": "accounts/0/containers/0/versions/0",
+        "tagManagerUrl": "https://tagmanager.google.com/"
+      }
+    ],
+    "builtInVariable": [
+      {
+        "type": "PAGE_PATH",
+        "name": "Page Path"
+      }
+    ]
+  }
+}

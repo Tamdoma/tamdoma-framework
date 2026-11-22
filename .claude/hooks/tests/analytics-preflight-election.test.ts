@@ -7,9 +7,9 @@
  *    validator refuses a missing or non-enum value before any step runs, and
  *    check-credentials names MISSING_ELECTION / INVALID_ELECTION as the
  *    procedure-level check.
- * 2. Each website blueprint asks the operator apply/decline before the
- *    preflight dispatch and the blueprint's preflight handoff validates with
- *    the election and refuses without it.
+ * 2. Each website blueprint binds `analytics_election: apply` on the
+ *    preflight phase (decline only on operator request), and the preflight
+ *    handoff validates with either election and refuses without it.
  * 3. Every blueprint whose later phase reads google-analytics.yaml carries an
  *    info-gathering step that collects the GTM container ID, GA4 measurement
  *    ID and GA4 property ID (creating only the missing resources, container
@@ -17,7 +17,7 @@
  *    allows.
  * 4. No skill procedure, blueprint or kit doc reads or documents the retired
  *    analytics_apply.decision, target_mode or parent-account fields, and
- *    resolve-target.md has no creation branch.
+ *    the apply scripts have no creation branch.
  */
 
 import * as fs from 'fs';
@@ -80,7 +80,8 @@ function makePreflightHandoff(ref: string, election: unknown): Record<string, un
     project_slug: 'election-proof',
     privacy_context_path: PRIVACY_CONTEXT_PATH
   };
-  if (election !== undefined) inputs.analytics_election = election;
+  if (election === undefined) delete inputs.analytics_election;
+  else inputs.analytics_election = election;
   return {
     $schema: 'handoff-v1',
     id: `preflight-election-${ref.split('/')[1]}`,
@@ -114,11 +115,16 @@ function withPrivacyRecord(run: () => void): void {
 // Criterion 3 + 4: election required on the preflight route, per blueprint.
 // ---------------------------------------------------------------------------
 
-test('preflight route requires analytics_election and each website blueprint passes it', () => {
+test('preflight route requires analytics_election and each website blueprint binds apply', () => {
   withPrivacyRecord(() => {
     for (const ref of WEBSITE_BLUEPRINTS) {
       const phases = parseBlueprintPhases(ref) as never[];
       const context = createHandoffValidationContext(() => resolvedEffectivePhases(ref, phases));
+      const preflight = parseBlueprintPhases(ref).find((p) => p?.name === 'analytics-apply-preflight');
+      expect(preflight?.inputs?.analytics_election, `${ref}: preflight phase must bind analytics_election: apply`).toBe('apply');
+
+      const bound = validateHandoffSchema(makePreflightHandoff(ref, 'apply') as HandoffObject, SKILL, context);
+      expect(bound.errors, `${ref}: handoff with the bound apply election must validate: ${JSON.stringify(bound.errors)}`).toEqual([]);
 
       const accepted = validateHandoffSchema(
         makePreflightHandoff(ref, 'decline') as HandoffObject,
@@ -162,13 +168,12 @@ test('check-credentials carries the named election refusals', () => {
   expect(doc.includes('analytics_election'), 'check-credentials must declare the analytics_election input').toBe(true);
 });
 
-test('each website blueprint instructs the orchestrator ask before preflight dispatch', () => {
+test('each website blueprint states the bound apply election and the decline override', () => {
   for (const ref of WEBSITE_BLUEPRINTS) {
     const body = readText(blueprintRelPath(ref));
-    expect(
-      /orchestrator asks? the operator/i.test(body) && /analytics_election/.test(body),
-      `${ref} must instruct the orchestrator ask and the analytics_election handoff input`
-    ).toBe(true);
+    expect(body.includes('binds `inputs.analytics_election: apply`'), `${ref} must state the bound apply election`).toBe(true);
+    expect(body.includes('`analytics_election: decline` only when the operator asks for the JSON container import'), `${ref} must state when decline is set`).toBe(true);
+    expect(/orchestrator asks? the operator "Apply analytics/i.test(body), `${ref} must not keep the per-run apply/decline question`).toBe(false);
   }
 });
 
@@ -201,7 +206,7 @@ test('every google-analytics.yaml-reading blueprint writes it at info-gathering'
 });
 
 // ---------------------------------------------------------------------------
-// Criterion 6: retired vocabulary is gone; resolve-target has no creation branch.
+// Criterion 6: retired vocabulary is gone; the apply scripts have no creation branch.
 // ---------------------------------------------------------------------------
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -235,10 +240,14 @@ test('retired election and greenfield vocabulary is absent from procedures, blue
   }
 });
 
-test('resolve-target.md has no creation branch', () => {
-  const doc = readText('.claude/skills/arch-create-analytics-config/subroutines/api/resolve-target.md');
-  for (const gone of ['greenfield', 'parent_account', 'target_mode', 'method: POST']) {
-    expect(doc.includes(gone), `resolve-target.md must not contain ${gone}`).toBe(false);
+test('the apply script configures existing resources only', () => {
+  const source = readText('.claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts')
+    + readText('.claude/skills/arch-create-analytics-config/scripts/google-targets.ts');
+  for (const gone of ['greenfield', 'parent_account', 'target_mode']) {
+    expect(source.includes(gone), `apply scripts must not contain ${gone}`).toBe(false);
   }
-  expect(doc.includes('ALREADY_CONFIGURED'), 'resolve-target.md keeps the fully-configured guard').toBe(true);
+  expect(/POST[^\n]*\/containers[`"']/.test(source), 'apply scripts must not create containers').toBe(false);
+  for (const run of ['"readback-only"', '"published-existing"', '"built"']) {
+    expect(source.includes(run), `apply script converges on rerun (${run})`).toBe(true);
+  }
 });

@@ -1,0 +1,183 @@
+{
+  "$schema": "gtm-desired-state-v1",
+  "generated": "2026-08-07T00:00:00Z",
+  "project_slug": "offer-b",
+  "mode": "apply",
+  "measurement_id": "G-TEST123456",
+  "triggers": [
+    {
+      "name": "Pageview - All Pages",
+      "type": "pageview",
+      "_trigger_ref": "all_pages",
+      "scope": "shared"
+    },
+    {
+      "name": "Pageview - Offer - offer-b",
+      "type": "pageview",
+      "filter": [
+        {
+          "type": "matchRegex",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Page Path}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "^/offer-b(/|$)"
+            }
+          ]
+        }
+      ],
+      "_trigger_ref": "offer_b_page",
+      "scope": "offer"
+    }
+  ],
+  "tags": [
+    {
+      "name": "GA4 - Config",
+      "type": "dest_ga",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "destinationId",
+          "value": "G-TEST123456"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "consentSettings": {
+        "consentStatus": "notSet"
+      },
+      "scope": "shared"
+    },
+    {
+      "name": "GA4 - generate_lead - offer-b",
+      "type": "gaawe",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "measurementIdOverride",
+          "value": "G-TEST123456"
+        },
+        {
+          "type": "template",
+          "key": "eventName",
+          "value": "generate_lead"
+        },
+        {
+          "type": "list",
+          "key": "eventSettingsTable",
+          "list": [
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "parameter",
+                  "value": "offer_slug"
+                },
+                {
+                  "type": "template",
+                  "key": "parameterValue",
+                  "value": "offer-b"
+                }
+              ]
+            },
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "parameter",
+                  "value": "variant"
+                },
+                {
+                  "type": "template",
+                  "key": "parameterValue",
+                  "value": "{{dlv - variant}}"
+                }
+              ]
+            },
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "parameter",
+                  "value": "form_name"
+                },
+                {
+                  "type": "template",
+                  "key": "parameterValue",
+                  "value": "{{dlv - form_name - offer-b}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__offer_b_page__"
+      ],
+      "tagFiringOption": "oncePerEvent",
+      "scope": "offer"
+    }
+  ],
+  "variables": [
+    {
+      "name": "dlv - variant",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "variant"
+        }
+      ],
+      "scope": "shared"
+    },
+    {
+      "name": "dlv - form_name - offer-b",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_name"
+        }
+      ],
+      "scope": "offer"
+    }
+  ],
+  "_metadata": {
+    "import_requirements": {
+      "applicable": true,
+      "clarity_enabled": false,
+      "public_id": "GTM-TEST123"
+    }
+  }
+}

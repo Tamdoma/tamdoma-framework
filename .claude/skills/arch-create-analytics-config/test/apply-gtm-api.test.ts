@@ -1,0 +1,513 @@
+/**
+ * apply-gtm-api Test
+ *
+ * Runs scripts/apply-gtm-api.ts runApply against an in-memory Tag Manager and
+ * GA4 Admin fake that stores what it is sent (so content, order and resume
+ * bugs show), using the verified clarity-disabled-pass import fixture, and
+ * the shared google-api client against a fake fetch (token refresh, scopes,
+ * pacing, rate-limit and network retry, raised error context).
+ */
+
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { afterAll, expect, test } from "bun:test";
+import { createGoogleClient, GoogleApiHalt, type GoogleClient, type GoogleClientDeps, type JsonObject, type JsonScalar } from "../../_shared/libraries/google-api";
+import { builtInApiType, runApply, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
+import { APPLY_SCOPES, missingScopes } from "../scripts/google-targets";
+
+const fixture = path.resolve(__dirname, "..", "scripts", "fixtures", "gtm-import", "clarity-disabled-pass");
+const tempParent = fs.mkdtempSync(path.join(os.tmpdir(), "apply-gtm-api-"));
+afterAll(() => fs.rmSync(tempParent, { recursive: true, force: true }));
+
+const CONTAINER = "accounts/11/containers/22";
+const PROPERTY = "properties/333";
+type Kind = "variable" | "trigger" | "tag";
+const KINDS: Kind[] = ["variable", "trigger", "tag"];
+const ID_KEY: Record<Kind, string> = { variable: "variableId", trigger: "triggerId", tag: "tagId" };
+const COLLECTION: Record<Kind, string> = { variable: "variables", trigger: "triggers", tag: "tags" };
+
+type Call = { method: string; url: string; body?: JsonObject };
+type Version = JsonObject & { containerVersionId: string };
+type FakeOptions = {
+  base?: Partial<Record<Kind, JsonObject[]>>;
+  compilerError?: boolean;
+  publishFails?: boolean;
+  dropOnCreate?: string;
+  dropFieldOnCreate?: { name: string; key: string };
+  // An unpublished version saved after the base (live) version.
+  draft?: Partial<Record<Kind, JsonObject[]>>;
+  // Store this resource without the parameter of this key.
+  dropParameterOnCreate?: { name: string; key: string };
+  // Store this tag's event-setting rows with their values swapped.
+  swapRowsOnCreate?: string;
+  syncConflict?: boolean;
+  // Add an un-noted destination tag for the ID when the first event tag is created.
+  addDestinationOnEvent?: boolean;
+  // Store like Tag Manager may: reversed parameter order, an added default
+  // parameter, notSet consent left out.
+  storeLikeGoogle?: boolean;
+};
+
+const likeGoogle = (body: JsonObject): JsonObject => {
+  const { consentSettings, ...rest } = body;
+  const consent = consentSettings !== null && typeof consentSettings === "object" && !Array.isArray(consentSettings) && consentSettings.consentStatus === "notSet" ? {} : consentSettings === undefined ? {} : { consentSettings };
+  const parameter = Array.isArray(body.parameter) ? { parameter: [{ type: "boolean", key: "sendEcommerceData", value: "false" }, ...[...body.parameter].reverse()] } : {};
+  return { ...rest, ...consent, ...parameter };
+};
+
+const swapRowValues = (parameter: JsonValue | undefined): JsonValue => (parameter as JsonObject[]).map((entry) => {
+  if (entry.key !== "eventSettingsTable") return entry;
+  const rows = entry.list as JsonObject[];
+  const values = rows.map((row) => (row.map as JsonObject[]).find((cell) => cell.key === "parameterValue")?.value ?? null).reverse();
+  return { ...entry, list: rows.map((row, index) => ({ ...row, map: (row.map as JsonObject[]).map((cell) => (cell.key === "parameterValue" ? { ...cell, value: values[index] } : cell)) })) };
+});
+
+const deliverable = (reorder = false): string => {
+  const dir = fs.mkdtempSync(path.join(tempParent, "run-"));
+  fs.copyFileSync(path.join(fixture, "gtm-desired-state.json"), path.join(dir, "gtm-desired-state.json"));
+  const importFile = JSON.parse(fs.readFileSync(path.join(fixture, "gtm-container-import.json"), "utf8"));
+  if (reorder) importFile.containerVersion.tag.reverse();
+  fs.writeFileSync(path.join(dir, "gtm-container-import.json"), JSON.stringify(importFile));
+  const desired = JSON.parse(fs.readFileSync(path.join(dir, "gtm-desired-state.json"), "utf8")) as JsonObject;
+  fs.writeFileSync(path.join(dir, "gtm-desired-state.json"), JSON.stringify({ ...desired, conversions: ["generate_lead"] }));
+  fs.writeFileSync(path.join(dir, "analytics-apply-branch.json"), JSON.stringify({
+    decision: "apply-elected",
+    existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-TEST123456" },
+  }));
+  return dir;
+};
+
+// Minimal Tag Manager: workspaces start from the latest version, versions are
+// snapshots of the workspace, publish moves `live`.
+const fakeGoogle = (options: FakeOptions = {}) => {
+  const calls: Call[] = [];
+  const keyEvents: string[] = [];
+  const versions: Version[] = [];
+  let live: string | null = null;
+  let nextId = 100;
+  let publishFails = options.publishFails === true;
+  const snapshot = (resources: Record<Kind, JsonObject[]>, builtIn: string[], description: string): Version => {
+    const version: Version = {
+      containerVersionId: String(versions.length + 1),
+      path: `${CONTAINER}/versions/${versions.length + 1}`,
+      description,
+      variable: resources.variable, trigger: resources.trigger, tag: resources.tag,
+      builtInVariable: builtIn.map((type) => ({ type })),
+    };
+    versions.push(version);
+    return version;
+  };
+  if (options.base !== undefined) {
+    snapshot({ variable: options.base.variable ?? [], trigger: options.base.trigger ?? [], tag: options.base.tag ?? [] }, [], "client version");
+    live = "1";
+  }
+  if (options.draft !== undefined) snapshot({ variable: options.draft.variable ?? [], trigger: options.draft.trigger ?? [], tag: options.draft.tag ?? [] }, [], "client draft");
+  type Workspace = { name: string; path: string; resources: Record<Kind, JsonObject[]>; builtIn: string[] };
+  const workspaces: Workspace[] = [];
+  const latest = (): Version | undefined => versions[versions.length - 1];
+  const newWorkspace = (name: string): Workspace => {
+    const from = latest();
+    const copy = (kind: Kind): JsonObject[] => ((from?.[kind] as JsonObject[] | undefined) ?? []).map((entry) => ({ ...entry }));
+    const ws: Workspace = { name, path: `${CONTAINER}/workspaces/${nextId++}`, resources: { variable: copy("variable"), trigger: copy("trigger"), tag: copy("tag") }, builtIn: ((from?.builtInVariable as JsonObject[] | undefined) ?? []).map((entry) => String(entry.type)) };
+    for (const kind of KINDS) for (const entry of ws.resources[kind]) entry.path = `${ws.path}/${COLLECTION[kind]}/${entry[ID_KEY[kind]]}`;
+    workspaces.push(ws);
+    return ws;
+  };
+  newWorkspace("Default Workspace");
+
+  const client: GoogleClient = {
+    scopes: [...APPLY_SCOPES],
+    request: async (method, url, body, accepted = []) => {
+      calls.push({ method, url, ...(body === undefined ? {} : { body }) });
+      const u = new URL(url);
+      const p = decodeURIComponent(u.pathname).replace("/tagmanager/v2/", "").replace("/v1beta/", "");
+      const ok = (json: JsonObject) => ({ status: 200, json });
+      const missing = () => {
+        if (!accepted.includes(404)) throw new GoogleApiHalt("GOOGLE_API_ERROR", method, url, 404, "not found");
+        return { status: 404, json: {} };
+      };
+      if (p === "accounts/containers:lookup") return ok({ path: CONTAINER, containerId: "22", publicId: "GTM-TEST123" });
+      if (p === `${PROPERTY}/dataStreams`) return ok({ dataStreams: [{ name: `${PROPERTY}/dataStreams/444`, webStreamData: { measurementId: "G-TEST123456" } }] });
+      if (p === `${PROPERTY}/keyEvents` && method === "GET") return ok({ keyEvents: keyEvents.map((eventName) => ({ eventName })) });
+      if (p === `${PROPERTY}/keyEvents`) { keyEvents.push(String(body?.eventName)); return ok({}); }
+      if (p === `${CONTAINER}/versions:live`) return live === null ? missing() : ok(versions[Number(live) - 1]);
+      if (p === `${CONTAINER}/version_headers:latest`) {
+        const head = latest();
+        return head === undefined ? missing() : ok({ containerVersionId: head.containerVersionId });
+      }
+      const versionMatch = p.match(/^accounts\/11\/containers\/22\/versions\/(\d+)(:publish)?$/);
+      if (versionMatch !== null) {
+        if (versionMatch[2] === undefined) return ok(versions[Number(versionMatch[1]) - 1]);
+        if (publishFails) throw new GoogleApiHalt("GOOGLE_API_ERROR", method, url, 403, "publish denied");
+        live = versionMatch[1];
+        return ok({ containerVersion: versions[Number(live) - 1] });
+      }
+      if (p === `${CONTAINER}/workspaces` && method === "GET") return ok({ workspace: workspaces.map((ws) => ({ name: ws.name, path: ws.path })) });
+      if (p === `${CONTAINER}/workspaces`) { const ws = newWorkspace(String(body?.name)); return ok({ name: ws.name, path: ws.path }); }
+      const ws = workspaces.find((entry) => p === entry.path || p.startsWith(`${entry.path}/`) || p.startsWith(`${entry.path}:`));
+      if (ws === undefined) throw new Error(`unexpected ${method} ${url}`);
+      if (p === `${ws.path}:sync`) return ok({ syncStatus: { mergeConflict: options.syncConflict === true }, mergeConflict: options.syncConflict === true ? [{ entityInWorkspace: {} }] : [] });
+      if (p === `${ws.path}/built_in_variables` && method === "GET") return ok({ builtInVariable: ws.builtIn.map((type) => ({ type })) });
+      if (p === `${ws.path}/built_in_variables`) { ws.builtIn.push(...u.searchParams.getAll("type")); return ok({}); }
+      if (p === `${ws.path}:create_version`) {
+        if (options.compilerError === true) return ok({ compilerError: true });
+        const version = snapshot(ws.resources, ws.builtIn, String(body?.notes));
+        workspaces.splice(workspaces.indexOf(ws), 1);
+        return ok({ containerVersion: version });
+      }
+      for (const kind of KINDS) {
+        const base = `${ws.path}/${COLLECTION[kind]}`;
+        if (p === base && method === "GET") return ok({ [kind]: ws.resources[kind] });
+        if (p === base) {
+          const id = String(nextId++);
+          const sent = body ?? {};
+          const stored: JsonObject = { ...(options.storeLikeGoogle === true ? likeGoogle(sent) : sent), [ID_KEY[kind]]: id, path: `${base}/${id}` };
+          if (options.dropFieldOnCreate?.name === body?.name) delete stored[options.dropFieldOnCreate.key];
+          if (options.dropParameterOnCreate?.name === body?.name) stored.parameter = (stored.parameter as JsonObject[]).filter((entry) => entry.key !== options.dropParameterOnCreate?.key);
+          if (options.swapRowsOnCreate === body?.name) stored.parameter = swapRowValues(stored.parameter);
+          if (options.dropOnCreate !== body?.name) ws.resources[kind].push(stored);
+          if (options.addDestinationOnEvent === true && body?.type === "gaawe" && !ws.resources.tag.some((entry) => entry.name === "Google Analytics G-TEST123456")) {
+            const destinationId = String(nextId++);
+            ws.resources.tag.push({ name: "Google Analytics G-TEST123456", type: "dest_ga", tagId: destinationId, path: `${base}/${destinationId}`, parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }] });
+          }
+          return ok(stored);
+        }
+        if (p.startsWith(`${base}/`) && method === "DELETE") {
+          ws.resources[kind] = ws.resources[kind].filter((entry) => entry.path !== p);
+          return ok({});
+        }
+      }
+      throw new Error(`unexpected ${method} ${url}`);
+    },
+  };
+  return { client, calls, live: () => live, allowPublish: () => { publishFails = false; } };
+};
+
+const posts = (calls: Call[], suffix: string): Call[] => calls.filter((call) => call.method === "POST" && call.url.endsWith(suffix));
+const writes = (calls: Call[]): Call[] => calls.filter((call) => call.method !== "GET" && call.url.includes("tagmanager"));
+
+test("publishes the import file and proves the live content matches", async () => {
+  const dir = deliverable();
+  const { client, calls } = fakeGoogle();
+  const outputs = await runApply(client, dir, new Date("2026-11-20T00:00:00Z"));
+
+  expect(outputs.run).toBe("built");
+  expect(outputs.version).toEqual({ published_version: "1", previous_version: null });
+  expect(outputs.readback).toEqual({ live_version: "1", content_differences: [], key_events_missing: [], matched: true });
+  expect(outputs.built_in_variables_enabled).toEqual(["pagePath", "pageUrl"]);
+  expect(outputs.tags_created.map((tag) => tag.name)).toEqual(["GA4 - Config", "GA4 - generate_lead"]);
+  expect(JSON.parse(fs.readFileSync(path.join(dir, "outputs.json"), "utf8")).readback.matched).toBe(true);
+
+  const order = calls.map((call) => `${call.method} ${new URL(call.url).pathname.split("/").pop()}`);
+  expect(order.indexOf("POST keyEvents")).toBeLessThan(order.indexOf("POST workspaces"));
+  expect(order.indexOf("POST built_in_variables")).toBeLessThan(order.indexOf("POST triggers"));
+  expect(order.findIndex((entry) => entry.endsWith(":publish"))).toBeGreaterThan(order.findIndex((entry) => entry.endsWith(":create_version")));
+
+  expect(posts(calls, "/keyEvents")[0].body).toEqual({ eventName: "generate_lead", countingMethod: "ONCE_PER_EVENT" });
+  expect(posts(calls, "/triggers")[0].body?.type).toBe("domReady");
+  const triggerIds = new Set(outputs.triggers_created.map((trigger) => trigger.id));
+  for (const { body } of posts(calls, "/tags")) {
+    if (body === undefined) throw new Error("tag create call carried no body");
+    expect(body.notes).toBe(SIGNATURE);
+    expect((body.firingTriggerId as string[]).every((id) => triggerIds.has(id))).toBe(true);
+    expect(JSON.stringify(body)).not.toContain("TEMPLATE");
+    expect(body.tagId).toBeUndefined();
+  }
+});
+
+test("a rerun after a successful publish only reads back", async () => {
+  const fake = fakeGoogle();
+  await runApply(fake.client, deliverable(), new Date());
+  fake.calls.length = 0;
+  const outputs = await runApply(fake.client, deliverable(), new Date());
+  expect(outputs.run).toBe("readback-only");
+  expect(outputs.readback.matched).toBe(true);
+  expect(writes(fake.calls)).toEqual([]);
+});
+
+test("a failed publish resumes by publishing the version it already built", async () => {
+  const fake = fakeGoogle({ publishFails: true });
+  await expect(runApply(fake.client, deliverable(), new Date())).rejects.toThrow(/publish denied/);
+  expect(fake.live()).toBeNull();
+  fake.allowPublish();
+  fake.calls.length = 0;
+  const outputs = await runApply(fake.client, deliverable(), new Date());
+  expect(outputs.run).toBe("published-existing");
+  expect(outputs.version.published_version).toBe("1");
+  expect(outputs.readback.matched).toBe(true);
+  expect(fake.calls.some((call) => call.method === "POST" && call.url.endsWith("/workspaces"))).toBe(false);
+});
+
+test("finds a client Google tag that holds the ID in a constant, and ignores a paused one", async () => {
+  const constant = { name: "GA4 ID", type: "c", variableId: "8", notes: "", parameter: [{ type: "template", key: "value", value: "G-TEST123456" }] };
+  const viaConstant = { name: "Google Tag", type: "googtag", tagId: "7", notes: "", parameter: [{ type: "template", key: "tagId", value: "{{GA4 ID}}" }], firingTriggerId: [] };
+  await expect(runApply(fakeGoogle({ base: { variable: [constant], tag: [viaConstant] } }).client, deliverable(), new Date())).rejects.toThrow(/DUPLICATE_GOOGLE_TAG/);
+  const outputs = await runApply(fakeGoogle({ base: { variable: [constant], tag: [{ ...viaConstant, paused: true }] } }).client, deliverable(), new Date());
+  expect(outputs.readback.matched).toBe(true);
+});
+
+test("a stale earlier build is replaced", async () => {
+  const config = { name: "GA4 - Config", type: "googtag", tagId: "5", notes: SIGNATURE, parameter: [{ type: "template", key: "tagId", value: "G-OLD" }], firingTriggerId: [] };
+  const event = { name: "GA4 - generate_lead", type: "gaawe", tagId: "6", notes: SIGNATURE, parameter: [{ type: "template", key: "measurementIdOverride", value: "G-OLD" }], firingTriggerId: [] };
+  const { client, calls } = fakeGoogle({ base: { tag: [config, event] } });
+  const outputs = await runApply(client, deliverable(), new Date());
+  expect(outputs.run).toBe("built");
+  expect(outputs.version.previous_version).toBe("1");
+  const deletes = calls.filter((call) => call.method === "DELETE").map((call) => call.url.split("/").pop());
+  expect(deletes.sort()).toEqual(["5", "6"]);
+  expect(outputs.readback.matched).toBe(true);
+  expect(outputs.tags_created.map((tag) => tag.name).sort()).toEqual(["GA4 - Config", "GA4 - generate_lead"]);
+});
+
+test("a workspace left by a failed build is synced and reused, never deleted", async () => {
+  const fake = fakeGoogle({ compilerError: true });
+  await expect(runApply(fake.client, deliverable(), new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  fake.calls.length = 0;
+  await expect(runApply(fake.client, deliverable(), new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  expect(fake.calls.some((call) => call.url.endsWith(":sync"))).toBe(true);
+  expect(fake.calls.some((call) => call.method === "POST" && call.url.endsWith("/workspaces"))).toBe(false);
+  expect(fake.calls.some((call) => call.method === "DELETE" && /workspaces\/\d+$/.test(call.url))).toBe(false);
+  expect(fake.calls.filter((call) => call.method === "DELETE").length).toBeGreaterThan(0);
+  expect(fake.calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
+});
+
+test("a sync conflict on the left workspace stops before any change", async () => {
+  const left = fakeGoogle({ compilerError: true, syncConflict: true });
+  await expect(runApply(left.client, deliverable(), new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  left.calls.length = 0;
+  await expect(runApply(left.client, deliverable(), new Date())).rejects.toThrow(/WORKSPACE_SYNC_FAILED/);
+  expect(left.calls.some((call) => call.method === "DELETE" || (call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url)))).toBe(false);
+});
+
+test("Google reordering parameters, adding defaults and leaving out notSet consent still matches", async () => {
+  const { client } = fakeGoogle({ storeLikeGoogle: true });
+  const outputs = await runApply(client, deliverable(), new Date());
+  expect(outputs.readback).toEqual({ live_version: "1", content_differences: [], key_events_missing: [], matched: true });
+});
+
+test("stops before any change when a same-named resource is not ours", async () => {
+  const { client, calls } = fakeGoogle({ base: { tag: [{ name: "GA4 - Config", type: "html", tagId: "5", notes: "client tag" }] } });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/RESOURCE_NAME_CONFLICT: .*tag "GA4 - Config"/);
+  expect(calls.some((call) => call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url))).toBe(false);
+  expect(calls.some((call) => call.method === "DELETE" && /\/(variables|triggers|tags)\//.test(call.url))).toBe(false);
+});
+
+test("sends the destination tag with destinationId and event tags with measurementIdOverride", async () => {
+  const { client, calls } = fakeGoogle();
+  await runApply(client, deliverable(true), new Date());
+  const bodies = posts(calls, "/tags").map((call) => call.body);
+  const config = bodies.find((body) => body?.name === "GA4 - Config");
+  const event = bodies.find((body) => body?.name === "GA4 - generate_lead");
+  expect(config?.type).toBe("dest_ga");
+  expect(config?.parameter).toEqual([{ type: "template", key: "destinationId", value: "G-TEST123456" }]);
+  expect(config?.tagFiringOption).toBeUndefined();
+  expect(event?.parameter).toContainEqual({ type: "template", key: "measurementIdOverride", value: "G-TEST123456" });
+});
+
+test("an unpublished client version with other resources halts before any change", async () => {
+  const { client, calls, live } = fakeGoogle({ base: {}, draft: { tag: [{ name: "Meta Pixel", type: "html", tagId: "7" }] } });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD: version 2 is newer than live version 1/);
+  expect(calls.filter((call) => call.method !== "GET" && !call.url.includes("keyEvents"))).toEqual([]);
+  expect(live()).toBe("1");
+});
+
+test("an unpublished client version with the same resources as live is built on", async () => {
+  const { client, live } = fakeGoogle({ base: {}, draft: {} });
+  await runApply(client, deliverable(), new Date());
+  expect(live()).toBe("3");
+});
+
+test("a false boolean parameter left out on store passes the content check", async () => {
+  const { client, live } = fakeGoogle({ dropParameterOnCreate: { name: "dlv - form_name", key: "setDefaultValue" } });
+  await runApply(client, deliverable(), new Date());
+  expect(live()).not.toBeNull();
+});
+
+test("a second active destination tag for the ID added during the creates fails the content check before publish", async () => {
+  const { client, calls } = fakeGoogle({ addDestinationOnEvent: true });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*2 active config tags for G-TEST123456/);
+  expect(calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
+});
+
+test("event-setting rows stored with swapped values fail the content check", async () => {
+  const { client } = fakeGoogle({ swapRowsOnCreate: "GA4 - generate_lead" });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*GA4 - generate_lead/);
+});
+
+test("stops before any change when the client already has a Google tag for the ID", async () => {
+  const theirs = { name: "Google Tag", type: "googtag", tagId: "7", notes: "", parameter: [{ type: "template", key: "tagId", value: "G-TEST123456" }], firingTriggerId: [] };
+  const { client, calls } = fakeGoogle({ base: { tag: [theirs] } });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*tag "Google Tag" \(googtag, Google tag\)/);
+  expect(calls.some((call) => call.method === "DELETE" || (call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url)))).toBe(false);
+});
+
+test("stops before any change when the client already has an active destination tag for the ID, and ignores a paused one", async () => {
+  const theirs = { name: "Google Analytics G-TEST123456", type: "dest_ga", tagId: "7", notes: "", parameter: [{ type: "template", key: "destinationId", value: "G-TEST123456" }], firingTriggerId: [] };
+  const { client, calls } = fakeGoogle({ base: { tag: [theirs] } });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/DUPLICATE_GOOGLE_TAG: .*tag "Google Analytics G-TEST123456" \(dest_ga, GA4 destination tag\)/);
+  expect(calls.some((call) => call.method === "DELETE" || (call.method === "POST" && /\/(variables|triggers|tags)$/.test(call.url)))).toBe(false);
+  const outputs = await runApply(fakeGoogle({ base: { tag: [{ ...theirs, paused: true }] } }).client, deliverable(), new Date());
+  expect(outputs.readback.matched).toBe(true);
+});
+
+test("a version that does not store what was sent is not published", async () => {
+  const { client, calls } = fakeGoogle({ dropFieldOnCreate: { name: "GA4 - generate_lead", key: "parameter" } });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*tag "GA4 - generate_lead" parameter/);
+  expect(calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
+});
+
+test("a version missing a created resource is not published", async () => {
+  const { client, calls } = fakeGoogle({ dropOnCreate: "Dom Ready - Thank You - Contact Form" });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/VERSION_CONTENT_MISMATCH: .*missing trigger "Dom Ready - Thank You - Contact Form"/);
+  expect(calls.some((call) => call.url.endsWith(":publish"))).toBe(false);
+});
+
+test("a declined branch is refused", async () => {
+  const dir = deliverable();
+  fs.writeFileSync(path.join(dir, "analytics-apply-branch.json"), JSON.stringify({
+    decision: "declined",
+    existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-TEST123456" },
+  }));
+  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/BRANCH_NOT_APPLY/);
+});
+
+test("import spellings convert to API spellings and trigger refs map strictly", () => {
+  expect(builtInApiType("CLICK_ELEMENT")).toBe("clickElement");
+  expect(builtInApiType("PAGE_URL")).toBe("pageUrl");
+  const tag = toApiResource("tag", {
+    name: "t", type: "gaawe", tagId: "3", tagFiringOption: "ONCE_PER_EVENT", firingTriggerId: ["1"], blockingTriggerId: ["2"],
+    parameter: [{ type: "TEMPLATE", key: "measurementIdOverride", value: "G-TEST123456" }],
+    consentSettings: { consentStatus: "NEEDED", consentType: { type: "LIST", key: "consentType", list: [{ type: "TEMPLATE", value: "analytics_storage" }] } },
+  }, new Map([["1", "101"], ["2", "102"]]));
+  expect(tag).toEqual({
+    name: "t", type: "gaawe", tagFiringOption: "oncePerEvent", firingTriggerId: ["101"], blockingTriggerId: ["102"], notes: SIGNATURE,
+    parameter: [{ type: "template", key: "measurementIdOverride", value: "G-TEST123456" }],
+    consentSettings: { consentStatus: "needed", consentType: { type: "list", key: "consentType", list: [{ type: "template", value: "analytics_storage" }] } },
+  });
+  expect(toApiResource("trigger", { name: "c", type: "LINK_CLICK", triggerId: "4" }, new Map())).toEqual({ name: "c", type: "linkClick", notes: SIGNATURE });
+  expect(() => toApiResource("tag", { name: "t", type: "html", firingTriggerId: ["9"] }, new Map([["1", "101"]]))).toThrow(/TRIGGER_ID_UNMAPPED/);
+  expect(missingScopes(["https://www.googleapis.com/auth/tagmanager.edit.containers"])).toHaveLength(3);
+});
+
+// --- shared google-api client -------------------------------------------------
+
+const withEnv = async (run: () => Promise<void>): Promise<void> => {
+  const saved = { id: process.env.GOOGLE_OAUTH_CLIENT_ID, secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET, refresh: process.env.GOOGLE_OAUTH_REFRESH_TOKEN };
+  process.env.GOOGLE_OAUTH_CLIENT_ID = "client-id-x";
+  process.env.GOOGLE_OAUTH_CLIENT_SECRET = "client-secret-x";
+  process.env.GOOGLE_OAUTH_REFRESH_TOKEN = "refresh-token-x";
+  try {
+    await run();
+  } finally {
+    for (const [name, value] of [["GOOGLE_OAUTH_CLIENT_ID", saved.id], ["GOOGLE_OAUTH_CLIENT_SECRET", saved.secret], ["GOOGLE_OAUTH_REFRESH_TOKEN", saved.refresh]] as const) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+};
+
+const fakeDeps = (responses: Array<[number, string]>): { deps: GoogleClientDeps; sleeps: number[]; warnings: Array<Record<string, JsonScalar>>; urls: string[] } => {
+  const sleeps: number[] = [];
+  const warnings: Array<Record<string, JsonScalar>> = [];
+  const urls: string[] = [];
+  const queue = [[200, JSON.stringify({ access_token: "access-x", scope: "https://www.googleapis.com/auth/tagmanager.publish https://www.googleapis.com/auth/analytics.edit" })] as [number, string], ...responses];
+  return {
+    sleeps, warnings, urls,
+    deps: {
+      fetch: async (url) => { urls.push(url); const [status, body] = queue.shift() ?? [500, "exhausted"]; return new Response(body, { status }); },
+      sleep: async (ms) => { sleeps.push(ms); },
+      warn: (_event, fields) => { warnings.push(fields); },
+    },
+  };
+};
+
+const GTM_URL = "https://tagmanager.googleapis.com/tagmanager/v2/accounts";
+
+test("retries a Tag Manager 403 rate limit with a warning, then succeeds", async () => {
+  await withEnv(async () => {
+    const rate = JSON.stringify({ error: { code: 403, errors: [{ reason: "rateLimitExceeded" }] } });
+    const { deps, sleeps, warnings } = fakeDeps([[403, rate], [200, "{\"ok\":true}"]]);
+    const client = await createGoogleClient(deps);
+    expect((await client.request("GET", GTM_URL)).json).toEqual({ ok: true });
+    expect(warnings).toHaveLength(1);
+    expect(sleeps).toContain(30_000);
+  });
+});
+
+test("a permission 403 raises at once with method, URL, status and body", async () => {
+  await withEnv(async () => {
+    const denied = JSON.stringify({ error: { code: 403, errors: [{ reason: "forbidden" }] } });
+    const { deps, warnings } = fakeDeps([[403, denied]]);
+    const client = await createGoogleClient(deps);
+    const error = await client.request("GET", GTM_URL).catch((caught: GoogleApiHalt) => caught);
+    expect(error).toBeInstanceOf(GoogleApiHalt);
+    expect((error as GoogleApiHalt).status).toBe(403);
+    expect((error as GoogleApiHalt).message).toContain(`GET ${GTM_URL}`);
+    expect((error as GoogleApiHalt).message).toContain("forbidden");
+    expect(warnings).toHaveLength(0);
+  });
+});
+
+test("gives up after three retries and raises the last error", async () => {
+  await withEnv(async () => {
+    const { deps, warnings } = fakeDeps([[429, "slow"], [429, "slow"], [429, "slow"], [429, "still slow"]]);
+    const client = await createGoogleClient(deps);
+    await expect(client.request("GET", GTM_URL)).rejects.toThrow(/status=429 body=still slow/);
+    expect(warnings).toHaveLength(3);
+  });
+});
+
+test("spaces Tag Manager calls 4.2 seconds apart", async () => {
+  await withEnv(async () => {
+    const { deps, sleeps } = fakeDeps([[200, "{}"], [200, "{}"]]);
+    const client = await createGoogleClient(deps);
+    await client.request("GET", GTM_URL);
+    await client.request("GET", GTM_URL);
+    expect(sleeps.some((ms) => ms > 4_000 && ms <= 4_200)).toBe(true);
+  });
+});
+
+test("concurrent Tag Manager calls queue instead of firing together", async () => {
+  await withEnv(async () => {
+    const { deps, sleeps } = fakeDeps([[200, "{}"], [200, "{}"], [200, "{}"]]);
+    const client = await createGoogleClient(deps);
+    await Promise.all([client.request("GET", GTM_URL), client.request("GET", GTM_URL), client.request("GET", GTM_URL)]);
+    expect(sleeps.some((ms) => ms > 8_000 && ms <= 8_400)).toBe(true);
+  });
+});
+
+test("a failed token refresh raises with the redacted body", async () => {
+  await withEnv(async () => {
+    const { deps } = fakeDeps([]);
+    const failing: GoogleClientDeps = { ...deps, fetch: async () => new Response("{\"error\":\"invalid_grant\",\"echo\":\"refresh-token-x\"}", { status: 400 }) };
+    const error = await createGoogleClient(failing).catch((caught: GoogleApiHalt) => caught);
+    expect((error as GoogleApiHalt).code).toBe("OAUTH_REFRESH_FAILED");
+    expect((error as GoogleApiHalt).message).toContain("invalid_grant");
+    expect((error as GoogleApiHalt).message).not.toContain("refresh-token-x");
+  });
+});
+
+test("exposes the granted scopes and redacts the access token", async () => {
+  await withEnv(async () => {
+    const { deps } = fakeDeps([[403, "{\"error\":\"forbidden\",\"echo\":\"access-x\"}"]]);
+    const client = await createGoogleClient(deps);
+    expect(client.scopes).toEqual(["https://www.googleapis.com/auth/tagmanager.publish", "https://www.googleapis.com/auth/analytics.edit"]);
+    const error = await client.request("GET", GTM_URL).catch((caught: GoogleApiHalt) => caught);
+    expect((error as GoogleApiHalt).message).not.toContain("access-x");
+  });
+});
+
+test("retries a connection failure, then raises status 0 with the reason", async () => {
+  await withEnv(async () => {
+    const { deps, warnings } = fakeDeps([]);
+    let calls = 0;
+    const flaky: GoogleClientDeps = { ...deps, fetch: async (url, init) => {
+      calls += 1;
+      if (calls === 1) return deps.fetch(url, init);
+      throw new TypeError("socket hang up");
+    } };
+    const client = await createGoogleClient(flaky);
+    await expect(client.request("GET", GTM_URL)).rejects.toThrow(/status=0 body=socket hang up/);
+    expect(warnings).toHaveLength(3);
+  });
+});

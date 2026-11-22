@@ -40,7 +40,7 @@ In Google Tag Manager:
    - Event name: `page_view`
    - Trigger: The custom event trigger above
 
-3. **Remove the default Page View trigger** from GA4 config tag
+3. **Remove the default Page View trigger** from the destination tag (`GA4 - Config`)
 
 ## Other SPA Frameworks
 

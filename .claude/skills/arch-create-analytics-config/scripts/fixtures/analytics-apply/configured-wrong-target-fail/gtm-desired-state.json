@@ -1,0 +1,182 @@
+{
+  "$schema": "gtm-desired-state-v1",
+  "generated": "2026-08-07T00:00:00Z",
+  "project_slug": "fixture-project",
+  "mode": "apply",
+  "measurement_id": "G-TEST123456",
+  "triggers": [
+    {
+      "name": "Dom Ready - Thank You - Contact Form",
+      "type": "domReady",
+      "filter": [
+        {
+          "type": "matchRegex",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Page Path}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "^/thank-you/?$"
+            }
+          ]
+        },
+        {
+          "type": "contains",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Page URL}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "form="
+            }
+          ]
+        }
+      ],
+      "_trigger_ref": "goal_0"
+    },
+    {
+      "name": "Pageview - All Pages",
+      "type": "pageview",
+      "_trigger_ref": "all_pages"
+    }
+  ],
+  "tags": [
+    {
+      "name": "GA4 - generate_lead",
+      "type": "gaawe",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "measurementIdOverride",
+          "value": "G-TEST123456"
+        },
+        {
+          "type": "template",
+          "key": "eventName",
+          "value": "generate_lead"
+        },
+        {
+          "type": "list",
+          "key": "eventSettingsTable",
+          "list": [
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "parameter",
+                  "value": "form_name"
+                },
+                {
+                  "type": "template",
+                  "key": "parameterValue",
+                  "value": "{{dlv - form_name}}"
+                }
+              ]
+            },
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "parameter",
+                  "value": "form_location"
+                },
+                {
+                  "type": "template",
+                  "key": "parameterValue",
+                  "value": "{{dlv - form_location}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__goal_0__"
+      ],
+      "tagFiringOption": "oncePerEvent"
+    },
+    {
+      "name": "GA4 - Config",
+      "type": "dest_ga",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "destinationId",
+          "value": "G-TEST123456"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "consentSettings": {
+        "consentStatus": "notSet"
+      }
+    }
+  ],
+  "variables": [
+    {
+      "name": "dlv - form_name",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_name"
+        }
+      ]
+    },
+    {
+      "name": "dlv - form_location",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_location"
+        }
+      ]
+    }
+  ],
+  "conversions": [
+    "generate_lead"
+  ],
+  "_metadata": {
+    "clarity_enabled": false,
+    "import_requirements": {
+      "applicable": true,
+      "clarity_enabled": false,
+      "clarity_project_id": null,
+      "public_id": "GTM-TEST123"
+    }
+  }
+}

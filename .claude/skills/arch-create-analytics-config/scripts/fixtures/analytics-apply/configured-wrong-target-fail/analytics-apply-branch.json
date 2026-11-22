@@ -1,0 +1,16 @@
+{
+  "$schema": "analytics-apply-branch-v1",
+  "decision": "apply-elected",
+  "mode": "apply",
+  "api_mode": "enabled",
+  "oauth_present": true,
+  "integrations_present": true,
+  "missing_env": [],
+  "missing_integrations": [],
+  "existing_targets": {
+    "gtm_container_public_id": "GTM-REAL123",
+    "ga4_measurement_id": "G-REAL123456",
+    "ga4_property_id": "123456789"
+  },
+  "plan_only_continue": false
+}
