@@ -910,6 +910,268 @@ test('gateReceiptDirs leaves other gates identical before and after the verify r
   expect(phaselessDirs).toEqual([path.join(fixtureRoot, 'logs', 'gate-other')]);
 });
 
+// ============================================================================
+// repair-round-bound: emit counts consecutive same-gate envelopes staging one
+// unit for one kind and halts the third consecutive failing run.
+// ============================================================================
+
+// A staged earlier gate run: <parent>/<id>/findings.json + repairs.json with a
+// pinned envelope mtime, keyed to the same gate by its findings doc.
+function stageGateRun(parent: string, id: string, atMs: number, opts: {
+  route?: string;
+  blueprint?: string;
+  findings?: Record<string, unknown>[];
+  repairs?: Record<string, unknown>[];
+  noRepairs?: boolean;
+}): string {
+  const route = opts.route ?? 'development-render-verify';
+  const blueprint = opts.blueprint ?? 'bp-bound';
+  const dir = path.join(parent, id);
+  fs.mkdirSync(dir, { recursive: true });
+  const doc: Record<string, unknown> = {
+    gate_handoff_id: id, blueprint, route,
+    output_dir: rootRef('round-bound/' + id + '-out'),
+    verdict: 'fail',
+    findings: opts.findings ?? [],
+  };
+  fs.writeFileSync(path.join(dir, 'findings.json'), JSON.stringify(doc, null, 2) + '\n');
+  if (opts.noRepairs !== true) {
+    const env = {
+      blueprint, output_dir: doc.output_dir, gate_handoff_id: id,
+      repairs: opts.repairs ?? [],
+    };
+    const envFile = path.join(dir, 'repairs.json');
+    fs.writeFileSync(envFile, JSON.stringify(env, null, 2) + '\n');
+    const at = new Date(atMs);
+    fs.utimesSync(envFile, at, at);
+  }
+  return dir;
+}
+
+// Emit a current run whose findings live inside its own run dir
+// <parent>/<id>/, the log-path form the bound counts.
+function emitInRunDir(parent: string, id: string, doc: Record<string, unknown>): { r: RunResult; outAbs: string; runDirAbs: string } {
+  const runDirAbs = path.join(parent, id);
+  fs.mkdirSync(runDirAbs, { recursive: true });
+  const findingsFile = path.join(runDirAbs, 'findings.json');
+  fs.writeFileSync(findingsFile, JSON.stringify(doc, null, 2) + '\n');
+  const outAbs = path.join(runDirAbs, 'repairs.json');
+  const r = run(['bun', gateRepairs, 'emit', rel(findingsFile), rel(outAbs)]);
+  return { r, outAbs, runDirAbs };
+}
+
+const BOUND_DOC = {
+  route: 'development-render-verify',
+  verdict: 'fail',
+  blueprint: 'bp-bound',
+  output_dir: rootRef('round-bound/out'),
+};
+
+test('emit halts the third consecutive same-gate run staging one unit for one kind', () => {
+  const parent = path.join(fixtureRoot, 'round-bound-t1');
+  stageGateRun(parent, 'gate-zz-first', 1_000, {
+    repairs: [
+      { unit_id: 'u-halt', kind: 'rendered_review', path: 'u.md', items: ['r1 item'] },
+      { unit_id: 'u-halt-b', kind: 'rendered_review', path: 'ub.md', items: ['rb1 item'] },
+    ],
+  });
+  stageGateRun(parent, 'gate-aa-second', 2_000, {
+    repairs: [
+      { unit_id: 'u-halt', kind: 'rendered_review', path: 'u.md', items: ['r2 item'] },
+      { unit_id: 'u-halt-b', kind: 'rendered_review', path: 'ub.md', items: ['rb2 item'] },
+    ],
+  });
+  stageGateRun(parent, 'gate-mm-third', 3_000, {
+    repairs: [{ unit_id: 'u-halt-b', kind: 'rendered_review', path: 'ub.md', items: ['rb3 item'] }],
+  });
+
+  // The current run stages u-halt and u-halt-b for rendered_review.
+  // u-halt-b has two consecutive earlier stagings and exhausts here; u-halt's
+  // chain ends at gate-mm-third, the newest envelope, which did not stage it.
+  // Its operator finding lands in operator_dispositions verbatim. Envelope
+  // mtimes run opposite the id sort order, pinning mtime as the ordering
+  // source.
+  const currentDoc = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-current-halt',
+    findings: [
+      { unit_id: 'u-halt', kind: 'rendered_review', path: 'u.md', items: ['current item A', 'current item B'] },
+      { unit_id: 'u-halt-b', kind: 'rendered_review', path: 'ub.md', items: ['current item C'] },
+      { unit_id: 'u-op', kind: 'rendered_review', path: 'uop.md', items: ['operator nit'], producer: 'operator' },
+    ],
+  };
+  const { r, outAbs } = emitInRunDir(parent, 'gate-current-halt', currentDoc);
+  expect(r.code !== 0, 'third consecutive staging run must exit non-zero, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.code, 'halt exit is 1: ' + r.stderr).toBe(1);
+  expect(r.stdout.startsWith('WRITTEN ' + outAbs + ' '), 'the envelope is written before the halt exit: ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('HALT: INCOMPLETE'), 'stderr carries HALT: INCOMPLETE: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('u-halt-b'), 'halt names the exhausted unit: ' + r.stderr).toBe(true);
+  expect(/HALT: INCOMPLETE:u-halt-b:rendered_review:[^\n]*current item C/.test(r.stderr), 'halt names unit, kind and items: ' + r.stderr).toBe(true);
+  // u-halt's newest sibling envelope did not stage it, so the chain is one
+  // and it is not named in any HALT line.
+  expect(/HALT: INCOMPLETE:u-halt:/.test(r.stderr), 'u-halt must not halt: ' + r.stderr).toBe(false);
+
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.repairs).toEqual([currentDoc.findings[0], currentDoc.findings[1]]);
+  expect(envelope.operator_dispositions).toEqual([currentDoc.findings[2]]);
+});
+
+test('emit does not halt across kinds or operator-produced stagings', () => {
+  const parent = path.join(fixtureRoot, 'round-bound-t2');
+  // Two failing_checks stagings of u2 cannot halt a rendered_review run.
+  stageGateRun(parent, 'gate-fc-1', 1_000, {
+    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['fc1'] }],
+  });
+  stageGateRun(parent, 'gate-fc-2', 2_000, {
+    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['fc2'] }],
+  });
+  // An operator-routed rendered_review finding never enters repairs[], so its
+  // envelope does not stage u2 even though the finding named it.
+  stageGateRun(parent, 'gate-op-1', 3_000, {
+    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit1'], producer: 'operator' }],
+  });
+  stageGateRun(parent, 'gate-op-2', 4_000, {
+    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit2'], producer: 'operator' }],
+  });
+  // A legacy or hand-staged envelope can still carry producer: 'operator'
+  // inside repairs[]; those entries are not counted either.
+  stageGateRun(parent, 'gate-legacy-op-1', 5_000, {
+    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['x'], producer: 'operator' }],
+  });
+  stageGateRun(parent, 'gate-legacy-op-2', 6_000, {
+    repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['y'], producer: 'operator' }],
+  });
+
+  const currentDoc = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-current-t2',
+    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['still failing'] }],
+  };
+  const { r, outAbs } = emitInRunDir(parent, 'gate-current-t2', currentDoc);
+  expect(r.code === 0, 'rendered_review has zero consecutive stagings, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('HALT'), 'no halt: ' + r.stderr).toBe(false);
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.repairs).toEqual(currentDoc.findings);
+});
+
+test('an envelope that did not stage the unit ends the consecutive chain', () => {
+  const parent = path.join(fixtureRoot, 'round-bound-t3');
+  stageGateRun(parent, 'gate-b1', 1_000, {
+    repairs: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['x'] }],
+  });
+  // A pass envelope: the run existed but did not stage u3 — chain ends here.
+  stageGateRun(parent, 'gate-b2', 2_000, { repairs: [] });
+  stageGateRun(parent, 'gate-b3', 3_000, {
+    repairs: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['y'] }],
+  });
+  // A dir holding findings.json but no repairs.json is skipped, not a chain
+  // break: gate-b3 and gate-b5 stay consecutive.
+  stageGateRun(parent, 'gate-b4', 4_000, { noRepairs: true });
+
+  const firstDoc = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-b5',
+    findings: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['still failing'] }],
+  };
+  const first = emitInRunDir(parent, 'gate-b5', firstDoc);
+  expect(first.r.code === 0, 'only gate-b3 is consecutive, got ' + first.r.code + ': ' + first.r.stderr).toBe(true);
+  expect(first.r.stderr.includes('HALT'), 'no halt on a chain of one: ' + first.r.stderr).toBe(false);
+
+  // The run just emitted makes two consecutive stagings (gate-b3, gate-b5),
+  // so the next failing run on u3 is the third and halts.
+  const secondDoc = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-b6',
+    findings: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['still failing again'] }],
+  };
+  const second = emitInRunDir(parent, 'gate-b6', secondDoc);
+  expect(second.r.code, 'two consecutive stagings make the third run halt: ' + second.r.stderr).toBe(1);
+  expect(second.r.stderr.includes('HALT: INCOMPLETE') && second.r.stderr.includes('u3'), 'halt names u3: ' + second.r.stderr).toBe(true);
+});
+
+test('envelopes of another route or blueprint are not counted', () => {
+  const parent = path.join(fixtureRoot, 'round-bound-t4');
+  // Same unit and kind, different blueprint: a different gate.
+  stageGateRun(parent, 'gate-other-bp-1', 1_000, {
+    blueprint: 'bp-other',
+    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['x'] }],
+  });
+  stageGateRun(parent, 'gate-other-bp-2', 2_000, {
+    blueprint: 'bp-other',
+    repairs: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['y'] }],
+  });
+  // Same unit, different route (a valid mappable kind for that route).
+  stageGateRun(parent, 'gate-other-route-1', 3_000, {
+    route: 'content-writing-verify',
+    findings: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v1'] }],
+    repairs: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v1'] }],
+  });
+  stageGateRun(parent, 'gate-other-route-2', 4_000, {
+    route: 'content-writing-verify',
+    findings: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v2'] }],
+    repairs: [{ unit_id: 'u4', kind: 'violations', path: 'u4.md', items: ['v2'] }],
+  });
+
+  const currentDoc = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-current-t4',
+    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['failing'] }],
+  };
+  const { r } = emitInRunDir(parent, 'gate-current-t4', currentDoc);
+  expect(r.code === 0, 'foreign-gate envelopes never count, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('HALT'), 'no halt: ' + r.stderr).toBe(false);
+});
+
+test('a reused run dir whose envelope names another gate handoff is refused', () => {
+  const parent = path.join(fixtureRoot, 'round-bound-t5');
+  const runDirAbs = stageGateRun(parent, 'gate-occupied', 1_000, {
+    repairs: [{ unit_id: 'u5', kind: 'rendered_review', path: 'u5.md', items: ['x'] }],
+  });
+  const before = fs.readFileSync(path.join(runDirAbs, 'repairs.json'), 'utf8');
+
+  // A different gate handoff id landing on the same log-form dir would
+  // silently merge two runs' histories into one envelope: refuse it.
+  const currentDoc = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-other-id',
+    findings: [{ unit_id: 'u5', kind: 'rendered_review', path: 'u5.md', items: ['failing'] }],
+  };
+  const findingsFile = path.join(runDirAbs, 'findings.json');
+  fs.writeFileSync(findingsFile, JSON.stringify(currentDoc, null, 2) + '\n');
+  const outAbs = path.join(runDirAbs, 'repairs.json');
+  const r = run(['bun', gateRepairs, 'emit', rel(findingsFile), rel(outAbs)]);
+  expect(r.code === 1, 'a foreign-id overwrite must exit 1, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('gate-occupied'), 'stderr names the existing gate id: ' + r.stderr).toBe(true);
+  expect(fs.readFileSync(outAbs, 'utf8') === before, 'the refused emit leaves the envelope untouched').toBe(true);
+});
+
+test('a run dir not named by the gate handoff id is never counted or refused', () => {
+  const parent = path.join(fixtureRoot, 'round-bound-t5b');
+  stageGateRun(parent, 'gate-sib-1', 1_000, {
+    repairs: [{ unit_id: 'u6', kind: 'rendered_review', path: 'u6.md', items: ['x'] }],
+  });
+  stageGateRun(parent, 'gate-sib-2', 2_000, {
+    repairs: [{ unit_id: 'u6', kind: 'rendered_review', path: 'u6.md', items: ['y'] }],
+  });
+  // A shared canonical dir (the _variant-review shape) is not the <id> form:
+  // siblings are not scanned and an existing envelope from another gate id
+  // still overwrites.
+  const runDirAbs = path.join(parent, '_variant-review');
+  fs.mkdirSync(runDirAbs, { recursive: true });
+  const outAbs = path.join(runDirAbs, 'repairs.json');
+  fs.writeFileSync(outAbs, JSON.stringify({ blueprint: 'bp-bound', output_dir: 'x', gate_handoff_id: 'gate-sib-1', repairs: [] }, null, 2) + '\n');
+  const currentDoc = {
+    ...BOUND_DOC,
+    gate_handoff_id: 'gate-any-id',
+    findings: [{ unit_id: 'u6', kind: 'rendered_review', path: 'u6.md', items: ['failing'] }],
+  };
+  const { r } = emitInRunDir(parent, '_variant-review', currentDoc);
+  expect(r.code === 0, 'non-id-form run dir exits 0, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('HALT'), 'no halt outside the log-form dir: ' + r.stderr).toBe(false);
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.gate_handoff_id, 'the overwrite stands on non-id-form dirs').toBe('gate-any-id');
+});
+
 afterAll(() => {
   scratch.cleanup();
   fs.rmSync(vfbRoot, { recursive: true, force: true });
