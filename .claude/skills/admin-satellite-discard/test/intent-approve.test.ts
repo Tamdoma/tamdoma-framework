@@ -216,15 +216,13 @@ describe('approve --from-recorded-intent', () => {
 });
 
 describe('isCheckpointPending (D6)', () => {
-  test('treats awaiting_user and reviewing as pending, stopped and absent as not', async () => {
+  test('treats awaiting_user as pending, stopped and absent as not', async () => {
     const { isCheckpointPending } = await import('../../admin-satellite-approve/scripts/resolve-gate');
     const fix = await createFixture({ openSites: [] });
     try {
       expect(isCheckpointPending(fix.readGate())).toBe(false);
       fix.writeGate('stopped');
       expect(isCheckpointPending(fix.readGate())).toBe(false);
-      fix.writeGate('reviewing');
-      expect(isCheckpointPending(fix.readGate())).toBe(true);
       fix.writeGate('awaiting_user');
       expect(isCheckpointPending(fix.readGate())).toBe(true);
     } finally {

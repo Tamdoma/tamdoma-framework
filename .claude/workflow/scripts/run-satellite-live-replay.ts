@@ -1966,7 +1966,7 @@ const LEASE_REL = '.spec/orchestrator/session-lease.json';
 const PHASE_ACTOR_MODULE = '.claude/hooks/infrastructure/phase-actor.ts';
 // The valid alternative plan runs to the segment end; defect probes end once decided.
 const ALTERNATIVE_PLAN_CASES: readonly string[] = ['C3'];
-const PENDING_GATE_STATUSES: readonly string[] = ['awaiting_user', 'reviewing', 'changes_requested'];
+const PENDING_GATE_STATUSES: readonly string[] = ['awaiting_user'];
 const SNAPSHOT_FILES: readonly string[] = [
   '.spec/config.md',
   '.spec/orchestrator/state.md',

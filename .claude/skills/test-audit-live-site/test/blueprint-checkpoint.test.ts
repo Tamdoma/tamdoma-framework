@@ -26,12 +26,22 @@ const { parseWorkspaceStateSnapshot, parseBlueprintPhases } = require('../../../
 const { resolveBlueprint } = require('../../../hooks/infrastructure/blueprint-resolution');
 
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
+const APPROVE_SCRIPT = path.join(SOURCE_ROOT, '.claude/workflow/scripts/approve-checkpoint.ts');
 const SESSION = 'session-live-audit';
 const BP = 'seo/live-site-audit';
 
 function runPrompt(prompt: string, timeout = 30000) {
   return spawnSync('bun', [PROMPT_HOOK], {
     input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT },
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout
+  });
+}
+
+function runApproveScript(phase: string, timeout = 30000) {
+  return spawnSync('bun', [APPROVE_SCRIPT, '--phase', phase], {
     env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT },
     cwd: TEMP_ROOT,
     encoding: 'utf8',
@@ -179,7 +189,9 @@ test('SKIP on an armed preflight gate refuses; APPROVE advances to live-audit-pu
   expect(hookState().checkpoint_gate?.status).toBe('awaiting_user');
   expect(Object.keys(checkpointOutcomes()), 'refusal records no outcome').toHaveLength(0);
 
-  const approve = runPrompt('APPROVE');
+  // The prompt only stamps the gate; approve-checkpoint.ts resolves it.
+  runPrompt('APPROVE');
+  const approve = runApproveScript('live-audit-preflight');
   expect(approve.status).toBe(0);
   expect(String(approve.stdout)).toContain('Checkpoint approved');
   expect(readState().phase).toBe('live-audit-pull');
