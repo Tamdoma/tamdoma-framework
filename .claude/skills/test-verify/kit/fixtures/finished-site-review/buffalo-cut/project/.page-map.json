@@ -1,0 +1,1479 @@
+[
+  {
+    "route": "/",
+    "unit_id": "homepage",
+    "data_file": "src/data/_approved/pages/homepage.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/index.astro",
+      "src/data/_approved/pages/homepage.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/404",
+    "unit_id": null,
+    "data_file": "src/data/pages/404.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/404.astro",
+      "src/data/pages/404.json",
+      "src/layouts/BaseLayout.astro",
+      "src/components/StatusPanel.astro"
+    ]
+  },
+  {
+    "route": "/about-us",
+    "unit_id": "about-us",
+    "data_file": "src/data/_approved/pages/about-us.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/about-us.astro",
+      "src/data/_approved/pages/about-us.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/ants",
+    "unit_id": "ants",
+    "data_file": "src/data/_approved/service-location/ants.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/ants.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/ants/niagara-falls-ny",
+    "unit_id": "niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/ants/sanborn-ny",
+    "unit_id": "sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs",
+    "unit_id": "bed-bugs",
+    "data_file": "src/data/_approved/service-location-bed-bugs/bed-bugs.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/bed-bugs.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/alden-ny",
+    "unit_id": "alden-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/alden-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/alden-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/amherst-ny",
+    "unit_id": "amherst-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/amherst-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/amherst-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/cheektowaga-ny",
+    "unit_id": "cheektowaga-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/cheektowaga-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/cheektowaga-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/clarence-ny",
+    "unit_id": "clarence-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/clarence-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/clarence-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/depew-ny",
+    "unit_id": "depew-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/depew-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/depew-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/east-amherst-ny",
+    "unit_id": "east-amherst-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-sanborn/east-amherst-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location4].astro",
+      "src/data/_approved/service-location-bed-bugs-sanborn/east-amherst-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/east-aurora-ny",
+    "unit_id": "east-aurora-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/east-aurora-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/east-aurora-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/eden-ny",
+    "unit_id": "eden-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/eden-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/eden-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/gasport-ny",
+    "unit_id": "gasport-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-sanborn/gasport-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location4].astro",
+      "src/data/_approved/service-location-bed-bugs-sanborn/gasport-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/getzville-ny",
+    "unit_id": "getzville-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-sanborn/getzville-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location4].astro",
+      "src/data/_approved/service-location-bed-bugs-sanborn/getzville-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/grand-island-ny",
+    "unit_id": "grand-island-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-niagara-falls/grand-island-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location3].astro",
+      "src/data/_approved/service-location-bed-bugs-niagara-falls/grand-island-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/hamburg-ny",
+    "unit_id": "hamburg-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/hamburg-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/hamburg-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/kaisertown-ny",
+    "unit_id": "kaisertown-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/kaisertown-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/kaisertown-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/kenmore-ny",
+    "unit_id": "kenmore-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/kenmore-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/kenmore-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/lackawanna-ny",
+    "unit_id": "lackawanna-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/lackawanna-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/lackawanna-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/lancaster-ny",
+    "unit_id": "lancaster-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/lancaster-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/lancaster-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/lewiston-ny",
+    "unit_id": "lewiston-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-niagara-falls/lewiston-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location3].astro",
+      "src/data/_approved/service-location-bed-bugs-niagara-falls/lewiston-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/lockport-ny",
+    "unit_id": "lockport-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-sanborn/lockport-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location4].astro",
+      "src/data/_approved/service-location-bed-bugs-sanborn/lockport-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/niagara-falls-ny",
+    "unit_id": "bed-bugs-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-niagara-falls/bed-bugs-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location3].astro",
+      "src/data/_approved/service-location-bed-bugs-niagara-falls/bed-bugs-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/north-buffalo-ny",
+    "unit_id": "bed-bugs-north-buffalo-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/bed-bugs-north-buffalo-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/bed-bugs-north-buffalo-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/orchard-park-ny",
+    "unit_id": "orchard-park-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/orchard-park-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/orchard-park-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/sanborn-ny",
+    "unit_id": "bed-bugs-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-sanborn/bed-bugs-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location4].astro",
+      "src/data/_approved/service-location-bed-bugs-sanborn/bed-bugs-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/tonawanda-ny",
+    "unit_id": "tonawanda-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-niagara-falls/tonawanda-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location3].astro",
+      "src/data/_approved/service-location-bed-bugs-niagara-falls/tonawanda-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/west-seneca-ny",
+    "unit_id": "west-seneca-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/west-seneca-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/west-seneca-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/wheatfield-ny",
+    "unit_id": "wheatfield-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-sanborn/wheatfield-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location4].astro",
+      "src/data/_approved/service-location-bed-bugs-sanborn/wheatfield-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/williamsville-ny",
+    "unit_id": "williamsville-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs/williamsville-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location2].astro",
+      "src/data/_approved/service-location-bed-bugs/williamsville-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bed-bugs/youngstown-ny",
+    "unit_id": "youngstown-ny",
+    "data_file": "src/data/_approved/service-location-bed-bugs-niagara-falls/youngstown-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location3].astro",
+      "src/data/_approved/service-location-bed-bugs-niagara-falls/youngstown-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bees",
+    "unit_id": "bees",
+    "data_file": "src/data/_approved/service-location/bees.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/bees.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bees/niagara-falls-ny",
+    "unit_id": "bees-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/bees-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/bees-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/bees/sanborn-ny",
+    "unit_id": "bees-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/bees-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/bees-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches",
+    "unit_id": "cockroaches",
+    "data_file": "src/data/_approved/service-location/cockroaches.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/alden-ny",
+    "unit_id": "cockroaches-alden-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-alden-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-alden-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/amherst-ny",
+    "unit_id": "cockroaches-amherst-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-amherst-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-amherst-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/cheektowaga-ny",
+    "unit_id": "cockroaches-cheektowaga-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-cheektowaga-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-cheektowaga-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/clarence-ny",
+    "unit_id": "cockroaches-clarence-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-clarence-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-clarence-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/depew-ny",
+    "unit_id": "cockroaches-depew-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-depew-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-depew-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/east-amherst-ny",
+    "unit_id": "cockroaches-east-amherst-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/cockroaches-east-amherst-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/cockroaches-east-amherst-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/east-aurora-ny",
+    "unit_id": "cockroaches-east-aurora-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-east-aurora-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-east-aurora-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/eden-ny",
+    "unit_id": "cockroaches-eden-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-eden-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-eden-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/gasport-ny",
+    "unit_id": "cockroaches-gasport-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/cockroaches-gasport-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/cockroaches-gasport-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/getzville-ny",
+    "unit_id": "cockroaches-getzville-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/cockroaches-getzville-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/cockroaches-getzville-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/grand-island-ny",
+    "unit_id": "cockroaches-grand-island-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/cockroaches-grand-island-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/cockroaches-grand-island-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/hamburg-ny",
+    "unit_id": "cockroaches-hamburg-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-hamburg-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-hamburg-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/kaisertown-ny",
+    "unit_id": "cockroaches-kaisertown-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-kaisertown-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-kaisertown-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/kenmore-ny",
+    "unit_id": "cockroaches-kenmore-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-kenmore-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-kenmore-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/lackawanna-ny",
+    "unit_id": "cockroaches-lackawanna-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-lackawanna-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-lackawanna-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/lancaster-ny",
+    "unit_id": "cockroaches-lancaster-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-lancaster-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-lancaster-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/lewiston-ny",
+    "unit_id": "cockroaches-lewiston-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/cockroaches-lewiston-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/cockroaches-lewiston-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/lockport-ny",
+    "unit_id": "cockroaches-lockport-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/cockroaches-lockport-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/cockroaches-lockport-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/niagara-falls-ny",
+    "unit_id": "cockroaches-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/cockroaches-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/cockroaches-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/north-buffalo-ny",
+    "unit_id": "cockroaches-north-buffalo-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-north-buffalo-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-north-buffalo-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/orchard-park-ny",
+    "unit_id": "cockroaches-orchard-park-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-orchard-park-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-orchard-park-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/sanborn-ny",
+    "unit_id": "cockroaches-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/cockroaches-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/cockroaches-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/tonawanda-ny",
+    "unit_id": "cockroaches-tonawanda-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/cockroaches-tonawanda-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/cockroaches-tonawanda-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/west-seneca-ny",
+    "unit_id": "cockroaches-west-seneca-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-west-seneca-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-west-seneca-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/wheatfield-ny",
+    "unit_id": "cockroaches-wheatfield-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/cockroaches-wheatfield-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/cockroaches-wheatfield-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/williamsville-ny",
+    "unit_id": "cockroaches-williamsville-ny",
+    "data_file": "src/data/_approved/service-location/cockroaches-williamsville-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/cockroaches-williamsville-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/cockroaches/youngstown-ny",
+    "unit_id": "cockroaches-youngstown-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/cockroaches-youngstown-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/cockroaches-youngstown-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control",
+    "unit_id": "commercial-pest-control",
+    "data_file": "src/data/_approved/pages/commercial-pest-control.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/commercial-pest-control.astro",
+      "src/data/_approved/pages/commercial-pest-control.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/government-buildings",
+    "unit_id": "government-buildings",
+    "data_file": "src/data/_approved/industry/government-buildings.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/government-buildings.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/healthcare-assisted-living",
+    "unit_id": "healthcare-assisted-living",
+    "data_file": "src/data/_approved/industry/healthcare-assisted-living.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/healthcare-assisted-living.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/industrial-manufacturing",
+    "unit_id": "industrial-manufacturing",
+    "data_file": "src/data/_approved/industry/industrial-manufacturing.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/industrial-manufacturing.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/multifamily-housing",
+    "unit_id": "multifamily-housing",
+    "data_file": "src/data/_approved/industry/multifamily-housing.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/multifamily-housing.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/restaurants-hospitality",
+    "unit_id": "restaurants-hospitality",
+    "data_file": "src/data/_approved/industry/restaurants-hospitality.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/restaurants-hospitality.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/retail-offices",
+    "unit_id": "retail-offices",
+    "data_file": "src/data/_approved/industry/retail-offices.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/retail-offices.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/schools-public-facilities",
+    "unit_id": "schools-public-facilities",
+    "data_file": "src/data/_approved/industry/schools-public-facilities.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/schools-public-facilities.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/commercial-pest-control/warehouses-distribution",
+    "unit_id": "warehouses-distribution",
+    "data_file": "src/data/_approved/industry/warehouses-distribution.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...industry].astro",
+      "src/data/_approved/industry/warehouses-distribution.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/contact",
+    "unit_id": "contact",
+    "data_file": "src/data/_approved/pages/contact.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/contact.astro",
+      "src/data/_approved/pages/contact.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/fleas",
+    "unit_id": "fleas",
+    "data_file": "src/data/_approved/service-location/fleas.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/fleas.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/fleas/niagara-falls-ny",
+    "unit_id": "fleas-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/fleas-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/fleas-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/fleas/sanborn-ny",
+    "unit_id": "fleas-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/fleas-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/fleas-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/flies",
+    "unit_id": "flies",
+    "data_file": "src/data/_approved/service-location/flies.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/flies.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/flies/niagara-falls-ny",
+    "unit_id": "flies-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/flies-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/flies-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/flies/sanborn-ny",
+    "unit_id": "flies-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/flies-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/flies-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/form-error",
+    "unit_id": null,
+    "data_file": "src/data/pages/form-error.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/form-error.astro",
+      "src/data/pages/form-error.json",
+      "src/layouts/BaseLayout.astro",
+      "src/components/StatusPanel.astro"
+    ]
+  },
+  {
+    "route": "/locations",
+    "unit_id": "locations",
+    "data_file": "src/data/_approved/pages/locations.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/locations.astro",
+      "src/data/_approved/pages/locations.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/alden",
+    "unit_id": "alden",
+    "data_file": "src/data/_approved/home/alden.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/alden.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/amherst",
+    "unit_id": "amherst",
+    "data_file": "src/data/_approved/home/amherst.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/amherst.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/cheektowaga",
+    "unit_id": "cheektowaga",
+    "data_file": "src/data/_approved/home/cheektowaga.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/cheektowaga.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/clarence",
+    "unit_id": "clarence",
+    "data_file": "src/data/_approved/home/clarence.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/clarence.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/depew",
+    "unit_id": "depew",
+    "data_file": "src/data/_approved/home/depew.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/depew.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/east-aurora",
+    "unit_id": "east-aurora",
+    "data_file": "src/data/_approved/home/east-aurora.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/east-aurora.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/eden",
+    "unit_id": "eden",
+    "data_file": "src/data/_approved/home/eden.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/eden.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/hamburg",
+    "unit_id": "hamburg",
+    "data_file": "src/data/_approved/home/hamburg.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/hamburg.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/kaisertown",
+    "unit_id": "kaisertown",
+    "data_file": "src/data/_approved/home/kaisertown.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/kaisertown.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/kenmore",
+    "unit_id": "kenmore",
+    "data_file": "src/data/_approved/home/kenmore.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/kenmore.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/lackawanna",
+    "unit_id": "lackawanna",
+    "data_file": "src/data/_approved/home/lackawanna.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/lackawanna.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/lancaster",
+    "unit_id": "lancaster",
+    "data_file": "src/data/_approved/home/lancaster.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/lancaster.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/north-buffalo",
+    "unit_id": "north-buffalo",
+    "data_file": "src/data/_approved/home/north-buffalo.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/north-buffalo.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/orchard-park",
+    "unit_id": "orchard-park",
+    "data_file": "src/data/_approved/home/orchard-park.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/orchard-park.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/west-seneca",
+    "unit_id": "west-seneca",
+    "data_file": "src/data/_approved/home/west-seneca.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/west-seneca.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/buffalo-ny/williamsville",
+    "unit_id": "williamsville",
+    "data_file": "src/data/_approved/home/williamsville.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...home].astro",
+      "src/data/_approved/home/williamsville.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/niagara-falls-ny",
+    "unit_id": "locations-niagara-falls-ny",
+    "data_file": "src/data/_approved/location/locations-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location].astro",
+      "src/data/_approved/location/locations-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/niagara-falls-ny/grand-island",
+    "unit_id": "grand-island",
+    "data_file": "src/data/_approved/location/grand-island.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location].astro",
+      "src/data/_approved/location/grand-island.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/niagara-falls-ny/lewiston",
+    "unit_id": "lewiston",
+    "data_file": "src/data/_approved/location/lewiston.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location].astro",
+      "src/data/_approved/location/lewiston.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/niagara-falls-ny/tonawanda",
+    "unit_id": "tonawanda",
+    "data_file": "src/data/_approved/location/tonawanda.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location].astro",
+      "src/data/_approved/location/tonawanda.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/niagara-falls-ny/youngstown",
+    "unit_id": "youngstown",
+    "data_file": "src/data/_approved/location/youngstown.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location].astro",
+      "src/data/_approved/location/youngstown.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/sanborn-ny",
+    "unit_id": "locations-sanborn-ny",
+    "data_file": "src/data/_approved/location-sanborn/locations-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location2].astro",
+      "src/data/_approved/location-sanborn/locations-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/sanborn-ny/east-amherst",
+    "unit_id": "east-amherst",
+    "data_file": "src/data/_approved/location-sanborn/east-amherst.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location2].astro",
+      "src/data/_approved/location-sanborn/east-amherst.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/sanborn-ny/gasport",
+    "unit_id": "gasport",
+    "data_file": "src/data/_approved/location-sanborn/gasport.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location2].astro",
+      "src/data/_approved/location-sanborn/gasport.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/sanborn-ny/getzville",
+    "unit_id": "getzville",
+    "data_file": "src/data/_approved/location-sanborn/getzville.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location2].astro",
+      "src/data/_approved/location-sanborn/getzville.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/sanborn-ny/lockport",
+    "unit_id": "lockport",
+    "data_file": "src/data/_approved/location-sanborn/lockport.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location2].astro",
+      "src/data/_approved/location-sanborn/lockport.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/locations/sanborn-ny/wheatfield",
+    "unit_id": "wheatfield",
+    "data_file": "src/data/_approved/location-sanborn/wheatfield.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...location2].astro",
+      "src/data/_approved/location-sanborn/wheatfield.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/mice",
+    "unit_id": "mice",
+    "data_file": "src/data/_approved/service-location/mice.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/mice.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/mice/niagara-falls-ny",
+    "unit_id": "mice-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/mice-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/mice-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/mice/sanborn-ny",
+    "unit_id": "mice-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/mice-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/mice-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/mosquitoes",
+    "unit_id": "mosquitoes",
+    "data_file": "src/data/_approved/service-location/mosquitoes.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/mosquitoes.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/mosquitoes/amherst-ny",
+    "unit_id": "mosquitoes-amherst-ny",
+    "data_file": "src/data/_approved/service-location/mosquitoes-amherst-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/mosquitoes-amherst-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/mosquitoes/niagara-falls-ny",
+    "unit_id": "mosquitoes-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/mosquitoes-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/mosquitoes-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/mosquitoes/sanborn-ny",
+    "unit_id": "mosquitoes-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/mosquitoes-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/mosquitoes-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/privacy",
+    "unit_id": "privacy",
+    "data_file": "src/data/_approved/pages/privacy.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/privacy.astro",
+      "src/data/_approved/pages/privacy.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/rats",
+    "unit_id": "rats",
+    "data_file": "src/data/_approved/service-location/rats.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/rats.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/rats/niagara-falls-ny",
+    "unit_id": "rats-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/rats-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/rats-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/rats/north-buffalo-ny",
+    "unit_id": "north-buffalo-ny",
+    "data_file": "src/data/_approved/service-location/north-buffalo-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/north-buffalo-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/rats/sanborn-ny",
+    "unit_id": "rats-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/rats-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/rats-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/rodents",
+    "unit_id": "rodents",
+    "data_file": "src/data/_approved/service-location/rodents.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/rodents.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/rodents/niagara-falls-ny",
+    "unit_id": "rodents-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/rodents-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/rodents-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/rodents/sanborn-ny",
+    "unit_id": "rodents-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/rodents-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/rodents-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/services",
+    "unit_id": "services",
+    "data_file": "src/data/_approved/pages/services.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/services.astro",
+      "src/data/_approved/pages/services.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/terms",
+    "unit_id": "terms",
+    "data_file": "src/data/_approved/pages/terms.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/terms.astro",
+      "src/data/_approved/pages/terms.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/thank-you",
+    "unit_id": null,
+    "data_file": "src/data/pages/thank-you.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/thank-you.astro",
+      "src/data/pages/thank-you.json",
+      "src/layouts/BaseLayout.astro",
+      "src/components/StatusPanel.astro"
+    ]
+  },
+  {
+    "route": "/ticks",
+    "unit_id": "ticks",
+    "data_file": "src/data/_approved/service-location/ticks.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/ticks.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/ticks/niagara-falls-ny",
+    "unit_id": "ticks-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/ticks-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/ticks-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/ticks/sanborn-ny",
+    "unit_id": "ticks-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/ticks-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/ticks-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/wasps",
+    "unit_id": "wasps",
+    "data_file": "src/data/_approved/service-location/wasps.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location].astro",
+      "src/data/_approved/service-location/wasps.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/wasps/niagara-falls-ny",
+    "unit_id": "wasps-niagara-falls-ny",
+    "data_file": "src/data/_approved/service-location-niagara-falls/wasps-niagara-falls-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location5].astro",
+      "src/data/_approved/service-location-niagara-falls/wasps-niagara-falls-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  },
+  {
+    "route": "/wasps/sanborn-ny",
+    "unit_id": "wasps-sanborn-ny",
+    "data_file": "src/data/_approved/service-location-sanborn/wasps-sanborn-ny.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/pages/[...service_location6].astro",
+      "src/data/_approved/service-location-sanborn/wasps-sanborn-ny.json",
+      "src/layouts/BaseLayout.astro"
+    ]
+  }
+]

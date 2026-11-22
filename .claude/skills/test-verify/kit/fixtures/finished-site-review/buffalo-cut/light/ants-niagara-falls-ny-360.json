@@ -1,0 +1,759 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero",
+   "inspection-form",
+   "sheet",
+   "note",
+   "note",
+   "split-prose",
+   "split-prose",
+   "process-steps",
+   "split-prose",
+   "split-prose",
+   "note",
+   "prevention-plans",
+   "split-prose",
+   "trust-signals",
+   "testimonials",
+   "local-area",
+   "note",
+   "faq",
+   "cta-banner",
+   "service-area-map",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero",
+    "layout_shape": "block"
+   },
+   {
+    "section": "inspection-form",
+    "layout_shape": "block"
+   },
+   {
+    "section": "sheet",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "prevention-plans",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "trust-signals",
+    "layout_shape": "block"
+   },
+   {
+    "section": "testimonials",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-area",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "faq",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "service-area-map",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/ants/niagara-falls-ny",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call Now For Same-Day Service",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 629,
+     "left": 16,
+     "right": 329,
+     "bottom": 687,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "SUBMIT INFORMATION",
+    "href": null,
+    "bounds": {
+     "top": 1306,
+     "left": 36,
+     "right": 309,
+     "bottom": 1358,
+     "width": 273,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "more signs of an ant problem",
+    "href": "/ants",
+    "bounds": {
+     "top": 1673,
+     "left": 45,
+     "right": 237,
+     "bottom": 1722,
+     "width": 192,
+     "height": 49
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Previous reviews",
+    "href": null,
+    "bounds": {
+     "top": 6404,
+     "left": 233,
+     "right": 277,
+     "bottom": 6448,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Next reviews",
+    "href": null,
+    "bounds": {
+     "top": 6404,
+     "left": 285,
+     "right": 329,
+     "bottom": 6448,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls office",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 7180,
+     "left": 16,
+     "right": 165,
+     "bottom": 7202,
+     "width": 149,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "everything else we treat",
+    "href": "/services",
+    "bounds": {
+     "top": 8110,
+     "left": 84,
+     "right": 266,
+     "bottom": 8131,
+     "width": 183,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "reach the team another way",
+    "href": "/contact",
+    "bounds": {
+     "top": 9050,
+     "left": 28,
+     "right": 264,
+     "bottom": 9073,
+     "width": 237,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 9227,
+     "left": 16,
+     "right": 329,
+     "bottom": 9285,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/ants/niagara-falls-ny",
+    "bounds": {
+     "top": 9297,
+     "left": 16,
+     "right": 329,
+     "bottom": 9355,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ant control",
+    "href": "/ants",
+    "bounds": {
+     "top": 9552,
+     "left": 29,
+     "right": 121,
+     "bottom": 9574,
+     "width": 92,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 9766,
+     "left": 16,
+     "right": 155,
+     "bottom": 9814,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 10183,
+     "left": 41,
+     "right": 178,
+     "bottom": 10227,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 10572,
+     "left": 41,
+     "right": 178,
+     "bottom": 10616,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 10961,
+     "left": 41,
+     "right": 178,
+     "bottom": 11005,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 11136,
+     "left": 16,
+     "right": 97,
+     "bottom": 11180,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 11180,
+     "left": 16,
+     "right": 139,
+     "bottom": 11224,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 11224,
+     "left": 16,
+     "right": 105,
+     "bottom": 11268,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 11268,
+     "left": 16,
+     "right": 111,
+     "bottom": 11312,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 11373,
+     "left": 16,
+     "right": 102,
+     "bottom": 11417,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 11417,
+     "left": 16,
+     "right": 85,
+     "bottom": 11461,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 11461,
+     "left": 16,
+     "right": 78,
+     "bottom": 11505,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 11505,
+     "left": 16,
+     "right": 51,
+     "bottom": 11549,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 11549,
+     "left": 16,
+     "right": 52,
+     "bottom": 11593,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 11593,
+     "left": 16,
+     "right": 113,
+     "bottom": 11637,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 11637,
+     "left": 16,
+     "right": 65,
+     "bottom": 11681,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 11373,
+     "left": 185,
+     "right": 221,
+     "bottom": 11417,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 11417,
+     "left": 185,
+     "right": 272,
+     "bottom": 11461,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 11461,
+     "left": 185,
+     "right": 218,
+     "bottom": 11505,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 11505,
+     "left": 185,
+     "right": 223,
+     "bottom": 11549,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 11549,
+     "left": 185,
+     "right": 219,
+     "bottom": 11593,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 11593,
+     "left": 185,
+     "right": 223,
+     "bottom": 11637,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 11637,
+     "left": 185,
+     "right": 329,
+     "bottom": 11694,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 11755,
+     "left": 16,
+     "right": 188,
+     "bottom": 11799,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 11799,
+     "left": 16,
+     "right": 99,
+     "bottom": 11843,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 11843,
+     "left": 16,
+     "right": 120,
+     "bottom": 11887,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 11887,
+     "left": 16,
+     "right": 138,
+     "bottom": 11931,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

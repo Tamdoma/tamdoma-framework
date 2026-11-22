@@ -1,0 +1,745 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero-centered",
+   "split-prose",
+   "process-steps",
+   "split-prose",
+   "cta-banner",
+   "services-grid",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero-centered",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "services-grid",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:716-800-2847",
+    "bounds": {
+     "top": 388,
+     "left": 57,
+     "right": 175,
+     "bottom": 410,
+     "width": 117,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an Inspection",
+    "href": "/contact",
+    "bounds": {
+     "top": 663,
+     "left": 60,
+     "right": 285,
+     "bottom": 721,
+     "width": 226,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:716-800-2847",
+    "bounds": {
+     "top": 3364,
+     "left": 73,
+     "right": 197,
+     "bottom": 3387,
+     "width": 124,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "contact us",
+    "href": "/contact",
+    "bounds": {
+     "top": 3541,
+     "left": 230,
+     "right": 317,
+     "bottom": 3564,
+     "width": 87,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 3636,
+     "left": 16,
+     "right": 329,
+     "bottom": 3694,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/contact",
+    "bounds": {
+     "top": 3706,
+     "left": 16,
+     "right": 329,
+     "bottom": 3764,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Restaurants & Hospitality",
+    "href": "/commercial-pest-control/restaurants-hospitality",
+    "bounds": {
+     "top": 4090,
+     "left": 16,
+     "right": 168,
+     "bottom": 4192,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Healthcare & Assisted Living",
+    "href": "/commercial-pest-control/healthcare-assisted-living",
+    "bounds": {
+     "top": 4090,
+     "left": 178,
+     "right": 329,
+     "bottom": 4192,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Industrial & Manufacturing",
+    "href": "/commercial-pest-control/industrial-manufacturing",
+    "bounds": {
+     "top": 4202,
+     "left": 16,
+     "right": 168,
+     "bottom": 4305,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Warehouses & Distribution",
+    "href": "/commercial-pest-control/warehouses-distribution",
+    "bounds": {
+     "top": 4202,
+     "left": 178,
+     "right": 329,
+     "bottom": 4305,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Retail & Offices",
+    "href": "/commercial-pest-control/retail-offices",
+    "bounds": {
+     "top": 4315,
+     "left": 16,
+     "right": 168,
+     "bottom": 4417,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Schools & Public Facilities",
+    "href": "/commercial-pest-control/schools-public-facilities",
+    "bounds": {
+     "top": 4315,
+     "left": 178,
+     "right": 329,
+     "bottom": 4417,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Government Buildings",
+    "href": "/commercial-pest-control/government-buildings",
+    "bounds": {
+     "top": 4427,
+     "left": 16,
+     "right": 168,
+     "bottom": 4501,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Multifamily Housing",
+    "href": "/commercial-pest-control/multifamily-housing",
+    "bounds": {
+     "top": 4427,
+     "left": 178,
+     "right": 329,
+     "bottom": 4501,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "everything we treat",
+    "href": "/services",
+    "bounds": {
+     "top": 4580,
+     "left": 126,
+     "right": 275,
+     "bottom": 4601,
+     "width": 149,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 4733,
+     "left": 16,
+     "right": 155,
+     "bottom": 4781,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 5150,
+     "left": 41,
+     "right": 178,
+     "bottom": 5194,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 5539,
+     "left": 41,
+     "right": 178,
+     "bottom": 5583,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 5928,
+     "left": 41,
+     "right": 178,
+     "bottom": 5972,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 6103,
+     "left": 16,
+     "right": 97,
+     "bottom": 6147,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 6147,
+     "left": 16,
+     "right": 139,
+     "bottom": 6191,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 6191,
+     "left": 16,
+     "right": 105,
+     "bottom": 6235,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 6235,
+     "left": 16,
+     "right": 111,
+     "bottom": 6279,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 6341,
+     "left": 16,
+     "right": 102,
+     "bottom": 6385,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 6385,
+     "left": 16,
+     "right": 85,
+     "bottom": 6429,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 6429,
+     "left": 16,
+     "right": 78,
+     "bottom": 6473,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 6473,
+     "left": 16,
+     "right": 51,
+     "bottom": 6517,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 6517,
+     "left": 16,
+     "right": 52,
+     "bottom": 6561,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 6561,
+     "left": 16,
+     "right": 113,
+     "bottom": 6605,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 6605,
+     "left": 16,
+     "right": 65,
+     "bottom": 6649,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 6341,
+     "left": 185,
+     "right": 221,
+     "bottom": 6385,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 6385,
+     "left": 185,
+     "right": 272,
+     "bottom": 6429,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 6429,
+     "left": 185,
+     "right": 218,
+     "bottom": 6473,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 6473,
+     "left": 185,
+     "right": 223,
+     "bottom": 6517,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 6517,
+     "left": 185,
+     "right": 219,
+     "bottom": 6561,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 6561,
+     "left": 185,
+     "right": 223,
+     "bottom": 6605,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 6605,
+     "left": 185,
+     "right": 329,
+     "bottom": 6661,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 6722,
+     "left": 16,
+     "right": 188,
+     "bottom": 6766,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 6766,
+     "left": 16,
+     "right": 99,
+     "bottom": 6810,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 6810,
+     "left": 16,
+     "right": 120,
+     "bottom": 6854,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 6854,
+     "left": 16,
+     "right": 138,
+     "bottom": 6898,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

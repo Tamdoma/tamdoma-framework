@@ -1,0 +1,674 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE-LOCATION",
+  "pageCount": 6,
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "pages": [
+    "bed-bugs-sanborn-ny",
+    "east-amherst-ny",
+    "gasport-ny",
+    "getzville-ny",
+    "lockport-ny",
+    "wheatfield-ny"
+  ],
+  "chrome": {
+    "header": "comp-site-header",
+    "footer": "comp-site-footer",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero",
+        "variant": "image",
+        "content_mapping": "hero",
+        "shape": "hero",
+        "rationale": "Approved city-service pattern: hero with copy, call buttons, stat rail and the page's inspection form card (owns id=\"inspection-form\"). Writer CTA lines vary across members, so the approved call button is bound as a literal with the Sanborn office number (716-800-2847). Samples: bed-bugs-sanborn-ny, east-amherst-ny, gasport-ny. Image variant: each member shows its pest's hero (by_page, reviewed). The image variant has no stat rail, so stats are not bound, and the form action prop is action.",
+        "background": {
+          "component_owned": {
+            "component": "comp-section-hero",
+            "variant": "image"
+          }
+        },
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "hero",
+          "sources": [
+            "hero"
+          ],
+          "component": "comp-section-hero",
+          "props": {
+            "heading": {
+              "ref": "hero"
+            },
+            "content": {
+              "ref": "hero"
+            },
+            "ctaText": {
+              "literal": "Call Now For Same-Day Service"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "716-800-2847"
+            },
+            "secondaryCtaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "formTitle": {
+              "literal": "Fill Out Our Form To Request an Inspection!"
+            },
+            "submitLabel": {
+              "literal": "SUBMIT INFORMATION"
+            }
+          },
+          "shown": [
+            "heading",
+            "content",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref",
+            "formTitle",
+            "submitLabel",
+            "action"
+          ],
+          "outside": {
+            "action": "form-integration"
+          }
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "bed-bugs-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "east-amherst-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "gasport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "getzville-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "lockport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "wheatfield-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "component": "comp-section-note",
+        "variant": "base",
+        "content_mapping": "pest-signs",
+        "shape": "section-intro",
+        "rationale": "Every member writes pest-signs with fewer than 2 items, so it binds the designed text component comp-section-note instead of comp-section-feature-blocks.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "pest-signs",
+          "sources": [
+            "pest-signs"
+          ],
+          "component": "comp-section-note",
+          "props": {
+            "heading": {
+              "ref": "pest-signs"
+            },
+            "body": {
+              "ref": "pest-signs"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-note",
+        "variant": "base",
+        "content_mapping": "pest-facts",
+        "shape": "section-intro",
+        "rationale": "Every member writes pest-facts with fewer than 2 items, so it binds the designed text component comp-section-note instead of comp-section-feature-blocks.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "pest-facts",
+          "sources": [
+            "pest-facts"
+          ],
+          "component": "comp-section-note",
+          "props": {
+            "heading": {
+              "ref": "pest-facts"
+            },
+            "body": {
+              "ref": "pest-facts"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      },
+      {
+        "order": 4,
+        "component": "comp-section-split-prose",
+        "variant": "image",
+        "content_mapping": "service-intro",
+        "shape": "body-prose",
+        "rationale": "Single-narrative section in split prose. Image variant: client crop of the pest where one exists, else the pest's generated scene, captioned by what it shows only (by_page, reviewed).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-intro",
+          "sources": [
+            "service-intro"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-intro"
+            },
+            "content": {
+              "ref": "service-intro"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "bed-bugs-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "east-amherst-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "gasport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "getzville-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "lockport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "wheatfield-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 5,
+        "component": "comp-section-process-steps",
+        "variant": "base",
+        "content_mapping": "process-steps",
+        "shape": "process-steps",
+        "rationale": "Every member writes 2 or more steps for process-steps, so the collection component renders them.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "process-steps",
+          "sources": [
+            "process-steps"
+          ],
+          "component": "comp-section-process-steps",
+          "props": {
+            "heading": {
+              "ref": "process-steps"
+            },
+            "steps": {
+              "ref": "process-steps"
+            },
+            "content": {
+              "ref": "process-steps"
+            }
+          },
+          "shown": [
+            "heading",
+            "steps"
+          ]
+        }
+      },
+      {
+        "order": 6,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "service-benefits",
+        "shape": "body-prose",
+        "rationale": "Single-narrative section in split prose.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-benefits",
+          "sources": [
+            "service-benefits"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-benefits"
+            },
+            "content": {
+              "ref": "service-benefits"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 7,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "diy-vs-professional",
+        "shape": "body-prose",
+        "rationale": "Library specimen for split prose is this section.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "diy-vs-professional",
+          "sources": [
+            "diy-vs-professional"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "diy-vs-professional"
+            },
+            "content": {
+              "ref": "diy-vs-professional"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 8,
+        "component": "comp-section-note",
+        "variant": "base",
+        "content_mapping": "property-types",
+        "shape": "section-intro",
+        "rationale": "Every member writes property-types with fewer than 2 items, so it binds the designed text component comp-section-note instead of comp-section-feature-blocks.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "property-types",
+          "sources": [
+            "property-types"
+          ],
+          "component": "comp-section-note",
+          "props": {
+            "heading": {
+              "ref": "property-types"
+            },
+            "body": {
+              "ref": "property-types"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      },
+      {
+        "order": 9,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "prevention-plans",
+        "shape": "body-prose",
+        "rationale": "Every member writes prevention-plans with fewer than 2 items, so it binds the designed text component comp-section-split-prose instead of comp-section-prevention-plans.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "prevention-plans",
+          "sources": [
+            "prevention-plans"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "prevention-plans"
+            },
+            "content": {
+              "ref": "prevention-plans"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 10,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "cost-factors",
+        "shape": "body-prose",
+        "rationale": "Single-narrative section in split prose.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cost-factors",
+          "sources": [
+            "cost-factors"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "cost-factors"
+            },
+            "content": {
+              "ref": "cost-factors"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 11,
+        "component": "comp-section-trust-signals",
+        "variant": "base",
+        "content_mapping": "trust-signals",
+        "shape": "list-items",
+        "rationale": "Every member writes trust-signals with fewer than 2 items. The component renders its thin state (_component-notes.md thin-state rule), keeping the intro paragraph and the credential logo row. Binding shape taken from location-sanborn-2.json, the same writer section on another stem.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "trust-signals",
+          "sources": [
+            "trust-signals"
+          ],
+          "component": "comp-section-trust-signals",
+          "props": {
+            "heading": {
+              "ref": "trust-signals"
+            },
+            "intro": {
+              "ref": "trust-signals"
+            },
+            "items": {
+              "ref": "trust-signals"
+            }
+          },
+          "shown": [
+            "heading",
+            "intro"
+          ]
+        }
+      },
+      {
+        "order": 12,
+        "component": "comp-section-testimonials",
+        "variant": "base",
+        "content_mapping": "testimonials",
+        "shape": "list-items",
+        "rationale": "1 of 6 members write 2 or more items for testimonials, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "testimonials",
+          "sources": [
+            "testimonials"
+          ],
+          "component": "comp-section-testimonials",
+          "props": {
+            "heading": {
+              "ref": "testimonials"
+            },
+            "intro": {
+              "ref": "testimonials"
+            },
+            "items": {
+              "ref": "testimonials"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 13,
+        "component": "comp-section-local-area",
+        "variant": "base",
+        "content_mapping": "local-area",
+        "shape": "body-prose",
+        "rationale": "Approved local-area band: heading, place prose and county map tile.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "local-area",
+          "sources": [
+            "local-area"
+          ],
+          "component": "comp-section-local-area",
+          "props": {
+            "heading": {
+              "ref": "local-area"
+            },
+            "content": {
+              "ref": "local-area"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 14,
+        "component": "comp-section-faq",
+        "variant": "base",
+        "content_mapping": "faq",
+        "shape": "faq",
+        "rationale": "5 of 6 members write 2 or more items for faq, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "faq",
+          "sources": [
+            "faq"
+          ],
+          "component": "comp-section-faq",
+          "props": {
+            "heading": {
+              "ref": "faq"
+            },
+            "items": {
+              "ref": "faq"
+            },
+            "outro": {
+              "ref": "faq"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 15,
+        "component": "comp-section-cta-banner",
+        "variant": "base",
+        "content_mapping": "cta-banner",
+        "shape": "cta",
+        "rationale": "Approved deep CTA banner with the Sanborn-office call button and the request button pointing at the hero form card (id=\"inspection-form\"). This is the writer's cta-banner, not an added closing CTA.",
+        "background": "deep",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cta-banner",
+          "sources": [
+            "cta-banner"
+          ],
+          "component": "comp-section-cta-banner",
+          "props": {
+            "heading": {
+              "ref": "cta-banner"
+            },
+            "body": {
+              "ref": "cta-banner"
+            },
+            "ctaText": {
+              "literal": "Call 716-800-2847"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "Request an inspection"
+            },
+            "secondaryCtaHref": {
+              "literal": "#inspection-form"
+            }
+          },
+          "shown": [
+            "heading",
+            "body",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref"
+          ]
+        }
+      },
+      {
+        "order": 16,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "service-area-map",
+        "shape": "body-prose",
+        "rationale": "Every member writes service-area-map with fewer than 2 items, so it binds the designed text component comp-section-split-prose instead of comp-section-service-area-map.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-area-map",
+          "sources": [
+            "service-area-map"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-area-map"
+            },
+            "content": {
+              "ref": "service-area-map"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      }
+    ]
+  }
+}

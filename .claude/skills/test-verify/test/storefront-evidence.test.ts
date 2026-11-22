@@ -11,6 +11,8 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const cliPath = join(__dirname, "..", "scripts", "run-site-capture.ts");
+// Widths plus the 360 light pass: full captures run at both widths.
+const VISITS_PER_ROUTE = 3;
 const fixtureRoot = join(__dirname, "..", "kit", "fixtures", "storefront-capture");
 const FIXTURE_ROUTES = [
   "/product",
@@ -342,9 +344,10 @@ test("one page visit per route and width, extras folded into scroll-0 evidence",
 
     const ops = readFileSync(opLog, "utf8").trim().split("\n");
     const openTabs = ops.filter((line) => line.startsWith("open_tab "));
-    // SITE_REVIEW_WIDTHS is [360, 1440]: one tab and one navigation per
-    // route per width; the script-off check uses reload, not navigate.
-    expect(openTabs.length).toBe(FIXTURE_ROUTES.length * 2);
+    // SITE_REVIEW_WIDTHS is [360, 1440] plus the light 360 pass: one tab and
+    // one navigation per route per width plus the light visit; the
+    // script-off check uses reload, not navigate.
+    expect(openTabs.length).toBe(FIXTURE_ROUTES.length * VISITS_PER_ROUTE);
 
     const navigatedRoutes = ops
       .filter((line) => line.startsWith("navigate "))
@@ -354,7 +357,7 @@ test("one page visit per route and width, extras folded into scroll-0 evidence",
       });
     for (const route of FIXTURE_ROUTES) {
       const count = navigatedRoutes.filter((pathname) => pathname === route).length;
-      expect(count, `${route} navigated ${count} times`).toBe(2);
+      expect(count, `${route} navigated ${count} times`).toBe(VISITS_PER_ROUTE);
     }
 
     // Criterion 1's process surface: every accepted op traveled through one

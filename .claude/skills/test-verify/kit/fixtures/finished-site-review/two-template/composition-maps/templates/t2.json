@@ -1,0 +1,32 @@
+{
+ "$schema": "template-composition-v1",
+ "templateType": "T2",
+ "pages": [
+  "a-unit"
+ ],
+ "chrome": {
+  "header": null,
+  "footer": null,
+  "sidebar": null,
+  "breadcrumbs": null
+ },
+ "contentArea": {
+  "sections": [
+   {
+    "order": 1,
+    "component": "comp-hero",
+    "shape": "hero"
+   },
+   {
+    "order": 2,
+    "component": "comp-alpha",
+    "shape": "alpha"
+   },
+   {
+    "order": 3,
+    "component": "comp-footer",
+    "shape": "footer"
+   }
+  ]
+ }
+}

@@ -1,0 +1,1089 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero",
+   "inspection-form",
+   "sheet",
+   "about-story",
+   "services-grid",
+   "note",
+   "process-steps",
+   "prevention-plans",
+   "split-prose",
+   "trust-signals",
+   "testimonials",
+   "local-area",
+   "location-details",
+   "faq",
+   "cta-banner",
+   "service-area-map",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero",
+    "layout_shape": "block"
+   },
+   {
+    "section": "inspection-form",
+    "layout_shape": "block"
+   },
+   {
+    "section": "sheet",
+    "layout_shape": "block"
+   },
+   {
+    "section": "about-story",
+    "layout_shape": "block"
+   },
+   {
+    "section": "services-grid",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "prevention-plans",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "trust-signals",
+    "layout_shape": "block"
+   },
+   {
+    "section": "testimonials",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-area",
+    "layout_shape": "block"
+   },
+   {
+    "section": "location-details",
+    "layout_shape": "block"
+   },
+   {
+    "section": "faq",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "service-area-map",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/locations/niagara-falls-ny/tonawanda",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 502,
+     "left": 16,
+     "right": 133,
+     "bottom": 524,
+     "width": 117,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call Now For Same-Day Service",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 589,
+     "left": 16,
+     "right": 329,
+     "bottom": 647,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "SUBMIT INFORMATION",
+    "href": null,
+    "bounds": {
+     "top": 1266,
+     "left": 36,
+     "right": 309,
+     "bottom": 1318,
+     "width": 273,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 2490,
+     "left": 45,
+     "right": 89,
+     "bottom": 2515,
+     "width": 44,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs in Tonawanda",
+    "href": "/bed-bugs/tonawanda-ny",
+    "bounds": {
+     "top": 2770,
+     "left": 45,
+     "right": 265,
+     "bottom": 2795,
+     "width": 220,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 3051,
+     "left": 45,
+     "right": 90,
+     "bottom": 3076,
+     "width": 45,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Tonawanda",
+    "href": "/cockroaches/tonawanda-ny",
+    "bounds": {
+     "top": 3331,
+     "left": 45,
+     "right": 300,
+     "bottom": 3356,
+     "width": 255,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 3611,
+     "left": 45,
+     "right": 94,
+     "bottom": 3636,
+     "width": 49,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 3892,
+     "left": 45,
+     "right": 89,
+     "bottom": 3917,
+     "width": 44,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 4172,
+     "left": 45,
+     "right": 91,
+     "bottom": 4197,
+     "width": 46,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 4453,
+     "left": 45,
+     "right": 156,
+     "bottom": 4478,
+     "width": 111,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 4733,
+     "left": 45,
+     "right": 87,
+     "bottom": 4758,
+     "width": 42,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 5014,
+     "left": 45,
+     "right": 123,
+     "bottom": 5039,
+     "width": 78,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 5294,
+     "left": 45,
+     "right": 94,
+     "bottom": 5319,
+     "width": 49,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 5575,
+     "left": 45,
+     "right": 107,
+     "bottom": 5600,
+     "width": 62,
+     "height": 25
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants ants follow food into kitchens and nest inside walls.",
+    "href": "/ants",
+    "bounds": {
+     "top": 5797,
+     "left": 16,
+     "right": 168,
+     "bottom": 5971,
+     "width": 152,
+     "height": 174
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs in Tonawanda bed bugs travel in luggage and furniture and bite at night.",
+    "href": "/bed-bugs/tonawanda-ny",
+    "bounds": {
+     "top": 5797,
+     "left": 178,
+     "right": 329,
+     "bottom": 5971,
+     "width": 152,
+     "height": 174
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees bees nest in walls, soffits and trees near the house.",
+    "href": "/bees",
+    "bounds": {
+     "top": 5981,
+     "left": 16,
+     "right": 168,
+     "bottom": 6164,
+     "width": 152,
+     "height": 182
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Tonawanda cockroaches hide in kitchens and bathrooms and spread fast.",
+    "href": "/cockroaches/tonawanda-ny",
+    "bounds": {
+     "top": 5981,
+     "left": 178,
+     "right": 329,
+     "bottom": 6164,
+     "width": 152,
+     "height": 182
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas fleas ride in on pets and settle in carpet.",
+    "href": "/fleas",
+    "bounds": {
+     "top": 6174,
+     "left": 16,
+     "right": 168,
+     "bottom": 6300,
+     "width": 152,
+     "height": 126
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies flies breed in garbage, drains and spoiled food.",
+    "href": "/flies",
+    "bounds": {
+     "top": 6174,
+     "left": 178,
+     "right": 329,
+     "bottom": 6300,
+     "width": 152,
+     "height": 126
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice mice get in through small gaps and chew wiring.",
+    "href": "/mice",
+    "bounds": {
+     "top": 6310,
+     "left": 16,
+     "right": 168,
+     "bottom": 6456,
+     "width": 152,
+     "height": 146
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes mosquitoes breed in standing water around the yard.",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 6310,
+     "left": 178,
+     "right": 329,
+     "bottom": 6456,
+     "width": 152,
+     "height": 146
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats rats burrow, gnaw and look for food and shelter.",
+    "href": "/rats",
+    "bounds": {
+     "top": 6466,
+     "left": 16,
+     "right": 168,
+     "bottom": 6592,
+     "width": 152,
+     "height": 126
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents the overview of mouse and rat problems in one place.",
+    "href": "/rodents",
+    "bounds": {
+     "top": 6466,
+     "left": 178,
+     "right": 329,
+     "bottom": 6592,
+     "width": 152,
+     "height": 126
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks ticks wait in tall grass and latch onto pets.",
+    "href": "/ticks",
+    "bounds": {
+     "top": 6602,
+     "left": 16,
+     "right": 168,
+     "bottom": 6748,
+     "width": 152,
+     "height": 146
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps wasps build nests under eaves, in attics and below decks.",
+    "href": "/wasps",
+    "bounds": {
+     "top": 6602,
+     "left": 178,
+     "right": 329,
+     "bottom": 6748,
+     "width": 152,
+     "height": 146
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "full list of our services",
+    "href": "/services",
+    "bounds": {
+     "top": 6799,
+     "left": 140,
+     "right": 296,
+     "bottom": 6848,
+     "width": 156,
+     "height": 49
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Previous reviews",
+    "href": null,
+    "bounds": {
+     "top": 9526,
+     "left": 233,
+     "right": 277,
+     "bottom": 9570,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Next reviews",
+    "href": null,
+    "bounds": {
+     "top": 9526,
+     "left": 285,
+     "right": 329,
+     "bottom": 9570,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 11411,
+     "left": 168,
+     "right": 279,
+     "bottom": 11432,
+     "width": 111,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 12267,
+     "left": 83,
+     "right": 207,
+     "bottom": 12290,
+     "width": 124,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "send the form",
+    "href": "/contact",
+    "bounds": {
+     "top": 12298,
+     "left": 190,
+     "right": 307,
+     "bottom": 12321,
+     "width": 117,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 12393,
+     "left": 16,
+     "right": 329,
+     "bottom": 12451,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/locations/niagara-falls-ny/tonawanda",
+    "bounds": {
+     "top": 12463,
+     "left": 16,
+     "right": 329,
+     "bottom": 12521,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our Niagara Falls office",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 12780,
+     "left": 94,
+     "right": 313,
+     "bottom": 12832,
+     "width": 219,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 12965,
+     "left": 16,
+     "right": 155,
+     "bottom": 13013,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 13382,
+     "left": 41,
+     "right": 178,
+     "bottom": 13426,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 13771,
+     "left": 41,
+     "right": 178,
+     "bottom": 13815,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 14160,
+     "left": 41,
+     "right": 178,
+     "bottom": 14204,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 14335,
+     "left": 16,
+     "right": 97,
+     "bottom": 14379,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 14379,
+     "left": 16,
+     "right": 139,
+     "bottom": 14423,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 14423,
+     "left": 16,
+     "right": 105,
+     "bottom": 14467,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 14467,
+     "left": 16,
+     "right": 111,
+     "bottom": 14511,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 14573,
+     "left": 16,
+     "right": 102,
+     "bottom": 14617,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 14617,
+     "left": 16,
+     "right": 85,
+     "bottom": 14661,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 14661,
+     "left": 16,
+     "right": 78,
+     "bottom": 14705,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 14705,
+     "left": 16,
+     "right": 51,
+     "bottom": 14749,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 14749,
+     "left": 16,
+     "right": 52,
+     "bottom": 14793,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 14793,
+     "left": 16,
+     "right": 113,
+     "bottom": 14837,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 14837,
+     "left": 16,
+     "right": 65,
+     "bottom": 14881,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 14573,
+     "left": 185,
+     "right": 221,
+     "bottom": 14617,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 14617,
+     "left": 185,
+     "right": 272,
+     "bottom": 14661,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 14661,
+     "left": 185,
+     "right": 218,
+     "bottom": 14705,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 14705,
+     "left": 185,
+     "right": 223,
+     "bottom": 14749,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 14749,
+     "left": 185,
+     "right": 219,
+     "bottom": 14793,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 14793,
+     "left": 185,
+     "right": 223,
+     "bottom": 14837,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 14837,
+     "left": 185,
+     "right": 329,
+     "bottom": 14893,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 14954,
+     "left": 16,
+     "right": 188,
+     "bottom": 14998,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 14998,
+     "left": 16,
+     "right": 99,
+     "bottom": 15042,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 15042,
+     "left": 16,
+     "right": 120,
+     "bottom": 15086,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 15086,
+     "left": 16,
+     "right": 138,
+     "bottom": 15130,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

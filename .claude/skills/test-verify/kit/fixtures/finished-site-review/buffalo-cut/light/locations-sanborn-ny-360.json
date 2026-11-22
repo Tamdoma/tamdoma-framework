@@ -1,0 +1,991 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero",
+   "inspection-form",
+   "sheet",
+   "about-story",
+   "services-grid",
+   "local-pests",
+   "process-steps",
+   "prevention-plans",
+   "split-prose",
+   "trust-signals",
+   "testimonials",
+   "local-area",
+   "location-details",
+   "faq",
+   "cta-banner",
+   "service-area-map",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero",
+    "layout_shape": "block"
+   },
+   {
+    "section": "inspection-form",
+    "layout_shape": "block"
+   },
+   {
+    "section": "sheet",
+    "layout_shape": "block"
+   },
+   {
+    "section": "about-story",
+    "layout_shape": "block"
+   },
+   {
+    "section": "services-grid",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-pests",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "prevention-plans",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "trust-signals",
+    "layout_shape": "block"
+   },
+   {
+    "section": "testimonials",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-area",
+    "layout_shape": "block"
+   },
+   {
+    "section": "location-details",
+    "layout_shape": "block"
+   },
+   {
+    "section": "faq",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "service-area-map",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 462,
+     "left": 163,
+     "right": 280,
+     "bottom": 484,
+     "width": 117,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call Now For Same-Day Service",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 548,
+     "left": 16,
+     "right": 329,
+     "bottom": 606,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "SUBMIT INFORMATION",
+    "href": null,
+    "bounds": {
+     "top": 1226,
+     "left": 36,
+     "right": 309,
+     "bottom": 1278,
+     "width": 273,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents in Sanborn",
+    "href": "/rodents/sanborn-ny",
+    "bounds": {
+     "top": 2523,
+     "left": 16,
+     "right": 168,
+     "bottom": 2597,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice in Sanborn",
+    "href": "/mice/sanborn-ny",
+    "bounds": {
+     "top": 2523,
+     "left": 178,
+     "right": 329,
+     "bottom": 2597,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats in Sanborn",
+    "href": "/rats/sanborn-ny",
+    "bounds": {
+     "top": 2607,
+     "left": 16,
+     "right": 168,
+     "bottom": 2681,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants in Sanborn",
+    "href": "/ants/sanborn-ny",
+    "bounds": {
+     "top": 2772,
+     "left": 16,
+     "right": 168,
+     "bottom": 2846,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs in Sanborn",
+    "href": "/bed-bugs/sanborn-ny",
+    "bounds": {
+     "top": 2772,
+     "left": 178,
+     "right": 329,
+     "bottom": 2846,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees in Sanborn",
+    "href": "/bees/sanborn-ny",
+    "bounds": {
+     "top": 2856,
+     "left": 16,
+     "right": 168,
+     "bottom": 2930,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps in Sanborn",
+    "href": "/wasps/sanborn-ny",
+    "bounds": {
+     "top": 2856,
+     "left": 178,
+     "right": 329,
+     "bottom": 2930,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Sanborn",
+    "href": "/cockroaches/sanborn-ny",
+    "bounds": {
+     "top": 2940,
+     "left": 16,
+     "right": 168,
+     "bottom": 3014,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas in Sanborn",
+    "href": "/fleas/sanborn-ny",
+    "bounds": {
+     "top": 2940,
+     "left": 178,
+     "right": 329,
+     "bottom": 3014,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies in Sanborn",
+    "href": "/flies/sanborn-ny",
+    "bounds": {
+     "top": 3024,
+     "left": 16,
+     "right": 168,
+     "bottom": 3098,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes in Sanborn",
+    "href": "/mosquitoes/sanborn-ny",
+    "bounds": {
+     "top": 3024,
+     "left": 178,
+     "right": 329,
+     "bottom": 3098,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks in Sanborn",
+    "href": "/ticks/sanborn-ny",
+    "bounds": {
+     "top": 3189,
+     "left": 16,
+     "right": 329,
+     "bottom": 3245,
+     "width": 313,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our full list of services",
+    "href": "/services",
+    "bounds": {
+     "top": 3352,
+     "left": 154,
+     "right": 318,
+     "bottom": 3373,
+     "width": 165,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Previous reviews",
+    "href": null,
+    "bounds": {
+     "top": 8517,
+     "left": 233,
+     "right": 277,
+     "bottom": 8561,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Next reviews",
+    "href": null,
+    "bounds": {
+     "top": 8517,
+     "left": 285,
+     "right": 329,
+     "bottom": 8561,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "every town we serve",
+    "href": "/locations",
+    "bounds": {
+     "top": 9443,
+     "left": 142,
+     "right": 303,
+     "bottom": 9465,
+     "width": 161,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 10397,
+     "left": 105,
+     "right": 216,
+     "bottom": 10441,
+     "width": 111,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 11716,
+     "left": 54,
+     "right": 178,
+     "bottom": 11739,
+     "width": 124,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "get in touch with us",
+    "href": "/contact",
+    "bounds": {
+     "top": 11810,
+     "left": 161,
+     "right": 328,
+     "bottom": 11865,
+     "width": 167,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 11905,
+     "left": 16,
+     "right": 329,
+     "bottom": 11963,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 11975,
+     "left": 16,
+     "right": 329,
+     "bottom": 12033,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "East Amherst",
+    "href": "/locations/sanborn-ny/east-amherst",
+    "bounds": {
+     "top": 12318,
+     "left": 16,
+     "right": 168,
+     "bottom": 12392,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Gasport",
+    "href": "/locations/sanborn-ny/gasport",
+    "bounds": {
+     "top": 12318,
+     "left": 178,
+     "right": 329,
+     "bottom": 12392,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Getzville",
+    "href": "/locations/sanborn-ny/getzville",
+    "bounds": {
+     "top": 12402,
+     "left": 16,
+     "right": 168,
+     "bottom": 12458,
+     "width": 152,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Lockport",
+    "href": "/locations/sanborn-ny/lockport",
+    "bounds": {
+     "top": 12402,
+     "left": 178,
+     "right": 329,
+     "bottom": 12458,
+     "width": 152,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wheatfield",
+    "href": "/locations/sanborn-ny/wheatfield",
+    "bounds": {
+     "top": 12468,
+     "left": 16,
+     "right": 168,
+     "bottom": 12524,
+     "width": 152,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 12652,
+     "left": 16,
+     "right": 155,
+     "bottom": 12700,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 13069,
+     "left": 41,
+     "right": 178,
+     "bottom": 13113,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 13458,
+     "left": 41,
+     "right": 178,
+     "bottom": 13502,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 13847,
+     "left": 41,
+     "right": 178,
+     "bottom": 13891,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 14022,
+     "left": 16,
+     "right": 97,
+     "bottom": 14066,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 14066,
+     "left": 16,
+     "right": 139,
+     "bottom": 14110,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 14110,
+     "left": 16,
+     "right": 105,
+     "bottom": 14154,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 14154,
+     "left": 16,
+     "right": 111,
+     "bottom": 14198,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 14260,
+     "left": 16,
+     "right": 102,
+     "bottom": 14304,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 14304,
+     "left": 16,
+     "right": 85,
+     "bottom": 14348,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 14348,
+     "left": 16,
+     "right": 78,
+     "bottom": 14392,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 14392,
+     "left": 16,
+     "right": 51,
+     "bottom": 14436,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 14436,
+     "left": 16,
+     "right": 52,
+     "bottom": 14480,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 14480,
+     "left": 16,
+     "right": 113,
+     "bottom": 14524,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 14524,
+     "left": 16,
+     "right": 65,
+     "bottom": 14568,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 14260,
+     "left": 185,
+     "right": 221,
+     "bottom": 14304,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 14304,
+     "left": 185,
+     "right": 272,
+     "bottom": 14348,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 14348,
+     "left": 185,
+     "right": 218,
+     "bottom": 14392,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 14392,
+     "left": 185,
+     "right": 223,
+     "bottom": 14436,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 14436,
+     "left": 185,
+     "right": 219,
+     "bottom": 14480,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 14480,
+     "left": 185,
+     "right": 223,
+     "bottom": 14524,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 14524,
+     "left": 185,
+     "right": 329,
+     "bottom": 14580,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 14641,
+     "left": 16,
+     "right": 188,
+     "bottom": 14685,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 14685,
+     "left": 16,
+     "right": 99,
+     "bottom": 14729,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 14729,
+     "left": 16,
+     "right": 120,
+     "bottom": 14773,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 14773,
+     "left": 16,
+     "right": 138,
+     "bottom": 14817,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

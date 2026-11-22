@@ -44,7 +44,7 @@ test("stub capture writes the manifest and one PNG plus JSON per route per width
 
     expect(result.status).toBe(0);
     expect(result.stdout.trim()).toBe(
-      "CAPTURED " + resolve(outDir) + "/capture-manifest.json 6 ran=6 reused=0",
+      "CAPTURED " + resolve(outDir) + "/capture-manifest.json 6 fresh=6 carried=0 light=0",
     );
 
     const manifest = JSON.parse(
@@ -53,28 +53,33 @@ test("stub capture writes the manifest and one PNG plus JSON per route per width
       _schema_version: string;
       dist_root: string;
       build_id: string;
-      routes: { url_path: string; captures: { png: string; measured_json: string; png_sha256: string; width: number }[] }[];
+      routes: { url_path: string; selection: string[]; render_key: string; captures: { png: string; measured_json: string; png_sha256: string; width: number; tiles: { png: string; scroll_y: number }[] }[] }[];
     };
-    expect(manifest._schema_version).toBe("1.0.0");
+    expect(manifest._schema_version).toBe("1.1.0");
     expect(manifest.dist_root).toBe(resolve(fixtureInputs("acceptable").dist_root));
     expect(manifest.routes.map((route) => route.url_path)).toEqual(ACCEPTABLE_ROUTES);
     for (const route of manifest.routes) {
+      expect(route.selection.length).toBeGreaterThan(0);
+      expect(route.render_key.length).toBe(64);
       expect(route.captures.map((capture) => capture.width)).toEqual([360, 1440]);
       expect(route.captures.every((capture) => capture.png_sha256.length === 64)).toBe(true);
+      expect(route.captures.every((capture) => capture.tiles.length === 1)).toBe(true);
     }
 
     const files = readdirSync(outDir).sort();
     const expected = manifest.routes
       .flatMap((route) =>
-        route.captures.flatMap((capture) => [capture.png, capture.measured_json]),
+        route.captures.flatMap((capture) =>
+          capture.tiles.map((tile) => tile.png).concat(capture.measured_json),
+        ),
       )
       .concat("capture-manifest.json")
       .sort();
     expect(files).toEqual(expected);
-    expect(files).toContain("services-drain-clearing-360.png");
+    expect(files).toContain("services-drain-clearing-360-tile-01.png");
     expect(files).toContain("services-drain-clearing-1440.json");
-    expect(files).toContain("404-360.png");
-    expect(files).toContain("thank-you-1440.png");
+    expect(files).toContain("404-360-tile-01.png");
+    expect(files).toContain("thank-you-1440-tile-01.png");
 
     const measured = JSON.parse(
       readFileSync(join(outDir, "home-360.json"), "utf8"),

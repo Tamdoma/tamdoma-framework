@@ -1,0 +1,10 @@
+{
+ "build_id": "two-template-fixture-v1",
+ "routes": [
+  "/",
+  "/a",
+  "/b",
+  "/c",
+  "/404.html"
+ ]
+}

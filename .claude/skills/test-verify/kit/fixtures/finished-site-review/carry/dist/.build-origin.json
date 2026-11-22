@@ -1,0 +1,8 @@
+{
+ "build_id": "carry-fixture-v1",
+ "routes": [
+  "/",
+  "/other",
+  "/404.html"
+ ]
+}

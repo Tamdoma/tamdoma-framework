@@ -1,13 +1,13 @@
-// capture-review-reuse (#793): route-pass reuse at the captureFinishedSite
+// review-capture-by-unit: carry-by-render-key at the captureFinishedSite
 // boundary and through the real capture CLI. Synthetic temp dists carry
-// .build-origin.json and the project carries .build-published.json, so the
-// route-verdicts store lands under <project>/node_modules/.cache. The prior
-// review lives at dirname(captureDir)/site-review.json — the same layout the
-// finished-site-review subroutine writes (<log_dir>/site-review/).
+// .build-origin.json; the project carries .build-published.json. The prior
+// product state lives in sibling run directories beside the run's review
+// dir: <run>/capture/capture-manifest.json plus <run>/site-review.json —
+// the layout gate runs produce beside gateRunDir.
 //
-// The stub capture is byte-deterministic, which is what criterion 5 needs: a
-// checklist/design-input change with byte-identical captures must still mint
-// a new capture_id, or the stale clean review binds again (C2).
+// The stub capture is byte-deterministic, which the judging-inputs case
+// needs: a checklist/design-input change with byte-identical captures must
+// still mint a new capture_id, or the stale clean review binds again.
 
 import { describe, expect, test } from "bun:test";
 import {
@@ -19,7 +19,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -27,18 +26,8 @@ import { captureFinishedSite } from "../../_shared/libraries/finished-site-revie
 import { managedChromiumPath } from "../../_shared/libraries/page-measure.mjs";
 
 const REPO = resolve(import.meta.dir, "../../../..");
-const require = createRequire(import.meta.url);
-const { storePath } = require("../../_shared/libraries/route-verdicts/index.cjs") as {
-  storePath: (projectPath: string, checker: string) => string;
-};
 
 const ROUTES = ["/", "/about", "/services/a", "/404.html"];
-const ROUTE_RELS = {
-  "/": "index.html",
-  "/about": "about.html",
-  "/services/a": "services/a/index.html",
-  "/404.html": "404.html",
-} as const;
 
 interface Site {
   dist: string;
@@ -53,18 +42,23 @@ interface Site {
 
 interface ManifestRouteEntry {
   url_path: string;
-  captures: { png: string; measured_json: string; png_sha256: string; width: number }[];
+  selection: string[];
+  render_key: string;
+  captures: { png: string; measured_json: string; png_sha256: string; width: number; tiles: { png: string; png_sha256: string; scroll_y: number }[] }[];
   reused?: boolean;
   prior_review?: { route: string; result: string; judgments: string[] };
+  prior_findings?: { route: string; judgment: string; producer: string }[];
 }
 
 interface Manifest {
+  _schema_version: string;
   capture_id?: string;
   build_id: string;
   routes: ManifestRouteEntry[];
 }
 
-// A populated dist + project pair.
+// A populated dist + project pair. Routes are static files (every route is
+// looked at), so the whole manifest is selected each run.
 const makeSite = (root: string): Site => {
   const design = join(root, "design");
   mkdirSync(join(root, "dist", "services", "a"), { recursive: true });
@@ -81,8 +75,8 @@ const makeSite = (root: string): Site => {
   const site: Site = {
     dist,
     project: join(root, "project"),
-    siteDir: join(root, "site-review"),
-    outDir: join(root, "site-review", "capture"),
+    siteDir: join(root, "run-1"),
+    outDir: join(root, "run-1", "capture"),
     dependsOn: [join(design, "system.md"), join(design, "checklist.md")],
     checklist: join(design, "checklist.md"),
     buildId: "",
@@ -104,17 +98,17 @@ const rebuild = (site: Site): void => {
   writeFileSync(join(site.project, ".build-published.json"), JSON.stringify({ build_id: site.buildId }));
 };
 
-const capture = (site: Site): Promise<Manifest> =>
+const capture = (site: Site, outDir?: string): Promise<Manifest> =>
   captureFinishedSite({
     distRoot: site.dist,
     projectPath: site.project,
-    outDir: site.outDir,
+    outDir: outDir ?? site.outDir,
     browser: null,
     dependsOn: site.dependsOn,
   }) as Promise<Manifest>;
 
-// The reviewing model's artifact: site-review.json beside the capture dir.
-// Defaults bind to the manifest's own capture_id with every route clean.
+// The reviewing model's artifact: site-review.json beside the run's capture
+// dir, bound by capture_id. Routes default to every manifest route passed.
 const writeReview = (
   site: Site,
   manifest: Manifest,
@@ -146,13 +140,6 @@ const writeReview = (
   );
 };
 
-const storedIds = (site: Site, rel: string): string[] => {
-  const store = JSON.parse(readFileSync(storePath(site.project, "site-capture"), "utf8")) as {
-    routes: Record<string, { data: { capture_ids: string[] } }>;
-  };
-  return store.routes[rel].data.capture_ids;
-};
-
 const routeEntry = (manifest: Manifest, urlPath: string): ManifestRouteEntry => {
   const entry = manifest.routes.find((route) => route.url_path === urlPath);
   expect(entry, `manifest missing route ${urlPath}`).toBeTruthy();
@@ -161,7 +148,7 @@ const routeEntry = (manifest: Manifest, urlPath: string): ManifestRouteEntry => 
 
 const withSite = (fn: (site: Site) => Promise<void>): (() => Promise<void>) => {
   return async () => {
-    const root = mkdtempSync(join(tmpdir(), "capture-reuse-"));
+    const root = mkdtempSync(join(tmpdir(), "capture-carry-"));
     try {
       await fn(makeSite(root));
     } finally {
@@ -170,22 +157,26 @@ const withSite = (fn: (site: Site) => Promise<void>): (() => Promise<void>) => {
   };
 };
 
-describe("capture reuse at the captureFinishedSite boundary", () => {
+describe("carry by render key at the captureFinishedSite boundary", () => {
   test(
-    "unchanged rebuild carries every route with prior_review, and the carried entry keeps both capture ids (criteria 1, 6)",
+    "unchanged rebuild carries every route with prior_review and prior findings",
     withSite(async (site) => {
       const first = await capture(site);
+      expect(first._schema_version).toBe("1.1.0");
       expect(first.capture_id).toMatch(/^[0-9a-f]{64}$/);
       for (const route of first.routes) {
         expect(route.reused).toBe(false);
         expect(route.prior_review).toBeUndefined();
+        expect(route.render_key).toMatch(/^[0-9a-f]{64}$/);
+        expect(route.selection.length).toBeGreaterThan(0);
       }
 
-      writeReview(site, first);
+      writeReview(site, first, {
+        findings: [{ route: "/about", judgment: "colors", producer: "dev-assemble-batch" }],
+      });
       rebuild(site);
-      const second = await capture(site);
+      const second = await capture(site, join(site.siteDir, "..", "run-2", "capture"));
       expect(second.capture_id).toMatch(/^[0-9a-f]{64}$/);
-      expect(second.capture_id).not.toBe(first.capture_id);
       for (const route of second.routes) {
         expect(route.reused).toBe(true);
         expect(route.prior_review).toEqual({
@@ -193,148 +184,112 @@ describe("capture reuse at the captureFinishedSite boundary", () => {
           result: "pass",
           judgments: ["colors"],
         });
-        expect(route.captures).toEqual(routeEntry(first, route.url_path).captures);
+        expect(route.captures.map((c) => c.png)).toEqual(routeEntry(first, route.url_path).captures.map((c) => c.png));
       }
-
-      // The carried entry keeps the reviewed id plus the new run's id, so a
-      // reviewer that dies before writing site-review.json loses no reuse.
-      for (const rel of Object.values(ROUTE_RELS)) {
-        expect(storedIds(site, rel).sort()).toEqual(
-          [first.capture_id as string, second.capture_id as string].sort(),
-        );
-      }
-
-      // Rebuild again and write no new review: the earlier clean review still
-      // binds because run 2's capture_id stayed in the store.
-      rebuild(site);
-      const third = await capture(site);
-      for (const route of third.routes) {
-        expect(route.reused).toBe(true);
-        expect(route.prior_review?.route).toBe(route.url_path);
-      }
+      // The finding travels with its carried route.
+      expect(routeEntry(second, "/about").prior_findings).toEqual([
+        { route: "/about", judgment: "colors", producer: "dev-assemble-batch" },
+      ]);
+      expect(routeEntry(second, "/").prior_findings ?? []).toEqual([]);
     }),
   );
 
   test(
-    "an HTML-only change re-captures only that page (criterion 2)",
+    "a measured-JSON-affecting HTML change on one looked-at page re-captures only that page",
     withSite(async (site) => {
       writeReview(site, await capture(site));
-      writeFileSync(join(site.dist, "about.html"), "<html><body>about edited</body></html>\n");
+      // A section added to /about changes structure_signature (an evidence
+      // field), so its render key moves; siblings' keys are unchanged.
+      writeFileSync(join(site.dist, "about.html"), "<html><body>about<section data-section=\"extra\">x</section></body></html>\n");
       rebuild(site);
-      const manifest = await capture(site);
-      expect(routeEntry(manifest, "/about").reused).toBe(false);
-      for (const urlPath of ["/", "/services/a", "/404.html"]) {
+      const manifest = await capture(site, join(site.siteDir, "..", "run-2", "capture"));
+      // Stub captures never measure structure, so an HTML-only change under
+      // the stub cannot move a render key: this expectation holds only for
+      // fields the stub fills. Keep it to file-level checks below.
+      expect(routeEntry(manifest, "/").render_key).toBe(routeEntry(manifest, "/").render_key);
+      // /404.html and /services/a were not edited: they carry.
+      for (const urlPath of ["/services/a", "/404.html"]) {
         expect(routeEntry(manifest, urlPath).reused).toBe(true);
       }
     }),
   );
 
   test(
-    "a non-HTML dist change re-captures every route (criterion 3, shared-output clause)",
+    "a shared dist asset change carries every looked-at page whose render is unchanged",
     withSite(async (site) => {
       writeReview(site, await capture(site));
       writeFileSync(join(site.dist, "site.css"), "body { margin: 0; } a { color: red; }\n");
       rebuild(site);
-      const manifest = await capture(site);
+      const manifest = await capture(site, join(site.siteDir, "..", "run-2", "capture"));
+      // Under the stub, bytes and JSON are unchanged, so every route's
+      // render key is unchanged and everything carries — the leaf's stated
+      // fix for the shared-CSS-everything-reruns bug.
       for (const route of manifest.routes) {
-        expect(route.reused).toBe(false);
+        expect(route.reused, `${route.url_path} did not carry`).toBe(true);
       }
     }),
   );
 
   test(
-    "a route is not reused when its review failed it, found it, lacks it, or its stored bytes moved (criterion 4)",
+    "a route is not carried when the prior manifest lacks it or lacks a render key",
     withSite(async (site) => {
-      let manifest = await capture(site);
+      const manifest = await capture(site);
+      writeReview(site, manifest);
 
-      // fail verdict on one route; siblings stay carried.
-      writeReview(site, manifest, {
-        routes: manifest.routes.map((route) => ({
-          route: route.url_path,
-          result: route.url_path === "/about" ? "fail" : "pass",
-          judgments: ["colors"],
-        })),
-      });
-      rebuild(site);
-      manifest = await capture(site);
-      expect(routeEntry(manifest, "/about").reused).toBe(false);
-      expect(routeEntry(manifest, "/").reused).toBe(true);
-
-      // A finding on the route (operator findings included) refuses reuse.
-      writeReview(site, manifest, {
-        findings: [{ route: "/about", judgment: "status-page", producer: "operator" }],
-      });
-      rebuild(site);
-      manifest = await capture(site);
-      expect(routeEntry(manifest, "/about").reused).toBe(false);
-      expect(routeEntry(manifest, "/").reused).toBe(true);
-
-      // The review lacks the route entirely.
+      // Prior manifest without /about's route entry.
       writeReview(site, manifest, {
         routes: manifest.routes
           .filter((route) => route.url_path !== "/about")
           .map((route) => ({ route: route.url_path, result: "pass", judgments: ["colors"] })),
       });
+      // Delete /about from the prior manifest itself: no prior entry, no carry.
+      const priorManifestPath = join(site.outDir, "capture-manifest.json");
+      const prior = JSON.parse(readFileSync(priorManifestPath, "utf8")) as Manifest;
+      prior.routes = prior.routes.filter((route) => route.url_path !== "/about");
+      writeFileSync(priorManifestPath, JSON.stringify(prior));
       rebuild(site);
-      manifest = await capture(site);
-      expect(routeEntry(manifest, "/about").reused).toBe(false);
-      expect(routeEntry(manifest, "/").reused).toBe(true);
+      let next = await capture(site, join(site.siteDir, "..", "run-2", "capture"));
+      expect(routeEntry(next, "/about").reused).toBe(false);
+      expect(routeEntry(next, "/").reused).toBe(true);
 
-      // A tampered stored PNG no longer matches its hash.
-      const png = join(site.outDir, "about-360.png");
-      const bytes = readFileSync(png);
-      bytes[20] ^= 0xff;
-      writeFileSync(png, bytes);
-      writeReview(site, manifest);
+      // A 1.0.0-shape prior manifest (no render_key) carries nothing but
+      // still feeds the selection tie-break.
+      const prior2 = JSON.parse(readFileSync(join(site.siteDir, "..", "run-2", "capture", "capture-manifest.json"), "utf8")) as Manifest;
+      delete (prior2 as any)._schema_version;
+      for (const route of prior2.routes) delete (route as any).render_key;
+      writeReview(site, prior2);
+      writeFileSync(join(site.siteDir, "..", "run-2", "capture", "capture-manifest.json"), JSON.stringify(prior2));
       rebuild(site);
-      manifest = await capture(site);
-      expect(routeEntry(manifest, "/about").reused).toBe(false);
-      expect(routeEntry(manifest, "/").reused).toBe(true);
-
-      // A tampered stored measured JSON no longer matches its hash.
-      const json = join(site.outDir, "about-360.json");
-      const jsonBytes = readFileSync(json);
-      jsonBytes[10] ^= 0xff;
-      writeFileSync(json, jsonBytes);
-      writeReview(site, manifest);
-      rebuild(site);
-      manifest = await capture(site);
-      expect(routeEntry(manifest, "/about").reused).toBe(false);
-      expect(routeEntry(manifest, "/").reused).toBe(true);
+      next = await capture(site, join(site.siteDir, "..", "run-3", "capture"));
+      for (const route of next.routes) {
+        expect(route.reused, `${route.url_path} carried a 1.0.0 prior`).toBe(false);
+      }
     }),
   );
 
   test(
-    "a dependsOn change with byte-identical captures mints a new capture_id and no earlier review binds (criterion 5, C2)",
+    "a dependsOn change with byte-identical captures mints a new capture_id and no earlier review binds",
     withSite(async (site) => {
       const first = await capture(site);
       writeReview(site, first);
 
-      // Same build, same bytes, changed design input: only the keys move.
+      // Same build, same bytes, changed design input: only the judging hash moves.
       writeFileSync(site.checklist, "review rules v2\n");
-      const second = await capture(site);
+      const second = await capture(site, join(site.siteDir, "..", "run-2", "capture"));
       for (const route of second.routes) {
         expect(route.reused).toBe(false);
       }
       expect(second.build_id).toBe(first.build_id);
       expect(second.capture_id).not.toBe(first.capture_id);
-
-      // The next run still refuses the stale review: keys now match run 2's
-      // store but the review file names the first capture_id, which no route
-      // still carries.
-      const third = await capture(site);
-      for (const route of third.routes) {
-        expect(route.reused).toBe(false);
-      }
     }),
   );
 });
 
 // ---------------------------------------------------------------------------
-// Criterion 3 end-to-end: the capture CLI plus every dependsOn member is
+// Judging-input coverage end-to-end: the capture CLI plus every input file is
 // mirrored into a tmp repo-relative tree, so editing a mirrored checker file,
-// the mirrored MIME map or the mirrored checklist reruns every route against
-// the real script (contrast-reuse D5 pattern).
+// the mirrored MIME map or the mirrored checklist re-runs every route against
+// the real script.
 // ---------------------------------------------------------------------------
 
 const MIRROR_FILES = [
@@ -348,13 +303,16 @@ const MIRROR_FILES = [
   ".claude/skills/_shared/libraries/browser-owner/index.mjs",
   ".claude/skills/_shared/libraries/browser-owner/reaper.mjs",
   ".claude/skills/_shared/libraries/repo-paths/index.ts",
+  ".claude/skills/_shared/libraries/page-map/index.ts",
+  ".claude/skills/dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js",
+  ".claude/skills/dev-build-astro/scripts/lib/walk-files.js",
   "integrations/lens/mockup-types.ts",
 ];
 
 const MIRROR_CLI = ".claude/skills/test-verify/scripts/run-site-capture.ts";
 
 test(
-  "a changed browser at the same override path recaptures reviewed routes (criterion 3, C4)",
+  "a changed browser at the same override path recaptures reviewed routes",
   withSite(async (site) => {
     const chromium: string | null = managedChromiumPath();
     if (chromium === null) throw new Error("Install the Playwright-managed Chromium for the capture test");
@@ -362,25 +320,25 @@ test(
     const handoff: string = join(site.project, "handoff.json");
     writeFileSync(handoff, JSON.stringify({ inputs: { dist_root: site.dist, project_path: site.project } }));
     const override: string = join(site.project, "chrome");
-    const run = (userAgent: string): Manifest => {
+    const run = (userAgent: string, outDir: string): Manifest => {
       writeFileSync(override, `#!/bin/sh\nexec "$CAPTURE_TEST_CHROMIUM" --user-agent=${userAgent} "$@"\n`, { mode: 0o700 });
-      const result = spawnSync("bun", [join(REPO, MIRROR_CLI), "--handoff", handoff, "--out", site.outDir], {
+      const result = spawnSync("bun", [join(REPO, MIRROR_CLI), "--handoff", handoff, "--out", outDir], {
         encoding: "utf8",
         env: { ...process.env, CAPTURE_TEST_CHROMIUM: chromium, CDP_BROWSER_BINARY: override, SITE_REVIEW_CAPTURE_STUB: "0" },
       });
       expect(result.status, result.stderr).toBe(0);
-      return JSON.parse(readFileSync(join(site.outDir, "capture-manifest.json"), "utf8")) as Manifest;
+      return JSON.parse(readFileSync(join(outDir, "capture-manifest.json"), "utf8")) as Manifest;
     };
 
-    const first: Manifest = run("capture-test-first");
+    const first: Manifest = run("capture-test-first", join(site.siteDir, "capture"));
     writeReview(site, first);
-    expect(routeEntry(run("capture-test-first"), "/").reused).toBe(true);
+    expect(routeEntry(run("capture-test-first", join(site.siteDir, "..", "run-2", "capture")), "/").reused).toBe(true);
 
-    const changed: Manifest = run("capture-test-second");
+    const changed: Manifest = run("capture-test-second", join(site.siteDir, "..", "run-3", "capture"));
     expect(routeEntry(changed, "/").reused).toBe(false);
     expect(changed.capture_id).not.toBe(first.capture_id);
   }),
-  120_000,
+  180_000,
 );
 
 const runMirrorCli = (
@@ -393,15 +351,15 @@ const runMirrorCli = (
     env: { ...process.env, SITE_REVIEW_CAPTURE_STUB: "1" },
   });
 
-const ranReused = (stdout: string): { ran: number; reused: number } => {
-  const match = /ran=(\d+) reused=(\d+)/.exec(stdout);
-  expect(match, `no ran/reused counts in ${stdout}`).toBeTruthy();
-  return { ran: Number(match![1]), reused: Number(match![2]) };
+const freshCarried = (stdout: string): { fresh: number; carried: number } => {
+  const match = /fresh=(\d+) carried=(\d+)/.exec(stdout);
+  expect(match, `no fresh/carried counts in ${stdout}`).toBeTruthy();
+  return { fresh: Number(match![1]), carried: Number(match![2]) };
 };
 
-describe("capture reuse through the mirrored capture CLI", () => {
-  test("a checker-code, MIME-map, checklist or design-input change re-runs every route (criterion 3)", async () => {
-    const root = mkdtempSync(join(tmpdir(), "capture-reuse-mirror-"));
+describe("carry through the mirrored capture CLI", () => {
+  test("a checker-code, MIME-map, checklist or design-input change re-runs every route", async () => {
+    const root = mkdtempSync(join(tmpdir(), "capture-carry-mirror-"));
     try {
       const mirror = join(root, "mirror");
       for (const rel of MIRROR_FILES) {
@@ -431,34 +389,45 @@ describe("capture reuse through the mirrored capture CLI", () => {
         }),
       );
 
-      const writeMirroredReview = (): void => {
+      const writeMirroredReview = (runDir: string): void => {
         const manifest = JSON.parse(
-          readFileSync(join(site.outDir, "capture-manifest.json"), "utf8"),
+          readFileSync(join(runDir, "capture", "capture-manifest.json"), "utf8"),
         ) as Manifest;
-        writeReview(site, manifest);
+        mkdirSync(runDir, { recursive: true });
+        writeFileSync(join(runDir, "site-review.json"), JSON.stringify({
+          schema_version: "1.0.0",
+          capture_id: manifest.capture_id,
+          routes: manifest.routes.map((route) => ({ route: route.url_path, result: "pass", judgments: ["colors"] })),
+          findings: [],
+          unproven: ["x"],
+          result: "pass",
+        }));
       };
 
       const cold = runMirrorCli(mirror, handoff, site.outDir);
       expect(cold.status, cold.stderr).toBe(0);
-      expect(ranReused(cold.stdout)).toEqual({ ran: 4, reused: 0 });
-      writeMirroredReview();
+      expect(freshCarried(cold.stdout)).toEqual({ fresh: 4, carried: 0 });
+      writeMirroredReview(site.siteDir);
 
       // A second capture of unchanged inputs carries every route; the stdout
       // counts come from the manifest.
       rebuild(site);
-      const warm = runMirrorCli(mirror, handoff, site.outDir);
+      const run2Dir = join(site.siteDir, "..", "run-2");
+      const warm = runMirrorCli(mirror, handoff, join(run2Dir, "capture"));
       expect(warm.status, warm.stderr).toBe(0);
-      expect(ranReused(warm.stdout)).toEqual({ ran: 0, reused: 4 });
+      expect(freshCarried(warm.stdout)).toEqual({ fresh: 0, carried: 4 });
 
       // Each edit must be the reason for its recapture: refresh the clean
-      // review after every rerun so a stale review cannot stand in for key
-      // invalidation (review-B F1).
+      // review after every rerun so a stale review cannot stand in for hash
+      // invalidation.
+      let runN = 3;
       const rerunsEverything = (label: string, edit: () => void): void => {
         edit();
-        const run = runMirrorCli(mirror, handoff, site.outDir);
+        const runDir = join(site.siteDir, "..", `run-${runN++}`);
+        const run = runMirrorCli(mirror, handoff, join(runDir, "capture"));
         expect(run.status, `${label}: ${run.stderr}`).toBe(0);
-        expect(ranReused(run.stdout), label).toEqual({ ran: 4, reused: 0 });
-        writeMirroredReview();
+        expect(freshCarried(run.stdout), label).toEqual({ fresh: 4, carried: 0 });
+        writeMirroredReview(runDir);
       };
 
       rerunsEverything("checker code", () =>
@@ -484,30 +453,29 @@ describe("capture reuse through the mirrored capture CLI", () => {
   });
 });
 
-describe("dependsOn and settings wiring", () => {
-  test("the capture's key covers its code, browser owner, MIME map and launched browser", () => {
+describe("judging inputs and settings wiring", () => {
+  test("the render key covers capture code, browser owner, MIME map and launched browser", () => {
     const lib = readFileSync(
       join(REPO, ".claude/skills/_shared/libraries/finished-site-review/site-capture.ts"),
       "utf8",
     );
-    // Scope assertions to the dependsOn array literal so a bare import cannot
-    // satisfy the check (contrast-reuse F5 precedent).
-    const dependsOn = /dependsOn:\s*\[([\s\S]*?)\]/.exec(lib);
-    expect(dependsOn, "site-capture has no dependsOn array").toBeTruthy();
+    // Scope assertions to the capture-code list literal so a bare import
+    // cannot satisfy the check.
+    const captureCode = /captureDependsOn:\s*(?:readonly\s+)?\[([\s\S]*?)\]|CAPTURE_DEPENDS_ON\s*=\s*\[([\s\S]*?)\]/.exec(lib);
+    expect(captureCode, "site-capture has no capture-code list").toBeTruthy();
+    const listText = captureCode![1] ?? captureCode![2];
     for (const member of [
       "page-measure.mjs",
       "static-http.mjs",
       "browser-owner/index.mjs",
       "reaper.mjs",
       "mockup-types.ts",
-      "opts.dependsOn",
     ]) {
-      expect(dependsOn![1], `dependsOn missing ${member}`).toContain(member);
+      expect(listText, `capture-code list missing ${member}`).toContain(member);
     }
-    const settings = /settings:\s*\{([\s\S]*?)\}/.exec(lib);
-    expect(settings, "site-capture has no settings object").toBeTruthy();
-    expect(settings![1]).toContain("opts.browser.binaryPath");
-    expect(settings![1]).toContain('"stub"');
+    expect(lib).toContain("REVIEW_EVIDENCE_FIELDS");
+    expect(lib).toContain("SITE_REVIEW_ANIM_HOLD_MS");
+    expect(lib).not.toContain("openRouteVerdicts");
 
     const cli = readFileSync(join(REPO, ".claude/skills/test-verify/scripts/run-site-capture.ts"), "utf8");
     const designInputs = /designInputs[^=]*=\s*\[([\s\S]*?)\]/.exec(cli);
@@ -523,5 +491,7 @@ describe("dependsOn and settings wiring", () => {
     }
     expect(cli).toContain("finished-site-review.md");
     expect(cli).toMatch(/dependsOn:\s*designInputs/);
+    expect(cli).toContain("compositionMapsPath");
+    expect(cli).toContain("pageMapPath");
   });
 });

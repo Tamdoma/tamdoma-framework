@@ -1,0 +1,825 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE-LOCATION",
+  "pageCount": 16,
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "pages": [
+    "rodents-sanborn-ny",
+    "sanborn-ny",
+    "bees-sanborn-ny",
+    "cockroaches-sanborn-ny",
+    "cockroaches-east-amherst-ny",
+    "cockroaches-gasport-ny",
+    "cockroaches-getzville-ny",
+    "cockroaches-lockport-ny",
+    "cockroaches-wheatfield-ny",
+    "wasps-sanborn-ny",
+    "mice-sanborn-ny",
+    "mosquitoes-sanborn-ny",
+    "rats-sanborn-ny",
+    "fleas-sanborn-ny",
+    "flies-sanborn-ny",
+    "ticks-sanborn-ny"
+  ],
+  "chrome": {
+    "header": "comp-site-header",
+    "footer": "comp-site-footer",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero",
+        "variant": "image",
+        "content_mapping": "hero",
+        "shape": "hero",
+        "rationale": "Approved pest-in-town pattern: hero with copy, call buttons, stat rail and the page's inspection form card (owns id=\"inspection-form\"). Writer CTA lines vary across members, so the approved call button is bound as a literal with the Sanborn office number (716-800-2847). Samples: rodents-sanborn-ny, sanborn-ny, bees-sanborn-ny. Image variant: each member shows its pest's hero (by_page, reviewed). The image variant has no stat rail, so stats are not bound, and the form action prop is action.",
+        "background": {
+          "component_owned": {
+            "component": "comp-section-hero",
+            "variant": "image"
+          }
+        },
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "hero",
+          "sources": [
+            "hero"
+          ],
+          "component": "comp-section-hero",
+          "props": {
+            "heading": {
+              "ref": "hero"
+            },
+            "content": {
+              "ref": "hero"
+            },
+            "ctaText": {
+              "literal": "Call Now For Same-Day Service"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "716-800-2847"
+            },
+            "secondaryCtaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "formTitle": {
+              "literal": "Fill Out Our Form To Request an Inspection!"
+            },
+            "submitLabel": {
+              "literal": "SUBMIT INFORMATION"
+            }
+          },
+          "shown": [
+            "heading",
+            "content",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref",
+            "formTitle",
+            "submitLabel",
+            "action"
+          ],
+          "outside": {
+            "action": "form-integration"
+          }
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "rodents-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+                "alt": "Mouse on a basement ledge beside an old pipe"
+              },
+              "sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp",
+                "alt": "Line of ants crossing a kitchen counter toward a spill"
+              },
+              "bees-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+                "alt": "Honey bee swarm hanging from a house soffit"
+              },
+              "cockroaches-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+                "alt": "Cockroaches on a kitchen counter beside a toaster"
+              },
+              "cockroaches-east-amherst-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+                "alt": "Cockroaches on a kitchen counter beside a toaster"
+              },
+              "cockroaches-gasport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+                "alt": "Cockroaches on a kitchen counter beside a toaster"
+              },
+              "cockroaches-getzville-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+                "alt": "Cockroaches on a kitchen counter beside a toaster"
+              },
+              "cockroaches-lockport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+                "alt": "Cockroaches on a kitchen counter beside a toaster"
+              },
+              "cockroaches-wheatfield-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+                "alt": "Cockroaches on a kitchen counter beside a toaster"
+              },
+              "wasps-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+                "alt": "Wasps on a paper nest under a porch roof"
+              },
+              "mice-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+                "alt": "Mouse chewing into a cardboard box on a pantry shelf"
+              },
+              "mosquitoes-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+                "alt": "Mosquitoes over a backyard lawn at dusk"
+              },
+              "rats-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+                "alt": "Rat running along a basement wall"
+              },
+              "fleas-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+                "alt": "Dog scratching at fleas on a living room rug"
+              },
+              "flies-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp",
+                "alt": "House fly on a plate of sliced apple"
+              },
+              "ticks-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+                "alt": "Tick on a blade of grass"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "component": "comp-section-note",
+        "variant": "base",
+        "content_mapping": "pest-signs",
+        "shape": "section-intro",
+        "rationale": "Every member writes pest-signs with fewer than 2 items, so it binds the designed text component comp-section-note instead of comp-section-feature-blocks.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "pest-signs",
+          "sources": [
+            "pest-signs"
+          ],
+          "component": "comp-section-note",
+          "props": {
+            "heading": {
+              "ref": "pest-signs"
+            },
+            "body": {
+              "ref": "pest-signs"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-note",
+        "variant": "base",
+        "content_mapping": "pest-facts",
+        "shape": "section-intro",
+        "rationale": "Every member writes pest-facts as a heading and body with zero cards (census checks.zero_card_grid), so it binds to the section note per the library note rule.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "pest-facts",
+          "sources": [
+            "pest-facts"
+          ],
+          "component": "comp-section-note",
+          "props": {
+            "heading": {
+              "ref": "pest-facts"
+            },
+            "body": {
+              "ref": "pest-facts"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      },
+      {
+        "order": 4,
+        "component": "comp-section-split-prose",
+        "variant": "image",
+        "content_mapping": "pest-risks",
+        "shape": "body-prose",
+        "rationale": "Library lists pest-risks for split prose. Image variant: client crop of the pest where one exists, else the pest's generated scene, captioned by what it shows only (by_page, reviewed).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "pest-risks",
+          "sources": [
+            "pest-risks"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "pest-risks"
+            },
+            "content": {
+              "ref": "pest-risks"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "rodents-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+                "alt": "Mouse chewing a power cable"
+              },
+              "sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+                "alt": "Technician spraying along a house foundation"
+              },
+              "bees-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+                "alt": "Beekeeper brushing a swarm into a box"
+              },
+              "cockroaches-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+                "alt": "Cockroach on a floor among crumbs"
+              },
+              "cockroaches-east-amherst-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+                "alt": "Cockroach on a floor among crumbs"
+              },
+              "cockroaches-gasport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+                "alt": "Cockroach on a floor among crumbs"
+              },
+              "cockroaches-getzville-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+                "alt": "Cockroach on a floor among crumbs"
+              },
+              "cockroaches-lockport-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+                "alt": "Cockroach on a floor among crumbs"
+              },
+              "cockroaches-wheatfield-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+                "alt": "Cockroach on a floor among crumbs"
+              },
+              "wasps-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+                "alt": "Technician on a ladder treating a nest under the eaves"
+              },
+              "mice-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+                "alt": "Mouse beside food containers on a counter"
+              },
+              "mosquitoes-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+                "alt": "Mosquito biting an arm"
+              },
+              "rats-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp",
+                "alt": "Rat on a burlap sack"
+              },
+              "fleas-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+                "alt": "Flea on a fingertip"
+              },
+              "flies-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+                "alt": "Technician servicing a fly light in a commercial kitchen"
+              },
+              "ticks-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+                "alt": "Technician misting the edge of a yard"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 5,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "service-intro",
+        "shape": "body-prose",
+        "rationale": "Library lists service-intro for split prose.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-intro",
+          "sources": [
+            "service-intro"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-intro"
+            },
+            "content": {
+              "ref": "service-intro"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 6,
+        "component": "comp-section-process-steps",
+        "variant": "base",
+        "content_mapping": "process-steps",
+        "shape": "process-steps",
+        "rationale": "10 of 16 members write 2 or more steps for process-steps, so the stem keeps the collection component. shown leaves out steps (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "process-steps",
+          "sources": [
+            "process-steps"
+          ],
+          "component": "comp-section-process-steps",
+          "props": {
+            "heading": {
+              "ref": "process-steps"
+            },
+            "steps": {
+              "ref": "process-steps"
+            },
+            "content": {
+              "ref": "process-steps"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 7,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "service-benefits",
+        "shape": "body-prose",
+        "rationale": "Library lists service-benefits for split prose.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-benefits",
+          "sources": [
+            "service-benefits"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-benefits"
+            },
+            "content": {
+              "ref": "service-benefits"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 8,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "diy-vs-professional",
+        "shape": "body-prose",
+        "rationale": "Library lists diy-vs-professional for split prose.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "diy-vs-professional",
+          "sources": [
+            "diy-vs-professional"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "diy-vs-professional"
+            },
+            "content": {
+              "ref": "diy-vs-professional"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 9,
+        "component": "comp-section-note",
+        "variant": "base",
+        "content_mapping": "property-types",
+        "shape": "section-intro",
+        "rationale": "Every member writes property-types as a heading and body with zero cards (census checks.zero_card_grid), so it binds to the section note per the library note rule.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "property-types",
+          "sources": [
+            "property-types"
+          ],
+          "component": "comp-section-note",
+          "props": {
+            "heading": {
+              "ref": "property-types"
+            },
+            "body": {
+              "ref": "property-types"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      },
+      {
+        "order": 10,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "prevention-plans",
+        "shape": "body-prose",
+        "rationale": "Every member writes prevention-plans with fewer than 2 items, so it binds the designed text component comp-section-split-prose instead of comp-section-prevention-plans.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "prevention-plans",
+          "sources": [
+            "prevention-plans"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "prevention-plans"
+            },
+            "content": {
+              "ref": "prevention-plans"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 11,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "cost-factors",
+        "shape": "body-prose",
+        "rationale": "Library lists cost-factors for split prose.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cost-factors",
+          "sources": [
+            "cost-factors"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "cost-factors"
+            },
+            "content": {
+              "ref": "cost-factors"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 12,
+        "component": "comp-section-trust-signals",
+        "variant": "base",
+        "content_mapping": "trust-signals",
+        "shape": "list-items",
+        "rationale": "Every member writes trust-signals with fewer than 2 items. The component renders its thin state (_component-notes.md thin-state rule), keeping the intro paragraph and the credential logo row. Binding shape taken from location-sanborn-2.json, the same writer section on another stem.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "trust-signals",
+          "sources": [
+            "trust-signals"
+          ],
+          "component": "comp-section-trust-signals",
+          "props": {
+            "heading": {
+              "ref": "trust-signals"
+            },
+            "intro": {
+              "ref": "trust-signals"
+            },
+            "items": {
+              "ref": "trust-signals"
+            }
+          },
+          "shown": [
+            "heading",
+            "intro"
+          ]
+        }
+      },
+      {
+        "order": 13,
+        "component": "comp-section-testimonials",
+        "variant": "base",
+        "content_mapping": "testimonials",
+        "shape": "list-items",
+        "rationale": "6 of 16 members write 2 or more items for testimonials, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "testimonials",
+          "sources": [
+            "testimonials"
+          ],
+          "component": "comp-section-testimonials",
+          "props": {
+            "heading": {
+              "ref": "testimonials"
+            },
+            "intro": {
+              "ref": "testimonials"
+            },
+            "items": {
+              "ref": "testimonials"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 14,
+        "component": "comp-section-local-area",
+        "variant": "base",
+        "content_mapping": "local-area",
+        "shape": "body-prose",
+        "rationale": "Approved local-area band: heading, place prose and county map tile.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "local-area",
+          "sources": [
+            "local-area"
+          ],
+          "component": "comp-section-local-area",
+          "props": {
+            "heading": {
+              "ref": "local-area"
+            },
+            "content": {
+              "ref": "local-area"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 15,
+        "component": "comp-section-note",
+        "variant": "base",
+        "content_mapping": "services-grid",
+        "shape": "section-intro",
+        "rationale": "Every member writes services-grid as a heading and body with zero cards (census checks.zero_card_grid), so it binds to the section note per the library note rule.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "services-grid",
+          "sources": [
+            "services-grid"
+          ],
+          "component": "comp-section-note",
+          "props": {
+            "heading": {
+              "ref": "services-grid"
+            },
+            "body": {
+              "ref": "services-grid"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      },
+      {
+        "order": 16,
+        "component": "comp-section-faq",
+        "variant": "base",
+        "content_mapping": "faq",
+        "shape": "faq",
+        "rationale": "15 of 16 members write 2 or more items for faq, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "faq",
+          "sources": [
+            "faq"
+          ],
+          "component": "comp-section-faq",
+          "props": {
+            "heading": {
+              "ref": "faq"
+            },
+            "items": {
+              "ref": "faq"
+            },
+            "outro": {
+              "ref": "faq"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 17,
+        "component": "comp-section-cta-banner",
+        "variant": "base",
+        "content_mapping": "cta-banner",
+        "shape": "cta",
+        "rationale": "Approved deep CTA banner with the Sanborn office call button and the request button pointing at the hero form card (id=\"inspection-form\"). This is the writer's cta-banner, not an added closing CTA.",
+        "background": "deep",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cta-banner",
+          "sources": [
+            "cta-banner"
+          ],
+          "component": "comp-section-cta-banner",
+          "props": {
+            "heading": {
+              "ref": "cta-banner"
+            },
+            "body": {
+              "ref": "cta-banner"
+            },
+            "ctaText": {
+              "literal": "Call 716-800-2847"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "Request an inspection"
+            },
+            "secondaryCtaHref": {
+              "literal": "#inspection-form"
+            }
+          },
+          "shown": [
+            "heading",
+            "body",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref"
+          ]
+        }
+      },
+      {
+        "order": 18,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "service-area-map",
+        "shape": "body-prose",
+        "rationale": "Every member writes service-area-map with fewer than 2 items, so it binds the designed text component comp-section-split-prose instead of comp-section-service-area-map.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-area-map",
+          "sources": [
+            "service-area-map"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-area-map"
+            },
+            "content": {
+              "ref": "service-area-map"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      }
+    ]
+  }
+}
