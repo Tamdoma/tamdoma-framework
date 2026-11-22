@@ -17,8 +17,8 @@
 // NOT_REPAIRS_GATE, or the resolved run directory; exit 1 prints
 // UNMAPPABLE_FINDING:<route>:<code>:<unit>, a gate-repairs: error on
 // stderr (including any unresolved phase or receipt-id mismatch), or
-// HALT: INCOMPLETE lines after writing the envelope when a unit's third
-// consecutive failing run of the same gate stages it for the same kind;
+// HALT: INCOMPLETE on stderr and any OPERATOR_DISPOSITION lines on stdout
+// after writing the envelope on a third consecutive failing run;
 // exit 2 is usage.
 import { basename, dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -427,7 +427,12 @@ export function emitRepairs(findingsArg: string, repairsArg: string): number {
     for (const [label, items] of exhausted) {
       process.stderr.write('HALT: INCOMPLETE:' + label + ':' + items.join('; ') + '\n');
     }
-    if (exhausted.size > 0) return 1;
+    if (exhausted.size > 0) {
+      for (const disposition of envelope.operator_dispositions ?? []) {
+        process.stdout.write('OPERATOR_DISPOSITION:' + disposition.unit_id + ':' + String(disposition.judgment) + '\n');
+      }
+      return 1;
+    }
   }
   return 0;
 }
