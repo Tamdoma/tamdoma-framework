@@ -162,7 +162,7 @@ Required columns: `Address`, `Status Code`, `Content Type`, `Indexability`, `Tit
 
 Inputs and columns:
 
-- Link export (required columns `Type`, `Destination`, `Status Code`, `Crawlability`): members are the distinct `Destination` values of rows whose `Type` is exactly `XML Sitemap`; `source_file` is the resolved file's actual basename.
+- Link export (required columns `Type`, `Destination`, `Status Code`, `Crawlability`): members are the distinct `Destination` values of rows whose `Type` is exactly `XML Sitemap`, minus sitemap files — a member is dropped when it is the `Source` of `XML Sitemap` rows (a listing sitemap, whatever its own status) or when its Internal:All row is 200 with a media type (before any `;`, trimmed and lowercased) of `application/xml` or `text/xml`; dropped files are never bad-member, missing or orphan candidates. When every `XML Sitemap` destination is a sitemap file, the mapper writes no section and appends one `data_not_available` finding with `missing: ["XML Sitemap page rows"]` and recovery `the sitemap lists only sitemap files; check that each child sitemap lists pages`. `source_file` is the resolved file's actual basename.
 - `internal_all.csv` (required columns `Address`, `Status Code`, `Content Type`, `Indexability`, `Inlinks`): the page inventory joined on `Address`.
 
 Classification, members before any indexability filter — the mapper owns every fact; this subroutine restates none of its rules:

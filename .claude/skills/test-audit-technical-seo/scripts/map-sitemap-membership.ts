@@ -192,9 +192,9 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
   const linkPath = resolveExport(crawlRoot, manifest, LINK_PATTERNS);
   const internalPath = resolveExport(crawlRoot, manifest, [INTERNAL_PATTERN]);
   const sourceFile = linkPath !== null ? path.basename(linkPath) : "all_inlinks.csv";
-  const gap = (missing: string[]): MapperSummary => {
+  const gap = (missing: string[], extra?: Record<string, string>): MapperSummary => {
     resetMembership(findings);
-    appendGap(findings, sourceFile, missing);
+    appendGap(findings, sourceFile, missing, extra);
     writeFindings(findingsPath, findings);
     return { outcome: "data_not_available", findings_path: findingsPath, source_file: sourceFile, missing };
   };
@@ -228,11 +228,13 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
 
   // Members first: distinct XML Sitemap destinations, first link row kept.
   const memberRows = new Map<string, string[]>();
+  const sitemapFiles = new Set<string>();
   for (const row of linkRows.slice(1)) {
     if (lc(row, "Type") !== "XML Sitemap") continue;
     const destination = lc(row, "Destination");
-    if (destination === "" || memberRows.has(destination)) continue;
-    memberRows.set(destination, row);
+    if (destination !== "" && !memberRows.has(destination)) memberRows.set(destination, row);
+    const source = lc(row, "Source");
+    if (source !== "") sitemapFiles.add(source);
   }
   if (memberRows.size === 0) return gap(["XML Sitemap rows"]);
 
@@ -240,6 +242,25 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
   for (const row of internalRows.slice(1)) {
     const address = ic(row, "Address");
     if (address !== "" && !internalByAddress.has(address)) internalByAddress.set(address, row);
+  }
+
+  // Listing sources are sitemap files regardless of status or media type.
+  // Add 200 XML destinations so the missing scan skips both groups.
+  for (const address of [...memberRows.keys()]) {
+    if (sitemapFiles.has(address)) {
+      memberRows.delete(address);
+      continue;
+    }
+    const internal = internalByAddress.get(address);
+    if (internal === undefined) continue;
+    const mediaType = ic(internal, "Content Type").split(";")[0].trim().toLowerCase();
+    if (Number(ic(internal, "Status Code")) === 200 && (mediaType === "application/xml" || mediaType === "text/xml")) {
+      memberRows.delete(address);
+      sitemapFiles.add(address);
+    }
+  }
+  if (memberRows.size === 0) {
+    return gap(["XML Sitemap page rows"], { recovery: "the sitemap lists only sitemap files; check that each child sitemap lists pages" });
   }
 
   const hyperlinkRowsByDestination = new Map<string, string[][]>();
@@ -392,7 +413,7 @@ export const mapSitemapMembership = (manifestPath: string, findingsPath: string)
   const missing: MemberFinding[] = [];
   for (const row of internalRows.slice(1)) {
     const address = ic(row, "Address");
-    if (address === "" || memberRows.has(address)) continue;
+    if (address === "" || memberRows.has(address) || sitemapFiles.has(address)) continue;
     const contentType = ic(row, "Content Type");
     if (contentType.split(";")[0].trim() !== "text/html") continue;
     if (ic(row, "Indexability") !== "Indexable") continue;
