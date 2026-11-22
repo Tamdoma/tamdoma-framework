@@ -138,13 +138,8 @@ export function resolveWalkRepairsPhaseMatch(
   const match = candidates[0];
   const slots = computePhaseSlots(phases);
   const matchSlot = getSlotForPhaseIndex(slots, phases.indexOf(match));
-  const { snapshot } = read;
-  const currentSlot =
-    snapshot.currentPhaseIndex === null ||
-    snapshot.phase === 'completed' ||
-    snapshot.currentPhaseIndex >= phases.length
-      ? null
-      : getSlotForPhaseIndex(slots, snapshot.currentPhaseIndex);
+  const { currentPhaseIndex } = read.snapshot;
+  const currentSlot = currentPhaseIndex === null ? null : getSlotForPhaseIndex(slots, currentPhaseIndex);
   const earlier = currentSlot === null || (matchSlot?.index ?? -1) < currentSlot.index;
   return earlier ? { status: 'earlier', phase: match } : { status: 'current-or-later', phase: match };
 }

@@ -638,13 +638,9 @@ function validateResolvedTarget(
   phases: ParsedPhase[]
 ): PhaseValidationResult {
   warnBlueprintVersion(state, target.blueprint);
-  // The finished state sits past every slot: expected next is the index one
-  // past the last phase, so a walk's earlier-phase target lands on the
-  // "Returning to phase" allow. The saved-phase tuple check is skipped only
-  // for it; every other shape keeps today's logic.
-  const finished = state.phase === 'completed';
-  if (!finished && state.phase && typeof state.current_phase_index === 'number') {
-    const savedIndex = state.current_phase_index;
+  const savedIndex = state.current_phase_index;
+  const finished = state.phase === 'completed' && typeof savedIndex === 'number' && savedIndex >= phases.length;
+  if (!finished && state.phase && typeof savedIndex === 'number') {
     const indexedName = phases[savedIndex]?.name;
     if (indexedName !== state.phase) {
       const message = 'Saved phase "' + state.phase + '" does not match current_phase_index ' + savedIndex +
