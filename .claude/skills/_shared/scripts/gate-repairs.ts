@@ -414,13 +414,20 @@ export function emitRepairs(findingsArg: string, repairsArg: string): number {
   // handoff id. run_dir, report_dir and _variant-review forms skip the scan.
   if (basename(runDir) === envelope.gate_handoff_id) {
     const prior = siblingRuns(runDir, doc.route as string, envelope.blueprint as string);
-    const exhausted: Finding[] = envelope.repairs.filter(
-      (repair) => consecutiveStagings(prior, repair.unit_id, repair.kind) >= 2,
-    );
-    for (const repair of exhausted) {
-      process.stderr.write('HALT: INCOMPLETE:' + repair.unit_id + ':' + repair.kind + ':' + repair.items.join('; ') + '\n');
+    const exhausted: Map<string, string[]> = new Map();
+    for (const repair of envelope.repairs) {
+      const label: string = repair.unit_id + ':' + repair.kind;
+      const items: string[] | undefined = exhausted.get(label);
+      if (items !== undefined) {
+        items.push(...repair.items);
+      } else if (consecutiveStagings(prior, repair.unit_id, repair.kind) >= 2) {
+        exhausted.set(label, [...repair.items]);
+      }
     }
-    if (exhausted.length > 0) return 1;
+    for (const [label, items] of exhausted) {
+      process.stderr.write('HALT: INCOMPLETE:' + label + ':' + items.join('; ') + '\n');
+    }
+    if (exhausted.size > 0) return 1;
   }
   return 0;
 }
