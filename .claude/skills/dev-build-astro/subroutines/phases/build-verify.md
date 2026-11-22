@@ -79,9 +79,6 @@ inputs:
   - key: annotations_path
     type: path
     description: Durable Lens annotation snapshot for a built-site review fix round.
-  - key: font_delivery_path
-    type: path
-    description: Path to the font delivery manifest _font-delivery.json; bound by the pre-build CSP policy compile
   - key: site_url
     type: string
     description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env.production as SITE.
@@ -135,9 +132,7 @@ This pre-check is required because resume paths (`environment_check` → `optimi
 
 ### Pre-Build CSP Policy Compile
 
-Run the pre-build CSP policy compile per the contract in `phases/setup.md` "Pre-build CSP policy", only when `csp-policy.json` exists in the project AND the handoff carries `forms_path`. Pass `--forms <forms_path>` only when that file exists, `--analytics <analytics_config_path>` only when that file exists, and `--font-delivery <font_delivery_path>` only when that file exists; never pass `--embed`.
-
-When the new CSP header drops any source the previous header granted under a directive: restore the previous `csp-policy.json`, `public/_headers` and, when it exists, `src/emdash/csp-policy.json`; report the dropped `directive source` pairs; continue the build.
+Run the pre-build CSP policy compile per the contract in `phases/setup.md` "Pre-build CSP policy", only when `csp-policy.json` exists in the project AND the handoff carries `forms_path`. Pass `--forms <forms_path>` only when that file exists and `--analytics <analytics_config_path>` only when that file exists; font delivery notes are discovered by name (`font-delivery.json`, `src/offers/<slug>/font-delivery.json`), and never pass `--embed`. The writer also refreshes `src/emdash/csp-policy.json` itself when `src/emdash/` exists.
 
 ### Step 1: Run Production Build
 

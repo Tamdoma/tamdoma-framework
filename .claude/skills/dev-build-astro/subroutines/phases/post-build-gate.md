@@ -179,10 +179,10 @@ Runs before the skill reports completion.
 (cd <project-path> && npm run build)
 ```
 
-**CSP evidence pre-check:** Before running the gate registry, run freshness verification with the same contribution input flags used by the pre-build write-policy step. Omit inputs absent from that step and repeat `--embed` for every embed note. The check recomputes the fingerprint from the current inputs and renders the `_headers` region the writer would produce for them. A `CSP_STALE` result (record mismatch) or a `HEADERS_STALE` result (`dist/_headers` missing or its marked region absent, malformed or drifted, reason `missing`, `no_region`, `malformed_markers` or `drift`) blocks completion and returns the site to the build owner to rerun the pre-build write-policy step and rebuild.
+**CSP evidence pre-check:** Before running the gate registry, run freshness verification with the same contribution input flags used by the pre-build write-policy step. Omit inputs absent from that step and repeat `--embed` for every embed note; font delivery notes are discovered by name (`font-delivery.json`, `src/offers/<slug>/font-delivery.json`), so there is no font flag to pass. The check recomputes the fingerprint from the current inputs and renders the `_headers` region the writer would produce for them. A `CSP_STALE` result (record mismatch) or a `HEADERS_STALE` result (`dist/_headers` missing or its marked region absent, malformed or drifted, reason `missing`, `no_region`, `malformed_markers` or `drift`) blocks completion and returns the site to the build owner to rerun the pre-build write-policy step and rebuild.
 
 ```bash
-bun .claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts --project <project-path> --dist-root <dist-root> [--analytics <analytics-config-path>] [--forms <forms.yaml>] [--font-delivery <_font-delivery.json>] [--embed <note.json>]...
+bun .claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts --project <project-path> --dist-root <dist-root> [--analytics <analytics-config-path>] [--forms <forms.yaml>] [--embed <note.json>]...
 ```
 
 **Gate list** (the single source of truth — this document does not enumerate gate commands):

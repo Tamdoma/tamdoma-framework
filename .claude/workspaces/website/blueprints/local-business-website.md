@@ -233,7 +233,6 @@ phases:
     inputs:
       forms_path: /.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
-      font_delivery_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/_font-delivery.json
     route: build-verify
   - name: development-render-verify
     skill: test-verify

@@ -4,7 +4,7 @@
  * headers-cache-region: owns a marked region of _headers)
  *
  * Reads a project's collected CSP inputs, prepends the build-owner baseline,
- * compiles the policy and writes both materializations. In --out-headers it
+ * compiles the policy and writes both materializations. In _headers it
  * owns only the marked region (# tamdoma:headers:begin/end): the "/*" block
  * carries the compiled CSP line plus the four baseline security headers
  * (X-Content-Type-Options, Referrer-Policy, X-Frame-Options,
@@ -16,14 +16,17 @@
  * case-insensitively (reserved names are refused).
  *
  *   bun write-policy.ts --project <root>
- *     [--analytics <path>] [--forms <path>] [--font-delivery <path>]
- *     [--embed <path>]...
- *     --out-headers <path> --out-policy <path>
+ *     [--analytics <path>] [--forms <path>] [--embed <path>]...
  *
- * --out-headers receives that whole _headers file; --out-policy receives
- * csp-policy.json = { contributions, contributions_sha256, header }.
- * An absent optional flag is skipped; a flag naming a missing or malformed
- * file exits 1 naming the file and the error.
+ * Outputs are fixed under the project root: public/_headers and
+ * csp-policy.json = { contributions, contributions_sha256, header } are
+ * written every run, and src/emdash/csp-policy.json is also written when
+ * src/emdash/ exists. Font delivery notes are discovered by name at
+ * <project>/font-delivery.json and <project>/src/offers/<slug>/
+ * font-delivery.json. An absent optional flag is skipped; a flag naming a
+ * missing or malformed file, or a discovered note that is malformed, exits 1
+ * naming the file and the error. The removed flags --font-delivery,
+ * --out-headers and --out-policy exit 2 naming the flag.
  */
 
 import * as fs from 'fs';
@@ -46,6 +49,7 @@ import {
   type CspPolicyFile,
   type CspPosture,
 } from '../compile';
+import { discoverFontDeliveryNotes } from '../discovery';
 
 const POSTURE: CspPosture = { script_src_inline: true, style_src_inline: true };
 
@@ -314,32 +318,32 @@ interface Args {
   project: string | null;
   analytics: string | null;
   forms: string | null;
-  fontDelivery: string | null;
   embeds: string[];
-  outHeaders: string | null;
-  outPolicy: string | null;
 }
 
-const FLAG_MAP: Record<string, 'analytics' | 'forms' | 'fontDelivery' | 'outHeaders' | 'outPolicy'> = {
+const FLAG_MAP: Record<string, 'analytics' | 'forms'> = {
   '--analytics': 'analytics',
   '--forms': 'forms',
-  '--font-delivery': 'fontDelivery',
-  '--out-headers': 'outHeaders',
-  '--out-policy': 'outPolicy',
 };
+
+// Inputs the script now finds and outputs it now fixes: a caller still
+// passing one gets a named refusal instead of a silent second write.
+const REMOVED_FLAGS: ReadonlySet<string> = new Set<string>([
+  '--font-delivery',
+  '--out-headers',
+  '--out-policy',
+]);
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
     project: null,
     analytics: null,
     forms: null,
-    fontDelivery: null,
     embeds: [],
-    outHeaders: null,
-    outPolicy: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
+    if (REMOVED_FLAGS.has(flag)) throw new Error('removed flag ' + flag + ' (the script finds its inputs and fixes its outputs under --project)');
     const value = argv[i + 1];
     if (value === undefined) throw new Error('missing value for ' + flag);
     if (flag === '--project') {
@@ -355,8 +359,8 @@ function parseArgs(argv: string[]): Args {
     }
     i++;
   }
-  if (args.project === null || args.outHeaders === null || args.outPolicy === null) {
-    throw new Error('usage: write-policy.ts --project <root> [--analytics <path>] [--forms <path>] [--font-delivery <path>] [--embed <path>]... --out-headers <path> --out-policy <path>');
+  if (args.project === null) {
+    throw new Error('usage: write-policy.ts --project <root> [--analytics <path>] [--forms <path>] [--embed <path>]...');
   }
   return args;
 }
@@ -380,12 +384,12 @@ export interface ContributionInputs {
   project: string;
   analytics: string | null;
   forms: string | null;
-  fontDelivery: string | null;
   embeds: string[];
 }
 
-// Collect contributions from the supplied input files, resolved against the
-// project root, prefixed by the build-owner baseline. Throws naming the file.
+// Collect contributions from the supplied input files plus the discovered
+// font-delivery notes, resolved against the project root, prefixed by the
+// build-owner baseline. Throws naming the file.
 export function collectContributions(inputs: ContributionInputs): CspContribution[] {
   const project = path.resolve(inputs.project);
   const resolveInput = (input: string): string => path.resolve(project, input);
@@ -396,8 +400,8 @@ export function collectContributions(inputs: ContributionInputs): CspContributio
   if (inputs.forms !== null) {
     contributions.push(...formsContributions(resolveInput(inputs.forms)));
   }
-  if (inputs.fontDelivery !== null) {
-    contributions.push(...fontDeliveryContributions(resolveInput(inputs.fontDelivery)));
+  for (const note of discoverFontDeliveryNotes(project)) {
+    contributions.push(...fontDeliveryContributions(note));
   }
   for (const embed of inputs.embeds) {
     contributions.push(...embedContributions(resolveInput(embed)));
@@ -659,7 +663,7 @@ function starBlockIsSignature(
   fail(filePath, 'line ' + (block.start + 1) + ': /* rule is a partial legacy signature (missing ' + missing.join(', ') + ') — restore the full baseline or remove the /* rule');
 }
 
-// Merges the region into an existing --out-headers file. Marked file: the
+// Merges the region into an existing _headers file. Marked file: the
 // region text between markers is replaced, every other byte kept. Unmarked:
 // legacy signature blocks (the /* security block, the workers.dev noindex
 // rule, the /_assets immutable rule) are dropped and the region replaces the
@@ -736,10 +740,8 @@ function run(argv: string[]): number {
     return 2;
   }
   const project = path.resolve(args.project as string);
-  const resolveOutput = (output: string): string =>
-    path.isAbsolute(output) ? output : path.resolve(project, output);
-  const headersPath = resolveOutput(args.outHeaders as string);
-  const policyPath = resolveOutput(args.outPolicy as string);
+  const headersPath = path.join(project, 'public', '_headers');
+  const policyPath = path.join(project, 'csp-policy.json');
 
   // Compute the region, merge it into the existing file (adoption or region
   // replace), then run the collision check: any refusal exits before either
@@ -751,7 +753,6 @@ function run(argv: string[]): number {
       project,
       analytics: args.analytics,
       forms: args.forms,
-      fontDelivery: args.fontDelivery,
       embeds: args.embeds,
     }));
     const analyticsPath = args.analytics !== null ? path.resolve(project, args.analytics) : null;
@@ -772,7 +773,14 @@ function run(argv: string[]): number {
   fs.mkdirSync(path.dirname(headersPath), { recursive: true });
   fs.mkdirSync(path.dirname(policyPath), { recursive: true });
   fs.writeFileSync(headersPath, headersText);
-  fs.writeFileSync(policyPath, JSON.stringify(policy, null, 2) + '\n');
+  const policyJson = JSON.stringify(policy, null, 2) + '\n';
+  fs.writeFileSync(policyPath, policyJson);
+  // EmDash projects import the policy as a JSON module from src/emdash/;
+  // the writer keeps that copy so a caller never runs a second compile.
+  const emdashDir = path.join(project, 'src', 'emdash');
+  if (fs.existsSync(emdashDir) && fs.statSync(emdashDir).isDirectory()) {
+    fs.writeFileSync(path.join(emdashDir, 'csp-policy.json'), policyJson);
+  }
   return 0;
 }
 
