@@ -15,10 +15,13 @@
 // non-repairs phase prints NOT_REPAIRS_GATE, still exit 0.
 // Exit 0 prints WRITTEN <path> <unit-count>, HALT_NOOP with no write,
 // NOT_REPAIRS_GATE, or the resolved run directory; exit 1 prints
-// UNMAPPABLE_FINDING:<route>:<code>:<unit> or a gate-repairs: error on
-// stderr (including any unresolved phase); exit 2 is usage.
-import { dirname, join } from 'node:path';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// UNMAPPABLE_FINDING:<route>:<code>:<unit>, a gate-repairs: error on
+// stderr (including any unresolved phase or receipt-id mismatch), or
+// HALT: INCOMPLETE lines after writing the envelope when a unit's third
+// consecutive failing run of the same gate stages it for the same kind;
+// exit 2 is usage.
+import { basename, dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { repoRoot, resolveInRepo, resolveRepoPathField } from '../libraries/repo-paths/index';
 import { resolveHandoffPhaseDetailed, resolveWalkRepairsPhaseMatch, walkSlotRefusal } from '../../../hooks/infrastructure/handoff-route';
 import { readEffectivePhaseSnapshot } from '../../../hooks/infrastructure/phase-actor';
@@ -292,6 +295,69 @@ const emit = (args: string[]): number => {
   return emitRepairs(args[0], args[1]);
 };
 
+// The repair-round bound (common-boilerplate HALT Protocol: at most 2 repair
+// rounds per check per artifact) is counted here, where every blueprint-mode
+// repair round passes. A same-gate earlier run is a sibling directory beside
+// this run's run dir — the dirname(log_path)/<id> form — holding findings.json
+// keyed to this run's route+blueprint and a repairs.json; order is envelope
+// mtime. A run stages a unit for a kind when its repairs[] holds that entry
+// with a non-operator producer. Two consecutive stagings make this third run
+// exhausted: emit still writes its envelope so operator_dispositions print
+// and checkGateRule still refuses non-empty repairs, then exits non-zero
+// HALT: INCOMPLETE naming each exhausted unit, its kind and its items.
+interface SiblingRun {
+  readonly repairs: Unit[];
+  readonly mtimeMs: number;
+  readonly name: string;
+}
+
+// An envelope stages the unit for the kind when a repairs[] entry names it
+// with a producer other than 'operator'. Operator-routed findings land in
+// operator_dispositions, never repairs[], so the producer guard only stops
+// legacy or hand-staged entries from charging a round the lane never spent.
+const stages = (repairs: Unit[], unitId: string, kind: string): boolean =>
+  repairs.some((entry) => entry.unit_id === unitId && entry.kind === kind && entry.producer !== 'operator');
+
+// Earlier runs of the same gate: siblings of the run dir holding findings.json
+// whose route+blueprint equal this run's, plus a repairs.json. Dirs missing
+// either file or carrying an unparseable one are skipped (no envelope, no
+// chain link); a dir whose envelope did not stage the unit ends the chain.
+const siblingRuns = (runDir: string, route: string, blueprint: string): SiblingRun[] => {
+  const parent = dirname(runDir);
+  const runs: SiblingRun[] = [];
+  for (const entry of readdirSync(parent, { withFileTypes: true })) {
+    if (!entry.isDirectory() || join(parent, entry.name) === runDir) continue;
+    const dir = join(parent, entry.name);
+    const findingsFile = join(dir, 'findings.json');
+    const repairsFile = join(dir, 'repairs.json');
+    if (!existsSync(findingsFile) || !existsSync(repairsFile)) continue;
+    let sibling: unknown;
+    let envelope: unknown;
+    try {
+      sibling = JSON.parse(readFileSync(findingsFile, 'utf8'));
+      envelope = JSON.parse(readFileSync(repairsFile, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!isRecord(sibling) || !isRecord(envelope)) continue;
+    if (sibling.route !== route || sibling.blueprint !== blueprint) continue;
+    if (!Array.isArray(envelope.repairs)) continue;
+    runs.push({ repairs: envelope.repairs as Unit[], mtimeMs: statSync(repairsFile).mtimeMs, name: entry.name });
+  }
+  return runs.sort((a, b) => a.mtimeMs - b.mtimeMs || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+};
+
+// The newest consecutive siblings staging {unit, kind}; a non-staging
+// envelope ends the chain. >= 2 means this run is the third failing run.
+const consecutiveStagings = (runs: SiblingRun[], unitId: string, kind: string): number => {
+  let count = 0;
+  for (let i = runs.length - 1; i >= 0; i--) {
+    if (!stages(runs[i].repairs, unitId, kind)) break;
+    count++;
+  }
+  return count;
+};
+
 export function emitRepairs(findingsArg: string, repairsArg: string): number {
   const repo: string = repoRoot();
   const absPath = (p: string): string =>
@@ -314,9 +380,47 @@ export function emitRepairs(findingsArg: string, repairsArg: string): number {
   }
 
   const envelope = mapFindings(doc.route as string, doc);
-  mkdirSync(dirname(outPath), { recursive: true });
+  const runDir = dirname(outPath);
+
+  // A log-form run dir belongs to the run its basename names: an existing
+  // envelope bound to that id is that run's receipt, so an emit arriving
+  // under a different gate_handoff_id would merge another run's history into
+  // it — refuse. A same-id overwrite is the idempotent re-emit of that same
+  // run. An existing envelope bound to any other id is foreign residue and
+  // the write proceeds; non-id-form dirs (_variant-review and friends)
+  // overwrite freely since no id owns the basename.
+  if (existsSync(outPath)) {
+    let existing: unknown;
+    try {
+      existing = JSON.parse(readFileSync(outPath, 'utf8'));
+    } catch {
+      existing = null;
+    }
+    if (
+      isRecord(existing) &&
+      existing.gate_handoff_id === basename(runDir) &&
+      existing.gate_handoff_id !== envelope.gate_handoff_id
+    ) {
+      fail('GATE_RECEIPT_ID_MISMATCH:' + String(existing.gate_handoff_id) + ':' + envelope.gate_handoff_id);
+    }
+  }
+
+  mkdirSync(runDir, { recursive: true });
   writeFileSync(outPath, JSON.stringify(envelope, null, 2) + '\n');
   process.stdout.write('WRITTEN ' + outPath + ' ' + envelope.repairs.length + '\n');
+
+  // The bound only counts the log-form run dir: basename(runDir) is the gate
+  // handoff id. run_dir, report_dir and _variant-review forms skip the scan.
+  if (basename(runDir) === envelope.gate_handoff_id) {
+    const prior = siblingRuns(runDir, doc.route as string, envelope.blueprint as string);
+    const exhausted: Finding[] = envelope.repairs.filter(
+      (repair) => consecutiveStagings(prior, repair.unit_id, repair.kind) >= 2,
+    );
+    for (const repair of exhausted) {
+      process.stderr.write('HALT: INCOMPLETE:' + repair.unit_id + ':' + repair.kind + ':' + repair.items.join('; ') + '\n');
+    }
+    if (exhausted.length > 0) return 1;
+  }
   return 0;
 }
 
