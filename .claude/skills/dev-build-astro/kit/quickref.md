@@ -27,6 +27,7 @@ Default-loaded context for `dev-build-astro`.
 - `set:html={mdInline(prop)}` = inline markdown (inside `<p>`/`<span>`)
 - `set:html={md(prop)}` = block markdown (inside `<div>`, NEVER inside `<p>`)
 - Props named body, text, description, answer, content, paragraphs → always `set:html`
+- Copy `kit/pattern-markdown-guard.ts` to `src/utils/markdown-guard.ts` byte-unchanged; `mdInline()` routes through `inlineMarkdown()` and refuses block markdown — architecture check enforces exact kit parity
 
 ### Islands
 - `client:visible` FAILS on zero-height elements (behavior-only islands)
