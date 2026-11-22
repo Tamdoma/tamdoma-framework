@@ -17,7 +17,7 @@ import path from "node:path";
 
 import { buildReleaseCommit } from "../scripts/release-build";
 import { GITIGNORE_MARKERS, splitBlock } from "../scripts/root-files";
-import { git, gitTry, WORKTREE_ROOT, writeFile } from "./fixture-harness";
+import { cloneShared, git, gitTry, WORKTREE_ROOT, writeFile } from "./fixture-harness";
 
 const NL = String.fromCharCode(10);
 
@@ -25,6 +25,12 @@ const STRAY_SCRATCHPAD = "773ba851-3d2f-4491-861b-1432f9e5c45a/scratchpad/probe-
 const STRAY_PYC = ".claude/skills/admin-emdash-fleet/scripts/__pycache__/export-tool.cpython-314.pyc";
 const EXPORT_TOOL = ".claude/skills/admin-emdash-fleet/scripts/export-tool.py";
 const RAW_SQL = ".claude/skills/admin-emdash-fleet/test/fixtures/export-raw.sql";
+
+// Parallel tests copy and snapshot this checkout, so the release commit and
+// the ignore probes are written to a --shared clone, which copies no objects.
+const scratchRoot: string = mkdtempSync(path.join(tmpdir(), "release-strays-"));
+const cloneDir: string = path.join(scratchRoot, "framework");
+cloneShared(WORKTREE_ROOT, cloneDir);
 
 const failures: string[] = [];
 
@@ -52,9 +58,10 @@ const straysUntracked = (): void => {
     const tracked = git(WORKTREE_ROOT, ["ls-files", "--", stray]);
     assert(tracked === "", "still tracked in HEAD: " + stray);
   }
-  const release = buildReleaseCommit({ repoDir: WORKTREE_ROOT, ref: "HEAD", previousRef: null });
+  const head = git(WORKTREE_ROOT, ["rev-parse", "HEAD"]);
+  const release = buildReleaseCommit({ repoDir: cloneDir, ref: head, previousRef: null });
   for (const stray of [STRAY_SCRATCHPAD, STRAY_PYC]) {
-    const present = gitTry(WORKTREE_ROOT, ["cat-file", "-e", release + ":" + stray]);
+    const present = gitTry(cloneDir, ["cat-file", "-e", release + ":" + stray]);
     assert(!present.ok, "release tree still ships " + stray);
   }
 };
@@ -71,7 +78,7 @@ const blockEndLine = blockStartLine + blockLines.length - 1;
 type IgnoreHit = { source: string; line: number; pattern: string };
 
 const ignoreHitFor = (rel: string): IgnoreHit => {
-  const hit = gitTry(WORKTREE_ROOT, ["check-ignore", "-v", "--", rel]);
+  const hit = gitTry(cloneDir, ["check-ignore", "-v", "--", rel]);
   assert(hit.ok, rel + " is not ignored: " + hit.stderr.slice(0, 200));
   // <source>:<linenum>:<pattern>\t<pathname> — pattern stops at the tab.
   const fields = hit.stdout.trim().split(/[:\t]/);
@@ -92,20 +99,16 @@ const assertBlockRule = (rel: string, wantPattern: string): void => {
 const blockIgnores = (): void => {
   const scratchProbe = "probe-cls/scratchpad/proj/probe.txt";
   const pycProbe = "probe-dir/__pycache__/m.cpython-314.pyc";
-  writeFile(WORKTREE_ROOT, scratchProbe, "probe\n");
-  writeFile(WORKTREE_ROOT, pycProbe, "probe\n");
-  try {
-    assertBlockRule(scratchProbe, "/*/scratchpad/");
-    assertBlockRule(pycProbe, "__pycache__/");
-    assertBlockRule(STRAY_SCRATCHPAD, "/*/scratchpad/");
-    assertBlockRule(STRAY_PYC, "__pycache__/");
-    for (const dir of ["probe-cls", "probe-dir"]) {
-      const candidates = git(WORKTREE_ROOT, ["ls-files", "--others", "--exclude-standard", "--", dir]);
-      assert(candidates === "", "broad add would still stage under " + dir + ": " + candidates);
-    }
-  } finally {
-    rmSync(path.join(WORKTREE_ROOT, "probe-cls"), { recursive: true, force: true });
-    rmSync(path.join(WORKTREE_ROOT, "probe-dir"), { recursive: true, force: true });
+  writeFile(cloneDir, ".gitignore", ignoreText);
+  writeFile(cloneDir, scratchProbe, "probe\n");
+  writeFile(cloneDir, pycProbe, "probe\n");
+  assertBlockRule(scratchProbe, "/*/scratchpad/");
+  assertBlockRule(pycProbe, "__pycache__/");
+  assertBlockRule(STRAY_SCRATCHPAD, "/*/scratchpad/");
+  assertBlockRule(STRAY_PYC, "__pycache__/");
+  for (const dir of ["probe-cls", "probe-dir"]) {
+    const candidates = git(cloneDir, ["ls-files", "--others", "--exclude-standard", "--", dir]);
+    assert(candidates === "", "broad add would still stage under " + dir + ": " + candidates);
   }
 };
 
@@ -126,6 +129,7 @@ const exportToolRuns = (): void => {
 section("strays-untracked", straysUntracked);
 section("block-ignores", blockIgnores);
 section("export-tool-runs", exportToolRuns);
+rmSync(scratchRoot, { recursive: true, force: true });
 
 if (failures.length > 0) {
   process.stdout.write("FAILED (" + String(failures.length) + "):" + NL);
