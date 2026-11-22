@@ -1094,6 +1094,34 @@ test('test:meta-content-coverage is a direct core member reached from no rest la
   expect(holders, 'rest lanes reaching test:meta-content-coverage').toEqual([]);
 });
 
+test('audit-satellite-network halves and sb-hero-first-paint are direct core members', () => {
+  // suite-lanes: the fixture-runner and bun halves of test:audit-satellite-network
+  // plus test:sb-hero-first-paint leave the rest lanes for direct core
+  // membership; the test:audit-satellite-network alias stays as a composition
+  // alias over its two halves so the lane closures still reach the name.
+  const coreTokens = directTokens(script(current, 'framework:verify:core'));
+  for (const member of [
+    'test:audit-satellite-network:fixtures',
+    'test:audit-satellite-network:unit',
+    'test:sb-hero-first-paint',
+  ]) {
+    expect(
+      coreTokens.filter((m) => m === member).length,
+      `${member} direct core membership`
+    ).toBe(1);
+  }
+  const restLanes = coreTokens.filter((name) => name.startsWith('framework:verify:rest'));
+  for (const member of [
+    'test:audit-satellite-network:fixtures',
+    'test:audit-satellite-network:unit',
+    'test:sb-hero-first-paint',
+  ]) {
+    const holders = restLanes.filter((lane) =>
+      directTokens(script(current, lane)).includes(member));
+    expect(holders, `rest lanes reaching ${member}`).toEqual([]);
+  }
+});
+
 test('the rest lanes are four sequential core members with disjoint members', () => {
   // rest-lanes: rest-a's sequential items split into rest-a + rest-d and
   // test:variant-parity leaves rest-b; the lane holding
