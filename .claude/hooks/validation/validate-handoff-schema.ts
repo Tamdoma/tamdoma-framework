@@ -126,7 +126,8 @@ const NO_FILL_VALUE_PATTERNS: RegExp[] = [
   /^\s*todo\s*$/i,
   /^\s*placeholder\s*$/i,
   /^\s*lorem ipsum\s*$/i,
-  /^\s*\[todo:[^\]]+\]\s*$/i
+  /^\s*\[todo:[^\]]+\]\s*$/i,
+  /^\s*<filled-by-orchestrator[^>]*>\s*$/i
 ];
 
 function validateNoFillInputValue(value: unknown, key: string): string | null {
@@ -889,8 +890,6 @@ function validateManifestInput(
     return [`Missing required input: ${input.key}${description}`];
   }
 
-  const noFillError = validateNoFillInputValue(value, input.key);
-  if (noFillError) return [noFillError];
   return MANIFEST_VALUE_VALIDATORS[input.type](value, input);
 }
 
@@ -1540,6 +1539,12 @@ function validateHandoffSchema(
 
   const h = handoff as HandoffObject;
   errors.push(...envelopeResult.errors);
+  if (isRecord(h.inputs)) {
+    for (const [key, value] of Object.entries(h.inputs)) {
+      const error = validateNoFillInputValue(value, key);
+      if (error) errors.push(error);
+    }
+  }
   const phaseContext = resolveHandoffPhaseContext(h, errors, context);
   validateHandoffSkillMatch(h, invokedSkill, errors);
   if (isRecord(h.outputs)) {
