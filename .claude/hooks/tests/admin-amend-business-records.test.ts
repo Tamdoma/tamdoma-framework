@@ -291,7 +291,9 @@ test('amend business paths classify declared; invalid shapes still refuse', () =
 test('SKILL.md carries the Edit-only toolset and the fixed references; the runbook and schema doc name the lane', () => {
   const skill = fs.readFileSync(path.join(sourceRoot, '.claude', 'skills', AMEND_SKILL, 'SKILL.md'), 'utf8');
   const fm = extractFrontmatter(skill);
-  expect(isFrontmatterError(fm), 'SKILL.md frontmatter parses').toBe(false);
+  if (fm === null || isFrontmatterError(fm)) {
+    throw new Error('SKILL.md frontmatter does not parse');
+  }
   // Edit-only is a parsed-field contract: the manifest admits Edit, never Write.
   for (const key of ['tools', 'allowed-tools']) {
     const toolset = Array.isArray(fm[key])
