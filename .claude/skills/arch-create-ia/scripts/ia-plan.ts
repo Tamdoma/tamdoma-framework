@@ -42,7 +42,7 @@ import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-r
 import { classify } from '../../write-content/scripts/unit-type-rules';
 import { type IaRow, IaTreeError, pageIdentities, parseIaRows } from './ia-tree';
 
-export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN' | 'BORROW_UNKNOWN';
+export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN';
 
 export class IaPlanError extends Error {
   constructor(
@@ -99,8 +99,6 @@ const ROLE_TYPES = {
 type PageRole = keyof typeof ROLE_TYPES;
 const PAGE_ROLES = Object.keys(ROLE_TYPES) as PageRole[];
 const IDENTITY_KEYS = ['name', 'type', 'page_type', 'keyword', 'tree_parent'] as const;
-// Roles that borrow another route's read and stem through the stamped `borrows`.
-export const BORROWING_ROLES: readonly string[] = ['geo_area', 'geo_service'];
 
 const PLAN_ENTRY_SHAPE = object({
   route: text,
@@ -117,8 +115,7 @@ const PLAN_ENTRY_SHAPE = object({
   type: optional(text),
   page_type: optional(text),
   keyword: optional(text),
-  tree_parent: optional(text),
-  borrows: optional(text)
+  tree_parent: optional(text)
 });
 const PAGE_PLAN_SHAPE = object({ routes: list(PLAN_ENTRY_SHAPE) });
 export type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
@@ -130,16 +127,15 @@ export const readPagePlan = (file: string): PlanEntry[] =>
     throw new IaPlanError('PAGE_PLAN_INVALID', `${file}: ${where}: ${detail}; ${recovery}`);
   }).routes;
 
-export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string; borrows?: string };
+export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
 
-// The plan with the identity and borrows stamp-page-plan.ts writes; the first entry missing a stamped key is refused.
+// The plan with the identity stamp-page-plan.ts writes; the first entry missing a stamped key is refused.
 export function readStampedPlan(file: string): StampedEntry[] {
   return readPagePlan(file).map((entry: PlanEntry): StampedEntry => {
     const unstamped = (key: string): never => {
       throw new IaPlanError('PAGE_PLAN_UNSTAMPED', `${file}: ${entry.route} has no ${key}; run arch-create-ia/scripts/stamp-page-plan.ts`);
     };
     const stamped = (key: 'name' | 'type' | 'page_type' | 'keyword'): string => entry[key] ?? unstamped(key);
-    if (entry.page_role !== undefined && BORROWING_ROLES.includes(entry.page_role) && entry.borrows === undefined) unstamped('borrows');
     return { ...entry, name: stamped('name'), type: stamped('type'), page_type: stamped('page_type'), keyword: stamped('keyword') };
   });
 }
@@ -207,23 +203,6 @@ const servicesOfPage = (page: string): string[] => {
 };
 // Pages that may share a route when their services merge: the same city, or the same hub level.
 const levelOf = (page: string): string => (servicesOfPage(page).length === 0 ? page : page.slice(0, page.lastIndexOf('/')));
-
-// The lender a borrowing entry borrows from: for geo_area the route holding its office landing key city/<city>, for
-// geo_service the route holding city/<city>/<its one service>. The stamp writes its route as `borrows`; the check recomputes it.
-export type BorrowEntry = { route: string; page_role?: string; office?: string; services?: readonly string[]; pages?: readonly string[] };
-export type Borrow<E extends BorrowEntry> = { lender: E } | { refused: string };
-export function borrowOf<E extends BorrowEntry>(entry: BorrowEntry, plan: readonly E[], offices: readonly OfficePhrases[]): Borrow<E> {
-  const office = offices.find((item: OfficePhrases) => item.office === entry.office);
-  if (office === undefined) return { refused: `office ${entry.office ?? 'absent'} is not an office in phrases.yaml` };
-  const isGeoService = entry.page_role === 'geo_service';
-  const services = entry.services ?? [];
-  if (isGeoService && services.length !== 1) return { refused: `a geo_service entry holds one service, not [${services.join(', ')}]` };
-  const key = isGeoService ? `city/${officeCity(office)}/${services[0]}` : `city/${officeCity(office)}`;
-  const lender = plan.find((item: E) => (item.pages ?? []).includes(key));
-  if (lender === undefined) return { refused: `no page-plan entry holds ${key}` };
-  const invalidRole = isGeoService ? lender.page_role !== 'city_service' : BORROWING_ROLES.some((role: string) => role === lender.page_role);
-  return invalidRole ? { refused: `${lender.route} holds ${key} with role ${lender.page_role ?? 'absent'}, which cannot lend to ${entry.page_role}` } : { lender };
-}
 
 const readHolding = (inputs: Inputs, page: string): SavedRead | undefined => inputs.okReads.find((read: SavedRead) => read.pages.includes(page));
 const homeReads = (inputs: Inputs, office: string): string[] =>
@@ -486,26 +465,33 @@ function entryProblems({ inputs, plan, rows }: Context): Problem[] {
   const readsOf = (pages: readonly string[]): string[] =>
     unique(inputs.okReads.filter((read: SavedRead) => pages.some((page: string) => read.pages.includes(page))).map((read: SavedRead) => read.id));
   return plan.flatMap((entry: PlanEntry): Problem[] => {
-    const borrowing = entry.page_role !== undefined && BORROWING_ROLES.includes(entry.page_role);
-    const borrow = borrowing ? borrowOf(entry, plan, inputs.phrases.offices) : undefined;
-    const lender = borrow !== undefined && 'lender' in borrow ? borrow.lender : undefined;
-    const lent = unique((lender?.pages ?? []).flatMap(servicesOfPage));
+    const office = inputs.phrases.offices.find((item: OfficePhrases) => item.office === entry.office);
+    const geoKey =
+      entry.page_role === 'geo_area' && office !== undefined
+        ? `city/${officeCity(office)}`
+        : entry.page_role === 'geo_service' && office !== undefined && (entry.services ?? []).length === 1
+          ? `city/${officeCity(office)}/${entry.services![0]}`
+          : undefined;
+    const holder = geoKey === undefined ? undefined : plan.find((item: PlanEntry) => (item.pages ?? []).includes(geoKey));
+    const lent = entry.page_role === 'geo_service' && office !== undefined ? unique(plan.flatMap((item: PlanEntry) => (item.pages ?? []).filter((page: string) => page.startsWith(`city/${officeCity(office)}/`)).flatMap(servicesOfPage))) : [];
     const ownServices = unique((entry.pages ?? []).flatMap(servicesOfPage));
     const services = entry.services ?? [];
     const servicesHold = entry.page_role === 'geo_service' ? services.length === 1 && services.every((service: string) => lent.includes(service)) : sameSet(services, ownServices);
-    const reads = readsOf((borrowing ? lender?.pages : entry.pages) ?? []);
+    const reads = readsOf((geoKey === undefined ? entry.pages : holder?.pages) ?? []);
     const type = typeOf(entry.route);
     const parent = entry.parent === undefined ? undefined : byRoute(entry.parent.route);
-    const borrowsHold = borrow === undefined ? entry.borrows === undefined : 'lender' in borrow && entry.borrows === borrow.lender.route;
-    const borrowsMust = borrow === undefined ? 'absent' : 'lender' in borrow ? borrow.lender.route : `unresolved (${borrow.refused})`;
     return [
       ...(servicesHold
         ? []
-        : [problem('SERVICES_MISMATCH', `${entry.route}: services must be ${entry.page_role === 'geo_service' ? `one of [${lent.join(', ')}]` : `[${ownServices.join(', ')}]`}`)]),
+        : [
+            problem(
+              'SERVICES_MISMATCH',
+              entry.page_role === 'geo_service'
+                ? `${entry.route}: services [${services.join(', ')}] must be one service of office ${entry.office ?? 'absent'}'s city_service services [${lent.join(', ')}]`
+                : `${entry.route}: services must be [${ownServices.join(', ')}]`
+            )
+          ]),
       ...(sameSet(entry.reads ?? [], reads) ? [] : [problem('READS_MISMATCH', `${entry.route}: reads must be [${reads.join(', ')}]`)]),
-      ...(borrowsHold
-        ? []
-        : [problem('BORROWS_MISMATCH', `${entry.route}: borrows is ${entry.borrows ?? 'absent'}, must be ${borrowsMust}; ${RERUN_STAMP}`)]),
       ...(entry.page_role === undefined && local ? [problem('ROLE_MISSING', `${entry.route} has no page_role`)] : []),
       ...(entry.page_role !== undefined && type !== undefined && !(ROLE_TYPES[entry.page_role] as readonly string[]).includes(type)
         ? [problem('ROLE_TYPE_MISMATCH', `${entry.route}: page_role ${entry.page_role} allows ${ROLE_TYPES[entry.page_role].join('|')}, the tree says ${type}`)]

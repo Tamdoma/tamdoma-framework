@@ -83,7 +83,7 @@ export function readTrust(business: string): { facts: TrustFacts; blank: BlankDi
 
 export const hasRouteFacts = (page: RouteFactsPage): boolean => page.services.length > 0 || page.locks.length > 0 || page.disclosures.length > 0 || page.office !== undefined;
 export const hasBrief = (page: RouteFactsPage): boolean => page.evidence.kind === 'read' || hasRouteFacts(page);
-// The read a page's brief draws on: its own or its parent's (geo), null for facts-only pages.
+// The read a page's brief draws on; null for facts-only pages.
 export const readOf = (page: RouteFactsPage): string | null => (page.evidence.kind === 'read' ? page.evidence.read.id : null);
 export const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
@@ -96,7 +96,7 @@ export type BorrowCandidate = { route: string; topic: string; banning_pages: num
 export function borrowCandidates(pages: readonly RouteFactsPage[], counts: Counts, operatorTopics: (route: string) => ReadonlySet<string>): BorrowCandidate[] {
   const punished = new Map(counts.reads.map((entry) => [entry.read, entry.topics.filter((row: TopicCounts) => row.punished).map((row: TopicCounts) => row.topic)]));
   const lockKeys = new Set(pages.flatMap((page: RouteFactsPage) => page.locks.map((lock) => lock.key)));
-  const ownRead = (page: RouteFactsPage): string | null => (page.evidence.kind === 'read' && page.evidence.borrowed_from === undefined ? page.evidence.read.id : null);
+  const ownRead = (page: RouteFactsPage): string | null => (page.evidence.kind === 'read' ? page.evidence.read.id : null);
   return pages
     .filter((page: RouteFactsPage) => page.evidence.kind === 'facts_only' && (page.evidence.reason === 'captcha_skipped' || page.evidence.reason === 'unread') && hasBrief(page))
     .flatMap((page: RouteFactsPage): BorrowCandidate[] => {

@@ -62,9 +62,9 @@ export type StemBrief = {
 export type Call = { use: 'sections' | 'facts_only'; rationale: string };
 export type ReadRef = { id: string; query: string; place: string };
 export type FactsOnlyEvidence = { kind: 'facts_only'; reason: 'captcha_skipped' | 'unread' | 'no_read' };
-// Route facts evidence: a page's own or borrowed read, or why it has none. Only cards and page briefs carry a call.
-export type RouteEvidence = { kind: 'read'; read: ReadRef; borrowed_from?: string } | FactsOnlyEvidence;
-export type Evidence = { kind: 'read'; read: ReadRef; call: Call; borrowed_from?: string } | FactsOnlyEvidence;
+// Route facts evidence: a page's own read, or why it has none. Only cards and page briefs carry a call.
+export type RouteEvidence = { kind: 'read'; read: ReadRef } | FactsOnlyEvidence;
+export type Evidence = { kind: 'read'; read: ReadRef; call: Call } | FactsOnlyEvidence;
 export type ProhibitedTopic = {
   topic: string;
   reason: 'punished' | 'not_offered' | 'operator';
@@ -158,10 +158,10 @@ const READ_REF: Shape<ReadRef> = object({ id: text, query: text, place: text });
 const CALL: Shape<Call> = object({ use: oneOf(['sections', 'facts_only'] as const), rationale: text });
 const FACTS_ONLY: Shape<FactsOnlyEvidence> = object({ kind: oneOf(['facts_only'] as const), reason: oneOf(['captcha_skipped', 'unread', 'no_read'] as const) });
 const ROUTE_EVIDENCE: Shape<RouteEvidence> = pick((value: YamlRecord): Shape<RouteEvidence> =>
-  value.kind === 'read' ? object({ kind: oneOf(['read'] as const), read: READ_REF, borrowed_from: optional(text) }) : FACTS_ONLY
+  value.kind === 'read' ? object({ kind: oneOf(['read'] as const), read: READ_REF }) : FACTS_ONLY
 );
 const EVIDENCE: Shape<Evidence> = pick((value: YamlRecord): Shape<Evidence> =>
-  value.kind === 'read' ? object({ kind: oneOf(['read'] as const), read: READ_REF, call: CALL, borrowed_from: optional(text) }) : FACTS_ONLY
+  value.kind === 'read' ? object({ kind: oneOf(['read'] as const), read: READ_REF, call: CALL }) : FACTS_ONLY
 );
 const USABLE_COUNTS = object({ usable_page1: num, usable_page2: num, winners_with: num, page2_with: num });
 const BANNING_COUNTS = object({ banning_pages: num, read_pages: num });
@@ -398,9 +398,8 @@ export const BASE_STEMS: Record<'local' | 'national' | 'ecommerce', Record<strin
 };
 const ALL_BASE_STEMS: Record<string, string> = { ...BASE_STEMS.local, ...BASE_STEMS.national, ...BASE_STEMS.ecommerce };
 
-export function resolveStem(entry: { route: string; type: string; borrows?: string }, stemOfRoute: (route: string) => string): string {
+export function resolveStem(entry: { route: string; type: string }): string {
   if (entry.route === '/') return 'home';
-  if (entry.borrows !== undefined) return stemOfRoute(entry.borrows);
   if (entry.type === 'CUSTOM') return routeKey(entry.route).replaceAll('/', '-');
   const stem = ALL_BASE_STEMS[entry.type];
   if (stem === undefined) throw new WireframeError('ROUTE_STEM_MISSING', entry.route, `no base stem for type ${entry.type}`);

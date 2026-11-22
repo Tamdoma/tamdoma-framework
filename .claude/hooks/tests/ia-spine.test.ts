@@ -2410,7 +2410,6 @@ type PlanEntry = {
   office?: string;
   area?: string;
   parent?: { route: string; lock?: string };
-  borrows?: string;
 };
 type PagePlan = { routes: PlanEntry[] };
 type Suggestion = { office: string; service: string; read: string; term: string; titles: string[]; volume: number | null };
@@ -2438,8 +2437,7 @@ const selectionOf = (result: Run, label: string): Selection => {
   expect(result.status, `${label}: ${result.stderr}`).toBe(0);
   return load(result.stdout) as Selection;
 };
-// The stamp writes each plan entry's identity keys from the dir's ia.md tree and the borrows from the phrases, as the
-// skill runs it before the check.
+// The stamp writes each plan entry's identity keys from the dir's ia.md tree, as the skill runs it before the check.
 const stampPlanIn = (dir: string, phrases: string): void => {
   const stamped = ia('stamp-page-plan.ts', ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrases]);
   expect(stamped.status, `stamp ${dir}: ${stamped.stderr}`).toBe(0);
@@ -2806,7 +2804,7 @@ describe('stage 4: IA tree and plan', () => {
     expect(noFacts.geo_refused.map((row: GeoRefused) => row.reason)).toEqual(['no_place', 'no_place', 'no_place']);
   });
 
-  test('[ia-c5] Buffalo: all 25 geo areas get a page in file order under their office landing page, each borrowing the office home read (criterion 5)', () => {
+  test('[ia-c5] Buffalo: all 25 geo areas get a page in file order under their office landing page on the office home read (criterion 5)', () => {
     const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
     const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
     expect(selection.geo_pages.map((row: GeoPage) => [row.office, row.area])).toEqual(phrases.geo_areas.map((row: PlanGeo) => [row.office, row.area]));
@@ -3395,9 +3393,9 @@ describe('stage 4: IA tree and plan', () => {
   });
 });
 
-// ---------- geo-service-pages: a geo_service entry borrows its office city-service route ----------
+// ---------- geo-service-pages: a geo_service entry under its office's geo_area ----------
 
-describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office city-service route (geo-service-pages criterion 1)', () => {
+describe('[gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1)', () => {
   const LANDING = '/locations/buffalo-ny';
   const GEO_SERVICE = '/locations/buffalo-ny/alden/bed-bugs';
   const LENDER = '/bed-bugs/buffalo-ny';
@@ -3413,14 +3411,13 @@ describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office c
     [...new Set(problemLines(result).filter((line: string) => line.split(' ')[1]?.replace(/:$/, '') === route).map((line: string) => line.split(' ')[0]!))].sort();
   const checked = (dir: string): Run => checkPlan(dir, recordedInputs('buffalo'));
 
-  test('passes a geo_service entry whose stamped borrows is its office city-service route, with that route\'s reads and service', () => {
+  test('passes a geo_service entry on its office city-service reads and service', () => {
     const dir = withRow('buffalo', 'gsp-pass', row(GEO_SERVICE), geoService());
-    expect(planIn(dir).find((entry: PlanEntry) => entry.route === GEO_SERVICE)!.borrows, 'the stamp writes the lender route').toBe(LENDER);
     const result = checked(dir);
     expect(result.status, result.stderr).toBe(0);
   });
 
-  test('passes a geo_service entry on a merged lender: its one service is one of the lender\'s two services', () => {
+  test('passes a geo_service entry on a merged city-service route: its one service is one of the route\'s two services', () => {
     const inputs = handInputs([{ service: 'ants' }, { service: 'bees' }], [...mergeAt('alpha-ny', 'ants', 'bees'), ...mergeAt('beta-ny', 'ants', 'bees')], [{ office: 'alpha-ny', area: 'Kenmore' }]);
     writeLocalFacts(inputs, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }]);
     fs.writeFileSync(path.join(inputs.business, 'facts', 'gbp-profiles.yaml'), dump({ offices: (Object.keys(HAND_OFFICES) as ('alpha-ny' | 'beta-ny')[]).map((office) => ({ name: office, place_id: `place-${office}`, phone: null, primary_category: 'Pest control service', secondary_categories: [], office_type: 'plb', read_place: HAND_OFFICES[office].place })) }));
@@ -3453,12 +3450,11 @@ describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office c
     fs.writeFileSync(path.join(dir, 'navigation.md'), '# gsp-merged navigation\n\n## Footer Navigation\n\n| Company |\n|---------|\n');
     fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes }));
     stampPlanIn(dir, inputs.phrases);
-    expect(planIn(dir).find((entry: PlanEntry) => entry.route === '/locations/alpha/kenmore/bees')!.borrows, 'the merged route lends').toBe('/ants-bees/alpha-ny');
     const result = checkPlan(dir, inputs);
     expect(result.status, result.stderr).toBe(0);
   });
 
-  test('fails a borrowed read from another office', () => {
+  test('fails a geo_service entry holding reads of another office\'s city-service route', () => {
     const result = checked(withRow('buffalo', 'gsp-other-office', row(GEO_SERVICE), geoService({ reads: readsOf('/bed-bugs/sanborn-ny') })));
     expect(result.status, result.stderr).toBe(1);
     expect(codesAt(result, GEO_SERVICE), result.stderr).toEqual(['READS_MISMATCH']);
@@ -3481,36 +3477,6 @@ describe('[gsp-c1] check-page-plan borrows a geo_service entry from its office c
     ];
     expect(results.map((result: Run) => result.status)).toEqual([1, 1]);
     for (const result of results) expect(codesAt(result, route), result.stderr).toContain('GEO_ROUTE');
-  });
-
-  test('fails a borrows that differs from the recomputed route, naming the stamp', () => {
-    const dir = withRow('buffalo', 'gsp-borrows', row(GEO_SERVICE), geoService());
-    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: planIn(dir).map((entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, borrows: '/bed-bugs/sanborn-ny' } : entry)) }));
-    const result = checked(dir);
-    expect(result.status, result.stderr).toBe(1);
-    expect(codesAt(result, GEO_SERVICE), result.stderr).toEqual(['BORROWS_MISMATCH']);
-    expect(result.stderr).toContain('stamp-page-plan.ts');
-  });
-
-  test('refuses a town page that holds its own city-service key and borrows from itself', () => {
-    const route = '/bed-bugs/alden';
-    const inputs = recordedInputs('buffalo');
-    const dir = withRow('buffalo', 'gsp-self-lender', row(route), geoService({ route }));
-    const iaFile = path.join(dir, 'ia.md');
-    const planFile = path.join(dir, 'page-plan.yaml');
-    const plan = planIn(dir);
-    const pages = plan.find((entry: PlanEntry) => entry.route === LENDER)!.pages;
-    const routes = plan.filter((entry: PlanEntry) => entry.route !== LENDER)
-      .map((entry: PlanEntry): PlanEntry => entry.route === route ? { ...entry, pages, borrows: route } : entry);
-    fs.writeFileSync(planFile, dump({ routes }));
-    fs.writeFileSync(iaFile, fs.readFileSync(iaFile, 'utf8').split('\n').filter((line: string) => !line.includes(` | ${LENDER} | `)).join('\n'));
-
-    const stamp = ia('stamp-page-plan.ts', ['--ia', iaFile, '--plan', planFile, '--phrases', inputs.phrases]);
-    const result = checkPlan(dir, inputs);
-    expect(stamp.status, stamp.stderr).toBe(1);
-    expect(stamp.stderr).toContain('BORROW_UNKNOWN');
-    expect(result.status, result.stderr).toBe(1);
-    expect(codesAt(result, route)).toContain('BORROWS_MISMATCH');
   });
 
   test('fails a route that collides with an existing route: a geo_area route, and another geo_service route', () => {
@@ -4145,7 +4111,7 @@ const READ_OF: Record<string, string> = {
 type WfCase = 'buffalo' | 'national' | 'ecommerce';
 type WfReadRef = { id: string; query: string; place: string };
 type WfCall = { use: 'sections' | 'facts_only'; rationale: string };
-type WfEvidence = { kind: 'read'; read: WfReadRef; call?: WfCall; borrowed_from?: string } | { kind: 'facts_only'; reason: string };
+type WfEvidence = { kind: 'read'; read: WfReadRef; call?: WfCall } | { kind: 'facts_only'; reason: string };
 type WfLockFact = { key: string; offered: boolean };
 type WfPage = {
   route: string;
@@ -4457,7 +4423,7 @@ const areaTopicsOf = (sections: readonly WfSection[]): WfAreaTopic[] =>
     section.required_topics.filter((entry) => entry.topic.endsWith(AREA_TOPIC_END)).map((entry): WfAreaTopic => ({ section_id: section.section_id, topic: entry.topic, source: entry.source }))
   );
 
-// The hand set for ants and wasps with a second geo page: Cheektowaga beside Amherst, both on the Buffalo landing's stem.
+// The hand set for ants and wasps with a second geo page: Cheektowaga beside Amherst, both on the geo service-area stem.
 function twoAreaSet(): WfSet {
   const set = handSet(['ants', 'wasps']);
   const extra = readYaml<PagePlan>(scopeFile('buffalo')).routes.find((entry: PlanEntry) => entry.route === CHEEKTOWAGA);
@@ -5377,7 +5343,8 @@ describe('stage 6: wireframes', () => {
 
     const landing = pageBrief(set, '/locations/buffalo-ny');
     const [amherst, cheektowaga] = [pageBrief(set, AMHERST), pageBrief(set, CHEEKTOWAGA)];
-    expect(new Set([landing.stem, amherst.stem, cheektowaga.stem]).size).toBe(1);
+    expect(amherst.stem).toBe(cheektowaga.stem);
+    expect(amherst.stem, 'geo pages keep their own stem off the landing stem').not.toBe(landing.stem);
     expect(landing.page_role).not.toBe(amherst.page_role);
     expect(landing.area).toBeUndefined();
     expect(areaTopicsOf(landing.required_sections)).toEqual([]);
@@ -5525,18 +5492,15 @@ describe('stage 6: wireframes', () => {
     expect(snapshot(path.join(set.wireframes, 'wireframes'))).toEqual(snapshot(path.join(recorded, 'wireframes')));
   });
 
-  test('[wf-c5a] every recorded Buffalo geo page brief cites its parent office home read with its real query and place', () => {
+  test('[wf-c5a] every recorded Buffalo geo page brief is facts-only (no_read) on the service-area stem', () => {
     const { set } = replayOf('buffalo');
     const scope = readYaml<PagePlan>(set.scope).routes;
     const geo = scope.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
     expect(geo.length).toBeGreaterThan(0);
     for (const entry of geo) {
-      const parent = scope.find((candidate: PlanEntry) => candidate.route === entry.parent?.route);
-      const readId = parent?.reads?.[0];
-      expect(readId, `${entry.route} parent read`).toBeDefined();
-      const saved = readYaml<{ query: string; place: string }>(path.join(readRun('buffalo'), 'reads', `${readId}.yaml`));
-      const call = readYaml<WfCard>(cardFile(set, readId!)).call;
-      expect(pageBrief(set, entry.route).evidence).toEqual({ kind: 'read', read: { id: readId!, query: saved.query, place: saved.place }, call, borrowed_from: parent!.route });
+      const brief = pageBrief(set, entry.route);
+      expect(brief.stem, `${entry.route} stem`).toBe('service-area');
+      expect(brief.evidence, `${entry.route} evidence`).toEqual({ kind: 'facts_only', reason: 'no_read' });
     }
   });
 
@@ -5599,69 +5563,20 @@ describe('stage 6: wireframes', () => {
   });
 });
 
-// ---------- geo-service-pages: plan-units borrows through borrows ----------
+// ---------- plan-units pins: national and e-commerce scopes stay byte-equal ----------
 
-// plan-units output on the four recorded replay scopes before geo-service-pages: route-facts.yaml and units/ are the
-// recordings (byte-equal at framework 682e96b9e); stdout, manifest.yaml and _batch-assignments.yaml are in
-// plan-units-before/<label>/ with the run root written as <root>.
+// plan-units output on the recorded national and e-commerce replay scopes before geo-pages-own-stem: route-facts.yaml
+// and units/ are the recordings (byte-equal at framework 682e96b9e); stdout, manifest.yaml and _batch-assignments.yaml
+// are in plan-units-before/<label>/ with the run root written as <root>. Buffalo rows went with the borrows mechanism.
 const PLAN_UNITS_BEFORE = path.join(FIXTURES, 'plan-units-before');
 const PLAN_UNITS_SCOPES: readonly { label: string; name: WfCase; scope: () => string; evidence: () => string }[] = [
-  { label: 'buffalo', name: 'buffalo', scope: () => path.join(wfRec('buffalo'), 'inputs', 'scope.yaml'), evidence: () => recRun('buffalo', 'evidence') },
-  { label: 'buffalo-first', name: 'buffalo', scope: () => path.join(wfRec('buffalo'), 'inputs', 'scope-first.yaml'), evidence: () => recDeliverable(path.join(wfRec('buffalo'), 'first'), 'evidence', 'buffalo') },
   { label: 'national', name: 'national', scope: () => scopeFile('national'), evidence: () => recRun('national', 'evidence') },
   { label: 'ecommerce', name: 'ecommerce', scope: () => scopeFile('ecommerce'), evidence: () => recRun('ecommerce', 'evidence') }
 ];
 
-describe('[gsp-c2] plan-units and resolveStem borrow through borrows (geo-service-pages criterion 2)', () => {
-  const GEO_AREA = '/locations/buffalo-ny/alden';
-  type ScopeEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
-  const geoService = (service: string, lender: string, reads: string[]): ScopeEntry => ({
-    route: `${GEO_AREA}/${service}`, name: `${service} in Alden`, type: 'SERVICE-AREA-COMBO', page_type: 'SERVICE-AREA-COMBO', keyword: `${service} alden`, tree_parent: GEO_AREA,
-    borrows: lender, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: [service], parent: { route: '/locations/buffalo-ny' }, ...(reads.length === 0 ? {} : { reads })
-  });
-  const withScope = (set: WfSet, routes: PlanEntry[]): WfSet => {
-    const scope = path.join(set.root, 'scope.yaml');
-    writeYaml(scope, { routes });
-    return { ...set, scope };
-  };
-  const unitRoutes = (set: WfSet): string[] =>
-    fs.readdirSync(path.join(set.evidence, 'units')).flatMap((file: string) => readYaml<WfUnit>(path.join(set.evidence, 'units', file)).routes);
-
-  test('a geo_service page takes its lender\'s read as borrowed evidence and the lender\'s stem, is in no unit, and a read-less lender makes it facts-only', () => {
-    const base = replaySet('buffalo');
-    const scope = readYaml<PagePlan>(base.scope).routes;
-    const lenderReads = scope.find((entry: PlanEntry) => entry.route === '/bed-bugs/buffalo-ny')!.reads!;
-    const set = withScope(base, [...scope, geoService('bed-bugs', '/bed-bugs/buffalo-ny', lenderReads), geoService('flies', '/flies/buffalo-ny', [])]);
-    const result = planUnits(set);
-    expectOk(result, 'plan-units with geo_service pages');
-    const lender = factOf(set, '/bed-bugs/buffalo-ny');
-    expect(lender.evidence.kind, 'the lender has its own read').toBe('read');
-    const page = factOf(set, `${GEO_AREA}/bed-bugs`);
-    expect(page).toMatchObject({ page_role: 'geo_service', template_type: 'SERVICE-AREA-COMBO', services: ['bed-bugs'], office: 'buffalo-ny', area: 'Alden' });
-    expect(page.evidence).toEqual({ kind: 'read', read: (lender.evidence as { read: WfReadRef }).read, borrowed_from: '/bed-bugs/buffalo-ny' });
-    expect(page.stem, 'the lender stem').toBe(lender.stem);
-    expect(unitRoutes(set), 'no unit holds a geo_service page').not.toContain(`${GEO_AREA}/bed-bugs`);
-    expect(unitRoutes(set)).toContain('/bed-bugs/buffalo-ny');
-    expect(result.stdout, 'no read note for a borrowed read').not.toContain(`READ_NOTE ${GEO_AREA}/bed-bugs `);
-    const unread = factOf(set, `${GEO_AREA}/flies`);
-    const unreadLender = factOf(set, '/flies/buffalo-ny');
-    expect(unreadLender.evidence.kind, 'the flies lender has no read').toBe('facts_only');
-    expect(unread.evidence, 'a read-less lender makes the page facts-only').toEqual(unreadLender.evidence);
-    expect(unread.stem).toBe(unreadLender.stem);
-  });
-
-  test('a geo_area entry with no borrows is refused, naming the stamp', () => {
-    const base = replaySet('buffalo');
-    const scope = readYaml<PagePlan>(base.scope).routes;
-    expect(scope.find((entry: PlanEntry) => entry.route === GEO_AREA)?.page_role).toBe('geo_area');
-    const result = planUnits(withScope(base, scope.map(({ borrows, ...entry }: PlanEntry): PlanEntry => (entry.route === GEO_AREA ? entry : { ...entry, ...(borrows === undefined ? {} : { borrows }) }))));
-    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(1);
-    expect(result.stderr).toContain('PAGE_PLAN_UNSTAMPED');
-    expect(result.stderr).toContain('stamp-page-plan.ts');
-  });
-
+describe('[gsp-c2] plan-units output on the geo-free scopes stays byte-equal (geo-service-pages criterion 2)', () => {
   for (const { label, name, scope, evidence } of PLAN_UNITS_SCOPES) {
-    test(`${label}: plan-units output is byte-equal to its output before geo-service-pages`, () => {
+    test(`${label}: plan-units output is byte-equal to its output before geo-pages-own-stem`, () => {
       const set = { ...replaySet(name), scope: scope() };
       const result = planUnits(set);
       expectOk(result, `${label} plan-units`);
@@ -5742,7 +5657,7 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
       path.join(dir, 'page-plan.yaml'),
       dump({
         routes: readYaml<PagePlan>(path.join(dir, 'page-plan.yaml')).routes.map(
-          (entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, borrows: '/bed-bugs/buffalo-ny' } : entry)
+          (entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? ({ ...entry, borrows: '/bed-bugs/buffalo-ny' } as PlanEntry) : entry)
         )
       })
     );

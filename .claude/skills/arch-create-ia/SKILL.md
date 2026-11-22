@@ -329,7 +329,7 @@ Runs on every route (`default`, `ecommerce`, `national-brand`, `targeted`) after
 bun "$(git rev-parse --show-toplevel)/.claude/skills/arch-create-ia/scripts/stamp-page-plan.ts" --ia <[project].md> --plan <page-plan.yaml> --phrases <phrases>
 ```
 
-`<phrases>` is `phrases_path`. It copies `name`, `type`, `page_type`, `keyword` and `tree_parent` from each `## Page Hierarchy` row into its `page-plan.yaml` entry, and writes `borrows` on each `geo_area` and `geo_service` entry (see Page Plan in `kit/contracts.md`). Exit 0 prints `STAMPED <n> entries <plan>`. Exit 1 prints `stamp-page-plan: <CODE>: <detail>`: fix the tree for `IA_TREE_INVALID`, or the plan route for `STAMP_ROUTE_UNKNOWN` and `PAGE_PLAN_INVALID`, or the entry's `office`, `services` or its lender's `pages` for `BORROW_UNKNOWN`, and rerun. Exit 2 (usage): `HALT: <CODE>: <detail>`. Rerun the stamp after every tree or plan edit. Do not return DONE until it exits 0.
+`<phrases>` is `phrases_path`. It copies `name`, `type`, `page_type`, `keyword` and `tree_parent` from each `## Page Hierarchy` row into its `page-plan.yaml` entry (see Page Plan in `kit/contracts.md`). Exit 0 prints `STAMPED <n> entries <plan>`. Exit 1 prints `stamp-page-plan: <CODE>: <detail>`: fix the tree for `IA_TREE_INVALID`, or the plan route for `STAMP_ROUTE_UNKNOWN` and `PAGE_PLAN_INVALID`, and rerun. Exit 2 (usage): `HALT: <CODE>: <detail>`. Rerun the stamp after every tree or plan edit. Do not return DONE until it exits 0.
 
 ### Page Plan Check (BLOCKING, every route)
 

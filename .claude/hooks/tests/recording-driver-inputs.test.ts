@@ -207,7 +207,7 @@ test('website capture inputs pass the scripted prep steps for every capture-webs
   for (const { paths, pages } of new Map(cases.map((entry) => [entry.paths.plan, entry])).values()) {
     const ia: string = fs.readFileSync(paths.ia, 'utf8');
     const committed: string = fs.readFileSync(paths.plan, 'utf8');
-    expect(toYaml(stampPlan(ia, yaml.load(committed) as Yaml, [])), paths.plan).toBe(committed);
+    expect(toYaml(stampPlan(ia, yaml.load(committed) as Yaml)), paths.plan).toBe(committed);
     expect(pages.map((page: MappedPage) => page.route), paths.plan).toEqual(parseIaRows(ia).map((row) => row.route));
   }
 

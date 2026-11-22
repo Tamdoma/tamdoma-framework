@@ -57,7 +57,7 @@ Plan a geo service page only when a business record asks for that service in tha
 - `office` and `area` of a planned geo page, `services: [<service>]`, `parent.route` the office landing route,
 - `reads`: the reads of the office's city service page for that service (`city/<office city>/<service>`).
 
-Name every geo service page under Handoff Notes **Decisions** with its route and the path of the record that asks for it. Geo service pages have no search volume. The stamp writes `borrows` on geo and geo service pages; never write it.
+Name every geo service page under Handoff Notes **Decisions** with its route and the path of the record that asks for it. Geo service pages have no search volume.
 
 ### Template Types
 

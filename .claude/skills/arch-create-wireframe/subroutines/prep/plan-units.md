@@ -91,7 +91,7 @@ It writes:
 
 It prints `UNIT <read> <routes>`, `READ_NOTE <route> <read> usable_page1 <n>`, `FACTS_ONLY <route> <reason>` and `LOCK_NOT_OFFERED <route> <key>`. Copy every line to the log. `READ_NOTE` lines are notes for the unit model, never residue.
 
-Units are reads. Every saved read used by a scope page is a unit, whatever its usable page-1 count. Pages that share a read share one unit and one card. A page with `borrows` (a geo page or geo service page) borrows that route's read and is never a unit; a lender with no read makes it facts-only. A page without its own saved read is facts-only: its route-facts entry carries `evidence.kind: facts_only` with reason `captcha_skipped`, `unread` or `no_read`.
+Units are reads. Every saved read used by a scope page is a unit, whatever its usable page-1 count. Pages that share a read share one unit and one card. A geo page or geo service page is facts-only by role (`no_read`) and is never a unit. A page without its own saved read is facts-only: its route-facts entry carries `evidence.kind: facts_only` with reason `captcha_skipped`, `unread` or `no_read`.
 
 ### Step 3: Check Batch Fit
 

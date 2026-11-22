@@ -11,8 +11,6 @@
  *   seeds carry a tree and a stamped plan that map-unit-types maps.
  * - [pci-c4] the stamp refuses the flat `## Page Inventory` form, an IA with no `## Page Hierarchy`, an unparseable tree
  *   prefix and a nested row with no parent; a pipe row outside `## Page Hierarchy` is no tree row.
- * - [gsp-c3] geo-service-pages: the stamp writes `borrows` on every geo_area entry, the route holding its office landing
- *   key, and the Buffalo plan copies carry it.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'child_process';
@@ -139,7 +137,7 @@ describe('[pci-c1] the stamp writes each recorded plan from its tree (criterion 
     });
   }
 
-  test('identity keys and a borrows a model wrote into the plan are replaced by the stamped values', () => {
+  test('identity keys and a stale borrows a stale plan carried are replaced by the stamped values', () => {
     const dir = tempDir('c1-overwrite');
     fs.copyFileSync(path.join(iaRun('buffalo'), 'ia.md'), path.join(dir, 'ia.md'));
     const committed = readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
@@ -179,40 +177,6 @@ describe('[pci-c1] the stamp writes each recorded plan from its tree (criterion 
     expect(readYaml<Plan>(path.join(inputs, 'scope-first.yaml')), 'scope-first.yaml: scope.yaml without the cockroach hub and city page').toEqual({
       routes: scope.routes.filter((entry: Entry) => entry.route !== '/cockroaches' && entry.route !== '/cockroaches/buffalo-ny')
     });
-  });
-});
-
-describe('[gsp-c3] the stamp writes borrows on every geo_area entry: the route holding its office landing key (geo-service-pages criterion 3)', () => {
-  type Office = { office: string; read_place: string };
-  const offices = (name: Case): Office[] => readYaml<{ offices: Office[] }>(phrasesOf(name)).offices;
-  // The test's own reading: the office city is the first read_place segment, lower-cased with runs of other characters as '-'.
-  const landingKey = (office: Office): string => `city/${office.read_place.split(',')[0]!.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-
-  test('buffalo: each of the 25 geo_area entries borrows the route holding city/<office city>, and no other entry carries borrows', () => {
-    const plan = readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
-    const geo = plan.filter((entry: Entry) => entry.page_role === 'geo_area');
-    expect(geo.length).toBe(25);
-    for (const entry of geo) {
-      const key = landingKey(offices('buffalo').find((office: Office) => office.office === entry.office)!);
-      const holder = plan.filter((candidate: Entry) => ((candidate.pages ?? []) as string[]).includes(key));
-      expect(holder.length, `${entry.route}: one route holds ${key}`).toBe(1);
-      expect(entry.borrows, entry.route).toBe(holder[0]!.route);
-    }
-    expect(plan.filter((entry: Entry) => entry.page_role !== 'geo_area' && entry.borrows !== undefined).map((entry: Entry) => entry.route)).toEqual([]);
-  });
-
-  test('national and ecommerce plans carry no borrows, and the Buffalo plan copies carry the stamped borrows', () => {
-    for (const name of ['national', 'ecommerce'] as const) expect(readYaml<Plan>(path.join(iaRun(name), 'page-plan.yaml')).routes.filter((entry: Entry) => entry.borrows !== undefined), name).toEqual([]);
-    const stamped = new Map(readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes.map((entry: Entry) => [entry.route, entry.borrows]));
-    const inputs = path.join(SPINE, 'wireframes', 'buffalo', 'inputs');
-    for (const copy of [scopeFile('buffalo'), path.join(inputs, 'scope.yaml'), path.join(inputs, 'scope-first.yaml')]) {
-      const geo = readYaml<Plan>(copy).routes.filter((entry: Entry) => entry.page_role === 'geo_area');
-      expect(geo.length, copy).toBeGreaterThan(0);
-      for (const entry of geo) {
-        expect(typeof entry.borrows, `${copy}: ${entry.route} carries borrows`).toBe('string');
-        expect(entry.borrows, `${copy}: ${entry.route}`).toBe(stamped.get(entry.route));
-      }
-    }
   });
 });
 

@@ -290,11 +290,9 @@ Each service has one main keyword across all offices, `phrases.yaml` `main_keywo
 | `page_type` | Tree pageType column. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
 | `keyword` | Tree keyword column, quotes removed, `-` kept. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry |
 | `tree_parent` | The nearest ancestor row's route, as the tree writes it. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry but root rows |
-| `borrows` | The route whose read and stem the page borrows (below). Stamped by `scripts/stamp-page-plan.ts`, never written by the model | `geo_area` and `geo_service` only |
+`pages`, `services` and `reads` are always lists, written only where they apply. There is no `serp`, `geo_areas`, `borrows`, singular `service`, `read` or `page`, or version field.
 
-`pages`, `services` and `reads` are always lists, written only where they apply. There is no `serp`, `geo_areas`, singular `service`, `read` or `page`, or version field.
-
-A `geo_area` or `geo_service` entry borrows from its lender, the route whose `pages` hold its office key: `city/<office city>` for `geo_area`, `city/<office city>/<service>` for `geo_service`. The office city is the city of the office's `phrases.yaml` `read_place`. Its `reads` are the lender's reads. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the lender's `services`. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
+A `geo_area` entry's `reads` are the reads of the route whose `pages` hold its office key `city/<office city>`; a `geo_service` entry's `reads` are the reads of the route holding `city/<office city>/<its one service>`. The office city is the city of the office's `phrases.yaml` `read_place`. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the services of its office's `city_service` routes. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
 
 | page_role | Allowed TYPE |
 |-----------|--------------|
