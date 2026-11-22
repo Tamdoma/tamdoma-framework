@@ -559,6 +559,29 @@ test('stem gate: wireframe root holding no readable set fails naming the path', 
   }
 });
 
+test('stem gate: empty wireframe directory fails naming the declared path', () => {
+  const dir = stemDir({
+    'service': ['SERVICE', SERVICE_MEMBERS],
+    'service-location': ['SERVICE-LOCATION', LOCATION_MEMBERS],
+  }, null);
+  try {
+    const wireframes = path.join(dir, 'wireframes');
+    fs.mkdirSync(wireframes);
+    const declared = path.join(wireframes, 'service.md');
+    fs.writeFileSync(path.join(dir, 'compositions', 'manifest.yaml'),
+      'units:\n  - unit_id: service\n    path: templates/service.json\n    wireframe_path: ' + JSON.stringify(declared) + '\n');
+    const r = check(dir);
+    expect(r.code, r.stdout + r.stderr).toBe(1);
+    const errors = parseErrors(r);
+    expect(errors.map(({ error, unit }) => ({ error, unit }))).toEqual([
+      { error: 'WIREFRAME_PATH_INVALID', unit: 'service' },
+    ]);
+    expect(errors[0]!.detail).toContain(declared);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('stem gate: manifest whose every wireframe_path is null prints the manifest-less output', () => {
   const nullPlanner: PlannerUnit[] = [serviceUnit, locationUnit('service-location')].map((u) => ({ ...u, wireframe_path: null }));
   const withManifest = stemDir({
