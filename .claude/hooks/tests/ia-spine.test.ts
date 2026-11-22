@@ -5608,12 +5608,23 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
     fs.readdirSync(path.join(set.evidence, 'units')).flatMap((file: string) => readYaml<WfUnit>(path.join(set.evidence, 'units', file)).routes);
 
   test('[gso-c1] on the committed Buffalo page plan every geo_area page takes stem service-area with facts_only no_read evidence, and no page carries borrowed_from', () => {
-    const set = { ...replaySet('buffalo'), scope: scopeFile('buffalo') };
-    const scope = readYaml<PagePlan>(scopeFile('buffalo')).routes;
-    const geo = scope.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
-    expect(geo.length).toBe(16);
+    const base = replaySet('buffalo');
+    // The committed page plan's full geo set: the cut evidence scope (criterion 4's scope) plus the
+    // Sanborn and Niagara Falls geo entries, whose reads need no row in the buffalo-office reads.yaml.
+    const geoFull = path.join(base.root, 'gso-scope-geo.yaml');
+    writeYaml(geoFull, {
+      routes: [
+        ...readYaml<PagePlan>(scopeFile('buffalo')).routes,
+        ...readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes.filter(
+          (entry: PlanEntry) => entry.page_role === 'geo_area' && entry.office !== 'buffalo-ny'
+        )
+      ]
+    });
+    const set = { ...base, scope: geoFull };
+    const geo = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
+    expect(geo.length).toBe(25);
     const result = planUnits(set);
-    expectOk(result, 'plan-units on the Buffalo evidence scope');
+    expectOk(result, 'plan-units on the committed-plan geo scope');
     for (const entry of geo) {
       const page = factOf(set, entry.route);
       expect(page.stem, `${entry.route} stem`).toBe('service-area');
