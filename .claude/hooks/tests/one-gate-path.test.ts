@@ -98,8 +98,7 @@ describe('criterion 5: the content-specimen check is gone outside recordings', (
     const result = spawnSync('rg', ['--hidden', '-l', SPECIMEN], { cwd: ROOT, encoding: 'utf8' });
     const live = (result.stdout ?? '').split('\n')
       .filter((line) => line !== '')
-      .filter((line) => !line.startsWith('.claude/hooks/tests/fixtures/'))
-      .filter((line) => !line.startsWith('.pi-command-logs/'));
+      .filter((line) => !line.startsWith('hooks/tests/fixtures/'));
     expect(live, 'live references to ' + SPECIMEN + ' remain').toEqual([]);
     const script = path.join(SKILLS_DIR, 'scripts', SPECIMEN_SCRIPT);
     expect(fs.existsSync(script), SPECIMEN_SCRIPT + ' still exists').toBe(false);
