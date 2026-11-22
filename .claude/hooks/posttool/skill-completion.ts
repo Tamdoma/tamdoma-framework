@@ -411,6 +411,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }, originCtx);
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
+  const mismatchDetail: string | null = effort?.guarded && effort.status === 'mismatch'
+    ? `effort evidence mismatch (${effort.reason ?? 'unclassified'})`
+    : null;
 
   const completion: VerifiedCompletion | null = logPath && (failureEvidence === null || gateExcused) && effortEligible
     ? evaluateSkillCompletion(skillName, logPath, handoff, isHandoffSkill ? argsPath : null, openedAt)
@@ -425,17 +428,18 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), signal.line, logPath)
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
-    : unrunDetail !== null ? blockedResult(skillName, 'GATE_UNRUN', null, null, unrunDetail, logPath)
+    : unrunDetail !== null
+      ? blockedResult(skillName, 'GATE_UNRUN', null, null, mismatchDetail === null ? unrunDetail : mismatchDetail + '; ' + unrunDetail, logPath)
     // A positional skill can pass without naming a log after the failure
     // checks above and effort verification.
     : logPath === null && isPositionalSkill
       ? effortEligible ? { outcome: 'passed', skill: skillName, log: null }
-        : effort !== null && effort.guarded && effort.status === 'mismatch'
-          ? blockedResult(skillName, 'EFFORT_MISMATCH', null, null, `effort evidence mismatch (${effort.reason ?? 'unclassified'}); recheck with ${replayCommand(dispatch!)}`, null)
+        : mismatchDetail !== null
+          ? blockedResult(skillName, 'EFFORT_MISMATCH', null, null, mismatchDetail + '; recheck with ' + recoveryCommand, null)
           : blockedResult(skillName, 'EFFORT_UNVERIFIED', null, null, 'effort evidence unverified', null)
     : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
-    : effort !== null && effort.guarded && effort.status === 'mismatch' && completion === null
-      ? blockedResult(skillName, 'EFFORT_MISMATCH', logPath, null, `effort evidence mismatch (${effort.reason ?? 'unclassified'}); recheck with ${replayCommand(dispatch!)}`, logPath)
+    : mismatchDetail !== null
+      ? blockedResult(skillName, 'EFFORT_MISMATCH', logPath, null, mismatchDetail + '; recheck with ' + recoveryCommand, logPath)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
     : completion.verification !== null && !completion.verification.passed
       ? verificationFailedResult(skillName, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', completion.verification, logPath)
