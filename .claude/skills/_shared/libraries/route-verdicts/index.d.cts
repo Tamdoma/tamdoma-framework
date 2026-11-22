@@ -16,4 +16,5 @@ export interface RouteVerdicts<T> {
 
 export function openRouteVerdicts<T = null>(opts: RouteVerdictsOptions): RouteVerdicts<T>;
 export function sharedOutputsHash(distRoot: string): string;
+export function dependsOnHash(paths: string[]): string;
 export function storePath(projectPath: string, checker: string): string;

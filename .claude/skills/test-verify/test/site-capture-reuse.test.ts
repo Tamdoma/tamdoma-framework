@@ -492,6 +492,8 @@ describe("judging inputs and settings wiring", () => {
     expect(cli).toContain("finished-site-review.md");
     expect(cli).toMatch(/dependsOn:\s*designInputs/);
     expect(cli).toContain("compositionMapsPath");
-    expect(cli).toContain("pageMapPath");
+    // .page-map.json resolves at projectPath inside captureFinishedSite; the
+    // CLI passes no separate path for it.
+    expect(cli).not.toContain("pageMapPath");
   });
 });

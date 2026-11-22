@@ -44,11 +44,49 @@ export interface MeasuredPage {
 // Evidence probes run inside capturePage's single visit: afterScreenshot
 // while the page is still at scroll 0, beforeScriptOff before the
 // JavaScript-disabled reload. Results merge into MeasuredPage; supplying the
-// argument records timings.
+// argument records timings. review-capture-by-unit: holdAnimationsMs > 0
+// pauses looping document-timeline animations at that time before each
+// screenshot; tiles(i) names the screenshot file at scrollY i*800 (stop on
+// null), recorded as scrolled_tiles.
 export interface MeasureEvidence {
   afterScreenshot?: (browser: IsolatedBrowser | CaseBrowser, target: string) => Promise<Record<string, unknown>>;
   beforeScriptOff?: (browser: IsolatedBrowser | CaseBrowser, target: string) => Promise<Record<string, unknown>>;
+  holdAnimationsMs?: number;
+  tiles?: (index: number) => string | null;
 }
+
+// review-capture-by-unit light pass: the structural fields the selection
+// engine reads, minus price candidates (judgment evidence, not selection).
+export interface LightActionBounds {
+  top: number;
+  left: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+export interface LightAction {
+  tag: string;
+  label: string;
+  href: string | null;
+  bounds: LightActionBounds;
+  positioning: string;
+}
+export interface LightFirstScreen {
+  scroll_y: number;
+  vw: number;
+  vh: number;
+  actions: LightAction[];
+  status?: string;
+  [key: string]: unknown;
+}
+export interface LightMeasurement {
+  structure_signature: { section_order: (string | null)[]; sections: { section: string | null; layout_shape: string }[] };
+  overflow_x_px: number;
+  first_screen: LightFirstScreen;
+}
+export const EXPR_FIRST_SCREEN: string;
+export function measurePageLight(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, holdAnimationsMs?: number): Promise<LightMeasurement>;
 
 export const VIEWPORTS: readonly number[];
 export const PROBE_SNIPPET: string;

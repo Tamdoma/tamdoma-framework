@@ -124,4 +124,4 @@ function openRouteVerdicts(opts) {
   };
 }
 
-module.exports = { openRouteVerdicts, sharedOutputsHash, storePath };
+module.exports = { openRouteVerdicts, sharedOutputsHash, dependsOnHash, storePath };

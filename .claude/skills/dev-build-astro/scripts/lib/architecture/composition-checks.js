@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { walkFilesCached: walkFiles } = require('../walk-files.js');
 const { loadComponentMap } = require('../component-map.js');
 const { scanElements } = require('../comp-section-scan.js');
 const resolver = require('./composition-page-map-resolver.js');
@@ -8,34 +7,11 @@ const { splitFrontmatter, stripNonMarkupText } = require('./scan-helpers.js');
 
 const WRAPPER_NAMES = new Set(['Header', 'Footer', 'Navigation', 'Nav', 'Breadcrumb', 'Breadcrumbs']);
 
-function readComposition(file) {
-  try {
-    return { composition: JSON.parse(fs.readFileSync(file, 'utf8')) };
-  } catch (e) {
-    return { finding: `${path.basename(file)}: Parse error — ${e.message}` };
-  }
-}
-
-// Custom compositions: { name } where name is the slug path under custom/.
-function loadCustomCompositions(compositionMapsPath) {
-  const customDir = path.join(compositionMapsPath, 'custom');
-  return walkFiles(customDir, '.json').map((file) => ({
-    name: path.relative(customDir, file).replace(/\.json$/, '').replace(/\\/g, '/'),
-    ...readComposition(file),
-  }));
-}
-
-// Template compositions: { name } where name is templateType (file base name).
-function loadTemplateCompositions(compositionMapsPath) {
-  const templatesDir = path.join(compositionMapsPath, 'templates');
-  return walkFiles(templatesDir, '.json').map((file) => {
-    const read = readComposition(file);
-    return {
-      name: (read.composition && (read.composition.templateType || path.basename(file, '.json'))) || path.basename(file, '.json'),
-      ...read,
-    };
-  });
-}
+// Composition loaders moved to composition-page-map-resolver.js
+// (review-capture-by-unit): one loader shared by these checks and the
+// finished-site capture's selection engine.
+const loadCustomCompositions = resolver.loadCustomCompositions;
+const loadTemplateCompositions = resolver.loadTemplateCompositions;
 
 // Route file path -> { name, sections } units checked against it. Custom
 // pages contribute one unit each; template families contribute one unit per
@@ -466,14 +442,13 @@ function checkCustomPageFileStrategy(projectPath, compositionMapsPath, component
   }
 
   const violations = [];
-  for (const file of walkFiles(customDir, '.json')) {
-    const slug = path.relative(customDir, file).replace(/\.json$/, '').replace(/\\/g, '/');
-    const read = readComposition(file);
-    if (read.finding) {
-      violations.push(read.finding);
+  for (const custom of loadCustomCompositions(compositionMapsPath)) {
+    const slug = custom.name;
+    if (custom.finding) {
+      violations.push(custom.finding);
       continue;
     }
-    const composition = read.composition;
+    const composition = custom.composition;
     if (!composition.page) {
       violations.push(`${slug}: custom composition has no page route — CUSTOM pages MUST have individual page files.`);
       continue;

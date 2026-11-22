@@ -64,16 +64,108 @@ export const PROBE_SNIPPET = '<script>(function(){var P={errors:[],failed:[]};wi
 
 const EXPR_OVERFLOW = 'JSON.stringify(document.documentElement.scrollWidth - document.documentElement.clientWidth)';
 
+// review-capture-by-unit: request_hosts is a host list (no port ever enters
+// a capture), and same-origin failed/probe-failed URLs record origin-relative.
 const EXPR_PAGE_DATA = `JSON.stringify((() => {
-  const hosts = new Set([location.host]);
+  const hosts = new Set([location.hostname]);
+  const toPath = (u) => { try { const p = new URL(u);
+    return p.host === location.host ? p.pathname : u; } catch { return u; } };
   const failed = [];
   for (const e of performance.getEntriesByType('resource')) {
-    try { hosts.add(new URL(e.name).host); } catch {}
-    if (typeof e.responseStatus === 'number' && e.responseStatus >= 400 && !e.name.endsWith('/favicon.ico')) failed.push(e.name);
+    try { hosts.add(new URL(e.name).hostname); } catch {}
+    if (typeof e.responseStatus === 'number' && e.responseStatus >= 400 && !e.name.endsWith('/favicon.ico')) failed.push(toPath(e.name));
   }
   const probe = window.__rv || {};
-  return { hosts: [...hosts], failed, probe_failed: probe.failed || [], console_errors: probe.errors || [] };
+  return { hosts: [...hosts], failed, probe_failed: (probe.failed || []).map(toPath), console_errors: probe.errors || [] };
 })())`;
+
+// Scroll-0 first screen (review-capture-by-unit light pass + the
+// finished-site capture's scroll-0 evidence): every rendered link/button's
+// document-coordinate bounds, its effective positioning (nearest fixed/sticky
+// ancestor marks the action fixed/sticky), and every visible price
+// candidate. Moved verbatim from finished-site-review/site-capture.ts.
+export const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
+  try {
+  const scrollY = window.scrollY;
+  const scrollX = window.scrollX;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const docRect = (el) => { const r = el.getBoundingClientRect();
+    return { top: Math.round(r.top + scrollY), left: Math.round(r.left + scrollX),
+      right: Math.round(r.right + scrollX), bottom: Math.round(r.bottom + scrollY),
+      width: Math.round(r.width), height: Math.round(r.height) }; };
+  const positioningOf = (el) => { let n = el;
+    while (n && n !== document.body && n !== document.documentElement) {
+      const p = getComputedStyle(n).position;
+      if (p === 'fixed' || p === 'sticky') return p;
+      n = n.parentElement; }
+    return 'static'; };
+  const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
+    .replace(/\\s+/g, ' ').trim().slice(0, 120);
+  const actions = [];
+  for (const el of document.querySelectorAll('a[href], button')) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (!el.checkVisibility({ checkVisibilityCSS: true })) continue;
+    const href = el.tagName === 'A' ? (() => {
+      try { const u = new URL(el.href); return u.host === location.host ? u.pathname : el.href; }
+      catch { return el.getAttribute('href'); } })() : null;
+    actions.push({ tag: el.tagName.toLowerCase(), label: label(el),
+      href,
+      bounds: docRect(el), positioning: positioningOf(el) });
+  }
+  const sdPrices = new Set();
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (typeof node.price === 'string' || typeof node.price === 'number') sdPrices.add(String(node.price));
+    for (const v of Object.values(node)) {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') walk(v); } };
+  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
+    try { walk(JSON.parse(s.textContent)); } catch {} }
+  const norm = (t) => { const m = /\\d[\\d,]*(?:\\.\\d{1,2})?/.exec(t); return m ? m[0].replace(/,/g, '') : null; };
+  const sdNums = new Set([...sdPrices].map(norm).filter(Boolean));
+  const CUR = /([\\u00a3$\\u20ac\\u00a5]\\s?\\d[\\d,]*(?:\\.\\d{1,2})?|\\d[\\d,]*(?:\\.\\d{1,2})\\s?(?:USD|EUR|GBP|JPY))/g;
+  const candidates = [];
+  const seen = new Set();
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = tw.nextNode())) {
+    const t = node.nodeValue || '';
+    const el = node.parentElement;
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    for (const m of t.matchAll(CUR)) {
+    const num = norm(m[1]);
+    if (!num) continue;
+    const key = el.tagName + '|' + num + '|' + Math.round(r.top) + '|' + Math.round(r.left);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    candidates.push({ text: m[1].trim().slice(0, 40), bounds: docRect(el),
+      visible_first_screen: r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw,
+      source: sdNums.has(num) ? 'structured-data' : 'currency-text' });
+    }
+  }
+  return { status: 'complete', scroll_y: Math.round(scrollY), vw, vh,
+    actions, price_candidates: candidates };
+  } catch (measureError) {
+    return { status: 'incomplete', error: String((measureError && measureError.message) || measureError) };
+  }
+})())`;
+
+// review-capture-by-unit animation hold: pause every looping (infinite
+// end-time) document-timeline animation at one stated time so two captures
+// of the same page render equal frames. Same admission filter
+// JS_SETTLE_BODY uses minus the finite check, so pause() never throws on the
+// admitted set. currentTime sets the held frame; finite animations still
+// finish through settle.
+const EXPR_HOLD_ANIMS = (ms) => `(async () => {
+  for (const a of document.getAnimations()) {
+    if (a.playState === 'running' && a.timeline === document.timeline && a.effect !== null
+      && !Number.isFinite(a.effect.getComputedTiming().endTime)) { a.pause(); a.currentTime = ${JSON.stringify(ms)}; }
+  }
+  return JSON.stringify(null);
+})()`;
 
 const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
   status: document.fonts.status,
@@ -1359,6 +1451,12 @@ async function measureFocusOrder(browser, target) {
  * before the JavaScript-disabled reload. Each probe returns an object merged
  * into the measured fields; supplying either hook also records timings
  * (core_ms for the pre-existing block, evidence_ms for the probes).
+ * review-capture-by-unit: evidence.holdAnimationsMs > 0 pauses looping
+ * document-timeline animations at that time before each screenshot;
+ * evidence.tiles(i) returns the path for the screenshot at scrollY i*800
+ * (called after the scroll-0 evidence probes; loop stops at the document end,
+ * on null, on no scroll progress, or after 50 tiles). Recorded as
+ * scrolled_tiles [{png, scroll_y}].
  */
 async function measureOnce(browser, url, width, pngPath, evidence) {
   const target = await openBlankTab(browser);
@@ -1373,14 +1471,38 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
       return fields;
     };
     const evidenceFields = {};
+    const holdMs = evidence && typeof evidence.holdAnimationsMs === 'number' && evidence.holdAnimationsMs > 0
+      ? evidence.holdAnimationsMs : 0;
+    const hold = () => evalOnPage(browser, target, EXPR_HOLD_ANIMS(holdMs));
     // motion_observed records natural motion, so it is read before the
     // first settle; every screenshot and layout read after it sees the page
     // at rest.
     const motionObserved = await evalOnPage(browser, target, EXPR_MOTION);
     await settlePage(browser, target);
+    if (pngPath && holdMs > 0) await hold();
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     if (evidence && evidence.afterScreenshot) {
       Object.assign(evidenceFields, await probe(evidence.afterScreenshot));
+    }
+    // Scrolled tiles: one more shot per viewport scroll, held and settled,
+    // until the document end. Tile files go where the caller said.
+    const scrolledTiles = [];
+    if (evidence && typeof evidence.tiles === 'function') {
+      let lastScroll = 0;
+      for (let i = 1; i <= 50; i += 1) {
+        await evalVoid(browser, target, 'window.scrollTo(0, ' + String(i * 800) + '), null');
+        await settlePage(browser, target);
+        if (holdMs > 0) await hold();
+        const scrollY = await evalOnPage(browser, target, 'JSON.stringify(Math.round(window.scrollY))');
+        if (!(scrollY > lastScroll)) break;
+        const tilePath = evidence.tiles(i);
+        if (typeof tilePath !== 'string') break;
+        await bcOk(browser.runtimeDir, ['screenshot', target, tilePath]);
+        scrolledTiles.push({ png: tilePath, scroll_y: scrollY });
+        lastScroll = scrollY;
+        const atBottom = await evalOnPage(browser, target, 'JSON.stringify(Math.round(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight)');
+        if (atBottom === true) break;
+      }
     }
     const overflowX = await evalOnPage(browser, target, EXPR_OVERFLOW);
     const pageData = await evalOnPage(browser, target, EXPR_PAGE_DATA);
@@ -1429,6 +1551,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
       structure_signature: structure,
       design_profile: designProfile,
       ...evidenceFields,
+      ...(evidence && typeof evidence.tiles === 'function' ? { scrolled_tiles: scrolledTiles } : {}),
       ...(evidence ? { timings: { core_ms: coreMs, evidence_ms: evidenceMs } } : {}),
     };
   } finally {
@@ -1444,6 +1567,31 @@ export function measurePage(browser, url, width, evidence) {
 /** Measure a served page at width and write its PNG to pngPath. */
 export function capturePage(browser, url, width, pngPath, evidence) {
   return measureOnce(browser, url, width, pngPath, evidence);
+}
+
+// review-capture-by-unit: the light structural pass the selection engine
+// reads per route. One tab at the given width: settle, hold looping
+// animations at holdAnimationsMs (0 = no hold), then the three structural
+// evals. No screenshot, focus walk, reduced-motion pass or JS-off reload.
+export async function measurePageLight(browser, url, width, holdAnimationsMs = 0) {
+  const target = await openBlankTab(browser);
+  try {
+    await openViewport(browser, target, width, 800, url);
+    await settlePage(browser, target);
+    if (holdAnimationsMs > 0) {
+      await evalOnPage(browser, target, EXPR_HOLD_ANIMS(holdAnimationsMs));
+    }
+    const structure = await evalOnPage(browser, target, EXPR_STRUCTURE);
+    const overflowX = await evalOnPage(browser, target, EXPR_OVERFLOW);
+    const firstScreen = await evalOnPage(browser, target, EXPR_FIRST_SCREEN);
+    return {
+      structure_signature: structure,
+      overflow_x_px: overflowX,
+      first_screen: firstScreen,
+    };
+  } finally {
+    await closePage(browser, target);
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -1,9 +1,20 @@
 // Rendered capture for the finished-site review (finished-site-review plan
-// D2/D3). Every route in <dist_root>/.build-origin.json's routes[] is served
-// as-is (transform: null; the probe fields are the script's own evals) and
-// captured at SITE_REVIEW_WIDTHS: <slug>-<width>.png plus a measured JSON that
-// adds storefront evidence, action_inventory and section_surfaces in the
-// screenshot visit's scroll-0 evidence (single-visit).
+// D2/D3; review-capture-by-unit). Every route in
+// <dist_root>/.build-origin.json's routes[] gets a light 360 structural
+// measurement; a script picks the looked-at pages (per page file with 2+
+// routes and per (page file, composition template) pair the smallest member
+// set showing every section name in structure_signature, every custom and
+// status page, every member whose first_screen.actions bounds leave the 360
+// viewport), and only those capture fully at 360 and 1440 as full-page
+// scrolled tiles <slug>-<w>-tile-NN.png plus a measured JSON that adds
+// storefront evidence, action_inventory and section_surfaces in the
+// screenshot visit's scroll-0 evidence (single-visit). Looping
+// document-timeline animations are held at SITE_REVIEW_ANIM_HOLD_MS before
+// each screenshot; same-origin URLs record origin-relative.
+// A looked-at page carries (reused: true, prior_review + prior_findings)
+// when its render key — tile hashes plus the REVIEW_EVIDENCE_FIELDS pick of
+// both measured JSONs plus the judging inputs — matches the previous run's
+// bound manifest/review pair found beside outDir's parent.
 // The caller decides the browser: a live IsolatedBrowser from page-measure, or
 // null under SITE_REVIEW_CAPTURE_STUB for deterministic test captures.
 // assertSiteDistRoot is a verbatim TS port of
@@ -11,7 +22,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { writeJsonAtomic } from "../atomic-write";
@@ -19,16 +30,50 @@ import {
   bcOk,
   capturePage,
   evalOnPage,
+  EXPR_FIRST_SCREEN,
+  measurePageLight,
   readBrowserVersion,
   type IsolatedBrowser,
+  type LightAction,
+  type LightMeasurement,
 } from "../page-measure.mjs";
 import { resolveStaticFile, serveStatic } from "../static-http.mjs";
+import { normalizeRoute, readPageMap, type PageMapEntry } from "../page-map/index.js";
 
 const require = createRequire(import.meta.url);
-const { openRouteVerdicts } = require("../route-verdicts/index.cjs") as typeof import("../route-verdicts/index.cjs");
+const { dependsOnHash } = require("../route-verdicts/index.cjs") as typeof import("../route-verdicts/index.cjs");
+const resolver = require("../../../dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js") as {
+  routeFileFor(entry: PageMapEntry): { file?: string; finding?: string };
+  routeFamilies(entries: PageMapEntry[], templateCompositions: unknown[]): Map<string, unknown[]>;
+  templateEntries(entries: PageMapEntry[], composition: { pages?: string[] }): PageMapEntry[];
+  loadCompositions(compositionMapsPath: string): {
+    custom: { name: string; composition?: { page?: string; sections?: unknown[] }; finding?: string }[];
+    templates: { name: string; composition?: { templateType?: string; pages?: string[] }; finding?: string }[];
+  };
+};
 
 export const SITE_REVIEW_WIDTHS: readonly number[] = [360, 1440];
-const CAPTURE_SCHEMA_VERSION = "1.0.0";
+// The one stated time at which a looping document-timeline animation is held
+// for screenshots and the light pass: mid-cycle for any standard period, the
+// element visible.
+export const SITE_REVIEW_ANIM_HOLD_MS = 500;
+const CAPTURE_SCHEMA_VERSION = "1.1.0";
+
+// The measured-JSON fields Step 2's judgment table names as evidence; the
+// render key hashes exactly this pick of both width JSONs. review-findings-
+// by-cause reads this export; finished-site-review.md Step 1 cites it.
+export const REVIEW_EVIDENCE_FIELDS: readonly string[] = [
+  "structure_signature",
+  "action_inventory",
+  "section_surfaces",
+  "first_screen",
+  "consent",
+  "images",
+  "image_flags",
+  "cards",
+];
+
+export { type LightMeasurement };
 
 export const DIST_ROOT_CODES = Object.freeze([
   "DIST_ROOT_MISSING",
@@ -41,6 +86,10 @@ export const DIST_ROOT_CODES = Object.freeze([
 
 const BUILD_ORIGIN_FILE = ".build-origin.json";
 const BUILD_PUBLISHED_FILE = ".build-published.json";
+const PAGE_MAP_FILE = ".page-map.json";
+const CAPTURE_MANIFEST_FILE = "capture-manifest.json";
+const SITE_REVIEW_FILE = "site-review.json";
+const MAX_TILES = 50;
 
 export class SiteCaptureHalt extends Error {
   constructor(
@@ -52,43 +101,50 @@ export class SiteCaptureHalt extends Error {
   }
 }
 
+export interface RouteTile {
+  png: string;
+  png_sha256: string;
+  scroll_y: number;
+}
+
 export interface RouteCapture {
   url_path: string;
   png: string;
   measured_json: string;
   png_sha256: string;
   width: number;
+  tiles: RouteTile[];
 }
 
-// The prior review's verdict on a route whose captures were carried forward.
+// The prior review's verdict on a carried route plus every prior finding
+// naming it (route or routes[]), copied verbatim.
 export interface PriorRouteReview {
   route: string;
-  result: "pass";
+  result: string;
   judgments: string[];
 }
 
-export type ManifestRoute =
-  | { url_path: string; captures: RouteCapture[]; reused: false }
-  | { url_path: string; captures: RouteCapture[]; reused: true; prior_review: PriorRouteReview };
-
-export interface CaptureManifest {
-  _schema_version: "1.0.0";
-  dist_root: string;
-  build_id: string;
-  // sha256 over the build id, every route's route-verdicts key and every
-  // capture's bytes; site-review.json copies it so a later capture can tell
-  // which captures that review judged.
-  capture_id: string;
-  routes: ManifestRoute[];
+export interface ManifestRoute {
+  url_path: string;
+  selection: string[];
+  render_key: string;
+  captures: RouteCapture[];
+  reused: boolean;
+  prior_review?: PriorRouteReview;
+  prior_findings?: unknown[];
 }
 
-// What the route-verdicts store keeps per captured route.
-interface StoredCapture {
-  // The capture runs holding these exact bytes: the one whose review passed
-  // them and the one that last captured or carried them.
-  capture_ids: string[];
-  dir: string;
-  captures: (RouteCapture & { json_sha256: string })[];
+export interface CaptureManifest {
+  _schema_version: "1.1.0";
+  dist_root: string;
+  build_id: string;
+  // sha256 over the build id and every looked-at route's render key; the
+  // judging inputs ride inside each render key.
+  capture_id: string;
+  // Published route count including unselected (light-only) routes.
+  total_routes: number;
+  // The looked-at routes only.
+  routes: ManifestRoute[];
 }
 
 interface BuildRecord {
@@ -176,38 +232,6 @@ export function readBuildOriginRoutes(distRoot: string): string[] {
   return routes;
 }
 
-// The route's stored captures, still on disk byte for byte, whose review
-// (site-review.json beside the capture dir, bound by capture_id) passed it
-// with no finding on the route, operator findings included.
-const priorPass = (
-  stored: StoredCapture,
-  urlPath: string,
-): { captures: StoredCapture["captures"]; review: PriorRouteReview; captureId: string } | null => {
-  const review = readJson(path.join(path.dirname(stored.dir), "site-review.json"));
-  if (review === null || typeof review !== "object" || Array.isArray(review)) return null;
-  const record = review as { capture_id?: unknown; routes?: unknown; findings?: unknown };
-  if (typeof record.capture_id !== "string" || !stored.capture_ids.includes(record.capture_id)) return null;
-  if (!Array.isArray(record.routes) || !Array.isArray(record.findings)) return null;
-  if ((record.findings as unknown[]).some(
-    (finding): boolean => typeof finding !== "object" || finding === null || (finding as { route?: unknown }).route === urlPath,
-  )) return null;
-  const captureId: string = record.capture_id;
-  const entry = (record.routes as unknown[]).find(
-    (item): boolean => typeof item === "object" && item !== null && (item as { route?: unknown }).route === urlPath,
-  ) as { result?: unknown; judgments?: unknown } | undefined;
-  if (entry === undefined || entry.result !== "pass" || !Array.isArray(entry.judgments)) return null;
-  const intact = stored.captures.every(
-    (capture): boolean =>
-      existsSync(path.join(stored.dir, capture.png))
-      && existsSync(path.join(stored.dir, capture.measured_json))
-      && sha256Bytes(readFileSync(path.join(stored.dir, capture.png))) === capture.png_sha256
-      && sha256Bytes(readFileSync(path.join(stored.dir, capture.measured_json))) === capture.json_sha256,
-  );
-  return intact
-    ? { captures: stored.captures, review: { route: urlPath, result: "pass", judgments: entry.judgments.map(String) }, captureId }
-    : null;
-};
-
 const captureSlug = (urlPath: string): string =>
   urlPath === "/"
     ? "home"
@@ -215,6 +239,9 @@ const captureSlug = (urlPath: string): string =>
 
 const sha256Bytes = (bytes: Buffer): string =>
   createHash("sha256").update(bytes).digest("hex");
+
+const tileName = (slug: string, width: number, index: number): string =>
+  `${slug}-${width}-tile-${String(index).padStart(2, "0")}.png`;
 
 // ---------------------------------------------------------------------------
 // Review-evidence evals (same style as page-measure.mjs in-page expressions:
@@ -225,7 +252,13 @@ const sha256Bytes = (bytes: Buffer): string =>
 // ---------------------------------------------------------------------------
 
 // Every rendered a[href]/button with its visible label and resolved href.
+// review-capture-by-unit: same-origin hrefs record origin-relative so the
+// served host's port never enters a capture.
 const EXPR_ACTION_INVENTORY = `JSON.stringify((() => {
+  const toLocal = (u) => { try {
+    const p = new URL(u, location.href);
+    return p.host === location.host ? p.pathname : u;
+  } catch { return u; } };
   const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
     .replace(/\\s+/g, ' ').trim().slice(0, 120);
   const items = [];
@@ -237,7 +270,7 @@ const EXPR_ACTION_INVENTORY = `JSON.stringify((() => {
     items.push({
       tag: el.tagName.toLowerCase(),
       label: label(el),
-      href: el.tagName === 'A' ? el.href : null,
+      href: el.tagName === 'A' ? toLocal(el.href) : null,
       type: el.tagName === 'BUTTON' ? (el.getAttribute('type') || 'submit') : null,
     });
   }
@@ -265,81 +298,6 @@ const EXPR_SECTION_SURFACES = `JSON.stringify((() => {
 // the EXPRs above. Every group reports {status: complete|incomplete, ...};
 // a throw inside the page is caught by tryEval and recorded with its error.
 // ---------------------------------------------------------------------------
-
-// Scroll-0 first screen: every rendered link/button's document-coordinate
-// bounds, its effective positioning (nearest fixed/sticky ancestor marks the
-// action fixed/sticky), and every visible price candidate. Candidates come
-// from Product/Offer JSON-LD `price` values matched numerically against a
-// currency-shaped text run (source: structured-data) or the currency run
-// itself (source: currency-text). None is chosen as the price.
-const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
-  try {
-  const scrollY = window.scrollY;
-  const scrollX = window.scrollX;
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const docRect = (el) => { const r = el.getBoundingClientRect();
-    return { top: Math.round(r.top + scrollY), left: Math.round(r.left + scrollX),
-      right: Math.round(r.right + scrollX), bottom: Math.round(r.bottom + scrollY),
-      width: Math.round(r.width), height: Math.round(r.height) }; };
-  const positioningOf = (el) => { let n = el;
-    while (n && n !== document.body && n !== document.documentElement) {
-      const p = getComputedStyle(n).position;
-      if (p === 'fixed' || p === 'sticky') return p;
-      n = n.parentElement; }
-    return 'static'; };
-  const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
-    .replace(/\\s+/g, ' ').trim().slice(0, 120);
-  const actions = [];
-  for (const el of document.querySelectorAll('a[href], button')) {
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) continue;
-    if (!el.checkVisibility({ checkVisibilityCSS: true })) continue;
-    const href = el.tagName === 'A' ? (() => {
-      try { const u = new URL(el.href); return u.host === location.host ? u.pathname : el.href; }
-      catch { return el.getAttribute('href'); } })() : null;
-    actions.push({ tag: el.tagName.toLowerCase(), label: label(el),
-      href,
-      bounds: docRect(el), positioning: positioningOf(el) });
-  }
-  const sdPrices = new Set();
-  const walk = (node) => {
-    if (!node || typeof node !== 'object') return;
-    if (typeof node.price === 'string' || typeof node.price === 'number') sdPrices.add(String(node.price));
-    for (const v of Object.values(node)) {
-      if (Array.isArray(v)) v.forEach(walk);
-      else if (v && typeof v === 'object') walk(v); } };
-  for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
-    try { walk(JSON.parse(s.textContent)); } catch {} }
-  const norm = (t) => { const m = /\\d[\\d,]*(?:\\.\\d{1,2})?/.exec(t); return m ? m[0].replace(/,/g, '') : null; };
-  const sdNums = new Set([...sdPrices].map(norm).filter(Boolean));
-  const CUR = /([\\u00a3$\\u20ac\\u00a5]\\s?\\d[\\d,]*(?:\\.\\d{1,2})?|\\d[\\d,]*(?:\\.\\d{1,2})\\s?(?:USD|EUR|GBP|JPY))/g;
-  const candidates = [];
-  const seen = new Set();
-  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let node;
-  while ((node = tw.nextNode())) {
-    const t = node.nodeValue || '';
-    const el = node.parentElement;
-    if (!el) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) continue;
-    for (const m of t.matchAll(CUR)) {
-    const num = norm(m[1]);
-    if (!num) continue;
-    const key = el.tagName + '|' + num + '|' + Math.round(r.top) + '|' + Math.round(r.left);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    candidates.push({ text: m[1].trim().slice(0, 40), bounds: docRect(el),
-      visible_first_screen: r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw,
-      source: sdNums.has(num) ? 'structured-data' : 'currency-text' });
-    }
-  }
-  return { status: 'complete', scroll_y: Math.round(scrollY), vw, vh,
-    actions, price_candidates: candidates };
-  } catch (measureError) {
-    return { status: 'incomplete', error: String((measureError && measureError.message) || measureError) };
-  }
-})())`;
 
 // Consent/coverage state: which rendered actions have a foreign element as
 // the topmost hit at their centre, plus the covering overlay's bounds and
@@ -399,7 +357,8 @@ const EXPR_CONSENT_STATE = `JSON.stringify((() => {
 // Per-image evidence plus remote flags. A flag is a remote URL used by an
 // img/source candidate without a bounded size: a foreign http(s) URL with
 // neither a width descriptor nor a Shopify width request. A width-srcset
-// image's fallback src is not requested by this browser.
+// image's fallback src is not requested by this browser. review-capture-by-
+// unit: src/srcset record origin-relative through the same toLocal.
 const EXPR_IMAGES = `JSON.stringify((() => {
   try {
   const isUnboundedRemote = (u) => { try {
@@ -442,12 +401,18 @@ const EXPR_IMAGES = `JSON.stringify((() => {
     const loaded = img.complete && natW > 0;
     const cur = toLocal(img.currentSrc || '');
     const entry = perf.get(img.currentSrc || '');
+    const srcAttr = img.getAttribute('src');
+    const ssAttr = img.getAttribute('srcset');
     return {
-      src: img.getAttribute('src'),
+      src: srcAttr === null ? null : toLocal(srcAttr),
       current_src: cur,
       natural_width: natW, natural_height: img.naturalHeight,
       rendered_width: renderedW, rendered_height: Math.round(r.height),
-      srcset: img.getAttribute('srcset'), sizes: img.getAttribute('sizes'),
+      srcset: ssAttr === null ? null : ssAttr.split(',').map((part) => {
+        const bits = part.trim().split(/\\s+/);
+        return bits.length > 1 ? toLocal(bits[0]) + ' ' + bits.slice(1).join(' ') : toLocal(bits[0]);
+      }).join(', '),
+      sizes: img.getAttribute('sizes'),
       loading: img.getAttribute('loading'), fetchpriority: img.getAttribute('fetchpriority'),
       dpr, loaded,
       state: loaded ? 'loaded' : 'unobserved',
@@ -469,12 +434,13 @@ const EXPR_IMAGES = `JSON.stringify((() => {
 // sibling control inside the card) and never past main/body. One eval does
 // the whole pass: scrollIntoView per representative, elementFromPoint at
 // photo and title centres, owning-anchor via closest('a[href]'), no clicks.
+// review-capture-by-unit: location_href records origin-relative.
 const EXPR_CARDS = `JSON.stringify((() => {
   try {
   const textHash = (s) => { let h = 5381;
     for (let i = 0; i < s.length; i += 1) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return 'h' + (h >>> 0).toString(16); };
-  const pageState = () => ({ location_href: location.href, scroll_y: Math.round(window.scrollY),
+  const pageState = () => ({ location_href: location.pathname + location.search, scroll_y: Math.round(window.scrollY),
     body_child_count: document.body.children.length,
     body_text_hash: textHash(document.body ? document.body.innerText : '') });
   const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || '')
@@ -619,9 +585,227 @@ const tryEval = async (
   }
 };
 
+// ---------------------------------------------------------------------------
+// Selection: the light pass, page-file grouping and the per-unit cover.
+// ---------------------------------------------------------------------------
+
+interface RouteInfo {
+  urlPath: string;
+  entry: PageMapEntry | null;
+  file: string | null; // the entry's single src/pages source, null when unresolvable
+  unitMember: boolean; // belongs to at least one (file, template) unit
+  light: LightMeasurement;
+}
+
+// The deterministic light answer for the stub path; injected light feeds its
+// structure_signature/first_screen so a prior run's recorded JSON can be
+// compared against the same values.
+const stubLight = (): LightMeasurement => ({
+  structure_signature: { section_order: [], sections: [] },
+  overflow_x_px: 0,
+  first_screen: { status: "stub", scroll_y: 0, vw: 360, vh: 800, actions: [] },
+});
+
+// The part of first_screen the tie-break compares (status and price
+// candidates are judgment evidence, not selection evidence).
+const lightKey = (light: LightMeasurement): string =>
+  JSON.stringify({
+    structure_signature: light.structure_signature ?? null,
+    overflow_x_px: light.overflow_x_px ?? null,
+    first_screen: light.first_screen === null || typeof light.first_screen !== "object"
+      ? null
+      : {
+          scroll_y: light.first_screen.scroll_y ?? null,
+          vw: light.first_screen.vw ?? null,
+          vh: light.first_screen.vh ?? null,
+          actions: light.first_screen.actions ?? [],
+        },
+  });
+
+// The prior run's recorded light for a route: its <slug>-360.json inside the
+// prior capture dir, reduced to the light key. Stale or missing fields read
+// as a changed measurement.
+const priorLightKey = (priorDir: string, urlPath: string): string | null => {
+  const measured = readJson(path.join(priorDir, `${captureSlug(urlPath)}-360.json`)) as
+    | { structure_signature?: unknown; overflow_x_px?: unknown; first_screen?: { scroll_y?: unknown; vw?: unknown; vh?: unknown; actions?: unknown } }
+    | null;
+  if (measured === null || measured.structure_signature === undefined) return null;
+  const fs = measured.first_screen;
+  return JSON.stringify({
+    structure_signature: measured.structure_signature,
+    overflow_x_px: measured.overflow_x_px ?? null,
+    first_screen: fs === null || typeof fs !== "object"
+      ? null
+      : { scroll_y: fs.scroll_y ?? null, vw: fs.vw ?? null, vh: fs.vh ?? null, actions: fs.actions ?? [] },
+  });
+};
+
+interface PriorRun {
+  dir: string;
+  manifest: {
+    capture_id?: string;
+    routes?: { url_path?: string; render_key?: string }[];
+  };
+  review: {
+    capture_id?: string;
+    routes?: { route?: string; result?: string; judgments?: unknown }[];
+    findings?: unknown[];
+  };
+  mtime: number;
+}
+
+// The previous run's bound manifest+review pair. Candidates: outDir's parent
+// dir and each of its siblings, checked at both R/capture-manifest.json +
+// R/site-review.json (a run whose outDir is R) and R/capture/capture-
+// manifest.json + R/site-review.json (the gate's site-review layout). The
+// newest manifest whose bound review's capture_id matches wins; unbound or
+// unreadable candidates skip.
+const findPriorRun = (outDir: string): PriorRun | null => {
+  const resolvedOut = path.resolve(outDir);
+  const parent = path.dirname(resolvedOut);
+  const grandparent = path.dirname(parent);
+  const candidates: { manifestPath: string; reviewPath: string; dir: string }[] = [];
+  for (const runDir of [parent, ...readdirSync(grandparent, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(grandparent, entry.name))]) {
+    candidates.push(
+      { manifestPath: path.join(runDir, CAPTURE_MANIFEST_FILE), reviewPath: path.join(runDir, SITE_REVIEW_FILE), dir: runDir },
+      { manifestPath: path.join(runDir, "capture", CAPTURE_MANIFEST_FILE), reviewPath: path.join(runDir, SITE_REVIEW_FILE), dir: path.join(runDir, "capture") },
+    );
+  }
+  let best: PriorRun | null = null;
+  for (const candidate of candidates) {
+    const manifest = readJson(candidate.manifestPath) as PriorRun["manifest"] | null;
+    const review = readJson(candidate.reviewPath) as PriorRun["review"] | null;
+    if (manifest === null || review === null) continue;
+    if (typeof manifest.capture_id !== "string" || manifest.capture_id !== review.capture_id) continue;
+    let mtime = 0;
+    try {
+      mtime = statSync(candidate.manifestPath).mtimeMs;
+    } catch {
+      continue;
+    }
+    if (best === null || mtime > best.mtime) {
+      best = { dir: candidate.dir, manifest, review, mtime };
+    }
+  }
+  return best;
+};
+
+// Minimal cover of a unit's members by section name: k <= 2 by exhaustive
+// subset enumeration, k >= 3 greedy max-gain (ponytail: every Buffalo pair
+// needs at most 2; greedy still returns a member on an empty union so a
+// >=2-route file always gets a look). Ordering: members the prior run looked
+// at with an unchanged light first, then route path.
+const minimalCover = (
+  members: RouteInfo[],
+  preferred: Set<string>,
+): RouteInfo[] => {
+  const ordered = [...members].sort((a, b) => {
+    const pa = preferred.has(a.urlPath) ? 0 : 1;
+    const pb = preferred.has(b.urlPath) ? 0 : 1;
+    return pa - pb || a.urlPath.localeCompare(b.urlPath);
+  });
+  const namesOf = (route: RouteInfo): Set<string> =>
+    new Set(
+      (route.light.structure_signature?.sections ?? [])
+        .map((section) => section?.section)
+        .filter((name): name is string => typeof name === "string"),
+    );
+  const union = new Set<string>();
+  for (const member of ordered) for (const name of namesOf(member)) union.add(name);
+  if (ordered.length === 0) return [];
+  const undominated = ordered.filter(
+    (member) =>
+      !ordered.some((other) => {
+        if (other === member) return false;
+        const mine = namesOf(member);
+        const theirs = namesOf(other);
+        if (theirs.size <= mine.size) return false;
+        return [...mine].every((name) => theirs.has(name));
+      }),
+  );
+  const covers = (subset: RouteInfo[]): boolean => {
+    const seen = new Set<string>();
+    for (const member of subset) for (const name of namesOf(member)) seen.add(name);
+    return seen.size === union.size;
+  };
+  for (let k = 1; k <= Math.min(2, undominated.length); k += 1) {
+    const combo: RouteInfo[] = [];
+    let found: RouteInfo[] | null = null;
+    const walk = (start: number): void => {
+      if (found !== null) return;
+      if (combo.length === k) {
+        if (covers(combo)) found = [...combo];
+        return;
+      }
+      for (let i = start; i < undominated.length; i += 1) {
+        combo.push(undominated[i]);
+        walk(i + 1);
+        combo.pop();
+      }
+    };
+    walk(0);
+    if (found !== null) return found;
+  }
+  // Greedy max-gain with the same ordering for k >= 3.
+  const picked: RouteInfo[] = [];
+  const covered = new Set<string>();
+  while (covered.size < union.size || picked.length === 0) {
+    let bestMember: RouteInfo | null = null;
+    let bestGain = -1;
+    for (const member of undominated) {
+      if (picked.includes(member)) continue;
+      const gain = [...namesOf(member)].filter((name) => !covered.has(name)).length;
+      if (gain > bestGain) {
+        bestGain = gain;
+        bestMember = member;
+      }
+    }
+    if (bestMember === null) break;
+    picked.push(bestMember);
+    for (const name of namesOf(bestMember)) covered.add(name);
+  }
+  return picked;
+};
+
+// first_screen.actions bounds outside the light viewport (D3): left below 0
+// or right above the recorded viewport width.
+const actionOutOfBounds = (light: LightMeasurement): boolean => {
+  const fs = light.first_screen;
+  if (fs === null || typeof fs !== "object" || !Array.isArray(fs.actions)) return false;
+  const vw = typeof fs.vw === "number" ? fs.vw : 360;
+  return fs.actions.some(
+    (action: LightAction) =>
+      action.bounds !== null &&
+      typeof action.bounds === "object" &&
+      (action.bounds.left < 0 || action.bounds.right > vw),
+  );
+};
+
+// The capture-code list the judging-inputs hash binds: a change to any file
+// here or to the handoff's design inputs, the checklist or the settings
+// re-renders every looked-at page.
+const CAPTURE_DEPENDS_ON = [
+  import.meta.path,
+  require.resolve("../page-measure.mjs"),
+  require.resolve("../static-http.mjs"),
+  require.resolve("../browser-owner/index.mjs"),
+  require.resolve("../browser-owner/reaper.mjs"),
+  require.resolve("../page-map/index.ts"),
+  require.resolve("../route-verdicts/index.cjs"),
+  require.resolve("../../../dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js"),
+  require.resolve("../../../dev-build-astro/scripts/lib/walk-files.js"),
+  path.resolve(import.meta.dir, "..", "..", "..", "..", "..", "integrations", "lens", "mockup-types.ts"),
+];
+
+const pickEvidence = (measured: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(REVIEW_EVIDENCE_FIELDS.map((field) => [field, measured[field]]));
+
 const stubMeasuredJson = (
   urlPath: string,
   width: number,
+  light: LightMeasurement,
 ): Record<string, unknown> => ({
   url_path: urlPath,
   width,
@@ -636,10 +820,10 @@ const stubMeasuredJson = (
   js_off_visibility: { text_chars: 0, text_chars_delta: 0 },
   motion_observed: [],
   root_absolute_refs: [],
-  structure_signature: { section_order: [], sections: [] },
+  structure_signature: light.structure_signature,
   action_inventory: [],
   section_surfaces: [],
-  first_screen: { status: "stub", scroll_y: 0, actions: [], price_candidates: [] },
+  first_screen: light.first_screen,
   consent: { status: "stub", overlay: { found: false }, measurements: { first_visit: null, dismissed: null }, clicked: null, hidden_by_capture: false },
   images: { status: "stub", items: [] },
   image_flags: [],
@@ -719,12 +903,15 @@ const routeCardEvidence = async (
 });
 
 /**
- * Serve distRoot (final built bytes, transform null), capture every published
- * route at SITE_REVIEW_WIDTHS, write capture-manifest.json into outDir and
- * return it. browser === null selects the deterministic stub path.
- * A route whose HTML, shared dist outputs, capture code and dependsOn (the
- * design inputs it is judged against) are unchanged since a review passed it
- * keeps those captures (reused: true, with that review's verdict).
+ * Serve distRoot (final built bytes, transform null), light-measure every
+ * published route at 360, pick the looked-at routes by the unit rules,
+ * capture only those at SITE_REVIEW_WIDTHS as scrolled tiles, write
+ * capture-manifest.json into outDir and return it.
+ * browser === null selects the deterministic stub path. opts.light injects
+ * the per-route light measurement (test seam; real runs measure through the
+ * browser). A looked-at route whose render key matches the prior bound
+ * manifest/review found beside outDir's parent keeps its prior review entry
+ * and findings (reused: true).
  */
 export const captureFinishedSite = async (opts: {
   distRoot: string;
@@ -733,6 +920,8 @@ export const captureFinishedSite = async (opts: {
   browser: IsolatedBrowser | null;
   dependsOn: string[];
   measureCards?: boolean;
+  compositionMapsPath?: string;
+  light?: (urlPath: string) => LightMeasurement;
 }): Promise<CaptureManifest> => {
   const check = assertSiteDistRoot(opts.projectPath, opts.distRoot);
   if ("error" in check) {
@@ -756,186 +945,391 @@ export const captureFinishedSite = async (opts: {
 
   const measureCards = opts.measureCards !== false;
   const outDir = path.resolve(opts.outDir);
-  // A route keeps its stored captures while its served HTML file, the shared
-  // dist outputs, the capture code and the design inputs it is judged
-  // against are unchanged since a review passed it. The key names the served
-  // file, so /404 and /404.html both bind 404.html.
-  const htmlRel = (urlPath: string): string =>
-    path.relative(distRoot, resolveStaticFile(distRoot, urlPath) as string).split(path.sep).join("/");
-  const verdicts = openRouteVerdicts<StoredCapture>({
-    checker: "site-capture",
-    projectPath: opts.projectPath,
-    distRoot,
-    dependsOn: [
-      import.meta.path,
-      require.resolve("../page-measure.mjs"),
-      require.resolve("../static-http.mjs"),
-      require.resolve("../browser-owner/index.mjs"),
-      require.resolve("../browser-owner/reaper.mjs"),
-      path.resolve(import.meta.dir, "..", "..", "..", "..", "..", "integrations", "lens", "mockup-types.ts"),
-      ...opts.dependsOn,
-    ],
-    settings: {
-      widths: SITE_REVIEW_WIDTHS,
-      measureCards,
-      browser: opts.browser === null ? "stub" : {
-        launcher: await realpath(opts.browser.binaryPath),
-        version: await readBrowserVersion(opts.browser),
-      },
+  const settings = {
+    widths: SITE_REVIEW_WIDTHS,
+    measureCards,
+    animHoldMs: SITE_REVIEW_ANIM_HOLD_MS,
+    browser: opts.browser === null ? "stub" : {
+      launcher: await realpath(opts.browser.binaryPath),
+      version: await readBrowserVersion(opts.browser),
     },
-  });
-  const carried = new Map<string, { captures: StoredCapture["captures"]; review: PriorRouteReview; captureId: string }>();
-  for (const urlPath of routes) {
-    const stored = verdicts.reused(htmlRel(urlPath));
-    const prior = stored === undefined || stored === null ? null : priorPass(stored, urlPath);
-    if (prior === null) continue;
-    for (const capture of prior.captures) {
-      for (const name of [capture.png, capture.measured_json]) {
-        const from = path.join(stored!.dir, name);
-        const to = path.join(outDir, name);
-        if (from !== to) await copyFile(from, to);
+  };
+  const judgingInputsHash = dependsOnHash([...CAPTURE_DEPENDS_ON, ...opts.dependsOn])
+    + "|" + sha256Bytes(Buffer.from(JSON.stringify(settings)));
+
+  // The previous run's bound pair, read before anything writes into outDir.
+  const prior = findPriorRun(outDir);
+  const priorManifestRoutes = new Map<string, string>();
+  if (prior !== null && Array.isArray(prior.manifest.routes)) {
+    for (const route of prior.manifest.routes) {
+      if (typeof route.url_path === "string" && typeof route.render_key === "string") {
+        priorManifestRoutes.set(route.url_path, route.render_key);
       }
     }
-    carried.set(urlPath, prior);
   }
-  const toCapture = routes.filter((urlPath) => !carried.has(urlPath));
-  const captured = new Map<string, RouteCapture[]>();
+  // Page map: a missing or malformed map selects every route (looked-at is
+  // coverage, never a miss).
+  let entries: PageMapEntry[] | null = null;
+  try {
+    entries = readPageMap(opts.projectPath);
+  } catch {
+    entries = null;
+  }
+  const entryByRoute = new Map<string, PageMapEntry>();
+  if (entries !== null) {
+    for (const entry of entries) entryByRoute.set(normalizeRoute(entry.route), entry);
+  }
+  const fileOf = (entry: PageMapEntry | null): string | null => {
+    if (entry === null) return null;
+    const resolved = resolver.routeFileFor(entry);
+    return typeof resolved.file === "string" ? resolved.file : null;
+  };
 
-  if (opts.browser === null) {
-    // SITE_REVIEW_CAPTURE_STUB: deterministic captures, no browser.
-    for (const urlPath of toCapture) {
-      const slug = captureSlug(urlPath);
-      const captures: RouteCapture[] = [];
-      for (const width of SITE_REVIEW_WIDTHS) {
-        const png = `${slug}-${width}.png`;
-        const measuredJson = `${slug}-${width}.json`;
-        await writeFile(path.join(opts.outDir, png), STUB_PNG);
-        await writeFile(
-          path.join(opts.outDir, measuredJson),
-          `${JSON.stringify(stubMeasuredJson(urlPath, width), null, 2)}\n`,
-        );
-        captures.push({
-          url_path: urlPath,
-          png,
-          measured_json: measuredJson,
-          png_sha256: sha256Bytes(STUB_PNG),
-          width,
-        });
-      }
-      captured.set(urlPath, captures);
+  const compositions =
+    opts.compositionMapsPath !== undefined && existsSync(opts.compositionMapsPath)
+      ? resolver.loadCompositions(opts.compositionMapsPath)
+      : { custom: [] as { name: string }[], templates: [] as { name: string; composition?: { pages?: string[] } }[] };
+  const templateList = compositions.templates
+    .map((template) => template.composition)
+    .filter((composition): composition is { pages?: string[]; templateType?: string } => composition !== undefined);
+
+  const captureAll = entries === null;
+  const infos: RouteInfo[] = [];
+  const captured = new Map<string, RouteCapture[]>();
+  const browser = opts.browser;
+
+  const infoFor = (urlPath: string, light: LightMeasurement): RouteInfo => {
+    const entry = captureAll ? null : (entryByRoute.get(normalizeRoute(urlPath)) ?? null);
+    return { urlPath, entry, file: fileOf(entry), unitMember: false, light };
+  };
+
+  // The light pass: every published route measured at 360. Injected light
+  // (tests) skips the browser call; the stub default is stubLight.
+  if (browser === null) {
+    for (const urlPath of routes) {
+      infos.push(infoFor(urlPath, opts.light === undefined ? stubLight() : opts.light(urlPath)));
     }
   } else {
-    const browser = opts.browser;
+    // One server for the light pass and the captures: every route is
+    // measured first, then the looked-at set is picked and captured.
     const server = await serveStatic(distRoot, null);
     try {
-      for (const urlPath of toCapture) {
-        const slug = captureSlug(urlPath);
-        const captures: RouteCapture[] = [];
-        for (const width of SITE_REVIEW_WIDTHS) {
-          const png = `${slug}-${width}.png`;
-          const measuredJson = `${slug}-${width}.json`;
-          const pngPath = path.join(opts.outDir, png);
-          const url = `${server.origin}${urlPath}`;
-          // server.requests accumulates across the run: this capture's
-          // failures are the delta since it started, minus the route itself
-          // (a captured 404 page is not a failed subresource).
-          const requestsBefore = server.requests.length;
-          const serverFailed = (): string[] =>
-            server.requests
-              .slice(requestsBefore)
-              .filter(
-                (request) => request.status >= 400 && request.path !== urlPath,
-              )
-              .map((request) => request.path)
-              .sort();
-          const measured = await capturePage(browser, url, width, pngPath, {
-            afterScreenshot: routeScrollEvidence,
-            ...(measureCards === false
-              ? {}
-              : { beforeScriptOff: routeCardEvidence }),
-          });
-          const merged = {
-            ...measured,
-            ...(measureCards === false ? { cards: { status: "skipped", clicks_sent: [], items: [] } } : {}),
-            url_path: urlPath,
-            width,
-            failed_requests: [
-              ...new Set([...measured.failed_requests, ...serverFailed()]),
-            ].sort(),
-          };
-          await writeFile(
-            path.join(opts.outDir, measuredJson),
-            `${JSON.stringify(merged, null, 2)}\n`,
-          );
-          captures.push({
-            url_path: urlPath,
-            png,
-            measured_json: measuredJson,
-            png_sha256: sha256Bytes(await readFile(pngPath)),
-            width,
-          });
-        }
-        captured.set(urlPath, captures);
+      for (const urlPath of routes) {
+        const light = opts.light === undefined
+          ? await measurePageLight(browser, `${server.origin}${urlPath}`, 360, SITE_REVIEW_ANIM_HOLD_MS)
+          : opts.light(urlPath);
+        infos.push(infoFor(urlPath, light));
       }
+
+      const selection = selectRoutes({
+        infos, entries, captureAll, templateList,
+        preferred: preferredRoutes(infos, prior, priorManifestRoutes),
+      });
+      const selected = infos.filter((info) => selection.has(info.urlPath));
+      for (const info of selected) {
+        captured.set(info.urlPath, await captureRoute({
+          info, browser, server, outDir, measureCards,
+        }));
+      }
+      return finishManifest({
+        outDir, buildId, distRoot, totalRoutes: routes.length, selection, selected, captured,
+        prior, priorManifestRoutes, judgingInputsHash,
+      });
     } finally {
       await server.close();
     }
   }
 
-  const manifestRoutes: ManifestRoute[] = routes.map((urlPath): ManifestRoute => {
-    const prior = carried.get(urlPath);
-    return prior === undefined
-      ? { url_path: urlPath, captures: captured.get(urlPath) as RouteCapture[], reused: false }
-      : {
-        url_path: urlPath,
-        captures: prior.captures.map(({ json_sha256: _json, ...capture }) => capture),
-        reused: true,
-        prior_review: prior.review,
-      };
+  // Stub path: light came from injection or stubLight; the same selection
+  // and manifest pipeline runs without a browser.
+  const selection = selectRoutes({
+    infos, entries, captureAll, templateList,
+    preferred: preferredRoutes(infos, prior, priorManifestRoutes),
   });
-  const withJsonHashes = async (captures: RouteCapture[]): Promise<StoredCapture["captures"]> =>
-    Promise.all(captures.map(async (capture) => ({
-      ...capture,
-      json_sha256: sha256Bytes(await readFile(path.join(outDir, capture.measured_json))),
-    })));
-  const stored = new Map<string, StoredCapture["captures"]>();
-  for (const route of manifestRoutes) stored.set(route.url_path, await withJsonHashes(route.captures));
-  // Every route's pre-measurement key is hashed so a checklist, design input,
-  // checker code or settings change mints a new id and no earlier review
-  // binds (C2).
-  const captureId = createHash("sha256")
-    .update(buildId + "\n" + routes.map((urlPath) => htmlRel(urlPath) + "=" + verdicts.key(htmlRel(urlPath))).join("\n")
-      + "\n" + [...stored.values()].flat()
-      .map((capture) => capture.png + ":" + capture.png_sha256 + ":" + capture.json_sha256).join("\n"))
-    .digest("hex");
-  for (const [urlPath, captures] of stored) {
-    const reviewed = carried.get(urlPath)?.captureId;
-    verdicts.pass(htmlRel(urlPath), {
-      capture_ids: reviewed === undefined ? [captureId] : [reviewed, captureId],
-      dir: outDir,
-      captures,
+  const selected = infos.filter((info) => selection.has(info.urlPath));
+  for (const info of selected) {
+    captured.set(info.urlPath, await captureRoute({
+      info, browser: null, server: null, outDir, measureCards,
+    }));
+  }
+  return finishManifest({
+    outDir, buildId, distRoot, totalRoutes: routes.length, selection, selected, captured,
+    prior, priorManifestRoutes, judgingInputsHash,
+  });
+};
+
+// Prior looked-at routes whose recorded light equals the current
+// measurement (the tie-break's preferred members).
+const preferredRoutes = (
+  infos: RouteInfo[],
+  prior: PriorRun | null,
+  priorManifestRoutes: Map<string, string>,
+): Set<string> => {
+  const preferred = new Set<string>();
+  if (prior === null) return preferred;
+  for (const info of infos) {
+    if (!priorManifestRoutes.has(info.urlPath)) continue;
+    const priorKey = priorLightKey(prior.dir, info.urlPath);
+    if (priorKey !== null && priorKey === lightKey(info.light)) preferred.add(info.urlPath);
+  }
+  return preferred;
+};
+
+// The selection engine: minimal cover per (file, template) unit under
+// family-coverage, every custom (non-parameterized file) page, every status
+// (unit_id null) page, and every unit member whose first_screen.actions
+// bounds leave the light viewport. A missing page map selects all.
+const selectRoutes = (args: {
+  infos: RouteInfo[];
+  entries: PageMapEntry[] | null;
+  captureAll: boolean;
+  templateList: { pages?: string[]; templateType?: string }[];
+  preferred: Set<string>;
+}): Map<string, string[]> => {
+  const { infos, entries, captureAll, templateList, preferred } = args;
+  const selection = new Map<string, string[]>();
+  const mark = (urlPath: string, rule: string): void => {
+    const list = selection.get(urlPath) ?? [];
+    if (!list.includes(rule)) list.push(rule);
+    selection.set(urlPath, list);
+  };
+
+  const byFile = new Map<string, RouteInfo[]>();
+  for (const info of infos) {
+    if (info.file === null) continue;
+    const list = byFile.get(info.file) ?? [];
+    list.push(info);
+    byFile.set(info.file, list);
+  }
+  const families = entries === null
+    ? new Map<string, unknown[]>()
+    : resolver.routeFamilies(entries, templateList);
+
+  for (const [file, members] of byFile) {
+    const comps = families.get(file) ?? [];
+    const units: RouteInfo[][] =
+      comps.length === 0
+        ? [members]
+        : comps.map((composition) =>
+            members.filter((member) => {
+              const entry = member.entry;
+              if (entry === null || entry.unit_id === null) return false;
+              const pages = (composition as { pages?: unknown }).pages;
+              return Array.isArray(pages) && pages.includes(entry.unit_id);
+            }));
+    for (const membersOfUnit of units) {
+      for (const member of membersOfUnit) member.unitMember = true;
+      for (const member of minimalCover(membersOfUnit, preferred)) {
+        mark(member.urlPath, "family-coverage");
+      }
+    }
+  }
+
+  for (const info of infos) {
+    if (captureAll) {
+      mark(info.urlPath, "custom-page");
+      continue;
+    }
+    if (info.file !== null && !info.file.includes("[")) mark(info.urlPath, "custom-page");
+    if (info.entry !== null && info.entry.unit_id === null) mark(info.urlPath, "status-page");
+    if (info.file === null) mark(info.urlPath, "custom-page");
+    if (info.unitMember && actionOutOfBounds(info.light)) mark(info.urlPath, "action-bounds");
+  }
+
+  // Canonical rule order for the recorded selection.
+  const RULE_ORDER = ["family-coverage", "custom-page", "status-page", "action-bounds"];
+  for (const [urlPath, rules] of selection) {
+    selection.set(urlPath, RULE_ORDER.filter((rule) => rules.includes(rule)));
+  }
+  return selection;
+};
+
+// Full capture of one looked-at route: scrolled tiles at both widths,
+// looping animations held at SITE_REVIEW_ANIM_HOLD_MS per shot. The stub
+// arm writes the deterministic PNG and the injected/stub light's fields.
+const captureRoute = async (args: {
+  info: RouteInfo;
+  browser: IsolatedBrowser | null;
+  server: Awaited<ReturnType<typeof serveStatic>> | null;
+  outDir: string;
+  measureCards: boolean;
+}): Promise<RouteCapture[]> => {
+  const { info, browser, server, outDir, measureCards } = args;
+  const slug = captureSlug(info.urlPath);
+  const captures: RouteCapture[] = [];
+
+  if (browser === null || server === null) {
+    for (const width of SITE_REVIEW_WIDTHS) {
+      const png = tileName(slug, width, 1);
+      const measuredJson = `${slug}-${width}.json`;
+      const merged = {
+        ...stubMeasuredJson(info.urlPath, width, info.light),
+        tiles: [{ png, scroll_y: 0 }],
+      };
+      await writeFile(path.join(outDir, png), STUB_PNG);
+      await writeFile(path.join(outDir, measuredJson), `${JSON.stringify(merged, null, 2)}\n`);
+      captures.push({
+        url_path: info.urlPath,
+        png,
+        measured_json: measuredJson,
+        png_sha256: sha256Bytes(STUB_PNG),
+        width,
+        tiles: [{ png, png_sha256: sha256Bytes(STUB_PNG), scroll_y: 0 }],
+      });
+    }
+    return captures;
+  }
+
+  for (const width of SITE_REVIEW_WIDTHS) {
+    const tileOne = tileName(slug, width, 1);
+    const measuredJson = `${slug}-${width}.json`;
+    const url = `${server.origin}${info.urlPath}`;
+    // server.requests accumulates across the run: this capture's failures
+    // are the delta since it started, minus the route itself (a captured
+    // 404 page is not a failed subresource).
+    const requestsBefore = server.requests.length;
+    const serverFailed = (): string[] =>
+      server.requests
+        .slice(requestsBefore)
+        .filter((request) => request.status >= 400 && request.path !== info.urlPath)
+        .map((request) => request.path)
+        .sort();
+    const measured = (await capturePage(browser, url, width, path.join(outDir, tileOne), {
+      holdAnimationsMs: SITE_REVIEW_ANIM_HOLD_MS,
+      afterScreenshot: routeScrollEvidence,
+      ...(measureCards === false ? {} : { beforeScriptOff: routeCardEvidence }),
+      tiles: (index) => path.join(outDir, tileName(slug, width, index + 1)),
+    })) as Record<string, unknown> & { scrolled_tiles?: { png: string; scroll_y: number }[] };
+    const scrolled = Array.isArray(measured.scrolled_tiles) ? measured.scrolled_tiles : [];
+    const tiles: RouteTile[] = [
+      { png: tileOne, png_sha256: "", scroll_y: 0 },
+      ...scrolled.map((tile) => ({ png: path.basename(tile.png), png_sha256: "", scroll_y: tile.scroll_y })),
+    ];
+    for (const tile of tiles) {
+      tile.png_sha256 = sha256Bytes(await readFile(path.join(outDir, tile.png)));
+    }
+    const { scrolled_tiles: _scrolled, ...measuredFields } = measured;
+    const merged = {
+      ...measuredFields,
+      ...(measureCards === false ? { cards: { status: "skipped", clicks_sent: [], items: [] } } : {}),
+      url_path: info.urlPath,
+      width,
+      failed_requests: [
+        ...new Set([...(measured.failed_requests as string[]), ...serverFailed()]),
+      ].sort(),
+      tiles: tiles.map(({ png, scroll_y }) => ({ png, scroll_y })),
+    };
+    await writeFile(path.join(outDir, measuredJson), `${JSON.stringify(merged, null, 2)}\n`);
+    captures.push({
+      url_path: info.urlPath,
+      png: tileOne,
+      measured_json: measuredJson,
+      png_sha256: tiles[0].png_sha256,
+      width,
+      tiles,
     });
   }
-  verdicts.save();
+  return captures;
+};
+
+// Render keys, carry and the manifest write. A looked-at route whose key
+// matches the prior manifest's entry and whose prior review holds a routes[]
+// entry for it keeps that entry plus every prior finding naming the route.
+const finishManifest = async (args: {
+  outDir: string;
+  buildId: string;
+  distRoot: string;
+  totalRoutes: number;
+  selection: Map<string, string[]>;
+  selected: RouteInfo[];
+  captured: Map<string, RouteCapture[]>;
+  prior: PriorRun | null;
+  priorManifestRoutes: Map<string, string>;
+  judgingInputsHash: string;
+}): Promise<CaptureManifest> => {
+  const { outDir, buildId, distRoot, totalRoutes, selection, selected, captured, prior, priorManifestRoutes, judgingInputsHash } = args;
+
+  const priorReviewEntries = new Map<string, PriorRouteReview>();
+  if (prior !== null && Array.isArray(prior.review.routes)) {
+    for (const entry of prior.review.routes) {
+      if (typeof entry.route === "string" && typeof entry.result === "string") {
+        priorReviewEntries.set(entry.route, {
+          route: entry.route,
+          result: entry.result,
+          judgments: Array.isArray(entry.judgments) ? entry.judgments.map(String) : [],
+        });
+      }
+    }
+  }
+  const priorFindingsFor = (urlPath: string): unknown[] =>
+    prior === null || !Array.isArray(prior.review.findings)
+      ? []
+      : prior.review.findings.filter((finding) => {
+          if (typeof finding !== "object" || finding === null) return false;
+          const record = finding as { route?: unknown; routes?: unknown };
+          if (record.route === urlPath) return true;
+          return Array.isArray(record.routes) && record.routes.includes(urlPath);
+        });
+
+  const renderKey = async (info: RouteInfo): Promise<string> => {
+    const captures = captured.get(info.urlPath) as RouteCapture[];
+    const tileHashes: string[] = [];
+    for (const capture of captures) for (const tile of capture.tiles) tileHashes.push(tile.png_sha256);
+    const measuredHashes: string[] = [];
+    for (const capture of captures) {
+      const measured = JSON.parse(await readFile(path.join(outDir, capture.measured_json), "utf8")) as Record<string, unknown>;
+      measuredHashes.push(sha256Bytes(Buffer.from(JSON.stringify(pickEvidence(measured)), "utf8")));
+    }
+    return sha256Bytes(
+      Buffer.from(
+        JSON.stringify({ tiles: tileHashes, evidence: measuredHashes, judging: judgingInputsHash }),
+        "utf8",
+      ),
+    );
+  };
+
+  const manifestRoutes: ManifestRoute[] = [];
+  for (const info of selected) {
+    const key = await renderKey(info);
+    const priorKey = priorManifestRoutes.get(info.urlPath);
+    const priorReview = priorReviewEntries.get(info.urlPath);
+    const carried = priorKey !== undefined && priorKey === key && priorReview !== undefined;
+    const findings = carried ? priorFindingsFor(info.urlPath) : [];
+    manifestRoutes.push({
+      url_path: info.urlPath,
+      selection: selection.get(info.urlPath) as string[],
+      render_key: key,
+      captures: captured.get(info.urlPath) as RouteCapture[],
+      reused: carried,
+      ...(carried ? { prior_review: priorReview } : {}),
+      ...(findings.length > 0 ? { prior_findings: findings } : {}),
+    });
+  }
+
+  const captureId = createHash("sha256")
+    .update(buildId + "\n" + manifestRoutes.map((route) => route.url_path + ":" + route.render_key).join("\n"))
+    .digest("hex");
 
   const manifest: CaptureManifest = {
     _schema_version: CAPTURE_SCHEMA_VERSION,
     dist_root: distRoot,
     build_id: buildId,
     capture_id: captureId,
+    total_routes: totalRoutes,
     routes: manifestRoutes,
   };
   await writeJsonAtomic(
-    path.join(outDir, "capture-manifest.json"),
+    path.join(outDir, CAPTURE_MANIFEST_FILE),
     manifest,
     {
       type: "object",
-      required: ["_schema_version", "dist_root", "build_id", "capture_id", "routes"],
+      required: ["_schema_version", "dist_root", "build_id", "capture_id", "total_routes", "routes"],
       properties: {
         _schema_version: { const: CAPTURE_SCHEMA_VERSION },
         dist_root: { type: "string", minLength: 1 },
         build_id: { type: "string", minLength: 1 },
         capture_id: { type: "string", minLength: 64 },
+        total_routes: { type: "integer", minimum: 0 },
         routes: { type: "array" },
       },
     },

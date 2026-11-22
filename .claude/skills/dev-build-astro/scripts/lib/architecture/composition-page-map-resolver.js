@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { walkFilesCached: walkFiles } = require('../walk-files.js');
 
 // D4 normalization, mirrored from _shared/libraries/page-map: consumer projects
 // cannot import framework code.
@@ -90,6 +91,47 @@ function routeFamilies(entries, templateCompositions) {
     }
   }
   return families;
+}
+
+function readComposition(file) {
+  try {
+    return { composition: JSON.parse(fs.readFileSync(file, 'utf8')) };
+  } catch (e) {
+    return { finding: `${path.basename(file)}: Parse error — ${e.message}` };
+  }
+}
+
+// Custom compositions: { name, composition, finding? } where name is the
+// slug path under custom/. Moved verbatim from composition-checks.js
+// (review-capture-by-unit): one loader shared by the parity checks and the
+// finished-site capture's selection engine.
+function loadCustomCompositions(compositionMapsPath) {
+  const customDir = path.join(compositionMapsPath, 'custom');
+  return walkFiles(customDir, '.json').map((file) => ({
+    name: path.relative(customDir, file).replace(/\.json$/, '').replace(/\\/g, '/'),
+    ...readComposition(file),
+  }));
+}
+
+// Template compositions: { name, composition, finding? } where name is
+// templateType (file base name). Moved verbatim from composition-checks.js.
+function loadTemplateCompositions(compositionMapsPath) {
+  const templatesDir = path.join(compositionMapsPath, 'templates');
+  return walkFiles(templatesDir, '.json').map((file) => {
+    const read = readComposition(file);
+    return {
+      name: (read.composition && (read.composition.templateType || path.basename(file, '.json'))) || path.basename(file, '.json'),
+      ...read,
+    };
+  });
+}
+
+// Both sets in one pass over the maps directory.
+function loadCompositions(compositionMapsPath) {
+  return {
+    custom: loadCustomCompositions(compositionMapsPath),
+    templates: loadTemplateCompositions(compositionMapsPath),
+  };
 }
 
 // Resolve a composition section's component id to its component-map entry.
@@ -194,6 +236,9 @@ module.exports = {
   routeFileFor,
   templateEntries,
   routeFamilies,
+  loadCustomCompositions,
+  loadTemplateCompositions,
+  loadCompositions,
   sectionComponent,
   componentIdOf,
   pageImports,
