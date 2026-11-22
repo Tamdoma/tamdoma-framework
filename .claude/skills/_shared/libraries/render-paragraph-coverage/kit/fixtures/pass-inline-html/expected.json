@@ -1,0 +1,6 @@
+{
+  "status": "pass",
+  "checked_routes": ["/"],
+  "missing_counts": { "/": 0 },
+  "skipped_paragraphs": 0
+}

@@ -1,0 +1,19 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [
+        {
+          "heading": "Over <span class=\"num\">1,500</span> reviews",
+          "content": "Call <a class=\"tel\" href=\"tel:+17165550100\">(716) 555-0100</a> today\n\nGuard one paragraph stands alone.\n\nGuard two paragraph stands alone.\n\nTom &amp; Jerry",
+          "arrival": "Arrives in < 5 minutes",
+          "note": "A short visit keeps the calendar open all afternoon",
+          "shape": "body-prose"
+        }
+      ]
+    }
+  }
+}
