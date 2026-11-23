@@ -1046,17 +1046,12 @@ function closingSweep(blueprint: string, phases: ParsedPhase[], nextPhaseName: s
   return { sweeps, attributed };
 }
 
-// One swept record's declared roots: its admission baseline, else the
-// handoff's declared outputs for pre-baseline records. A handoff declaring
-// outputs.deliverable_dir sweeps the declared directory too: item-path
-// baselines never see sibling files written under it.
-function closingRecordRoots(record: SkillDispatch, handoff: ParsedHandoff): string[] {
-  const roots = record.baseline?.roots ?? resolveStepOutputs(handoff);
+// One swept record's declared root: outputs.deliverable_dir. Item paths
+// are step-commit candidacy, never sweep roots; a handoff with no declared
+// directory contributes no roots.
+function closingRecordRoots(_record: SkillDispatch, handoff: ParsedHandoff): string[] {
   const dir = handoff.outputs?.deliverable_dir;
-  if (typeof dir !== 'string' || dir.trim() === '') {
-    return roots;
-  }
-  return [...roots, normalizeRepoRelative(dir)];
+  return typeof dir === 'string' && dir.trim() !== '' ? [dir] : [];
 }
 
 export function deleteBlueprintPhaseRecords(
