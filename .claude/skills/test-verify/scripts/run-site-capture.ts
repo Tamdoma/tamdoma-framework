@@ -2,8 +2,10 @@
 
 // finished-site-review plan D2 + review-capture-by-unit: light-measure
 // every route published in <dist_root>/.build-origin.json at 360, pick the
-// looked-at routes by the unit rules, and capture only those at 360 and 1440
-// as scrolled tiles into --out (tile PNGs + measured JSON +
+// looked-at routes by the unit rules — each (page file, composition
+// template) unit's smallest member set shows every (section name, declared
+// state) pair in structure_signature — and capture only those at 360 and
+// 1440 as scrolled tiles into --out (tile PNGs + measured JSON +
 // capture-manifest.json). dist_root comes from the test-verify handoff's
 // inputs only; project_path falls back through the producer handoff
 // (image-slot-coverage candidate ordering). DIST_ROOT_* codes are the
