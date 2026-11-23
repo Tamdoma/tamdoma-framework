@@ -197,6 +197,10 @@ for (const { route, kinds } of ROUTES) {
       path: 'u' + i + '.md',
       items: [kind + ' item ' + i],
       ...(i === 0 ? { severity: 'high' } : {}),
+      // rendered_review entries carry the cause contract fields.
+      ...(kind === 'rendered_review'
+        ? { cause: 'generic-' + route + '-' + i, judgment: 'colors', routes: ['/u' + i] }
+        : {}),
     }));
     writeFixture(dir + '/out/u0.md', '# already on disk\n');
     const failDoc = {
