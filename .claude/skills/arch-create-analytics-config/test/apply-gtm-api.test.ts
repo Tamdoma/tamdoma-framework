@@ -13,7 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, expect, test } from "bun:test";
 import { createGoogleClient, GoogleApiHalt, type GoogleClient, type GoogleClientDeps, type JsonObject, type JsonScalar } from "../../_shared/libraries/google-api";
-import { builtInApiType, runApply, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
+import { appendApiLog, builtInApiType, runApply, runSummary, SIGNATURE, toApiResource } from "../scripts/apply-gtm-api";
 import { APPLY_SCOPES, missingScopes } from "../scripts/google-targets";
 
 const fixture = path.resolve(__dirname, "..", "scripts", "fixtures", "gtm-import", "clarity-disabled-pass");
@@ -75,6 +75,7 @@ const deliverable = (reorder = false): string => {
     decision: "apply-elected",
     existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-TEST123456" },
   }));
+  fs.writeFileSync(path.join(dir, "analytics-config.yaml"), "container:\n  type: gtm\n");
   return dir;
 };
 
@@ -181,7 +182,13 @@ const fakeGoogle = (options: FakeOptions = {}) => {
       throw new Error(`unexpected ${method} ${url}`);
     },
   };
-  return { client, calls, live: () => live, allowPublish: () => { publishFails = false; } };
+  return {
+    client,
+    calls,
+    live: () => live,
+    allowPublish: () => { publishFails = false; },
+    clearKeyEvents: () => { keyEvents.length = 0; },
+  };
 };
 
 const posts = (calls: Call[], suffix: string): Call[] => calls.filter((call) => call.method === "POST" && call.url.endsWith(suffix));
@@ -419,6 +426,118 @@ test("import spellings convert to API spellings and trigger refs map strictly", 
   expect(toApiResource("trigger", { name: "c", type: "LINK_CLICK", triggerId: "4" }, new Map())).toEqual({ name: "c", type: "linkClick", notes: SIGNATURE });
   expect(() => toApiResource("tag", { name: "t", type: "html", firingTriggerId: ["9"] }, new Map([["1", "101"]]))).toThrow(/TRIGGER_ID_UNMAPPED/);
   expect(missingScopes(["https://www.googleapis.com/auth/tagmanager.edit.containers"])).toHaveLength(3);
+});
+
+// --- each run proves itself: a halt leaves no previous outputs.json ---------
+
+const applyGate = (dir: string): { status: number | null; output: string } => {
+  const result = Bun.spawnSync(["node", path.resolve(__dirname, "..", "scripts", "verify-analytics-apply.js"), "--deliverable-dir", dir]);
+  return { status: result.exitCode, output: `${result.stdout.toString()}${result.stderr.toString()}` };
+};
+
+const successfulDir = async (): Promise<string> => {
+  const dir = deliverable();
+  await runApply(fakeGoogle().client, dir, new Date());
+  const gate = applyGate(dir);
+  expect(gate.status, `apply gate on a successful run: ${gate.output}`).toBe(0);
+  return dir;
+};
+
+test("a rerun halted on an unreadable branch file leaves no outputs.json", async () => {
+  const dir = await successfulDir();
+  fs.writeFileSync(path.join(dir, "analytics-apply-branch.json"), "{not json");
+  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow();
+  expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
+  expect(applyGate(dir).status).toBe(1);
+});
+
+test("a rerun halted on a declined branch leaves no outputs.json", async () => {
+  const dir = await successfulDir();
+  fs.writeFileSync(path.join(dir, "analytics-apply-branch.json"), JSON.stringify({
+    decision: "declined",
+    existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-TEST123456" },
+  }));
+  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/BRANCH_NOT_APPLY/);
+  expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
+  // The test rewrote the deliverable's decision to declined before the
+  // rerun (a recorded preflight decline); the halt cleared outputs.json
+  // and threw. The gate then evaluates the dir under its declined
+  // contract (config + verifying import) and correctly exits 0 on the
+  // current state — never on the stale apply outputs, which are gone.
+  expect(applyGate(dir).status).toBe(0);
+});
+
+test("a rerun halted on a measurement ID the property has no stream for leaves no outputs.json", async () => {
+  const dir = await successfulDir();
+  fs.writeFileSync(path.join(dir, "analytics-apply-branch.json"), JSON.stringify({
+    decision: "apply-elected",
+    existing_targets: { gtm_container_public_id: "GTM-TEST123", ga4_property_id: "333", ga4_measurement_id: "G-NOSTREAM" },
+  }));
+  await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/STREAM_NOT_FOUND/);
+  expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
+  expect(applyGate(dir).status).toBe(1);
+});
+
+test("a rerun halted before readback leaves no outputs.json", async () => {
+  const dir = await successfulDir();
+  await expect(runApply(fakeGoogle({ compilerError: true }).client, dir, new Date())).rejects.toThrow(/VERSION_COMPILE_FAILED/);
+  expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
+  expect(applyGate(dir).status).toBe(1);
+});
+
+test("the CLI removes the previous outputs.json before the credential step", async () => {
+  const dir = await successfulDir();
+  const result = Bun.spawnSync([process.execPath, path.resolve(__dirname, "..", "scripts", "apply-gtm-api.ts"), "--deliverable-dir", dir], {
+    env: { ...process.env, GOOGLE_OAUTH_CLIENT_ID: "", GOOGLE_OAUTH_CLIENT_SECRET: "", GOOGLE_OAUTH_REFRESH_TOKEN: "" },
+  });
+  expect(result.exitCode).not.toBe(0);
+  expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
+  expect(applyGate(dir).status).toBe(1);
+});
+
+test("the run summary for a readback-only run names the run kind and never a published version", async () => {
+  const fake = fakeGoogle();
+  await runApply(fake.client, deliverable(), new Date());
+  const outputs = await runApply(fake.client, deliverable(), new Date());
+  expect(outputs.run).toBe("readback-only");
+  const summary = runSummary(outputs);
+  expect(summary).toContain("readback-only");
+  expect(summary).not.toMatch(/publish/i);
+});
+
+test("the run summary for a built run names the version it published", async () => {
+  const outputs = await runApply(fakeGoogle().client, deliverable(), new Date());
+  expect(outputs.run).toBe("built");
+  const summary = runSummary(outputs);
+  expect(summary).toContain(`version ${outputs.version.published_version}`);
+  expect(summary).toMatch(/publish/i);
+});
+
+test("the api log writes the run summary instead of a published version line", async () => {
+  const fake = fakeGoogle();
+  const dir = deliverable();
+  await runApply(fake.client, dir, new Date());
+  const outputs = await runApply(fake.client, dir, new Date());
+  expect(outputs.run).toBe("readback-only");
+  appendApiLog(dir, outputs);
+  const log = fs.readFileSync(path.join(dir, "api-log.md"), "utf8");
+  expect(log).toContain("readback-only");
+  expect(log).not.toMatch(/publish/i);
+});
+
+test("the readback-only summary does not claim zero writes after restoring a GA4 key event", async () => {
+  const fake = fakeGoogle();
+  const dir = deliverable();
+  await runApply(fake.client, dir, new Date());
+  fake.clearKeyEvents();
+  fake.calls.length = 0;
+
+  const outputs = await runApply(fake.client, dir, new Date());
+  expect(outputs.run).toBe("readback-only");
+  expect(posts(fake.calls, "/keyEvents").map((call) => call.body?.eventName)).toEqual(["generate_lead"]);
+
+  appendApiLog(dir, outputs);
+  expect(fs.readFileSync(path.join(dir, "api-log.md"), "utf8")).not.toContain("no writes");
 });
 
 // --- shared google-api client -------------------------------------------------

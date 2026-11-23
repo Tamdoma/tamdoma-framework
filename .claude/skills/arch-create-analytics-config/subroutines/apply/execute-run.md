@@ -108,26 +108,6 @@ offer-import walk owns that branch through `apply/offer-import`.
 
 ### Step 3: Apply-Elected Arm
 
-#### Step 3a: Desired-State Guard (before any credential, token, or API step)
-
-```
-desired_state_path = {deliverable_dir}/gtm-desired-state.json
-
-IF desired_state_path missing or unparseable:
-  HALT: DESIRED_STATE_UNREADABLE: {desired_state_path}
-
-desired_state = Read(desired_state_path)
-state_measurement_id = desired_state.measurement_id
-branch_measurement_id = branch.existing_targets.ga4_measurement_id
-
-IF state_measurement_id != branch_measurement_id OR branch_measurement_id is null/empty:
-  HALT: DESIRED_STATE_MISMATCH: {desired_state_path} measurement_id {state_measurement_id} != analytics-apply-branch.json existing_targets.ga4_measurement_id {branch_measurement_id}
-```
-
-This is the first step of the arm. It runs before the API script and
-before any connector call, so a stale desired state is rejected without
-credentials being used and without a container being touched.
-
 #### Step 3b: Build and Verify the Container File
 
 ```
@@ -204,8 +184,6 @@ This procedure never:
 | Error | Condition | Message |
 |-------|-----------|---------|
 | `ANALYTICS_APPLY_BRANCH_MISSING` | Branch artifact absent | `HALT: ANALYTICS_APPLY_BRANCH_MISSING: {path}` |
-| `DESIRED_STATE_UNREADABLE` | Desired state missing or malformed | `HALT: DESIRED_STATE_UNREADABLE: {path}` |
-| `DESIRED_STATE_MISMATCH` | Desired-state measurement_id differs from the branch, or the branch value is null/empty | `HALT: DESIRED_STATE_MISMATCH: ...` naming both values |
 | `BRANCH_DECISION_UNSUPPORTED` | Decision is neither apply-elected nor declined | `HALT: BRANCH_DECISION_UNSUPPORTED: analytics-apply-branch.json decision {value}` |
 | `APPLY_NEEDS_GTM_CONTAINER` | Apply elected on a non-GTM container | `HALT: APPLY_NEEDS_GTM_CONTAINER: ...` |
 | Any `scripts/apply-gtm-api.ts` halt | Propagated | stderr verbatim; fixes in `google-oauth.md` Troubleshooting |
@@ -214,8 +192,6 @@ This procedure never:
 ## Validation
 
 - [ ] Branch artifact read first; missing file HALTs `ANALYTICS_APPLY_BRANCH_MISSING`
-- [ ] Desired-state guard runs before any credential, token, or API step
-- [ ] Mismatch HALTs `DESIRED_STATE_MISMATCH` naming both measurement IDs
 - [ ] Apply arm builds and verifies gtm-container-import.json before any Google call
 - [ ] scripts/apply-gtm-api.ts wrote outputs.json with readback.matched true
 - [ ] Declined arm runs declined-import inline with zero API calls

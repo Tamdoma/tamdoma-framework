@@ -20,7 +20,13 @@
 // gtm-desired-state.json from the directory; writes outputs.json and appends
 // api-log.md there.
 
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	appendFileSync,
+	existsSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
@@ -364,6 +370,7 @@ const publish = async (client: GoogleClient, version: JsonObject): Promise<void>
 };
 
 export const runApply = async (client: GoogleClient, deliverableDir: string, now: Date): Promise<ApplyOutputs> => {
+  rmSync(path.join(deliverableDir, "outputs.json"), { force: true });
   const branch = branchSchema.parse(readJsonFile(path.join(deliverableDir, "analytics-apply-branch.json")));
   if (branch.decision !== "apply-elected") {
     throw new ApplyHalt("BRANCH_NOT_APPLY", `analytics-apply-branch.json decision is ${branch.decision}`);
@@ -445,14 +452,19 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
   return outputs;
 };
 
-const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): void => {
+export const runSummary = (outputs: ApplyOutputs): string =>
+  outputs.run === "readback-only"
+    ? `readback-only: live version ${outputs.readback.live_version} on ${outputs.container.public_id} matched the import file`
+    : `published version ${outputs.version.published_version} on ${outputs.container.public_id}; readback matched`;
+
+export const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): void => {
   const logPath = path.join(deliverableDir, "api-log.md");
   const header = existsSync(logPath) ? "" : "# API Log\n";
   appendFileSync(logPath, [
     header,
     `## Apply elected (${outputs.generated}, run: ${outputs.run})`,
     `- Container: ${outputs.container.public_id} (${outputs.container.container_path})`,
-    `- Published version: ${outputs.version.published_version} (previous: ${outputs.version.previous_version ?? "none"})`,
+    `- ${runSummary(outputs)}`,
     `- Built-in variables: ${outputs.built_in_variables_enabled.join(", ") || "none"}`,
     `- Variables: ${outputs.variables_created.length}, triggers: ${outputs.triggers_created.length}, tags: ${outputs.tags_created.length}`,
     `- Key events: ${outputs.conversions_marked.join(", ") || "none"}`,
@@ -466,11 +478,12 @@ if (import.meta.main) {
   const deliverableDir = values["deliverable-dir"];
   if (deliverableDir === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir>");
   const dir = path.resolve(deliverableDir);
+  rmSync(path.join(dir, "outputs.json"), { force: true });
   createGoogleClient()
     .then((client) => runApply(client, dir, new Date()))
     .then((outputs) => {
       appendApiLog(dir, outputs);
-      console.log(`analytics-apply: published version ${outputs.version.published_version} on ${outputs.container.public_id}; readback matched`);
+      console.log(`analytics-apply: ${runSummary(outputs)}`);
     })
     .catch((error: Error) => {
       if (!(error instanceof GoogleApiHalt) && !(error instanceof TargetHalt) && !(error instanceof ApplyHalt)) throw error;

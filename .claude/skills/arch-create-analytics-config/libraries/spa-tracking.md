@@ -10,18 +10,17 @@ Single Page Applications (SPAs) and sites with client-side navigation (like Astr
 
 ## Astro-Specific Pattern
 
-Astro uses the `astro:page-load` event for View Transitions. This event fires:
-- On initial page load
-- After every client-side navigation
+Use `astro:after-swap` to track Astro client-side navigations after the router replaces the page. The destination tag tracks full page loads.
 
 ### Implementation
 
+Register this listener once in a shared Astro layout.
+
 ```javascript
-document.addEventListener('astro:page-load', () => {
-  // Push page view to GTM dataLayer
+document.addEventListener('astro:after-swap', () => {
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({
-    event: 'page_view',
+    event: 'spa_page_view',
     page_path: window.location.pathname,
     page_title: document.title,
     page_location: window.location.href
@@ -34,13 +33,13 @@ document.addEventListener('astro:page-load', () => {
 In Google Tag Manager:
 
 1. Create a **Custom Event Trigger**:
-   - Event name: `page_view`
+   - Event name: `spa_page_view`
 
 2. Create a **GA4 Event Tag**:
    - Event name: `page_view`
    - Trigger: The custom event trigger above
 
-3. **Remove the default Page View trigger** from the destination tag (`GA4 - Config`)
+3. The shipped destination tag (`GA4 - Config`, `dest_ga`) uses `Pageview - All Pages` for full page loads. The custom event trigger and event tag above cover client-side navigations.
 
 ## Other SPA Frameworks
 
@@ -194,7 +193,7 @@ document.addEventListener('astro:page-load', () => {
 
 1. Enable GTM Preview mode
 2. Navigate through the SPA
-3. Each navigation should show a new `page_view` event
+3. Each client-side navigation should show the configured custom event (`spa_page_view` in the Astro recipe).
 4. Check dataLayer for correct values
 
 ### GA4 DebugView
@@ -223,15 +222,11 @@ tracking:
 
 ### 1. Double Page Views
 
-**Problem:** Both GTM's built-in trigger and custom trigger fire.
-
-**Solution:** Disable GTM's default "All Pages" trigger for GA4 tags.
+An event tag that also fires on full page loads duplicates the destination tag's page view. Scope it to client-side navigations with a dedicated event such as `spa_page_view`.
 
 ### 2. Missing Initial Page View
 
-**Problem:** Custom listener misses the initial page load.
-
-**Solution:** `astro:page-load` fires on initial load too, but verify in testing.
+In GTM Preview, verify that the destination tag fires on the initial page load.
 
 ### 3. Stale Page Data
 
