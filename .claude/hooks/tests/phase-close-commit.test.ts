@@ -458,6 +458,7 @@ test('R7: a staged rename inside a declared root commits both sides at the close
   git(['add', 'out-r2/gone.md']);
   git(['commit', '-m', 'seed gate page']);
   admit(g.rel, g.handoff);
+  fs.mkdirSync(path.join(project.root, 'outside-r2'), { recursive: true });
   git(['mv', 'out-r2/gone.md', 'outside-r2/new.md']);
   writeLog(g.handoff.outputs.log_path);
   completeDispatch(dispatchRecord(g.rel), { skillName: SKILL, argsPath: g.rel, handoff: g.handoff });
