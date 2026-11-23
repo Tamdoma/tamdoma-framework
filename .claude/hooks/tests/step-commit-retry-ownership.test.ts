@@ -288,6 +288,27 @@ test('T1: verified retry commits the blocked predecessor pages it left unchanged
   expect(git(['show', 'HEAD:rt-t1/p2.md']), 'p2 committed at predecessor bytes').toBe('pred p2');
 });
 
+test('a verified direct-mode retry commits the unchanged page from its blocked predecessor', () => {
+  const page = pg('direct-retry', 'p1.md');
+  const first = makeHandoff('direct-retry', { items: [u1('direct-retry')] });
+  const before = headSha();
+  admit(first.rel, first.handoff);
+  write(page, 'predecessor page\n');
+  writeResidueLog(first.logPath, ['u1'], 'coverage remaining');
+  completeDispatch(dispatchRecord(first.rel), { skillName: SKILL, argsPath: first.rel, handoff: first.handoff });
+
+  expect(dispatchRecord(first.rel).completion_outcome).toBe('blocked');
+  expect(headSha()).toBe(before);
+
+  const retry = retryHandoff(first);
+  admit(retry.rel, retry.handoff);
+  writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
+  completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
+
+  expect(committedFiles()).toEqual([page]);
+  expect(git(['show', 'HEAD:' + page])).toBe('predecessor page');
+});
+
 // ============================================================================
 // T2: retry rewrites the pages; the rewritten bytes commit (crit 2)
 // ============================================================================
