@@ -1,0 +1,115 @@
+#!/usr/bin/env bun
+
+// Reruns the failing tests akrogon names after a red merge verify, once.
+// AKROGON_RERUN_NAMES points to a file with one name per line, as akrogon's failureNames prints them:
+// a Bun test title ("describe > test"), "(unnamed) <script>" or "(script) <script>".
+// A title reruns through the framework:verify script whose `bun test` paths hold the file that
+// defines it, filtered with -t to that title. A script name reruns that whole script.
+
+import * as fs from 'fs';
+import { spawnSync } from 'child_process';
+
+interface BunTestScript {
+  name: string;
+  paths: string[];
+  ignored: string[];
+}
+
+const ROOT_SCRIPT = 'framework:verify';
+const TEST_FILE = /\.test\.(ts|tsx|mts|js|mjs)$/;
+
+function readNames(): string[] {
+  const file = process.env.AKROGON_RERUN_NAMES;
+  if (file === undefined || file === '') throw new Error('AKROGON_RERUN_NAMES is not set');
+  return fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.trim() !== '');
+}
+
+function reachable(scripts: Record<string, string>): string[] {
+  const seen = new Set<string>([ROOT_SCRIPT]);
+  const queue: string[] = [ROOT_SCRIPT];
+  while (queue.length > 0) {
+    const command = scripts[queue.shift() as string];
+    for (const token of command.split(/\s+/)) {
+      if (token in scripts && !seen.has(token)) {
+        seen.add(token);
+        queue.push(token);
+      }
+    }
+  }
+  return [...seen];
+}
+
+function stripDot(value: string): string {
+  return value.replace(/^\.\//, '').replace(/\/$/, '');
+}
+
+// A script whose last command is one `bun test` run, so an appended -t reaches it.
+function bunTestScript(name: string, command: string): BunTestScript[] {
+  if (/&&|\|\||;|\|/.test(command)) return [];
+  const at = command.startsWith('bun test ') ? 0 : command.indexOf(' bun test ');
+  if (at < 0) return [];
+  const tokens = command.slice(at).trim().split(/\s+/).slice(2);
+  const paths = tokens.filter((token) => !token.startsWith('-')).map(stripDot);
+  const ignored = tokens
+    .filter((token) => token.startsWith('--path-ignore-patterns='))
+    .map((token) => stripDot(token.slice('--path-ignore-patterns='.length)));
+  return paths.length === 0 ? [] : [{ name, paths, ignored }];
+}
+
+function covers(script: BunTestScript, file: string): boolean {
+  const under = (base: string): boolean => file === base || file.startsWith(`${base}/`);
+  return script.paths.some(under) && !script.ignored.some(under);
+}
+
+function trackedTestFiles(): string[] {
+  const listed = spawnSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (listed.status !== 0) throw new Error(`git ls-files exited ${listed.status}: ${listed.stderr}`);
+  return listed.stdout.split('\0').filter((file) => TEST_FILE.test(file));
+}
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+function scriptsForTitle(title: string, candidates: BunTestScript[], files: string[]): string[] {
+  const last = title.split(' > ').at(-1) as string;
+  const owners = candidates.filter((script) =>
+    files.some((file) => covers(script, file) && fs.readFileSync(file, 'utf8').includes(last)),
+  );
+  if (owners.length === 0) throw new Error(`no framework:verify bun test script holds a file naming: ${title}`);
+  return owners.map((script) => script.name);
+}
+
+function main(): number {
+  const scripts: Record<string, string> = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts;
+  const inVerify = reachable(scripts);
+  const candidates = inVerify.flatMap((name) => bunTestScript(name, scripts[name]));
+  const files = trackedTestFiles();
+  const whole = new Set<string>();
+  const filtered = new Map<string, string[]>();
+  for (const name of readNames()) {
+    const script = /^\((unnamed|script)\) (.+)$/.exec(name);
+    if (script !== null) {
+      if (!inVerify.includes(script[2])) throw new Error(`rerun names no framework:verify script: ${name}`);
+      whole.add(script[2]);
+      continue;
+    }
+    const pattern = `^${escapeRegex(name.split(' > ').join(' '))}$`;
+    for (const owner of scriptsForTitle(name, candidates, files)) {
+      filtered.set(owner, [...(filtered.get(owner) ?? []), pattern]);
+    }
+  }
+  const runs: string[][] = [
+    ...[...whole].map((name) => ['run', name]),
+    ...[...filtered].filter(([name]) => !whole.has(name)).map(([name, patterns]) => ['run', name, '-t', patterns.join('|')]),
+  ];
+  let failed = 0;
+  for (const argv of runs) {
+    process.stdout.write(`rerun: bun ${argv.join(' ')}\n`);
+    const result = spawnSync('bun', argv, { stdio: 'inherit' });
+    if (result.status !== 0) failed += 1;
+  }
+  return failed === 0 ? 0 : 1;
+}
+
+process.exit(main());
