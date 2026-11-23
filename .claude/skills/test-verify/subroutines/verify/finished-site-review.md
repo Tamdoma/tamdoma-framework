@@ -143,7 +143,9 @@ The Step 3 per-finding sanctions resolver does not apply to this review. Emit co
 Verdict rules differ from the script-check subroutines only here:
 
 - `fail` when an unsanctioned cause carries a `dev-assemble-batch` entry.
-- `pass` otherwise, including when every finding carries `producer: operator` — operator findings stay listed in `findings.json`, `repairs.json`, and the log as the operator's disposition list, never a batch unit and never a HALT. This overrides the parent epilogue's empty-findings rule on pass: retain every operator finding with its items; emit preserves rendered-review operator entries under the envelope's `operator_dispositions` field even on pass so `batch-lane repair` can print them. The `repairs` array contains only batch repair units, so operator dispositions do not block phase close.
+- `pass` otherwise. Emit keeps unsanctioned operator entries under `operator_dispositions` even on pass. Operator dispositions do not block phase close.
+
+On both `pass` and `fail`, write all current rendered-review entries with their items to `findings.json`, including sanctioned batch and operator entries. Emit needs the full set to report matched causes and applies the sanctions when writing `repairs.json`.
 
 Repairs mapping (route `development-render-verify`):
 

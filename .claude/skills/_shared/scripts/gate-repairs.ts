@@ -413,14 +413,16 @@ export function emitRepairs(findingsArg: string, repairsArg: string): number {
   const sanctionLines: string[] = [];
   if (doc.route === 'development-render-verify') {
     const register = loadSanctions(join(repo, '.spec'));
-    const matching = (cause: unknown): boolean =>
-      typeof cause === 'string' && matchSanction(register, RULE_ID, cause) !== null;
+    const renderedFindings = findingsOf(doc).filter(
+      (entry): entry is Unit & { cause: string; routes: string[] } => entry.kind === 'rendered_review',
+    );
     const sanctionedCauses = new Set<string>();
-    for (const entry of [...envelope.repairs, ...(envelope.operator_dispositions ?? [])]) {
-      if (matching(entry.cause)) sanctionedCauses.add(entry.cause as string);
+    for (const { cause } of renderedFindings) {
+      if (matchSanction(register, RULE_ID, cause) !== null) sanctionedCauses.add(cause);
     }
     if (sanctionedCauses.size > 0) {
-      envelope.repairs = envelope.repairs.filter((e) => !sanctionedCauses.has(e.cause as string));
+      envelope.repairs = envelope.repairs.filter((e) =>
+        e.kind !== 'rendered_review' || !sanctionedCauses.has(e.cause as string));
       const dispositions = (envelope.operator_dispositions ?? []).filter((e) => !sanctionedCauses.has(e.cause as string));
       if (dispositions.length > 0) envelope.operator_dispositions = dispositions;
       else delete envelope.operator_dispositions;
