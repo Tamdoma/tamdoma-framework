@@ -245,6 +245,8 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 
 A verdict without `coverage_basis` is invalid.
 
+For `verify/finished-site-review`, use the subroutine's Step 4 to select findings for both `pass` and `fail`. This overrides the shared epilogue's default findings lists for rendered-review entries.
+
 #### Repairs epilogue (every route)
 
 Every route runs `run-dir` first, before writing `findings.json` or calling `emit`. Resolve this gate run's directory from the gate handoff itself (`$ARGUMENTS` is the handoff JSON path); the adapter resolves the handoff's effective blueprint phase:
@@ -281,7 +283,6 @@ Fill `gate_handoff_id` from the gate handoff's `id`, `blueprint` from `handoff.b
 
 - Verdict `pass`: `findings` is `[]`; run emit, which writes `<run_dir>/repairs.json` with `repairs: []`.
 - Verdict `fail`: `findings` lists every unsanctioned finding as `{unit_id, kind, items, path, spec_path}` mapped per the subroutine's finding-to-kind table, with `path` relative to `output_dir`; run emit, which writes `<run_dir>/repairs.json` with exactly those units.
-- Finished-site review on `pass` or `fail`: include the rendered-review entries specified in its Step 4, including sanctioned causes, so emit can report them.
 - Verdict `halt` (any `HALT:` outcome, including `SANCTIONS_REGISTER_INVALID`): write neither file and skip emit; a prior `repairs.json` stays untouched.
 
 Run emit after the verdict is final:
