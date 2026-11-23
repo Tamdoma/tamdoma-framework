@@ -279,3 +279,5 @@
 - 2026-11-20: a `--fixtures-root` pointed at a leaf fixture directory is a vacuous pass — mechanism: `verify-fixtures.ts` collects only subdirectories holding `expected.json`, so a leaf dir runs zero cases; name the parent dir or read the runner's collection rule first. History: [fixtures-root leaf dir vacuous](history/2026-11-20-fixtures-root-leaf-dir-vacuous.md).
 
 - 2026-11-21: adding repair evidence can leave stale claims in criterion summaries and limitations when the report keeps both versions. Update the claims the repair supersedes. Judgment Nit. [History](history/2026-11-21-repair-evidence-leaves-stale-report-claims.md).
+
+- 2026-11-23: a hand-built fixture cast `as ReplayConsumer` carried `env: {}`, a PATH-less env `createReplayConsumer` never builds — `scriptEnv` passes `consumer.env` to every `bun` spawn, so on a host with bun outside default folders (#851) the child never launched and surfaced a hop later as `TypeError build.stderr.trim`; give cast fixtures the builder's real state (here `{ ...process.env }`), not a legal-looking one. History: [cast fixture fabricates env](history/2026-11-23-cast-fixture-fabricates-env.md).
