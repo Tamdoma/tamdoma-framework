@@ -21,12 +21,8 @@ import { join, resolve } from 'node:path';
 const WORKTREE = resolve(import.meta.dir, '..', '..', '..');
 const GATE = resolve(WORKTREE, '.claude/skills/admin-factory-update/scripts/schema-producer-gate.ts');
 const MARKER_REL = '.claude/installed-release';
-// Three times the slowest passing land run (277 s). The nested suite takes
-// 44 s on a quiet host. In a land it runs while every lane writes to the
-// same run folder disk, and waits there: 55 to 277 s in 22 passing runs,
-// with 12 more runs cut off at the old 300 s limit.
-const SUITE_TIMEOUT_MS = 831000;
-const TEST_TIMEOUT = 831000;
+const SUITE_TIMEOUT_MS = 300000;
+const TEST_TIMEOUT = 300000;
 
 const git = (cwd: string, args: readonly string[]): string =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();

@@ -6,9 +6,6 @@
 // tool_checks names the recorded set and its capture date; and each
 // chain-building entry stops its child tree at three times its measured
 // post-change duration.
-// The measured duration is the slowest passing run of each entry in land runs
-// under host load (16.0, 11.6, 7.6, 13.0 and 70.0 s). A quiet host runs them
-// about 2.5 times faster, so limits measured there cut off loaded runs.
 
 import { describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -108,7 +105,7 @@ describe('chain recorded audit', () => {
       process.env.PATH = savedPath;
       project.cleanup();
     }
-  }, 48_000);
+  }, 16_000);
 
   chainTest(import.meta.path, 'a one-byte chrome.json change refuses before the audited render', async () => {
     const project = createTempProjectRoot('chain-recorded-drift-');
@@ -136,7 +133,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 35_000);
+  }, 12_000);
 
   chainTest(import.meta.path, 'a missing recording set refuses with the capture command', async () => {
     const project = createTempProjectRoot('chain-recorded-missing-');
@@ -165,7 +162,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 23_000);
+  }, 8_000);
 
   chainTest(import.meta.path, 'a chromium revision drift refuses naming both revisions', async () => {
     const project = createTempProjectRoot('chain-recorded-chromium-');
@@ -203,7 +200,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 39_000);
+  }, 15_000);
 
   test('toolChecksSummary reports the recorded set and per-state capture dates', async () => {
     const runner = await import('./run-fixture-network');
@@ -275,5 +272,5 @@ describe('chain recorded audit', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 210_000);
+  }, 75_000);
 });

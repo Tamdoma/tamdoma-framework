@@ -4,8 +4,7 @@ import { test } from 'bun:test';
 // read the value here, so a probe cannot stall against a limit its chain
 // test no longer uses.
 export const SITE_NAV_ROUTES_LIMIT_MS: number = 12_000;
-// Three times the slowest passing land run under host load (11.1 s).
-export const RECORDED_REPLAY_LIMIT_MS: number = 34_000;
+export const RECORDED_REPLAY_LIMIT_MS: number = 15_000;
 
 export const chainTest = (
   file: string,
