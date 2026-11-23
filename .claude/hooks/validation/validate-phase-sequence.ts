@@ -287,6 +287,12 @@ interface CanonicalTargetOutcome {
   workflowState: WorkspaceWorkflowState | null;
 }
 
+function blueprintNamesEquivalent(requested: string, active: string): boolean {
+  return requested === active
+    || (!requested.includes('/') && active.endsWith(`/${requested}`))
+    || (!active.includes('/') && requested.endsWith(`/${active}`));
+}
+
 function resolveRequestedTarget(
   phases: ParsedPhase[],
   blueprintName: string,
@@ -317,7 +323,7 @@ function resolvePhaseTargetFromState(
   if (!blueprintName) {
     return { target: resolveMissingCanonicalBlueprint(request, 'direct-mode'), phases: null, workflowState };
   }
-  if (request.blueprintName && request.blueprintName !== blueprintName) {
+  if (request.blueprintName && !blueprintNamesEquivalent(request.blueprintName, blueprintName)) {
     return {
       target: unresolvedTarget(
         blueprintName,
