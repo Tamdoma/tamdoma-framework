@@ -425,7 +425,6 @@ async function renderSiteRecorded(input: {
 	siteUrl: string;
 	rendererVersion: string;
 	devSource: boolean;
-	now?: string;
 	favicon: FaviconPlanEntry | undefined;
 }): Promise<
 	RenderedSite & {
@@ -512,7 +511,6 @@ async function renderSiteRecorded(input: {
 		site_url: input.siteUrl,
 		dist_tree_hash: rendered.outputHash,
 		input_hashes: inputHashes,
-		built_at: input.now ?? new Date().toISOString(),
 	};
 	await writeBuildRecord(input.siteRoot, record);
 	return { ...rendered, inputHashes, faviconCommitted };
@@ -934,7 +932,6 @@ export async function renderSites(
 				siteUrl,
 				rendererVersion,
 				devSource,
-				now: options.frozen_time_iso,
 				favicon: faviconPlan.get(siteId),
 			});
 		} catch (error) {
