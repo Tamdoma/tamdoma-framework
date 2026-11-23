@@ -18,7 +18,7 @@
  *     phase: string,             // Phase that completed
  *     phaseIndex: number,        // Index in the effective phase sequence
  *     skill: string,             // Skill that completed
- *     status: string,            // awaiting_user|reviewing|changes_requested|approved|skipped|stopped
+ *     status: string,            // awaiting_user|approved|skipped|stopped
  *     createdAt: number,         // When gate was set
  *     resolvedAt: number         // When user responded (null if pending)
  *   }
@@ -204,6 +204,7 @@ export type {
 export {
   setCheckpointGate,
   armManualCheckpointGate,
+  sameCheckpointGateEntry,
   getCheckpointGate,
   unrunCheckpointSkipTarget,
   resolveCheckpointGate,

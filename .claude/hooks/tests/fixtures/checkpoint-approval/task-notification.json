@@ -1,0 +1,5 @@
+{
+  "hook_event_name": "UserPromptSubmit",
+  "session_id": "fixture-session",
+  "prompt": "<task-notification>\n<task-id>a35620c0963a1792d</task-id>\n<tool-use-id>toolu_01Gs4xmVy1fcvuzFQsuRhdPg</tool-use-id>\n<output-file>/tmp/akrogon-1000/excluded-worker-stop-f466d7e496f2/claude-1000/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-excluded-worker-stop--temp-proof-34b-excluded-worker-stop/ed4aa78c-9572-434b-aa6e-516cbacee27b/tasks/a35620c0963a1792d.output</output-file>\n<status>killed</status>\n<summary>Agent \"Run worker drill\" was stopped by Claude</summary>\n<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>\n</task-notification>"
+}

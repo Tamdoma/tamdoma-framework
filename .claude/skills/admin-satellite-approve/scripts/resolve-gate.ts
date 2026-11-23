@@ -2,10 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
+import type { CheckpointResolutionResult } from '../../../hooks/infrastructure/hook-state';
 import { getStateMdPath } from '../../../hooks/infrastructure/hook-state-core';
 import type { CheckpointGateState } from '../../../hooks/infrastructure/hook-state-core';
 import { specPath } from '../../../hooks/infrastructure/paths';
-import { parseEffectivePhases, parseWorkspaceStateSnapshot } from '../../../hooks/infrastructure/phase-actor';
+import { formatInvalidSelection, parseEffectivePhases, parseWorkspaceStateSnapshot } from '../../../hooks/infrastructure/phase-actor';
 import { assertBodyBindings } from '../../../workspaces/seo/satellite-network/lib/body-binding';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { setGateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
@@ -205,13 +206,32 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
     process.stdout.write('purchase approval: ' + approval.sites.map((site) => site.site_id + '=' + site.name + '@' + site.account_id).join(' ') + ' caps network=' + (approval.max_network_spend ?? 'none') + ' account=' + (approval.max_account_spend ?? 'none') + '\n');
   }
 
+  const resolution = resolveCheckpointGate({
+    action: 'approve',
+    phase: 'network-human-gate',
+    owner: 'admin-satellite-approve',
+    expectedBinding: { key: 'network_id', value: networkId }
+  });
+  if (resolution.status !== 'resolved') {
+    throw new Error(`SATELLITE_APPROVAL_RESOLVE_REFUSED: network_id=${networkId} ${resolutionDetail(resolution)}`);
+  }
   await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
     if (!current.gate_opened_at) current.gate_opened_at = nowIso;
     if (approval !== null) current.purchase_approval = approval;
     return current;
   });
-  resolveCheckpointGate({ action: 'approve' });
   await writeNetworkState(networkId, 'approved');
+}
+
+// Refusal detail for a non-resolved resolution; mirrors approve-checkpoint.ts.
+export function resolutionDetail(resolution: CheckpointResolutionResult) {
+  return resolution.status === 'invalid-selection'
+    ? formatInvalidSelection(resolution)
+    : resolution.status === 'invalid-gate'
+      ? resolution.message
+      : 'reason' in resolution
+        ? resolution.reason
+        : String(resolution.status);
 }
 
 // D6: a pending gate is present and not stopped (stopped keeps the file so

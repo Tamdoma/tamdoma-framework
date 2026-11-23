@@ -1,9 +1,10 @@
 import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
+import type { CheckpointResolutionResult } from '../../../hooks/infrastructure/hook-state';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { cycleBaseline, setGateIntent, type CycleSite, type GateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeHaltReasons, type LedgerSchemaVersion, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { assertReviewedBuilds, isCheckpointPending } from '../../admin-satellite-approve/scripts/resolve-gate';
+import { assertReviewedBuilds, isCheckpointPending, resolutionDetail } from '../../admin-satellite-approve/scripts/resolve-gate';
 import { discardUpdate } from '../../admin-satellite-discard/scripts/discard-update';
 import { buildRecordFileHash, ledgerBuildContract } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -34,8 +35,27 @@ export async function rejectSatelliteGate(networkId: string, siteIds: string[], 
   // keep the exact pre-contract lines: halt the named rows, approve when sites
   // were named else stop, DONE on stdout, void return.
   if (contract !== 'renderer' || last === null) {
-    await writeHaltReasons(networkId, siteIds, reason);
-    resolveCheckpointGate({ action: siteIds.length === 0 ? 'stop' : 'approve' });
+    const requireResolved = (resolution: CheckpointResolutionResult): void => {
+      if (resolution.status !== 'resolved') {
+        haltReject('SATELLITE_RESOLVE_REFUSED', networkId, ledgerPath, String(resolutionDetail(resolution)));
+      }
+    };
+    if (siteIds.length === 0) {
+      requireResolved(resolveCheckpointGate({ action: 'stop', owner: 'admin-satellite-reject' }));
+      await writeHaltReasons(networkId, siteIds, reason);
+    } else {
+      // Commit the prepared site halts after the gate checks pass and before it advances.
+      await writeHaltReasons(networkId, siteIds, reason, (beforeResolve) => {
+        requireResolved(resolveCheckpointGate({
+          action: 'approve',
+          phase: 'network-human-gate',
+          owner: 'admin-satellite-approve',
+          actor: 'admin-satellite-reject',
+          expectedBinding: { key: 'network_id', value: networkId },
+          beforeResolve
+        }));
+      });
+    }
     return;
   }
 
@@ -114,7 +134,10 @@ export async function rejectSatelliteGate(networkId: string, siteIds: string[], 
   // missing evidence; this branch only ever resolves stop, and only while a
   // gate is still pending (D6 isCheckpointPending).
   if (isCheckpointPending(getCheckpointGate())) {
-    resolveCheckpointGate({ action: 'stop' });
+    const resolution = resolveCheckpointGate({ action: 'stop', owner: 'admin-satellite-reject' });
+    if (resolution.status !== 'resolved') {
+      haltReject('SATELLITE_RESOLVE_REFUSED', networkId, ledgerPath, String(resolutionDetail(resolution)));
+    }
   }
   return {
     network_id: networkId,

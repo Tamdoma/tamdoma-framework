@@ -51,7 +51,7 @@ test('blueprint without extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.4"
+_schema_version: "1.0.5"
 phases:
   - name: build
     skill: dev-build-astro
@@ -69,7 +69,7 @@ test('blueprint with well-formed extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.4"
+_schema_version: "1.0.5"
 phases:
   - name: build
     skill: dev-build-astro
@@ -92,7 +92,7 @@ test('extension_points item missing after_phase is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.4"
+_schema_version: "1.0.5"
 phases:
   - name: build
     skill: dev-build-astro
@@ -114,7 +114,7 @@ test('extension_points item missing extension_ids is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.4"
+_schema_version: "1.0.5"
 phases:
   - name: build
     skill: dev-build-astro
@@ -137,7 +137,7 @@ test('project_binding naming an undeclared binding is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.4"
+_schema_version: "1.0.5"
 phases:
   - name: build
     skill: dev-build-astro
@@ -159,7 +159,7 @@ test('project_binding without bindings is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.4"
+_schema_version: "1.0.5"
 phases:
   - name: build
     skill: dev-build-astro
@@ -338,7 +338,7 @@ ${version}phases:
 for (const [label, version] of [
   ['unpinned', ''],
   ['legacy pin', '_schema_version: "1.0.0"\n'],
-  ['current pin', '_schema_version: "1.0.4"\n']
+  ['current pin', '_schema_version: "1.0.5"\n']
 ] as const) {
   test(`non-string approval_skill is refused with a ${label} _schema_version`, () => {
     const result = validateBlueprint(approvalSkillBlueprint(version, 'approval_skill: 3'));
@@ -348,7 +348,7 @@ for (const [label, version] of [
 }
 
 test('string approval_skill validates at the current schema version', () => {
-  const result = validateBlueprint(approvalSkillBlueprint('_schema_version: "1.0.4"\n', 'approval_skill: admin-satellite-approve'));
+  const result = validateBlueprint(approvalSkillBlueprint('_schema_version: "1.0.5"\n', 'approval_skill: admin-satellite-approve'));
   expect(result.allowed, 'string approval_skill validates: ' + result.message).toBe(true);
 });
 

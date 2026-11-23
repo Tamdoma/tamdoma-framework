@@ -167,7 +167,7 @@ function armCurrentGate(blueprint: string): CheckpointGateState | null {
 }
 
 function approve(): Extract<ReturnType<typeof resolveCheckpointGate>, { status: 'resolved' }> {
-  const resolution = resolveCheckpointGate({ action: 'approve' });
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: getCheckpointGate()?.phase, owner: 'approve-checkpoint' });
   if (resolution.status !== 'resolved') throw new Error('gate resolution refused: ' + JSON.stringify(resolution));
   return resolution;
 }

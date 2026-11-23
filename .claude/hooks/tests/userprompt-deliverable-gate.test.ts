@@ -1,9 +1,12 @@
 /**
  * Checkpoint deliverable-gate tests (U3).
  *
- * Typing A with an unresolved verification failure is refused naming
- * phase plus failed checks with the phase unchanged; the notice drain no
- * longer swallows A. Driven through the real userprompt entry point.
+ * An approve prompt only stamps the awaiting gate; approve-checkpoint.ts
+ * --phase then runs the deliverable recheck, so a stamped gate with an
+ * unresolved verification failure is refused by the script naming phase
+ * plus failed checks with the phase unchanged. The notice drain still
+ * claims the batch line on the stamping prompt itself. Driven through the
+ * real userprompt entry point and the real script.
  */
 
 import { test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -20,8 +23,10 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 const { mutateHookStateStrict, readHookState } = require('../infrastructure/hook-state');
 const { recordDeliverableOutcome, runDeliverableVerification } = require('../infrastructure/deliverable-verification');
 const { recordAnswer } = require('../infrastructure/residue-triage');
+const { resetWorkspaceCache } = require('../infrastructure/paths');
 
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
+const APPROVE_SCRIPT = path.join(SOURCE_ROOT, '.claude/workflow/scripts/approve-checkpoint.ts');
 const SKILL = 'test-u3-worker';
 const SESSION = 'sess-u3';
 const BP = 'u3-bp';
@@ -39,6 +44,22 @@ function runPrompt(prompt: string, sessionId: string = SESSION) {
     encoding: 'utf8',
     timeout: 30000
   });
+}
+
+function runApproveScript(args: string[], timeout = 30000) {
+  return spawnSync('bun', [APPROVE_SCRIPT, ...args], {
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout
+  });
+}
+
+// Approval is the operator flow: a prompt stamps the awaiting gate, then the
+// script resolves the stamped gate or refuses it through the recheck.
+function approveGate(prompt: string = 'A'): ReturnType<typeof runApproveScript> {
+  runPrompt(prompt);
+  return runApproveScript(['--phase', PHASE]);
 }
 
 function writeRepoFile(rel: string, content: string): string {
@@ -108,6 +129,13 @@ function writeStateMd(): string {
   ].join('\n'));
 }
 
+const BP_DIR = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global', 'blueprints');
+
+function writeBlueprint(file: string, frontmatter: string): void {
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BP_DIR, file), '---\n' + frontmatter + '---\n# body\n');
+}
+
 beforeAll(() => {
   fs.cpSync(path.join(SOURCE_ROOT, '.claude', 'schemas'), path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
   fs.cpSync(
@@ -115,6 +143,31 @@ beforeAll(() => {
     path.join(TEMP_ROOT, '.claude', 'workflow', '.spec-template'),
     { recursive: true }
   );
+
+  const pkgDir = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+
+  writeBlueprint(BP + '.md', [
+    'name: ' + BP,
+    'version: "1.0.0"',
+    'type: blueprint',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: ' + PHASE,
+    '    skill: ' + SKILL,
+    '    checkpoint: true',
+    ''
+  ].join('\n'));
+
+  resetWorkspaceCache();
+
   const dir = path.join(TEMP_ROOT, '.claude', 'skills', SKILL);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'SKILL.md'), ['---', 'name: ' + SKILL, 'description: u3 fixture', 'argument-kind: handoff', 'output-type: log', '---', '# ' + SKILL, ''].join('\n'));
@@ -128,6 +181,7 @@ beforeEach(() => {
 
 afterAll(() => {
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+  resetWorkspaceCache();
 });
 
 test('A with an unresolved failure is refused naming phase plus check; phase unchanged', () => {
@@ -140,12 +194,13 @@ test('A with an unresolved failure is refused naming phase plus check; phase unc
   const stateMd = writeStateMd();
   const before = fs.readFileSync(stateMd, 'utf8');
 
-  const result = runPrompt('A');
+  const result = approveGate('A');
 
-  expect(result.status).toBe(0);
-  expect(String(result.stdout)).toContain(PHASE);
-  expect(String(result.stdout)).toContain(missing);
-  expect(String(result.stdout)).not.toContain('Checkpoint approved');
+  expect(result.status, 'script refuses the failing recheck').not.toBe(0);
+  const out = String(result.stderr + result.stdout);
+  expect(out).toContain(PHASE);
+  expect(out).toContain(missing);
+  expect(out).not.toContain('Checkpoint approved');
   expect(fs.readFileSync(stateMd, 'utf8')).toBe(before);
   expect(readHookState().checkpoint_gate?.status).toBe('awaiting_user');
 });
@@ -168,7 +223,7 @@ test('A after the files are fixed clears and proceeds', () => {
   writeStateMd();
   writeRepoFile(missing, '# Fixed\n');
 
-  const result = runPrompt('A');
+  const result = approveGate('A');
 
   expect(result.status).toBe(0);
   expect(String(result.stdout)).toContain('Checkpoint approved');
@@ -192,7 +247,7 @@ test('accepted failure lets A proceed', () => {
   const enteredMatch = /phase_entered_at: (\d+)/.exec(fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator/state.md'), 'utf8'));
   recordAnswer(problemId, 'good enough', 'accepted', 'operator', { phase: PHASE, enteredAt: Number(enteredMatch![1]) });
 
-  const result = runPrompt('A');
+  const result = approveGate('A');
 
   expect(result.status).toBe(0);
   expect(String(result.stdout)).toContain('Checkpoint approved');
@@ -206,13 +261,19 @@ test('A resolves with a notice pending and the notice still drains after', () =>
   seedGate();
   writeStateMd();
 
+  // The stamping prompt itself drains the pending notice; the script then
+  // resolves the gate, and a later prompt has nothing left to drain.
   const first = runPrompt('APPROVE');
   expect(first.status).toBe(0);
-  expect(String(first.stdout)).toContain('Checkpoint approved');
+  expect(String(first.stdout)).toContain('Batch u3-drain complete');
+
+  const approved = runApproveScript(['--phase', PHASE]);
+  expect(approved.status).toBe(0);
+  expect(String(approved.stdout)).toContain('Checkpoint approved');
 
   const second = runPrompt('PROCEED');
   expect(second.status).toBe(0);
-  expect(String(second.stdout)).toContain('Batch u3-drain complete');
+  expect(String(second.stdout)).not.toContain('Batch u3-drain complete');
 });
 
 test('A preserves a failed placeholder check until its inventory file is repaired', () => {
@@ -227,11 +288,12 @@ test('A preserves a failed placeholder check until its inventory file is repaire
   const stateMd: string = writeStateMd();
   const before: string = fs.readFileSync(stateMd, 'utf8');
 
-  const refused: ReturnType<typeof runPrompt> = runPrompt('A');
+  const refused: ReturnType<typeof runApproveScript> = approveGate('A');
 
-  expect(refused.status).toBe(0);
-  expect(String(refused.stdout)).toContain(PHASE);
-  expect(String(refused.stdout)).toContain(output);
+  expect(refused.status, 'script refuses the failing recheck').not.toBe(0);
+  const refusedOut = String(refused.stderr + refused.stdout);
+  expect(refusedOut).toContain(PHASE);
+  expect(refusedOut).toContain(output);
   expect(fs.readFileSync(stateMd, 'utf8')).toBe(before);
   expect(readHookState().checkpoint_gate?.status).toBe('awaiting_user');
   const problems: Array<{ obligation: string; effect: string }> = Object.values(readHookState().triage_problems);
@@ -240,7 +302,7 @@ test('A preserves a failed placeholder check until its inventory file is repaire
   expect(problems[0].effect).toContain('[TODO]');
 
   writeRepoFile(output, '# Finished\n');
-  const approved: ReturnType<typeof runPrompt> = runPrompt('A');
+  const approved: ReturnType<typeof runApproveScript> = approveGate('A');
 
   expect(approved.status).toBe(0);
   expect(readHookState(true).checkpoint_gate).toBeUndefined();
@@ -271,11 +333,12 @@ test.each(['expired dispatch', 'unparsable handoff'])('A refuses an unknown chec
   const stateMd: string = writeStateMd();
   const before: string = fs.readFileSync(stateMd, 'utf8');
 
-  const refused: ReturnType<typeof runPrompt> = runPrompt('A');
+  const refused: ReturnType<typeof runApproveScript> = approveGate('A');
 
-  expect(refused.status).toBe(0);
-  expect(String(refused.stdout)).toContain(PHASE);
-  expect(String(refused.stdout)).toContain('BOGUS');
+  expect(refused.status, 'script refuses the unknown check').not.toBe(0);
+  const refusedOut = String(refused.stderr + refused.stdout);
+  expect(refusedOut).toContain(PHASE);
+  expect(refusedOut).toContain('BOGUS');
   expect(fs.readFileSync(stateMd, 'utf8')).toBe(before);
   expect(readHookState(true).checkpoint_gate?.status).toBe('awaiting_user');
   const problems: Array<{ skill: string }> = Object.values(readHookState().triage_problems);
@@ -301,7 +364,7 @@ test('Approve after an excused completion accepts a still-missing accepted file 
   const enteredMatch = /phase_entered_at: (\d+)/.exec(fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator/state.md'), 'utf8'));
   recordAnswer(problemId, 'good enough', 'accepted missing deliverable', 'operator', { phase: PHASE, enteredAt: Number(enteredMatch![1]) });
 
-  const result = runPrompt('A');
+  const result = approveGate('A');
 
   expect(result.status).toBe(0);
   expect(String(result.stdout)).toContain('Checkpoint approved');
@@ -340,16 +403,17 @@ test('Approve refuses after promotion moved an accepted existing file, then one 
   fs.rmSync(path.join(TEMP_ROOT, existing));
   writeRepoFile('.spec/shared/deliverables/design/tokens/moved.md', '# Deliverable\n');
 
-  const refused = runPrompt('A');
-  expect(refused.status).toBe(0);
-  expect(String(refused.stdout), 'approve refused naming the moved path').toContain(existing);
-  expect(String(refused.stdout)).toContain(PHASE);
+  const refused = approveGate('A');
+  expect(refused.status, 'script refuses the moved path').not.toBe(0);
+  const refusedOut = String(refused.stderr + refused.stdout);
+  expect(refusedOut, 'approve refused naming the moved path').toContain(existing);
+  expect(refusedOut).toContain(PHASE);
   expect(readHookState(true).checkpoint_gate?.status).toBe('awaiting_user');
 
   // The refusal re-recorded the problem with an empty artifact binding; a
   // single fresh acceptance against it clears the gate.
   recordAnswer(problemId, 'good enough', 'accepted after the move', 'operator', { phase: PHASE, enteredAt });
-  const approved = runPrompt('A');
+  const approved = approveGate('A');
   expect(approved.status).toBe(0);
   expect(String(approved.stdout)).toContain('Checkpoint approved');
   expect(readHookState(true).checkpoint_gate).toBeUndefined();

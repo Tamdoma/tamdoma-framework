@@ -304,7 +304,7 @@ function runEnter(input: { blueprint: string; bindings?: Record<string, string> 
 }
 
 function runApprove(): any {
-  return resolveCheckpointGate({ action: 'approve' });
+  return resolveCheckpointGate({ action: 'approve', phase: getCheckpointGate()?.phase, owner: 'approve-checkpoint' });
 }
 
 // ============================================================================

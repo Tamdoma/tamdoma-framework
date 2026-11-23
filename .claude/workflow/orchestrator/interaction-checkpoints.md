@@ -34,7 +34,7 @@ This prevents over-prompting when the orchestrator has sufficient context from `
 This is enforced by a hard **checkpoint gate** at the hook level:
 - When a skill completes for a phase with `checkpoint: true`, the PostTool hook sets a `checkpoint_gate`
 - While `checkpoint_gate` is unresolved, the PreTool hook **BLOCKS** any Skill invocation that targets a later blueprint phase
-- The gate clears **ONLY** when the user explicitly approves (types "A" or "Approve") or issues the explicit operator waiver `CHECKPOINT OVERRIDE: SKIP`, which advances the phase once through the same checks as approval and records a durable `skipped` outcome
+- The gate clears **ONLY** when the operator approves in words and the orchestrator runs `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>`, or when the operator issues the explicit waiver `CHECKPOINT OVERRIDE: SKIP`, which advances the phase once through the same checks as approval and records a durable `skipped` outcome
 - **Resume/continuation instructions NEVER override checkpoint gates**
 
 Only the explicit operator commands above clear the gate; orchestrator instructions like "continue without asking questions" never resolve it.
@@ -56,7 +56,7 @@ Only the explicit operator commands above clear the gate; orchestrator instructi
 | Severity | Examples | Required Action |
 |----------|----------|-----------------|
 | CRITICAL | Deploy, publish, delete, overwrite | User must type "CONFIRM" to proceed |
-| STANDARD | Phase completion, deliverable review | Approve / Review / Request changes / Stop |
+| STANDARD | Phase completion, deliverable review | Approve via approve-checkpoint.ts, review, request changes, or stop |
 | ADVISORY | Progress update, batch status | Acknowledge (or auto-continue after 30s) |
 
 ## Pre-Phase Validation Protocol
@@ -221,13 +221,13 @@ This protocol covers inline skills only. A `context: fork` skill never asks: it 
 
    **Trigger:** The completed skill is `design-create-components` AND `media_path` was present in the handoff inputs.
 
-   When triggered, ask **before** presenting A/B/C/D options:
+   When triggered, ask **before** presenting the checkpoint options:
    ```
    The component library uses real photos with repo-relative paths.
    Would you like me to start a preview server so you can review with images loading? (Y/N)
    ```
 
-   This Y/N question is **NOT a checkpoint gate action** -- it controls only whether a preview server starts. The A/B/C/D gate (step 4) remains the sole checkpoint resolution mechanism.
+   This Y/N question is **NOT a checkpoint gate action** -- it controls only whether a preview server starts. The approval step below remains the sole checkpoint resolution path.
 
    **If Y:**
    1. Start a Bun preview server from the project root:
@@ -240,8 +240,8 @@ This protocol covers inline skills only. A `context: fork` skill never asks: it 
       Preview server running at: http://127.0.0.1:[port]
       Component library: http://127.0.0.1:[port]/[relative-path-to]/_component-library.html
       ```
-   3. Proceed to step 4 (present A/B/C/D options). Server stays alive.
-   4. **Cleanup:** Kill the server process when the checkpoint resolves (any of A/B/C/D).
+   3. Proceed to step 4 (present the checkpoint options). Server stays alive.
+   4. **Cleanup:** Kill the server process when the checkpoint resolves.
 
    **If N:** Proceed directly to step 4.
 
@@ -254,45 +254,43 @@ This protocol covers inline skills only. A `context: fork` skill never asks: it 
    When verification PASSED:
    ```
    Would you like to:
-   A) Approve and continue to next phase
-   B) Review the deliverables first (I'll show contents)
-   C) Request changes before continuing
-   D) Stop here for now
+   - Approve and continue to next phase
+   - Review the deliverables first (I'll show contents)
+   - Request changes before continuing
+   - Stop here for now
    ```
 
    When verification FAILED:
    ```
    Verification found issues. Would you like to:
-   A) Recheck and approve after repair or scoped acceptance
-   B) Review the deliverables (I'll show contents)
-   C) Re-run the phase to fix issues
-   D) Stop here for now
+   - Approve after repair or scoped acceptance
+   - Review the deliverables (I'll show contents)
+   - Re-run the phase to fix issues
+   - Stop here for now
    ```
 
-   A remains blocked while deliverable failures are unresolved. Repair the outputs or record a scoped answer for each acceptable problem through [residue-triage.md](./residue-triage.md) before approval. Unknown checks must run before approval and cannot be accepted.
+   Approval remains refused while deliverable failures are unresolved. Repair the outputs or record a scoped answer for each acceptable problem through [residue-triage.md](./residue-triage.md) before approval. Unknown checks must run before approval and cannot be accepted.
 
 5. **WAIT for explicit user response**
 
    **HARD ENFORCEMENT:** For phases with `checkpoint: true`, a hook-level `checkpoint_gate` is set automatically when the skill completes. This gate:
    - Blocks any Skill invocation that targets a later phase
-   - Clears ONLY on explicit user approval (A/Approve) or an explicit `CHECKPOINT OVERRIDE: SKIP` waiver
+   - Clears ONLY when the operator approves in words and the orchestrator runs `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>`, or on an explicit `CHECKPOINT OVERRIDE: SKIP` waiver
    - Persists across sessions (crash/resume safe)
    - Cannot be bypassed by orchestrator decisions or "continue without questions" instructions
 
-   The user's response is detected by the UserPromptSubmit hook:
-   - `A` or `Approve` -> Gate cleared, next phase proceeds, unless deliverable verification failures are still open for the phase: then the hook refuses with a plain reply naming the phase and failed checks, and the phase stays put until the failure clears on rechecked evidence or scoped acceptance; at phases declaring `approval_skill` a generic approve is refused naming the owning skill
-   - `B` or `Review` -> Gate stays active (status: reviewing)
-   - `C` or `Changes` -> Gate stays active (status: changes_requested)
-   - `D` or `Stop` -> Gate stays active (status: stopped)
+   No fixed word or letter resolves the gate; recognizing an operator approval is the orchestrator's judgment. While the gate awaits, the UserPromptSubmit hook stamps the latest operator prompt onto the gate and the script carries the stamped text into the outcome record.
+   - Operator approves -> The orchestrator runs `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>`. The script resolves the gate and advances the phase unless it refuses with one line naming the reason: open deliverable verification failures (the phase stays put until the failure clears on rechecked evidence or scoped acceptance), no open gate for that phase, no stamped operator prompt on the gate, or a gate declaring `approval_skill` (the refusal names the owning skill, which approves it instead)
+   - Review, changes, or stop -> Gate stays active (status: awaiting_user); the orchestrator shows the deliverables, notes feedback, or marks the work stopped
    - `CHECKPOINT OVERRIDE: SKIP` -> Gate advances once through the same checked transition as approval, recording a durable `skipped` outcome bound to the phase entry; refused with a reason when approval would refuse (deliverable failures open, stale gate, stopped gate, no computable next phase, gate armed under a different phase entry) always refused at phases marked `approval_required`, whose reply names approve or stop as the alternatives; and refused at phases declaring `approval_skill`, whose reply names the owning skill; with no live gate it also applies when the current phase is a `checkpoint: true` phase whose skill never ran, and is refused otherwise
 
 6. **Update state.md** (after user responds):
 
-   | User Choice | State Update |
-   |-------------|--------------|
-   | Approve | Mark phase "Complete" in Progress, clear `pending_checkpoint`, set next phase |
-   | Review | No change (wait for follow-up) |
-   | Request changes | Keep phase "In review", note feedback in state |
+   | Operator Reply | State Update |
+   |----------------|--------------|
+   | Approve | Script resolves the gate; mark phase "Complete" in Progress, clear `pending_checkpoint`, set next phase |
+   | Review | No change (wait for follow-up); gate stays `awaiting_user` |
+   | Request changes | Keep phase "In review", note feedback in state; gate stays `awaiting_user` |
    | Stop | Set `blocked: true`, preserve current state |
 
 7. **Log decision** to `/.spec/orchestrator/checkpoints.md`
@@ -493,16 +491,18 @@ ORCHESTRATOR (Post-Phase Checkpoint):
 - Emphasized board certification in trust signals
 
 Would you like to:
-A) Approve and continue
-B) Review the content first
-C) Request changes
-D) Stop here"
+- Approve and continue
+- Review the content first
+- Request changes
+- Stop here"
 
-USER: "B"
+USER: "Show me the content first"
 
 ORCHESTRATOR: [Shows homepage.md content]
 
-USER: "Looks good. A"
+USER: "Looks good, go ahead"
+
+ORCHESTRATOR: [Runs bun .claude/workflow/scripts/approve-checkpoint.ts --phase homepage-content]
 
 ORCHESTRATOR: "Approved. Proceeding to next phase..."
 ```

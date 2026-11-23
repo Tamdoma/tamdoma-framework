@@ -44,6 +44,7 @@ const RECONCILE = path.join(SOURCE_ROOT, '.claude/hooks/scripts/effort-evidence-
 const RECHECK = path.join(SOURCE_ROOT, '.claude/hooks/scripts/recheck-completion.ts');
 const FTS_FIXTURES = path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/fork-terminal-stop');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
+const APPROVE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/approve-checkpoint.ts');
 const ACCEPT_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/record-residue-acceptance.ts');
 const ENTER_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/enter-blueprint.ts');
 const RECONCILE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/reconcile-phase.ts');
@@ -448,10 +449,13 @@ function setStateField(key: string, value: string): void {
 
 // A completed batch dispatch leaves a notice_pending line; the first
 // UserPromptSubmit drains it, so the approval prompt lands on the second.
-function approveCheckpoint(): void {
+// The prompt only stamps the gate now; the approve script resolves it.
+function approveCheckpoint(phase: string): void {
   runHook(PROMPT_HOOK, { hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt: 'continue' });
   const r = runHook(PROMPT_HOOK, { hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt: 'APPROVE' });
-  if (r.status !== 0) throw new Error('approve failed: ' + r.stderr + r.stdout);
+  if (r.status !== 0) throw new Error('approve stamp failed: ' + r.stderr + r.stdout);
+  const s = runScript(APPROVE_CLI, ['--phase', phase]);
+  if (s.status !== 0) throw new Error('approve-checkpoint failed: ' + s.stderr + s.stdout);
 }
 
 function specRel(logPath: string): string {
@@ -709,10 +713,12 @@ test('race: two concurrent checkpoint approvals advance once', () => {
   setCheckpointGate({ blueprint: 'test-adv-basic', phase: 'a3', phaseIndex: 2, skill: 'test-pa-worker', phaseEnteredAt: readState().phaseEnteredAt });
 
   const payload = JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt: 'APPROVE' });
-  const a = spawnSync('bun', [PROMPT_HOOK], { input: payload, env: childEnv(), cwd: TEMP_ROOT, encoding: 'utf8', timeout: 30000 });
-  const b = spawnSync('bun', [PROMPT_HOOK], { input: payload, env: childEnv(), cwd: TEMP_ROOT, encoding: 'utf8', timeout: 30000 });
-  expect(a.status).toBe(0);
-  expect(b.status).toBe(0);
+  const stamp = spawnSync('bun', [PROMPT_HOOK], { input: payload, env: childEnv(), cwd: TEMP_ROOT, encoding: 'utf8', timeout: 30000 });
+  expect(stamp.status).toBe(0);
+  const a = runScript(APPROVE_CLI, ['--phase', 'a3']);
+  const b = runScript(APPROVE_CLI, ['--phase', 'a3']);
+  expect(a.status, 'first approve resolves: ' + a.stderr).toBe(0);
+  expect(b.status, 'second approve is refused, gate gone: ' + b.stderr).toBe(1);
 
   const st = readState();
   expect(st.phase).toBe('a4');
@@ -742,7 +748,7 @@ test('gate: checkpoint completion sets the gate; CLI close is refused; APPROVE a
   expect(cli.status).toBe(1);
   expect(cli.stderr).toContain('checkpoint');
 
-  approveCheckpoint();
+  approveCheckpoint('a3');
   const st = readState();
   expect(st.phase).toBe('a4');
   expect(st.currentPhaseIndex).toBe(3);

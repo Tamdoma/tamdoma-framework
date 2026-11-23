@@ -66,7 +66,7 @@ pending_checkpoint:
   type: null           # pre_phase | post_phase | parallel-group-complete | parallel-group-partial
   severity: null       # critical | standard | advisory
   phase: null          # phase name
-  status: null         # awaiting_user | reviewing | changes_requested | approved | stopped
+  status: null         # awaiting_user | approved | stopped
   context: null        # brief summary of what's being asked
   deliverables: []     # list of paths (if post_phase)
   asked_at: null       # ISO8601 timestamp
@@ -81,8 +81,9 @@ pending_checkpoint:
 **Checkpoint Gate:** For phases with `checkpoint: true`, a hard checkpoint gate is stored in the active execution `.spec/orchestrator/.hook-state.json` under `checkpoint_gate` (workspace-local when `workspace:` is set, root otherwise). This gate:
 - Is set automatically when the skill completes
 - Blocks Skill spawns targeting later phases
-- Persists across sessions until user approves
-- Status values: `awaiting_user`, `reviewing`, `changes_requested`, `approved`, `stopped`
+- Persists across sessions until the checkpoint resolves
+- Resolves when the operator approves in words and the orchestrator runs `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>`, when `CHECKPOINT OVERRIDE: SKIP` waives it, or when a satellite stop action marks it `stopped`
+- Status values: `awaiting_user`, `approved`, `stopped`
 
 ## Parallel Execution (PE1: when active)
 

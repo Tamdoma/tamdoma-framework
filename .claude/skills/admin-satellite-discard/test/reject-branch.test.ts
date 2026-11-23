@@ -5,8 +5,8 @@
 // Runs the real reject script as a subprocess (D9).
 
 import { describe, expect, test } from 'bun:test';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { createFixture, treeDigest, type DiscardFixture } from './fixture';
 
@@ -17,10 +17,31 @@ const intentOf = (fix: DiscardFixture): { discard_sites: string[]; halt_sites: s
   (fix.readLedger().update_cycles as { gate_intent: unknown }[]).at(-1)?.gate_intent as never;
 
 describe('reject 0.3.0 paths (criteria 1-2)', () => {
+  test('an invalid site leaves the armed legacy checkpoint and ledger unchanged', async () => {
+    const fix: DiscardFixture = await createFixture({ noCycle: true });
+    try {
+      fix.writeGatePhase();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
+      const beforeGate = fix.readGate();
+      const beforeState: string = readFileSync(fix.stateMdPath(), 'utf8');
+      const beforeLedger = fix.readLedger();
+
+      const result = fix.runReject(['misspelled-site'], 'operator rejected a selected site');
+
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain('SATELLITE_SITE_NOT_FOUND');
+      expect(fix.readGate()).toEqual(beforeGate);
+      expect(readFileSync(fix.stateMdPath(), 'utf8')).toBe(beforeState);
+      expect(fix.readLedger()).toEqual(beforeLedger);
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
   test('a 0.3.0 ledger with named sites halts them, resolves approve, prints DONE, returns void', async () => {
     const fix = await createFixture({ frozenLedger: true });
     try {
-      fix.writeGate();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
       const result = fix.runReject(['site-1'], 'frozen reason');
       expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
@@ -32,6 +53,10 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       expect(site1?.halt_reason).toBe('frozen reason');
       expect(site2?.current_state).toBe('live');
       expect(fix.readGate()).toBeNull();
+      const outcomes = JSON.parse(readFileSync(fix.hookStatePath(), 'utf8')) as { checkpoint_outcomes?: Record<string, { origin: string; outcome: string }> };
+      const outcome = Object.values(outcomes.checkpoint_outcomes ?? {})[0];
+      expect(outcome?.outcome, 'approved outcome recorded').toBe('approved');
+      expect(outcome?.origin, 'the rejecting script is the recorded origin').toBe('admin-satellite-reject');
 
       // void return: the same call in-process yields undefined.
       fix.writeGate();
@@ -41,6 +66,25 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       );
       expect(probe.code, probe.stderr).toBe(0);
       expect(probe.stdout).toContain('RECEIPT=void');
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
+  test('a refused resolution on a skill-owned gate leaves the ledger and gate unchanged', async () => {
+    const fix = await createFixture({ frozenLedger: true });
+    try {
+      fix.writeGate('awaiting_user', { approvalSkill: 'a-different-owner' });
+      const beforeGate = fix.readGate();
+      const beforeLedger = readFileSync(fix.ledgerPath(), 'utf8');
+
+      const result = fix.runReject(['site-1'], 'frozen reason');
+
+      expect(result.code, 'reject halts on the refused resolution').not.toBe(0);
+      expect(result.stderr).toContain('SATELLITE_RESOLVE_REFUSED');
+      expect(result.stderr).toContain('a-different-owner');
+      expect(fix.readGate()).toEqual(beforeGate);
+      expect(readFileSync(fix.ledgerPath(), 'utf8')).toBe(beforeLedger);
     } finally {
       fix.project.cleanup();
     }
@@ -62,6 +106,30 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     }
   });
 
+  test('legacy partial reject preserves a stopped checkpoint until RESUME', async () => {
+    const fix: DiscardFixture = await createFixture({ frozenLedger: true });
+    try {
+      fix.writeGatePhase();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
+      const stop = fix.runReject([], 'operator stopped the network');
+      expect(stop.code, stop.stderr).toBe(0);
+      expect(fix.readGate()?.status).toBe('stopped');
+      const beforeGate: string = readFileSync(fix.hookStatePath(), 'utf8');
+      const beforeState: string = readFileSync(fix.stateMdPath(), 'utf8');
+      const beforeLedger: string = readFileSync(fix.ledgerPath(), 'utf8');
+
+      const result = fix.runReject(['site-1'], 'operator rejected a selected site');
+
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain('RESUME');
+      expect(readFileSync(fix.hookStatePath(), 'utf8')).toBe(beforeGate);
+      expect(readFileSync(fix.stateMdPath(), 'utf8')).toBe(beforeState);
+      expect(readFileSync(fix.ledgerPath(), 'utf8')).toBe(beforeLedger);
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
   test('a 0.4.0 ledger with no cycle uses 0.3.0 semantics: named sites halt and the gate approves', async () => {
     const fix = await createFixture({ noCycle: true });
     try {
@@ -73,6 +141,36 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       expect(ledger.sites.find((site) => site.site_id === 'site-1')?.current_state).toBe('halted');
       expect(ledger.sites.find((site) => site.site_id === 'site-2')?.current_state).toBe('live');
       expect(fix.readGate()).toBeNull();
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+
+  test('legacy partial reject preserves the checkpoint bound to a different network', async () => {
+    const fix: DiscardFixture = await createFixture({ noCycle: true });
+    try {
+      fix.writeGatePhase();
+      fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
+      const boundNetwork: string = 'discard-bound-2026-q4';
+      const beforeState: string = readFileSync(fix.stateMdPath(), 'utf8')
+        .replace(`network_id: ${fix.networkId}`, `network_id: ${boundNetwork}`);
+      writeFileSync(fix.stateMdPath(), beforeState);
+      const boundLedgerPath: string = join(dirname(fix.controlRoot), boundNetwork, 'ledger.json');
+      mkdirSync(dirname(boundLedgerPath), { recursive: true });
+      const boundLedger: string = JSON.stringify({ ...fix.readLedger(), network_id: boundNetwork });
+      writeFileSync(boundLedgerPath, boundLedger);
+      const beforeGate: ReturnType<DiscardFixture['readGate']> = fix.readGate();
+      const beforeLedger: string = readFileSync(fix.ledgerPath(), 'utf8');
+
+      const result = fix.runReject(['site-1'], 'operator rejected a site on the other network');
+
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain(boundNetwork);
+      expect(result.stderr).toContain(fix.networkId);
+      expect(fix.readGate()).toEqual(beforeGate);
+      expect(readFileSync(fix.stateMdPath(), 'utf8')).toBe(beforeState);
+      expect(readFileSync(fix.ledgerPath(), 'utf8')).toBe(beforeLedger);
+      expect(readFileSync(boundLedgerPath, 'utf8')).toBe(boundLedger);
     } finally {
       fix.project.cleanup();
     }

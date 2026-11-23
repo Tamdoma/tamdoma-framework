@@ -61,6 +61,8 @@ export interface CheckpointGateState {
   phase_entered_at?: number | null;
   /** skill that owns this checkpoint's approval; absent on gates armed before the field existed */
   approval_skill?: string;
+  /** verbatim operator prompt stamped onto the gate while it awaits; copied onto the outcome when the gate resolves */
+  prompt_stamp?: { key: string; at: number; text: string };
 }
 
 export interface CheckpointOutcome {
@@ -68,8 +70,10 @@ export interface CheckpointOutcome {
   phase: string;
   phaseIndex: number;
   outcome: 'approved' | 'skipped';
-  origin: 'user-command';
+  /** caller that resolved the gate: 'approve-checkpoint', 'user-command', or the owning skill */
+  origin: string;
   resolvedAt: number;
+  prompt_stamp?: { key: string; at: number; text: string };
 }
 
 export interface ParallelOverrideState {
