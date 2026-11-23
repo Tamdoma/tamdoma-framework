@@ -7003,3 +7003,70 @@ describe('resolver-owned outputs.log_path (resolver-log-path leaf)', () => {
     });
   });
 });
+
+describe('handoff-inputs-checked', () => {
+  const FIXTURE_DIR = path.resolve(
+    __dirname,
+    'fixtures/handoff-inputs-checked/handoffs'
+  );
+
+  function loadFixture(name: string): Record<string, unknown> {
+    return JSON.parse(
+      fs.readFileSync(path.join(FIXTURE_DIR, name), 'utf8')
+    ) as Record<string, unknown>;
+  }
+
+  function expectRefusedInput(fixture: string, needle: string): void {
+    const handoff = loadFixture(fixture);
+    const result = validateHandoffSchema(handoff, String(handoff.skill));
+    expect(result.valid, `${fixture} should be refused`).toBe(false);
+    expect(
+      result.errors.some((error) => error.includes(needle)),
+      `${fixture} should refuse naming ${needle}; errors: ${JSON.stringify(result.errors)}`
+    ).toBe(true);
+  }
+
+  test('refuses the committed Buffalo a4534fc4 handoff copy naming unit_ids', () => {
+    expectRefusedInput(
+      'buffalo-a4534fc4-unit-ids.json',
+      'Invalid placeholder value for input unit_ids'
+    );
+  });
+
+  test('refuses the token as an array item of unit_ids', () => {
+    expectRefusedInput(
+      'unit-ids-array-item.json',
+      'Invalid placeholder value for input unit_ids[1]'
+    );
+  });
+
+  test('refuses the token in an optional string input', () => {
+    expectRefusedInput(
+      'writer-brief-section.json',
+      'Invalid placeholder value for input writer_brief_section'
+    );
+  });
+
+  test('refuses the token in an input key the manifest does not declare', () => {
+    expectRefusedInput(
+      'undeclared-input.json',
+      'Invalid placeholder value for input review_focus'
+    );
+  });
+
+  test('refuses the token in an input of a skill with no inputs manifest', () => {
+    expectRefusedInput(
+      'no-inputs-manifest.json',
+      'Invalid placeholder value for input note'
+    );
+  });
+
+  test('a value containing < passes, and the token inside objective passes', () => {
+    const handoff = loadFixture('pass-angle-bracket-objective.json');
+    const result = validateHandoffSchema(handoff, String(handoff.skill));
+    expect(
+      result.valid,
+      `angle-bracket text that is not the whole placeholder must pass; errors: ${JSON.stringify(result.errors)}`
+    ).toBe(true);
+  });
+});

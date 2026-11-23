@@ -109,16 +109,12 @@ phases:
     skill: test-verify
     objective: "Verify the completed development change."
     route: render
-    inputs:
-      phase_handoff_path: "<filled-by-orchestrator>"
     checkpoint: false
   - name: final-audit
     skill: test-audit-deliverable
     objective: "Audit the modified deliverables before operator approval."
     inputs:
       target_skill: dev-build-astro
-      deliverable_paths:
-        - "<filled-by-orchestrator>"
     checkpoint: true
 ```
 
@@ -147,9 +143,7 @@ phases:
     objective: "Plan the mockup variants: briefs, assignments, manifest, batch assignments."
     route: variant-planner
     inputs:
-      client_direction: "<operator direction>"
-      variant_count: "<operator's requested count; omit for the planner default>"
-      supplied_briefs: "<operator-supplied brief files; omit when none>"
+      client_direction: "Rebuild the landing for a spring promotion; keep the brand palette."
     checkpoint: false
   - name: variant-batch
     skill: design-variant-batch
@@ -164,15 +158,11 @@ phases:
     skill: test-verify
     objective: "Verify mockup content coverage."
     route: mockup-content
-    inputs:
-      phase_handoff_path: "<filled-by-orchestrator>"
     checkpoint: false
   - name: rendered-review
     skill: test-audit-design-impeccable
     objective: "Rendered functional and distinctness review of the built variants."
     route: rendered-variants
-    inputs:
-      phase_handoff_path: "<filled-by-orchestrator>"
     checkpoint: false
 ```
 
@@ -180,7 +170,7 @@ Walk rules:
 
 - `variant-batch` carries no `route` and no `work` hint: `design-variant-batch` is a `context: fork` worker with no `routes:` map, and the orchestrator expands batching per `/.claude/workflow/orchestrator/parallel.md` — one batch handoff per contiguous batch from the prep phase's `_batch-assignments.yaml`.
 - Every phase handoff the orchestrator writes for this walk carries `mode: blueprint` and `blueprint: <a real, existing blueprint name>` such as `website/local-business-website`. The recipe names the governing blueprint in the log's `## Handoff Notes`; prep (`batch-lane.ts`), rendered review (`rendered-variant-review`), and repair (`gate-repairs.ts`) refuse a null blueprint, so a null blueprint never runs and a fabricated blueprint name is never emitted.
-- Operator `variant_count` and `supplied_briefs` pass through the `variant-planner` phase's `inputs`. The handoff validator refuses a zero count, an unreadable or empty supplied brief, and more supplied briefs than the resolved count (explicit `variant_count`, else the planner default).
+- `client_direction`, `variant_count` and `supplied_briefs` pass through the `variant-planner` phase's `inputs` as literal values, never placeholders. The planner sets the latter two only when the operator request names them, omitting them otherwise. The handoff validator refuses a zero count, an unreadable or empty supplied brief, and more supplied briefs than the resolved count (explicit `variant_count`, else the planner default).
 
 ## Malformed Plan Handling
 

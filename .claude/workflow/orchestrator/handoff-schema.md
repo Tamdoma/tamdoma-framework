@@ -173,7 +173,9 @@ The handoff validator may return **warnings** alongside errors. Warnings are non
 |-----------------|---------|
 | `RECEIVING_CONTRACT_UNLOADABLE: <skill> <route> <file>: <cause>` | The receiving procedure's file is missing, its frontmatter does not parse, or its manifest cannot be validated |
 
-Admission checks inputs only against the receiving procedure's own manifest: the route's first entry when the route lists subroutines (SKILL.md `inputs:` when that entry declares none), else SKILL.md `inputs:`. It checks each declared input's presence, type, enum, bounds, one-of group and path security. It does not check that input paths exist on disk; the reading step owns that. A handoff that still carries `verified_inputs` is admitted and the key is ignored.
+Admission refuses unresolved placeholder values anywhere under `inputs`, including array items and nested object values. This check also applies to undeclared inputs and skills without an input manifest.
+
+Manifest checks use the receiving procedure's own manifest: the route's first entry when the route lists subroutines (SKILL.md `inputs:` when that entry declares none), else SKILL.md `inputs:`. The manifest governs input presence, type, enum, bounds, one-of groups and path security. The reading step checks whether input paths exist on disk. Admission ignores `verified_inputs` when present.
 
 Warnings appear in hook logs as `[WARN]` entries. They do not block skill invocation.
 

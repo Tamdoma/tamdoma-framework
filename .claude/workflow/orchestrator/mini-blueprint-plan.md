@@ -74,11 +74,11 @@ Use `outputs.deliverable_dir` whenever `work.items[]` is expanded into multi-ite
 
 ## Verify-Phase Handoffs
 
-Construct verification handoffs from the just-completed phase handoff and output paths.
+Construct verification handoffs from the just-completed phase handoff and output paths unless a rule below names a different source phase.
 
 For `test-verify`, set:
 
-- `inputs.phase_handoff_path`: path to the phase handoff being verified
+- `inputs.phase_handoff_path`: path to the phase handoff being verified. In the Design Request Walk, `content-verify` (route `mockup-content`) uses the `variant-planner` handoff.
 - `inputs.previous_phase_handoff_path`: previous phase handoff path when the selected `verify/*` subroutine needs upstream context
 
 For `test-audit-deliverable`, set:
@@ -86,6 +86,11 @@ For `test-audit-deliverable`, set:
 - `inputs.target_skill`: the skill whose output is being audited
 - `inputs.deliverable_paths`: each concrete output path under the completed phase's `outputs.deliverable_dir`
 - `inputs.execution_log_path`: the completed phase log when available
+
+For `test-audit-design-impeccable`, set:
+
+- `inputs.phase_handoff_path`: path to the phase handoff being audited. In the Design Request Walk, `rendered-review` (route `rendered-variants`) uses the `variant-finalize` handoff.
+- `inputs.previous_phase_handoff_path`: previous phase handoff path when a rule needs upstream comparison
 
 If a plan asks for a verification surface that does not exist, halt before writing the verification handoff and require a plan edit.
 
