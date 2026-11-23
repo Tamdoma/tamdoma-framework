@@ -398,7 +398,7 @@ selected_extension_ids: []
   });
 });
 
-describe('phase-sequence-done-log', () => {
+describe('phase-sequence-admission', () => {
 let ROOT_STATE_PATH = '';
 let WORKSPACE_STATE_PATH = '';
 let HANDOFFS_DIR = '';
@@ -497,19 +497,6 @@ afterAll(() => {
   cleanupFixture();
 });
 
-  test('1. Next slot allowed when current phase has a DONE log', () => {
-    const phaseSeq = loadPhaseSequence();
-    writeStateAtPhase('development-data-extraction');
-    writeDoneHandoff('development-data-extraction');
-    writeLog('success');
-
-    const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
-      phaseName: 'development-data-extraction-finalize'
-    });
-    expect(result.allowed, 'Next slot should be allowed with a DONE log for the current phase').toBe(true);
-  });
-
   test('2. Next slot blocked when the DONE log is missing', () => {
     const phaseSeq = loadPhaseSequence();
     writeStateAtPhase('development-data-extraction');
@@ -580,20 +567,7 @@ afterAll(() => {
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
   });
 
-  test('7. partial status counts as DONE', () => {
-    const phaseSeq = loadPhaseSequence();
-    writeStateAtPhase('development-data-extraction');
-    writeDoneHandoff('development-data-extraction');
-    writeLog('partial');
-
-    const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
-      phaseName: 'development-data-extraction-finalize'
-    });
-    expect(result.allowed, 'status: partial should count as DONE').toBe(true);
-  });
-
-  test('8. Multi-slot skip allowed when skippedPhases covers the intermediate slot', () => {
+  test('8. Multi-slot skip allowed when skippedPhases covers every skipped phase', () => {
     const phaseSeq = loadPhaseSequence();
     writeStateAtPhase('development-data-extraction');
     writeDoneHandoff('development-data-extraction');
@@ -602,7 +576,7 @@ afterAll(() => {
     const result = phaseSeq.validatePhaseSequence({
       skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-data-verify', 'development-foundation-component-verify', 'development-page-assembly-prep']
+      skippedPhases: ['development-data-extraction', 'development-component-build', 'development-data-extraction-finalize', 'development-foundation-data-verify', 'development-foundation-component-verify', 'development-page-assembly-prep']
     });
     expect(result.allowed, 'Recorded skip of the intermediate slots should allow the jump').toBe(true);
     expect(result.message, 'Allow message should name the recorded skip').toContain('development-foundation-data-verify');
@@ -664,23 +638,9 @@ afterAll(() => {
     const result = phaseSeq.validatePhaseSequence({
       skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-data-verify', 'development-foundation-component-verify', 'development-page-assembly-prep', 'wireframing']
+      skippedPhases: ['development-data-extraction', 'development-component-build', 'development-data-extraction-finalize', 'development-foundation-data-verify', 'development-foundation-component-verify', 'development-page-assembly-prep', 'wireframing']
     });
     expect(result.allowed, 'A stale listed name outside the required set must not block').toBe(true);
-  });
-
-  test('13. Residue log with partial status does not count as DONE', () => {
-    const phaseSeq = loadPhaseSequence();
-    writeStateAtPhase('development-data-extraction');
-    writeDoneHandoff('development-data-extraction');
-    writeLog('partial', '## Summary\n\nCoverage: residue: header checks');
-
-    const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
-      phaseName: 'development-data-extraction-finalize'
-    });
-    expect(result.allowed, 'A residue log must not count as DONE').toBe(false);
-    expect(result.message, 'Block message should mention skipping').toContain('Skipped');
   });
 
   test('14b. A saved index naming another phase blocks and names reconcile-phase', () => {
@@ -701,86 +661,72 @@ current_phase_index: 3
     expect(result.message).toContain('reconcile-phase');
   });
 
-  test('14. partial status with Coverage: complete still counts as DONE', () => {
+  // admission-reads-phase criteria 1+2: admission reads the saved phase
+  // only; a DONE log on disk never admits the next slot, and the refusal
+  // names the open phase plus its recheck command only when an open
+  // dispatch record exists for it.
+
+  function hookStatePath(): string {
+    return path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', '.hook-state.json');
+  }
+
+  function writeOpenDispatchRecord(phase: string): void {
+    fs.mkdirSync(HANDOFFS_DIR, { recursive: true });
+    const handoffFile = 'handoff-open-' + phase + '.json';
+    fs.writeFileSync(path.join(HANDOFFS_DIR, handoffFile), JSON.stringify({
+      mode: 'blueprint',
+      blueprint: 'website/local-business-website',
+      skill: 'dev-build-astro',
+      phase,
+      outputs: { log_path: LOG_PATH_FIELD }
+    }), 'utf8');
+    const key = '.spec/workspaces/website/orchestrator/handoffs/' + handoffFile;
+    fs.writeFileSync(hookStatePath(), JSON.stringify({
+      skill_dispatches: {
+        [key]: {
+          session_id: 'sess-admission',
+          skill: 'dev-build-astro',
+          handoff_path: '/.spec/workspaces/website/orchestrator/handoffs/' + handoffFile,
+          log_path: LOG_PATH_FIELD,
+          window_key: key,
+          opened_at: 1
+        }
+      }
+    }), 'utf8');
+  }
+
+  test('18. Refusal names the open phase and no recheck without an open record', () => {
     const phaseSeq = loadPhaseSequence();
     writeStateAtPhase('development-data-extraction');
     writeDoneHandoff('development-data-extraction');
-    writeLog('partial', '## Summary\n\nCoverage: complete');
+    writeLog('success');
+    fs.rmSync(hookStatePath(), { force: true });
 
     const result = phaseSeq.validatePhaseSequence({
       skillName: 'dev-build-astro',
       phaseName: 'development-data-extraction-finalize'
     });
-    expect(result.allowed, 'status: partial with Coverage: complete should count as DONE').toBe(true);
+    expect(result.allowed, 'a DONE log on disk must not admit the next slot').toBe(false);
+    expect(result.message, 'refusal names the open phase').toContain('development-data-extraction');
+    expect(result.message, 'no open record names no recheck').not.toContain('recheck-completion.ts');
   });
 
-  // walk-rewind criterion 3: after a rewind stamps a fresh phase_entered_at,
-  // a DONE handoff/log pair left from the previous entry must not admit the
-  // next slot. Evidence postdates phase_entered_at or it does not count.
-
-  const PHASE_ENTERED_AT = 1750000000000;
-  const STALE_MTIME = new Date(PHASE_ENTERED_AT - 60_000);
-  const FRESH_MTIME = new Date(PHASE_ENTERED_AT + 60_000);
-
-  function writeStateAtPhaseWithEntry(phase: string): void {
-    writeWorkspaceStateMd(`---
-mode: blueprint
-blueprint: website/local-business-website
-phase: ${phase}
-phase_entered_at: ${PHASE_ENTERED_AT}
----
-`);
-  }
-
-  function handoffPath(): string {
-    return path.join(HANDOFFS_DIR, 'handoff-done.json');
-  }
-
-  test('15. Next slot blocked when the DONE handoff predates phase_entered_at', () => {
+  test('19. Refusal names the open phase and its recheck with an open record', () => {
     const phaseSeq = loadPhaseSequence();
-    writeStateAtPhaseWithEntry('development-data-extraction');
+    writeStateAtPhase('development-data-extraction');
     writeDoneHandoff('development-data-extraction');
     writeLog('success');
-    fs.utimesSync(handoffPath(), STALE_MTIME, STALE_MTIME);
-    fs.utimesSync(LOG_PATH, FRESH_MTIME, FRESH_MTIME);
+    writeOpenDispatchRecord('development-data-extraction');
 
     const result = phaseSeq.validatePhaseSequence({
       skillName: 'dev-build-astro',
       phaseName: 'development-data-extraction-finalize'
     });
-    expect(result.allowed, 'a stale handoff must not count as fresh DONE evidence').toBe(false);
-    expect(result.message).toContain('Skipped');
-  });
-
-  test('16. Next slot blocked when the DONE log predates phase_entered_at', () => {
-    const phaseSeq = loadPhaseSequence();
-    writeStateAtPhaseWithEntry('development-data-extraction');
-    writeDoneHandoff('development-data-extraction');
-    writeLog('success');
-    fs.utimesSync(handoffPath(), FRESH_MTIME, FRESH_MTIME);
-    fs.utimesSync(LOG_PATH, STALE_MTIME, STALE_MTIME);
-
-    const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
-      phaseName: 'development-data-extraction-finalize'
-    });
-    expect(result.allowed, 'a stale log must not count as fresh DONE evidence').toBe(false);
-    expect(result.message).toContain('Skipped');
-  });
-
-  test('17. Next slot allowed when handoff and log postdate phase_entered_at', () => {
-    const phaseSeq = loadPhaseSequence();
-    writeStateAtPhaseWithEntry('development-data-extraction');
-    writeDoneHandoff('development-data-extraction');
-    writeLog('success');
-    fs.utimesSync(handoffPath(), FRESH_MTIME, FRESH_MTIME);
-    fs.utimesSync(LOG_PATH, FRESH_MTIME, FRESH_MTIME);
-
-    const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
-      phaseName: 'development-data-extraction-finalize'
-    });
-    expect(result.allowed, 'fresh DONE evidence admits the next slot').toBe(true);
+    expect(result.allowed, 'a DONE log on disk must not admit the next slot').toBe(false);
+    expect(result.message, 'refusal names the open phase').toContain('development-data-extraction');
+    expect(result.message, 'an open record names the recheck for that phase').toEndWith(
+      'bun .claude/hooks/scripts/recheck-completion.ts --step development-data-extraction',
+    );
   });
 });
 

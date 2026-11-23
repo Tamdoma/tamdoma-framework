@@ -2642,6 +2642,19 @@ test('recheck completed-walk: a persisted blocked deferral refuses naming the le
   expect(Object.keys(hookState().deferred_progressions ?? {})).toContain('sess-orphan-def2:' + deferral.toolUseId);
 }, 90000);
 
+// admission-reads-phase criterion 3: a mid-walk record whose phase is not
+// current refuses naming the two phases instead of 'completion already
+// passed'.
+test('recheck phase-mismatch: an unfinished record of a left phase prints "phase <x> is not current (<y>)"', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a2', 1);
+  const orphan = seedOrphanRecord('test-pa-worker', 'a1', 'test-adv-basic');
+  const r = runRecheck(selectorArgs('a1', dispatches()[orphan.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('phase a1 is not current (a2)');
+  expect(dispatches()[orphan.key], 'refused record kept').toBeDefined();
+}, 90000);
+
 // A passed blueprint-mode record of phase a4: the sibling whose success
 // completed the walk.
 function seedRecordPassed() {

@@ -353,15 +353,18 @@ function forkTranscript(agentId: string, pin: { model: string; effort: string })
   return abs;
 }
 
-function completeDispatch(phase: string): { abs: string; handoff: Record<string, any> } {
-  const { abs, handoff } = phaseHandoff(phase);
-  writeHandoff(abs, handoff);
-  const toolUseId = nextId('tu');
-  const agentId = nextId('agent');
-  const pre = runHook(SKILL_HOOK, {
+function invokeDispatch(abs: string, toolUseId: string): ReturnType<typeof spawnSync> {
+  return runHook(SKILL_HOOK, {
     hook_event_name: 'PreToolUse', session_id: SESSION, tool_name: 'Skill',
     tool_use_id: toolUseId, tool_input: { skill: 'test-pa-worker', args: specRef(abs) },
   });
+}
+
+function completeDispatch({ abs, handoff }: ReturnType<typeof phaseHandoff>): ReturnType<typeof phaseHandoff> {
+  writeHandoff(abs, handoff);
+  const toolUseId = nextId('tu');
+  const agentId = nextId('agent');
+  const pre = invokeDispatch(abs, toolUseId);
   if (pre.status !== 0) throw new Error('pretool refused: ' + pre.stderr + pre.stdout);
   writeLogFor(handoff);
   const rec = runHook(POST_HOOK, {
@@ -449,13 +452,18 @@ test('each split check is accepted only by its own empty-envelope run, in sequen
     resetAll();
     blueprintState(DATA, 0);
 
-    const gData = completeDispatch(DATA);
-    // Kernel mtimes come from a coarse clock that can lag Date.now() by one
-    // tick (10 ms at CONFIG_HZ=100); force that lag on the data handoff so the
-    // DONE-log allowance must count a handoff written right after entry.
-    const dataWrittenAt = fs.statSync(gData.abs).mtimeMs;
-    fs.utimesSync(gData.abs, new Date(dataWrittenAt), new Date(dataWrittenAt - 10));
-    const gCompEarly = completeDispatch(COMPONENT);
+    const gData = completeDispatch(phaseHandoff(DATA));
+    const earlyComponent = phaseHandoff(COMPONENT);
+    writeHandoff(earlyComponent.abs, earlyComponent.handoff);
+    const early = invokeDispatch(earlyComponent.abs, nextId('tu'));
+    expect(early.status, String(early.stderr)).toBe(2);
+    expect(String(early.stderr)).toContain('[BLOCK][phase-sequence]');
+
+    // A recorded skip admits the component dispatch while data still owns the phase.
+    const gCompEarly = completeDispatch({
+      ...earlyComponent,
+      handoff: { ...earlyComponent.handoff, skipped_phases: [DATA] },
+    });
     const logsDir = path.dirname(specRel(gData.handoff.outputs.log_path));
     expect(path.dirname(specRel(gCompEarly.handoff.outputs.log_path)) === logsDir, 'both runs share one logs folder').toBe(true);
 
@@ -483,10 +491,10 @@ test('each split check is accepted only by its own empty-envelope run, in sequen
     writeRepairs(path.join(logsDir, gCompEarly.handoff.id), gCompEarly.handoff.id, []);
     const stale = advance(['--from', COMPONENT, '--gate-handoff', specRef(gCompEarly.abs)]);
     expect(stale.status === 1, 'stale dispatch must refuse, got ' + stale.status + ': ' + stale.stdout).toBe(true);
-    expect(String(stale.stderr).includes('refused:'), 'refusal must say refused: ' + stale.stderr).toBe(true);
+    expect(String(stale.stderr)).toContain('not after phase_entered_at');
 
     // Fresh component run with an empty envelope accepts; prep is reachable.
-    const gComp = completeDispatch(COMPONENT);
+    const gComp = completeDispatch(phaseHandoff(COMPONENT));
     writeRepairs(path.join(logsDir, gComp.handoff.id), gComp.handoff.id, []);
     const closeComp = advance(['--from', COMPONENT, '--gate-handoff', specRef(gComp.abs)]);
     expect(closeComp.status === 0, 'component close: ' + closeComp.stderr + closeComp.stdout).toBe(true);

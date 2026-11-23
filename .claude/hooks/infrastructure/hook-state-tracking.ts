@@ -405,7 +405,7 @@ function blueprintDispatchMode(record: SkillDispatch): boolean {
 
 // Phase of a blueprint-mode handoff record, or null when the record's
 // handoff is missing, unparsable, not blueprint-mode, or has no phase.
-function blueprintHandoffPhase(record: { handoff_path: string }): string | null {
+export function blueprintHandoffPhase(record: { handoff_path: string }): string | null {
   if (record.handoff_path === '') {
     return null;
   }
