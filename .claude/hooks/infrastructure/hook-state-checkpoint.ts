@@ -462,8 +462,9 @@ function resolveGateTransition(
         write: null
       };
     }
-    if (opts?.proof?.kind === 'stamp' && (persistedGate?.status !== 'awaiting_user'
-      || persistedGate.prompt_stamp?.key !== opts.proof.stampedGate.prompt_stamp?.key)) {
+    if (opts?.proof?.kind === 'stamp' && persistedGate?.status !== 'stopped'
+      && (persistedGate?.status !== 'awaiting_user'
+        || persistedGate.prompt_stamp?.key !== opts.proof.stampedGate.prompt_stamp?.key)) {
       return {
         result: emptyTransitionOutcome({ status: 'invalid-gate', message: `Checkpoint gate for "${opts.phase}" is no longer awaiting approval on the stamped prompt` }),
         write: null
