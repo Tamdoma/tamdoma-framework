@@ -61,6 +61,7 @@ import type {
   StepBaseline,
   StopCondition,
   SuspendedStop,
+  BackgroundTaskSnapshot,
   TerminalOutputSnapshot,
   TriageBuildBinding,
   TriageProblem,
@@ -1845,7 +1846,7 @@ export interface AgentStopInput {
   // callers) is unreadable evidence, so it suspends as offer-unknown.
   offer?: { state: 'offered' | 'not-offered' | 'unknown'; detail: string | null };
   last_assistant_message?: string;
-  background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
+  background_tasks?: BackgroundTaskSnapshot[];
 }
 
 export interface AgentStopVerdict {
@@ -2067,6 +2068,31 @@ export function recordSuspendedStop(windowKey: string, suspended: SuspendedStop,
   });
 }
 
+// Queues the one suspension notice of a handed-back worker's stop that
+// still owns running background shells: the stop handler and the held-stop
+// drain share this branch, outside the child-not-terminal re-judge. The
+// line names each running shell by id and its task description; the caller
+// decides handed-back from the stop's own judged instant and gates on the
+// judged conditions, so a superseded held stop queues nothing.
+export function queueShellStallNotice(
+  dispatch: SkillDispatch,
+  conditions: StopCondition[],
+  tasks: BackgroundTaskSnapshot[] | undefined
+): void {
+  const shells = conditions.filter((condition) => condition.kind === 'shell-running');
+  if (shells.length === 0) return;
+  const names = shells.map((condition) => {
+    const task = (tasks ?? []).find((entry) => entry.id === condition.id);
+    const description = task?.description !== undefined && task.description !== '' ? ` (${task.description})` : '';
+    return `shell ${condition.id ?? 'unknown'}${description}`;
+  });
+  queueSuspensionNotice(
+    dispatch.window_key,
+    `Skill ${dispatch.skill} suspended on background shells: ${names.join('; ')}. Replay: ${replayCommand(dispatch)}`,
+    JSON.stringify(shells.map((condition) => [condition.kind, condition.id ?? '', condition.detail]))
+  );
+}
+
 // Queues a suspension notice line on the open dispatch without completing
 // it: the completion publisher still owns completed_at. The key dedups
 // requeues of an unchanged condition set; a completed or missing record is
@@ -2085,7 +2111,7 @@ export function holdPendingStop(
   sessionId: string,
   agentId: string,
   lastAssistantMessage?: string,
-  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'rule_outcome' | 'stop_event_index' | 'conditions' | 'permission_mode' | 'background_tasks'>,
+  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'rule_outcome' | 'stop_event_index' | 'conditions' | 'handed_back' | 'permission_mode' | 'background_tasks'>,
   now: number = Date.now()
 ): void {
   mutateHookStateStrict((state) => {
@@ -2110,6 +2136,9 @@ export function holdPendingStop(
     }
     if (fields?.conditions !== undefined) {
       stop.conditions = fields.conditions;
+    }
+    if (fields?.handed_back !== undefined) {
+      stop.handed_back = fields.handed_back;
     }
     if (fields?.permission_mode !== undefined) {
       stop.permission_mode = fields.permission_mode;

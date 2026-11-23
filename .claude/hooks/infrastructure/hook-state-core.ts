@@ -565,11 +565,18 @@ export interface RecoveredChildProof {
   terminal: 'handback' | 'final-reply' | 'failed-terminal';
 }
 
+export interface BackgroundTaskSnapshot {
+  id?: string;
+  type?: string;
+  status?: string;
+  description?: string;
+}
+
 export interface SuspendedStop {
   at: number;
   agent_transcript_path?: string;
   last_assistant_message?: string;
-  background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
+  background_tasks?: BackgroundTaskSnapshot[];
   permission_mode?: string;
   conditions: StopCondition[];
 }
@@ -589,8 +596,11 @@ export interface PendingSkillStop {
   rule_outcome?: 'terminal' | 'suspended';
   stop_event_index?: number;
   conditions?: StopCondition[];
+  // The ledger handback read under the held stop's own judgment lock: the
+  // drain's shell-notice gate reads this frozen fact, never a later write.
+  handed_back?: boolean;
   permission_mode?: string;
-  background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
+  background_tasks?: BackgroundTaskSnapshot[];
 }
 
 // Lifecycle ledger: one entry per session+agent, fed by launch receipts,

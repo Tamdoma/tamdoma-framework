@@ -17,7 +17,7 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, isSlotSkillName, lifecycleEventPosition, noStartAfterStop, queueSuspensionNotice, readLedgerEntry, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, replayCommand, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
+import { bindDispatchAgent, isSlotSkillName, lifecycleEventPosition, noStartAfterStop, queueShellStallNotice, queueSuspensionNotice, readLedgerEntry, openPendingInlineCompletion, persistForkedSkillReceipt, readHookState, recordSuspendedStop, releaseSlotDispatch, replayCommand, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { rejudgeSuspendedWorkerStop } from '../infrastructure/absent-child-proof';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
@@ -266,6 +266,14 @@ async function main(): Promise<void> {
                 permission_mode: held.permission_mode,
                 conditions
               });
+              // The same shell branch the live stop runs: a handed-back
+              // worker's held stop on its own running shells queues the
+              // notice. handed_back and the judged conditions are both
+              // frozen at the held stop, so a stop judged before its
+              // handback and a superseded one stay silent.
+              if (held.handed_back === true) {
+                queueShellStallNotice(bind.record, conditions, held.background_tasks);
+              }
               // Only a re-judged suspension that still stands on children
               // alone notifies the orchestrator — and not when the child's
               // own transcript owes an Agent launch (live work).

@@ -9,9 +9,11 @@
  * mode, none of its own background shells listed running, and a terminal
  * latest stop on every background Agent child it launched. Any earlier stop
  * is a suspension that leaves the record, window and slot open and stores
- * its conditions on the record. A stop that arrives before its forked
- * receipt is held until the receipt binds the agent; a stop for an unknown
- * agent is held until it expires.
+ * its conditions on the record. A suspended stop on a running own shell
+ * queues one notice naming each shell by id and description once the
+ * worker has handed back; a stop before handback stays silent. A stop that
+ * arrives before its forked receipt is held until the receipt binds the
+ * agent; a stop for an unknown agent is held until it expires.
  *
  * Always exits 0: a stop hook never blocks the worker shutdown.
  */
@@ -19,7 +21,7 @@
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
-import { holdPendingStop, queueSuspensionNotice, readHookState, recordAgentStop, recordSuspendedStop, replayCommand, resolveDispatchByAgent } from '../infrastructure/hook-state';
+import { holdPendingStop, queueShellStallNotice, queueSuspensionNotice, readHookState, recordAgentStop, recordSuspendedStop, replayCommand, resolveDispatchByAgent } from '../infrastructure/hook-state';
 import { rejudgeSuspendedWorkerStop } from '../infrastructure/absent-child-proof';
 import type { StopCondition, SuspendedStop } from '../infrastructure/hook-state';
 import { waitForForkComplete, resolveHandbackOffer } from '../infrastructure/effort-evidence';
@@ -39,12 +41,13 @@ function backgroundTasksOf(raw: Record<string, unknown>): SuspendedStop['backgro
   const tasks = raw.background_tasks;
   if (!Array.isArray(tasks)) return undefined;
   return tasks.filter(
-    (task): task is { id?: string; type?: string; status?: string } =>
+    (task): task is { id?: string; type?: string; status?: string; description?: string } =>
       task !== null && typeof task === 'object' && !Array.isArray(task)
   ).map((task) => ({
     id: typeof task.id === 'string' ? task.id : undefined,
     type: typeof task.type === 'string' ? task.type : undefined,
-    status: typeof task.status === 'string' ? task.status : undefined
+    status: typeof task.status === 'string' ? task.status : undefined,
+    description: typeof task.description === 'string' ? task.description : undefined
   }));
 }
 
@@ -96,6 +99,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         stop_event_index: recorded.stop_event_index,
         conditions: recorded.conditions,
         permission_mode: permissionMode ?? undefined,
+        handed_back: recorded.handback !== null,
         background_tasks: backgroundTasks
       });
     } catch (error) {
@@ -141,18 +145,23 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     } catch (error) {
       console.log(`[subagentstop-skill] Suspension warning: ${(error as Error).message}`);
     }
-    if (rejudge !== null
-      && effective.conditions.every((condition) => condition.kind === 'child-not-terminal')
-      && !effective.conditions.some((condition) => condition.detail.includes('Agent child'))) {
-      try {
+    try {
+      // A handed-back worker's stop that still owns running shells queues
+      // one notice naming each; outside the child re-judge gate.
+      if (recorded.handback !== null) {
+        queueShellStallNotice(dispatch, effective.conditions, backgroundTasks);
+      }
+      if (rejudge !== null
+        && effective.conditions.every((condition) => condition.kind === 'child-not-terminal')
+        && !effective.conditions.some((condition) => condition.detail.includes('Agent child'))) {
         const line = `Skill ${dispatch.skill} suspended on background children: `
           + effective.conditions.map((condition) => `child ${condition.id ?? 'unknown'}: ${condition.detail}`).join('; ')
           + `. Replay: ${replayCommand(dispatch)}`;
         queueSuspensionNotice(dispatch.window_key, line,
           JSON.stringify(effective.conditions.map((condition) => [condition.kind, condition.id ?? '', condition.detail])));
-      } catch (error) {
-        console.log(`[subagentstop-skill] Notice warning: ${(error as Error).message}`);
       }
+    } catch (error) {
+      console.log(`[subagentstop-skill] Notice warning: ${(error as Error).message}`);
     }
     return 'suspended';
   }
