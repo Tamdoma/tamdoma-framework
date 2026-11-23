@@ -60,15 +60,17 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
     return `Invalid path for input ${key}: UNC paths not allowed`;
   }
 
-  // Consumers normalize again (normalizeDeclaredOutputPath, resolveRepoPathField);
-  // the check must hold for the spelling resolution converges to.
-  let normalizedInput = normalizeRepoPath(inputPath);
-  while (true) {
-    const again = normalizeRepoPath(normalizedInput);
-    if (again === normalizedInput) break;
-    normalizedInput = again;
+  // Trim the same edges repeated resolver normalization would remove.
+  const edgeDecoration = /[\s"']/;
+  let start = 0;
+  let end = inputPath.length;
+  while (start < end && edgeDecoration.test(inputPath[start])) {
+    start++;
   }
-  const segments = normalizedInput.toLowerCase().split('/');
+  while (end > start && edgeDecoration.test(inputPath[end - 1])) {
+    end--;
+  }
+  const segments = inputPath.slice(start, end).toLowerCase().split(/[/\\]/);
   const lastSegment = segments.length - 1;
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i];
