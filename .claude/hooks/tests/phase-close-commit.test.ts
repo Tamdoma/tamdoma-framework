@@ -495,23 +495,26 @@ test('R8: an item outside the declared directory is not a sweep root; no directo
   expect(git(['show', 'HEAD:out-r8/inside.md']), 'in-directory sibling committed').toBe('sibling inside the declared directory');
   expect(gitStatus('outside-r8'), 'outside item path never swept').toContain('?? outside-r8/draft.md');
 
-  // No deliverable_dir: the record contributes no sweep roots at all. The
-  // declared item still commits through the step commit; the sibling file
-  // under it can only commit via a sweep, which has no roots.
+  // The step commits the item. An edit after completion leaves the exact
+  // item path dirty at approval, when a handoff without a directory must
+  // contribute no sweep roots.
+  const item = 'out-r8items/only.md';
   const g = makeHandoff('r8g', {
     blueprint: BLUEPRINT,
     phase: 'gate-phase',
-    items: [{ unit_id: 'u1', output_path: 'out-r8items/only.md' }]
+    items: [{ unit_id: 'u1', output_path: item }]
   });
   admit(g.rel, g.handoff);
-  write('out-r8items/only.md', 'item path with no declared directory\n');
-  write('out-r8items/side.md', 'sibling under the item path\n');
+  write(item, 'completed item\n');
   writeFactsLog(g.handoff.outputs.log_path, ['u1']);
   completeDispatch(dispatchRecord(g.rel), { skillName: SKILL, argsPath: g.rel, handoff: g.handoff });
+  write(item, 'edited after completion\n');
 
   const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
   expect(resolution.status, 'gate resolves').toBe('resolved');
-  expect(gitStatus('out-r8items'), 'no declared directory: sibling under the item path uncommitted').toContain('?? out-r8items/side.md');
+  expect(readStatePhase(), 'approval advances to the last phase').toBe('last-phase');
+  expect(gitStatus(item), 'edit to the exact item path remains uncommitted').toBe(' M ' + item);
+  expect(git(['show', 'HEAD:' + item]), 'Git HEAD keeps the completed item').toBe('completed item');
 });
 
 // ============================================================================
