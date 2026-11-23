@@ -74,11 +74,11 @@ inputs:
 
 For `type: path` inputs (and all output paths), hooks enforce:
 
-1. **No traversal**: Rejects paths containing `..`
+1. **No traversal.** A `..` segment is forbidden. Both `/` and `\` separate segments. Names such as `[...home].astro` and `a..b` are valid.
 2. **No absolute Windows paths**: Rejects `C:\...` or `D:\...`
 3. **No UNC paths**: Rejects `\\server\share` or `//server/share`
-4. **No sensitive paths**: Rejects `.git/`, `.env*`, `credentials`, `secrets/`
-5. **Repo-relative only**: Must start with `/.spec/`, `.spec/`, `/.claude/`, `.claude/`, or be relative (alphanumeric start)
+4. **No sensitive paths.** The check rejects `.git`, `.env`, `.envrc`, `.env.local`, and `.env.*.local` segments at any depth. It also rejects `secret` and `secrets` as non-final segments. These names are matched case-insensitively. The segment rule allows names such as `credentials.astro`, `.env.production`, `.env.development`, and `.env.example`.
+5. **Repo-relative only.** The check accepts `.`, paths starting with an ASCII letter, digit, or underscore, and paths starting with an approved prefix such as `./`, `/.spec/`, `/.claude/`, or `/.temp/`. A leading slash is also allowed for paths rooted in the active named workspace, such as `/website/src/pages/[...home].astro` when `website` is active.
 
 For `path_class: workspace-artifact-root`, hooks additionally require the normalized path to equal or descend from the `<workspace>/` named by the root `/.spec/orchestrator/state.md` activation sentinel. Validation fails when the sentinel has no active workspace or names `global`, which has no physical artifact root. This class permits a not-yet-created target, so it does not perform the ordinary on-disk existence check. For `path_class: write-destination`, hooks enforce path security alone: no existence check and no workspace placement requirement.
 

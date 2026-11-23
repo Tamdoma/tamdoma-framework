@@ -113,21 +113,9 @@ inputs:
 
 ## Path Security Rules
 
-For `type: path` inputs (and all output paths), hooks enforce:
-
-| Rule | Rejected Examples |
-|------|-------------------|
-| No traversal | `../secret`, `foo/../bar` |
-| No absolute Windows paths | `C:\Users\...`, `D:\...` |
-| No UNC paths | `\\server\share`, `//server/share` |
-| No sensitive paths | `.git/`, `.env*`, `credentials`, `secrets/` |
+Hooks apply the [path security rules](../workflow/orchestrator/input-manifest.md#path-security-rules) to `type: path` inputs and output paths.
 
 Admission never checks that a path input exists on disk; the reading step owns that. A path with `path_class: workspace-artifact-root` also enforces exact-or-descendant placement under the active workspace folder. A path with `path_class: write-destination` enforces path security only, with no workspace placement; the handoff resolver keeps such a value when it does not exist yet and adds no verification action for it.
-
-**Allowed paths:**
-- `/.spec/...` or `.spec/...`
-- `/.claude/...` or `.claude/...`
-- Relative paths starting with alphanumeric characters
 
 ---
 
