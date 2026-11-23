@@ -459,10 +459,11 @@ test("a rerun halted on a declined branch leaves no outputs.json", async () => {
   }));
   await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/BRANCH_NOT_APPLY/);
   expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
-  // The halt rewrote the deliverable's decision to declined, so the gate
-  // evaluates the dir under its declined contract (config + verifying
-  // import) and correctly passes on the current state — never on the
-  // stale apply outputs, which are gone (asserted above).
+  // The test rewrote the deliverable's decision to declined before the
+  // rerun (a recorded preflight decline); the halt cleared outputs.json
+  // and threw. The gate then evaluates the dir under its declined
+  // contract (config + verifying import) and correctly exits 0 on the
+  // current state — never on the stale apply outputs, which are gone.
   expect(applyGate(dir).status).toBe(0);
 });
 
