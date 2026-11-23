@@ -53,7 +53,6 @@ export interface EvidenceExpected {
 export interface EvidenceObserved {
   models: string[];
   efforts: string[];
-  hookEffortLevel: string | null;
   hostVersions: string[];
   complete: boolean;
   assistantMessages: number;
@@ -173,7 +172,6 @@ export function classifyEvidence(expected: EvidenceExpected, observed: EvidenceO
     && observed.efforts.every((effort) => effort === expected.effort);
   const versionsOk = observed.hostVersions.length === observed.assistantMessages
     && observed.hostVersions.every((version) => compareVersions(version, HOST_VERSION_FLOOR) >= 0);
-  const hookOk = observed.hookEffortLevel === null || observed.hookEffortLevel === expected.effort;
 
-  return modelsOk && effortsOk && versionsOk && hookOk ? 'verified' : 'mismatch';
+  return modelsOk && effortsOk && versionsOk ? 'verified' : 'mismatch';
 }

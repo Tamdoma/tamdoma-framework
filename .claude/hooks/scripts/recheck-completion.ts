@@ -226,24 +226,28 @@ function replayKind(state: HookStateData, record: SkillDispatch): ReplayKind {
   return 'completion';
 }
 
-function latestEvidenceRecord(dispatchId: string): EffortEvidenceRecord | null {
+function dispatchEvidenceRecords(dispatchId: string): EffortEvidenceRecord[] {
   let content: string;
   try {
     content = fs.readFileSync(specPath('orchestrator', 'effort-evidence.jsonl'), 'utf8');
   } catch {
-    return null;
+    return [];
   }
-  let latest: EffortEvidenceRecord | null = null;
+  const records: EffortEvidenceRecord[] = [];
   for (const line of content.split('\n')) {
     if (line.trim() === '') continue;
     try {
       const record = JSON.parse(line) as EffortEvidenceRecord;
-      if (record.dispatch_id === dispatchId) latest = record;
+      if (record.dispatch_id === dispatchId) records.push(record);
     } catch {
       continue;
     }
   }
-  return latest;
+  return records;
+}
+
+function latestEvidenceRecord(dispatchId: string): EffortEvidenceRecord | null {
+  return dispatchEvidenceRecords(dispatchId).at(-1) ?? null;
 }
 
 // The worker's transcript and agent for an evidence rebuild: the retained
@@ -451,10 +455,17 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   const { dispatch } = attempt.match;
   const dispatchId = dispatchIdOf(dispatch);
   const ledger = ledgerEntry(state, dispatch);
+  const records: EffortEvidenceRecord[] = dispatchEvidenceRecords(dispatchId);
+  const supersedes: string | null = records.at(-1)?.record_id ?? null;
+  const latestStart = ledger?.events.findLast((event) => event.kind === 'start');
+  const taskStopWithoutLedgerStop: boolean = ledger !== null
+    && !ledger.events.some((event) => event.kind === 'stop')
+    && records.some((record) => record.source === 'taskstop'
+      && (latestStart === undefined || Date.parse(record.recorded_at) >= latestStart.at));
   let terminalEvidence: string | undefined;
   let lastMessage: string | null = null;
   let recovered: RecoveredChildProof[] = [];
-  if (ledger === null) {
+  if (ledger === null || taskStopWithoutLedgerStop) {
     const terminal = legacyTerminalEvidence(state, dispatch, dispatch.agent_id);
     if ('unresolved' in terminal) {
       // The deferred route stays handback-only: every refusal after the
@@ -481,13 +492,13 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   if (source.transcriptPath === null || dispatch.expected_pin === undefined) {
     return 'unresolved: no worker transcript to rebuild effort from';
   }
+  const deferredEntry = state.deferred_progressions?.[dispatchId];
   const input = {
     kind: 'fork' as const,
     transcriptPath: source.transcriptPath,
     agentId: source.agentId,
     sessionId: dispatch.session_id,
-    hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
-    lastAssistantMessage: lastMessage
+    lastAssistantMessage: lastMessage ?? deferredEntry?.last_assistant_message ?? null
   };
   const rebuilt = buildForkEvidence(dispatch.expected_pin, input, {
     session_id: dispatch.session_id,
@@ -497,7 +508,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     tool_use_id: dispatch.tool_use_id ?? null,
     agent_id: source.agentId,
     source: 'cli-replay',
-    supersedes: null
+    supersedes
   });
   rebuilt.dispatch_id = dispatchId;
 
@@ -528,11 +539,11 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
       transcriptPath: input.transcriptPath,
       agentId: input.agentId,
       sessionId: input.sessionId,
-      hookEffortLevel: input.hookEffortLevel,
       lastAssistantMessage: input.lastAssistantMessage
     },
     recovered_children: recovered.length > 0 ? recovered : undefined,
     evidenceSource: 'cli-replay',
+    effortEvidenceSupersedes: supersedes,
     recheck: true
   }, held);
   return result === null
@@ -622,7 +633,6 @@ function replayForkAttempt(state: HookStateData, attempt: Attempt, held: Paramet
       transcriptPath: source.transcriptPath,
       agentId: source.agentId,
       sessionId: dispatch.session_id,
-      hookEffortLevel: dispatch.suspended_stop?.effort_level ?? source.held?.effort_level ?? null,
       lastAssistantMessage: lastMessage ?? source.held?.last_assistant_message ?? null
     },
     recovered_children: recovered.length > 0 ? recovered : undefined,
@@ -673,7 +683,6 @@ function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Para
       transcriptPath: effort.transcriptPath,
       agentId: effort.agentId,
       sessionId: dispatch.session_id,
-      hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
       lastAssistantMessage: lastMessage
     },
     recovered_children: recovered.length > 0 ? recovered : undefined,

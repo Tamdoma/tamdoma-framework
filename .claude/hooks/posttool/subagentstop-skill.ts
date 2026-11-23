@@ -35,15 +35,6 @@ function firstNonEmptyString(values: unknown[]): string | null {
   return null;
 }
 
-function effortLevelOf(raw: Record<string, unknown>): string | null {
-  const effort = raw.effort;
-  if (typeof effort !== 'object' || effort === null || Array.isArray(effort)) {
-    return null;
-  }
-  const level = (effort as Record<string, unknown>).level;
-  return typeof level === 'string' && level !== '' ? level : null;
-}
-
 function backgroundTasksOf(raw: Record<string, unknown>): SuspendedStop['background_tasks'] {
   const tasks = raw.background_tasks;
   if (!Array.isArray(tasks)) return undefined;
@@ -69,7 +60,6 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
 
   const lastAssistantMessage = firstNonEmptyString([raw.last_assistant_message, raw.lastAssistantMessage]);
   const agentTranscriptPath = firstNonEmptyString([raw.agent_transcript_path, raw.agentTranscriptPath]);
-  const effortLevel = effortLevelOf(raw);
   const permissionMode = firstNonEmptyString([raw.permission_mode, raw.permissionMode]);
   const backgroundTasks = backgroundTasksOf(raw);
 
@@ -102,7 +92,6 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     try {
       holdPendingStop(sessionId, agentId, lastAssistantMessage ?? undefined, {
         agent_transcript_path: agentTranscriptPath ?? undefined,
-        effort_level: effortLevel ?? undefined,
         rule_outcome: recorded.outcome,
         stop_event_index: recorded.stop_event_index,
         conditions: recorded.conditions,
@@ -145,7 +134,6 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         last_assistant_message: lastAssistantMessage ?? undefined,
         background_tasks: backgroundTasks,
         permission_mode: permissionMode ?? undefined,
-        effort_level: effortLevel ?? undefined,
         conditions: effective.conditions
       });
     } catch (error) {
@@ -189,7 +177,6 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         transcriptPath: agentTranscriptPath,
         agentId,
         sessionId,
-        hookEffortLevel: effortLevel,
         lastAssistantMessage
       },
       ...(recovered.length > 0 ? { recovered_children: recovered } : {})

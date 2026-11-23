@@ -178,7 +178,6 @@ function forkInput(transcriptPath: string | null, overrides: Record<string, unkn
     transcriptPath,
     agentId: AGENT,
     sessionId: SESSION,
-    hookEffortLevel: 'medium' as string | null,
     // These fixtures end on an assistant entry whose text is the default
     // 'done'; the stop's last message proves arrival.
     lastAssistantMessage: 'done' as string | null,
@@ -214,7 +213,6 @@ describe('buildForkEvidence', () => {
     expect(record.observed).toEqual({
       models: ['claude-opus-5-5'],
       efforts: ['medium'],
-      hook_effort_level: 'medium',
       host_versions: ['2.1.280'],
       assistant_messages: 1,
     });
@@ -252,18 +250,6 @@ describe('buildForkEvidence', () => {
     const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
     expect(record.status).toBe('mismatch');
     expect(record.reason).toBe('host-version-below-floor');
-  });
-
-  test('hook effort level disagreement is mismatch', () => {
-    const transcriptPath = writeTranscript([forkAssistant()]);
-    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath, { hookEffortLevel: 'low' }), meta());
-    expect(record.status).toBe('mismatch');
-  });
-
-  test('null hook effort level still verifies', () => {
-    const transcriptPath = writeTranscript([forkAssistant()]);
-    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath, { hookEffortLevel: null }), meta());
-    expect(record.status).toBe('verified');
   });
 
   test('null transcript path is unverified missing-transcript', () => {
@@ -408,7 +394,6 @@ describe('waitForForkComplete', () => {
 
     holdPendingStop(SESSION, AGENT, 'last message', {
       agent_transcript_path: transcriptPath,
-      effort_level: 'medium',
     });
     const held = drainPendingStop(SESSION, AGENT);
     expect(held?.agent_transcript_path).toBe(transcriptPath);
@@ -420,7 +405,6 @@ describe('waitForForkComplete', () => {
       transcriptPath: held!.agent_transcript_path!,
       agentId: AGENT,
       sessionId: SESSION,
-      hookEffortLevel: held!.effort_level ?? null,
       lastAssistantMessage: held!.last_assistant_message ?? null,
     }, meta({ source: 'early-stop' }));
 
@@ -793,15 +777,13 @@ describe('effort state helpers', () => {
     expect(dispatch?.expected_pin).toEqual(EXPECTED);
   });
 
-  test('holdPendingStop carries transcript path and effort level to drainPendingStop', () => {
+  test('holdPendingStop carries transcript path to drainPendingStop', () => {
     holdPendingStop(SESSION, AGENT, 'last message', {
       agent_transcript_path: '/tmp/agent-abc.jsonl',
-      effort_level: 'medium',
     });
     const held = drainPendingStop(SESSION, AGENT);
     expect(held?.last_assistant_message).toBe('last message');
     expect(held?.agent_transcript_path).toBe('/tmp/agent-abc.jsonl');
-    expect(held?.effort_level).toBe('medium');
     expect(drainPendingStop(SESSION, AGENT)).toBeNull();
   });
 

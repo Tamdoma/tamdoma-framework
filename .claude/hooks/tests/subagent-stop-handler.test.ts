@@ -788,7 +788,6 @@ test('effort-a: verified fork records verified evidence and releases the slot', 
     expect(record.source).toBe('subagentstop');
     expect(record.transcript_path).toBe(run.forkTranscript);
     expect(record.observed.assistant_messages).toBe(2);
-    expect(record.observed.hook_effort_level).toBe('medium');
     expectSlotReleased(run);
     expect(windowOpen(run.handoff), 'verified fork closes window').toBe(false);
     expect(getEffortFailures(), 'verified fork writes no failure').toEqual({});
@@ -823,7 +822,7 @@ test('effort-b: multi-block verified fork records one verified record', async ()
   });
 }, { timeout: 30000 });
 
-test('effort-c: effort mismatch records mismatch, writes failure and releases the slot', async () => {
+test('effort-c: effort mismatch records mismatch, writes failure, defers the progression and releases the slot', async () => {
   await inTempRoot(async () => {
     ensureEffortSkill(EFFORT_SLOT);
     ensureEffortSkill(EFFORT_WORKER);
@@ -847,7 +846,10 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
     expect(record.reason).toBe('effort-mismatch');
     expect(record.observed.efforts).toEqual(['high', 'high']);
     expect(getEffortFailures()[run.dispatchId]?.status, 'mismatch writes effort failure').toBe('mismatch');
-    expect(getDeferredProgressions()[run.dispatchId], 'mismatch defers nothing').toBe(undefined);
+    // A mismatch defers like unverified: the stored stop message re-judges
+    // the transcript tail at the re-read without a rerun.
+    expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'mismatch defers the progression').toBe(run.log);
+    expect(getDeferredProgressions()[run.dispatchId]?.last_assistant_message, 'the deferral carries the stop message').toContain('DONE');
     expectSlotReleased(run);
     expect(stepCommits(), 'mismatch does not progress').toEqual(commitsBefore);
   });

@@ -1369,8 +1369,9 @@ output-type: log
       }
     }, null, 2)}\n`);
     // The next Skill call reconciles the pending entry first (record-less
-    // verified clear), and the still-open unrelated failure then blocks
-    // the call itself.
+    // verified clear). Effort failures no longer gate spawns
+    // (effort-from-transcript), so the call proceeds and the unmatched
+    // failure simply stays open for the reconciler.
     const callTranscript = '.temp/transcripts/hclaim-next.jsonl';
     writeTranscriptFixture(callTranscript, sessionId, 'tu-hc-next', '2.1.295');
     const result = runGuardedSkill(SKILL_NAME, handoffRel, {
@@ -1379,8 +1380,7 @@ output-type: log
       transcriptPath: path.join(tempRoot, callTranscript)
     });
 
-    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
-    expect(result.stderr, 'the remaining unmatched failure blocks the spawn').toContain('sess-hclaim:tu-other');
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
     const after = JSON.parse(fs.readFileSync(path.join(tempRoot, hookStateRel), 'utf8')) as {
       effort_failures?: Record<string, unknown>;
       pending_inline_completions?: Record<string, unknown>;

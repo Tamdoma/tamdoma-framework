@@ -126,6 +126,7 @@ export interface CompleteDispatchContext {
   effortEvidence?: EffortObservationInput;
   expectedPin?: { model: string; effort: string };
   evidenceSource?: EvidenceSource;
+  effortEvidenceSupersedes?: string | null;
   // Skill failure text supplied by posttool-failure-skill.ts, or by
   // posttool-taskstop-skill.ts for a stopped positional run; kept ahead of
   // every computed failure class.
@@ -164,7 +165,7 @@ interface EffortCompletionEvidence {
 export type CompletionFailureCode =
   | 'CONTEXT_DELIVERY_FAILED' | 'SKILL_FAILURE' | 'NO_LOG' | 'LOG_RESULT_FAILED'
   | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED' | 'HALT' | 'STATUS_FAILED'
-  | 'GATE_FAILED' | 'GATE_UNRUN' | 'VERIFICATION_FAILED' | 'PROGRESSION_BLOCKED' | 'EFFORT_UNVERIFIED';
+  | 'GATE_FAILED' | 'GATE_UNRUN' | 'VERIFICATION_FAILED' | 'PROGRESSION_BLOCKED' | 'EFFORT_UNVERIFIED' | 'EFFORT_MISMATCH';
 
 export type CompletionResult =
   | { outcome: 'passed'; skill: string; log: string | null }
@@ -397,10 +398,22 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     recordUnattributedFailureProblem(dispatch, failureEvidence, currentPhase);
   }
 
-  if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {
-    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, session_id: dispatch!.session_id, opened_at: dispatch!.opened_at }, originCtx);
+  if (deliveryEvidence === null && effort && effort.guarded && (effort.status === 'unverified' || effort.status === 'mismatch') && logPath) {
+    putDeferredProgression(effort.dispatchId, {
+      skillName,
+      logPath,
+      handoff_path: effort.handoffPath,
+      session_id: dispatch!.session_id,
+      opened_at: dispatch!.opened_at,
+      // A mismatch defers too: the stored stop message re-judges the
+      // transcript tail at the re-read without a rerun.
+      last_assistant_message: ctx.effortEvidence?.kind === 'fork' ? ctx.effortEvidence.lastAssistantMessage : null
+    }, originCtx);
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
+  const mismatchDetail: string | null = effort?.guarded && effort.status === 'mismatch'
+    ? `effort evidence mismatch (${effort.reason ?? 'unclassified'})`
+    : null;
 
   const completion: VerifiedCompletion | null = logPath && (failureEvidence === null || gateExcused) && effortEligible
     ? evaluateSkillCompletion(skillName, logPath, handoff, isHandoffSkill ? argsPath : null, openedAt)
@@ -415,12 +428,18 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), signal.line, logPath)
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
-    : unrunDetail !== null ? blockedResult(skillName, 'GATE_UNRUN', null, null, unrunDetail, logPath)
+    : unrunDetail !== null
+      ? blockedResult(skillName, 'GATE_UNRUN', null, null, mismatchDetail === null ? unrunDetail : mismatchDetail + '; ' + unrunDetail, logPath)
     // A positional skill can pass without naming a log after the failure
     // checks above and effort verification.
     : logPath === null && isPositionalSkill
-      ? effortEligible ? { outcome: 'passed', skill: skillName, log: null } : blockedResult(skillName, 'EFFORT_UNVERIFIED', null, null, 'effort evidence unverified', null)
+      ? effortEligible ? { outcome: 'passed', skill: skillName, log: null }
+        : mismatchDetail !== null
+          ? blockedResult(skillName, 'EFFORT_MISMATCH', null, null, mismatchDetail + '; recheck with ' + recoveryCommand, null)
+          : blockedResult(skillName, 'EFFORT_UNVERIFIED', null, null, 'effort evidence unverified', null)
     : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
+    : mismatchDetail !== null
+      ? blockedResult(skillName, 'EFFORT_MISMATCH', logPath, null, mismatchDetail + '; recheck with ' + recoveryCommand, logPath)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
     : completion.verification !== null && !completion.verification.passed
       ? verificationFailedResult(skillName, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', completion.verification, logPath)
@@ -745,7 +764,7 @@ function buildUnclassifiableRecord(
     transcript_path: input?.transcriptPath ?? null,
     interval: input?.kind === 'inline' ? { start_tool_use_id: input.startToolUseId, end: null } : null,
     expected: { model: '', effort: '' },
-    observed: { models: [], efforts: [], hook_effort_level: null, host_versions: [], assistant_messages: 0 },
+    observed: { models: [], efforts: [], host_versions: [], assistant_messages: 0 },
     status: 'unverified',
     reason: input === undefined ? 'missing-evidence-input' : 'missing-expected-pin',
     source: ctx.evidenceSource ?? (input?.kind === 'inline' ? 'inline-reconcile' : 'subagentstop'),
@@ -780,7 +799,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
       tool_use_id: dispatch.tool_use_id ?? null,
       agent_id: dispatch.agent_id ?? null,
       source: ctx.evidenceSource ?? (input.kind === 'inline' ? 'inline-reconcile' : 'subagentstop'),
-      supersedes: null
+      supersedes: ctx.effortEvidenceSupersedes ?? null
     };
     record = input.kind === 'fork'
       ? buildForkEvidence(expected, input, meta)

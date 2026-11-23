@@ -709,7 +709,10 @@ test('effort-g: mismatch with unrun ordinary gates still blocks progression', ()
   // (consume-only semantics). The notice the worker would have seen is
   // queued on the record for the next admission.
   const key = normalizeRepoRelative(run.handoff);
-  expect(String(getDispatches()[key]?.notice_line ?? ''), 'unrun gate blocks the completion').toContain('GATE_UNRUN');
+  const notice = String(getDispatches()[key]?.notice_line ?? '');
+  expect(notice, 'unrun gate blocks the completion').toContain('GATE_UNRUN');
+  expect(notice).toContain('effort evidence mismatch (model-mismatch)');
+  expect(notice).toContain('recheck-completion.ts --step');
   expect(String(getDispatches()[key]?.failure_evidence ?? ''), 'the unrun gate names the failure').toContain('verification gates unrun: coverage-complete');
 
   const record = expectSingleEvidence(run, EFFORT_GATED_WORKER);
@@ -719,6 +722,35 @@ test('effort-g: mismatch with unrun ordinary gates still blocks progression', ()
   expect(getEffortFailures()[run.dispatchId]?.status, 'mismatch writes effort failure').toBe('mismatch');
   expectSlotReleased(run);
   expect(stepCommits(), 'mismatch does not progress despite passing gates').toEqual(commitsBefore);
+}, { timeout: 120000 });
+
+// Criterion 2: a SubagentStop whose payload claims a different effort than
+// the transcript's every entry verifies from the transcript alone; the
+// payload field is untrusted and never read (issue effort-from-transcript).
+test('effort-hook-level: a mismatched effort.level claim still verifies from the transcript', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const run = runEffortDispatch('hook-level');
+  writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+  writeLiveSuccessLog(run.log, EFFORT_WORKER);
+
+  expect(runHandbackReceipt(run.sessionId, run.agentId).status, 'handback receipt').toBe(0);
+  const stop = runSubagentStop({
+    session_id: run.sessionId,
+    agent_id: run.agentId,
+    last_assistant_message: 'DONE\nLog: ' + run.log,
+    agent_transcript_path: run.forkTranscript,
+    effort: { level: 'high' }
+  });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const record = expectSingleEvidence(run);
+  expect(record.status, 'transcript entries at the pin verify despite the differing claim').toBe('verified');
+  expect(record.observed).not.toHaveProperty('hook_effort_level');
+  expect(getEffortFailures(), 'no effort failure is recorded').toEqual({});
+  expectSlotReleased(run);
+  expectProgressed(run.handoff);
 }, { timeout: 120000 });
 
 test('effort-i: TaskStop with a derived transcript records verified and releases the slot', () => {
@@ -863,7 +895,7 @@ test('positional-failed-log: a positional handback naming a FAILED log blocks LO
   expect(notice).toContain('blocked: LOG_RESULT_FAILED');
 }, { timeout: 120000 });
 
-test('positional-effort: a positional fork whose effort evidence mismatches blocks EFFORT_UNVERIFIED', () => {
+test('positional-effort: a positional fork whose effort evidence mismatches blocks EFFORT_MISMATCH', () => {
   clearStateArtifacts();
   const run = runPositionalDispatch('effort', 'acme');
   expect(positionalDispatch(run).expected_pin, 'positional record carries the launch pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
@@ -872,7 +904,8 @@ test('positional-effort: a positional fork whose effort evidence mismatches bloc
   const stop = runSubagentStop({ session_id: run.sessionId, agent_id: run.agentId, last_assistant_message: 'DONE', agent_transcript_path: run.forkTranscript, effort: { level: 'medium' } });
   expect(stop.status, 'positional stop exit: ' + stop.stderr).toBe(0);
   const notice = String(positionalDispatch(run).notice_line ?? '');
-  expect(notice).toContain('blocked: EFFORT_UNVERIFIED');
+  expect(notice).toContain('blocked: EFFORT_MISMATCH');
+  expect(notice).toContain('recheck with');
   expect(notice).not.toMatch(/Skill \S+ passed/);
 }, { timeout: 120000 });
 

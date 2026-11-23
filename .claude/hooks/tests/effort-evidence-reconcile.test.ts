@@ -31,12 +31,15 @@ const {
   putDeferredProgression,
   openPendingInlineCompletion,
   readHookState,
+  recordAgentStart,
+  replayCommand,
   setEffortFailure
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { appendEvidence, buildForkEvidence } = require('../infrastructure/effort-evidence') as typeof import('../infrastructure/effort-evidence');
 const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
 const { buildTriageProblems, recordAnswer, saveTriageProblems } = require('../infrastructure/residue-triage') as typeof import('../infrastructure/residue-triage');
-import type { SkillDispatch } from '../infrastructure/hook-state';
+const { effortProblemId, hardBreakKey } = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
+import type { DeferredProgression, SkillDispatch } from '../infrastructure/hook-state';
 import type { ParsedHandoff } from '../types';
 
 const SESSION = 'sess-reconcile';
@@ -72,6 +75,7 @@ version: "1.0.0"
 description: "Fixture skill for reconcile CLI tests"
 model: claude-opus-5-5
 effort: medium
+context: fork
 argument-kind: handoff
 output-type: log
 ---
@@ -174,7 +178,6 @@ function seedUnverifiedForkRecord(dispatch: SkillDispatch, transcriptPath: strin
     transcriptPath,
     agentId: AGENT,
     sessionId: dispatch.session_id,
-    hookEffortLevel: 'medium',
     // The lag-time records this seeds were written before the stop's last
     // message was threaded through; they carry none.
     lastAssistantMessage: null
@@ -228,6 +231,174 @@ function runReconcile(): SpawnSyncReturns<string> {
   });
 }
 
+function runRecheck(step: string, dispatch: SkillDispatch): SpawnSyncReturns<string> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'recheck-completion.ts'),
+    '--step', step, '--session', dispatch.session_id, '--window', dispatch.window_key, '--opened_at', String(dispatch.opened_at)], {
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+}
+
+// The stuck state the Buffalo run left behind (record 8e7cf6e0, issue
+// effort-from-transcript): a mismatch record whose observed carries the
+// hook's effort.level claim, a recorded effort failure, the deferred
+// progression the mismatch now stores, and the live dispatch's blocked
+// notice naming the printed recheck.
+function seedMismatchDeferral(label: string, transcript: string, lastMessage: string | null = null): SkillDispatch {
+  const dispatch = seedDispatch(label, { claimed_at: Date.now(), completed_at: Date.now() });
+  writeHandoff(label);
+  writeLog(label);
+  const record = buildForkEvidence(EXPECTED, {
+    kind: 'fork',
+    transcriptPath: transcript,
+    agentId: AGENT,
+    sessionId: SESSION,
+    lastAssistantMessage: lastMessage
+  }, {
+    session_id: SESSION,
+    skill: SKILL,
+    worker: null,
+    handoff_path: handoffRel(label),
+    tool_use_id: 'tu-' + label,
+    agent_id: AGENT,
+    source: 'taskstop',
+    supersedes: null
+  });
+  record.status = 'mismatch';
+  record.reason = 'hook-effort-mismatch';
+  (record.observed as Record<string, unknown>).hook_effort_level = 'high';
+  appendEvidence(record);
+  const dispatchId = SESSION + ':tu-' + label;
+  putDeferredProgression(dispatchId, {
+    skillName: SKILL,
+    logPath: logRel(label),
+    handoff_path: handoffRel(label),
+    opened_at: dispatch.opened_at,
+    last_assistant_message: lastMessage
+  } as DeferredProgression);
+  setEffortFailure(dispatchId, { skill: SKILL, phase: 'direct-mode', handoff_path: handoffRel(label), status: 'mismatch', record_id: record.record_id });
+  mutateHookStateStrict((state) => {
+    const stored = state.skill_dispatches?.[dispatch.window_key];
+    if (stored) {
+      stored.completion_outcome = 'blocked';
+      stored.failure_evidence = 'effort mismatch: hook-effort-mismatch';
+      stored.notice_line = `Skill ${SKILL} blocked: EFFORT_MISMATCH — effort evidence mismatch (hook-effort-mismatch); recheck with ${replayCommand(dispatch)}`;
+    }
+  });
+  return dispatch;
+}
+
+function expectMismatchCleared(dispatch: SkillDispatch, dispatchId: string, recordId: string): void {
+  const failure = { skill: SKILL, phase: 'direct-mode', record_id: recordId };
+  const stored = hookState().skill_dispatches?.[dispatch.window_key];
+  expect(stored?.completion_outcome, 'the drain completes the held dispatch').toBe('passed');
+  expect(hookState().effort_failures ?? {}, 'the effort failure is cleared').toEqual({});
+  expect(hookState().hard_breaks?.[hardBreakKey('effort', 'direct-mode', dispatchId, `${SKILL} direct-mode`)], 'the effort-veto fact is deleted').toBeUndefined();
+  expect((hookState().triage_problems ?? {})[effortProblemId(dispatchId, failure)], 'the effort problem is deleted').toBeUndefined();
+  expect(hookState().deferred_progressions?.[dispatchId], 'deferred progression consumed').toBeUndefined();
+}
+
+test('reconcile-effort-3: reconcile drains a mismatch deferral whose transcript verifies', () => {
+  const label = 'mismatch-clear';
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)]);
+  const dispatch = seedMismatchDeferral(label, transcript);
+  const dispatchId = SESSION + ':tu-' + label;
+
+  const result = runReconcile();
+  expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
+  const records = evidenceRecords();
+  expect(records.length, 'one superseding record').toBe(2);
+  expect(records[1].status).toBe('verified');
+  expect(records[1].source).toBe('cli-reconcile');
+  expect(records[1].supersedes).toBe(records[0].record_id);
+  expect(records[1].observed).not.toHaveProperty('hook_effort_level');
+  expectMismatchCleared(dispatch, dispatchId, records[0].record_id);
+});
+
+test('reconcile binds deferred gates and completion to the exact handoff attempt', () => {
+  writeFile(`.claude/skills/${SKILL}/verification-gates.json`, JSON.stringify({
+    gates: [{ id: 'coverage', type: 'evidence', blocking: true, evidence: { mustContain: ['Coverage: complete'] } }]
+  }));
+  const transcript = writeForkTranscript('attempt-identity', AGENT, SESSION, [
+    forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)
+  ]);
+  const replaced = seedMismatchDeferral('replaced', transcript);
+  const replacement = seedDispatch('replaced', {
+    tool_use_id: 'tu-replacement',
+    opened_at: replaced.opened_at + 1
+  });
+  const live = seedMismatchDeferral('slash-rooted', transcript);
+  const slashRooted = '/' + live.handoff_path;
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches![live.window_key].handoff_path = slashRooted;
+    state.deferred_progressions![SESSION + ':tu-slash-rooted'].handoff_path = slashRooted;
+  });
+
+  const result = runReconcile();
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  const dispatches = readHookState(true).skill_dispatches!;
+  expect({
+    replacement: dispatches[replacement.window_key],
+    liveOutcome: dispatches[live.window_key].completion_outcome
+  }).toEqual({ replacement, liveOutcome: 'passed' });
+});
+
+test('TaskStop recheck uses the handback transcript when the ledger has a start but no stop', () => {
+  const label = 'taskstop-start-only';
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [
+    forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)
+  ]);
+  recordAgentStart(SESSION, AGENT);
+  const dispatch = seedMismatchDeferral(label, transcript);
+  const dispatchId: string = SESSION + ':tu-' + label;
+  const priorRecordId: string = readHookState(true).effort_failures![dispatchId].record_id;
+
+  const result = runRecheck(SKILL, dispatch);
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expectMismatchCleared(dispatch, dispatchId, priorRecordId);
+});
+
+test('reconcile-effort-4: the printed recheck command clears a stored mismatch', () => {
+  const label = 'mismatch-recheck';
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)]);
+  const dispatch = seedMismatchDeferral(label, transcript);
+  const dispatchId = SESSION + ':tu-' + label;
+
+  const notice = hookState().skill_dispatches?.[dispatch.window_key]?.notice_line ?? '';
+  const match = /recheck-completion\.ts --step (\S+) --session (\S+) --window (\S+) --opened_at (\S+)/.exec(notice);
+  expect(match, 'the blocked notice names an executable recheck: ' + notice).not.toBeNull();
+  const result = runRecheck(match![1], { ...dispatch, session_id: match![2], window_key: match![3], opened_at: Number(match![4]) });
+  expect(result.status, 'recheck exit: ' + result.stderr + result.stdout).toBe(0);
+  const records = evidenceRecords();
+  expect(records.length, 'the replay appends its superseding record').toBeGreaterThanOrEqual(2);
+  expect(records[1].status, 'the superseding record verifies').toBe('verified');
+  expect(records[1].source).toBe('cli-replay');
+  expect(records[1].dispatch_id, 'the superseding record re-judges the same dispatch').toBe(records[0].dispatch_id);
+  expect(records[1].supersedes).toBe(records[0].record_id);
+  expectMismatchCleared(dispatch, dispatchId, records[0].record_id);
+});
+
+test('reconcile-effort-5: a mismatch deferral carries its stop message so reconcile can re-verify a plain text tail', () => {
+  const label = 'mismatch-final-reply';
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [forkAssistant(AGENT, SESSION)]);
+  const dispatch = seedMismatchDeferral(label, transcript, 'done');
+  const dispatchId = SESSION + ':tu-' + label;
+
+  const result = runReconcile();
+  expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
+  const records = evidenceRecords();
+  expect(records.length, 'one superseding record').toBe(2);
+  expect(records[1].status, 'the stored stop message re-verifies the transcript tail').toBe('verified');
+  expectMismatchCleared(dispatch, dispatchId, records[0].record_id);
+});
+
 test('B-F4: a checker-blocked inline completion remains pending until acceptance', () => {
   const label: string = 'checker-inline';
   seedDispatch(label, { claimed_at: Date.now(), completed_at: Date.now() });
@@ -276,7 +447,7 @@ for (const delivery of ['persisted', 'complete'] as const) {
       argsPath: dispatch.handoff_path,
       handoff,
       toolOutput: 'Log: /' + logRel(label),
-      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, hookEffortLevel: null, lastAssistantMessage: null }
+      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, lastAssistantMessage: null }
     });
     const stored: SkillDispatch = readHookState(true).skill_dispatches![dispatch.window_key];
     if (delivery === 'persisted') expect(stored.failure_evidence).toMatch(/context-delivery persisted/);
@@ -356,6 +527,7 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   writeHandoff('deferred');
   writeLog('deferred');
   const truncated = writeForkTranscript('deferred', AGENT, SESSION, [
+    forkPromptEntry(AGENT, SESSION),
     forkAssistant(AGENT, SESSION, {
       message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
     })
@@ -372,22 +544,24 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   expect(first.status, 'reconcile exit: ' + first.stderr).toBe(0);
   expect(reconcileSummary(first.stdout).results[dispatchId]).toBe('verified');
   const records = evidenceRecords();
-  expect(records.length, 'one superseding record').toBe(2);
+  expect(records.length, 'reconcile plus the completer each append a record').toBe(3);
   expect(records[1].status).toBe('verified');
   expect(records[1].source).toBe('cli-reconcile');
   expect(records[1].supersedes).toBe(records[0].record_id);
+  expect(records[2].status, 'the drain completion writes its own verified record').toBe('verified');
   expect(hookState().effort_failures ?? {}, 'verified clears the failure').toEqual({});
   expect(hookState().deferred_progressions ?? {}, 'deferred entry consumed').toEqual({});
+  expect(hookState().skill_dispatches?.[dispatch.window_key]?.completion_outcome, 'the deferred completion finalizes the live record').toBe('passed');
   // step_commits can never grow here (no git repo; keys mark only after a
   // real commit): the commit step's own stderr line is the observable that
   // the deferred completion ran to the step commit.
-  expect(first.stderr, 'progression reached the step commit').toContain('[step-commit]');
+  expect(first.stderr, 'progression reached the step commit: stdout=' + first.stdout).toContain('[step-commit]');
 
   const commitsAfterFirst = stepCommits();
   const second = runReconcile();
   expect(second.status, 'second reconcile exit: ' + second.stderr).toBe(0);
   expect(reconcileSummary(second.stdout).reconciled, 'second run has no targets').toBe(0);
-  expect(evidenceRecords().length, 'second run appends nothing').toBe(2);
+  expect(evidenceRecords().length, 'second run appends nothing').toBe(3);
   expect(stepCommits(), 'progression not applied twice').toEqual(commitsAfterFirst);
 });
 
@@ -526,7 +700,6 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
       transcriptPath: rerunTranscript,
       agentId: 'agent-reconcile-2',
       sessionId: SESSION,
-      hookEffortLevel: 'medium',
       lastAssistantMessage: null
     }
   });

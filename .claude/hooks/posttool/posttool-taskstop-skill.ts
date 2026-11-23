@@ -90,15 +90,6 @@ function isBareId(text: string): boolean {
   return trimmed !== '' && /^[A-Za-z0-9._-]{8,}$/.test(trimmed) && !/\s/.test(trimmed);
 }
 
-function effortLevelOf(raw: Record<string, unknown>): string | null {
-  const effort = raw.effort;
-  if (typeof effort !== 'object' || effort === null || Array.isArray(effort)) {
-    return null;
-  }
-  const level = (effort as Record<string, unknown>).level;
-  return typeof level === 'string' && level !== '' ? level : null;
-}
-
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow();
@@ -110,7 +101,6 @@ async function main(): Promise<void> {
     try { refreshLease(sessionId, leaseNow()); } catch {}
   }
   const transcriptPath: string | null = firstNonEmptyString([raw.transcript_path, raw.transcriptPath]);
-  const effortLevel: string | null = effortLevelOf(raw);
   const candidates: string[] = [];
   const pushCandidate = (id: string | null | undefined): void => {
     if (id && !candidates.includes(id)) {
@@ -176,7 +166,6 @@ async function main(): Promise<void> {
             : null,
           agentId,
           sessionId: dispatchSession ?? '',
-          hookEffortLevel: effortLevel,
           lastAssistantMessage: null
         },
         evidenceSource: 'taskstop'

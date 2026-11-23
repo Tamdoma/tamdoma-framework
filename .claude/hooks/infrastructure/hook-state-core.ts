@@ -397,6 +397,11 @@ export interface DeferredProgression {
   // admission time is invented for them. Such an entry can never pass the
   // checked completion and must drain (be deleted) before the phase closes.
   opened_at: number;
+  // The stop's last_assistant_message the deferral carried: the re-read
+  // judges a plain-text tail against it when the transcript ends without
+  // the handback result pair. Entries written before mismatch deferrals
+  // existed lack it and rebuild without it.
+  last_assistant_message?: string | null;
 }
 
 // Non-clean worktree state for one path under the declared roots at
@@ -561,7 +566,6 @@ export interface SuspendedStop {
   last_assistant_message?: string;
   background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
   permission_mode?: string;
-  effort_level?: string;
   conditions: StopCondition[];
 }
 
@@ -575,7 +579,6 @@ export interface PendingSkillStop {
   received_at: number;
   last_assistant_message?: string;
   agent_transcript_path?: string;
-  effort_level?: string;
   // The terminal-rule verdict computed when the stop arrived, judged again
   // by the drain when the receipt binds its agent.
   rule_outcome?: 'terminal' | 'suspended';
