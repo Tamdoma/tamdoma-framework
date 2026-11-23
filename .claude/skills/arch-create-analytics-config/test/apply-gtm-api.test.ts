@@ -318,6 +318,14 @@ test("an unpublished client version with the same resources as live is built on"
   expect(live()).toBe("3");
 });
 
+test("an unpublished client version holding a same-name content change halts before any change", async () => {
+  const tag = { name: "Meta Pixel", type: "html", tagId: "7", path: "accounts/11/containers/22/tags/7" };
+  const { client, calls, live } = fakeGoogle({ base: { tag: [tag] }, draft: { tag: [{ ...tag, paused: true }] } });
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD: version 2 is newer than live version 1/);
+  expect(calls.filter((call) => call.method !== "GET" && !call.url.includes("keyEvents"))).toEqual([]);
+  expect(live()).toBe("1");
+});
+
 test("a false boolean parameter left out on store passes the content check", async () => {
   const { client, live } = fakeGoogle({ dropParameterOnCreate: { name: "dlv - form_name", key: "setDefaultValue" } });
   await runApply(client, deliverable(), new Date());

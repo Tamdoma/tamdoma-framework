@@ -391,10 +391,16 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
   const latest = latestId !== null && latestId !== liveId ? (await client.request("GET", `${containerUrl}/versions/${latestId}`)).json : null;
 
   // A new workspace starts from the newest version, so building on a newer
-  // version someone else saved would publish their unpublished changes.
-  const resourceNames = (version: JsonObject): string => KINDS.flatMap((kind) => objects(version[kind]).map((entry) => `${kind} "${text(entry.name)}"`)).sort().join(", ");
+  // version someone else saved would publish their unpublished changes. The
+  // compare is content, not only names: a saved same-name edit (a paused
+  // tag, a changed field) must also halt.
+  const resourceContent = (version: JsonObject): string => {
+    const triggerNames = new Map(objects(version.trigger).map((entry) => [text(entry.triggerId), text(entry.name)]));
+    return KINDS.flatMap((kind) => objects(version[kind]).map((entry) => shapeOf(kind, toApiValue(entry) as JsonObject, triggerNames)))
+      .map((shape) => JSON.stringify({ ...shape, fields: [...shape.fields].sort() })).sort().join("\n");
+  };
   const buildOnLive = async (): Promise<JsonObject> => {
-    if (latest !== null && text(latest.description) !== SIGNATURE && resourceNames(latest) !== resourceNames(liveId !== null ? live.json : {})) {
+    if (latest !== null && text(latest.description) !== SIGNATURE && resourceContent(latest) !== resourceContent(liveId !== null ? live.json : {})) {
       throw new ApplyHalt("UNPUBLISHED_VERSION_AHEAD", `version ${latestId} is newer than live version ${liveId ?? "none"}, was not made by this skill and holds different resources; nothing was changed. Publish it, or in Tag Manager Versions use Set as Latest Version on the live version, then rerun`);
     }
     return build(client, targets, container, expected, now);
