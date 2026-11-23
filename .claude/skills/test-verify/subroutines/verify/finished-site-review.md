@@ -58,6 +58,8 @@ Let `<log_dir>` be the directory containing `outputs.log_path`. Review artifacts
 
 ## Step 1: Capture
 
+Before running capture, read all `findings[].cause` IDs in the previous bound `site-review.json` for Step 3. Use the `findPriorRun` lookup in `.claude/skills/_shared/libraries/finished-site-review/site-capture.ts` with the output path below. It selects the newest manifest paired with a review that shares its `capture_id`. With no bound review, start with no prior IDs.
+
 Run:
 
 ```bash
@@ -68,7 +70,7 @@ Exit 0 writes `capture-manifest.json` shaped `{capture_id, total_routes, routes:
 
 A looked-at route is `reused: true` when its `render_key` — the tile hashes plus the `REVIEW_EVIDENCE_FIELDS` pick of both measured JSONs (`site-capture.ts` exports the list) plus the judging inputs (capture code, the handoff's design inputs, this checklist, capture settings) — matches the previous bound manifest/review's key for the route. Its `prior_review` carries that route entry verbatim (whatever its result) and `prior_findings` every prior finding naming it. Every other looked-at route is captured fresh with `reused: false`.
 
-For each carried route, use `prior_review` in the new review's `routes` and include its `prior_findings` in the new review's `findings`, including findings from routes that failed. Apply the existing sanctions and verdict rules to the combined findings.
+Use each carried route's `prior_review` in the new review's `routes`. Take its `prior_findings` into Step 3, including findings from routes that failed.
 
 A non-zero exit printing a `DIST_ROOT_*` code or `BROWSER_UNAVAILABLE` on stderr is a `HALT:` propagating that code verbatim. These are the only HALT paths; no review finding ever halts.
 
@@ -99,9 +101,9 @@ Judge needed actions from the page's purpose independently of declared-action pr
 
 ## Step 3: Findings and site-review.json
 
-Build the cause list before writing findings. The cause list is the previous review's causes (the `cause` values in carried `prior_findings` and `prior_review` state) plus every sanctioned cause id for `verify/finished-site-review` — every `scope` on a `rule_id: verify/finished-site-review` entry in the active workspace `sanctions.yaml`, read before judging. Reuse a listed cause when it already names the defect's cause; mint a new readable slug otherwise. A cause already in the register is reported `WARN`, not re-litigated.
+Before judging, combine the cause IDs from the full prior review in Step 1 with every sanctioned cause ID for `verify/finished-site-review` in the active workspace `sanctions.yaml`. Each matching entry's `scope` names a cause, and `*` covers all causes. Reuse a listed cause when it already names the defect's cause. Mint a new readable slug otherwise. A cause already in the register is reported `WARN`, not re-litigated.
 
-Each finding is `{cause, judgment, producer, summary, routes[], evidence}`: `cause` is the slug from the cause list, `summary` is one line, `routes[]` lists every manifest route the cause names, and `evidence` cites the PNG path(s), measured-JSON fields, and design artifacts the judgment read.
+Write one finding per cause as `{cause, judgment, producer, summary, routes[], evidence}`. Use a one-line summary and cite the PNG paths, measured-JSON fields, and design artifacts the judgment read. Build `routes[]` from the union of routes with a fresh finding for this cause and carried routes whose `prior_findings` name this cause. Each carried route contributes its own `url_path` and the prior finding details for that route. A previous route that was judged fresh contributes only its current findings. An unlooked route contributes none.
 
 Producer dispatch:
 
@@ -132,7 +134,7 @@ Write `<log_dir>/site-review/site-review.json`:
 }
 ```
 
-`routes` lists every manifest route, judged or carried. `capture_id` binds this review to these captures; a later capture reuses any looked-at route whose render key still matches, whatever its result here — the carried `prior_review` and `prior_findings` land in the next review the way Step 1 describes, so a failed route keeps being reported until its render changes. Carried pages keep their carried findings verbatim.
+`routes` lists every manifest route, judged or carried. `capture_id` binds this review to these captures. A later capture reuses any looked-at route whose render key still matches, whatever its result here. Carried pages keep their findings through the cause and route merge above.
 
 `unproven` is required and must be filled — a model-judged review never proves exhaustive coverage of form defects. It names the accepted misses: a defect inside one section on an unlooked member stays unproven, and `rhythm` seams on unlooked members stay unproven.
 
