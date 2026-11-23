@@ -564,18 +564,19 @@ const FIXTURE_HTML = [
     const server = await serveStatic(root, null);
     try {
       // Every h2 hidden: the capture still navigates to the passed
-      // source-first id and reports the truth. visibility:hidden keeps the
-      // elements in flow (unlike display:none), so a per-id :target beacon
-      // fetch proves which fragment the browser navigated to: the server's
-      // request log carries it, a missing or wrong fragment fetches
-      // nothing or the other id's beacon.
+      // source-first id and reports the truth. A hashchange beacon proves
+      // which fragment the browser navigated to: the server's request log
+      // carries it, a missing or wrong fragment sends nothing or the other
+      // id's beacon. sendBeacon outlives the capture closing its tab, which
+      // a :target image fetch does not (#847).
       writeFileSync(
         join(root, "all-hidden.html"),
         FIXTURE_HTML.replace(
           "h1, h2, h3, [id] { scroll-margin-top: 6rem; }",
-          "h2[id] { visibility: hidden; } " +
-            "#sec-1:target::after { content: url('/hit-sec-1.png'); } " +
-            "#sec-2:target::after { content: url('/hit-sec-2.png'); }",
+          "h2[id] { visibility: hidden; }",
+        ).replace(
+          "</main></body></html>",
+          '</main><script>addEventListener("hashchange", () => navigator.sendBeacon("/hit-" + location.hash.slice(1) + ".png"));</script></body></html>',
         ),
       );
       const allHidden = await pageMeasure.captureAnchor(
