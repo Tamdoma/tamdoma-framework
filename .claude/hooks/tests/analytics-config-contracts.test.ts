@@ -382,7 +382,7 @@ function run(): void {
 
   const sharedSubroutine = readText('.claude/skills/_shared/subroutines/mapping/goal-to-gtm.md');
   expect(sharedSubroutine.includes('Pageview - All Pages'), 'goal-to-gtm.md must define an explicit "Pageview - All Pages" trigger').toBe(true);
-  expect(sharedSubroutine.includes('"firingTriggerId": ["__TRIGGER_REF__all_pages__"]'), 'goal-to-gtm.md GA4 Configuration tag must reference __TRIGGER_REF__all_pages__').toBe(true);
+  expect(sharedSubroutine.includes('"firingTriggerId": ["__TRIGGER_REF__all_pages__"]'), 'goal-to-gtm.md GA4 destination tag must reference __TRIGGER_REF__all_pages__').toBe(true);
 
   // Apply mode pushes the serialized import file, whose trigger refs the
   // serializer already resolved; the apply script maps import trigger IDs to

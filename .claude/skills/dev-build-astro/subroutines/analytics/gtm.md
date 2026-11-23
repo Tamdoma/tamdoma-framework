@@ -201,7 +201,7 @@ const gtmId = analytics.gtm_container_id;
         window.dataLayer = window.dataLayer || [];
 
         // Push page_view event to dataLayer for GTM
-        // GTM GA4 Config tag should have "Page views" trigger set to this event
+        // page_view dataLayer push for SPA navigations; the destination tag's All Pages trigger covers full loads (a custom-event consumer for page_view is a container-side change)
         window.dataLayer.push({
           event: 'page_view',
           page_path: window.location.pathname,

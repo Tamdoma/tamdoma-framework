@@ -40,7 +40,7 @@ In Google Tag Manager:
    - Event name: `page_view`
    - Trigger: The custom event trigger above
 
-3. **Remove the default Page View trigger** from the destination tag (`GA4 - Config`)
+3. **Keep the destination tag (`GA4 - Config`, `dest_ga`) as shipped**: its `Pageview - All Pages` trigger covers full page loads. The SPA `page_view` push is a dataLayer event the shipped container does not consume on its own; the Custom Event Trigger above plus a GA4 event tag sends it to GA4.
 
 ## Other SPA Frameworks
 
@@ -225,7 +225,7 @@ tracking:
 
 **Problem:** Both GTM's built-in trigger and custom trigger fire.
 
-**Solution:** Disable GTM's default "All Pages" trigger for GA4 tags.
+**Solution:** The destination tag's All Pages trigger must stay. A `page_view` event tag that also fires on the initial `astro:page-load` duplicates the initial page view, so scope the custom-event trigger or dedupe; never remove triggers from the destination tag.
 
 ### 2. Missing Initial Page View
 

@@ -14,7 +14,7 @@
         "--deliverable-dir",
         "${deliverable_dir}"
       ],
-      "description": "Blocking gate for analytics-apply-execute. Reads the always-written preflight branch artifact (analytics-apply-branch.json) and outputs.json: passes declined/plan-only runs (operator elected to ship un-configured, so outputs.json is legitimately absent), passes apply-elected runs only when outputs.json has a published container version and non-empty variables/triggers/tags, and fails when apply was elected but the container was not actually configured and published. Prevents the phase from passing when the operator chose apply but the GTM container was never configured or published, so the site's container has no tags to fire. Accepts a declined GA4-direct run or an offer-import run with no outputs.json.",
+      "description": "Blocking gate for analytics-apply-execute. Reads the always-written preflight branch artifact (analytics-apply-branch.json). Declined runs need a valid analytics-config.yaml: a GA4-direct decline passes un-configured, while a declined GTM run must carry a gtm-container-import.json that verify-gtm-import.js accepts; offer-import runs pass outright. Apply-elected runs pass only when outputs.json exists for the branch targets, records a published container version, its readback matched the import file and key events with the live version equal to the published one, and the import file itself verifies; fails when apply was elected but outputs.json is missing, unpublished, for other targets, or the readback did not match, so a halted run cannot pass on a previous run's file.",
       "timeout_ms": 15000,
       "artifacts": [
         "${deliverable_dir}/outputs.json",
