@@ -33,9 +33,7 @@
  * whose render key still matches and re-judges only the changed one.
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
- *   SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
- *   SITE_REVIEW_CASE=carry bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+ *   akrogon run-check --sessions 1 -- env SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';

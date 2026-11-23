@@ -5,15 +5,14 @@ D9/D10, brief-6 replay extension, site-review-rerecord-by-unit).
 
 ## recording layout
 
-recordings/review-unacceptable/, recordings/review-acceptable/ and
-recordings/review-carry/ each hold one real claude -p session that
+`recordings/review-unacceptable/` and `recordings/review-acceptable/`
+each hold one real `claude -p` session that
 dispatched Skill: test-verify with route render-minimal (phase
 development-render-verify) over the committed built-site fixture under
-.claude/skills/test-verify/kit/fixtures/finished-site-review/<case>/dist
-(the carry session reviews a lane-local rebuilt dist). SITE_REVIEW_CASE
-selects which recording a run captures (default unacceptable); carry
-restores the committed review-unacceptable inputs/ and output/ into the
-same .temp lane before its session.
+`.claude/skills/test-verify/kit/fixtures/finished-site-review/<case>/dist`.
+`SITE_REVIEW_CASE` selects the case (default `unacceptable`). The driver
+can also run `carry` using the committed unacceptable recording. The carry
+result remains unproven.
 
 The lane's .page-map.json carries real src/pages sources: both service
 routes share the parameterized src/pages/services/[service].astro file
@@ -35,21 +34,20 @@ product page and the two finalize-owned status pages are always looked at.
   batch assignments and unit specs the per-producer unit binding resolves
   findings against (status pages are finalize-owned and appear in none); the
   fabricated project root (.build-published.json, .page-map.json with real
-  src/pages sources, src/data, page sources); and the approved design
-  inputs (tokens.yaml, design-system.md, component map + library HTML,
+  src/pages sources and the corresponding page files); and the approved
+  design inputs (tokens.yaml, design-system.md, component map + library HTML,
   composition maps — custom/{index,products-drain-jetter}.json plus the
   'service' family's templates/service.json and its wireframe — writer
-  markdown). The carry recording's inputs/ additionally holds the restored
-  round-one run/ tree and the lane-local edited dist/. The replay test
-  restores these so the recorded findings' cited paths exist verbatim.
-- output/ - the gate run directory verbatim: findings.json, repairs.json,
-  test-verify.log.md, and site-review/ (the emitted site-review.json plus
+  markdown). The replay test restores these so the recorded findings'
+  cited paths exist verbatim.
+- output/ - the gate run directory verbatim: `_variant-review/findings.json`,
+  `_variant-review/repairs.json`, `test-verify.log.md`, and `site-review/`
+  (the emitted site-review.json plus
   capture/ manifest and PNG/JSON pairs from real browser captures at 360 and
   1440 of the looked-at routes).
 - log.md - the gate log copy.
 - meta.json - {source, revision, captured_at, capture_command} pinning the
-  launch pin, worktree HEAD, capture timestamp and command line; the carry
-  recording adds carry_of and changed_route.
+  launch, worktree HEAD, capture timestamp and command line.
 
 Each session reviews a lane-local copy of the fixture dist under the
 lane's dist/ (recorded in inputs/): the unacceptable copy flattens the
@@ -68,15 +66,12 @@ seeds one defect per storefront judgment on /products/drain-jetter
 (first-screen: price and Add to basket below the first 800 CSS px;
 image-delivery: a 1600px image rendered at ~305 CSS px; card-navigation: a
 related-products card whose photo and title own no anchor), all bound to
-dev-assemble-batch. The acceptable recording proves the pass path: empty
-findings, result pass, filled unproven, with /products/drain-jetter
-carrying the valid variations (sticky buy bar, object-fit cover crop
-flagged by the 2x pointer, one unobserved lazy image,
-stretched-title/whole-card/sibling-control cards). The carry recording
-re-runs the unacceptable lane after one product-page spec value changes
-in a lane-local rebuilt dist: the four unchanged looked routes carry
-their review entries and findings by cause and only /products/drain-jetter
-is judged again. Both fixture dists carry 6 routes (/, /404.html,
+dev-assemble-batch. The acceptable recording passes with no batch repairs
+and one cosmetic image-delivery cause routed to the operator. Its
+/products/drain-jetter page carries the valid variations (sticky buy bar,
+object-fit cover crop flagged by the 2x pointer, one unobserved lazy image,
+stretched-title/whole-card/sibling-control cards). Both fixture dists
+carry 6 routes (/, /404.html,
 /products/drain-jetter, /services/drain-clearing, /services/water-main-repair,
 /thank-you) in file-format layout; build_id is sha256 of the sorted route
 list joined by newlines.
@@ -98,28 +93,28 @@ skipPermissions: false, model claude-sonnet-5-5, effort medium,
 case-suffixed lane dir (.temp/proof-34b/site-review-<case>; the carry case
 restores into site-review-unacceptable so the render key's design-input
 paths hold) and clears a stale session lease in the consumer before
-launching; a hook-denied dispatch attempt is purged and the session retried
-once.
+launching. Each run needs one paid reservation. A retry needs a new
+`akrogon run-check --sessions 1` invocation.
 
 ## recapture
 
-    bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
-    SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
-    SITE_REVIEW_CASE=carry bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+    akrogon run-check --sessions 1 -- env SITE_REVIEW_CASE=unacceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+    akrogon run-check --sessions 1 -- env SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+    akrogon run-check --sessions 1 -- env SITE_REVIEW_CASE=carry bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
 
 Re-record on a subroutine-doc, model, settings or fixture change only. The
 script re-fabricates the producer tree (or restores the committed
 unacceptable run for carry), runs the session, collects the dispatch
 captures and gate outputs, and prints capture: MISSING seeded judgment ...
-when a seeded defect did not land. The carry run also fails when the
-second capture does not carry exactly the four unchanged looked routes.
+when a seeded defect did not land. The carry run restores the unacceptable
+lane, changes one product-page spec value, and checks that capture reuses
+the four unchanged looked-at routes and refreshes `/products/drain-jetter`.
 
 ## consumer path for replay
 
-.claude/hooks/tests/finished-site-review.test.ts replays all three
-recordings: meta/session/transcript pins per recording; the unacceptable
-and carry findings replay through gate-repairs emit and batch-lane repair
-under a throwaway git root (inputs/ materializes every cited path); the
-acceptable recording asserts the empty-findings pass verdict; and the
-carry block asserts the looked-at manifest carried four routes verbatim
-and re-judged only the changed page.
+`.claude/hooks/tests/finished-site-review.test.ts` checks provenance, the
+looked-at route set, and emitted envelopes for both recordings. The
+unacceptable recording exercises assembly unit staging and operator
+dispositions through `batch-lane repair`. The acceptable recording
+exercises the pass envelope with an operator disposition. The free carry
+CLI test checks refusal when the base recording is missing.
