@@ -32,6 +32,8 @@ describe('approve --from-recorded-intent', () => {
   test('approves on full match, consumes the intent in the same run, and a rerun is a no-op success', async () => {
     const fix = await readyForIntentApproval();
     try {
+      fix.stampGate('Proceed with the recorded decision');
+      expect(fix.readGate()?.prompt_stamp, 'gate has a prompt stamp before intent approval').toBeDefined();
       const result = fix.runApproveIntent();
       expect(result.code).toBe(0);
       expect(result.stdout).toContain('DONE');
