@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import type { RuleResult } from '../types';
+import type { GateApprovalProof } from '../infrastructure/hook-state';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 
 const sourceRoot = resolve(__dirname, '../../..');
@@ -360,7 +361,7 @@ test('renderer approval binds to reviewed bytes and approves when fresh', async 
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT);
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof());
   expect(getCheckpointGate() === null).toBe(true);
 });
 
@@ -373,7 +374,7 @@ test('renderer approval records purchase_approval with planned names, accounts a
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT);
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof());
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: {
       gate_handoff_id: string;
@@ -426,7 +427,7 @@ test('renderer approval with every affected domain ready approves without caps a
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT);
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, stampedApprovalProof());
   expect(getCheckpointGate() === null).toBe(true);
   const after = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { purchase_approval?: unknown; current_state: string };
   expect(after.purchase_approval === undefined, 'no purchase_approval when nothing needs purchasing').toBe(true);
@@ -500,7 +501,7 @@ test('renderer approval writes purchase_approval without caps when only existing
   await writeRendererNetwork({ 'site-1': 'existing', 'site-2': 'existing' });
   await writeRendererReviews();
   openGate();
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT);
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, stampedApprovalProof());
   expect(getCheckpointGate() === null).toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; max_account_spend?: number; sites: { site_id: string; mode: string }[] };
@@ -525,7 +526,7 @@ test('renderer approval on a mixed surface with only existing pending still writ
   }
   writeJson(ledgerPath, ledger);
   openGate();
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT);
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, stampedApprovalProof());
   const after = JSON.parse(readFileSync(ledgerPath, 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; sites: { site_id: string; mode: string }[] };
   };
@@ -537,7 +538,7 @@ test('renderer approval records operator-supplied caps on an existing-only surfa
   await writeRendererNetwork({ 'site-1': 'existing', 'site-2': 'existing' });
   await writeRendererReviews();
   openGate();
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 40, max_account_spend: 20 }, RECORDED_INTENT);
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 40, max_account_spend: 20 }, stampedApprovalProof());
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: { max_network_spend?: number; max_account_spend?: number } };
   expect(ledger.purchase_approval?.max_network_spend).toBe(40);
   expect(ledger.purchase_approval?.max_account_spend).toBe(20);
@@ -574,7 +575,7 @@ test('approveSatelliteGate resolves an armed approval_skill gate, records caps, 
     skill: 'manual',
     approvalSkill: 'admin-satellite-approve'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT);
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof());
   expect(getCheckpointGate() === null, 'approval_skill gate resolved by the owning skill').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; max_account_spend?: number };
@@ -641,6 +642,15 @@ function runPrompt(prompt: string): void {
     timeout: 30000
   });
   if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+function stampedApprovalProof(): GateApprovalProof {
+  runPrompt('approve the network');
+  const gate = readHookState(true).checkpoint_gate;
+  if (!gate?.prompt_stamp) {
+    throw new Error('Expected the prompt hook to stamp the approval fixture');
+  }
+  return { kind: 'stamp', stampedGate: { ...gate, prompt_stamp: gate.prompt_stamp } };
 }
 
 // The CLI entry approves with the real wall clock, so the audit timestamp
