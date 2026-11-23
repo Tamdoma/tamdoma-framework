@@ -52,10 +52,6 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
     return `Invalid path for input ${key}: path cannot be empty`;
   }
 
-  if (inputPath.includes('..')) {
-    return `Invalid path for input ${key}: path traversal (..) not allowed`;
-  }
-
   if (/^[A-Za-z]:[/\\]/.test(inputPath)) {
     return `Invalid path for input ${key}: absolute Windows paths not allowed`;
   }
@@ -64,15 +60,31 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
     return `Invalid path for input ${key}: UNC paths not allowed`;
   }
 
-  const sensitivePatterns = [
-    /^\.git([/\\]|$)/i,
-    /[/\\]\.git([/\\]|$)/i,
-    /^\.env/i,
-    /credentials/i,
-    /secrets?[/\\]/i
-  ];
-  for (const pattern of sensitivePatterns) {
-    if (pattern.test(inputPath)) {
+  // Trim the same edges repeated resolver normalization would remove.
+  const edgeDecoration = /[\s"']/;
+  let start = 0;
+  let end = inputPath.length;
+  while (start < end && edgeDecoration.test(inputPath[start])) {
+    start++;
+  }
+  while (end > start && edgeDecoration.test(inputPath[end - 1])) {
+    end--;
+  }
+  const segments = inputPath.slice(start, end).toLowerCase().split(/[/\\]/);
+  const lastSegment = segments.length - 1;
+  for (let i = 0; i < segments.length; i++) {
+    const segment = segments[i];
+    if (segment === '..') {
+      return `Invalid path for input ${key}: path traversal (..) not allowed`;
+    }
+    if (
+      segment === '.git' ||
+      segment === '.env' ||
+      segment === '.envrc' ||
+      segment === '.env.local' ||
+      /^\.env\..*\.local$/.test(segment) ||
+      (i < lastSegment && (segment === 'secret' || segment === 'secrets'))
+    ) {
       return `Invalid path for input ${key}: access to sensitive paths not allowed`;
     }
   }
