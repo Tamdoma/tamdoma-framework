@@ -4,19 +4,19 @@
  *
  * Proof and replay for the rendered-site review:
  * - the committed 'claude -p' recordings pin one real test-verify dispatch
- *   per fixture case (unacceptable + acceptable) plus one carry round over
- *   the unacceptable lane: argv, child tier, captured outputs, real browser
- *   captures of the looked-at routes only
+ *   per fixture case (unacceptable + acceptable): argv, child tier,
+ *   captured outputs, real browser captures of the looked-at routes only
  * - the recorded findings replay through the real gate-repairs emit and
  *   batch-lane repair CLIs under a throwaway git root in os.tmpdir():
  *   cause-keyed rendered_review entries with non-empty routes[] stage
  *   grouped per producer with producer-correct paths and output roots;
  *   operator and redirected findings print OPERATOR_DISPOSITION lines and
  *   never stage
- * - the acceptable recording replays empty findings + pass verdict +
- *   filled unproven through the same assertions; the carry recording
- *   replays carried routes byte-identical to the base review and exactly
- *   one fresh route for the changed page
+ * - the acceptable recording replays its recorded findings (one cosmetic
+ *   operator-bound cause) through the same assertions; the carry round
+ *   dropped from this leaf's scope (brief criterion-2 correction
+ *   2026-11-23): the carry driver path stays under its free CLI test and
+ *   the carry half of criterion 2 is stated unproven in the leaf report
  * - assertSiteDistRoot/readBuildOriginRoutes over both committed fixtures:
  *   route census plus every DIST_ROOT_* negative on the real library and CLI
  * - run-site-capture.ts under SITE_REVIEW_CAPTURE_STUB writes the manifest
@@ -43,7 +43,6 @@ const ROOT = path.resolve(import.meta.dir, '..', '..');
 const FSR_FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'finished-site-review');
 const REC = path.join(FSR_FIXTURES, 'recordings', 'review-unacceptable');
 const REC_ACCEPTABLE = path.join(FSR_FIXTURES, 'recordings', 'review-acceptable');
-const REC_CARRY = path.join(FSR_FIXTURES, 'recordings', 'review-carry');
 const CAPTURE_DRIVER = path.join(FSR_FIXTURES, 'scripts', 'capture.ts');
 // recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
 const TEST_VERIFY_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
@@ -57,7 +56,6 @@ const ROUTES = ['/', '/404.html', '/products/drain-jetter', '/services/drain-cle
 // only. Every other route is a custom or status page and always looked at.
 const LOOKED = ['/', '/404.html', '/products/drain-jetter', '/services/drain-clearing', '/thank-you'];
 const UNLOOKED = '/services/water-main-repair';
-const CHANGED_CARRY_ROUTE = '/products/drain-jetter';
 const LANE = '/.temp/proof-34b/site-review-unacceptable';
 
 interface RepairEntry {
@@ -431,59 +429,6 @@ describe('review-acceptable recording', () => {
   });
 });
 
-describe('review-carry recording', () => {
-  describeRecording(REC_CARRY);
-  const baseManifest = captureManifest(REC);
-  const carryManifest = captureManifest(REC_CARRY);
-  const baseReview = siteReviewOf(REC);
-  const carryReview = siteReviewOf(REC_CARRY);
-
-  test('the carry capture re-judges only the changed page and carries the rest', () => {
-    expect(carryManifest.routes.length).toBe(LOOKED.length);
-    const fresh = carryManifest.routes.filter((r) => r.reused === false);
-    const carried = carryManifest.routes.filter((r) => r.reused === true);
-    expect(fresh.map((r) => r.url_path)).toEqual([CHANGED_CARRY_ROUTE]);
-    expect(carried.map((r) => r.url_path).sort())
-      .toEqual(LOOKED.filter((r) => r !== CHANGED_CARRY_ROUTE).sort());
-    for (const r of carried) {
-      const prior = baseManifest.routes.find((b) => b.url_path === r.url_path);
-      expect(prior, 'carried route ' + r.url_path + ' missing from the base manifest').toBeTruthy();
-      expect(r.render_key).toBe(prior!.render_key);
-      expect(r.prior_review, 'carried route ' + r.url_path + ' missing prior_review').toBeTruthy();
-    }
-    // The changed page's fresh capture produced a new render key.
-    const changedFresh = fresh[0];
-    const changedPrior = baseManifest.routes.find((b) => b.url_path === changedFresh.url_path);
-    expect(changedPrior).toBeTruthy();
-    expect(changedFresh.render_key).not.toBe(changedPrior!.render_key);
-    expect(changedFresh.prior_review).toBeUndefined();
-  });
-
-  test('carried routes keep their base review entries and causes verbatim', () => {
-    expect(carryReview.capture_id).toBe(carryManifest.capture_id);
-    for (const r of carryManifest.routes.filter((route) => route.reused === true)) {
-      const carried = carryReview.routes.find((e) => e.route === r.url_path);
-      const prior = baseReview.routes.find((e) => e.route === r.url_path);
-      expect(carried, 'no site-review entry for carried ' + r.url_path).toBeTruthy();
-      expect(prior).toBeTruthy();
-      expect(JSON.stringify(carried)).toBe(JSON.stringify(prior));
-    }
-    // Causes whose routes were all carried arrive verbatim in prior_findings
-    // and stay listed in the new review.
-    const carriedRoutes = new Set(
-      carryManifest.routes.filter((r) => r.reused === true).map((r) => r.url_path));
-    for (const base of baseReview.findings) {
-      if (!base.routes.every((route) => carriedRoutes.has(route))) continue;
-      const hit = carryReview.findings.find((f) => f.cause === base.cause);
-      expect(hit, 'carried cause ' + base.cause + ' missing from the carry review').toBeTruthy();
-    }
-  });
-
-  test('recorded findings keep the seeded causes after the re-judged page', () => {
-    expectSeeded(recordedFindings(REC_CARRY));
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Driver CLI surface (free; no session launches)
 // ---------------------------------------------------------------------------
@@ -748,12 +693,6 @@ describe('replay: unacceptable findings -> emit -> batch-lane repair', () => {
     // Bound page-assembly units: index, the shared services unit and the
     // product unit.
     replayEmitAndRepair(REC, ['index', 'services', 'products-drain-jetter']);
-  });
-});
-
-describe('replay: carry findings -> emit -> batch-lane repair', () => {
-  test('carried and fresh causes replay through the same emit and repair', () => {
-    replayEmitAndRepair(REC_CARRY, ['index', 'services', 'products-drain-jetter']);
   });
 });
 
