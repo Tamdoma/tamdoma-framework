@@ -3975,14 +3975,10 @@ test('C2: decide\'s sweep lists every deleted record\'s evidence, records of oth
   const close = runDecide({ from: 'a1' });
   expect(close.status).toBe('advanced');
 
-  // The reload point: records are gone but the state the sweep left still
-  // lists every path they named, before the phase commit runs.
+  // The reload point: records are gone, the swept roots ride the decision,
+  // and the close stages no hold entries.
   const held = ((readHookState(true) as Record<string, unknown>).held_files ?? {}) as Record<string, any>;
   expect(readHookState(true).skill_dispatches ?? {}, 'swept records deleted').toEqual({});
-  expect(held['held-out/a1/held.md']?.reason, 'closing record\'s frozen file listed').toBe('commit pending at phase close');
-  expect(held['held-out/a1/held.md']?.step).toBe('a1');
-  expect(held['held-out/a1/held.md']?.skill).toBe('test-pa-worker');
-  expect(held['held-out/a3']?.reason, 'other swept phase\'s unproven root listed').toBe('commit pending at phase close');
-  expect(held['held-out/a3']?.kind).toBe('root');
-  expect(held['held-out/a3']?.step).toBe('a3');
+  expect([...close.closingRoots].sort(), 'decision carries the swept records\' declared roots').toEqual(['held-out/a1', 'held-out/a3']);
+  expect(held, 'close stages no hold entries').toEqual({});
 });

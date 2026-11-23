@@ -370,10 +370,10 @@ test('C1: a git failure mid-commit still lists the computed holds', () => {
 });
 
 // ============================================================================
-// C2: the record sweep lists every deleted record's evidence
+// C2: the record sweep returns every deleted record's declared roots
 // ============================================================================
 
-test('C2: the record sweep lists every deleted record\'s evidence, other phases included', () => {
+test('C2: the record sweep returns every deleted record\'s declared roots, other phases included', () => {
   const handoffAuto = writeBlueprintHandoffFile('h-auto.json', 'auto');
   const handoffStale = writeBlueprintHandoffFile('h-stale.json', 'stale');
   seededRecord('auto-key', handoffAuto, {
@@ -387,17 +387,11 @@ test('C2: the record sweep lists every deleted record\'s evidence, other phases 
     baseline: { roots: ['held-out/stale'], captured_at: 1, entries: {} }
   });
 
-  mutateHookStateStrict((state) => {
-    deleteBlueprintPhaseRecords(state, BLUEPRINT, sweepPhases() as never[], 'next');
-  });
+  const roots = mutateHookStateStrict((state) =>
+    deleteBlueprintPhaseRecords(state, BLUEPRINT, sweepPhases() as never[], 'next'));
 
-  const held = heldFiles();
-  expect(held['held-out/auto/held.md']?.reason, 'swept record\'s frozen hold listed').toBe('commit pending at phase close');
-  expect(held['held-out/auto/held.md']?.step).toBe('auto');
-  expect(held['held-out/auto/held.md']?.skill).toBe(SKILL);
-  expect(held['held-out/stale']?.reason, 'other swept phase\'s unproven root listed').toBe('commit pending at phase close');
-  expect(held['held-out/stale']?.kind).toBe('root');
-  expect(held['held-out/stale']?.step).toBe('stale');
+  expect(roots.sort(), 'sweep returns the swept records\' declared roots').toEqual(['held-out/auto', 'held-out/stale']);
+  expect(heldFiles(), 'the close stages no hold entries').toEqual({});
   expect(Object.keys(readHookState(true).skill_dispatches ?? {}), 'records still deleted').toHaveLength(0);
 });
 
@@ -413,9 +407,14 @@ test('C2: auto-advance keeps the completion\'s own hold reason through the sweep
   const dispatch = dispatchRecord(rel);
   completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
 
+  // The close sweep commits the held file's bytes under the declared root;
+  // the step output stays committed and the root is clean.
+  expect(git(['show', 'HEAD:out-hold/pre.txt']), 'close commits the held file\'s bytes').toBe('edited after admission');
+  expect(git(['show', 'HEAD:out-hold/new.txt']), 'step output stays committed').toBe('new output');
+  expect(git(['status', '--porcelain', '-uall', '--', 'out-hold']), 'closing root clean after the sweep commit').toBe('');
   const held = heldFiles();
   expect(held['out-hold/pre.txt']?.reason, 'the dispatch commit\'s real reason survives the sweep').toBe('changed since baseline: untracked');
-  expect(held['out-hold/new.txt']?.reason, 'committed evidence listed pending its phase commit').toBe('commit pending at phase close');
+  expect(held['out-hold/new.txt'], 'the close stages no entry for the committed file').toBeUndefined();
   expect(readHookState(true).skill_dispatches?.[normalizeRepoRelative(rel)], 'record swept at close').toBeUndefined();
 });
 
