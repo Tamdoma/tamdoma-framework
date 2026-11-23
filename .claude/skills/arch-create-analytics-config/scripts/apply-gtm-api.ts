@@ -391,16 +391,14 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
   const latest = latestId !== null && latestId !== liveId ? (await client.request("GET", `${containerUrl}/versions/${latestId}`)).json : null;
 
   // A new workspace starts from the newest version, so building on a newer
-  // version someone else saved would publish their unpublished changes. The
-  // compare is content, not only names: a saved same-name edit (a paused
-  // tag, a changed field) must also halt.
-  const resourceContent = (version: JsonObject): string => {
-    const triggerNames = new Map(objects(version.trigger).map((entry) => [text(entry.triggerId), text(entry.name)]));
-    return KINDS.flatMap((kind) => objects(version[kind]).map((entry) => shapeOf(kind, toApiValue(entry) as JsonObject, triggerNames)))
-      .map((shape) => JSON.stringify({ ...shape, fields: [...shape.fields].sort() })).sort().join("\n");
-  };
+  // version someone else saved would publish their unpublished changes.
+  // Compare each resource collection as a set and preserve nested list order.
+  const versionResources = (version: JsonObject): Record<string, ReadonlySet<JsonValue>> =>
+    Object.fromEntries(Object.entries(version).flatMap<[string, ReadonlySet<JsonValue>]>(([key, resources]) =>
+      Array.isArray(resources) && resources.length > 0 ? [[key, new Set<JsonValue>(resources)]] : []));
   const buildOnLive = async (): Promise<JsonObject> => {
-    if (latest !== null && text(latest.description) !== SIGNATURE && resourceContent(latest) !== resourceContent(liveId !== null ? live.json : {})) {
+    if (latest !== null && text(latest.description) !== SIGNATURE
+      && !Bun.deepEquals(versionResources(latest), versionResources(liveId !== null ? live.json : {}), true)) {
       throw new ApplyHalt("UNPUBLISHED_VERSION_AHEAD", `version ${latestId} is newer than live version ${liveId ?? "none"}, was not made by this skill and holds different resources; nothing was changed. Publish it, or in Tag Manager Versions use Set as Latest Version on the live version, then rerun`);
     }
     return build(client, targets, container, expected, now);
