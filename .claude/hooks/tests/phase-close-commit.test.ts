@@ -21,7 +21,7 @@ import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-proj
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
 import { mutateHookStateStrict, readHookState, resolveCheckpointGate, withProgression, enterBlueprintChecked, deleteBlueprintPhaseRecords } from '../infrastructure/hook-state';
-import type { SkillDispatch } from '../infrastructure/hook-state';
+import type { CheckpointResolutionResult, SkillDispatch } from '../infrastructure/hook-state';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { withLeaseLock } from '../infrastructure/session-lease';
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
@@ -31,6 +31,7 @@ import type { ParsedHandoff } from '../types';
 
 const SOURCE_ROOT = path.resolve(__dirname, '../../..');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
+const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const SESSION = 'sess-pcc';
 const SKILL = 'test-pcc-worker';
 const BLUEPRINT = 'test-pcc-bp';
@@ -113,6 +114,25 @@ function git(args: string[]): string {
 
 function gitStatus(root: string): string {
   return git(['status', '--porcelain', '-uall', '--', root]);
+}
+
+function approveGate(): CheckpointResolutionResult {
+  const prompt = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt: 'approve' }),
+    cwd: project.root,
+    env: { ...process.env },
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (prompt.status !== 0) throw new Error('prompt hook failed: ' + String(prompt.stderr));
+  const gate = readHookState(true).checkpoint_gate;
+  if (!gate?.prompt_stamp) throw new Error('Expected the prompt hook to stamp the phase-close fixture');
+  return resolveCheckpointGate({
+    action: 'approve',
+    phase: 'gate-phase',
+    owner: 'approve-checkpoint',
+    proof: { kind: 'stamp', stampedGate: { ...gate, prompt_stamp: gate.prompt_stamp } }
+  });
 }
 
 function heldFiles(): Record<string, any> {
@@ -269,7 +289,7 @@ test('P1: halted attempt + new-id retry on an actor:system phase ends with the d
   write('out-gate/drift.txt', 'dirty under the gate root before approval\n');
   write('outside-root.txt', 'outside every declared root\n');
 
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  const resolution = approveGate();
   expect(resolution.status, 'gate resolves').toBe('resolved');
   expect(readStatePhase(), 'approval advanced to the last phase').toBe('last-phase');
   expect(gitStatus('out-gate'), 'gate root clean after the checkpoint close sweep').toBe('');
@@ -463,7 +483,7 @@ test('R7: a staged rename inside a declared root commits both sides at the close
   writeLog(g.handoff.outputs.log_path);
   completeDispatch(dispatchRecord(g.rel), { skillName: SKILL, argsPath: g.rel, handoff: g.handoff });
 
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  const resolution = approveGate();
   expect(resolution.status, 'gate resolves').toBe('resolved');
   expect(gitStatus('out-r2'), 'in-root deletion committed at the close sweep').toBe('');
   expect(git(['ls-tree', '--name-only', 'HEAD', 'out-r2/gone.md']), 'source deletion committed').toBe('');
@@ -510,7 +530,7 @@ test('R8: an item outside the declared directory is not a sweep root; no directo
   completeDispatch(dispatchRecord(g.rel), { skillName: SKILL, argsPath: g.rel, handoff: g.handoff });
   write(item, 'edited after completion\n');
 
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  const resolution = approveGate();
   expect(resolution.status, 'gate resolves').toBe('resolved');
   expect(readStatePhase(), 'approval advances to the last phase').toBe('last-phase');
   expect(gitStatus(item), 'edit to the exact item path remains uncommitted').toBe(' M ' + item);
