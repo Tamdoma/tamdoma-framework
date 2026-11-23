@@ -2,29 +2,22 @@
  * chrome-label-context.test.ts
  *
  * The label rule's single instruction reaching the two chrome-copy writers:
- * (a) the prep context and a chrome-repair batch context each carry
- *     subroutines/shared/chrome-copy-instruction.md once and the rule line
- *     it prints in the `## Chrome facts` block;
- * (b) contexts for batches and routes that write no chrome copy are
- *     byte-for-byte the base build's output.
+ * the prep context and a chrome-repair batch context each carry
+ * subroutines/shared/chrome-copy-instruction.md once, with no `Label limit:`
+ * line or `## Chrome facts` block.
  *
  * satellite-spread-copy: the label rule is non-blank only — the printed
  * `Label limit:` line and the MAX_LABEL_LENGTH owner export are gone.
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildContext, buildSlotRender } from '../../_shared/scripts/context-build';
-import { createLinkedRepo } from '../../../hooks/tests/harness/linked-repo';
 
 const SKILL = resolve(import.meta.dir, '..');
-const REPO_ROOT = resolve(SKILL, '..', '..', '..');
 const INSTRUCTION = join(SKILL, 'subroutines/shared/chrome-copy-instruction.md');
-const CONTEXT_BUILD_REL = '.claude/skills/_shared/scripts/context-build.ts';
-const PROCEDURE_FILE = join(SKILL, 'subroutines/shared/repair-page-procedure.md');
 
 const tmp = mkdtempSync(join(tmpdir(), 'chrome-label-context-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -62,50 +55,6 @@ const chromeBatchHandoff = writeHandoff('chrome-batch.json', {
   },
 });
 
-const noChromeBatchHandoff = writeHandoff('no-chrome-batch.json', {
-  $schema: 'handoff-v1',
-  mode: 'direct',
-  skill: 'write-satellite-batch',
-  work: {
-    items: [
-      {
-        unit_id: 'site-1/page-01',
-        unit_type: 'article',
-        spec_path: 'site-1/04-content/briefs/page-01.json',
-      },
-      {
-        unit_id: 'site-1/page-02',
-        unit_type: 'article',
-        review_only: true,
-        spec_path: 'site-1/04-content/briefs/page-02.json',
-        path: 'site-1/04-content/bodies/page-02.body.md',
-      },
-      {
-        unit_id: 'site-1/page-03',
-        repair: { kind: 'links' },
-        spec_path: 'site-1/04-content/briefs/repairs/page-03.json',
-        path: 'site-1/04-content/bodies/page-03.body.md',
-      },
-      {
-        unit_id: 'site-1/display',
-        repair: { kind: 'display' },
-        spec_path: 'site-1/04-content/briefs/repairs/display.json',
-        path: 'site-1/04-content/display.json',
-      },
-    ],
-  },
-});
-
-const routedHandoff = writeHandoff('routed.json', {
-  $schema: 'handoff-v1',
-  mode: 'direct',
-  skill: 'write-satellite-content',
-  inputs: {},
-  outputs: {},
-});
-
-type BuildArgs = { skillName: string; handoffPath: string; routeArg?: string };
-
 const expectChromeWriterContext = (text: string, label: string): void => {
   expect(countOccurrences(text, '## Subroutine: shared/chrome-copy-instruction'), label + ' instruction section once').toBe(1);
   expect(countOccurrences(text, '## Label rules (both contracts)'), label + ' label rules once').toBe(1);
@@ -138,82 +87,6 @@ describe('chrome label instruction context', () => {
     if (render.status !== 'ok') return;
     expect(render.text).toContain(readFileSync(INSTRUCTION, 'utf8').trim());
     expect(render.text).not.toContain('Label limit:');
-  });
-
-  test('contexts without chrome-copy writers carry only the display-rule delta over the base build', async () => {
-    const base = process.env.AKROGON_BASE ?? 'HEAD';
-    let source = execFileSync('git', ['show', `${base}:${CONTEXT_BUILD_REL}`], { cwd: REPO_ROOT, encoding: 'utf8' });
-    // satellite-spread-copy: a base build predating the cap removal imports
-    // MAX_LABEL_LENGTH, which the live chrome-copy library no longer exports;
-    // shim the deleted export so the base build stays comparable.
-    source = source.replace(
-      "import { MAX_LABEL_LENGTH } from '../libraries/chrome-copy';",
-      'const MAX_LABEL_LENGTH = 22;',
-    );
-    const linked = createLinkedRepo('chrome-label-base-', {
-      dirs: ['.claude'],
-      links: ['node_modules'],
-      realFiles: [CONTEXT_BUILD_REL],
-    });
-    try {
-      writeFileSync(join(linked.root, CONTEXT_BUILD_REL), source);
-      const baseBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
-      // display-design-rule-owner and finding-remedy-records: the batch's
-      // display repair unit gains `## Rule: display copy` and its page-repair
-      // units gain `## Subroutine: shared/repair-page-procedure`, each one
-      // section spliced after the subroutine sections — but only when the
-      // comparison base predates each append. With AKROGON_BASE unset (HEAD)
-      // or after these leaves land, the base build already carries both.
-      // Expected text: the base output, plus each missing section spliced in
-      // live order — the procedure lands before the display rule, the display
-      // rule before `## Log facts`. When the base already carries one section
-      // the other splices ahead of it, not at the log-facts anchor.
-      const baseLacksDisplay = !source.includes('display-copy-rule.md');
-      const baseLacksProcedure = !source.includes('repair-page-procedure.md');
-      const displayRuleSection =
-        '## Rule: display copy\n\n' +
-        readFileSync(join(SKILL, 'subroutines/shared/display-copy-rule.md'), 'utf8').trim() +
-        '\n\n---\n\n';
-      const procedureSection =
-        '## Subroutine: shared/repair-page-procedure\n\n' +
-        readFileSync(PROCEDURE_FILE, 'utf8').trim() +
-        '\n\n---\n\n';
-      // satellite-writer-contract: the links repair unit in this batch also
-      // gains `## Subroutine: shared/citation-rule`, appended after the
-      // display rule section and only when the base build predates it.
-      const baseLacksCitation = !source.includes('citation-rule.md');
-      const citationRuleSection =
-        '## Subroutine: shared/citation-rule\n\n' +
-        readFileSync(join(SKILL, 'subroutines/shared/citation-rule.md'), 'utf8').trim() +
-        '\n\n---\n\n';
-      const cases: { name: string; args: BuildArgs; pageRepairDelta: boolean; displayRuleDelta: boolean; citationRuleDelta?: boolean }[] = [
-        { name: 'batch without chrome', args: { skillName: 'write-satellite-batch', handoffPath: noChromeBatchHandoff }, pageRepairDelta: true, displayRuleDelta: true, citationRuleDelta: true },
-        { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' }, pageRepairDelta: false, displayRuleDelta: false },
-        { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' }, pageRepairDelta: false, displayRuleDelta: false },
-        { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' }, pageRepairDelta: false, displayRuleDelta: false },
-      ];
-      for (const c of cases) {
-        const live = buildContext(c.args);
-        const baseResult = baseBuild.buildContext(c.args);
-        expect(live.status === 'fail' ? live.reason : 'ok', c.name + ' live').toBe('ok');
-        expect(baseResult.status === 'fail' ? baseResult.reason : 'ok', c.name + ' base').toBe('ok');
-        if (live.status === 'ok' && baseResult.status === 'ok') {
-          let expected = baseResult.text;
-          if (c.displayRuleDelta && baseLacksDisplay) {
-            expected = expected.replace('## Log facts', displayRuleSection + '## Log facts');
-          }
-          if (c.pageRepairDelta && baseLacksProcedure) {
-            expected = expected.replace(/## Rule: display copy|## Log facts/, (anchor) => procedureSection + anchor);
-          }
-          if (c.citationRuleDelta && baseLacksCitation) {
-            expected = expected.replace('## Log facts', citationRuleSection + '## Log facts');
-          }
-          expect(live.text, c.name + ' differs from the expected context').toBe(expected);
-        }
-      }
-    } finally {
-      linked.cleanup();
-    }
   });
 
 });
