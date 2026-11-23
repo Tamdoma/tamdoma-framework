@@ -48,7 +48,7 @@ Log: "  Conversions: {conversion_count}"
 ### Step 2: Categorize Tags
 
 ```
-config_tags = desired_state.tags.filter(t => t.type == "gaawc")
+config_tags = desired_state.tags.filter(t => t.type == "dest_ga")
 event_tags = desired_state.tags.filter(t => t.type == "gaawe")
 html_tags = desired_state.tags.filter(t => t.type == "html")
 
@@ -136,10 +136,7 @@ inputs:
   # ... other inputs
 ```
 
-**Requirements for apply mode:**
-- OAuth credentials configured (GOOGLE_OAUTH_*)
-- Integrations config at /.spec/shared/business/integrations/google-analytics.yaml
-- GTM and GA4 parent account IDs
+**Requirements for apply mode:** `.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md`
 
 ---
 
@@ -167,15 +164,6 @@ Before applying:
 | `summary` | string | Human-readable plan summary |
 | `resource_counts` | object | Counts of each resource type |
 | `goal_mappings` | array | Goal to event mappings |
-
-## Plan vs Apply Comparison
-
-| Aspect | Plan Mode | Apply Mode |
-|--------|-----------|------------|
-| API calls | None | All resources created |
-| Trigger IDs | `__TRIGGER_REF__*__` | Real IDs |
-| outputs.json | Not created | Created with real IDs |
-| Reversible | Yes (no changes made) | No (resources created) |
 
 ## Validation
 

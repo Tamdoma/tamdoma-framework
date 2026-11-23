@@ -7,7 +7,7 @@ const description = 'Your submission was received.';
 
 <BaseLayout title={title} description={description} noIndex={true}>
   <script is:inline slot="head">
-    // Thank-you lead seed. Runs in <head> after the GTM snippet, before gtm.js executes.
+    // Thank-you lead seed. Runs in <head> after the GTM snippet; the lead trigger fires on DOM Ready, after Tag Manager has read this push.
     // First load with ?form=<key>: mark session, push lead params. Repeat load: strip
     // the params from the URL so the GTM Page View trigger cannot refire.
     (function () {
@@ -29,7 +29,7 @@ const description = 'Your submission was received.';
       if (loc) lead.form_location = loc;
       window.dataLayer = window.dataLayer || [];
       if (document.querySelector('script[src*="googletagmanager.com/gtm.js"]')) {
-        window.dataLayer.push(lead); // GTM: Page View trigger fires the generate_lead tag reading dlv vars
+        window.dataLayer.push(lead); // GTM: DOM Ready trigger fires the generate_lead tag reading dlv vars
       } else {
         function gtag(){ window.dataLayer.push(arguments); }
         gtag('event', 'generate_lead', lead); // ga4-direct

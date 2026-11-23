@@ -41,7 +41,7 @@ Trigger root type, triggers only:
 
     always to ALWAYS, pageview to PAGEVIEW, domReady to DOM_READY, windowLoaded to WINDOW_LOADED, click to CLICK, linkClick to LINK_CLICK, formSubmission to FORM_SUBMISSION, customEvent to CUSTOM_EVENT, historyChange to HISTORY_CHANGE, jsError to JS_ERROR, timer to TIMER, scrollDepth to SCROLL_DEPTH, youTubeVideo to YOU_TUBE_VIDEO, elementVisibility to ELEMENT_VISIBILITY, init to INIT, consentInit to CONSENT_INIT, serverPageview to SERVER_PAGEVIEW, triggerGroup to TRIGGER_GROUP.
 
-Tag and variable root type stays lowercase template id, for example gaawc and gaawe and v and c, byte unchanged.
+Tag and variable root type stays lowercase template id, for example dest_ga and gaawe and v and c, byte unchanged.
 
 Enum fields by name:
 

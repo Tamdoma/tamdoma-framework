@@ -144,8 +144,8 @@ function mapGoals(goals: GoalDef[], measurementId: string | null): {
   const goalTriggers: GtmTrigger[] = [];
   const tags: GtmTag[] = [{
     name: 'GA4 - Config',
-    type: 'gaawc',
-    parameter: [{ type: 'template', key: 'measurementId', value: measurementId ?? '' }],
+    type: 'dest_ga',
+    parameter: [{ type: 'template', key: 'destinationId', value: measurementId ?? '' }],
     firingTriggerId: ['__TRIGGER_REF__all_pages__']
   }];
   const conversions: string[] = [];
@@ -154,16 +154,16 @@ function mapGoals(goals: GoalDef[], measurementId: string | null): {
   goals.forEach((goal, goalIndex) => {
     if (goal.goal_type !== 'form_submission') throw new Error('fixture subset supports form_submission only');
     hasFormSubmission = true;
-    const thankYouPath = goal.thank_you_path ?? '/thank-you/';
+    const thankYouPattern = `^${(goal.thank_you_path ?? '/thank-you').replace(/\/$/, '')}/?$`;
     goalTriggers.push({
-      name: `Pageview - Thank You - ${goal.name}`,
-      type: 'pageview',
+      name: `Dom Ready - Thank You - ${goal.name}`,
+      type: 'domReady',
       filter: [
         {
-          type: 'equals',
+          type: 'matchRegex',
           parameter: [
             { type: 'template', key: 'arg0', value: '{{Page Path}}' },
-            { type: 'template', key: 'arg1', value: thankYouPath }
+            { type: 'template', key: 'arg1', value: thankYouPattern }
           ]
         },
         {
@@ -180,24 +180,24 @@ function mapGoals(goals: GoalDef[], measurementId: string | null): {
       name: 'GA4 - generate_lead',
       type: 'gaawe',
       parameter: [
-        { type: 'tagReference', key: 'measurementId', value: 'GA4 - Config' },
+        { type: 'template', key: 'measurementIdOverride', value: measurementId ?? '' },
         { type: 'template', key: 'eventName', value: 'generate_lead' },
         {
           type: 'list',
-          key: 'eventParameters',
+          key: 'eventSettingsTable',
           list: [
             {
               type: 'map',
               map: [
-                { type: 'template', key: 'name', value: 'form_name' },
-                { type: 'template', key: 'value', value: '{{dlv - form_name}}' }
+                { type: 'template', key: 'parameter', value: 'form_name' },
+                { type: 'template', key: 'parameterValue', value: '{{dlv - form_name}}' }
               ]
             },
             {
               type: 'map',
               map: [
-                { type: 'template', key: 'name', value: 'form_location' },
-                { type: 'template', key: 'value', value: '{{dlv - form_location}}' }
+                { type: 'template', key: 'parameter', value: 'form_location' },
+                { type: 'template', key: 'parameterValue', value: '{{dlv - form_location}}' }
               ]
             }
           ]
@@ -318,7 +318,7 @@ test('declined gtm import serializes and verifies (clarity disabled)', () => {
   expect(parsed.containerVersion.container.publicId).toBe('GTM-TEST1234');
   const measurementValues = parsed.containerVersion.tag
     .flatMap((tag) => tag.parameter ?? [])
-    .filter((parameter) => parameter.key === 'measurementId')
+    .filter((parameter) => parameter.key === 'destinationId' || parameter.key === 'measurementIdOverride')
     .map((parameter) => parameter.value);
   expect(measurementValues).toContain('G-TEST5678');
   expect(raw).not.toContain('__PENDING');

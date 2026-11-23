@@ -6,11 +6,11 @@
   "measurement_id": "G-TEST123456",
   "triggers": [
     {
-      "name": "Pageview - Thank You - Contact Form",
-      "type": "pageview",
+      "name": "Dom Ready - Thank You - Contact Form",
+      "type": "domReady",
       "filter": [
         {
-          "type": "equals",
+          "type": "matchRegex",
           "parameter": [
             {
               "type": "template",
@@ -20,7 +20,7 @@
             {
               "type": "template",
               "key": "arg1",
-              "value": "/thank-you/"
+              "value": "^/thank-you/?$"
             }
           ]
         },
@@ -54,9 +54,9 @@
       "type": "gaawe",
       "parameter": [
         {
-          "type": "tagReference",
-          "key": "measurementId",
-          "value": "GA4 - Config"
+          "type": "template",
+          "key": "measurementIdOverride",
+          "value": "G-TEST123456"
         },
         {
           "type": "template",
@@ -65,19 +65,19 @@
         },
         {
           "type": "list",
-          "key": "eventParameters",
+          "key": "eventSettingsTable",
           "list": [
             {
               "type": "map",
               "map": [
                 {
                   "type": "template",
-                  "key": "name",
+                  "key": "parameter",
                   "value": "form_name"
                 },
                 {
                   "type": "template",
-                  "key": "value",
+                  "key": "parameterValue",
                   "value": "{{dlv - form_name}}"
                 }
               ]
@@ -87,12 +87,12 @@
               "map": [
                 {
                   "type": "template",
-                  "key": "name",
+                  "key": "parameter",
                   "value": "form_location"
                 },
                 {
                   "type": "template",
-                  "key": "value",
+                  "key": "parameterValue",
                   "value": "{{dlv - form_location}}"
                 }
               ]
@@ -107,11 +107,11 @@
     },
     {
       "name": "GA4 - Config",
-      "type": "gaawc",
+      "type": "dest_ga",
       "parameter": [
         {
           "type": "template",
-          "key": "measurementId",
+          "key": "destinationId",
           "value": "G-TEST123456"
         }
       ],

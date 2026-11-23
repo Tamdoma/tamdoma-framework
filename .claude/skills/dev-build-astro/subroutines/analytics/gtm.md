@@ -349,45 +349,17 @@ const gtmId = analytics.gtm_container_id;
 - Never render `<Analytics />` twice - this causes double GTM initialization
 - The `script-execution` verification gate proves the `gtm.js` loader request fires per page load; do not duplicate that check manually
 
-### 3. Document GTM Setup Requirements
+### 3. Document Where the GTM Container Comes From
 
-Create `src/components/Analytics.astro` header comment with GTM setup instructions:
+Create `src/components/Analytics.astro` header comment:
 
 ```
-GTM Container Setup Required:
-
-1. GA4 Configuration Tag:
-   - Tag Type: Google Analytics: GA4 Configuration
-   - Measurement ID: {{GA4 Measurement ID}} (create constant variable)
-   - Trigger: Page View - Window Loaded
-   - NOTE: When spa_mode is true, also create trigger for custom "page_view" event for SPA support
-
-2. GA4 Page View Event Tag:
-   - Tag Type: Google Analytics: GA4 Event
-   - Configuration Tag: Select your GA4 Config tag
-   - Event Name: page_view
-   - Trigger: Custom Event - "page_view" (from dataLayer)
-
-3. Data Layer Variables (create these in GTM):
-   - dlv - page_path: Data Layer Variable, name: page_path
-   - dlv - page_title: Data Layer Variable, name: page_title
-   - dlv - cta_location: Data Layer Variable, name: cta_location
-   - dlv - form_name: Data Layer Variable, name: form_name
-   - dlv - form_location: Data Layer Variable, name: form_location
-
-4. Custom Event Triggers:
-   - CE - cta_click: Custom Event, event name: cta_click
-
-5. Goal Trigger (form_submission goals):
-   - Pageview - Thank You - {goal_name}: Page View trigger for the generate_lead tag, Page Path equals thank_you_path (default /thank-you) AND Page URL contains form=
-
-6. Naming Convention (Analytics Mania best practice):
-   - Tags: "[Platform] [Type] - [Description]"
-     Example: "GA4 Event - cta_click - All CTAs"
-   - Triggers: "[Type] - [Description]"
-     Example: "CE - cta_click"
-   - Variables: "[Type] - [Name]"
-     Example: "dlv - cta_location"
+GTM container contents (GA4 destination tag, GA4 event tags, triggers, data
+layer variables) come from arch-create-analytics-config: the API path publishes
+them, the declined path writes gtm-container-import.json for a console import.
+Do not create tags in Tag Manager by hand: a second GA4 destination tag or
+Google tag for the same measurement ID stops the container from publishing,
+and the API apply halts DUPLICATE_GOOGLE_TAG.
 ```
 
 ## Output

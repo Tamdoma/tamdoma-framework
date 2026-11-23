@@ -79,6 +79,7 @@
     "test:section-content-purity": "node .claude/skills/dev-build-astro/scripts/verify-section-content-purity-fixtures.js",
     "test:analytics-id-gate": "node .claude/skills/dev-build-astro/scripts/verify-analytics-id.js --self-test",
     "test:open-event-items": "bun test --isolate ./.claude/skills/arch-create-analytics-config/test/open-event-items.test.ts",
+    "test:analytics-config": "bun test --isolate --path-ignore-patterns=.claude/skills/arch-create-analytics-config/test/open-event-items.test.ts ./.claude/skills/arch-create-analytics-config/test/",
     "test:gtm-import-gate": "node .claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js --self-test",
     "test:analytics-apply-gate": "node .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js --self-test",
     "test:offer-import-gate": "node .claude/skills/arch-create-analytics-config/scripts/verify-offer-import.js --self-test",
@@ -188,7 +189,7 @@
     "test:script-execution-gate": "node .claude/skills/dev-build-astro/scripts/verify-script-execution.js --self-test",
     "test:consent-ad-signals": "bun test --isolate ./.claude/skills/dev-build-astro/test/consent-ad-signals.test.ts",
     "test:variant-parity": "bun .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts --self-test",
-    "framework:verify:cheap": "bun run --parallel --no-exit-on-error test:photo-relevance-rule contracts:verify hooks:typecheck skills:typecheck fingerprint:typecheck lint skills:scan sections:scan test:schema-version-bumps test:browser-owner test:route-verdicts test:satellite-fixture-network validators:verify-secret-env validators:verify-secret-env-index test:sb-forms-declaration test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits test:backlink-disavow-build test:backlink-disavow-tail-build test:backlink-promotion-map test:backlink-audit-spine test:open-event-items test:wiring-checks",
+    "framework:verify:cheap": "bun run --parallel --no-exit-on-error test:photo-relevance-rule contracts:verify hooks:typecheck skills:typecheck fingerprint:typecheck lint skills:scan sections:scan test:schema-version-bumps test:browser-owner test:route-verdicts test:satellite-fixture-network validators:verify-secret-env validators:verify-secret-env-index test:sb-forms-declaration test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits test:backlink-disavow-build test:backlink-disavow-tail-build test:backlink-promotion-map test:backlink-audit-spine test:open-event-items test:analytics-config test:wiring-checks",
     "framework:verify:core": "bun run --parallel --no-exit-on-error hooks:selftest framework:core-lane-a framework:core-lane-b framework:core-lane-c test:audit-satellite-network:fixtures test:audit-satellite-network:unit framework:verify:rest-a framework:verify:rest-b framework:verify:rest-c framework:verify:rest-d test:playback-probe test:meta-content-coverage test:sb-hero-first-paint",
     "framework:core-lane-a": "bun run --sequential --no-exit-on-error test:cf-workers-deploy test:render-satellite",
     "framework:core-lane-b": "bun run --sequential --no-exit-on-error test:satellite-network test:form-delivery test:port-parallel test:recording-replay",
@@ -261,7 +262,8 @@
     "sentence-splitter": "^4.4.1",
     "sharp": "^0.35.4",
     "smol-toml": "1.8.0",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "zod": "^4.6.5"
   },
   "engines": {
     "bun": ">=1.3.4"

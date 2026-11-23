@@ -46,7 +46,7 @@ Setting up proper analytics tracking traditionally requires:
 │     └─ Get measurement ID                                       │
 │                                                                 │
 │  3. Configure GTM for GA4                                       │
-│     └─ Create GA4 Configuration tag                             │
+│     └─ Create destination tag (dest_ga)                         │
 │     └─ Create All Pages trigger                                 │
 │     └─ Link measurement ID                                      │
 │                                                                 │
@@ -522,7 +522,7 @@ Goal-mapped e-commerce events (`view_item`, `add_to_cart`, `purchase`, ...) stil
 │  │   └── (one per goal)                                         │
 │  │                                                              │
 │  ├── Tags                                                       │
-│  │   ├── GA4 Configuration                                      │
+│  │   ├── GA4 - Config (dest_ga)                                 │
 │  │   ├── GA4 - generate_lead                                    │
 │  │   ├── GA4 - phone_call                                       │
 │  │   ├── GA4 - purchase                                         │
@@ -646,7 +646,7 @@ Tamdoma can optionally add Microsoft Clarity for heatmaps and session recording.
 │                                                                 │
 │  • GTM container (not supported with ga4-direct)                │
 │  • Clarity project ID from https://clarity.microsoft.com        │
-│  • GA4 measurement ID for a declined GTM import                 │
+│  • GA4 measurement ID (both GTM routes build the import file)   │
 │                                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                 │
@@ -668,7 +668,7 @@ Tamdoma can optionally add Microsoft Clarity for heatmaps and session recording.
 │  • Fires on All Pages                                           │
 │  • Uses {{Clarity Project ID}} variable                         │
 │                                                                 │
-│  In gtm-container-import.json (declined GTM only):              │
+│  In gtm-container-import.json (API and declined GTM routes):    │
 │  • Populated Clarity Project ID Constant                        │
 │  • Supported-version typed consent representation               │
 │                                                                 │
@@ -690,23 +690,21 @@ Tamdoma can optionally add Microsoft Clarity for heatmaps and session recording.
 │  TWO SETUP PATHS                                                │
 │  ═══════════════                                                │
 │                                                                 │
-│  Declined GTM import:                                           │
+│  Both routes first:                                             │
 │  1. Obtain both public IDs before generation                    │
 │  2. Set ga4.measurement_id in the integrations YAML             │
 │  3. Set analytics_requirements.clarity.project_id               │
-│  4. Import the generated, populated container file              │
 │                                                                 │
-│  Credentialed API / manual setup:                               │
-│  1. Deploy through the API path                                 │
-│  2. After deployment, create Constant "Clarity Project ID"      │
-│  3. Set the Constant to the Clarity project ID                  │
+│  API route (default): apply-gtm-api.ts pushes the populated     │
+│  container file and publishes it.                               │
+│  Declined route: the operator imports the same file by hand.    │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-The declined import route HALTs before writing when either required public ID
-is empty. The credentialed API route retains the existing post-deployment
-manual Constant step; neither route emits an empty Constant.
+Both routes build the import file first, and the serializer HALTs before
+writing when either required public ID is empty, so neither route emits an
+empty Constant.
 
 ---
 
@@ -736,20 +734,23 @@ Before using analytics automation, you need to configure API credentials.
 │                                                                 │
 │  STEP 3: Create OAuth Credentials                               │
 │  ═════════════════════════════════                              │
-│  1. Go to APIs & Services > Credentials                         │
-│  2. Create OAuth 2.0 Client ID                                  │
-│  3. Application type: Desktop app                               │
-│  4. Download the JSON file                                      │
+│  1. Consent screen: Internal, or External + In production       │
+│     (Testing refresh tokens expire after 7 days)                │
+│  2. APIs & Services > Credentials > OAuth client ID             │
+│  3. Application type: Web application                           │
+│  4. Redirect URI: https://developers.google.com/oauthplayground │
 │                                                                 │
-│  STEP 4: Get Refresh Token                                      │
-│  ════════════════════════════                                   │
-│  1. Use the OAuth flow to authorize                             │
-│  2. Grant access to Tag Manager and Analytics                   │
-│  3. Capture the refresh token                                   │
+│  STEP 4: Get Refresh Token (OAuth Playground)                   │
+│  ════════════════════════════════════════════                   │
+│  1. Use your own OAuth credentials, authorize the five scopes   │
+│     in connectors/setup/google-oauth.md                         │
+│  2. Exchange the code and copy the refresh token                │
+│  3. Give that Google account Publish on the GTM container and   │
+│     Editor on the GA4 property                                  │
 │                                                                 │
 │  STEP 5: Configure Environment Variables                        │
 │  ═══════════════════════════════════════                        │
-│  Add to your .env file:                                         │
+│  Add to the project-root .env (Bun reads it):                   │
 │                                                                 │
 │  GOOGLE_OAUTH_CLIENT_ID=your-client-id                          │
 │  GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret                  │
@@ -798,7 +799,7 @@ Before using analytics automation, you need to configure API credentials.
 │  └── Phone Click - Link Click (selector: a[href^="tel:"])       │
 │                                                                 │
 │  GTM Tags:                                                      │
-│  ├── GA4 Configuration                                          │
+│  ├── GA4 - Config (dest_ga)                                     │
 │  ├── GA4 - generate_lead (contact form)                         │
 │  ├── GA4 - generate_lead (quote form)                           │
 │  └── GA4 - phone_call                                           │

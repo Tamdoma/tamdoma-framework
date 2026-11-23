@@ -21,11 +21,11 @@
     "tag": [
       {
         "name": "GA4 - Config",
-        "type": "gaawc",
+        "type": "googtag",
         "parameter": [
           {
             "type": "TEMPLATE",
-            "key": "measurementId",
+            "key": "tagId",
             "value": "G-TEST123456"
           }
         ],
@@ -47,9 +47,9 @@
         "type": "gaawe",
         "parameter": [
           {
-            "type": "TAG_REFERENCE",
-            "key": "measurementId",
-            "value": "GA4 - Config"
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-TEST123456"
           },
           {
             "type": "TEMPLATE",
@@ -58,19 +58,19 @@
           },
           {
             "type": "LIST",
-            "key": "eventParameters",
+            "key": "eventSettingsTable",
             "list": [
               {
                 "type": "MAP",
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "offer_slug"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "offer-a"
                   }
                 ]
@@ -80,12 +80,12 @@
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "variant"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "{{dlv - variant}}"
                   }
                 ]
@@ -95,12 +95,12 @@
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "form_name"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "{{dlv - form_name - offer-a}}"
                   }
                 ]
@@ -124,9 +124,9 @@
         "type": "gaawe",
         "parameter": [
           {
-            "type": "TAG_REFERENCE",
-            "key": "measurementId",
-            "value": "GA4 - Config"
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-TEST123456"
           },
           {
             "type": "TEMPLATE",
@@ -135,19 +135,19 @@
           },
           {
             "type": "LIST",
-            "key": "eventParameters",
+            "key": "eventSettingsTable",
             "list": [
               {
                 "type": "MAP",
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "offer_slug"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "offer-b"
                   }
                 ]
@@ -157,12 +157,12 @@
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "variant"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "{{dlv - variant}}"
                   }
                 ]
@@ -172,12 +172,12 @@
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "form_name"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "{{dlv - form_name - offer-b}}"
                   }
                 ]

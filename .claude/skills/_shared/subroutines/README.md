@@ -29,8 +29,6 @@ When invoking `validation/blocking-input`:
 | `forms/formspark` | Wire a form to Formspark (static POST) per the shared provider library, keyed by `form_key` against the provision receipt, and hand the `forms-config-v1` entry to the caller's single-writer finalize step | Development skills |
 | `detection/placeholder-scanning` | Detect `<FILL: ...>`, `[TBD]`, `[...]` patterns through the shared prose contract and callable `.mjs` helper | 5+ skills |
 | `connectors/context7` | Fetch library docs from context7.com API | Architecture skills, build skills |
-| `connectors/gtm-api` | Authenticated GTM API calls (OAuth 2.0) | Analytics config, GTM connector skills |
-| `connectors/ga4-admin-api` | Authenticated GA4 Admin API calls (OAuth 2.0) | Analytics config skills |
 | `connectors/gsc-api` | Authenticated GSC API calls (OAuth 2.0) | Analytics config skills |
 | `connectors/browser-automation` | Browser automation via the `blepsis` CLI (CDP control + synthetic render) | Any skill that needs browser control; `invoke/browser-pack` |
 | `invoke/browser-pack` | Invoke a browser pack by id — resolves from the pack registry at `.claude/browser-packs/`, validates caller inputs, expands the flat ops list into `connectors/browser-automation` calls | Any skill that needs a reusable browser workflow |

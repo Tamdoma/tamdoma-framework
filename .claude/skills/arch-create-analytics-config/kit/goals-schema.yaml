@@ -60,7 +60,7 @@ goals:
       thank_you_path:
         type: string
         required: false
-        description: "per-form thank-you route override; default /thank-you/"
+        description: "per-form thank-you route override; default /thank-you; the trigger matches it with or without a trailing slash"
 
       is_conversion:
         type: boolean

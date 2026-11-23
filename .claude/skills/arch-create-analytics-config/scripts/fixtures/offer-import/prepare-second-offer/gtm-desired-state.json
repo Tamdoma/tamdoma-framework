@@ -37,11 +37,11 @@
   "tags": [
     {
       "name": "GA4 - Config",
-      "type": "gaawc",
+      "type": "dest_ga",
       "parameter": [
         {
           "type": "template",
-          "key": "measurementId",
+          "key": "destinationId",
           "value": "G-TEST123456"
         }
       ],
@@ -58,9 +58,9 @@
       "type": "gaawe",
       "parameter": [
         {
-          "type": "tagReference",
-          "key": "measurementId",
-          "value": "GA4 - Config"
+          "type": "template",
+          "key": "measurementIdOverride",
+          "value": "G-TEST123456"
         },
         {
           "type": "template",
@@ -69,19 +69,19 @@
         },
         {
           "type": "list",
-          "key": "eventParameters",
+          "key": "eventSettingsTable",
           "list": [
             {
               "type": "map",
               "map": [
                 {
                   "type": "template",
-                  "key": "name",
+                  "key": "parameter",
                   "value": "offer_slug"
                 },
                 {
                   "type": "template",
-                  "key": "value",
+                  "key": "parameterValue",
                   "value": "offer-b"
                 }
               ]
@@ -91,12 +91,12 @@
               "map": [
                 {
                   "type": "template",
-                  "key": "name",
+                  "key": "parameter",
                   "value": "variant"
                 },
                 {
                   "type": "template",
-                  "key": "value",
+                  "key": "parameterValue",
                   "value": "{{dlv - variant}}"
                 }
               ]
@@ -106,12 +106,12 @@
               "map": [
                 {
                   "type": "template",
-                  "key": "name",
+                  "key": "parameter",
                   "value": "form_name"
                 },
                 {
                   "type": "template",
-                  "key": "value",
+                  "key": "parameterValue",
                   "value": "{{dlv - form_name - offer-b}}"
                 }
               ]

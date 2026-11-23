@@ -3,8 +3,9 @@ name: apply/declined-import
 parent_skill: arch-create-analytics-config
 version: "1.0.0"
 description: |
-  Rebuilds gtm-desired-state.json on the declined GTM branch and serializes
-  gtm-container-import.json for the manual console import path.
+  Rebuilds gtm-desired-state.json and serializes gtm-container-import.json on
+  both execute arms. The declined arm hands the file to the operator for the
+  console import; the apply-elected arm pushes the same file through the API.
 inputs:
   required:
     - key: deliverable_dir
@@ -23,33 +24,34 @@ inputs:
 outputs:
   - key: gtm_container_import_path
     type: path
-    description: "Path to gtm-container-import.json (written only on the declined GTM branch)"
+    description: "Path to gtm-container-import.json (written on the apply-elected and declined GTM branches)"
   - key: applicable
     type: boolean
-    description: "True when the declined apply-mode GTM branch applied and the import was written"
+    description: "True when the GTM branch applied and the import was written"
 ---
 
 # Declined Import
 
 ## Purpose
 
-Writes `gtm-container-import.json` for the declined apply-mode GTM branch: the
-operator elected to ship un-configured, so no API call creates the container
-resources and the import file is the manual console-import path. This
-subroutine performs the one narrow written step on that branch: it rebuilds
+Writes `gtm-container-import.json`, the one container definition both execute
+arms use. On the declined branch it is the operator's console-import file. On
+the apply-elected branch `scripts/apply-gtm-api.ts` pushes the same file
+through the API, so the two paths can never build different containers and the
+operator always keeps the import file as a backup. This subroutine rebuilds
 `gtm-desired-state.json` from the already-written `analytics-config.yaml`
-goals and runs the serializer.
+goals and runs the serializer. It makes no API call.
 
 ## When to Use
 
-- Called by `apply/execute-run` on the declined branch
-- Only on the declined apply-mode GTM branch (`decision=declined` and `container.type=gtm`)
+- Called by `apply/execute-run` on the apply-elected and declined branches
+- Only when `container.type=gtm`
 
 ## Skip Conditions
 
 The entry ends as not applicable (logged, no files written) when the branch
-artifact records a decision other than `declined` or the config container type
-is not `gtm`.
+artifact records a decision other than `apply-elected` or `declined`, or the
+config container type is not `gtm`.
 
 ## Input
 
@@ -87,8 +89,8 @@ form is the fallback for older configs.
 ### Step 3: Applicability Gate
 
 ```
-IF decision != "declined":
-  Log: "Not applicable: decision is {decision} — declined-import only runs on the declined branch"
+IF decision != "declined" AND decision != "apply-elected":
+  Log: "Not applicable: decision is {decision} — the import is built only on the apply-elected and declined branches"
   RETURN: applicable = false, gtm_container_import_path = null
 
 IF container_type != "gtm":
@@ -117,7 +119,7 @@ that mapping result, unchanged:
 - Step 3 (assign `_trigger_ref` values)
 - Step 4 (validate every `__TRIGGER_REF__*__` resolves; `HALT: INVALID_TRIGGER_REF` propagates)
 - Step 5 (build the desired-state object) with `mode: "apply"`,
-  `decision: "declined"`, `project_slug` from the handoff, and:
+  `decision: {decision from Step 1}`, `project_slug` from the handoff, and:
 
 ```json
 _metadata.import_requirements = {
@@ -152,9 +154,13 @@ required field (`measurement_id`, `public_id`, enabled-Clarity
 Log: "Written: gtm-container-import.json"
 ```
 
-### Step 6: Append the No-API-Call Note
+### Step 6: Append the No-API-Call Note (Declined Only)
+
+The apply-elected arm skips this step; `scripts/apply-gtm-api.ts` appends its
+own apply note.
 
 ```
+IF decision == "apply-elected": SKIP to Step 7
 IF {deliverable_dir}/api-log.md does not exist:
   Write it with an "# API Log" header for {project_slug}
 
@@ -180,14 +186,14 @@ This step never:
 - Re-runs decision subroutines (`decisions/*`) or credential election (`api/check-credentials`)
 - Runs `api/fetch-docs`
 - Rewrites `analytics-config.yaml`, `client-side-tracking.md`, or `implementation-guide.md`
-- Writes `outputs.json` (no API results exist on the declined branch)
+- Writes `outputs.json` (the apply script writes it on the apply-elected branch)
 
 ## Output
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `gtm_container_import_path` | path/null | Path to the written import, null when not applicable |
-| `applicable` | boolean | Whether the declined GTM branch applied |
+| `applicable` | boolean | Whether the GTM branch applied |
 
 ## Error Handling
 
@@ -200,9 +206,9 @@ This step never:
 ## Validation
 
 - [ ] Branch artifact read; decision checked before any write
-- [ ] Entry ends as not applicable (logged) when decision is not declined or container is not gtm
+- [ ] Entry ends as not applicable (logged) when decision is neither apply-elected nor declined, or container is not gtm
 - [ ] gtm-desired-state.json rebuilt via goal-to-gtm plus generate-desired-state Steps 2-5
 - [ ] _metadata.import_requirements carries applicable, clarity_enabled, clarity_project_id (enabled only), public_id
 - [ ] Serializer run via the exact write-deliverables Step 4 command
-- [ ] api-log.md gained one no-API-call note
+- [ ] api-log.md gained one no-API-call note (declined only)
 - [ ] No outputs.json written; no decision/fetch-docs/rewrite side effects

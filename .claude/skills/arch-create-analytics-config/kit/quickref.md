@@ -152,8 +152,7 @@ analytics:
 - Clarity on/off comes from the privacy-context record (`clarity`); a differing handoff `providers.clarity` is reported as `HANDOFF_CONFLICT` and the record wins
 - **Consent gating is required**: The GTM tag must be configured to require `analytics_storage` consent
 - Clarity does not auto-pause based on Consent Mode - the tag must be explicitly gated
-- Declined GTM import path: provide `ga4.measurement_id` in `/.spec/shared/business/integrations/google-analytics.yaml` and `analytics_requirements.clarity.project_id` before generation; the serializer emits a populated `{{const - Clarity Project ID}}` Constant and HALTs instead of emitting an empty value
-- Credentialed API/manual path: after deployment, create the `{{const - Clarity Project ID}}` Constant in GTM and set its value
+- GTM import (apply-elected and declined branches): provide `ga4.measurement_id` in `/.spec/shared/business/integrations/google-analytics.yaml` and `analytics_requirements.clarity.project_id` before generation; the serializer emits a populated `{{const - Clarity Project ID}}` Constant and HALTs instead of emitting an empty value
 - See `kit/config-schema.yaml` for canonical config format
 
 ## Config Validation Checklist

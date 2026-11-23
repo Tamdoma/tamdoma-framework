@@ -1061,7 +1061,6 @@ describe('input-manifest-vocabulary', () => {
     // privacy-context-record design: requirements are an inline typed overlay, not a file path.
     'arch-create-analytics-config:analytics_requirements',
     'arch-create-analytics-config/prep/analyze-requirements:analytics_requirements',
-    'arch-create-analytics-config/apply/execute-api-sequence:desired_state',
     'arch-define-entity:archetype_override',
     'arch-define-entity:pool_paths',
     'arch-differentiate-satellite-anatomy:contact_pair',
@@ -1133,8 +1132,6 @@ describe('input-manifest-vocabulary', () => {
   const KNOWN_REQUIRED_OPTIONAL_CONFLICTS = new Set<string>([
     'arch-create-analytics-config/api/check-credentials:mode',
     'dev-cf-domain-purchase/phases/per-site:site_id',
-    'arch-create-analytics-config/api/resolve-target:mode',
-    'arch-create-analytics-config/api/workspace-resolver:mode',
     'arch-create-analytics-config/apply/execute-run:mode',
     'design-create-mockup/phases/whole-skill-mockup-refine:annotations_path',
     'design-create-mockup/phases/whole-skill-mockup-refine:chosen_variant_path',

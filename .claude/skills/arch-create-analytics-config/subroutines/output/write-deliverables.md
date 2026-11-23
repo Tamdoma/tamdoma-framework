@@ -16,7 +16,6 @@ Writes all output files to `deliverable_dir`. Assembles content from templates a
 ## When to Use
 
 - After all processing is complete
-- After API execution (if apply mode)
 - Final step before writing execution log
 
 ## Input
@@ -32,7 +31,6 @@ Writes all output files to `deliverable_dir`. Assembles content from templates a
 | `desired_state` | From generate-desired-state | GTM payloads |
 | `csp_contributions` | From security-hints | Typed CSP contributions list |
 | `csp_posture` | From security-hints | Inline-script/style posture for the CSP compiler |
-| `api_results` | From execute-api-sequence | API call results (apply mode) |
 | `fetched_docs` | From fetch-docs | Documentation content |
 
 ## Process
@@ -77,6 +75,10 @@ Log: "Written: gtm-desired-state.json"
 ```
 
 ### Step 4: Write gtm-container-import.json (Declined GTM Only)
+
+This subroutine runs on the default and plan routes, which make no API call.
+On apply-elected the execute route builds the import instead
+(`apply/execute-run` Step 3b) and pushes it through the API.
 
 ```
 Delete {deliverable_dir}/gtm-container-import.json if it exists.
@@ -129,7 +131,6 @@ Log: "Written: client-side-tracking.md"
 Using template: kit/templates/implementation-guide.md.j2
 Populate with:
   - Configuration summary
-  - Created resources (if apply mode)
   - Committed public ID sink
   - Consent mode setup (from libraries/consent-patterns.md)
   - SPA tracking setup (if spa_mode)
@@ -143,29 +144,7 @@ Write to: {deliverable_dir}/implementation-guide.md
 Log: "Written: implementation-guide.md"
 ```
 
-### Step 7: Write outputs.json (Apply Mode Only)
-
-```
-IF mode == "apply" AND api_results exists:
-  Using template: kit/templates/outputs.json.j2
-  Populate with:
-    - Container IDs from API results
-    - Property IDs from API results
-    - Data stream IDs from API results
-    - Workspace info
-    - Version info
-    - Created triggers, tags, variables
-    - Marked conversions
-
-  Write to: {deliverable_dir}/outputs.json
-
-  Log: "Written: outputs.json"
-
-ELSE:
-  Log: "Skipping outputs.json (plan mode or no API results)"
-```
-
-### Step 8: Write api-log.md
+### Step 7: Write api-log.md
 
 ```
 Using template: kit/templates/api-log.md.j2
@@ -174,8 +153,6 @@ Populate with:
   - Project slug
   - Mode
   - API mode
-  - Call counts
-  - API call details (if apply mode)
   - Notes about plan mode (if plan mode)
 
 Write to: {deliverable_dir}/api-log.md
@@ -183,7 +160,7 @@ Write to: {deliverable_dir}/api-log.md
 Log: "Written: api-log.md"
 ```
 
-### Step 9: Write notes.md
+### Step 8: Write notes.md
 
 ```
 Content:
@@ -226,7 +203,7 @@ Write to: {deliverable_dir}/notes.md
 Log: "Written: notes.md"
 ```
 
-### Step 10: Return Deliverables Summary
+### Step 9: Return Deliverables Summary
 
 ```
 DELIVERABLES_WRITTEN
@@ -244,9 +221,6 @@ Files: {file_count}
 {IF mode == "apply" AND decision == "declined" AND config.container.type == "gtm":}
 - gtm-container-import.json
 {END IF}
-{IF mode == "apply" AND api_results exists:}
-- outputs.json
-{END IF}
 --- END FILES ---
 ```
 
@@ -260,8 +234,8 @@ Files: {file_count}
 | `implementation-guide.md` | Implementation patterns | Yes |
 | `api-log.md` | API call log | Yes |
 | `notes.md` | Assumptions and guidance | Yes |
-| `outputs.json` | Applied resource IDs | Only if mode=apply |
-| `gtm-container-import.json` | Supported-version GTM import envelope | Only if mode=apply, decision=declined, container.type=gtm, and all required public values are non-empty |
+| `outputs.json` | Applied resource IDs and live readback | Never here; written by `scripts/apply-gtm-api.ts` on the apply-elected execute arm |
+| `gtm-container-import.json` | Supported-version GTM import envelope | Only if mode=apply, decision is apply-elected or declined, container.type=gtm, and all required public values are non-empty |
 
 ## Template Variables
 
@@ -297,7 +271,7 @@ Files: {file_count}
 ## Validation
 
 - [ ] All 6 required files written
-- [ ] outputs.json written only if apply mode
+- [ ] outputs.json not written by this subroutine
 - [ ] gtm-container-import.json written only for a declined apply-mode GTM branch with all required public values
 - [ ] No placeholder text in deliverables
 - [ ] analytics-config.yaml matches schema

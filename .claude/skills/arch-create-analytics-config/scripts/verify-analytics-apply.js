@@ -6,7 +6,7 @@
  * Blocking verification for the `analytics-apply-execute` phase. Reads the
  * preflight branch artifact (the always-written record of the apply/decline
  * decision) and, when apply was elected, proves outputs.json contains a
- * published container version and non-empty variables/triggers/tags.
+ * published container version whose live readback matched the import file.
  *
  * Pass conditions:
  * - decision "declined" with container type ga4-direct: the operator chose to
@@ -16,13 +16,16 @@
  * - decision "offer-import": the operator imports via the console; outputs.json
  *   is legitimately absent, so the gate passes (fidelity is proven by
  *   offer-import-verify instead).
- * - decision "apply-elected": outputs.json must exist with a real published
- *   version and non-empty created variables/triggers/tags.
+ * - decision "apply-elected": gtm-container-import.json must pass
+ *   verify-gtm-import.js, and outputs.json must exist for the branch's
+ *   targets with a real published version that is live and whose readback
+ *   matched the import file and key events.
  *
  * Fail conditions:
  * - branch artifact missing (preflight never recorded a decision)
  * - decision is neither "apply-elected", "declined", nor "offer-import"
- * - apply elected but outputs.json missing, unpublished, or empty
+ * - apply elected but outputs.json missing, unpublished, for other targets,
+ *   or its readback did not match, or the import file it was built from fails
  * - declined run missing analytics-config.yaml, or declined GTM run missing a
  *   gtm-container-import.json that verifies
  */
@@ -66,10 +69,6 @@ function isRealString(value) {
   return typeof value === 'string' && value.trim() !== '' && !value.includes('{');
 }
 
-function isNonEmptyArray(value) {
-  return Array.isArray(value) && value.length > 0;
-}
-
 function verifyApplyOutput(deliverableDir) {
   const branchPath = path.join(deliverableDir, BRANCH_FILE);
 
@@ -108,10 +107,23 @@ function verifyApplyOutput(deliverableDir) {
     findings.push('outputs.json has no published container version');
   }
 
-  for (const key of ['variables_created', 'triggers_created', 'tags_created']) {
-    if (!isNonEmptyArray(outputs[key])) {
-      findings.push(`outputs.json ${key} is empty`);
+  const targets = branch.existing_targets || {};
+  const applied = {
+    gtm_container_public_id: outputs.container && outputs.container.public_id,
+    ga4_property_id: outputs.property && outputs.property.property_id,
+    ga4_measurement_id: outputs.data_stream && outputs.data_stream.measurement_id,
+  };
+  for (const [key, value] of Object.entries(applied)) {
+    if (!isRealString(targets[key]) || value !== targets[key]) {
+      findings.push(`outputs.json ${key} ${JSON.stringify(value)} is not the branch target ${JSON.stringify(targets[key])}`);
     }
+  }
+
+  const readback = outputs.readback;
+  if (!readback || readback.matched !== true || !Array.isArray(readback.content_differences) || readback.content_differences.length > 0) {
+    findings.push('outputs.json readback did not match the import file and key events');
+  } else if (!outputs.version || readback.live_version !== outputs.version.published_version) {
+    findings.push(`outputs.json live version ${JSON.stringify(readback.live_version)} is not the published version`);
   }
 
   if (findings.length > 0) {
@@ -120,6 +132,9 @@ function verifyApplyOutput(deliverableDir) {
     }
     return 1;
   }
+
+  const importStatus = verifyImportFile(deliverableDir);
+  if (importStatus !== 0) return importStatus;
 
   console.log('analytics-apply-output: ok');
   return 0;
@@ -149,9 +164,13 @@ function verifyDeclinedBranch(deliverableDir) {
 
   // Any other container type, including an absent container.type, is treated
   // as gtm: the import must exist and pass verify-gtm-import.js.
+  return verifyImportFile(deliverableDir);
+}
+
+function verifyImportFile(deliverableDir) {
   const importPath = path.join(deliverableDir, IMPORT_FILE);
   if (!fs.existsSync(importPath)) {
-    console.error(`GTM_IMPORT_FILE_MISSING: ${importPath}: declined GTM branch requires the generated import`);
+    console.error(`GTM_IMPORT_FILE_MISSING: ${importPath}: the GTM branch requires the generated import`);
     return 1;
   }
 
@@ -178,6 +197,7 @@ function runFixture(name, expected) {
 function selfTest() {
   const cases = [
     ['configured-pass', 0],
+    ['configured-wrong-target-fail', 1],
     ['empty-fail', 1],
     ['plan-only-pass', 0],
     ['declined-pass', 0],

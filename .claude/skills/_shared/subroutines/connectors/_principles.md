@@ -4,7 +4,7 @@ type: shared
 version: "1.0.0"
 description: |
   Principles and patterns for connector subroutines that fetch data from
-  external APIs. Guides context7, gtm-api, and future connector subroutines.
+  external APIs. Guides context7, gsc-api, and future connector subroutines.
 ---
 
 # Connector Subroutine Principles
@@ -63,7 +63,7 @@ PARSED=$(echo "$RESPONSE" | jq -r '.field')
 Never pass secrets in handoff paths or store them in artifacts:
 
 - OAuth tokens, API keys live in environment variables only
-- Reference by name: `$GOOGLE_OAUTH_CLIENT_ID`
+- Reference by name: `$EXAMPLE_API_KEY`
 - Never echo or log secret values
 - Redact from all outputs
 
@@ -152,8 +152,6 @@ ttl_hours: 24
 | Subroutine | Auth | Purpose |
 |------------|------|---------|
 | `connectors/context7` | None | Fetch library docs from context7.com |
-| `connectors/gtm-api` | OAuth 2.0 | Authenticated GTM API calls (containers, tags, publish) |
-| `connectors/ga4-admin-api` | OAuth 2.0 | Authenticated GA4 Admin API calls (properties, streams) |
 | `connectors/gsc-api` | OAuth 2.0 | Authenticated GSC API calls (search analytics, sitemaps, URL inspection) |
 | `connectors/browser-automation` | Chrome `--remote-debugging-port` trust (per-tab "Allow debugging?") | Browser automation via the `blepsis` CLI: CDP control ops (list_tabs, navigate, click, eval, snapshot, screenshot, ...) + internal managed render ops (render_html, capture_creative) |
 
@@ -165,13 +163,13 @@ ttl_hours: 24
 
 ## Differences by Connector
 
-| Aspect | context7 | GTM API | GA4 Admin API | GSC API | browser-automation |
-|--------|----------|---------|---------------|---------|-------------|
-| Auth | None | OAuth 2.0 | OAuth 2.0 | OAuth 2.0 | Chrome per-tab debugger consent |
-| Token refresh | N/A | Required | Required | Required | N/A |
-| API complexity | 2 endpoints | Many endpoints | Many endpoints | 4 service areas | 14 canonical ops (CDP + render) |
-| Write operations | Read-only | Read + Write | Read + Write | Read + Write | Read + Write |
-| Shared credentials | N/A | Yes (GOOGLE_OAUTH_*) | Yes (GOOGLE_OAUTH_*) | Yes (GOOGLE_OAUTH_*) | N/A (operator's live Chrome) |
-| Transport | HTTPS | HTTPS | HTTPS | HTTPS | spawned `blepsis` command |
+| Aspect | context7 | GSC API | browser-automation |
+|--------|----------|---------|-------------|
+| Auth | None | OAuth 2.0 | Chrome per-tab debugger consent |
+| Token refresh | N/A | Required | N/A |
+| API complexity | 2 endpoints | 4 service areas | 14 canonical ops (CDP + render) |
+| Write operations | Read-only | Read + Write | Read + Write |
+| Shared credentials | N/A | Yes (GOOGLE_OAUTH_*) | N/A (operator's live Chrome) |
+| Transport | HTTPS | HTTPS | spawned `blepsis` command |
 
-**Note:** GTM API, GA4 Admin API, and GSC API share the same OAuth credentials (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`). One OAuth app with all required scopes is the recommended setup. `browser-automation` is the one connector whose transport is not HTTP — it spawns `blepsis <op>`.
+**Note:** GTM API, GA4 Admin API, and GSC API share the same OAuth credentials (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`). One OAuth app with all required scopes is the recommended setup. GTM and GA4 Admin calls run only through the Bun library `_shared/libraries/google-api` (no markdown connector). `browser-automation` is the one connector whose transport is not HTTP — it spawns `blepsis <op>`.

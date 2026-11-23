@@ -21,6 +21,7 @@ const {
   normalizeResourceEnums,
   nonCanonicalEnums,
   SHARED_RESOURCE_NAMES,
+  measurementParameter,
   OFFER_NAME_SUFFIX,
   offerPathRegex,
   isOfferResource
@@ -307,12 +308,24 @@ function namedParameter(resource, key) {
   return resource.parameter.find((parameter) => parameter.key === key);
 }
 
+// Every GA4 destination tag (`destinationId`) and GA4 event tag
+// (`measurementIdOverride`) must carry the desired-state measurement ID; a
+// Google tag, a legacy GA4 Configuration tag or an event tag that references
+// one fails here. `requireDestinationTag` is off on the offer path, where the
+// container's own config tag may be retained.
+function measurementFindings(tags, desiredState, importPath, requireDestinationTag) {
+  const findings = tags
+    .filter((tag) => tag.type === 'gaawc' || tag.type === 'googtag'
+      || ((tag.type === 'dest_ga' || tag.type === 'gaawe') && (measurementParameter(tag) || {}).value !== desiredState.measurement_id)
+      || (tag.type === 'gaawe' && (tag.parameter || []).some((parameter) => parameter && (parameter.key === 'measurementId' || parameter.key === 'eventParameters'))))
+    .map((tag) => diagnostic('GTM_IMPORT_MEASUREMENT_MISMATCH', importPath, `tag ${JSON.stringify(tag.name)} (${tag.type}) must ${tag.type === 'dest_ga' ? `carry measurement ID ${desiredState.measurement_id} as destinationId` : tag.type === 'gaawe' ? `carry measurement ID ${desiredState.measurement_id} as measurementIdOverride, with no legacy measurementId reference or eventParameters table` : `be a GA4 destination tag (dest_ga) carrying measurement ID ${desiredState.measurement_id} as destinationId, not a ${tag.type === 'googtag' ? 'Google tag (googtag)' : 'legacy GA4 Configuration tag (gaawc)'}`}`));
+  return requireDestinationTag && !tags.some((tag) => tag.type === 'dest_ga')
+    ? [...findings, diagnostic('GTM_IMPORT_MEASUREMENT_MISMATCH', importPath, `the import must hold a GA4 destination tag (dest_ga) for measurement ID ${desiredState.measurement_id}`)]
+    : findings;
+}
+
 function validateMeasurement(containerVersion, desiredState, importPath) {
-  const ga4Tag = containerVersion.tag.find((tag) => tag.type === 'gaawc');
-  const measurement = ga4Tag && namedParameter(ga4Tag, 'measurementId');
-  return !measurement || measurement.value !== desiredState.measurement_id
-    ? [diagnostic('GTM_IMPORT_MEASUREMENT_MISMATCH', importPath, 'GA4 config tag measurementId must match desired-state measurement_id')]
-    : [];
+  return measurementFindings(containerVersion.tag, desiredState, importPath, true);
 }
 
 function validateClarity(containerVersion, requirements, importPath) {
@@ -443,13 +456,13 @@ function validateOfferEventParams(containerVersion, slug, importPath) {
   for (const tag of containerVersion.tag || []) {
     if (!isOfferResource(tag, slug)) continue;
     if (tag.type !== 'gaawe') continue;
-    const eventParams = (tag.parameter || []).find((entry) => entry && entry.key === 'eventParameters');
+    const eventParams = (tag.parameter || []).find((entry) => entry && entry.key === 'eventSettingsTable');
     const list = eventParams && Array.isArray(eventParams.list) ? eventParams.list : [];
     const values = new Map();
     for (const entry of list) {
       if (!entry || !Array.isArray(entry.map)) continue;
-      const nameEntry = entry.map.find((item) => item && item.key === 'name');
-      const valueEntry = entry.map.find((item) => item && item.key === 'value');
+      const nameEntry = entry.map.find((item) => item && item.key === 'parameter');
+      const valueEntry = entry.map.find((item) => item && item.key === 'parameterValue');
       if (nameEntry && typeof nameEntry.value === 'string') values.set(nameEntry.value, valueEntry ? valueEntry.value : undefined);
     }
     const missing = [];
@@ -457,7 +470,7 @@ function validateOfferEventParams(containerVersion, slug, importPath) {
     const variant = values.get('variant');
     if (typeof variant !== 'string' || variant.trim() === '') missing.push('variant');
     if (missing.length > 0) {
-      findings.push(diagnostic('GTM_IMPORT_OFFER_PARAMS_MISSING', importPath, 'tag ' + JSON.stringify(tag.name) + ' must carry eventParameters ' + missing.join(' and ') + ' (offer_slug=' + JSON.stringify(slug) + ')'));
+      findings.push(diagnostic('GTM_IMPORT_OFFER_PARAMS_MISSING', importPath, 'tag ' + JSON.stringify(tag.name) + ' must carry eventSettingsTable ' + missing.join(' and ') + ' (offer_slug=' + JSON.stringify(slug) + ')'));
     }
   }
   return findings;
@@ -657,13 +670,7 @@ function validateClickTriggerSelectors(containerVersion, desiredState, importPat
 function validateOfferRequiredValues(containerVersion, desiredState, importPath) {
   const requirements = desiredState._metadata.import_requirements;
   const findings = [];
-  const ga4Tag = (containerVersion.tag || []).find((tag) => tag.type === 'gaawc');
-  if (ga4Tag) {
-    const measurement = (ga4Tag.parameter || []).find((parameter) => parameter && parameter.key === 'measurementId');
-    if (!measurement || measurement.value !== desiredState.measurement_id) {
-      findings.push(diagnostic('GTM_IMPORT_MEASUREMENT_MISMATCH', importPath, 'GA4 config tag measurementId must match desired-state measurement_id'));
-    }
-  }
+  findings.push(...measurementFindings(containerVersion.tag || [], desiredState, importPath, false));
   if (requirements.clarity_enabled) {
     const clarityTag = (containerVersion.tag || []).find((tag) => tag.name === CLARITY_TAG_NAME);
     if (clarityTag) {
@@ -787,13 +794,6 @@ function resolveApplicability(deliverableDir) {
   const importPath = path.join(deliverableDir, IMPORT_FILE);
   if (!fs.existsSync(branchPath)) return { findings: [diagnostic('GTM_IMPORT_BRANCH_MISSING', branchPath, 'apply decision artifact is required')] };
   const branch = readJson(branchPath);
-  if (branch.decision === 'apply-elected') {
-    return inapplicableOutcome(
-      importPath,
-      'gtm-container-import: ok (apply-elected — API path owns GTM configuration)',
-      'apply-elected branch must not retain a GTM import'
-    );
-  }
   if (branch.decision === 'offer-import') {
     const configPath = path.join(deliverableDir, CONFIG_FILE);
     if (!fs.existsSync(configPath)) return { findings: [diagnostic('GTM_IMPORT_CONFIG_MISSING', configPath, 'offer-import branch requires analytics-config.yaml')] };
@@ -805,9 +805,11 @@ function resolveApplicability(deliverableDir) {
     const branchSlug = typeof branch.offer_slug === 'string' && branch.offer_slug.trim() !== '' ? branch.offer_slug.trim() : null;
     return { offer: { branchSlug } };
   }
-  if (branch.decision !== 'declined') return { findings: [diagnostic('GTM_IMPORT_BRANCH_INVALID', branchPath, `unsupported decision ${JSON.stringify(branch.decision)}`)] };
+  // apply-elected and declined build the same import file: declined hands it
+  // to the operator, apply-elected pushes it through the API.
+  if (branch.decision !== 'declined' && branch.decision !== 'apply-elected') return { findings: [diagnostic('GTM_IMPORT_BRANCH_INVALID', branchPath, `unsupported decision ${JSON.stringify(branch.decision)}`)] };
   const configPath = path.join(deliverableDir, CONFIG_FILE);
-  if (!fs.existsSync(configPath)) return { findings: [diagnostic('GTM_IMPORT_CONFIG_MISSING', configPath, 'declined branch requires analytics-config.yaml')] };
+  if (!fs.existsSync(configPath)) return { findings: [diagnostic('GTM_IMPORT_CONFIG_MISSING', configPath, `${branch.decision} branch requires analytics-config.yaml`)] };
   const config = readConfig(configPath);
   if (!config || !config.container || typeof config.container.type !== 'string') {
     return { findings: [diagnostic('GTM_IMPORT_CONFIG_INVALID', configPath, 'container.type must be a string')] };
@@ -1040,8 +1042,30 @@ function verifyGateFidelityMutations(fixtureRoot) {
       data.containerVersion.tag.push({ ...data.containerVersion.tag[0], name: 'Unexpected Tag', tagId: '99' });
     }],
     ['measurement-mismatch', 'GTM_IMPORT_MEASUREMENT_MISMATCH', (data) => {
-      data.containerVersion.tag.find((tag) => tag.type === 'gaawc').parameter
-        .find((parameter) => parameter.key === 'measurementId').value = 'G-WRONG';
+      data.containerVersion.tag.find((tag) => tag.type === 'dest_ga').parameter
+        .find((parameter) => parameter.key === 'destinationId').value = 'G-WRONG';
+    }],
+    ['event-measurement-mismatch', 'GTM_IMPORT_MEASUREMENT_MISMATCH', (data) => {
+      data.containerVersion.tag.find((tag) => tag.type === 'gaawe').parameter
+        .find((parameter) => parameter.key === 'measurementIdOverride').value = 'G-WRONG';
+    }],
+    ['event-legacy-reference', 'GTM_IMPORT_MEASUREMENT_MISMATCH', (data) => {
+      data.containerVersion.tag.find((tag) => tag.type === 'gaawe').parameter
+        .push({ type: 'TAG_REFERENCE', key: 'measurementId', value: 'GA4 - Config' });
+    }],
+    ['event-legacy-parameters', 'GTM_IMPORT_MEASUREMENT_MISMATCH', (data) => {
+      data.containerVersion.tag.find((tag) => tag.type === 'gaawe').parameter
+        .push({ type: 'LIST', key: 'eventParameters', list: [] });
+    }],
+    ['legacy-config-tag', 'GTM_IMPORT_MEASUREMENT_MISMATCH', (data) => {
+      const config = data.containerVersion.tag.find((tag) => tag.type === 'dest_ga');
+      config.type = 'gaawc';
+      config.parameter.find((parameter) => parameter.key === 'destinationId').key = 'measurementId';
+    }],
+    ['google-tag-config', 'GTM_IMPORT_MEASUREMENT_MISMATCH', (data) => {
+      const config = data.containerVersion.tag.find((tag) => tag.type === 'dest_ga');
+      config.type = 'googtag';
+      config.parameter.find((parameter) => parameter.key === 'destinationId').key = 'tagId';
     }],
     ['clarity-value-mismatch', 'GTM_IMPORT_CLARITY_VALUE_INVALID', (data) => {
       data.containerVersion.variable.find((variable) => variable.name === CLARITY_VARIABLE_NAME)
@@ -1074,7 +1098,7 @@ function verifyUnexpectedInapplicableImports(fixtureRoot) {
   const importSource = path.join(fixtureRoot, 'structural-pass', IMPORT_FILE);
   try {
     let failures = 0;
-    for (const name of ['apply-elected-gtm-pass', 'declined-ga4-direct-pass']) {
+    for (const name of ['declined-ga4-direct-pass']) {
       const source = path.join(fixtureRoot, name);
       const target = path.join(tempRoot, name);
       fs.cpSync(source, target, { recursive: true });

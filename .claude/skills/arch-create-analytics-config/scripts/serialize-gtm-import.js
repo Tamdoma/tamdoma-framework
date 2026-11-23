@@ -18,6 +18,9 @@ const {
   normalizeResourceEnums,
   builtinVariableEntries,
   SHARED_RESOURCE_NAMES,
+  GA4_CONFIG_TAG_NAME,
+  MEASUREMENT_PARAMETER_KEYS,
+  configTagId,
   OFFER_NAME_SUFFIX,
   offerPathRegex,
   isOfferResource
@@ -215,11 +218,12 @@ function transformTag(tag, triggerIds, measurementId) {
   const firingTriggerId = transformed.firingTriggerId.map((reference) => (
     resolveTriggerReference(reference, triggerIds, tag.name)
   ));
-  const parameter = tag.type === 'gaawc'
-    ? transformed.parameter.map((entry) => (
-      entry.key === 'measurementId' ? { ...entry, value: measurementId } : entry
-    ))
-    : transformed.parameter;
+  const measurementKey = MEASUREMENT_PARAMETER_KEYS[tag.type];
+  const parameter = measurementKey === undefined
+    ? transformed.parameter
+    : transformed.parameter.map((entry) => (
+      entry.key === measurementKey ? { ...entry, value: measurementId } : entry
+    ));
   const consentSettings = tag.name === CLARITY_TAG_NAME
     ? {
       consentStatus: REQUIRED_CLARITY_CONSENT_STATUS,
@@ -440,7 +444,7 @@ function beforeOfferMaps(beforeExport) {
   };
 }
 
-function partitionOfferResources(kind, desiredResources, beforeByName, desiredRefToName, beforeIdToName) {
+function partitionOfferResources(kind, desiredResources, beforeByName, desiredRefToName, beforeIdToName, measurementId, beforeVariables) {
   const emit = [];
   const retained = [];
   for (const resource of desiredResources) {
@@ -451,6 +455,20 @@ function partitionOfferResources(kind, desiredResources, beforeByName, desiredRe
     const before = beforeByName.get(resource.name);
     if (!before) {
       emit.push(resource);
+      continue;
+    }
+    // The container's own GA4 config tag (a GA4 destination tag, a Google tag
+    // or a legacy GA4 Configuration tag) is kept untouched when it carries this
+    // measurement ID: offer event tags hold the ID themselves and never
+    // reference it.
+    if (kind === 'tag' && resource.name === GA4_CONFIG_TAG_NAME) {
+      if (configTagId(before, beforeVariables) !== measurementId) {
+        throw new GtmImportSerializationError(
+          'SHARED_BASE_DRIFT',
+          'tag ' + JSON.stringify(resource.name) + ' in the before-export carries ' + JSON.stringify(configTagId(before, beforeVariables)) + ', not ' + JSON.stringify(measurementId)
+        );
+      }
+      retained.push(before);
       continue;
     }
     const desiredJson = normalizedDesiredForCompare(kind, resource, desiredRefToName);
@@ -493,9 +511,9 @@ function buildOfferImport(desiredState, desiredStatePath, offer) {
   validateOfferTriggerPaths(desiredTriggers, slug);
   const before = beforeOfferMaps(beforeExport);
   const desiredRefToName = new Map(desiredTriggers.map((t) => [t._trigger_ref, t.name]));
-  const triggerPart = partitionOfferResources('trigger', desiredTriggers, before.triggersByName, desiredRefToName, before.triggerIdToName);
-  const tagPart = partitionOfferResources('tag', desiredTags, before.tagsByName, desiredRefToName, before.triggerIdToName);
-  const variablePart = partitionOfferResources('variable', desiredVariablesBase, before.variablesByName, desiredRefToName, before.triggerIdToName);
+  const triggerPart = partitionOfferResources('trigger', desiredTriggers, before.triggersByName, desiredRefToName, before.triggerIdToName, desiredState.measurement_id, before.variables);
+  const tagPart = partitionOfferResources('tag', desiredTags, before.tagsByName, desiredRefToName, before.triggerIdToName, desiredState.measurement_id, before.variables);
+  const variablePart = partitionOfferResources('variable', desiredVariablesBase, before.variablesByName, desiredRefToName, before.triggerIdToName, desiredState.measurement_id, before.variables);
   const triggerStart = maxBeforeId(before.triggers, 'triggerId') + 1;
   const tagStart = maxBeforeId(before.tags, 'tagId') + 1;
   const variableStart = maxBeforeId(before.variables, 'variableId') + 1;

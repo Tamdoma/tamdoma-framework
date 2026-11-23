@@ -269,6 +269,7 @@ phases:
     scope: preflight
     inputs:
       mode: apply
+      analytics_election: apply
     route: preflight
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
@@ -1342,7 +1343,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 - **Skill:** arch-create-analytics-config
 - **Type:** artifact
-- **Purpose:** Create real GTM container and GA4 property via Google APIs, publish container version
+- **Purpose:** Configure the client's existing GTM container and GA4 property via Google APIs and publish the container
 
 **Input (shared across sub-phases):**
 - `project_slug` from project context
@@ -1355,9 +1356,9 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - **Scope:** `preflight`
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Purpose:** Record the operator's apply/decline election and validate OAuth credentials, integrations file, and analytics-config.yaml existence before API calls
+- **Purpose:** Record the apply/decline election (bound to apply) and, on apply, check the `.env` OAuth keys, the integrations file and analytics-config.yaml, then sign in read-only to find the GTM container and GA4 web stream before any change
 
-Before dispatch, the orchestrator asks the operator "Apply analytics changes to the client's Google account now?" with options `apply` / `decline`, and sets `inputs.analytics_election` on the preflight handoff to the answer. The election is authority for this run only; a change of mind is a new election and a new preflight
+The phase binds `inputs.analytics_election: apply`, so the Google API path is the default: the operator only adds `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REFRESH_TOKEN` to the project-root `.env` (setup: `.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md`). Preflight checks them and signs in read-only to find the GTM container and GA4 web stream. The orchestrator sets `analytics_election: decline` only when the operator asks for the JSON container import for this run, or when the analytics config uses `container.type: ga4-direct` (the API arm configures GTM containers only and halts `APPLY_NEEDS_GTM_CONTAINER`).
 
 #### Phase 6b: Execute
 - **YAML:** `analytics-apply-execute`
@@ -1367,20 +1368,12 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - **Purpose:** Execute the branch recorded in `analytics-apply-branch.json`: an `apply-elected` decision publishes GTM/GA4 resources via API and writes outputs, a `declined` decision writes the console import with zero API calls
 
 **Output:**
-- `decision: apply-elected` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs)
+- `decision: apply-elected` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs and the live readback) and `gtm-container-import.json` (the file that was applied)
 - `decision: declined` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json` (manual console import)
 - Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
 
 **What the skill does in execute mode:**
-- Reads `analytics-apply-branch.json` from preflight and executes only the recorded branch
-- `apply-elected`: checks the planned `gtm-desired-state.json` against the branch artifact, then resolves the container/property target and the GTM workspace
-- `apply-elected`: creates variables, triggers, and tags in the workspace, marks conversion events in GA4, publishes a container version, and writes real resource IDs to `outputs.json`
-- `declined`: writes `gtm-container-import.json` with zero API calls
-
-**Prerequisites (checked in preflight):**
-- OAuth credentials configured only for `decision: apply-elected` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`); `decision: declined` proceeds without OAuth
-- Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `ga4.property_id` (written at info-gathering)
-- Website is live (for GSC site verification, optional but recommended)
+- Runs `apply/execute-run` on the branch recorded in `analytics-apply-branch.json`
 
 ---
 
@@ -1707,7 +1700,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - Preflight branch artifact and integrations validation results
 
 **Validation criteria (checked in preflight):**
-- Preflight records `decision: declined` in `analytics-apply-branch.json`, or records `decision: apply-elected` with `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN` configured. A declined run does not require OAuth credentials
+- Preflight records `decision: apply-elected` in `analytics-apply-branch.json` with `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REFRESH_TOKEN` in `.env` and a passing read-only access check, or `decision: declined` when the operator asked for the JSON container import. A declined run does not require OAuth credentials
 - Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `ga4.property_id` (written at info-gathering)
 
 **Failure action:** block on failed preflight or a missing branch artifact; otherwise execute the recorded branch
@@ -1807,4 +1800,4 @@ This blueprint covers the local business website workflow through deployment and
 11. **Meta mapping carries through** - Generated in Phase 2c, implemented in Phase 5, verified in Phase 5d
 12. **Analytics config before development** — GTM/GA4/Clarity specs generated in Phase 4e (plan), implemented in Phase 5 via `analytics/apply-config` subroutine
 13. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator approval, bring-up, built-site Lens review, then go-live; serve-time review injection is removed and proved absent before cutover
-14. **Analytics apply is a 2-sub-phase group** — Preflight checks credentials/environment, then execute creates real GTM/GA4 resources via API. Requires OAuth credentials only for `decision: apply-elected`; `decision: declined` generates the GTM import without OAuth. The live URL is passed to the skill for GSC site verification
+14. **Analytics apply is a 2-sub-phase group** — Preflight checks credentials/environment, then execute configures the client's existing GTM container and GA4 property via API. Requires OAuth credentials only for `decision: apply-elected`; `decision: declined` generates the GTM import without OAuth. The live URL is passed to the skill for GSC site verification

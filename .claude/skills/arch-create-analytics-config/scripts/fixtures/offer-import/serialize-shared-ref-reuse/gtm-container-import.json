@@ -22,9 +22,9 @@
         "type": "gaawe",
         "parameter": [
           {
-            "type": "TAG_REFERENCE",
-            "key": "measurementId",
-            "value": "GA4 - Config"
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-TEST123456"
           },
           {
             "type": "TEMPLATE",
@@ -33,19 +33,19 @@
           },
           {
             "type": "LIST",
-            "key": "eventParameters",
+            "key": "eventSettingsTable",
             "list": [
               {
                 "type": "MAP",
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "offer_slug"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "offer-b"
                   }
                 ]
@@ -55,12 +55,12 @@
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "variant"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "{{dlv - variant}}"
                   }
                 ]

@@ -1,0 +1,480 @@
+#!/usr/bin/env bun
+// Apply-elected arm of the execute route. Makes the operator's existing GTM
+// container match the verified gtm-container-import.json (the same file the
+// declined arm hands the operator), marks the desired-state conversions as GA4
+// key events, publishes, then reads the live version back and proves its
+// content matches the file.
+//
+// Reruns converge instead of halting:
+//   1. live version is ours and matches the file  -> readback only
+//   2. latest unpublished version is ours and matches -> publish it, readback
+//   3. otherwise -> the "Tamdoma apply" workspace (created, or synced when an
+//      earlier failed run left it), replace this skill's own resources with
+//      the file's, create a version, check its content, publish, readback
+// Resources without this skill's note are never changed; a same-named one
+// halts RESOURCE_NAME_CONFLICT before any change.
+//
+//   bun apply-gtm-api.ts --deliverable-dir <dir>
+//
+// Reads analytics-apply-branch.json, gtm-container-import.json and
+// gtm-desired-state.json from the directory; writes outputs.json and appends
+// api-log.md there.
+
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { z } from "zod";
+import { createGoogleClient, GoogleApiHalt, type GoogleClient, type JsonObject, type JsonValue } from "../../_shared/libraries/google-api";
+import { GA4_ADMIN_API, GTM_API, objects, resolveTargets, TargetHalt, type ResolvedTargets } from "./google-targets";
+import rules from "./gtm-import-rules.js";
+
+export const SIGNATURE = "Created by arch-create-analytics-config";
+export const WORKSPACE_NAME = "Tamdoma apply";
+
+export type ApplyHaltCode =
+  | "BRANCH_NOT_APPLY"
+  | "WORKSPACE_SYNC_FAILED"
+  | "UNPUBLISHED_VERSION_AHEAD"
+  | "RESOURCE_NAME_CONFLICT"
+  | "DUPLICATE_GOOGLE_TAG"
+  | "TRIGGER_ID_UNMAPPED"
+  | "VERSION_COMPILE_FAILED"
+  | "VERSION_CONTENT_MISMATCH"
+  | "PUBLISH_FAILED"
+  | "READBACK_MISMATCH";
+
+export class ApplyHalt extends Error {
+  readonly code: ApplyHaltCode;
+  constructor(code: ApplyHaltCode, message: string) {
+    super(`${code}: ${message}`);
+    this.name = "ApplyHalt";
+    this.code = code;
+  }
+}
+
+const json: z.ZodType<JsonValue> = z.json();
+const resource = z.object({ name: z.string() }).catchall(json);
+type ImportResource = z.infer<typeof resource>;
+
+const importFileSchema = z.object({
+  containerVersion: z.object({
+    tag: z.array(resource),
+    trigger: z.array(resource),
+    variable: z.array(resource).default([]),
+    builtInVariable: z.array(z.object({ type: z.string(), name: z.string() })).default([]),
+  }),
+});
+type ImportContainer = z.infer<typeof importFileSchema>["containerVersion"];
+
+const branchSchema = z.object({
+  decision: z.string(),
+  existing_targets: z.object({
+    gtm_container_public_id: z.string().min(1),
+    ga4_property_id: z.string().min(1),
+    ga4_measurement_id: z.string().min(1),
+  }),
+});
+
+const desiredStateSchema = z.object({ conversions: z.array(z.string()).default([]) });
+
+type Kind = "variable" | "trigger" | "tag";
+const KINDS: readonly Kind[] = ["variable", "trigger", "tag"];
+// Tag types that load GA4 for a measurement ID, with the name Tag Manager shows.
+const CONFIG_TAG_LABEL: ReadonlyMap<string, string> = new Map([["dest_ga", "GA4 destination tag"], ["googtag", "Google tag"], ["gaawc", "legacy GA4 Configuration tag"]]);
+const ID_KEY: Record<Kind, string> = { variable: "variableId", trigger: "triggerId", tag: "tagId" };
+const COLLECTION: Record<Kind, string> = { variable: "variables", trigger: "triggers", tag: "tags" };
+const IMPORT_ONLY_KEYS = new Set(["accountId", "containerId", "workspaceId", "variableId", "triggerId", "tagId", "fingerprint", "path", "tagManagerUrl", "parentFolderId"]);
+const TRIGGER_REF_KEYS = ["firingTriggerId", "blockingTriggerId"] as const;
+const UNCOMPARED_KEYS = new Set(["name", "notes", ...TRIGGER_REF_KEYS]);
+
+type EnumTable = Record<string, string>;
+const typedRules = rules as { NESTED_TYPE_ENUMS: EnumTable; TRIGGER_TYPE_ENUMS: EnumTable; ENUM_FIELD_VALUES: Record<string, EnumTable> };
+const invert = (table: EnumTable): EnumTable => Object.fromEntries(Object.entries(table).map(([api, imported]) => [imported, api]));
+const NESTED_TYPE_API = invert(typedRules.NESTED_TYPE_ENUMS);
+const TRIGGER_TYPE_API = invert(typedRules.TRIGGER_TYPE_ENUMS);
+const FIELD_API: Record<string, EnumTable> = Object.fromEntries(
+  Object.entries(typedRules.ENUM_FIELD_VALUES).map(([field, table]) => [field, invert(table)]),
+);
+
+// The import file spells enums the console-import way (TEMPLATE, LINK_CLICK,
+// ONCE_PER_EVENT); the REST API documents them camelCase (template,
+// linkClick, oncePerEvent). The tables in gtm-import-rules.js map API to
+// import spelling, so their inverse maps back.
+const toApiValue = (value: JsonValue): JsonValue => {
+  if (Array.isArray(value)) return value.map(toApiValue);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => {
+    if (key === "type" && typeof child === "string") return [key, NESTED_TYPE_API[child] ?? child];
+    if (typeof child === "string" && FIELD_API[key] !== undefined) return [key, FIELD_API[key][child] ?? child];
+    return [key, toApiValue(child)];
+  }));
+};
+
+const text = (value: JsonValue | undefined): string => (typeof value === "string" ? value : "");
+const ids = (value: JsonValue | undefined): string[] => (Array.isArray(value) ? value.map((id) => String(id)) : []);
+
+// Import resource -> API request body. Trigger references are translated
+// through `triggerIds` (import triggerId -> container triggerId); an
+// unmapped reference halts instead of pointing at an unrelated trigger.
+export const toApiResource = (kind: Kind, item: ImportResource, triggerIds: Map<string, string>): JsonObject => {
+  const kept = Object.fromEntries(Object.entries(item).filter(([key]) => !IMPORT_ONLY_KEYS.has(key)));
+  const converted = toApiValue(kept) as JsonObject;
+  const type = kind === "trigger" && typeof item.type === "string" ? TRIGGER_TYPE_API[item.type] ?? item.type : item.type;
+  const typed: JsonObject = type === undefined ? {} : { type };
+  const refs: JsonObject = Object.fromEntries(TRIGGER_REF_KEYS.filter((key) => item[key] !== undefined).map((key) => [key, ids(item[key]).map((id) => {
+    const mapped = triggerIds.get(id);
+    if (mapped === undefined) throw new ApplyHalt("TRIGGER_ID_UNMAPPED", `${kind} "${item.name}" ${key} ${id} names no trigger in the import file`);
+    return mapped;
+  })]));
+  return { ...converted, ...typed, ...refs, notes: SIGNATURE };
+};
+
+// CLICK_ELEMENT -> clickElement
+export const builtInApiType = (importType: string): string =>
+  importType.toLowerCase().replace(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+
+// --- content comparison -----------------------------------------------------
+
+// Leaf paths do not depend on list order: an entry with a string `key`
+// (parameter, map entry) is addressed by that key. Any other entry (a table
+// row, a trigger condition) becomes one leaf of its own sorted fields, so the
+// fields of a row stay paired. A `key` that only repeats the field name
+// (consentType.key) is skipped.
+const leaves = (value: JsonValue, prefix: string, field = ""): string[] => {
+  if (Array.isArray(value)) {
+    return value.flatMap((child) => {
+      const key = child !== null && typeof child === "object" && !Array.isArray(child) && typeof child.key === "string" ? child.key : "";
+      return key === "" ? [`${prefix}[]=${JSON.stringify(leaves(child, "", "[]").sort())}`] : leaves(child, `${prefix}[${key}]`, "[]");
+    });
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.entries(value)
+      .filter(([key, child]) => key !== "key" || (field !== "[]" && child !== field))
+      .flatMap(([key, child]) => leaves(child, `${prefix}.${key}`, key));
+  }
+  return [`${prefix}=${JSON.stringify(value)}`];
+};
+
+// Values Tag Manager may leave out of a stored resource because they are the
+// default; an expected leaf holding one passes when the stored side has
+// nothing at that path. A parameter left out for its default value also
+// drops its type.
+const DEFAULT_VALUES = new Set(['"false"', '"notSet"']);
+const satisfied = (want: string, wanted: Set<string>, got: Set<string>, gotPaths: Set<string>): boolean => {
+  if (got.has(want)) return true;
+  const split = want.indexOf("=");
+  const path = want.slice(0, split);
+  if (DEFAULT_VALUES.has(want.slice(split + 1))) return !gotPaths.has(path);
+  const parent = path.endsWith(".type") ? path.slice(0, -".type".length) : null;
+  return parent !== null && !gotPaths.has(path) && !gotPaths.has(`${parent}.value`)
+    && [...DEFAULT_VALUES].some((value) => wanted.has(`${parent}.value=${value}`));
+};
+
+type Shape = { key: string; fields: string[]; triggers: string[] };
+
+const shapeOf = (kind: Kind, body: JsonObject, triggerNames: Map<string, string>): Shape => ({
+  key: `${kind} "${text(body.name)}"`,
+  fields: Object.entries(body).filter(([key]) => !UNCOMPARED_KEYS.has(key)).flatMap(([key, child]) => leaves(child, key)),
+  triggers: TRIGGER_REF_KEYS.flatMap((key) => ids(body[key]).map((id) => `${key}:${triggerNames.get(id) ?? `#${id}`}`)).sort(),
+});
+
+type Expected = { shapes: Shape[]; builtIns: string[]; measurementId: string };
+
+const expectedOf = (container: ImportContainer, measurementId: string): Expected => {
+  const identity = new Map(container.trigger.map((trigger) => [text(trigger.triggerId), text(trigger.triggerId)]));
+  const names = new Map(container.trigger.map((trigger) => [text(trigger.triggerId), trigger.name]));
+  return {
+    shapes: KINDS.flatMap((kind) => ({ variable: container.variable, trigger: container.trigger, tag: container.tag })[kind]
+      .map((item) => shapeOf(kind, toApiResource(kind, item, identity), names))),
+    builtIns: container.builtInVariable.map((entry) => builtInApiType(entry.type)),
+    measurementId,
+  };
+};
+
+// Every field the file sets must be stored with the same value (Google may
+// add defaults); trigger references must match by trigger name; exactly one
+// active config tag loads GA4 for the target ID (two send the page view twice).
+export const contentDiff = (expected: Expected, version: JsonObject): string[] => {
+  const triggerNames = new Map(objects(version.trigger).map((entry) => [text(entry.triggerId), text(entry.name)]));
+  const stored = new Map(KINDS.flatMap((kind) => objects(version[kind]).map((entry) => {
+    const shape = shapeOf(kind, toApiValue(entry) as JsonObject, triggerNames);
+    return [shape.key, shape] as const;
+  })));
+  const builtIns = new Set(objects(version.builtInVariable).map((entry) => text(entry.type)));
+  const configTags = objects(version.tag).filter((entry) => CONFIG_TAG_LABEL.has(text(entry.type)) && entry.paused !== true
+    && rules.configTagId(entry, objects(version.variable)) === expected.measurementId);
+  return [
+    ...expected.shapes.flatMap((want) => {
+      const got = stored.get(want.key);
+      if (got === undefined) return [`missing ${want.key}`];
+      const fields = new Set(got.fields);
+      const paths = new Set(got.fields.map((field) => field.slice(0, field.indexOf("="))));
+      const wanted = new Set(want.fields);
+      const changed = want.fields.filter((field) => !satisfied(field, wanted, fields, paths)).map((field) => `${want.key} ${field}`);
+      const refs = want.triggers.join(",") === got.triggers.join(",") ? [] : [`${want.key} triggers ${got.triggers.join(",") || "none"} (want ${want.triggers.join(",")})`];
+      return [...changed, ...refs];
+    }),
+    ...expected.builtIns.filter((type) => !builtIns.has(type)).map((type) => `missing built-in ${type}`),
+    ...(configTags.length === 1 ? [] : [`${configTags.length} active config tags for ${expected.measurementId} (want 1)`]),
+  ];
+};
+
+// --- API steps ----------------------------------------------------------------
+
+export type AppliedResource = { name: string; id: string };
+export type ApplyRun = "built" | "published-existing" | "readback-only";
+
+export type ApplyOutputs = {
+  $schema: "analytics-outputs-v2";
+  generated: string;
+  mode: "apply";
+  run: ApplyRun;
+  container: { container_id: string; container_path: string; public_id: string };
+  property: { property_id: string; property_name: string };
+  data_stream: { stream_id: string; measurement_id: string };
+  workspace: { name: string; deleted_by_version: true } | null;
+  version: { published_version: string; previous_version: string | null };
+  built_in_variables_enabled: string[];
+  variables_created: AppliedResource[];
+  triggers_created: AppliedResource[];
+  tags_created: AppliedResource[];
+  conversions_marked: string[];
+  readback: { live_version: string; content_differences: string[]; key_events_missing: string[]; matched: boolean };
+};
+
+const readJsonFile = (file: string): JsonValue => JSON.parse(readFileSync(file, "utf8")) as JsonValue;
+
+const listAll = async (client: GoogleClient, url: string, field: string): Promise<JsonObject[]> => {
+  const collected: JsonObject[] = [];
+  let pageToken = "";
+  do {
+    const separator = url.includes("?") ? "&" : "?";
+    const page = (await client.request("GET", pageToken === "" ? url : `${url}${separator}pageToken=${encodeURIComponent(pageToken)}`)).json;
+    collected.push(...objects(page[field]));
+    pageToken = text(page.nextPageToken);
+  } while (pageToken !== "");
+  return collected;
+};
+
+const keyEventsUrl = (targets: ResolvedTargets): string => `${GA4_ADMIN_API}/${targets.propertyName}/keyEvents`;
+
+const listKeyEvents = async (client: GoogleClient, targets: ResolvedTargets): Promise<Set<string>> =>
+  new Set((await listAll(client, `${keyEventsUrl(targets)}?pageSize=200`, "keyEvents")).map((entry) => text(entry.eventName)));
+
+const ensureKeyEvents = async (client: GoogleClient, targets: ResolvedTargets, conversions: string[]): Promise<void> => {
+  const existing = await listKeyEvents(client, targets);
+  for (const eventName of conversions.filter((name) => !existing.has(name))) {
+    await client.request("POST", keyEventsUrl(targets), { eventName, countingMethod: "ONCE_PER_EVENT" }, [409]);
+  }
+};
+
+// A never-published container reports no version or version "0".
+const versionId = (version: JsonObject): string | null => {
+  const id = text(version.containerVersionId);
+  return id === "" || id === "0" ? null : id;
+};
+
+// Reuses the workspace an earlier failed run left (deleting a workspace needs
+// a delete scope the token does not carry), synced onto the latest version.
+const applyWorkspace = async (client: GoogleClient, containerPath: string): Promise<string> => {
+  const workspaces = await listAll(client, `${GTM_API}/${containerPath}/workspaces`, "workspace");
+  const left = workspaces.find((entry) => entry.name === WORKSPACE_NAME);
+  if (left === undefined) {
+    return text((await client.request("POST", `${GTM_API}/${containerPath}/workspaces`, { name: WORKSPACE_NAME, description: SIGNATURE })).json.path);
+  }
+  const workspacePath = text(left.path);
+  const synced = (await client.request("POST", `${GTM_API}/${workspacePath}:sync`)).json;
+  const status = synced.syncStatus;
+  const broken = status !== null && typeof status === "object" && !Array.isArray(status) && (status.mergeConflict === true || status.syncError === true);
+  if (broken || objects(synced.mergeConflict).length > 0) {
+    throw new ApplyHalt("WORKSPACE_SYNC_FAILED", `sync of ${workspacePath} returned ${JSON.stringify(synced)}; delete the "${WORKSPACE_NAME}" workspace in Tag Manager, then rerun`);
+  }
+  return workspacePath;
+};
+
+const build = async (client: GoogleClient, targets: ResolvedTargets, container: ImportContainer, expected: Expected, now: Date): Promise<JsonObject> => {
+  const workspacePath = await applyWorkspace(client, targets.containerPath);
+  const workspaceUrl = `${GTM_API}/${workspacePath}`;
+
+  const listed: Record<Kind, JsonObject[]> = { variable: [], trigger: [], tag: [] };
+  for (const kind of KINDS) listed[kind] = await listAll(client, `${workspaceUrl}/${COLLECTION[kind]}`, kind);
+  const wanted: Record<Kind, ImportResource[]> = { variable: container.variable, trigger: container.trigger, tag: container.tag };
+  const conflicts = KINDS.flatMap((kind) => {
+    const foreign = new Set(listed[kind].filter((entry) => text(entry.notes) !== SIGNATURE).map((entry) => text(entry.name)));
+    return wanted[kind].filter((item) => foreign.has(item.name)).map((item) => `${kind} "${item.name}"`);
+  });
+  if (conflicts.length > 0) {
+    throw new ApplyHalt("RESOURCE_NAME_CONFLICT", `${targets.publicContainerId} already has ${conflicts.join(", ")} not created by this skill; rename or remove them in Tag Manager, then rerun`);
+  }
+  // A second active config tag for the same ID would send the page view twice,
+  // and Tag Manager will not compile a version holding two.
+  const duplicates = listed.tag.flatMap((entry) => {
+    const label = CONFIG_TAG_LABEL.get(text(entry.type));
+    return label !== undefined && text(entry.notes) !== SIGNATURE && entry.paused !== true && rules.configTagId(entry, listed.variable) === targets.measurementId
+      ? [`tag "${text(entry.name)}" (${text(entry.type)}, ${label})`]
+      : [];
+  });
+  if (duplicates.length > 0) {
+    throw new ApplyHalt("DUPLICATE_GOOGLE_TAG", `${targets.publicContainerId} already has ${duplicates.join(", ")} for ${targets.measurementId}, not created by this skill; remove or pause it in Tag Manager, or decline the API path, then rerun`);
+  }
+
+  // Replace this skill's own resources: tags first (they reference
+  // triggers), then triggers, then variables.
+  const own = (kind: Kind): JsonObject[] => listed[kind].filter((entry) => text(entry.notes) === SIGNATURE);
+  for (const entry of [...own("tag"), ...own("trigger"), ...own("variable")]) {
+    await client.request("DELETE", `${GTM_API}/${text(entry.path)}`);
+  }
+
+  const enabled = new Set((await listAll(client, `${workspaceUrl}/built_in_variables`, "builtInVariable")).map((entry) => text(entry.type)));
+  const toEnable = expected.builtIns.filter((type) => !enabled.has(type));
+  if (toEnable.length > 0) {
+    await client.request("POST", `${workspaceUrl}/built_in_variables?${toEnable.map((type) => `type=${type}`).join("&")}`);
+  }
+
+  const triggerIds = new Map<string, string>();
+  for (const kind of KINDS) {
+    for (const item of wanted[kind]) {
+      const created = (await client.request("POST", `${workspaceUrl}/${COLLECTION[kind]}`, toApiResource(kind, item, triggerIds))).json;
+      const id = text(created[ID_KEY[kind]]);
+      if (id === "") throw new GoogleApiHalt("GOOGLE_API_ERROR", "POST", `${workspaceUrl}/${COLLECTION[kind]}`, 200, `created ${kind} "${item.name}" has no ${ID_KEY[kind]}: ${JSON.stringify(created)}`);
+      if (kind === "trigger") triggerIds.set(text(item.triggerId), id);
+    }
+  }
+
+  const versionName = `Tamdoma analytics ${now.toISOString().slice(0, 10)}`;
+  const created = (await client.request("POST", `${workspaceUrl}:create_version`, { name: versionName, notes: SIGNATURE })).json;
+  const sync = created.syncStatus;
+  const syncBroken = sync !== null && typeof sync === "object" && !Array.isArray(sync) && (sync.mergeConflict === true || sync.syncError === true);
+  const version = created.containerVersion;
+  if (created.compilerError === true || syncBroken || version === null || typeof version !== "object" || Array.isArray(version)) {
+    throw new ApplyHalt("VERSION_COMPILE_FAILED", `create_version on ${workspacePath} returned ${JSON.stringify(created)}; nothing was published, fix the import file or the conflicting container resource and rerun (the workspace is synced and this skill's resources replaced)`);
+  }
+  const differences = contentDiff(expected, version);
+  if (differences.length > 0) {
+    throw new ApplyHalt("VERSION_CONTENT_MISMATCH", `version ${text(version.containerVersionId)} does not store what was sent; nothing was published: ${differences.join("; ")}`);
+  }
+  return version;
+};
+
+const publish = async (client: GoogleClient, version: JsonObject): Promise<void> => {
+  const published = (await client.request("POST", `${GTM_API}/${text(version.path)}:publish`)).json;
+  if (published.compilerError === true) {
+    throw new ApplyHalt("PUBLISH_FAILED", `publish of version ${text(version.containerVersionId)} returned ${JSON.stringify(published)}`);
+  }
+};
+
+export const runApply = async (client: GoogleClient, deliverableDir: string, now: Date): Promise<ApplyOutputs> => {
+  const branch = branchSchema.parse(readJsonFile(path.join(deliverableDir, "analytics-apply-branch.json")));
+  if (branch.decision !== "apply-elected") {
+    throw new ApplyHalt("BRANCH_NOT_APPLY", `analytics-apply-branch.json decision is ${branch.decision}`);
+  }
+  const container = importFileSchema.parse(readJsonFile(path.join(deliverableDir, "gtm-container-import.json"))).containerVersion;
+  const conversions = desiredStateSchema.parse(readJsonFile(path.join(deliverableDir, "gtm-desired-state.json"))).conversions;
+  const expected = expectedOf(container, branch.existing_targets.ga4_measurement_id);
+
+  const targets = await resolveTargets(client, {
+    gtmContainerPublicId: branch.existing_targets.gtm_container_public_id,
+    ga4PropertyId: branch.existing_targets.ga4_property_id,
+    ga4MeasurementId: branch.existing_targets.ga4_measurement_id,
+  });
+  const containerUrl = `${GTM_API}/${targets.containerPath}`;
+
+  // GA4 first: a GA4 permission failure changes nothing in Tag Manager.
+  await ensureKeyEvents(client, targets, conversions);
+
+  const live = await client.request("GET", `${containerUrl}/versions:live`, undefined, [404]);
+  const liveId = live.status === 200 ? versionId(live.json) : null;
+  const ours = (version: JsonObject): boolean => text(version.description) === SIGNATURE && contentDiff(expected, version).length === 0;
+
+  const header = await client.request("GET", `${containerUrl}/version_headers:latest`, undefined, [404]);
+  const latestId = header.status === 200 && header.json.deleted !== true ? versionId(header.json) : null;
+  const latest = latestId !== null && latestId !== liveId ? (await client.request("GET", `${containerUrl}/versions/${latestId}`)).json : null;
+
+  // A new workspace starts from the newest version, so building on a newer
+  // version someone else saved would publish their unpublished changes.
+  // Compare each resource collection as a set and preserve nested list order.
+  const versionResources = (version: JsonObject): Record<string, ReadonlySet<JsonValue>> =>
+    Object.fromEntries(Object.entries(version).flatMap<[string, ReadonlySet<JsonValue>]>(([key, resources]) =>
+      Array.isArray(resources) && resources.length > 0 ? [[key, new Set<JsonValue>(resources)]] : []));
+  const buildOnLive = async (): Promise<JsonObject> => {
+    if (latest !== null && text(latest.description) !== SIGNATURE
+      && !Bun.deepEquals(versionResources(latest), versionResources(liveId !== null ? live.json : {}), true)) {
+      throw new ApplyHalt("UNPUBLISHED_VERSION_AHEAD", `version ${latestId} is newer than live version ${liveId ?? "none"}, was not made by this skill and holds different resources; nothing was changed. Publish it, or in Tag Manager Versions use Set as Latest Version on the live version, then rerun`);
+    }
+    return build(client, targets, container, expected, now);
+  };
+  const plan: { run: ApplyRun; version: JsonObject; previous: string | null } =
+    liveId !== null && ours(live.json)
+      ? { run: "readback-only", version: live.json, previous: null }
+      : latest !== null && ours(latest)
+        ? { run: "published-existing", version: latest, previous: liveId }
+        : { run: "built", version: await buildOnLive(), previous: liveId };
+  if (plan.run !== "readback-only") await publish(client, plan.version);
+  const publishedId = text(plan.version.containerVersionId);
+
+  const liveAfter = (await client.request("GET", `${containerUrl}/versions:live`)).json;
+  const differences = contentDiff(expected, liveAfter);
+  const keyEvents = await listKeyEvents(client, targets);
+  const keyEventsMissing = conversions.filter((name) => !keyEvents.has(name));
+  const liveVersion = text(liveAfter.containerVersionId);
+  const matched = liveVersion === publishedId && differences.length === 0 && keyEventsMissing.length === 0;
+  const liveOwn = (kind: Kind): AppliedResource[] =>
+    objects(liveAfter[kind]).filter((entry) => text(entry.notes) === SIGNATURE).map((entry) => ({ name: text(entry.name), id: text(entry[ID_KEY[kind]]) }));
+
+  const outputs: ApplyOutputs = {
+    $schema: "analytics-outputs-v2",
+    generated: now.toISOString(),
+    mode: "apply",
+    run: plan.run,
+    container: { container_id: targets.containerId, container_path: targets.containerPath, public_id: targets.publicContainerId },
+    property: { property_id: targets.propertyId, property_name: targets.propertyName },
+    data_stream: { stream_id: targets.streamId, measurement_id: targets.measurementId },
+    workspace: plan.run === "built" ? { name: WORKSPACE_NAME, deleted_by_version: true } : null,
+    version: { published_version: publishedId, previous_version: plan.previous },
+    built_in_variables_enabled: expected.builtIns,
+    variables_created: liveOwn("variable"),
+    triggers_created: liveOwn("trigger"),
+    tags_created: liveOwn("tag"),
+    conversions_marked: conversions,
+    readback: { live_version: liveVersion, content_differences: differences, key_events_missing: keyEventsMissing, matched },
+  };
+  writeFileSync(path.join(deliverableDir, "outputs.json"), `${JSON.stringify(outputs, null, 2)}\n`);
+  if (!matched) {
+    throw new ApplyHalt("READBACK_MISMATCH", `live version ${liveVersion} (published ${publishedId}); differences: ${differences.join("; ") || "none"}; missing key events: ${keyEventsMissing.join(", ") || "none"}`);
+  }
+  return outputs;
+};
+
+const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): void => {
+  const logPath = path.join(deliverableDir, "api-log.md");
+  const header = existsSync(logPath) ? "" : "# API Log\n";
+  appendFileSync(logPath, [
+    header,
+    `## Apply elected (${outputs.generated}, run: ${outputs.run})`,
+    `- Container: ${outputs.container.public_id} (${outputs.container.container_path})`,
+    `- Published version: ${outputs.version.published_version} (previous: ${outputs.version.previous_version ?? "none"})`,
+    `- Built-in variables: ${outputs.built_in_variables_enabled.join(", ") || "none"}`,
+    `- Variables: ${outputs.variables_created.length}, triggers: ${outputs.triggers_created.length}, tags: ${outputs.tags_created.length}`,
+    `- Key events: ${outputs.conversions_marked.join(", ") || "none"}`,
+    `- Readback: live version ${outputs.readback.live_version}, matched=${outputs.readback.matched}`,
+    "",
+  ].join("\n"));
+};
+
+if (import.meta.main) {
+  const { values } = parseArgs({ options: { "deliverable-dir": { type: "string" } }, strict: true });
+  const deliverableDir = values["deliverable-dir"];
+  if (deliverableDir === undefined) throw new Error("usage: apply-gtm-api.ts --deliverable-dir <dir>");
+  const dir = path.resolve(deliverableDir);
+  createGoogleClient()
+    .then((client) => runApply(client, dir, new Date()))
+    .then((outputs) => {
+      appendApiLog(dir, outputs);
+      console.log(`analytics-apply: published version ${outputs.version.published_version} on ${outputs.container.public_id}; readback matched`);
+    })
+    .catch((error: Error) => {
+      if (!(error instanceof GoogleApiHalt) && !(error instanceof TargetHalt) && !(error instanceof ApplyHalt)) throw error;
+      console.error(error.message);
+      process.exit(1);
+    });
+}

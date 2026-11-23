@@ -151,7 +151,7 @@ function ctaTag(triggerRef: string): GtmTag {
     name: 'GA4 - cta_click',
     type: 'gaawe',
     parameter: [
-      { type: 'tagReference', key: 'measurementId', value: 'GA4 - Config' },
+      { type: 'template', key: 'measurementIdOverride', value: 'G-TEST123456' },
       { type: 'template', key: 'eventName', value: 'cta_click' }
     ],
     firingTriggerId: [`__TRIGGER_REF__${triggerRef}__`]
@@ -230,9 +230,9 @@ test('standard import expands the click selector and sets Just Links flags false
   expect(link?.waitForTags).toEqual({ type: 'BOOLEAN', value: 'false' });
   expect(link?.checkValidation).toEqual({ type: 'BOOLEAN', value: 'false' });
   // page-view conditions untouched
-  const pageview = emitted.containerVersion.trigger.find((trigger) => trigger.name === 'Pageview - Thank You - Contact Form');
-  const equals = pageview?.filter?.find((entry) => entry.type === 'EQUALS');
-  expect(equals?.parameter.find((param) => param.key === 'arg1')?.value).toBe('/thank-you/');
+  const pageview = emitted.containerVersion.trigger.find((trigger) => trigger.name === 'Dom Ready - Thank You - Contact Form');
+  const pagePath = pageview?.filter?.find((entry) => entry.type === 'MATCH_REGEX');
+  expect(pagePath?.parameter.find((param) => param.key === 'arg1')?.value).toBe('^/thank-you/?$');
 });
 
 // --- criterion 1: offer serializer path ------------------------------------
@@ -262,15 +262,15 @@ test('offer import expands the click selector on the emitted trigger', () => {
   tag.name = 'GA4 - cta_click - offer-a';
   tag.parameter.push({
     type: 'list',
-    key: 'eventParameters',
+    key: 'eventSettingsTable',
     list: [
       { type: 'map', map: [
-        { type: 'template', key: 'name', value: 'offer_slug' },
-        { type: 'template', key: 'value', value: 'offer-a' }
+        { type: 'template', key: 'parameter', value: 'offer_slug' },
+        { type: 'template', key: 'parameterValue', value: 'offer-a' }
       ] },
       { type: 'map', map: [
-        { type: 'template', key: 'name', value: 'variant' },
-        { type: 'template', key: 'value', value: '{{dlv - variant}}' }
+        { type: 'template', key: 'parameter', value: 'variant' },
+        { type: 'template', key: 'parameterValue', value: '{{dlv - variant}}' }
       ] }
     ]
   });
@@ -400,15 +400,15 @@ function buildOfferDeliverable(): string {
   tag.name = 'GA4 - cta_click - offer-a';
   tag.parameter.push({
     type: 'list',
-    key: 'eventParameters',
+    key: 'eventSettingsTable',
     list: [
       { type: 'map', map: [
-        { type: 'template', key: 'name', value: 'offer_slug' },
-        { type: 'template', key: 'value', value: 'offer-a' }
+        { type: 'template', key: 'parameter', value: 'offer_slug' },
+        { type: 'template', key: 'parameterValue', value: 'offer-a' }
       ] },
       { type: 'map', map: [
-        { type: 'template', key: 'name', value: 'variant' },
-        { type: 'template', key: 'value', value: '{{dlv - variant}}' }
+        { type: 'template', key: 'parameter', value: 'variant' },
+        { type: 'template', key: 'parameterValue', value: '{{dlv - variant}}' }
       ] }
     ]
   });

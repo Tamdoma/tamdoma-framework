@@ -4,7 +4,7 @@ version: "3.3.0"
 _schema_version: "3.0.1"
 description: |
   Creates analytics configuration for websites with goal-based tracking.
-  Configures operator-supplied GTM containers and GA4 properties via API (when credentials configured).
+  Configures operator-supplied GTM containers and GA4 properties via the API by default (the operator supplies three .env OAuth keys), publishes, and proves the live version by readback.
   Maps business goals to GA4 events and GTM triggers automatically.
   Defines dataLayer events, consent-mode defaults, and CSP hints for analytics domains.
   Supports Microsoft Clarity for heatmaps/session recording.
@@ -55,15 +55,9 @@ context_loading:
         libraries: []
       api/gsc-site-check:
         libraries: []
-      api/resolve-target:
-        libraries: []
-      api/workspace-resolver:
-        libraries: []
       apply/declined-import:
         libraries:
           - libraries/goal-event-mapping.md
-      apply/execute-api-sequence:
-        libraries: []
       apply/execute-run:
         libraries:
           - libraries/goal-event-mapping.md
@@ -208,14 +202,11 @@ routes:
 
 | id | purpose | use when | multi-fit |
 |---|---|---|---|
-| `api/check-credentials` | Applies the handoff's operator apply/decline election and validates that API credentials and the public target IDs are configured. | After analyzing requirements - Before any API calls | yes |
+| `api/check-credentials` | Applies the handoff's apply/decline election (the blueprint binds apply) and, on apply, checks the .env OAuth keys and public target IDs, then signs in and reads the GTM container and GA4 stream without changing them. | After analyzing requirements - Before any API calls | yes |
 | `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the implementation guide. | After decisions are made - Before desired-state generation | yes |
 | `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes |
-| `api/resolve-target` | Resolves the existing GTM container and GA4 property/stream, translating operator public IDs to canonical API paths. Apply only ever configures existing resources. | At the head of Phase 5 (apply) - Before workspace-resolver | yes |
-| `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. | After container is created/identified - Before creating triggers, tags, or variables | yes |
-| `apply/declined-import` | Rebuilds the desired state and serializes the manual console import on the declined GTM branch. | Only when `decision=declined` AND `container.type=gtm` - Called by `apply/execute-run` on the declined branch | yes |
-| `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes |
-| `apply/execute-run` | Single receiving procedure for the execute route: reads the recorded apply branch and runs the elected arm, applying the desired-state guard then resolve-target, workspace-resolver and execute-api-sequence for apply-elected, or declined-import inline for declined. | Execute route entry - After the preflight recorded `analytics-apply-branch.json` | yes |
+| `apply/declined-import` | Rebuilds the desired state and serializes gtm-container-import.json, the one container definition both execute arms use. | `container.type=gtm` - Called by `apply/execute-run` on the apply-elected and declined branches | yes |
+| `apply/execute-run` | Single receiving procedure for the execute route: reads the recorded apply branch, builds and verifies gtm-container-import.json, and on apply-elected pushes it through `scripts/apply-gtm-api.ts` (key events, workspace, resources, version, publish, readback, outputs.json). | Execute route entry - After the preflight recorded `analytics-apply-branch.json` | yes |
 | `apply/offer-import` | Runs the operator Merge import checkpoint and collects the preview screenshot and after-export. | Landing offer-import execute step - After the before-export is saved | yes |
 | `apply/offer-import-preflight` | Records the offer-import branch decision, collects the operator-saved before-export, prepares the plan import inputs, and serializes the offer import. | Landing offer-import preflight step - Before the import checkpoint | yes |
 | `apply/offer-import-verify` | Runs the offer-import-verify gate over the operator import evidence and the live tracking check. | Landing offer-import verify step - After the import checkpoint | yes |
@@ -282,7 +273,7 @@ See `kit/templates/` for artifact formats. Output to `deliverable_dir/`:
 - `client-side-tracking.md` - Developer guide
 - `implementation-guide.md` - Implementation patterns
 - `outputs.json` - Applied IDs (apply mode only)
-- `gtm-container-import.json` - Deterministic GTM import (declined apply-mode GTM branch with all required public values only)
+- `gtm-container-import.json` - Deterministic GTM import (apply-elected or declined apply-mode GTM branch with all required public values only)
 
 ## Subroutine Execution Contract
 
@@ -320,14 +311,7 @@ Execute: subroutines/api/check-credentials.md
     plan_only_continue, integrations.ga4_measurement_id,
     gsc_configured, gsc_site_url
 
-# check-credentials Step 4 applies the operator's analytics_election handoff
-# input and is the sole raiser of the apply-elected-but-missing HALT
-# (MISSING_CREDENTIALS, with the missing NAMES). A declined run is a
-# deliberate "ship un-configured" branch: it returns decision="declined" /
-# plan_only_continue=true and must not halt — it continues plan-only through
-# Phase 5 (execute-api-sequence no-ops when api_mode="disabled") to
-# analytics-apply-execute completion, where the analytics-apply-output gate
-# reads decision="declined" and passes.
+# Election, MISSING_CREDENTIALS and ACCESS_CHECK_FAILED: check-credentials Step 4.
 IF mode == "apply" AND api_mode == "disabled" AND decision != "declined":
   HALT: MISSING_CREDENTIALS
 ```
@@ -371,12 +355,7 @@ IF mode == "plan":
 IF mode == "apply":
   Execute: subroutines/apply/execute-run.md
     inputs: deliverable_dir, analytics_config_path, project_slug, mode
-    # reads {deliverable_dir}/analytics-apply-branch.json, then applies the
-    # desired-state/branch measurement-id check before any credential or API step
-    # apply-elected: runs resolve-target → workspace-resolver →
-    #   execute-api-sequence inside the procedure, then writes outputs.json
-    # target resolution uses operator-supplied existing resources only
-    # declined: runs declined-import inside the same procedure (zero API calls)
+    # arms, guard and API run: apply/execute-run
 ```
 
 ### Phase 6: Generate Output
@@ -440,4 +419,3 @@ Build skill needs:
 - `analytics-config.yaml` path
 - `implementation-guide.md` path
 - `mode` (plan vs apply)
-- `api_mode` (API-created IDs vs user-provided public ID)

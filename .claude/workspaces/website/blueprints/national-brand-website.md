@@ -258,6 +258,7 @@ phases:
     scope: preflight
     inputs:
       mode: apply
+      analytics_election: apply
     route: preflight
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
@@ -1274,9 +1275,9 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - **Type:** artifact
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Purpose:** Record the operator's apply/decline election and validate OAuth credentials, integrations file, and analytics-config.yaml existence before API calls
+- **Purpose:** Record the apply/decline election (bound to apply) and, on apply, check the `.env` OAuth keys, the integrations file and analytics-config.yaml, then sign in read-only to find the GTM container and GA4 web stream before any change
 
-Before dispatch, the orchestrator asks the operator "Apply analytics changes to the client's Google account now?" with options `apply` / `decline`, and sets `inputs.analytics_election` on the preflight handoff to the answer. The election is authority for this run only; a change of mind is a new election and a new preflight
+The phase binds `inputs.analytics_election: apply`, so the Google API path is the default: the operator only adds `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REFRESH_TOKEN` to the project-root `.env` (setup: `.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md`). Preflight checks them and signs in read-only to find the GTM container and GA4 web stream. The orchestrator sets `analytics_election: decline` only when the operator asks for the JSON container import for this run, or when the analytics config uses `container.type: ga4-direct` (the API arm configures GTM containers only and halts `APPLY_NEEDS_GTM_CONTAINER`).
 
 **Input:**
 - `project_slug` from project context
@@ -1285,11 +1286,6 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Output:**
 - `analytics-apply-branch.json` recording the apply/decline decision
-
-**Prerequisites:**
-- OAuth credentials configured only for `decision: apply-elected` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`); `decision: declined` proceeds without OAuth
-- Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml`
-- Website is live (for GSC site verification, optional but recommended)
 
 ---
 
@@ -1301,20 +1297,18 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 - **Purpose:** Execute the branch recorded in `analytics-apply-branch.json`: an `apply-elected` decision configures the client's existing GTM container and GA4 property via Google APIs and publishes the container, a `declined` decision writes the console import with zero API calls
 
 **Input:**
-- `analytics-apply-branch.json` from Phase 6a-i; credentials and workspace IDs are API-branch inputs only
+- `analytics-apply-branch.json` from Phase 6a-i
 - `mode: apply` (must be set explicitly in handoff `inputs.mode`)
 - `analytics_config_path` from Phase 4e (re-uses existing desired state)
 - `deliverable_dir` from Phase 4e (writes `outputs.json` alongside existing files)
 
 **Output:**
-- `decision: apply-elected` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs)
+- `decision: apply-elected` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs and the live readback) and `gtm-container-import.json` (the file that was applied)
 - `decision: declined` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json` (manual console import)
 - Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
 
-**What the skill does in apply mode:**
-- `apply-elected`: checks the planned `gtm-desired-state.json` against the branch artifact, then resolves the target, the GTM workspace, and the API sequence
-- `apply-elected`: creates variables, triggers, and tags in the workspace, marks conversion events in GA4 (including funnel-stage conversions), publishes a container version, and writes real resource IDs to `outputs.json`
-- `declined`: writes `gtm-container-import.json` with zero API calls
+**What the skill does in execute mode:**
+- Runs `apply/execute-run` on the branch recorded in `analytics-apply-branch.json`
 
 ---
 
@@ -1647,7 +1641,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 **Validation criteria:**
 - User confirmed website is live at production URL
-- A declined `analytics_election` permits preflight without OAuth. An apply election requires `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN`
+- The bound `analytics_election: apply` requires `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REFRESH_TOKEN` in `.env` and a passing read-only access check. A `decline` election (JSON container import) runs without OAuth
 - Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `ga4.property_id` (written at info-gathering)
 - `analytics-config.yaml` exists from Phase 4e
 
@@ -1655,7 +1649,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 
 ### Phase 6a-i → Phase 6a-ii (Analytics Apply — Execute)
 **Context to pass:**
-- `analytics-apply-branch.json` from Phase 6a-i; credentials and workspace IDs are API-branch inputs only
+- `analytics-apply-branch.json` from Phase 6a-i
 - `inputs.mode: apply` (explicit — required because the skill defaults to plan mode)
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - `deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/`

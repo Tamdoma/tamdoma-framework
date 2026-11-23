@@ -19,16 +19,16 @@
     "tag": [
       {
         "name": "GA4 - Config",
-        "type": "gaawc",
+        "type": "dest_ga",
         "parameter": [
           {
             "type": "TEMPLATE",
-            "key": "measurementId",
+            "key": "destinationId",
             "value": "G-TEST123456"
           }
         ],
         "firingTriggerId": [
-          "1"
+          "2"
         ],
         "consentSettings": {
           "consentStatus": "NOT_SET"
@@ -40,9 +40,9 @@
         "type": "gaawe",
         "parameter": [
           {
-            "type": "TAG_REFERENCE",
-            "key": "measurementId",
-            "value": "GA4 - Config"
+            "type": "TEMPLATE",
+            "key": "measurementIdOverride",
+            "value": "G-TEST123456"
           },
           {
             "type": "TEMPLATE",
@@ -51,19 +51,19 @@
           },
           {
             "type": "LIST",
-            "key": "eventParameters",
+            "key": "eventSettingsTable",
             "list": [
               {
                 "type": "MAP",
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "form_name"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "{{dlv - form_name}}"
                   }
                 ]
@@ -73,12 +73,12 @@
                 "map": [
                   {
                     "type": "TEMPLATE",
-                    "key": "name",
+                    "key": "parameter",
                     "value": "form_location"
                   },
                   {
                     "type": "TEMPLATE",
-                    "key": "value",
+                    "key": "parameterValue",
                     "value": "{{dlv - form_location}}"
                   }
                 ]
@@ -87,7 +87,7 @@
           }
         ],
         "firingTriggerId": [
-          "2"
+          "1"
         ],
         "tagFiringOption": "ONCE_PER_EVENT",
         "tagId": "2"
@@ -95,16 +95,11 @@
     ],
     "trigger": [
       {
-        "name": "Pageview - All Pages",
-        "type": "PAGEVIEW",
-        "triggerId": "1"
-      },
-      {
-        "name": "Pageview - Thank You - Contact Form",
-        "type": "PAGEVIEW",
+        "name": "Dom Ready - Thank You - Contact Form",
+        "type": "DOM_READY",
         "filter": [
           {
-            "type": "EQUALS",
+            "type": "MATCH_REGEX",
             "parameter": [
               {
                 "type": "TEMPLATE",
@@ -114,7 +109,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "/thank-you/"
+                "value": "^/thank-you/?$"
               }
             ]
           },
@@ -134,6 +129,11 @@
             ]
           }
         ],
+        "triggerId": "1"
+      },
+      {
+        "name": "Pageview - All Pages",
+        "type": "PAGEVIEW",
         "triggerId": "2"
       }
     ],

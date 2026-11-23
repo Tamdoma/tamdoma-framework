@@ -3,9 +3,10 @@ name: api/check-credentials
 parent_skill: arch-create-analytics-config
 version: "1.0.0"
 description: |
-  Checks API credentials and applies the operator's per-run analytics
-  apply/decline election from the preflight handoff.
-  Validates OAuth variables and the public target IDs in integrations config.
+  Applies the preflight handoff's analytics election (the blueprint binds
+  apply; decline means the JSON container import). On apply, checks the
+  .env OAuth keys and public target IDs, then signs in and reads the GTM
+  container and GA4 web stream without changing them.
 inputs:
   required:
     - key: mode
@@ -14,7 +15,7 @@ inputs:
     - key: analytics_election
       type: enum
       values: [apply, decline]
-      description: "Operator election collected by the orchestrator before dispatch; authority for this run only"
+      description: "apply (blueprint default: the API path) or decline (operator asked for the JSON container import this run)"
   optional:
     - key: deliverable_dir
       type: path
@@ -59,9 +60,9 @@ outputs:
 
 ## Purpose
 
-Validates the operator's apply/decline election for this run and checks that
-the outside inputs that election needs exist, before any step's real change.
-The election travels in the handoff; this subroutine never asks, never reads a
+Applies the election for this run and proves, read-only, that the apply run
+can reach its targets before any real change. The election travels in the
+handoff (the blueprint binds apply); this subroutine never asks, never reads a
 stored election, and never elects apply because credentials exist.
 
 ## When to Use
@@ -75,34 +76,29 @@ stored election, and never elects apply because credentials exist.
 | Input | Source | Description |
 |-------|--------|-------------|
 | `mode` | From load-handoff | "plan" or "apply" |
-| `analytics_election` | Handoff | "apply" or "decline"; the operator's answer for this run |
+| `analytics_election` | Handoff | "apply" (blueprint default) or "decline" (JSON container import) |
 
 ## Process
 
 ### Step 1: Check OAuth Environment Variables
 
+The three `GOOGLE_OAUTH_*` values live in the project-root `.env`. Only Bun
+processes load that file; a shell `$GOOGLE_OAUTH_*` read or curl never sees
+them, and `source .env` is denied. Check them with Bun from the project root,
+which prints the missing variable NAMES only (never values):
+
 ```bash
-# Check for required OAuth credentials. An empty value counts as missing.
-OAUTH_CLIENT_ID = $GOOGLE_OAUTH_CLIENT_ID
-OAUTH_CLIENT_SECRET = $GOOGLE_OAUTH_CLIENT_SECRET
-OAUTH_REFRESH_TOKEN = $GOOGLE_OAUTH_REFRESH_TOKEN
-
-oauth_present = (
-  OAUTH_CLIENT_ID is not empty AND
-  OAUTH_CLIENT_SECRET is not empty AND
-  OAUTH_REFRESH_TOKEN is not empty
-)
-
-IF oauth_present:
-  Log: "OAuth credentials: FOUND"
-ELSE:
-  Log: "OAuth credentials: MISSING"
-  missing = []
-  IF !OAUTH_CLIENT_ID: missing.push("GOOGLE_OAUTH_CLIENT_ID")
-  IF !OAUTH_CLIENT_SECRET: missing.push("GOOGLE_OAUTH_CLIENT_SECRET")
-  IF !OAUTH_REFRESH_TOKEN: missing.push("GOOGLE_OAUTH_REFRESH_TOKEN")
-  Log: "Missing: {missing.join(', ')}"
+bun -e 'console.log(JSON.stringify(["GOOGLE_OAUTH_CLIENT_ID","GOOGLE_OAUTH_CLIENT_SECRET","GOOGLE_OAUTH_REFRESH_TOKEN"].filter((name) => !process.env[name])))'
 ```
+
+```
+missing_env = JSON from stdout          # e.g. ["GOOGLE_OAUTH_REFRESH_TOKEN"]
+oauth_present = (missing_env is empty)
+```
+
+Operator setup for the three values (Google Cloud project, five scopes, Web
+application client, refresh token):
+`.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md`.
 
 ### Step 2: Check Integrations Config
 
@@ -117,30 +113,24 @@ IF file exists at integrations_path:
   ga4_measurement_id      = integrations.ga4?.measurement_id           # G-XXXX
   ga4_property_id         = integrations.ga4?.property_id
 
-  # Apply needs BOTH the container public ID and the GA4 property_id:
-  # api/resolve-target HALTs (TARGET_NOT_FOUND) without ga4.property_id, so
-  # readiness must require it here instead of letting resolve-target discover
-  # the omission after apply is elected.
+  # Apply needs all three: the access check and apply-gtm-api.ts resolve the
+  # container and the web stream from them.
   missing_integrations = []
   IF gtm_container_public_id is empty: missing_integrations.push("gtm.container_public_id")
   IF ga4_property_id is empty: missing_integrations.push("ga4.property_id")
+  IF ga4_measurement_id is empty: missing_integrations.push("ga4.measurement_id")
   integrations_present = (missing_integrations is empty)
   IF integrations_present:
     Log: "Integrations config: FOUND"
     Log: "GTM Container: {gtm_container_public_id}"
-    Log: "GA4 Property: {ga4_property_id} (measurement {ga4_measurement_id OR 'resolve from stream'})"
+    Log: "GA4 Property: {ga4_property_id} (measurement {ga4_measurement_id})"
   ELSE:
     Log: "Integrations config: INCOMPLETE (missing {missing_integrations.join(', ')})"
 ELSE:
   integrations_present = false
-  missing_integrations = ["gtm.container_public_id", "ga4.property_id"]
+  missing_integrations = ["gtm.container_public_id", "ga4.property_id", "ga4.measurement_id"]
   Log: "Integrations config: NOT FOUND at {integrations_path}"
 ```
-
-**Non-secret only.** Container public IDs and measurement IDs are non-secret
-configuration. OAuth secret VALUES never appear in this file; they are
-env-only and detection-only (see Step 1 and the `***`-masking in Step 5).
-Never write a solicited OAuth value back into this file or any artifact.
 
 ### Step 2b: Check GSC Configuration (Optional)
 
@@ -178,9 +168,11 @@ handoff election is the only apply/decline authority.
 
 ### Step 4: Apply the Operator Election
 
-The orchestrator collects the apply/decline answer before dispatch and passes
-it as `analytics_election` in the handoff. A stored business-file election has
-no effect here, and this subroutine never asks the operator itself.
+The blueprint phase binds `analytics_election: apply`, so the API path is the
+default and the operator only supplies the three `.env` keys. The orchestrator
+overrides it with `decline` only when the operator asks for the JSON container
+import for this run. A stored business-file election has no effect here, and
+this subroutine never asks the operator itself.
 
 ```
 IF mode == "plan":
@@ -191,29 +183,40 @@ IF mode == "plan":
 
 # mode == "apply" below
 IF analytics_election is missing or empty:
-  HALT: MISSING_ELECTION: analytics-apply-preflight requires the operator's
-  analytics_election handoff input ("apply" or "decline"); a change of mind is
-  a new election and a new preflight.
+  HALT: MISSING_ELECTION: analytics-apply-preflight requires the
+  analytics_election handoff input ("apply" or "decline"); the blueprint phase
+  binds "apply".
 
 IF analytics_election is not "apply" AND is not "decline":
   HALT: INVALID_ELECTION: analytics_election must be "apply" or "decline",
   got "{analytics_election}".
 
 IF analytics_election == "apply":
-  missing = []
-  IF !oauth_present: missing.push(the missing GOOGLE_OAUTH_* var NAMES from Step 1)
-  IF !integrations_present: missing.push(...missing_integrations)   # e.g. gtm.container_public_id, ga4.property_id
-  IF missing is not empty:
-    HALT: MISSING_CREDENTIALS: Apply elected but {missing.join(', ')} not configured. Add them (OAuth values stay env-only) and re-run analytics-apply-preflight, or re-run and elect decline to ship un-configured.
+  IF !oauth_present:
+    HALT: MISSING_CREDENTIALS: Apply elected but {missing_env.join(', ')} not set in the project-root .env. Follow .claude/skills/_shared/subroutines/connectors/setup/google-oauth.md, add them (values stay env-only), then re-run analytics-apply-preflight.
+  IF !integrations_present:
+    HALT: MISSING_CREDENTIALS: Apply elected but {missing_integrations.join(', ')} not configured in /.spec/shared/business/integrations/google-analytics.yaml.
+
+  # Read-only sign-in and target check (no Google resource changes).
+  Run:
+    bun .claude/skills/arch-create-analytics-config/scripts/check-google-access.ts \
+      --gtm-container "{gtm_container_public_id}" \
+      --ga4-property "{ga4_property_id}" \
+      --ga4-measurement "{ga4_measurement_id}"
+  access_report = JSON from stdout   # {oauth_present, missing_env, access, container_path, stream_id}
+
+  IF exit code != 0:
+    HALT: ACCESS_CHECK_FAILED: {stderr verbatim}. Sign-in failed, or Google refused or could not find the target: renew the refresh token, give the OAuth Google account Publish access on the GTM container and Editor access on the GA4 property, or fix the IDs, then re-run analytics-apply-preflight.
+
   decision = "apply-elected"
   plan_only_continue = false
-  Log: "Apply elected (operator election; credentials present)"
+  Log: "Apply elected; signed in and found {access_report.container_path} and stream {access_report.stream_id}"
 
 # analytics_election == "decline"
 ELSE:
   decision = "declined"
   plan_only_continue = true
-  Log: "Operator declined: shipping un-configured. Re-run analytics-apply-preflight after configuring credentials to apply later."
+  Log: "Operator asked for the JSON container import: no Google API calls this run."
 ```
 
 A decline records unconditionally: it makes no Google call even when
@@ -239,7 +242,7 @@ IF mode == "apply":
     "oauth_present": oauth_present,
     "integrations_present": integrations_present,
     "missing_env": [missing GOOGLE_OAUTH_* var NAMES only, never values],
-    "missing_integrations": missing_integrations,   # public-ID field NAMES missing (gtm.container_public_id, ga4.property_id)
+    "missing_integrations": missing_integrations,   # public-ID field NAMES missing (gtm.container_public_id, ga4.property_id, ga4.measurement_id)
     "existing_targets": {
       "gtm_container_public_id": gtm_container_public_id OR null,
       "ga4_measurement_id": ga4_measurement_id OR null,
@@ -270,11 +273,6 @@ api_mode: {api_mode}
 decision: {decision}
 plan_only_continue: {plan_only_continue}
 branch_artifact_path: {branch_artifact_path OR "(plan mode - not written)"}
-oauth:
-  present: {oauth_present}
-  client_id: {oauth_present ? "***" : "MISSING"}
-  client_secret: {oauth_present ? "***" : "MISSING"}
-  refresh_token: {oauth_present ? "***" : "MISSING"}
 integrations:
   present: {integrations_present}
   gtm_container_public_id: {gtm_container_public_id OR "MISSING"}
@@ -295,37 +293,12 @@ gsc:
 | `plan_only_continue` | boolean | True when declined and the build ships un-configured |
 | `branch_artifact_path` | path | Path to `analytics-apply-branch.json` (apply mode) |
 | `oauth.present` | boolean | OAuth credentials found |
-| `integrations.present` | boolean | Integrations config carries both required public IDs |
+| `integrations.present` | boolean | Integrations config carries all three required public IDs |
 | `integrations.gtm_container_public_id` | string | Existing GTM container public ID |
 | `integrations.ga4_measurement_id` | string | Existing GA4 measurement ID |
 | `integrations.ga4_property_id` | string | Existing GA4 property ID |
 | `gsc.configured` | boolean | GSC site URL configured (optional) |
 | `gsc.site_url` | string | URL-encoded GSC site URL |
-
-## Integrations Config Format
-
-Expected format at `/.spec/shared/business/integrations/google-analytics.yaml`.
-All fields here are **non-secret**. OAuth secret values are env-only and never
-written to this file.
-
-```yaml
-gtm:
-  container_public_id: "GTM-XXXXXXX"   # Existing container (left unpublished at intake)
-
-ga4:
-  measurement_id: "G-XXXXXXXXXX"       # Existing web stream
-  property_id: "123456789"             # Existing property
-
-# Optional
-gsc:
-  default_site_url: "https://example.com/"
-default_timezone: "America/Los_Angeles"
-default_currency: "USD"
-```
-
-`gtm.container_public_id` and `ga4.property_id` are required for apply;
-`ga4.measurement_id` resolves the stream (or the first stream when absent).
-Info-gathering writes all three before the build.
 
 ## Error Handling
 
@@ -333,16 +306,8 @@ Info-gathering writes all three before the build.
 |-------|-----------|---------|
 | `MISSING_ELECTION` | `analytics_election` absent or empty | `HALT: MISSING_ELECTION: ...` |
 | `INVALID_ELECTION` | `analytics_election` not apply/decline | `HALT: INVALID_ELECTION: ...` |
-| `MISSING_CREDENTIALS` | apply elected + creds/IDs missing | `HALT: MISSING_CREDENTIALS: Apply elected but [names] not configured...` |
-
-A declined run does **not** halt: it records `decision: declined` and ships
-un-configured. Re-running preflight after configuring credentials applies later.
-
-## Downstream Effects
-
-- `decision: apply-elected` → Proceed to target resolution, configure, publish, and write `outputs.json`
-- `decision: declined` → Skip API calls; build ships un-configured; the branch artifact records the deliberate decision and the apply-output gate passes
-- `api_mode: disabled` (plan) → Skip API calls; build phase resolves the public analytics ID into the committed sink
+| `MISSING_CREDENTIALS` | apply elected + `.env` keys or public IDs missing | `HALT: MISSING_CREDENTIALS: Apply elected but [names] not ...` |
+| `ACCESS_CHECK_FAILED` | apply elected + sign-in, container or stream check failed | `HALT: ACCESS_CHECK_FAILED: [Google error]...` |
 
 ## Validation
 

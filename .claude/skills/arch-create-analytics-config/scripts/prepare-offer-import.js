@@ -7,7 +7,8 @@ const { spawnSync } = require('child_process');
 const yaml = require('js-yaml');
 const {
   CLARITY_VARIABLE_NAME,
-  isNonEmptyRequiredValue
+  isNonEmptyRequiredValue,
+  measurementParameter
 } = require('./gtm-import-rules.js');
 
 const DESIRED_FILE = 'gtm-desired-state.json';
@@ -225,16 +226,14 @@ function runPrepare(options) {
   }
 
   desiredState.measurement_id = measurementId;
-  // Keep planned GA4 config tags consistent with the resolved ID (mirrors the
-  // serializer's gaawc substitution): without this, an ID resolved from flags
-  // or integrations disagrees with the planning tag value and the import gate
-  // rejects the emitted tag as shared-base drift.
+  // Keep planned GA4 destination and event tags consistent with the resolved ID
+  // (mirrors the serializer's substitution): without this, an ID resolved from
+  // flags or integrations disagrees with the planning tag value and the import
+  // gate rejects the emitted tag.
   if (Array.isArray(desiredState.tags)) {
     for (const tag of desiredState.tags) {
-      if (!tag || tag.type !== 'gaawc' || !Array.isArray(tag.parameter)) continue;
-      for (const entry of tag.parameter) {
-        if (entry && entry.key === 'measurementId') entry.value = measurementId;
-      }
+      const entry = tag && measurementParameter(tag);
+      if (entry) entry.value = measurementId;
     }
   }
   if (!desiredState._metadata || typeof desiredState._metadata !== 'object' || Array.isArray(desiredState._metadata)) {
@@ -369,12 +368,10 @@ function assertPreparedShape(preparedData, fixtureName) {
     return 1;
   }
   for (const tag of Array.isArray(preparedData.tags) ? preparedData.tags : []) {
-    if (!tag || tag.type !== 'gaawc' || !Array.isArray(tag.parameter)) continue;
-    for (const entry of tag.parameter) {
-      if (entry && entry.key === 'measurementId' && entry.value !== preparedData.measurement_id) {
-        console.error('fixture ' + fixtureName + ' tag ' + JSON.stringify(tag.name) + ' measurementId must equal the resolved top-level measurement_id');
-        return 1;
-      }
+    const entry = tag && measurementParameter(tag);
+    if (entry && entry.value !== preparedData.measurement_id) {
+      console.error('fixture ' + fixtureName + ' tag ' + JSON.stringify(tag.name) + ' ' + entry.key + ' must equal the resolved top-level measurement_id');
+      return 1;
     }
   }
   return 0;
