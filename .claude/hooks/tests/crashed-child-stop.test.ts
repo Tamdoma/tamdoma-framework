@@ -490,17 +490,20 @@ test('c2-receipt-order: the receipt drain queues the same one notice', async () 
   });
 }, { timeout: 60000 });
 
-test('c3-protections: own obligations and live-work signals suspend without a notice', async () => {
+test('c3-protections: own obligations and live-work signals suspend without child recovery', async () => {
+  const shellId = 'bshell-live1';
   const cases: Array<{
     label: string;
     opts: Parameters<typeof seedScenario>[1];
     stop?: Record<string, unknown>;
+    shellNotice?: string;
   }> = [
     { label: 'missing handback', opts: { withHandback: false } },
     {
       label: 'running shell',
-      opts: { launchedShells: ['bshell-live1'] },
-      stop: { background_tasks: [{ id: 'bshell-live1', type: 'shell', status: 'running' }] }
+      opts: { launchedShells: [shellId] },
+      stop: { background_tasks: [{ id: shellId, type: 'shell', status: 'running' }] },
+      shellNotice: shellId
     },
     {
       label: 'child listed in the stop snapshot',
@@ -516,7 +519,11 @@ test('c3-protections: own obligations and live-work signals suspend without a no
       expect(outcome, c.label + ': suspends').toBe('suspended');
       const dispatch = getDispatches()[seeded.dispatch.window_key];
       expect(dispatch?.completed_at, c.label + ': nothing completes').toBeUndefined();
-      expect(dispatch?.notice_pending ?? false, c.label + ': no notice queued').toBe(false);
+      expect(dispatch?.notice_pending ?? false, c.label + ': notice pending').toBe(c.shellNotice !== undefined);
+      if (c.shellNotice !== undefined) {
+        expect(dispatch?.notice_line, c.label + ': notice names the shell').toContain(c.shellNotice);
+        expect(dispatch?.notice_line, c.label + ': no child notice').not.toContain(CHILD);
+      }
       expect(readEvidenceRecords().every((r) => r.recovered_children === undefined),
         c.label + ': no recovered proof written').toBe(true);
     });
