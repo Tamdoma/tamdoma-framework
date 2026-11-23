@@ -24,6 +24,7 @@ import {
   advanceFromChecked,
   applyPendingCheckpointToStateContent,
   armManualCheckpointGate,
+  collectClosingRoots,
   deleteBlueprintPhaseRecords,
   handoffWritePaths,
   isNeverForked,
@@ -51,7 +52,7 @@ import type { FrozenStepFile } from '../../hooks/infrastructure/hook-state-core'
 import { parseHandoffFile } from '../../hooks/infrastructure/handoff';
 import { normalizeRepoRelative, resolveRepoPathField } from '../../hooks/infrastructure/paths';
 import { buildCurrent, gateInputsCurrent, runArtifactsCurrent } from '../../hooks/infrastructure/residue-triage';
-import { commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
+import { commitPhaseClose, commitStepOutputs, resolveStepOutputs } from '../../hooks/infrastructure/step-commit';
 import { commitSourcesFor } from '../../hooks/infrastructure/step-baseline';
 import { readRetiredPathSet, readRetiredSet } from '../../skills/_shared/scripts/active-set';
 import { sameBlueprintIdentity } from '../../hooks/infrastructure/blueprint-resolution';
@@ -83,6 +84,7 @@ type OutcomesApi = {
   isUnitDispatch: (handoff: Record<string, unknown> | null | undefined) => boolean;
   unfinishedUnits: (manifestDir: string, manifest: { units: unknown[]; blueprint?: unknown; output_dir?: unknown; request_manifest_path?: string }) => Set<string>;
   unitStatus: (manifestDir: string, unit: { unit_id: string }) => 'complete' | 'pending';
+  resolveOutputDir: (envelopeDir: string, outputDir: unknown) => string;
   readOutcomes: (manifestDir: string) => {
     requests: Record<string, { units: Record<string, {
       disposition: 'complete' | 'failed' | 'pending' | 'unresolved';
@@ -107,7 +109,7 @@ function unitOutcomes(): OutcomesApi {
 }
 
 export type AdvanceDecision =
-  | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string; commitIndex: number; commitTotal: number; commitFiles: FrozenStepFile[]; commitUnproven: { roots: string[]; reason: string }[]; commitKey: string }
+  | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string; commitIndex: number; commitTotal: number; commitFiles: FrozenStepFile[]; commitUnproven: { roots: string[]; reason: string }[]; commitKey: string; closingRoots: string[]; commitPhaseEnteredAt: number }
   | { status: 'already-left'; from: string; current: string }
   | { status: 'cohort-waiting'; from: string; waitingOn: string[] }
   | { status: 'refused'; message: string };
@@ -1194,8 +1196,20 @@ export function decide(
     delete state.cohort_tracker;
   }
 
-  if (advancement.to !== 'completed') {
-    deleteBlueprintPhaseRecords(state, blueprint, phases, advancement.to);
+  // 'completed' keeps the records for the walk receipt; the roots still
+  // collect so the close commits under them.
+  const closingRoots = advancement.to === 'completed'
+    ? collectClosingRoots(state, blueprint, phases, advancement.to)
+    : deleteBlueprintPhaseRecords(state, blueprint, phases, advancement.to);
+  if (args.manifest !== null) {
+    const manifestAbs = resolveRepoPathField(args.manifest);
+    const parsed: unknown = loadYaml(fs.readFileSync(manifestAbs, 'utf8'));
+    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const outputDir = (parsed as Record<string, unknown>).output_dir;
+      if (typeof outputDir === 'string' && outputDir !== '') {
+        closingRoots.push(normalizeRepoRelative(unitOutcomes().resolveOutputDir(path.dirname(manifestAbs), outputDir)));
+      }
+    }
   }
 
   // Commit context for the closing phase, captured before the write
@@ -1225,7 +1239,9 @@ export function decide(
       commitTotal: phases.length,
       commitFiles,
       commitUnproven,
-      commitKey: `phase:${blueprint}:${advancement.from}:${enteredAt}`
+      commitKey: `phase:${blueprint}:${advancement.from}:${enteredAt}`,
+      closingRoots,
+      commitPhaseEnteredAt: enteredAt
     },
     write: (c: string) => {
       const next = advancement.write!(c);
@@ -1272,6 +1288,18 @@ function main(): void {
         });
       } catch (error) {
         process.stdout.write(`advance-phase: step commit warning: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
+      try {
+        commitPhaseClose({
+          blueprint: decision.blueprint,
+          step: decision.from,
+          index: decision.commitIndex,
+          total: decision.commitTotal,
+          roots: decision.closingRoots,
+          commitKey: `phase-close:${decision.blueprint}:${decision.from}:${decision.commitPhaseEnteredAt}`
+        });
+      } catch (error) {
+        process.stdout.write(`advance-phase: phase close commit warning: ${error instanceof Error ? error.message : String(error)}\n`);
       }
       for (const line of renderHeldPrint(readLiveHeldFiles().entries)) {
         process.stdout.write(line + '\n');
