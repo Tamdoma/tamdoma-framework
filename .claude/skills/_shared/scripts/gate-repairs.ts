@@ -22,7 +22,18 @@
 // exit 2 is usage.
 import { basename, dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { repoRoot, resolveInRepo, resolveRepoPathField } from '../libraries/repo-paths/index';
+import { REVIEW_JUDGMENTS } from '../libraries/finished-site-review/review-judgments';
+
+// The sanctions register ships as CommonJS; same createRequire bridge
+// site-capture.ts uses for index.cjs libraries.
+const require = createRequire(import.meta.url);
+const { loadSanctions, matchSanction, REQUIRED_FIELDS } = require('../libraries/sanctions-register/index.js') as {
+  loadSanctions(specRoot: string): { entries: Record<string, unknown>[]; path: string | null };
+  matchSanction(register: { entries: Record<string, unknown>[] }, ruleId: string, scope: string): Record<string, unknown> | null;
+  REQUIRED_FIELDS: string[];
+};
 import { resolveHandoffPhaseDetailed, resolveWalkRepairsPhaseMatch, walkSlotRefusal } from '../../../hooks/infrastructure/handoff-route';
 import { readEffectivePhaseSnapshot } from '../../../hooks/infrastructure/phase-actor';
 
@@ -123,6 +134,15 @@ const checkFinding = (f: Unit, requireItems: boolean, idx: number): void => {
   if (!nonEmpty(f.unit_id)) fail(where + ' missing unit_id');
   if (!nonEmpty(f.kind)) fail(where + ' missing kind');
   if (!nonEmpty(f.path)) fail(where + ' missing path');
+  if (f.kind === 'rendered_review') {
+    if (!nonEmpty(f.cause)) fail(where + ' missing cause');
+    if (!Array.isArray(f.routes) || f.routes.length === 0 || !f.routes.every(nonEmpty)) {
+      fail(where + ' routes must be a non-empty string array');
+    }
+    if (!REVIEW_JUDGMENTS.includes(f.judgment as string)) {
+      fail(where + ' judgment outside REVIEW_JUDGMENTS: ' + JSON.stringify(f.judgment));
+    }
+  }
   if (!requireItems) return;
   if (!Array.isArray(f.items) || f.items.length === 0 || !f.items.every((i: unknown) => typeof i === 'string')) {
     fail(where + ' items must be a non-empty string array: ' + f.unit_id);
@@ -383,6 +403,59 @@ export function emitRepairs(findingsArg: string, repairsArg: string): number {
   const envelope = mapFindings(doc.route as string, doc);
   const runDir = dirname(outPath);
 
+  // Sanctions-by-cause for the rendered-review route only: a register entry
+  // whose scope equals a finding's cause (or '*') pulls every entry for that
+  // cause out of repairs[] and operator_dispositions; the WARN/OPERATOR_
+  // DECISION/UNUSED_SANCTION lines print after WRITTEN below. A malformed
+  // register propagates SANCTIONS_REGISTER_INVALID: exit 1, no envelope.
+  // Other routes never touch the register.
+  const RULE_ID = 'verify/finished-site-review';
+  const sanctionLines: string[] = [];
+  if (doc.route === 'development-render-verify') {
+    const register = loadSanctions(join(repo, '.spec'));
+    const matching = (cause: unknown): boolean =>
+      typeof cause === 'string' && matchSanction(register, RULE_ID, cause) !== null;
+    const sanctionedCauses = new Set<string>();
+    for (const entry of [...envelope.repairs, ...(envelope.operator_dispositions ?? [])]) {
+      if (matching(entry.cause)) sanctionedCauses.add(entry.cause as string);
+    }
+    if (sanctionedCauses.size > 0) {
+      envelope.repairs = envelope.repairs.filter((e) => !sanctionedCauses.has(e.cause as string));
+      const dispositions = (envelope.operator_dispositions ?? []).filter((e) => !sanctionedCauses.has(e.cause as string));
+      if (dispositions.length > 0) envelope.operator_dispositions = dispositions;
+      else delete envelope.operator_dispositions;
+    }
+    const pagesByCause = new Map<string, Set<string>>();
+    for (const d of envelope.operator_dispositions ?? []) {
+      const cause = d.cause as string;
+      const routes = Array.isArray(d.routes) ? (d.routes as string[]) : [];
+      const pages = pagesByCause.get(cause) ?? new Set<string>();
+      for (const r of routes) pages.add(r);
+      pagesByCause.set(cause, pages);
+    }
+    for (const cause of sanctionedCauses) {
+      sanctionLines.push('WARN:' + RULE_ID + ':' + cause);
+    }
+    for (const [cause, pages] of pagesByCause) {
+      sanctionLines.push('OPERATOR_DECISION:' + cause + ':' + String(pages.size) + ' pages');
+      for (const [i, field] of REQUIRED_FIELDS.entries()) {
+        const value: string =
+          field === 'rule_id' ? RULE_ID
+          : field === 'scope' ? cause
+          : '<operator decision record>';
+        sanctionLines.push('# ' + (i === 0 ? '  - ' : '    ') + field + ': "' + value + '"');
+      }
+    }
+    for (const entry of register.entries) {
+      if (entry.rule_id !== RULE_ID) continue;
+      const scope = entry.scope as string;
+      const used = scope === '*'
+        ? pagesByCause.size + sanctionedCauses.size > 0
+        : sanctionedCauses.has(scope) || pagesByCause.has(scope);
+      if (!used) sanctionLines.push('UNUSED_SANCTION:' + RULE_ID + ':' + scope);
+    }
+  }
+
   // A log-form run dir belongs to the run its basename names: an existing
   // envelope bound to that id is that run's receipt, so an emit arriving
   // under a different gate_handoff_id would merge another run's history into
@@ -409,6 +482,7 @@ export function emitRepairs(findingsArg: string, repairsArg: string): number {
   mkdirSync(runDir, { recursive: true });
   writeFileSync(outPath, JSON.stringify(envelope, null, 2) + '\n');
   process.stdout.write('WRITTEN ' + outPath + ' ' + envelope.repairs.length + '\n');
+  for (const line of sanctionLines) process.stdout.write(line + '\n');
 
   // The bound only counts the log-form run dir: basename(runDir) is the gate
   // handoff id. run_dir, report_dir and _variant-review forms skip the scan.
