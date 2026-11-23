@@ -702,7 +702,7 @@ const EXPR_STRUCTURE = `JSON.stringify((() => {
     return 'block'; };
   return {
     section_order: secs.map((s) => s.getAttribute('data-section')),
-    sections: secs.map((s) => ({ section: s.getAttribute('data-section'), layout_shape: shape(s) })),
+    sections: secs.map((s) => ({ section: s.getAttribute('data-section'), layout_shape: shape(s), ...(s.getAttribute('data-state') ? { state: s.getAttribute('data-state') } : {}) })),
   };
 })())`;
 

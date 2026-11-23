@@ -81,7 +81,7 @@ export interface LightFirstScreen {
   [key: string]: unknown;
 }
 export interface LightMeasurement {
-  structure_signature: { section_order: (string | null)[]; sections: { section: string | null; layout_shape: string }[] };
+  structure_signature: { section_order: (string | null)[]; sections: { section: string | null; layout_shape: string; state?: string }[] };
   overflow_x_px: number;
   first_screen: LightFirstScreen;
 }
