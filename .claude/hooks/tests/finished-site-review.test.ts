@@ -378,10 +378,20 @@ describe('review-acceptable recording', () => {
   describeRecording(REC_ACCEPTABLE);
   const findings = recordedFindings(REC_ACCEPTABLE);
 
-  test('recorded findings are empty with a pass verdict', () => {
+  test('recorded findings carry only the cosmetic hero finding on a pass verdict', () => {
     expect(findings.route).toBe('development-render-verify');
     expect(findings.verdict).toBe('pass');
-    expect(findings.findings).toEqual([]);
+    // The recorded session found one cosmetic defect on the product page
+    // (its item is marked not-worth-a-repair-round in the recording):
+    // a single operator-bound cause with the route attached.
+    expect(findings.findings).toEqual([
+      expect.objectContaining({
+        cause: 'jetter-hero-unsized',
+        judgment: 'image-delivery',
+        producer: 'operator',
+        routes: ['/products/drain-jetter'],
+      }),
+    ]);
   });
 
   test('the recorded product-route capture shows the seeded valid variations', () => {
@@ -748,14 +758,21 @@ describe('replay: carry findings -> emit -> batch-lane repair', () => {
 });
 
 describe('replay: acceptable findings -> emit', () => {
-  test('emit writes an empty repairs envelope for the pass verdict', () => {
+  test('emit routes the recorded cosmetic finding to operator_dispositions', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-emit-ok-'));
     try {
       makeTmpRepo(tmp);
       const envelope = runEmit(tmp, REC_ACCEPTABLE);
+      // The pass verdict carries no batch repair; the recorded cosmetic
+      // cause is producer operator so it surfaces as a disposition.
       expect(envelope.repairs).toEqual([]);
-      // No operator findings recorded -> no dispositions field.
-      expect(envelope.operator_dispositions).toBeUndefined();
+      expect(envelope.operator_dispositions).toEqual([
+        expect.objectContaining({
+          cause: 'jetter-hero-unsized',
+          producer: 'operator',
+          routes: ['/products/drain-jetter'],
+        }),
+      ]);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
