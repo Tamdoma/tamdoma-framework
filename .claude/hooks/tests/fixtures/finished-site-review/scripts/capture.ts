@@ -338,19 +338,27 @@ function fabricateProducerTree(fixtureCase: string): void {
     for (const needed of [
       '.van-shot { margin: 4200px 0 0; max-width: 400px; }',
       '<figure class="van-shot">',
-      '<div class="card">',
+      '<a href="/thank-you">',
     ]) {
       if (!html.includes(needed)) fail('acceptable fixture edit target not found in ' + pagePath + ': ' + needed);
     }
     const figure = html.match(/<figure class="van-shot">[\s\S]*?<\/figure>/);
     if (figure === null) fail('acceptable fixture figure block not found in ' + pagePath);
-    html = html.replace('.van-shot { margin: 4200px 0 0; max-width: 400px; }',
-      '.van-shot { margin: 16px 0 0; max-width: 400px; }')
-      .replace(figure[0], '')
-      .replace('The sticky bar below keeps the same action on screen while you read.</p>\n</section>',
-        'The sticky bar below keeps the same action on screen while you read.</p>\n' + figure[0] + '\n</section>')
+    // The upstream fixture leaves a 4200px gap under the related grid so
+    // the lazy image stays unloaded; a live session reads that as a blank
+    // gap defect. A collapsed <details> keeps the same 'unobserved' seed
+    // (display:none images never load) with no gap: a supplementary
+    // photo behind a disclosure toggle is ordinary content, and the
+    // writer markdown cites it. The call-out card's photo+title anchor
+    // takes color: inherit, matching the whole-card and stretched
+    // variants the design shows.
+    html = html
+      .replace('.van-shot { margin: 4200px 0 0; max-width: 400px; }',
+        '.van-shot { margin: 8px 0 0; max-width: 400px; }')
+      .replace(figure[0], '<details><summary>The jetter and hose reel loaded before a morning call-out</summary>'
+        + figure[0].replace(/\n/g, '') + '</details>')
       .replace('  .card p { margin: 4px 0; font-size: 13px; }',
-        '  .card p { margin: 4px 0; font-size: 13px; }\n  .card a h3 { color: inherit; text-decoration: none; }');
+        '  .card p { margin: 4px 0; font-size: 13px; }\n  .card a { color: inherit; text-decoration: none; }');
     fs.writeFileSync(pagePath, html);
     const buildId = 'lane-' + execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     writeJson(originPath, { ...readJson(originPath) as Record<string, unknown>, build_id: buildId });
@@ -701,7 +709,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     '',
     'Price: \u00a31,095.00. Delivered within two working days; training on site is included.',
     'Primary action: Add to basket (/thank-you).',
-    'Photo: the jetter and hose reel loaded before a morning call-out.',
+    'Supplementary photo (collapsed by default): the jetter and hose reel loaded before a morning call-out.',
     '',
     '## Related products',
     '',
