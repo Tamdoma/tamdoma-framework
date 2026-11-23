@@ -696,8 +696,11 @@ type Eligibility = { eligible: true } | { eligible: false; reason: string };
 
 function eligibility(match: Match, phaseNow: string | null): Eligibility {
   const { dispatch, phase } = match;
-  if (dispatch.completion_outcome === 'passed' || (phase !== null && phaseNow !== phase)) {
+  if (dispatch.completion_outcome === 'passed') {
     return { eligible: false, reason: 'completion already passed' };
+  }
+  if (phase !== null && phaseNow !== phase) {
+    return { eligible: false, reason: `phase ${phase} is not current (${phaseNow})` };
   }
   if (dispatch.completed_at === undefined) {
     if (dispatch.claimed_at === undefined) {
