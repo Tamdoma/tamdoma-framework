@@ -13,7 +13,7 @@
 
 import * as fs from 'fs';
 import { loadGitConfig } from './git-config';
-import { gitStatusPorcelain, gitStatusIndexAbsent, gitLsFilesTracked, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
+import { gitStatusPorcelain, gitStatusRawPaths, gitLsFilesTracked, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
 import type { GitResult } from './git-ops';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import { tryMarkStepCommitted } from './hook-state-tracking';
@@ -328,7 +328,7 @@ function sleepSync(ms: number): void {
 }
 
 // Retry a git command that fails on a competing index.lock; 3 total attempts.
-function runWithLockRetry(run: () => GitResult<string | string[]>): GitResult<string | string[]> {
+function runWithLockRetry<T>(run: () => GitResult<T>): GitResult<T> {
   let result = run();
   for (let attempt = 1; attempt < LOCK_RETRY_ATTEMPTS && !result.ok && result.error !== undefined && result.error.includes('index.lock'); attempt++) {
     sleepSync(LOCK_RETRY_SLEEP_MS);
@@ -635,36 +635,33 @@ export function commitPhaseClose(args: PhaseCloseArgs): StepCommitResult {
       return failure('nothing-changed');
     }
 
-    const status = runWithLockRetry(() => gitStatusPorcelain(roots.map(literal)));
-    if (!status.ok) {
-      logGitFailure(`status --porcelain -- <${roots.length} closing roots>`, status);
-      return failure('git-failure');
-    }
-    // The path enum misses index-absent paths a close must still commit: a
-    // staged rename inside the roots pairs the committed destination with a
-    // source deletion the enum does not name, and a boundary move surfaces
+    // One raw NUL-delimited read enumerates every changed path: -z turns
+    // off C-quoting (a non-ASCII rename origin arrives verbatim) and
+    // --no-renames splits a staged rename into independent `D ` and `A `
+    // entries, so a rename inside the roots names both the committed
+    // destination and the source deletion, and a boundary move surfaces
     // its outside side alongside the in-root `D `. Index-absent paths
     // (`git add` rejects them) go only to commit --only, which records the
-    // staged deletion. Both enumerations filter through isUnderRoots so the
-    // outside side of a boundary move is never committed.
-    const indexAbsent = runWithLockRetry(() => gitStatusIndexAbsent(roots.map(literal)));
-    if (!indexAbsent.ok) {
-      logGitFailure(`status --porcelain (index-absent) -- <${roots.length} closing roots>`, indexAbsent);
+    // staged deletion; every other path stages through git add first —
+    // including worktree-deleted files, whose deletion git add records.
+    // Every path filters through isUnderRoots so the outside side of a
+    // boundary move is never committed.
+    const status = runWithLockRetry(() => gitStatusRawPaths(roots.map(literal)));
+    if (!status.ok) {
+      logGitFailure(`status --porcelain -z -- <${roots.length} closing roots>`, status);
       return failure('git-failure');
     }
-    const indexAbsentList = (indexAbsent.value as string[] | undefined) ?? [];
-    const indexAbsentSet = new Set<string>(indexAbsentList.map(normalizeRepoRelative));
     const seen = new Set<string>();
     const toCommit: string[] = [];
     const toStage: string[] = [];
-    for (const p of [...(status.value as string[] | undefined) ?? [], ...indexAbsentList]) {
-      const rel = normalizeRepoRelative(p);
+    for (const entry of status.value ?? []) {
+      const rel = normalizeRepoRelative(entry.path);
       if (!rel || isBlocklisted(rel) || !isUnderRoots(rel, roots) || seen.has(rel)) {
         continue;
       }
       seen.add(rel);
       toCommit.push(rel);
-      if (!indexAbsentSet.has(rel)) {
+      if (!entry.indexAbsent) {
         toStage.push(rel);
       }
     }

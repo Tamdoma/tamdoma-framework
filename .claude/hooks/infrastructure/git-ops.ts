@@ -112,59 +112,37 @@ function parsePorcelainPath(line: string): string | null {
   return p;
 }
 
+export interface GitStatusRawEntry {
+  path: string;
+  // Absent from the index (`D ` staged deletion): `git add` rejects the
+  // pathspec, so the path must go to commit --only and never to git add.
+  indexAbsent: boolean;
+}
+
 /**
- * List paths under the given repo-relative pathspecs that are absent from
- * the index, so `git add` rejects them: `D ` staged deletions and the
- * origins of `R <old> -> <new>` rename lines. Callers pass them to
- * commit --only, which records the staged deletion (or the worktree bytes
- * if the path reappeared). Copy origins and worktree-side deletions stay
- * in the index and are excluded. Never throws.
+ * Changed paths under the given repo-relative pathspecs from one raw
+ * NUL-delimited read (`git status --porcelain -z -uall --no-renames`): -z
+ * turns off C-quoting so non-ASCII names arrive verbatim, and --no-renames
+ * splits a staged rename into independent `D ` and `A ` entries, so no
+ * quoting or arrow parser is needed. A path whose every record is `D ` is
+ * absent from the index — `git add` rejects it — and is marked indexAbsent
+ * for commit --only; a `D ` path that reappeared in the worktree stays
+ * stageable. Worktree-side deletions (` D`) are stageable too: git add
+ * records the deletion. Returns deduped entries, never throws.
  */
-export function gitStatusIndexAbsent(paths: string[]): GitResult<string[]> {
-  const result = gitRun(2_000, 'status', '--porcelain', '-uall', '--', ...paths);
+export function gitStatusRawPaths(paths: string[]): GitResult<GitStatusRawEntry[]> {
+  const result = gitRun(2_000, 'status', '--porcelain', '-z', '-uall', '--no-renames', '--', ...paths);
   if (!result.ok) {
     return { ok: false, error: result.error, exitCode: result.exitCode };
   }
-  const files = (result.value || '')
-    .split('\n')
-    .filter(Boolean)
-    .map(parsePorcelainIndexAbsent)
-    .filter((p): p is string => p !== null);
-  return { ok: true, value: [...new Set(files)] };
-}
-
-// Extract the index-absent path from a porcelain line. `D ` lines carry the
-// deleted path; `R  <old> -> <new>` lines carry the origin (only an R index
-// status emits the arrow form, so the guard keeps an unquoted literal
-// ' -> ' in a filename from reading as a rename). A quoted token is
-// C-quoted: a quoted rename source ends right before the separator.
-// Other lines return null.
-function parsePorcelainIndexAbsent(line: string): string | null {
-  if (line[0] === 'D') {
-    const p = line.slice(3);
-    if (p.startsWith('"')) {
-      try {
-        return JSON.parse(p) as string;
-      } catch {
-        return p.slice(1, -1);
-      }
-    }
-    return p;
+  const absentByPath = new Map<string, boolean>();
+  for (const record of (result.value || '').split('\0')) {
+    if (record.length < 4) continue;
+    const path = record.slice(3);
+    absentByPath.set(path, (absentByPath.get(path) ?? true) && record[0] === 'D');
   }
-  if (line[0] !== 'R') return null;
-  const p = line.slice(3);
-  if (p.startsWith('"')) {
-    const close = p.indexOf('" -> ');
-    if (close === -1) return null;
-    const token = p.slice(0, close + 1);
-    try {
-      return JSON.parse(token) as string;
-    } catch {
-      return token.slice(1, -1);
-    }
-  }
-  const arrow = p.indexOf(' -> ');
-  return arrow === -1 ? null : p.slice(0, arrow);
+  const entries: GitStatusRawEntry[] = [...absentByPath].map(([path, indexAbsent]) => ({ path, indexAbsent }));
+  return { ok: true, value: entries };
 }
 
 /**
