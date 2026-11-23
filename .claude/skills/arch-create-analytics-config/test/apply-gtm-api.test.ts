@@ -459,10 +459,11 @@ test("a rerun halted on a declined branch leaves no outputs.json", async () => {
   }));
   await expect(runApply(fakeGoogle().client, dir, new Date())).rejects.toThrow(/BRANCH_NOT_APPLY/);
   expect(fs.existsSync(path.join(dir, "outputs.json"))).toBe(false);
-  // No gate assertion: the dir now declares decision declined, so the gate
-  // reads it under its declined rules, which pass a verifying import
-  // (configured in verify-analytics-apply.js's own self-test); the proof is
-  // that no stale outputs.json survives to mis-certify the run.
+  // The halt rewrote the deliverable's decision to declined, so the gate
+  // evaluates the dir under its declined contract (config + verifying
+  // import) and correctly passes on the current state — never on the
+  // stale apply outputs, which are gone (asserted above).
+  expect(applyGate(dir).status).toBe(0);
 });
 
 test("a rerun halted on a measurement ID the property has no stream for leaves no outputs.json", async () => {
