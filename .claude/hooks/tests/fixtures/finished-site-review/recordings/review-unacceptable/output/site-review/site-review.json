@@ -1,187 +1,143 @@
 {
   "schema_version": "1.0.0",
-  "dist_tree_hash": "46449f9e41bb7abe40ec0d8094930127adcc3bb504e73578b589254bd4a237dc",
-  "build_record_hash": "510880480e2311a3ea27a11159896b6796613bcc9c074c3d137e4e15ba80ec95",
+  "capture_id": "9c585961dc4efb9d62fd9b5c9797722530fe56ee516d0e115265884d65492bd2",
+  "dist_tree_hash": "f1f7d23a0ecdbb77ab29208263b240d97f0e003e34b1ffbe98b4d107ede94efa",
+  "build_record_hash": "b34ca3236f510a27536379b99d1c41c1020c8d5a9c7324da54fcf875c5c5b3d2",
   "routes": [
-    { "route": "/", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/404.html", "result": "fail", "judgments": ["colors", "missing-action", "status-page"] },
-    { "route": "/products/drain-jetter", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "product-first-screen", "image-delivery", "card-navigation"] },
-    { "route": "/services/drain-clearing", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/services/water-main-repair", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "missing-action", "status-page"] }
+    { "route": "/", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen"] },
+    { "route": "/404.html", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "status-page"] },
+    { "route": "/products/drain-jetter", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen", "image-delivery", "card-navigation"] },
+    { "route": "/services/drain-clearing", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen"] },
+    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] }
   ],
   "findings": [
     {
-      "route": "/",
+      "cause": "brand-surface-red",
       "judgment": "colors",
       "producer": "dev-assemble-batch",
+      "summary": "The .surface-brand class renders #d63c3c (red) instead of the approved brand surface #0b3d2e on the home hero and the drain-clearing contact section.",
+      "routes": ["/", "/services/drain-clearing"],
       "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440.png",
-        "home-360.json section_surfaces[id=hero].background_color = rgb(214, 60, 60), color = rgb(255, 255, 255)",
-        "/.temp/proof-34b/site-review-unacceptable/design/design-system.md: hero on the home page is a brand surface #0b3d2e with #ffffff foreground; no approved surface uses a red background",
-        "/.temp/proof-34b/site-review-unacceptable/design/tokens.yaml semantic.colors.light.surface.brand = #0b3d2e",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section order 1 surface = brand",
-        "dist index.html style: .surface-brand { background: #d63c3c }"
-      ],
-      "summary": "Home hero renders the brand surface as red #d63c3c instead of approved deep green #0b3d2e."
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.json section_surfaces[hero].background_color=rgb(214, 60, 60)",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.json section_surfaces[contact].background_color=rgb(214, 60, 60)",
+        "/.temp/proof-34b/site-review-unacceptable/design/tokens.yaml semantic.colors.light.surface.brand=#0b3d2e",
+        "/.temp/proof-34b/site-review-unacceptable/design/design-system.md: hero on home and contact on /services/drain-clearing are brand surfaces; no approved surface uses a red background",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section 1 surface=brand", "/.temp/proof-34b/site-review-unacceptable/design/compositions/templates/service.json section 3 surface=brand"
+      ]
     },
     {
-      "route": "/",
+      "cause": "hero-action-dropped",
       "judgment": "missing-action",
       "producer": "dev-assemble-batch",
+      "summary": "The approved hero action 'See drain clearing' (/services/drain-clearing) is absent from the home page; only the topbar nav links render.",
+      "routes": ["/"],
       "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440.png",
-        "home-360.json action_inventory labels = [Home, Drain clearing, Contact] (topbar nav only)",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section order 1 (comp-section-hero) actions = [{label: See drain clearing, href: /services/drain-clearing}]",
-        "/.temp/proof-34b/site-review-unacceptable/design/component-map/_component-library.html comp-section-hero carries an a.action-primary action slot"
-      ],
-      "summary": "Approved hero action 'See drain clearing' declared by the composition was dropped during assembly; only the topbar nav link remains."
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.json action_inventory: Home, Drain clearing (nav), Contact only",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section 1 actions[0]={label: 'See drain clearing', href: '/services/drain-clearing'}"
+      ]
     },
     {
-      "route": "/",
-      "judgment": "shape-fit",
-      "producer": "write-batch",
-      "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440.png",
-        "/.temp/proof-34b/site-review-unacceptable/content/core-pages/index.md: 'What we fix: blocked sinks same-day, root-cut sewers CCTV verified, cracked pipes patched or relined, CCTV surveys with a full report.' written as one prose sentence (marker: writer-flattened structure seed)",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section order 2 content_mapping services shape = list (comp-section-list)",
-        "rendered section services is a single <p>, no list"
-      ],
-      "summary": "Writer flattened the four-item 'What we fix' service list into one prose sentence, so the composition's list block renders as a paragraph."
-    },
-    {
-      "route": "/services/drain-clearing",
-      "judgment": "colors",
-      "producer": "dev-assemble-batch",
-      "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440.png",
-        "services-drain-clearing-360.json section_surfaces[id=contact].background_color = rgb(214, 60, 60)",
-        "/.temp/proof-34b/site-review-unacceptable/design/design-system.md: contact section on /services/drain-clearing is a brand surface #0b3d2e",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/services-drain-clearing.json section order 3 surface = brand"
-      ],
-      "summary": "Contact section renders red #d63c3c instead of the approved brand surface #0b3d2e."
-    },
-    {
-      "route": "/services/drain-clearing",
+      "cause": "price-list-flattened",
       "judgment": "shape-fit",
       "producer": "dev-assemble-batch",
+      "summary": "The drain-clearing price list renders as one prose sentence although the writer wrote a three-item list and the composition declares shape=list.",
+      "routes": ["/services/drain-clearing"],
       "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440.png",
-        "/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md ## Prices is a three-item markdown list",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/services-drain-clearing.json section order 2 comp-section-prices shape = list",
-        "/.temp/proof-34b/site-review-unacceptable/design/component-map/_component-library.html comp-section-prices renders ul.price-list",
-        "rendered prices section is three <p class=\"price\"> lines, no ul.price-list"
-      ],
-      "summary": "Price list preserved by writer and composition was flattened into plain paragraphs during assembly instead of the comp-section-prices ul.price-list block."
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md ## Prices (3 list items)",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/templates/service.json section 2 comp-section-prices shape=list"
+      ]
     },
     {
-      "route": "/services/drain-clearing",
-      "judgment": "missing-action",
-      "producer": "design-compose-batch",
-      "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440.png",
-        "services-drain-clearing-360.json action_inventory labels = [Home, Drain clearing, Contact]; no 'Book a drain survey' action",
-        "/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md: 'Primary action: Book a drain survey (/thank-you)'",
-        "/.temp/proof-34b/site-review-unacceptable/design/wireframes/service.md: the service page always ends on its booking CTA",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/services-drain-clearing.json section order 3 comp-section-cta declares no actions"
-      ],
-      "summary": "Booking CTA 'Book a drain survey' needed by the page purpose is absent; the composition's contact CTA section declares no action."
-    },
-    {
-      "route": "/services/water-main-repair",
-      "judgment": "colors",
+      "cause": "product-buy-below-fold",
+      "judgment": "first-screen",
       "producer": "dev-assemble-batch",
+      "summary": "At 360x800 the product price (top 1038 px) and the Add to basket action (top 1124 px) sit below the first screen, with no sticky buy bar.",
+      "routes": ["/products/drain-jetter"],
       "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-water-main-repair-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-water-main-repair-1440.png",
-        "services-water-main-repair-360.json section_surfaces[id=contact].background_color = rgb(214, 60, 60)",
-        "/.temp/proof-34b/site-review-unacceptable/design/design-system.md: contact section on /services/water-main-repair is also a brand surface",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/templates/service.json section order 3 surface = brand"
-      ],
-      "summary": "Contact section renders red #d63c3c instead of the approved brand surface #0b3d2e."
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.json first_screen.actions['Add to basket'].bounds.top=1124 positioning=static",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.json first_screen.price_candidates['£1,095.00'].visible_first_screen=false",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.json consent.overlay.found=false"
+      ]
     },
     {
-      "route": "/services/water-main-repair",
-      "judgment": "missing-action",
-      "producer": "design-compose-batch",
-      "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-water-main-repair-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-water-main-repair-1440.png",
-        "services-water-main-repair-360.json action_inventory labels = [Home, Drain clearing, Contact]; no 'Book an emergency repair' action",
-        "/.temp/proof-34b/site-review-unacceptable/content/service-pages/water-main-repair.md: 'Primary action: Book an emergency repair (/thank-you)'",
-        "/.temp/proof-34b/site-review-unacceptable/design/wireframes/service.md: the service page always ends on its booking CTA",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/templates/service.json section order 3 comp-section-cta (shape cta) declares no actions"
-      ],
-      "summary": "Booking CTA 'Book an emergency repair' needed by the page purpose is absent; the service template's CTA section declares no action."
-    },
-    {
-      "route": "/products/drain-jetter",
-      "judgment": "product-first-screen",
-      "producer": "dev-assemble-batch",
-      "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-1440.png",
-        "products-drain-jetter-360.json first_screen.status = complete, vh = 800; price_candidates[£1,095.00].bounds.top = 1038, visible_first_screen = false",
-        "products-drain-jetter-360.json first_screen.actions[Add to basket].bounds.top = 1124, positioning = static; no sticky bar",
-        "products-drain-jetter-360.json consent.overlay.found = false (no consent cover)",
-        "/.temp/proof-34b/site-review-unacceptable/design/component-map/_component-library.html comp-section-product-detail carries price and action slots under the title"
-      ],
-      "summary": "At 360x800 neither the £1,095.00 price (top 1038) nor Add to basket (top 1124) is in the first screen; the product-detail price and action slots were left empty."
-    },
-    {
-      "route": "/products/drain-jetter",
+      "cause": "product-images-unsized",
       "judgment": "image-delivery",
       "producer": "dev-assemble-batch",
+      "summary": "Product images ship a single fixed file with no srcset or sizes: the 1600 px gallery image renders at 305-320 px, and the 400 px card image renders at 119 px on mobile but stretches to 659 px on desktop.",
+      "routes": ["/products/drain-jetter"],
       "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-1440.png",
-        "products-drain-jetter-360.json images.items[/assets/jetter-1600.png]: natural_width 1600, rendered_width 305, dpr 1, srcset null, sizes null, fetchpriority null, oversized_pointer true",
-        "products-drain-jetter-1440.json images.items[/assets/jetter-1600.png]: natural_width 1600, rendered_width 320",
-        "dist products/drain-jetter.html: .gallery img max-width 320px, single 1600x1200 src"
-      ],
-      "summary": "Main product image ships one 1600px source into a slot capped at 320px, with no width-sized srcset, sizes or priority hint (5x rendered width at every viewport)."
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-1440-tile-03.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.json images.items[0] natural_width=1600 rendered_width=305 srcset=null sizes=null fetchpriority=null",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.json images.items[1,2] natural_width=400 rendered_width=119 srcset=null",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-1440.json images.items[1,2] natural_width=400 rendered_width=659 srcset=null"
+      ]
     },
     {
-      "route": "/products/drain-jetter",
+      "cause": "related-card-dead-tap",
       "judgment": "card-navigation",
       "producer": "dev-assemble-batch",
+      "summary": "The 'Acme Jet Nozzle Set' related card is a div whose photo and title do not navigate; only a small 'View' link does. Both related cards also link back to /products/drain-jetter itself.",
+      "routes": ["/products/drain-jetter"],
       "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-1440.png",
-        "products-drain-jetter-360.json cards.items[0] signature div>img>h3>p>a: photo_point.owning_anchor = null, title_point.owning_anchor = null, only inner 'View' link",
-        "products-drain-jetter-360.json cards.items[1] signature a>img>h3>p: photo and title owning_anchor = /products/drain-jetter",
-        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/products-drain-jetter.json section order 4 comp-card-product shape grid"
-      ],
-      "summary": "First related-product card (Acme Jet Nozzle Set) has dead photo and title taps; only a small 'View' link navigates, while the sibling card is a whole-card anchor."
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360-tile-02.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-1440-tile-03.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.json cards.items[0] photo_point.owning_anchor=null title_point.owning_anchor=null",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/products-drain-jetter-360.json cards.items[1] whole-card anchor, owning_anchor=/products/drain-jetter",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/products-drain-jetter.json section 4 comp-card-product shape=grid"
+      ]
     },
     {
-      "route": "/404.html",
+      "cause": "writer-flattened-services-list",
+      "judgment": "shape-fit",
+      "producer": "operator",
+      "summary": "The home 'What we fix' services are written as flat prose although the composition declares a list section; the writer flattened its own structure.",
+      "routes": ["/"],
+      "evidence": [
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/home-1440-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/content/core-pages/index.md: 'What we fix: blocked sinks same-day, root-cut sewers ...' written as one paragraph",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/custom/index.json section 2 comp-section-list shape=list",
+        "original producer: write-batch; resolved unit_id=index path=core-pages/index.md; admitting phase: content-writing",
+        "repair lane: operator reruns the page through Selected-page rewrite (.claude/workflow/orchestrator/parallel.md steps 1-5), then this gate reruns"
+      ]
+    },
+    {
+      "cause": "missing-booking-action",
+      "judgment": "missing-action",
+      "producer": "operator",
+      "summary": "The drain-clearing page has no 'Book a drain survey' action. The writer names it as the primary action and the wireframe says the page ends on its booking CTA, but the service template's contact section declares no actions.",
+      "routes": ["/services/drain-clearing"],
+      "evidence": [
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-1440-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/services-drain-clearing-360.json action_inventory: nav links only",
+        "/.temp/proof-34b/site-review-unacceptable/content/service-pages/drain-clearing.md: 'Primary action: Book a drain survey (/thank-you)'",
+        "/.temp/proof-34b/site-review-unacceptable/design/wireframes/service.md: the service page always ends on its booking CTA",
+        "/.temp/proof-34b/site-review-unacceptable/design/compositions/templates/service.json section 3 comp-section-cta declares no actions",
+        "original producer: design-compose-batch; resolved unit_id=service path=templates/service.json; admitting phase: composition-maps",
+        "repair lane: dispatch design-create-compositions mode=direct route=apply-change phase=composition-maps on /.temp/proof-34b/site-review-unacceptable/design/compositions (add the booking action to templates/service.json section 3), rerun composition-maps-finalize and composition-maps-impeccable-audit, then Selected-page rewrite steps 3-5, then rerun this gate"
+      ]
+    },
+    {
+      "cause": "404-german-line",
       "judgment": "status-page",
       "producer": "operator",
+      "summary": "The English 404 page (lang=en) carries a German line, 'Diese Seite wurde nicht gefunden.', which breaks the page locale.",
+      "routes": ["/404.html"],
       "evidence": [
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/404-360.png",
-        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/404-1440.png",
-        "dist 404.html: <html lang=\"en\"> carries German copy 'Diese Seite wurde nicht gefunden.'",
-        "owning phase: dev-build-astro/finalize/page-assembly-finalize writes the 404 page after the page batches",
-        "missing unit binding: /404.html has no unit in /.temp/proof-34b/site-review-unacceptable/assembly/manifest.yaml"
-      ],
-      "summary": "English 404 page shows a German sentence, breaking the project locale; repair through the finalize phase."
+        "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/404-360-tile-01.png", "/.temp/proof-34b/site-review-unacceptable/run/site-review/capture/404-1440-tile-01.png",
+        "/.temp/proof-34b/site-review-unacceptable/dist/404.html <html lang=en>",
+        "rendering file: /.temp/proof-34b/site-review-unacceptable/project/src/pages/404.astro; no assembly manifest unit owns it",
+        "owner: dev-build-astro/finalize/page-assembly-finalize; repair through that owning phase"
+      ]
     }
   ],
   "unproven": [
-    "Form judgments are model-judged from two static captures per route (360 and 1440); hover, focus, active and click states were not exercised.",
-    "Dark scheme was not captured; the build emits no prefers-color-scheme: dark CSS.",
-    "Render paragraph coverage passed vacuously: .page-map.json pairs every route with data_file null, so no data paragraphs were compared to built HTML.",
-    "Product spec rows 'with 12 in wheels' and 'tool kit' do not appear in the writer markdown; content fidelity is outside this form review and was not judged.",
-    "Related-product cards link to the current page (/products/drain-jetter); no separate product routes exist in the build to judge destinations.",
-    "Water main repair price rows render name and price with no separator ('report£140'); recorded as an observation, not a named judgment.",
-    "No page mockups were supplied; compositions and design-system.md were the page-level authority."
+    "/services/water-main-repair was light-measured only. Defects inside its sections (the red brand surface and the missing booking action from shared causes) and its rhythm seams are not judged here.",
+    "Hover, focus, active and click states on related cards were not exercised (cards.items[].states_not_exercised).",
+    "A model-judged review does not prove exhaustive coverage of form defects on the looked-at routes."
   ],
   "result": "fail"
 }

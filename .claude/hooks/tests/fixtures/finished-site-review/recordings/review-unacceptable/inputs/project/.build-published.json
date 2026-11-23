@@ -1,1 +1,15 @@
-{"site":"https://fixture.acme-drains.example","base":"/","built_root":".claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist","build_id":"c53eca0ff53eeb53336a1566c06df2b9ab7779e5aa2b2c6f07b626134211a14d","built_at":"2025-01-15T10:30:00.000Z","routes":["/","/404.html","/products/drain-jetter","/services/drain-clearing","/services/water-main-repair","/thank-you"]}
+{
+  "site": "https://fixture.acme-drains.example",
+  "base": "/",
+  "built_root": "/.temp/proof-34b/site-review-unacceptable/dist",
+  "build_id": "lane-c9a214b13eacde706dd6b14ad1cd55d7e1d47393",
+  "built_at": "2025-01-15T10:30:00.000Z",
+  "routes": [
+    "/",
+    "/404.html",
+    "/products/drain-jetter",
+    "/services/drain-clearing",
+    "/services/water-main-repair",
+    "/thank-you"
+  ]
+}

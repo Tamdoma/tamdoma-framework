@@ -1,0 +1,26 @@
+{
+  "session_id": "49b8472d-f1cc-44e2-9512-3e4486fea73f",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-site-review/49b8472d-f1cc-44e2-9512-3e4486fea73f.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
+  "prompt_id": "07885da7-c86e-44bf-898b-73af776483f8",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": ".temp/proof-34b/site-review-acceptable/handoffs/test-verify.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "a3a08a2a701e507dd",
+    "result": "PASS. All four `render-minimal` checks ran, and none found a defect that needs a repair.\n\ncoverage_basis: scope=census; surface=all 6 built HTML routes for the render, image and contrast checks; for the site review, all 6 routes measured at 360px and the 5 picked routes fully captured and judged; renditions=built HTML, image files, rendered page at 360px and 1440px (light scheme only), scrolled screenshots and measured section colours and actions compared with the approved design, reused=0\n- [render-coverage] Script exited 0, but it checked 0 routes. Every entry in `.page-map.json` has `data_file: null`, so the pass is empty.\n- [image-coverage] All 7 images on `/products/drain-jetter.html` resolve.\n- [text-contrast] 0 findings across 220 text elements on 6 routes.\n- [finished-site-review] Result is pass. No page-assembly defect was found. One finding went to the operator because it is cosmetic: `jetter-hero-unsized`. The jetter page's main image is a single 1600px file with no `srcset`, `sizes` or `fetchpriority`, shown at 305–480px. It costs only 26,835 bytes, so it doesn't block. Emit printed `OPERATOR_DECISION:jetter-hero-unsized:1 pages` and wrote `repairs.json` with 0 repairs.\n\nThese defects fall outside the review's fixed judgment list, so they are not findings. I recorded them under `unproven`:\n1. The Related products cards on `/products/drain-jetter` show CCTV drain survey £120, Water main repair £480 and Emergency call-out £140. The writer's list is Acme Jet Nozzle Set £145 and Acme Hose Reel £210. No scripted check caught this because render-coverage checked 0 routes.\n2. The \"Add to basket\" button on the third related card is `type=\"button\"` with no handler, so it does nothing.\n3. The purchase section shows \"The sticky bar below keeps the same action on screen while you read.\" That line is not in the writer content.\n\n`/services/water-main-repair` was only measured, not judged.\n\nFiles are in `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/`:\n- `run/test-verify.log.md` (its frontmatter passes the log-facts parser)\n- `run/site-review/site-review.json` and `run/site-review/capture/`\n- `run/_variant-review/findings.json` and `run/_variant-review/repairs.json`\n- `project/.text-contrast-report.json`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_013RDYquwVA2pBKkEAXyxN65",
+  "duration_ms": 215000
+}

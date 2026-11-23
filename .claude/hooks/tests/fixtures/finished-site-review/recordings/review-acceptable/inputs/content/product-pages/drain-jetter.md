@@ -27,6 +27,7 @@ Comes with a 20 m hose reel and a two-hour response window.
 
 Price: £1,095.00. Delivered within two working days; training on site is included.
 Primary action: Add to basket (/thank-you).
+Supplementary photo (collapsed by default): the jetter and hose reel loaded before a morning call-out.
 
 ## Related products
 

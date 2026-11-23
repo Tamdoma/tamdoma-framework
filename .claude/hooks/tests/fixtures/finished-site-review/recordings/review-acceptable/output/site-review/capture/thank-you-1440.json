@@ -2,7 +2,7 @@
   "overflow_x_px": 0,
   "console_errors": [],
   "request_hosts": [
-    "127.0.0.1:34637"
+    "127.0.0.1"
   ],
   "failed_requests": [],
   "fonts_rendered": {
@@ -106,6 +106,41 @@
       }
     ]
   },
+  "design_profile": {
+    "heading_family": "Arial, sans-serif",
+    "body_family": "Arial, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "/thank-you",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "confirmation",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 42,
+      "height": 178
+    }
+  ],
   "first_screen": {
     "status": "complete",
     "scroll_y": 0,
@@ -185,13 +220,13 @@
     "status": "complete",
     "clicks_sent": [],
     "page_state_before": {
-      "location_href": "http://127.0.0.1:34637/thank-you",
+      "location_href": "/thank-you",
       "scroll_y": 0,
       "body_child_count": 3,
       "body_text_hash": "hee55f19b"
     },
     "page_state_after": {
-      "location_href": "http://127.0.0.1:34637/thank-you",
+      "location_href": "/thank-you",
       "scroll_y": 0,
       "body_child_count": 3,
       "body_text_hash": "hee55f19b"
@@ -199,38 +234,15 @@
     "items": []
   },
   "timings": {
-    "core_ms": 1471,
-    "evidence_ms": 253
+    "core_ms": 140,
+    "evidence_ms": 11
   },
   "url_path": "/thank-you",
   "width": 1440,
-  "action_inventory": [
+  "tiles": [
     {
-      "tag": "a",
-      "label": "Home",
-      "href": "http://127.0.0.1:34637/",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Drain clearing",
-      "href": "http://127.0.0.1:34637/services/drain-clearing",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Contact",
-      "href": "http://127.0.0.1:34637/thank-you",
-      "type": null
-    }
-  ],
-  "section_surfaces": [
-    {
-      "id": "confirmation",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 42,
-      "height": 178
+      "png": "thank-you-1440-tile-01.png",
+      "scroll_y": 0
     }
   ]
 }

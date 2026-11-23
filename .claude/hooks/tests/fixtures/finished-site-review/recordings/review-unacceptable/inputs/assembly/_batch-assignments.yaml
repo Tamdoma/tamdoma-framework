@@ -2,4 +2,4 @@ config:
   units_per_agent_per_round: 8
 batches:
   - batch_id: 1
-    unit_ids: [index, services-drain-clearing, services-water-main-repair, products-drain-jetter]
+    unit_ids: [index, services, products-drain-jetter]

@@ -2,7 +2,7 @@
   "overflow_x_px": 0,
   "console_errors": [],
   "request_hosts": [
-    "127.0.0.1:46427"
+    "127.0.0.1"
   ],
   "failed_requests": [],
   "fonts_rendered": {
@@ -69,19 +69,7 @@
       "ratio": 13.68
     },
     {
-      "text": "Standard unblock £95",
-      "fg": "rgba(31,41,51,1)",
-      "bg": "rgba(244,247,245,1)",
-      "ratio": 13.68
-    },
-    {
-      "text": "Root cutting £160",
-      "fg": "rgba(31,41,51,1)",
-      "bg": "rgba(244,247,245,1)",
-      "ratio": 13.68
-    },
-    {
-      "text": "CCTV survey £120",
+      "text": "Standard unblock £95, root cutting £160 ",
       "fg": "rgba(31,41,51,1)",
       "bg": "rgba(244,247,245,1)",
       "ratio": 13.68
@@ -110,7 +98,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 319,
+    "text_chars": 327,
     "text_chars_delta": 0
   },
   "motion_observed": [],
@@ -152,6 +140,55 @@
       }
     ]
   },
+  "design_profile": {
+    "heading_family": "Arial, sans-serif",
+    "body_family": "Arial, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "/thank-you",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "service-detail",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 42,
+      "height": 178
+    },
+    {
+      "id": "prices",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 220,
+      "height": 154
+    },
+    {
+      "id": "contact",
+      "background_color": "rgb(214, 60, 60)",
+      "color": "rgb(255, 255, 255)",
+      "top": 374,
+      "height": 198
+    }
+  ],
   "first_screen": {
     "status": "complete",
     "scroll_y": 0,
@@ -203,7 +240,7 @@
     ],
     "price_candidates": [
       {
-        "text": "£95",
+        "text": "£95,",
         "bounds": {
           "top": 320,
           "left": 20,
@@ -218,10 +255,10 @@
       {
         "text": "£160",
         "bounds": {
-          "top": 342,
+          "top": 320,
           "left": 20,
           "right": 1420,
-          "bottom": 360,
+          "bottom": 338,
           "width": 1400,
           "height": 18
         },
@@ -231,10 +268,10 @@
       {
         "text": "£120",
         "bounds": {
-          "top": 364,
+          "top": 320,
           "left": 20,
           "right": 1420,
-          "bottom": 382,
+          "bottom": 338,
           "width": 1400,
           "height": 18
         },
@@ -271,66 +308,29 @@
     "status": "complete",
     "clicks_sent": [],
     "page_state_before": {
-      "location_href": "http://127.0.0.1:46427/services/drain-clearing",
+      "location_href": "/services/drain-clearing",
       "scroll_y": 0,
       "body_child_count": 3,
-      "body_text_hash": "hee4bf093"
+      "body_text_hash": "he50bd279"
     },
     "page_state_after": {
-      "location_href": "http://127.0.0.1:46427/services/drain-clearing",
+      "location_href": "/services/drain-clearing",
       "scroll_y": 0,
       "body_child_count": 3,
-      "body_text_hash": "hee4bf093"
+      "body_text_hash": "he50bd279"
     },
     "items": []
   },
   "timings": {
-    "core_ms": 1472,
-    "evidence_ms": 257
+    "core_ms": 130,
+    "evidence_ms": 16
   },
   "url_path": "/services/drain-clearing",
   "width": 1440,
-  "action_inventory": [
+  "tiles": [
     {
-      "tag": "a",
-      "label": "Home",
-      "href": "http://127.0.0.1:46427/",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Drain clearing",
-      "href": "http://127.0.0.1:46427/services/drain-clearing",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Contact",
-      "href": "http://127.0.0.1:46427/thank-you",
-      "type": null
-    }
-  ],
-  "section_surfaces": [
-    {
-      "id": "service-detail",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 42,
-      "height": 178
-    },
-    {
-      "id": "prices",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 220,
-      "height": 198
-    },
-    {
-      "id": "contact",
-      "background_color": "rgb(214, 60, 60)",
-      "color": "rgb(255, 255, 255)",
-      "top": 418,
-      "height": 198
+      "png": "services-drain-clearing-1440-tile-01.png",
+      "scroll_y": 0
     }
   ]
 }

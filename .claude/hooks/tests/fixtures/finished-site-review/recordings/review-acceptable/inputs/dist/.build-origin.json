@@ -1,0 +1,15 @@
+{
+  "site": "https://fixture.acme-drains.example",
+  "base": "/",
+  "built_root": "/.temp/proof-34b/site-review-acceptable/dist",
+  "build_id": "lane-0ec642e76181130a962a473690398cb1c6fab3e2",
+  "built_at": "2025-01-15T10:30:00.000Z",
+  "routes": [
+    "/",
+    "/404.html",
+    "/products/drain-jetter",
+    "/services/drain-clearing",
+    "/services/water-main-repair",
+    "/thank-you"
+  ]
+}

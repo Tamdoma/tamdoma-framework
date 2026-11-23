@@ -12,15 +12,6 @@ units:
     wireframe_path: null
     mockup_path: null
     status: complete
-  - unit_id: services-drain-clearing
-    unit_type: custom
-    path: custom/services-drain-clearing.json
-    content_files: [/.temp/proof-34b/site-review-acceptable/content/service-pages/drain-clearing.md]
-    component_map_path: /.temp/proof-34b/site-review-acceptable/design/component-map/_component-map.json
-    tokens_path: /.temp/proof-34b/site-review-acceptable/design/tokens.yaml
-    wireframe_path: null
-    mockup_path: null
-    status: complete
   - unit_id: products-drain-jetter
     unit_type: custom
     path: custom/products-drain-jetter.json
@@ -39,6 +30,6 @@ units:
     wireframe_path: /.temp/proof-34b/site-review-acceptable/design/wireframes/service.md
     mockup_path: null
     status: complete
-total_units: 4
+total_units: 3
 total_batches: 1
 units_per_batch: 8

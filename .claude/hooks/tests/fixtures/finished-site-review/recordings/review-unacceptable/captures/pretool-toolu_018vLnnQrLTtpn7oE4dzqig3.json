@@ -1,0 +1,17 @@
+{
+  "session_id": "83bbb2bf-1da4-497f-a50f-c24cf65de12e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-site-review/83bbb2bf-1da4-497f-a50f-c24cf65de12e.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
+  "prompt_id": "92309c65-ca62-4152-be24-d659d73d6ce2",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": ".temp/proof-34b/site-review-unacceptable/handoffs/test-verify.json"
+  },
+  "tool_use_id": "toolu_018vLnnQrLTtpn7oE4dzqig3"
+}

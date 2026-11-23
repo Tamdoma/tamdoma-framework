@@ -2,7 +2,7 @@
   "overflow_x_px": 0,
   "console_errors": [],
   "request_hosts": [
-    "127.0.0.1:34637"
+    "127.0.0.1"
   ],
   "failed_requests": [],
   "fonts_rendered": {
@@ -44,6 +44,11 @@
       "tag": "button",
       "id": null,
       "text": "Add to basket"
+    },
+    {
+      "tag": "summary",
+      "id": null,
+      "text": "The jetter and hose reel loaded before a morning call-out"
     },
     {
       "tag": "a",
@@ -305,9 +310,9 @@
     },
     {
       "text": "Emergency call-out",
-      "fg": "rgba(0,0,238,1)",
+      "fg": "rgba(31,41,51,1)",
       "bg": "rgba(255,255,255,1)",
-      "ratio": 9.4
+      "ratio": 14.76
     },
     {
       "text": "£140.00",
@@ -320,6 +325,12 @@
       "fg": "rgba(31,41,51,1)",
       "bg": "rgba(232,177,60,1)",
       "ratio": 7.58
+    },
+    {
+      "text": "The jetter and hose reel loaded before a",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
     },
     {
       "text": "The jetter and hose reel loaded before a",
@@ -351,7 +362,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 1088,
+    "text_chars": 1087,
     "text_chars_delta": 0
   },
   "motion_observed": [],
@@ -453,6 +464,92 @@
       }
     ]
   },
+  "design_profile": {
+    "heading_family": "Arial, sans-serif",
+    "body_family": "Arial, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "/thank-you",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "CCTV drain survey",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Water main repair £480.00",
+      "href": "/services/water-main-repair",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Emergency call-out",
+      "href": "/thank-you",
+      "type": null
+    },
+    {
+      "tag": "button",
+      "label": "Add to basket",
+      "href": null,
+      "type": "button"
+    },
+    {
+      "tag": "a",
+      "label": "Add to basket",
+      "href": "/thank-you",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "product-detail",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 42,
+      "height": 713
+    },
+    {
+      "id": "specifications",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 755,
+      "height": 555
+    },
+    {
+      "id": "purchase",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 1310,
+      "height": 172
+    },
+    {
+      "id": "related",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 1482,
+      "height": 980
+    }
+  ],
   "first_screen": {
     "status": "complete",
     "scroll_y": 0,
@@ -816,16 +913,16 @@
     "status": "complete",
     "clicks_sent": [],
     "page_state_before": {
-      "location_href": "http://127.0.0.1:34637/products/drain-jetter",
+      "location_href": "/products/drain-jetter",
       "scroll_y": 0,
       "body_child_count": 4,
-      "body_text_hash": "h45fdc4"
+      "body_text_hash": "h69f62616"
     },
     "page_state_after": {
-      "location_href": "http://127.0.0.1:34637/products/drain-jetter",
+      "location_href": "/products/drain-jetter",
       "scroll_y": 1791,
       "body_child_count": 4,
-      "body_text_hash": "h45fdc4"
+      "body_text_hash": "h69f62616"
     },
     "items": [
       {
@@ -961,89 +1058,27 @@
     ]
   },
   "timings": {
-    "core_ms": 2108,
-    "evidence_ms": 256
+    "core_ms": 330,
+    "evidence_ms": 25
   },
   "url_path": "/products/drain-jetter",
   "width": 1440,
-  "action_inventory": [
+  "tiles": [
     {
-      "tag": "a",
-      "label": "Home",
-      "href": "http://127.0.0.1:34637/",
-      "type": null
+      "png": "products-drain-jetter-1440-tile-01.png",
+      "scroll_y": 0
     },
     {
-      "tag": "a",
-      "label": "Drain clearing",
-      "href": "http://127.0.0.1:34637/services/drain-clearing",
-      "type": null
+      "png": "products-drain-jetter-1440-tile-02.png",
+      "scroll_y": 800
     },
     {
-      "tag": "a",
-      "label": "Contact",
-      "href": "http://127.0.0.1:34637/thank-you",
-      "type": null
+      "png": "products-drain-jetter-1440-tile-03.png",
+      "scroll_y": 1600
     },
     {
-      "tag": "a",
-      "label": "CCTV drain survey",
-      "href": "http://127.0.0.1:34637/services/drain-clearing",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Water main repair £480.00",
-      "href": "http://127.0.0.1:34637/services/water-main-repair",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Emergency call-out",
-      "href": "http://127.0.0.1:34637/thank-you",
-      "type": null
-    },
-    {
-      "tag": "button",
-      "label": "Add to basket",
-      "href": null,
-      "type": "button"
-    },
-    {
-      "tag": "a",
-      "label": "Add to basket",
-      "href": "http://127.0.0.1:34637/thank-you",
-      "type": null
-    }
-  ],
-  "section_surfaces": [
-    {
-      "id": "product-detail",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 42,
-      "height": 713
-    },
-    {
-      "id": "specifications",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 755,
-      "height": 555
-    },
-    {
-      "id": "purchase",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 1310,
-      "height": 172
-    },
-    {
-      "id": "related",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 1482,
-      "height": 5585
+      "png": "products-drain-jetter-1440-tile-04.png",
+      "scroll_y": 1831
     }
   ]
 }

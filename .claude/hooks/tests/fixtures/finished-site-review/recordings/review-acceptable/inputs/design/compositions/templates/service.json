@@ -2,6 +2,10 @@
   "$schema": "template-composition-v1",
   "templateType": "SERVICE",
   "pageCount": 2,
+  "pages": [
+    "drain-clearing",
+    "water-main-repair"
+  ],
   "chrome": {
     "header": "comp-header-main",
     "footer": "comp-footer-main",
