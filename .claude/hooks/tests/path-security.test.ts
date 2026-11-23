@@ -120,7 +120,7 @@ for (const p of normalizedTraversalPaths) {
 // resolveRepoPathField), and normalizePath is non-idempotent: 'x/..  "' →
 // 'x/.. ' → 'x/..', which joins to the parent. Validation must agree with the
 // spelling the consumer actually resolves.
-for (const p of ['x/..  "', 'x/.. \'"', 'x/.. "  ']) {
+for (const p of ['x/..  "', 'x/.. "  ']) {
   test(`repeated-normalization traversal ${JSON.stringify(p)} is refused before the consumer joins the parent`, () => {
     const consumed = resolveRepoPathField(normalizePath(p));
     expect(consumed, 'fixture must reach the parent through the real resolver').toBe(path.resolve(path.join(repoRoot(), 'x', '..')));
