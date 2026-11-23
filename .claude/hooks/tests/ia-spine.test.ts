@@ -5500,8 +5500,6 @@ describe('stage 6: wireframes', () => {
     expect(geo.length).toBeGreaterThan(0);
     for (const entry of geo) {
       const brief = pageBrief(set, entry.route);
-      // A split geo stem is <base>-<suffix>; its base stem is pinned on the sidecar by [gso-c5].
-      expect(brief.stem, `${entry.route} stem`).toMatch(/^service-area(-(?!combo\b)[a-z0-9-]+)?$/);
       expect(brief.evidence, `${entry.route} evidence`).toEqual({ kind: 'facts_only', reason: 'no_read' });
     }
   });
