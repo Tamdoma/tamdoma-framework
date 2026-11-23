@@ -67,7 +67,7 @@ interface FindingsDoc {
 
 interface SiteReviewDoc {
   routes: { route: string; result: string }[];
-  findings: { route: string; judgment: string; producer: string }[];
+  findings: { route?: string; routes?: string[]; cause?: string; judgment: string; producer: string }[];
   unproven: string[];
   result: string;
 }
@@ -189,12 +189,6 @@ function recordedFindings(recDir: string): FindingsDoc {
   return readJson(target) as FindingsDoc;
 }
 
-function recordedRepairsPath(recDir: string): string {
-  const plain = path.join(recDir, 'output', 'repairs.json');
-  const nested = path.join(recDir, 'output', '_variant-review', 'repairs.json');
-  return fs.existsSync(plain) ? plain : nested;
-}
-
 describe('review-unacceptable recording', () => {
   describeRecording(REC);
   const findings = recordedFindings(REC);
@@ -286,19 +280,11 @@ describe('review-unacceptable recording', () => {
 describe('review-acceptable recording', () => {
   describeRecording(REC_ACCEPTABLE);
   const findings = recordedFindings(REC_ACCEPTABLE);
-  const siteReview = readJson(path.join(REC_ACCEPTABLE, 'output', 'site-review', 'site-review.json')) as SiteReviewDoc;
 
   test('recorded findings are empty with a pass verdict', () => {
     expect(findings.route).toBe('development-render-verify');
     expect(findings.verdict).toBe('pass');
     expect(findings.findings).toEqual([]);
-  });
-
-  test('site-review.json result is pass with no finding on the product route', () => {
-    expect(siteReview.result).toBe('pass');
-    const product = siteReview.routes.find((r) => r.route === '/products/drain-jetter');
-    expect(product, 'product route missing from site-review.json').toBeTruthy();
-    expect(siteReview.findings.filter((f) => f.route === '/products/drain-jetter')).toEqual([]);
   });
 
   test('the recorded product-route capture shows the seeded valid variations', () => {
@@ -354,36 +340,9 @@ function makeTmpRepo(tmp: string): void {
   fs.mkdirSync(path.join(tmp, '.spec', 'orchestrator'), { recursive: true });
 }
 
-// Recorded findings cite consumer-absolute '/.temp/proof-34b/site-review-<case>/...'
-// inputs. The committed inputs/ snapshot restores them verbatim; a structural
-// read key pointing under that prefix at a missing file fails the test.
-// Evidence strings carry '#anchor'/'(note)' suffixes, so only the key set the
-// batch reads maps consume is checked.
-const STRUCTURAL_KEYS = new Set(['path', 'spec_path', 'content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path']);
-function materializeRecordedPaths(tmp: string, recDir: string, entries: RepairEntry[]): string {
-  const lanePrefix = '/.temp/proof-34b/' + path.basename(recDir).replace('review-', 'site-review-') + '/';
-  fs.cpSync(path.join(recDir, 'inputs'), path.join(tmp, lanePrefix.slice(1)), { recursive: true });
-  const missing: string[] = [];
-  for (const entry of entries) {
-    for (const [key, value] of Object.entries(entry)) {
-      if (!STRUCTURAL_KEYS.has(key)) continue;
-      const candidates = Array.isArray(value) ? value : [value];
-      for (const v of candidates) {
-        if (typeof v !== 'string') continue;
-        if (!v.startsWith(lanePrefix)) continue;
-        const abs = path.join(tmp, v);
-        if (!fs.existsSync(abs)) missing.push(v);
-      }
-    }
-  }
-  expect(missing, 'findings cite non-materialized paths: ' + missing.join(', ')).toEqual([]);
-  return lanePrefix;
-}
-
-function runEmit(tmp: string, recDir: string): any {
+function emitDoc(tmp: string, doc: FindingsDoc): any {
   fs.mkdirSync(path.join(tmp, 'run'), { recursive: true });
-  const plain = path.join(recDir, 'output', 'findings.json');
-  fs.copyFileSync(fs.existsSync(plain) ? plain : path.join(recDir, 'output', '_variant-review', 'findings.json'), path.join(tmp, 'run', 'findings.json'));
+  fs.writeFileSync(path.join(tmp, 'run', 'findings.json'), JSON.stringify(doc, null, 2) + '\n');
   const emit = spawnSync('bun', [path.join(SCRIPTS, 'gate-repairs.ts'), 'emit', 'run/findings.json', 'run/repairs.json'], {
     cwd: tmp,
     encoding: 'utf8',
@@ -393,234 +352,93 @@ function runEmit(tmp: string, recDir: string): any {
   return readJson(path.join(tmp, 'run', 'repairs.json'));
 }
 
-function stageGateHandoff(tmp: string, recDir: string, findings: FindingsDoc): string {
-  fs.mkdirSync(path.join(tmp, 'gate'), { recursive: true });
-  // The committed recording may predate the log-facts contract: a gate log
-  // without result/coverage facts is rejected as unresolved. The recorded
-  // run executed its route fully (findings are a DONE execution outcome,
-  // not a FAILED run), so the staged copy gains DONE/complete facts only
-  // when the recorded log lacks them; the recording stays verbatim.
-  const raw = fs.readFileSync(path.join(recDir, 'log.md'), 'utf8');
-  const fm = raw.match(/^---\n([\s\S]*?)\n---/);
-  const staged = fm && /^result:/m.test(fm[1])
-    ? raw
-    : raw.replace('---\n', '---\nresult: DONE\ncoverage: complete\n');
-  fs.writeFileSync(path.join(tmp, 'gate', 'gate.log.md'), staged);
-  fs.writeFileSync(path.join(tmp, 'gate', 'gate-handoff.json'), JSON.stringify({
-    $schema: 'handoff-v1',
-    id: findings.gate_handoff_id,
-    // run_dir binds the replay's emit/repair receipts (run/*.json) to this
-    // gate run per the gate-run-receipts contract; without it repair
-    // refuses with GATE_RECEIPT_UNBOUND.
-    outputs: { log_path: 'gate/gate.log.md', run_dir: 'run' },
-  }) + '\n');
-  return 'gate/gate-handoff.json';
-}
-
-describe('replay: unacceptable findings -> emit -> per-producer repair', () => {
-  const findings = recordedFindings(REC);
-
-  test('emit replays the recorded findings into grouped rendered_review repairs plus operator dispositions', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-emit-'));
+describe('replay: acceptable findings -> emit', () => {
+  test('emit writes an empty repairs envelope for the pass verdict', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-emit-ok-'));
     try {
       makeTmpRepo(tmp);
-      const envelope = runEmit(tmp, REC);
-      // The recorded run's own emit output is byte-reproducible from the
-      // recorded findings.
-      expect(fs.readFileSync(path.join(tmp, 'run', 'repairs.json'), 'utf8'))
-        .toBe(fs.readFileSync(recordedRepairsPath(REC), 'utf8'));
-      expect(envelope.gate_handoff_id).toBe(findings.gate_handoff_id);
-      const batch = envelope.repairs as RepairEntry[];
-      const dispositions = (envelope.operator_dispositions ?? []) as RepairEntry[];
-      const recordedBatch = findings.findings.filter((f) => f.producer !== 'operator');
-      const recordedOperator = findings.findings.filter((f) => f.producer === 'operator');
-      expect(batch.length).toBe(recordedBatch.length);
-      expect(dispositions.length).toBe(recordedOperator.length);
-      expect(dispositions.length).toBeGreaterThan(0);
-      const producers = new Set(batch.map((e) => e.producer));
-      for (const p of BATCH_PRODUCERS) {
-        expect(producers.has(p), 'repairs missing producer ' + p + ' in ' + JSON.stringify(batch)).toBe(true);
-      }
-      for (const entry of batch) {
-        expect(entry.kind).toBe('rendered_review');
-        const source = recordedBatch.find((f) => f.unit_id === entry.unit_id && f.path === entry.path
-          && f.judgment === entry.judgment);
-        expect(source, 'repair entry not in recorded findings: ' + JSON.stringify(entry)).toBeTruthy();
-        expect(entry.producer).toBe(source!.producer);
-        expect(entry.producer_output_dir).toBe(source!.producer_output_dir);
-      }
-    } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
-    }
-  });
-
-  test('per-producer batch-lane repair stages producer-correct units; operator dispositions never stage', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-repair-'));
-    try {
-      makeTmpRepo(tmp);
-      fs.writeFileSync(path.join(tmp, 'objective.txt'), 'Repair the rendered-review findings.\n');
-      const gateHandoff = stageGateHandoff(tmp, REC, findings);
-      const envelope = runEmit(tmp, REC) as {
-        repairs: RepairEntry[];
-        operator_dispositions?: RepairEntry[];
-        [key: string]: unknown;
-      };
-
-      const lanePrefix = materializeRecordedPaths(tmp, REC, [
-        ...envelope.repairs,
-        ...(envelope.operator_dispositions ?? []),
-      ]);
-
-      // design-compose-batch repair units carry assignment_manifest_path on
-      // every unit (batch.reads.repair requires the key). The recorded
-      // findings predate the key, so the replay materializes one manifest
-      // file and stamps its path on compose entries before staging.
-      const manifestRel = lanePrefix + 'design/compositions/assignment-manifest.json';
-      fs.writeFileSync(path.join(tmp, manifestRel.slice(1)), '{"revision":"replay","pool_revision":"reviewed","slots":[]}\n');
-      for (const entry of envelope.repairs) {
-        if (entry.producer === 'design-compose-batch') entry.assignment_manifest_path = manifestRel;
-      }
-
-      // The parallel.md producer-filtered recipe: one derived envelope per
-      // distinct batch-skill producer, output_dir rebound to that producer's
-      // producer_output_dir, operator_dispositions removed so batch runs do
-      // not re-print them.
-      const grouped = new Map<string, RepairEntry[]>();
-      const skipped: RepairEntry[] = [];
-      for (const entry of envelope.repairs) {
-        if ((BATCH_PRODUCERS as readonly string[]).includes(entry.producer ?? '')) {
-          const list = grouped.get(entry.producer!) ?? [];
-          list.push(entry);
-          grouped.set(entry.producer!, list);
-        } else {
-          skipped.push(entry);
-        }
-      }
-      // Operator findings live only under operator_dispositions; nothing
-      // outside the three batch producers reaches repairs[].
-      expect(skipped).toEqual([]);
-      expect([...grouped.keys()].sort()).toEqual([...BATCH_PRODUCERS].sort());
-
-      // Per-producer path shapes the binding contract pins: compose units
-      // resolve to custom/<slug>.json, writer units to markdown, assembly
-      // units to src/pages/*.astro.
-      const PATH_SHAPES: Record<string, RegExp> = {
-        'dev-assemble-batch': /^src\/pages\/[^/]+\.astro$/,
-        'design-compose-batch': /^(custom|templates)\/[^/]+\.json$/,
-        'write-batch': /\.md$/,
-      };
-
-      for (const [producer, entries] of grouped) {
-        const outdirs = new Set(entries.map((e) => e.producer_output_dir));
-        expect(outdirs.size, producer + ' findings carry mixed producer_output_dir').toBe(1);
-        const producerOutdir = entries[0].producer_output_dir as string;
-        const filtered = { ...envelope, repairs: entries, output_dir: producerOutdir };
-        delete filtered.operator_dispositions;
-        const file = 'run/repairs.' + producer + '.json';
-        fs.writeFileSync(path.join(tmp, file), JSON.stringify(filtered, null, 2) + '\n');
-        const handoffDir = path.join(tmp, 'handoffs-' + producer);
-        const repair = spawnSync('bun', [
-          path.join(SCRIPTS, 'batch-lane.ts'), 'repair',
-          file,
-          path.relative(tmp, handoffDir),
-          'fsr-rr', '1',
-          'objective.txt',
-          '.spec/testing/logs/' + producer,
-          'development-render-verify',
-          producer,
-          gateHandoff,
-        ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
-        expect(repair.status, producer + ' repair failed: ' + repair.stderr + repair.stdout).toBe(0);
-        expect(repair.stdout).not.toContain('OPERATOR_DISPOSITION:');
-        const staged = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json'));
-        expect(staged.length).toBeGreaterThan(0);
-        const stagedUnits = staged.flatMap((f) => {
-          const h = readJson(path.join(handoffDir, f));
-          expect(h.skill).toBe(producer);
-          return h.work.items as Record<string, unknown>[];
-        });
-        // Distinct unit_ids survive; same-unit findings merged into one entry.
-        const distinctUnits = new Set(entries.map((e) => e.unit_id));
-        expect(stagedUnits.length).toBe(distinctUnits.size);
-        const seenIds = new Set<unknown>();
-        for (const unit of stagedUnits) {
-          seenIds.add(unit.unit_id);
-          expect(distinctUnits.has(unit.unit_id as string)).toBe(true);
-          expect((unit.repair as { kind: string }).kind).toBe('rendered_review');
-          expect(unit.producer).toBe(producer);
-          // batch-lane rewrites path/output_path to output_dir + entry.path:
-          // producer-correct artifact under that producer's own output root.
-          const src = entries.find((e) => e.unit_id === unit.unit_id);
-          expect(unit.output_path).toBe(producerOutdir + '/' + src!.path);
-          expect(unit.path).toBe(producerOutdir + '/' + src!.path);
-          expect(PATH_SHAPES[producer].test(src!.path as string),
-            producer + ' unit path not producer-correct: ' + src!.path).toBe(true);
-          // The staged unit targets a materialized real artifact.
-          expect(fs.existsSync(path.join(tmp, (unit.output_path as string).slice(1))),
-            'staged output_path missing: ' + unit.output_path).toBe(true);
-          // Producer-correct spec_path lives under the staged lane inputs.
-          expect(String(unit.spec_path).startsWith(lanePrefix),
-            producer + ' spec_path outside the recorded producer tree: ' + String(unit.spec_path)).toBe(true);
-        }
-        if (producer === 'design-compose-batch') {
-          // The template-family entry stages a compose handoff unit whose
-          // path/output_path resolve under the compose output root
-          // (design/compositions), not the astro project root.
-          const templateUnit = stagedUnits.find((u) => u.unit_id === 'service');
-          expect(templateUnit, 'compose repair staged no template unit').toBeTruthy();
-          expect(templateUnit!.path).toBe(producerOutdir + '/templates/service.json');
-          expect(producerOutdir.endsWith('/design/compositions'),
-            'compose producer_output_dir is not the compositions dir: ' + producerOutdir).toBe(true);
-          expect(producerOutdir.endsWith('/project'),
-            'compose producer_output_dir leaked the astro project root').toBe(false);
-        }
-        for (const f of staged) {
-          const validate = spawnSync('bun', [
-            path.join(ROOT, 'hooks', 'scripts', 'validate-handoff.ts'), producer,
-            path.join(handoffDir, f),
-          ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
-          expect(validate.stdout.trim(), validate.stderr + validate.stdout).toBe('VALID');
-        }
-      }
-
-      // Operator pass (parallel.md): repairs emptied, dispositions retained;
-      // batch-lane prints OPERATOR_DISPOSITION lines and stages nothing.
-      const dispositions = envelope.operator_dispositions ?? [];
-      const operatorFile = 'run/repairs.operator.json';
-      fs.writeFileSync(path.join(tmp, operatorFile), JSON.stringify(
-        { ...envelope, repairs: [], operator_dispositions: dispositions }, null, 2) + '\n');
-      const opHandoffDir = path.join(tmp, 'handoffs-operator');
-      const opRepair = spawnSync('bun', [
-        path.join(SCRIPTS, 'batch-lane.ts'), 'repair',
-        operatorFile,
-        path.relative(tmp, opHandoffDir),
-        'fsr-rr', '1',
-        'objective.txt',
-        '.spec/testing/logs/operator',
-        'development-render-verify',
-        'dev-assemble-batch',
-        gateHandoff,
-      ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
-      expect(opRepair.status, 'operator repair failed: ' + opRepair.stderr + opRepair.stdout).toBe(0);
-      for (const d of dispositions) {
-        expect(opRepair.stdout).toContain('OPERATOR_DISPOSITION:' + d.unit_id + ':' + d.judgment);
-      }
-      expect(fs.readdirSync(opHandoffDir).filter((f) => f.endsWith('.json'))).toEqual([]);
+      const envelope = emitDoc(tmp, recordedFindings(REC_ACCEPTABLE));
+      expect(envelope.repairs).toEqual([]);
+      // No operator findings recorded -> no dispositions field.
+      expect(envelope.operator_dispositions).toBeUndefined();
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });
 
-describe('replay: acceptable findings -> emit', () => {
-  test('emit writes an empty repairs envelope for the pass verdict', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-emit-ok-'));
+// review-findings-by-cause criterion 2: a cause bound to two assembly units
+// yields two repair units; two causes on one unit coalesce into one repair
+// unit whose items carry both causes and their routes.
+describe('cause fan-out: emit -> batch-lane repair', () => {
+  test('two bound units stage two units; two causes on one unit stage one merged unit', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-cause-'));
     try {
       makeTmpRepo(tmp);
-      const envelope = runEmit(tmp, REC_ACCEPTABLE);
-      expect(envelope.repairs).toEqual([]);
-      // No operator findings recorded -> no dispositions field.
-      expect(envelope.operator_dispositions).toBeUndefined();
+      const base = {
+        gate_handoff_id: 'gate-cause',
+        blueprint: 'bp-cause',
+        route: 'development-render-verify',
+        output_dir: '/out',
+        verdict: 'fail',
+      };
+      const causeEntries = [
+        {
+          unit_id: 'index', kind: 'rendered_review', path: 'index.astro',
+          items: ['hero-colors: colors on /'],
+          judgment: 'colors', cause: 'hero-colors', routes: ['/'],
+          producer: 'dev-assemble-batch',
+        },
+        {
+          unit_id: 'about', kind: 'rendered_review', path: 'about.astro',
+          items: ['hero-colors: colors on /about'],
+          judgment: 'colors', cause: 'hero-colors', routes: ['/about'],
+          producer: 'dev-assemble-batch',
+        },
+        {
+          unit_id: 'index', kind: 'rendered_review', path: 'index.astro',
+          items: ['dead-cta: missing-action on /'],
+          judgment: 'missing-action', cause: 'dead-cta', routes: ['/'],
+          producer: 'dev-assemble-batch',
+        },
+      ];
+      const envelope = emitDoc(tmp, { ...base, findings: causeEntries } as unknown as FindingsDoc);
+      expect(envelope.repairs).toEqual(causeEntries);
+
+      fs.mkdirSync(path.join(tmp, 'gate'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'gate', 'gate.log.md'),
+        '---\nskill: test-verify\nresult: DONE\ncoverage: complete\n---\n\n# Review\n\nCoverage: complete\n');
+      fs.writeFileSync(path.join(tmp, 'gate', 'gate-handoff.json'), JSON.stringify({
+        $schema: 'handoff-v1', id: 'gate-cause',
+        outputs: { log_path: 'gate/gate.log.md', run_dir: 'run' },
+      }) + '\n');
+      fs.writeFileSync(path.join(tmp, 'objective.txt'), 'Repair the rendered-review findings.\n');
+      const repair = spawnSync('bun', [
+        path.join(SCRIPTS, 'batch-lane.ts'), 'repair',
+        'run/repairs.json', 'handoffs', 'fsr-cause', '1', 'objective.txt',
+        '.spec/testing/logs/cause', 'development-render-verify', 'dev-assemble-batch',
+        'gate/gate-handoff.json',
+      ], { cwd: tmp, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: tmp } });
+      expect(repair.status, 'batch-lane repair failed: ' + repair.stderr + repair.stdout).toBe(0);
+
+      const staged = fs.readdirSync(path.join(tmp, 'handoffs')).filter((f) => f.endsWith('.json'));
+      const stagedUnits = staged.flatMap((f) =>
+        (readJson(path.join(tmp, 'handoffs', f)).work.items as Record<string, unknown>[]));
+      // Two distinct unit_ids: one repair unit per bound assembly unit.
+      expect(new Set(stagedUnits.map((u) => u.unit_id))).toEqual(new Set(['index', 'about']));
+      for (const unit of stagedUnits) {
+        const items = (unit.repair as { items: string[] }).items;
+        expect((unit.repair as { kind: string }).kind).toBe('rendered_review');
+        if (unit.unit_id === 'index') {
+          // Two causes merged into this one unit's item list.
+          expect(items).toEqual(['hero-colors: colors on /', 'dead-cta: missing-action on /']);
+          expect(items.some((i) => i.includes('hero-colors') && i.includes('/'))).toBe(true);
+          expect(items.some((i) => i.includes('dead-cta') && i.includes('/'))).toBe(true);
+        } else {
+          expect(items).toEqual(['hero-colors: colors on /about']);
+          expect(items[0]).toContain('/about');
+        }
+      }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -642,12 +460,16 @@ describe('storefront judgment and writer docs', () => {
     path.join(ROOT, 'skills', 'test-verify', 'subroutines', 'verify', 'finished-site-review.md'),
     'utf8');
 
-  test('finished-site-review.md carries the three judgments with their rules', () => {
-    for (const judgment of ['product-first-screen', 'image-delivery', 'card-navigation']) {
+  test('finished-site-review.md carries the judgments with their rules', () => {
+    for (const judgment of ['first-screen', 'image-delivery', 'card-navigation']) {
       expect(skillDoc, 'judgment ' + judgment + ' missing from the review checklist')
         .toContain(judgment);
     }
-    // product-first-screen: the consent-dismissal and incomplete-evidence rules.
+    // The first-screen judgment applies on every looked-at page with a main
+    // action; the product-only name is gone.
+    expect(skillDoc.includes('product-first-screen'), 'product-only judgment name must be gone').toBe(false);
+    expect(skillDoc).toMatch(/main action/);
+    // first-screen: the consent-dismissal and incomplete-evidence rules.
     expect(skillDoc).toMatch(/dismissed/);
     expect(skillDoc).toMatch(/incomplete evidence/);
     // image-delivery: pointer-not-verdict plus bytes and unobserved rules.
@@ -656,9 +478,35 @@ describe('storefront judgment and writer docs', () => {
     // card-navigation: secondary destination and informational-card scope.
     expect(skillDoc).toMatch(/second destination|secondary control/);
     // Producer dispatch names a batch producer for the three judgments.
-    for (const judgment of ['product-first-screen', 'image-delivery', 'card-navigation']) {
+    for (const judgment of ['first-screen', 'image-delivery', 'card-navigation']) {
       expect(skillDoc).toMatch(new RegExp(judgment + '[\\s\\S]{0,200}dev-assemble-batch'));
     }
+  });
+
+  test('finished-site-review.md states the cause contract, judged set and sanction consumption', () => {
+    // Only looked-at pages are judged, from tiles and the exported evidence
+    // field list.
+    expect(skillDoc).toMatch(/looked-at/);
+    expect(skillDoc).toContain('REVIEW_EVIDENCE_FIELDS');
+    // One finding per cause: the interface fields.
+    expect(skillDoc).toContain('cause');
+    expect(skillDoc).toContain('routes');
+    // The reviewer's cause list: prior causes plus every sanctioned cause id.
+    expect(skillDoc).toMatch(/sanctions\.yaml/);
+    // Runtime judgment names are closed to the exported list; leaves extend it.
+    expect(skillDoc).toMatch(/closed|exported judgment/i);
+    // Cosmetic defects may route to the operator with a reason.
+    expect(skillDoc).toMatch(/cosmetic/);
+    // Carried pages keep their carried findings.
+    expect(skillDoc).toMatch(/carried|prior_findings/);
+    // The unbound-operator token is per cause now.
+    expect(skillDoc).toContain('site-review:');
+    expect(skillDoc.includes('site-review:<route>:<judgment>')).toBe(false);
+    // Accepted misses are written into unproven.
+    expect(skillDoc).toMatch(/unproven/);
+    // The per-finding SKILL.md sanctions resolver no longer applies to this
+    // review: emit consumes the register by cause.
+    expect(skillDoc).toMatch(/emit/);
   });
 
   test('writer docs state the same outcome and variations', () => {

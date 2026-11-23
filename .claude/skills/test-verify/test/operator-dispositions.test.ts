@@ -13,6 +13,8 @@ interface Finding {
   items: string[];
   producer: string;
   judgment: string;
+  cause: string;
+  routes: string[];
   spec_path?: string;
 }
 interface Findings {
@@ -25,9 +27,9 @@ interface Findings {
 }
 const recorded: Findings = JSON.parse(readFileSync(join(recording, 'output/_variant-review/findings.json'), 'utf8')) as Findings;
 const operator: Finding = {
-  unit_id: 'site-review:/404.html:status-page', kind: 'rendered_review', path: '/404.html',
-  items: ['status-page', 'route: /404.html', 'Finalize-owned page needs design-owner disposition'],
-  producer: 'operator', judgment: 'status-page',
+  unit_id: 'site-review:missing-heading', kind: 'rendered_review', path: '/404.html',
+  items: ['missing-heading: status-page on /404.html'],
+  producer: 'operator', judgment: 'status-page', cause: 'missing-heading', routes: ['/404.html'],
 };
 
 for (const mixed of [false, true]) {
@@ -42,17 +44,22 @@ for (const mixed of [false, true]) {
       writeFileSync(join(root, 'objective.txt'), 'Repair rendered-review findings.\n');
       writeFileSync(join(root, 'run/gate.log.md'), '---\nskill: test-verify\nresult: DONE\ncoverage: complete\n---\n\n# Review\n\nCoverage: complete\n');
       writeFileSync(join(root, 'gate.json'), JSON.stringify({ id: recorded.gate_handoff_id, outputs: { log_path: 'run/gate.log.md', run_dir: 'run' } }));
-      const findings: Finding[] = mixed ? [recorded.findings[0], operator] : [operator];
+      const batch: Finding = {
+        unit_id: 'index', kind: 'rendered_review', path: 'src/pages/index.astro',
+        items: ['hero-colors: colors on /'],
+        producer: 'dev-assemble-batch', judgment: 'colors', cause: 'hero-colors', routes: ['/'],
+      };
+      const findings: Finding[] = mixed ? [batch, operator] : [operator];
       writeFileSync(join(root, 'run/findings.json'), JSON.stringify({ ...recorded, verdict: mixed ? 'fail' : 'pass', findings }));
       const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: root };
       const emit = spawnSync('bun', [join(repo, '.claude/skills/_shared/scripts/gate-repairs.ts'), 'emit', 'run/findings.json', 'run/repairs.json'], { cwd: root, env, encoding: 'utf8' });
       expect(emit.status, emit.stderr).toBe(0);
       const envelope: { repairs: Finding[]; operator_dispositions: Finding[] } = JSON.parse(readFileSync(join(root, 'run/repairs.json'), 'utf8')) as { repairs: Finding[]; operator_dispositions: Finding[] };
-      expect(envelope.repairs).toEqual(mixed ? [recorded.findings[0]] : []);
+      expect(envelope.repairs).toEqual(mixed ? [batch] : []);
       expect(envelope.operator_dispositions).toEqual([operator]);
       const repair = spawnSync('bun', [join(repo, '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair', 'run/repairs.json', 'handoffs', 'disposition', '1', 'objective.txt', '.spec/testing/logs/repair', 'development-render-verify', 'dev-assemble-batch', 'gate.json'], { cwd: root, env, encoding: 'utf8' });
       expect(repair.status, repair.stderr).toBe(0);
-      expect(repair.stdout).toContain('OPERATOR_DISPOSITION:site-review:/404.html:status-page:status-page');
+      expect(repair.stdout).toContain('OPERATOR_DISPOSITION:site-review:missing-heading:status-page');
       const handoffs: string[] = readdirSync(join(root, 'handoffs')).filter((file: string): boolean => file.endsWith('.json'));
       expect(handoffs.length).toBe(mixed ? 1 : 0);
       for (const file of handoffs) {
