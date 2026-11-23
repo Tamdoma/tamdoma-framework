@@ -386,6 +386,201 @@ describe("criterion 3: prior looked-at member wins an unchanged-light tie", () =
   }, 120_000);
 });
 
+describe("thin-state-in-capture: data-state in the signature and the cover union", () => {
+  // One page file serving two unit members: /sa renders its services section
+  // full (no data-state) plus a contact section with an empty data-state, /sb
+  // renders services declared thin (data-state=\"single\").
+  const stateSite = (root: string): { dist: string; project: string } => {
+    const dist = join(root, "dist");
+    const project = join(root, "project");
+    mkdirSync(join(dist, "sa"), { recursive: true });
+    mkdirSync(join(dist, "sb"), { recursive: true });
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(dist, "sa", "index.html"), '<html><body><section data-section="services">full a</section><section data-section="contact" data-state="">c</section></body></html>\n');
+    writeFileSync(join(dist, "sb", "index.html"), '<html><body><section data-section="services" data-state="single">thin b</section></body></html>\n');
+    writeFileSync(join(dist, "index.html"), "<html><body>home</body></html>\n");
+    writeFileSync(
+      join(dist, ".build-origin.json"),
+      JSON.stringify({ build_id: "state-v1", routes: ["/", "/sa", "/sb"] }),
+    );
+    writeFileSync(join(project, ".build-published.json"), JSON.stringify({ build_id: "state-v1" }));
+    writeFileSync(
+      join(project, ".page-map.json"),
+      JSON.stringify([
+        { route: "/", unit_id: "home", data_file: null, template: null, sources: ["src/pages/index.astro"] },
+        { route: "/sa", unit_id: "sa-unit", data_file: null, template: null, sources: ["src/pages/[...item].astro"] },
+        { route: "/sb", unit_id: "sb-unit", data_file: null, template: null, sources: ["src/pages/[...item].astro"] },
+      ]),
+    );
+    return { dist, project };
+  };
+  const sigOf = (entries: { section: string; state?: string }[]) => ({
+    section_order: entries.map((entry) => entry.section),
+    sections: entries.map((entry) => ({
+      section: entry.section,
+      layout_shape: "block",
+      ...(entry.state === undefined ? {} : { state: entry.state }),
+    })),
+  });
+  const lightSig = (byRoute: Record<string, ReturnType<typeof sigOf>>) =>
+    (urlPath: string): LightMeasurement => ({
+      structure_signature: byRoute[urlPath] ?? { section_order: [], sections: [] },
+      overflow_x_px: 0,
+      first_screen: { scroll_y: 0, vw: 360, vh: 800, actions: [] } as any,
+    });
+
+  test("the measured signature records data-state; absent or empty records no state key (criteria 1+2)", async () => {
+    const root = mkdtempSync(join(tmpdir(), "state-signature-"));
+    try {
+      const { dist, project } = stateSite(root);
+      const manifest = await captureFinishedSite({
+        distRoot: dist,
+        projectPath: project,
+        outDir: join(root, "capture"),
+        browser: await realBrowser(),
+        dependsOn: [],
+      });
+      expect(manifestEntry(manifest, "/sa").selection).toContain("family-coverage");
+      const sa = readJson(join(root, "capture", "sa-360.json"));
+      const saServices = sa.structure_signature.sections.find(
+        (entry: { section: string }) => entry.section === "services",
+      );
+      expect("state" in saServices).toBe(false);
+      const saContact = sa.structure_signature.sections.find(
+        (entry: { section: string }) => entry.section === "contact",
+      );
+      expect("state" in saContact).toBe(false);
+
+      // Criterion 2 through the real measurement: a thin member and a full
+      // member of the same (file, template) unit are both looked at.
+      expect(manifestEntry(manifest, "/sb").selection).toContain("family-coverage");
+      const sb = readJson(join(root, "capture", "sb-360.json"));
+      const sbServices = sb.structure_signature.sections.find(
+        (entry: { section: string }) => entry.section === "services",
+      );
+      expect(sbServices.state).toBe("single");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 240_000);
+
+  test("the union keys on section plus state; with no attribute the cover is the same as before", async () => {
+    const root = mkdtempSync(join(tmpdir(), "state-cover-"));
+    try {
+      const { dist, project } = stateSite(root);
+      // With a declared thin state on /sb, the unit's required set is
+      // {(services, null), (services, "single"), (contact, null)}: both
+      // members are looked at.
+      const both = await captureFinishedSite({
+        distRoot: dist,
+        projectPath: project,
+        outDir: join(root, "capture-state"),
+        browser: null,
+        dependsOn: [],
+        light: lightSig({
+          "/sa": sigOf([{ section: "services" }, { section: "contact" }]),
+          "/sb": sigOf([{ section: "services", state: "single" }]),
+        }),
+      });
+      expect(both.routes.map((route: any) => route.url_path).sort()).toEqual(["/", "/sa", "/sb"]);
+      expect(manifestEntry(both, "/sa").selection).toContain("family-coverage");
+      expect(manifestEntry(both, "/sb").selection).toContain("family-coverage");
+
+      // Neither member carrying the attribute: the same selection the
+      // section-name union made before this leaf.
+      const none = await captureFinishedSite({
+        distRoot: dist,
+        projectPath: project,
+        outDir: join(root, "capture-none"),
+        browser: null,
+        dependsOn: [],
+        light: lightSig({
+          "/sa": sigOf([{ section: "services" }, { section: "contact" }]),
+          "/sb": sigOf([{ section: "services" }]),
+        }),
+      });
+      expect(none.routes.map((route: any) => route.url_path).sort()).toEqual(["/", "/sa"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  test("a data-state value change since the prior look demotes the prior member (criterion 3)", async () => {
+    const root = mkdtempSync(join(tmpdir(), "state-prefer-"));
+    try {
+      const dist = join(root, "dist");
+      const project = join(root, "project");
+      for (const route of ["ba", "ca", "za"]) {
+        mkdirSync(join(dist, route), { recursive: true });
+        writeFileSync(join(dist, route, "index.html"), `<html><body>${route}</body></html>\n`);
+      }
+      mkdirSync(project, { recursive: true });
+      writeFileSync(join(dist, "index.html"), "<html><body>home</body></html>\n");
+      writeFileSync(
+        join(dist, ".build-origin.json"),
+        JSON.stringify({ build_id: "prefer-v1", routes: ["/", "/ba", "/ca", "/za"] }),
+      );
+      writeFileSync(join(project, ".build-published.json"), JSON.stringify({ build_id: "prefer-v1" }));
+      writeFileSync(
+        join(project, ".page-map.json"),
+        JSON.stringify([
+          { route: "/", unit_id: "home", data_file: null, template: null, sources: ["src/pages/index.astro"] },
+          { route: "/ba", unit_id: "ba-unit", data_file: null, template: null, sources: ["src/pages/[...item].astro"] },
+          { route: "/ca", unit_id: "ca-unit", data_file: null, template: null, sources: ["src/pages/[...item].astro"] },
+          { route: "/za", unit_id: "za-unit", data_file: null, template: null, sources: ["src/pages/[...item].astro"] },
+        ]),
+      );
+      const heroNull = sigOf([{ section: "hero" }]);
+      const heroSingle = sigOf([{ section: "hero", state: "single" }]);
+      const lights = (baSig: ReturnType<typeof sigOf>) =>
+        lightSig({ "/ba": baSig, "/ca": heroSingle, "/za": heroNull });
+
+      // Run 1: /ba and /za show (hero, null), /ca shows (hero, "single").
+      // Minimal covers are {/ba,/ca} or {/ca,/za}; path order picks {/ba,/ca}.
+      const run1Dir = join(root, "run-1");
+      const m1 = await captureFinishedSite({
+        distRoot: dist,
+        projectPath: project,
+        outDir: join(run1Dir, "capture"),
+        browser: null,
+        dependsOn: [],
+        light: lights(heroNull),
+      });
+      expect(m1.routes.map((route: any) => route.url_path).sort()).toEqual(["/", "/ba", "/ca"]);
+      writeFileSync(
+        join(run1Dir, "site-review.json"),
+        JSON.stringify({
+          schema_version: "1.0.0",
+          capture_id: m1.capture_id,
+          dist_tree_hash: "0".repeat(64),
+          build_record_hash: "0".repeat(64),
+          routes: m1.routes.map((route: any) => ({ route: route.url_path, result: "pass", judgments: ["colors"] })),
+          findings: [],
+          unproven: ["x"],
+          result: "pass",
+        }),
+      );
+
+      // Run 2: /ba's hero gains data-state="single" — its only change. The
+      // union is unchanged {(hero, "single"), (hero, null)}; /ba now shows
+      // the (hero, "single") key /ca already shows. /ba's changed light
+      // demotes it from preferred, so the equal cover {/ca,/za} wins over
+      // {/ba,/za} and /za is looked at instead of /ba.
+      const m2 = await captureFinishedSite({
+        distRoot: dist,
+        projectPath: project,
+        outDir: join(root, "run-2", "capture"),
+        browser: null,
+        dependsOn: [],
+        light: lights(heroSingle),
+      });
+      expect(m2.routes.map((route: any) => route.url_path).sort()).toEqual(["/", "/ca", "/za"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
 test("scrolled tiles cover a smooth-scrolling page at both widths", async () => {
   const root = mkdtempSync(join(tmpdir(), "smooth-scroll-tiles-"));
   try {

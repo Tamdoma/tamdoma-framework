@@ -3,9 +3,10 @@
 // <dist_root>/.build-origin.json's routes[] gets a light 360 structural
 // measurement; a script picks the looked-at pages (per page file with 2+
 // routes and per (page file, composition template) pair the smallest member
-// set showing every section name in structure_signature, every custom and
-// status page, every member whose first_screen.actions bounds leave the 360
-// viewport), and only those capture fully at 360 and 1440 as full-page
+// set showing every (section, declared state) pair in structure_signature,
+// every custom and status page, every member whose first_screen.actions
+// bounds leave the 360 viewport), and only those capture fully at 360 and
+// 1440 as full-page
 // scrolled tiles <slug>-<w>-tile-NN.png plus a measured JSON that adds
 // storefront evidence, action_inventory and section_surfaces in the
 // screenshot visit's scroll-0 evidence (single-visit). Looping
@@ -692,11 +693,11 @@ const findPriorRun = (outDir: string): PriorRun | null => {
   return best;
 };
 
-// Minimal cover of a unit's members by section name: k <= 2 by exhaustive
-// subset enumeration, k >= 3 greedy max-gain (ponytail: every Buffalo pair
-// needs at most 2; greedy still returns a member on an empty union so a
-// >=2-route file always gets a look). Ordering: members the prior run looked
-// at with an unchanged light first, then route path.
+// Minimal cover of a unit's members by (section, declared state) pair:
+// k <= 2 by exhaustive subset enumeration, k >= 3 greedy max-gain (ponytail:
+// every Buffalo pair needs at most 2; greedy still returns a member on an
+// empty union so a >=2-route file always gets a look). Ordering: members the
+// prior run looked at with an unchanged light first, then route path.
 const minimalCover = (
   members: RouteInfo[],
   preferred: Set<string>,
@@ -709,8 +710,14 @@ const minimalCover = (
   const namesOf = (route: RouteInfo): Set<string> =>
     new Set(
       (route.light.structure_signature?.sections ?? [])
-        .map((section) => section?.section)
-        .filter((name): name is string => typeof name === "string"),
+        .map((section: { section: string | null; state?: string } | null): string | null =>
+          typeof section?.section !== "string"
+            ? null
+            : typeof section.state === "string" && section.state !== ""
+              ? section.section + "\n" + section.state
+              : section.section,
+        )
+        .filter((name): name is string => name !== null),
     );
   const union = new Set<string>();
   for (const member of ordered) for (const name of namesOf(member)) union.add(name);

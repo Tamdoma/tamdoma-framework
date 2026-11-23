@@ -240,6 +240,44 @@ describe("carry by render key at the captureFinishedSite boundary", () => {
   );
 
   test(
+    "a data-state-only signature change on one looked-at page re-captures only that page (thin-state-in-capture criterion 3)",
+    withSite(async (site) => {
+      const base = {
+        structure_signature: {
+          section_order: ["services"],
+          sections: [{ section: "services", layout_shape: "block" }],
+        },
+        overflow_x_px: 0,
+        first_screen: { status: "stub", scroll_y: 0, vw: 360, vh: 800, actions: [] },
+      };
+      const light = (state?: string) => (urlPath: string) =>
+        urlPath === "/about" && state !== undefined
+          ? {
+              structure_signature: {
+                section_order: ["services"],
+                sections: [{ section: "services", layout_shape: "block", state }],
+              },
+              overflow_x_px: 0,
+              first_screen: { status: "stub", scroll_y: 0, vw: 360, vh: 800, actions: [] },
+            }
+          : base;
+      const first = await capture(site, undefined, light());
+      writeReview(site, first);
+      rebuild(site);
+      // /about's services section flipped from no declared state to
+      // "single": same section set, only the state value changed.
+      const manifest = await capture(site, join(site.siteDir, "..", "run-2", "capture"), light("single"));
+      const about = routeEntry(manifest, "/about");
+      expect(about.reused).toBe(false);
+      expect(about.render_key).not.toBe(routeEntry(first, "/about").render_key);
+      expect(about.prior_review).toBeUndefined();
+      for (const urlPath of ["/", "/services/a", "/404.html"]) {
+        expect(routeEntry(manifest, urlPath).reused).toBe(true);
+      }
+    }),
+  );
+
+  test(
     "a shared dist asset change carries every looked-at page whose render is unchanged",
     withSite(async (site) => {
       writeReview(site, await capture(site));
