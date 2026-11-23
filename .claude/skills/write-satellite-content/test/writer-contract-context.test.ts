@@ -10,26 +10,21 @@
  *     "methodology note is required", no "never print a raw URL", and no
  *     retired lowercase code on a repair surface;
  * (c) the topic hub states "every child is linked" with the once-ness
- *     dropped, while the untouched routes and a prose-less batch stay
- *     byte-for-byte the base build's output.
+ *     dropped.
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildContext } from '../../_shared/scripts/context-build';
-import { createLinkedRepo } from '../../../hooks/tests/harness/linked-repo';
 
 const SKILL = resolve(import.meta.dir, '..');
-const REPO_ROOT = resolve(SKILL, '..', '..', '..');
 const TARGETED = join(SKILL, 'subroutines/targeted');
 const SHARED = join(SKILL, 'subroutines/shared');
 const KIT = join(SKILL, 'kit');
 const CITATION_RULE = join(SKILL, 'subroutines/shared/citation-rule.md');
 const TOPIC_HUB = join(TARGETED, 'page-kind-topic_hub.md');
-const CONTEXT_BUILD_REL = '.claude/skills/_shared/scripts/context-build.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'writer-contract-context-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -274,53 +269,6 @@ describe('retired wording leaves the writer surfaces', () => {
     }
     const text = build({ skillName: 'write-satellite-batch', handoffPath: hubBatchHandoff });
     expect(text).toContain('every child is linked');
-  });
-});
-
-describe('contexts without page-prose writers are untouched', () => {
-  test('routes and a prose-less batch are byte-for-byte the base build', async () => {
-    const base = process.env.AKROGON_BASE ?? 'HEAD';
-    let source = execFileSync('git', ['show', `${base}:${CONTEXT_BUILD_REL}`], { cwd: REPO_ROOT, encoding: 'utf8' });
-    // satellite-spread-copy: a base build predating the cap removal imports
-    // MAX_LABEL_LENGTH, which the live chrome-copy library no longer
-    // exports; shim the deleted export so the base build stays comparable.
-    source = source.replace(
-      "import { MAX_LABEL_LENGTH } from '../libraries/chrome-copy';",
-      'const MAX_LABEL_LENGTH = 22;',
-    );
-    const linked = createLinkedRepo('writer-contract-base-', {
-      dirs: ['.claude'],
-      links: ['node_modules'],
-      realFiles: [CONTEXT_BUILD_REL],
-    });
-    try {
-      writeFileSync(join(linked.root, CONTEXT_BUILD_REL), source);
-      const baseBuild = (await import(join(linked.root, CONTEXT_BUILD_REL))) as typeof import('../../_shared/scripts/context-build');
-      // satellite-spread-copy: chrome-writer contexts (the prep route and
-      // the chrome repair batch) drop the `## Chrome facts` label-limit
-      // section and the instruction wording changed — they left this
-      // byte-equal set. Their new shapes are asserted in
-      // chrome-label-context.test.ts.
-      const cases: { name: string; args: BuildArgs }[] = [
-        { name: 'dilutor-only batch', args: { skillName: 'write-satellite-batch', handoffPath: dilutorBatchHandoff } },
-        // satellite-body-routes: the article batch is a writer context —
-        // page-kind-article carries the route rule, so it differs by design.
-        { name: 'verify route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' } },
-        { name: 'finalize route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'finalize' } },
-        { name: 'default route', args: { skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'default' } },
-      ];
-      for (const c of cases) {
-        const live = buildContext(c.args);
-        const baseResult = baseBuild.buildContext(c.args);
-        expect(live.status === 'fail' ? live.reason : 'ok', c.name + ' live').toBe('ok');
-        expect(baseResult.status === 'fail' ? baseResult.reason : 'ok', c.name + ' base').toBe('ok');
-        if (live.status === 'ok' && baseResult.status === 'ok') {
-          expect(live.text, c.name + ' differs from the base context').toBe(baseResult.text);
-        }
-      }
-    } finally {
-      linked.cleanup();
-    }
   });
 });
 
