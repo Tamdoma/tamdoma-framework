@@ -10,6 +10,7 @@ import { hashCanonicalContent, hashCanonicalPath } from '../../hooks/infrastruct
 import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
 import { getCheckpointGate, setCheckpointGate } from '../../hooks/infrastructure/hook-state';
+import { resetWorkspaceCache } from '../../hooks/infrastructure/paths';
 import { renderNetworkHeader } from '../../skills/cast-satellite-status-report/scripts/render-network-header';
 import type { NetworkState } from '../../skills/cast-satellite-status-report/scripts/lib/state-types';
 import { approveSatelliteGate } from '../../skills/admin-satellite-approve/scripts/resolve-gate';
@@ -365,11 +366,18 @@ function writeWorkspaceState(networkId: string, phase: string, phaseIndex: numbe
   );
 }
 
+const PROMPT_HOOK = join(REPO_ROOT, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
+
 // The resolver compares the armed gate against the workspace snapshot, so
-// the probe seeds state.md and the gate for the same bound network.
+// the probe seeds state.md and the gate for the same bound network. Approve
+// paths need the gate's operator prompt stamp: the real UserPromptSubmit hook
+// writes it into the temp project root's hook state.
 function armNetworkHumanGate(networkId: string): void {
   const phaseIndex = v2PhaseIndex('network-human-gate');
+  mkdirSync(dirname(join('.spec', 'orchestrator', 'state.md')), { recursive: true });
+  writeFileSync(join('.spec', 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n', 'utf8');
   writeWorkspaceState(networkId, 'network-human-gate', phaseIndex);
+  resetWorkspaceCache();
   setCheckpointGate({
     blueprint: 'satellite-network-v2',
     phase: 'network-human-gate',
@@ -377,6 +385,15 @@ function armNetworkHumanGate(networkId: string): void {
     skill: 'manual',
     approvalSkill: 'admin-satellite-approve'
   });
+  const stamped = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'blueprint-probe', prompt: 'approve the network' }),
+    env: { ...process.env },
+    cwd: process.cwd(),
+    encoding: 'utf8'
+  });
+  if (stamped.status !== 0) {
+    throw new Error('prompt hook failed (exit ' + stamped.status + '): ' + stamped.stderr);
+  }
 }
 
 // Entry is the rework path: whatever entry_phases declares must resolve
@@ -530,7 +547,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
     operator_intents: []
   });
   armNetworkHumanGate(networkId);
-  const approveRefused = await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')
+  const approveRefused = await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, { kind: 'recorded_intent', recordedAt: '2026-05-11T00:00:00.000Z' })
     .then(() => false, (error) => (error as Error).message.includes('SATELLITE_APPROVAL_REFUSED'));
   const gateStillPending = getCheckpointGate() !== null;
   await rejectSatelliteGate(networkId, ['site-1'], 'operator rejected');

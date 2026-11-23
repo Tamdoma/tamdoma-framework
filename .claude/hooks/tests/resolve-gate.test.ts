@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync, readFileSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
@@ -10,19 +10,9 @@ const sourceRoot = resolve(__dirname, '../../..');
 const nodeModulesRoot = dirname(dirname(require.resolve('js-yaml/package.json')));
 const project = createTempProjectRoot('resolve-gate-');
 const tempRoot = project.root;
-for (const subtree of [
-  ['workspaces', 'seo'],
-  ['extensions'],
-  ['schemas'],
-  ['skills', 'admin-satellite-approve'],
-  ['skills', 'admin-satellite-reject']
-]) {
-  cpSync(
-    join(sourceRoot, '.claude', ...subtree),
-    join(tempRoot, '.claude', ...subtree),
-    { recursive: true }
-  );
-}
+// An installed project symlinks the whole .claude to the framework; the
+// temp root mirrors that so spawned scripts resolve their relative imports.
+symlinkSync(join(sourceRoot, '.claude'), join(tempRoot, '.claude'), 'junction');
 symlinkSync(
   nodeModulesRoot,
   join(tempRoot, 'node_modules'),
@@ -31,6 +21,7 @@ symlinkSync(
 
 const checkpointGateRule = require('../infrastructure/enforcement/rules/checkpoint-gate').default as typeof import('../infrastructure/enforcement/rules/checkpoint-gate').default;
 const { setCheckpointGate, getCheckpointGate, readHookState, resolveCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const RECORDED_INTENT = { kind: 'recorded_intent', recordedAt: '2026-05-11T00:00:00.000Z' } as const;
 const { approveSatelliteGate } = require('../../skills/admin-satellite-approve/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-approve/scripts/resolve-gate');
 const { rejectSatelliteGate } = require('../../skills/admin-satellite-reject/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-reject/scripts/resolve-gate');
 const { stableJsonForHash } = require('../infrastructure/hash-canonical') as typeof import('../infrastructure/hash-canonical');
@@ -299,7 +290,7 @@ test('approve refuses a frozen 0.3.0 ledger and keeps the gate pending', async (
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
   expect(getCheckpointGate() !== null, 'checkpoint gate should stay pending on a refused ledger').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { current_state: string };
   expect(ledger.current_state === 'awaiting_approval', 'refused approval must not change current_state').toBe(true);
@@ -369,7 +360,7 @@ test('renderer approval binds to reviewed bytes and approves when fresh', async 
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT);
   expect(getCheckpointGate() === null).toBe(true);
 });
 
@@ -382,7 +373,7 @@ test('renderer approval records purchase_approval with planned names, accounts a
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: {
       gate_handoff_id: string;
@@ -412,7 +403,7 @@ test('renderer approval halts PURCHASE_CAPS_MISSING when a new affected site is 
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('PURCHASE_CAPS_MISSING');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('PURCHASE_CAPS_MISSING');
   expect(getCheckpointGate() !== null, 'gate stays pending').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
   expect(ledger.purchase_approval === undefined, 'no approval written').toBe(true);
@@ -435,7 +426,7 @@ test('renderer approval with every affected domain ready approves without caps a
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT);
   expect(getCheckpointGate() === null).toBe(true);
   const after = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { purchase_approval?: unknown; current_state: string };
   expect(after.purchase_approval === undefined, 'no purchase_approval when nothing needs purchasing').toBe(true);
@@ -449,7 +440,7 @@ test('frozen 0.3.0 approval refuses before caps handling and never writes purcha
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 })).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
   expect(getCheckpointGate() !== null).toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
   expect(ledger.purchase_approval === undefined, 'refused approval writes no purchase_approval').toBe(true);
@@ -467,7 +458,7 @@ test('renderer approval refuses when a dist byte changed after the envelope', as
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_DIST_STALE');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_DIST_STALE');
   expect(getCheckpointGate() !== null).toBe(true);
 });
 
@@ -479,7 +470,7 @@ test('renderer approval refuses without a review envelope', async () => {
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_REVIEW_ENVELOPE_INVALID');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_REVIEW_ENVELOPE_INVALID');
 });
 
 test('renderer approval refuses on missing pair coverage', async () => {
@@ -491,7 +482,7 @@ test('renderer approval refuses on missing pair coverage', async () => {
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_P2_COVERAGE_MISSING');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_P2_COVERAGE_MISSING');
 });
 
 // ---------- check.fix r1: pending-surface approval + caps validation ----------
@@ -509,7 +500,7 @@ test('renderer approval writes purchase_approval without caps when only existing
   await writeRendererNetwork({ 'site-1': 'existing', 'site-2': 'existing' });
   await writeRendererReviews();
   openGate();
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT);
   expect(getCheckpointGate() === null).toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; max_account_spend?: number; sites: { site_id: string; mode: string }[] };
@@ -534,7 +525,7 @@ test('renderer approval on a mixed surface with only existing pending still writ
   }
   writeJson(ledgerPath, ledger);
   openGate();
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT);
   const after = JSON.parse(readFileSync(ledgerPath, 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; sites: { site_id: string; mode: string }[] };
   };
@@ -546,7 +537,7 @@ test('renderer approval records operator-supplied caps on an existing-only surfa
   await writeRendererNetwork({ 'site-1': 'existing', 'site-2': 'existing' });
   await writeRendererReviews();
   openGate();
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 40, max_account_spend: 20 });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 40, max_account_spend: 20 }, RECORDED_INTENT);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: { max_network_spend?: number; max_account_spend?: number } };
   expect(ledger.purchase_approval?.max_network_spend).toBe(40);
   expect(ledger.purchase_approval?.max_account_spend).toBe(20);
@@ -564,7 +555,7 @@ test('renderer approval rejects invalid caps programmatically without touching t
     {}
   ] as never[]) {
     openGate();
-    await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', caps)).rejects.toThrow('PURCHASE_CAPS_MISSING');
+    await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', caps, RECORDED_INTENT)).rejects.toThrow('PURCHASE_CAPS_MISSING');
     const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
     expect(ledger.purchase_approval === undefined, 'no approval written for ' + JSON.stringify(caps)).toBe(true);
     expect(ledger.current_state === 'awaiting_approval', 'network state untouched').toBe(true);
@@ -583,7 +574,7 @@ test('approveSatelliteGate resolves an armed approval_skill gate, records caps, 
     skill: 'manual',
     approvalSkill: 'admin-satellite-approve'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT);
   expect(getCheckpointGate() === null, 'approval_skill gate resolved by the owning skill').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; max_account_spend?: number };
@@ -611,7 +602,7 @@ test('a resolver refusal on an approval_skill gate leaves the gate and the ledge
     approvalSkill: 'a-different-owner'
   });
   const before = readFileSync(networkLedgerPath(networkId), 'utf8');
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 })).rejects.toThrow('SATELLITE_APPROVAL_RESOLVE_REFUSED');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_RESOLVE_REFUSED');
   expect(getCheckpointGate()?.status, 'refused gate stays awaiting').toBe('awaiting_user');
   expect(readFileSync(networkLedgerPath(networkId), 'utf8'), 'ledger untouched by a refused resolution').toBe(before);
   expect(Object.keys((readHookState(true).checkpoint_outcomes ?? {}) as Record<string, unknown>), 'refusal records no outcome').toHaveLength(0);
@@ -625,6 +616,8 @@ test('the legacy reject approve path resolves an armed approval_skill gate and r
     skill: 'manual',
     approvalSkill: 'admin-satellite-approve'
   });
+  runPrompt('approve with site-1 halted');
+  readHookState(true);
   await rejectSatelliteGate(networkId, ['site-1'], 'operator rejected site-1');
   expect(getCheckpointGate() === null, 'legacy reject approve resolves the gate').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { sites: { site_id: string; current_state: string }[] };
@@ -678,12 +671,12 @@ test('the approve script refuses an unstamped gate and approves a stamped one', 
 
   const unstamped = runGateCli([networkId]);
   expect(unstamped.exitCode === 0, 'unstamped approve must refuse').toBe(false);
-  expect(getCheckpointGate()?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
+  expect(readHookState(true).checkpoint_gate?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
 
   runPrompt('approve the network');
   const stamped = runGateCli([networkId]);
   expect(stamped.exitCode, 'stamped approve resolves: ' + stamped.stderr).toBe(0);
-  expect(getCheckpointGate() === null, 'stamped approve clears the gate').toBe(true);
+  expect((readHookState(true).checkpoint_gate ?? null) === null, 'stamped approve clears the gate').toBe(true);
 });
 
 test('the reject script partial approve refuses an unstamped gate and approves a stamped one', () => {
@@ -691,12 +684,12 @@ test('the reject script partial approve refuses an unstamped gate and approves a
 
   const unstamped = runRejectCli([networkId, 'operator rejected site-1', 'site-1']);
   expect(unstamped.exitCode === 0, 'unstamped partial approve must refuse').toBe(false);
-  expect(getCheckpointGate()?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
+  expect(readHookState(true).checkpoint_gate?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
 
   runPrompt('approve with site-1 halted');
   const stamped = runRejectCli([networkId, 'operator rejected site-1', 'site-1']);
   expect(stamped.exitCode, 'stamped partial approve resolves: ' + stamped.stderr).toBe(0);
-  expect(getCheckpointGate() === null, 'stamped partial approve clears the gate').toBe(true);
+  expect((readHookState(true).checkpoint_gate ?? null) === null, 'stamped partial approve clears the gate').toBe(true);
 });
 
 test('the resolve refusal prints a runnable approve command, which resolves the stamped gate when run', async () => {
@@ -728,7 +721,7 @@ test('the resolve refusal prints a runnable approve command, which resolves the 
 
   const ran = spawnSync(line!, { shell: true, env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
   expect(ran.status, 'the printed command resolves the gate when run: ' + ran.stderr).toBe(0);
-  expect(getCheckpointGate() === null, 'the command cleared the stamped gate').toBe(true);
+  expect((readHookState(true).checkpoint_gate ?? null) === null, 'the command cleared the stamped gate').toBe(true);
 });
 
 // CLI-level caps parsing (B-F1): bad flag shapes halt before any approval work.

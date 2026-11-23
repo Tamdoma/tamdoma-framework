@@ -1,4 +1,5 @@
 import { mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
@@ -26,7 +27,7 @@ symlinkSync(
   'junction'
 );
 
-const { armManualCheckpointGate, getCheckpointGate, withProgression, advanceFromChecked, applyPendingCheckpointToStateContent, enterBlueprintChecked, resolveCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { armManualCheckpointGate, getCheckpointGate, readHookState, withProgression, advanceFromChecked, applyPendingCheckpointToStateContent, enterBlueprintChecked, resolveCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { parseEffectivePhases, parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const phaseIndex = (name: string): number => parseBlueprintPhases('seo/satellite-network-v2')!.findIndex((phase) => phase?.name === name);
 const { approveSatelliteGate } = require('../../skills/admin-satellite-approve/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-approve/scripts/resolve-gate');
@@ -38,6 +39,18 @@ const { writeSiteReview } = require('../../skills/_shared/libraries/satellite-re
 const { createHash } = require('node:crypto') as typeof import('node:crypto');
 type HookStateData = import('../infrastructure/hook-state-core').HookStateData;
 type ProgressionOutcome<R> = import('../infrastructure/hook-state-checkpoint').ProgressionOutcome<R>;
+
+const PROMPT_HOOK = join(sourceRoot, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'manual-gate-entry-test', prompt }),
+    env: { ...process.env },
+    cwd: tempRoot,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
 
 const rootStateMdPath = join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const stateMdPath = join(tempRoot, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
@@ -364,7 +377,9 @@ test('replay: v2 advance from network-review-verify arms network-human-gate, the
   expect(fm.current_phase_index).toBe(String(phaseIndex('network-human-gate')));
   expect(readFileSync(stateMdPath, 'utf8').includes('## Pending Checkpoint')).toBe(true);
 
-  await approveSatelliteGate(networkId, NOW_ISO, { max_network_spend: 500, max_account_spend: 200 });
+  runPrompt('approve the network');
+  await approveSatelliteGate(networkId, NOW_ISO, { max_network_spend: 500, max_account_spend: 200 },
+    { kind: 'stamp', stampedGate: readHookState(true).checkpoint_gate as import('../infrastructure/hook-state').StampedCheckpointGate });
 
   expect(getCheckpointGate()).toBeNull();
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
@@ -396,7 +411,9 @@ test('consecutive manual checkpoints: entry arms gate-a, approving it arms gate-
   expect(first?.skill).toBe('manual');
   expect(first?.status).toBe('awaiting_user');
 
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-a', owner: 'approve-checkpoint' });
+  runPrompt('approve gate-a');
+  const stampedGate = readHookState(true).checkpoint_gate as import('../infrastructure/hook-state').StampedCheckpointGate;
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-a', owner: 'approve-checkpoint', proof: { kind: 'stamp', stampedGate } });
   expect(resolution.status).toBe('resolved');
   expect(resolution.status === 'resolved' && resolution.advancement?.status === 'advanced').toBe(true);
 
@@ -429,7 +446,7 @@ test('stale readiness halts approval and keeps the armed gate pending', async ()
   expect(advance.status).toBe('advanced');
   expect(getCheckpointGate()?.phase).toBe('network-human-gate');
 
-  await expect(approveSatelliteGate(networkId, NOW_ISO, { max_network_spend: 500, max_account_spend: 200 }))
+  await expect(approveSatelliteGate(networkId, NOW_ISO, { max_network_spend: 500, max_account_spend: 200 }, { kind: 'recorded_intent', recordedAt: NOW_ISO }))
     .rejects.toThrow('SATELLITE_APPROVAL_STALE_AUDIT');
 
   const gate = getCheckpointGate();

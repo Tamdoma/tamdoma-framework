@@ -74,7 +74,7 @@ At invocation time, `pretool-skill` checks the receiving contract and runs the S
 - `context-embed` — required embedded context inputs must be populated.
 - `parallel-execution` — parallelizable skills must run through the parallel lane.
 
-When the operator approves a checkpoint, run `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>` or invoke the skill named by the gate's `approval_skill`. The other user controls are `RESUME` after a stopped checkpoint, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`. `user_confirmation.proceed` is compatibility metadata, never authority.
+When the operator approves a checkpoint, run `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>` or invoke the skill named by the gate's `approval_skill` (the refusal prints that skill's runnable approve command). The other user controls are `RESUME` after a stopped checkpoint, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`. `user_confirmation.proceed` is compatibility metadata, never authority.
 
 ### Step 5: Write the Handoff
 
@@ -105,7 +105,7 @@ Use these sparingly in the user prompt, not in the handoff:
 
 | Override | When to Use |
 |----------|-------------|
-| `CHECKPOINT OVERRIDE: SKIP` | Advance the checkpoint gate once, recording `skipped` (refused at `approval_required` phases and refused at `approval_skill` phases naming the owning skill); also applies when the checkpoint skill never ran and no gate is armed |
+| `CHECKPOINT OVERRIDE: SKIP` | Advance the checkpoint gate once, recording `skipped` (refused at `approval_required` phases and refused at `approval_skill` phases naming the owning skill's runnable approve command); also applies when the checkpoint skill never ran and no gate is armed |
 | `RESUME` | Continue the workflow after a stopped checkpoint |
 | `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL` | Allow sequential execution when parallel would normally be required |
 

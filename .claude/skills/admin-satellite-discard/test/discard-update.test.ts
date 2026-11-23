@@ -102,6 +102,8 @@ describe('discard envelope', () => {
       const restored = readFileSync(reviewPath);
       const snapshotBytes = readFileSync(join(fix.snapshotTreeRoot('site-1'), '08-review', 'site-review.json'));
       expect(restored.equals(snapshotBytes)).toBe(true);
+      fix.writeGate();
+      fix.stampGate('approve the network');
       const approve = fix.runApprove();
       expect(approve.code).not.toBe(0);
       expect(approve.stderr).toContain('SATELLITE_APPROVAL_REVIEW_ENVELOPE_INVALID');

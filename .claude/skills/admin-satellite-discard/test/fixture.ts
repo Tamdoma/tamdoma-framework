@@ -97,6 +97,9 @@ export interface DiscardFixture {
   stateMdPath(): string;
   readGate(): CheckpointGateState | null;
   writeGate(status?: string, options?: { approvalSkill?: string }): void;
+  // Stamp the armed awaiting_user gate through the real UserPromptSubmit
+  // hook; approve call sites refuse an unstamped gate.
+  stampGate(prompt?: string): void;
   writeGatePhase(options?: { phaseIndex?: number; phase?: string; enteredAtMs?: number }): void;
   recordGateIntent(options?: { recordedAt?: string; discardSites?: string[]; intentSites?: string[]; distDriftSites?: string[] }): Promise<GateIntent>;
   rebuildCycleSite(siteId: string): Promise<void>;
@@ -469,6 +472,18 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
         ...(options.approvalSkill !== undefined ? { approval_skill: options.approvalSkill } : {})
       };
       writeJson(fixture.hookStatePath(), { checkpoint_gate: gate });
+    },
+    stampGate(prompt = 'approve the network') {
+      const hook = join(REPO, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
+      const reply = spawnSync(process.execPath, [hook], {
+        input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'discard-fixture', prompt }),
+        env: env(),
+        cwd: project.root,
+        encoding: 'utf8'
+      });
+      if (reply.status !== 0) {
+        throw new Error('prompt hook failed (exit ' + reply.status + '): ' + reply.stderr);
+      }
     },
     writeGatePhase(opts: { phaseIndex?: number; phase?: string; enteredAtMs?: number } = {}) {
       writeWorkspaceState(specRoot, networkId, opts.phase ?? 'network-human-gate', opts.phaseIndex ?? GATE_PHASE_INDEX, opts.enteredAtMs ?? Date.now());
