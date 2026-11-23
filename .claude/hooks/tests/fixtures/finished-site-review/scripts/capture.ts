@@ -814,13 +814,13 @@ function buildHandoff(): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
     id: 'fsr-test-verify-' + CASE,
-    mode: 'direct',
+    // Blueprint dispatch: gate-repairs run-dir resolves a run directory only
+    // for mode blueprint whose phase resolves against the fabricated .spec
+    // state (development-render-verify carries repairs_with dev-assemble-batch).
+    mode: 'blueprint',
     skill: 'test-verify',
-    // Direct dispatch: inject-context resolves handoff.route only when
-    // handoff.blueprint is absent, so blueprint stays null and the phase name
-    // travels in phase + the objective for the findings epilogue.
     route: 'render-minimal',
-    blueprint: null,
+    blueprint: 'local-business-website',
     phase: 'development-render-verify',
     objective: [
       'Run the render-minimal verification route over the published Acme Drains fixture build.',
@@ -828,9 +828,6 @@ function buildHandoff(): Record<string, unknown> {
       isCarry
         ? 'This is the second review round on this lane: one looked-at page changed in the new dist; judge the looked-at routes the capture selects (carried pages are not judged again).'
         : 'Judge the looked-at routes the capture selects — the per-unit cover plus every custom and status page — against the approved design inputs; routes outside the looked-at set are light-measured only.',
-      'This direct handoff carries no blueprint field; findings.json must still record',
-      'blueprint "local-business-website" and route "development-render-verify" per the',
-      'Step 4 repairs epilogue.',
     ].join(' '),
     inputs: {
       phase_handoff_path: '/' + LANE_REL + '/handoffs/assembly.json',
@@ -856,6 +853,54 @@ function buildHandoff(): Record<string, unknown> {
   };
 }
 
+// The consumer .spec state the blueprint handoff resolves against: the
+// root state activates the website workspace, and the workspace state
+// carries mode blueprint on local-business-website so
+// resolveHandoffPhaseDetailed binds development-render-verify and
+// run-dir treats the gate as repairs-bearing.
+function fabricateSpecState(): void {
+  const rootState = [
+    '---',
+    '_schema_version: "1.1.0"',
+    'workspace: website',
+    'blueprint_call: null',
+    '---',
+    '',
+    '# Project State',
+    '',
+    '## Last Action',
+    '',
+    'Fixture consumer state for the finished-site-review recording.',
+    '',
+  ].join('\n');
+  const wsState = [
+    '---',
+    '_schema_version: "1.0.0"',
+    'mode: blueprint',
+    'workspace: website',
+    'workflow_state: phase_active',
+    'blueprint: local-business-website',
+    'phase: development-render-verify',
+    'selected_extension_ids: []',
+    'active_agent: null',
+    'blocked: false',
+    '---',
+    '',
+    '# Workspace Runtime State',
+    '',
+    '## Last Action',
+    '',
+    'Entered development-render-verify for the recorded fixture run.',
+    '',
+  ].join('\n');
+  const rootOrchestrator = path.join(CONSUMER, '.spec', 'orchestrator');
+  const wsOrchestrator = path.join(CONSUMER, '.spec', 'workspaces', 'website', 'orchestrator');
+  fs.mkdirSync(rootOrchestrator, { recursive: true });
+  fs.mkdirSync(wsOrchestrator, { recursive: true });
+  fs.writeFileSync(path.join(rootOrchestrator, 'state.md'), rootState);
+  fs.writeFileSync(path.join(wsOrchestrator, 'state.md'), wsState);
+}
+
 // Cheap checks inside the consumer before spending a live session:
 // handoff schema VALID, route resolves, real capture CLI passes the
 // dist_root binding and the browser launches.
@@ -868,6 +913,13 @@ function preflight(handoffRel: string): void {
   for (const [argv, label] of checks) {
     const r = spawnSync(argv[0], argv.slice(1), { cwd: CONSUMER, encoding: 'utf8' });
     if (r.status !== 0) fail('preflight ' + label + ' failed: ' + r.stdout + r.stderr);
+  }
+  // The repairs-gate resolution must succeed before a paid session launches:
+  // run-dir prints a run directory only when the .spec state resolves the
+  // handoff phase with repairs_with.
+  const r = spawnSync('bun', ['.claude/skills/_shared/scripts/gate-repairs.ts', 'run-dir', handoffRel], { cwd: CONSUMER, encoding: 'utf8' });
+  if (r.status !== 0 || r.stdout.trim().endsWith('NOT_REPAIRS_GATE')) {
+    fail('preflight repairs-gate failed: ' + r.stdout + r.stderr);
   }
   fs.rmSync(path.join(LANE_ABS, 'preflight-capture'), { recursive: true, force: true });
 }
@@ -967,6 +1019,7 @@ async function main(): Promise<void> {
     const handoff = buildHandoff();
     const handoffRel = LANE_REL + '/handoffs/test-verify.json';
     writeJson(path.join(CONSUMER, handoffRel), handoff);
+    fabricateSpecState();
     preflight(handoffRel);
     writeJson(path.join(recDir, 'handoff.json'), handoff);
     // Snapshot the staged lane for provenance and replay materialization
