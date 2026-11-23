@@ -9,7 +9,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError, normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
-import { activeWorkspace, rootSpecPath } from './paths';
+import { activeWorkspace, normalizeRepoRelative, rootSpecPath } from './paths';
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
 import { parseHandoffFile } from './handoff';
 import { sameBlueprintIdentity } from './blueprint-resolution';
@@ -1047,9 +1047,16 @@ function closingSweep(blueprint: string, phases: ParsedPhase[], nextPhaseName: s
 }
 
 // One swept record's declared roots: its admission baseline, else the
-// handoff's declared outputs for pre-baseline records.
+// handoff's declared outputs for pre-baseline records. A handoff declaring
+// outputs.deliverable_dir sweeps the declared directory too: item-path
+// baselines never see sibling files written under it.
 function closingRecordRoots(record: SkillDispatch, handoff: ParsedHandoff): string[] {
-  return record.baseline?.roots ?? resolveStepOutputs(handoff);
+  const roots = record.baseline?.roots ?? resolveStepOutputs(handoff);
+  const dir = handoff.outputs?.deliverable_dir;
+  if (typeof dir !== 'string' || dir.trim() === '') {
+    return roots;
+  }
+  return [...roots, normalizeRepoRelative(dir)];
 }
 
 export function deleteBlueprintPhaseRecords(
