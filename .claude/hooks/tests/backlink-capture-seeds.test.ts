@@ -21,7 +21,7 @@ test('seedTechPack materializes the slice pack inside a consumer without its fix
   const consumer = {
     root: consumerRoot,
     revision: 'test',
-    env: {},
+    env: { ...process.env } as Record<string, string>,
     trap_log_path: path.join(consumerRoot, 'trap.log'),
     trap_preload_flag: '--preload=' + trap,
     tracked_bytes: [],
