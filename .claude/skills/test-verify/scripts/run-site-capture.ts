@@ -1,13 +1,15 @@
 #!/usr/bin/env bun
 
-// finished-site-review plan D2: capture every route published in
-// <dist_root>/.build-origin.json at 360 and 1440 into --out (PNG + measured
-// JSON + capture-manifest.json). dist_root comes from the test-verify
-// handoff's inputs only; project_path falls back through the producer
-// handoff (image-slot-coverage candidate ordering). DIST_ROOT_* codes are
-// the dist-dir.js contract; SITE_REVIEW_CAPTURE_STUB=1 skips the browser.
-// The handoff's design inputs key capture reuse: a route keeps a passed
-// review's captures only while they are unchanged.
+// finished-site-review plan D2 + review-capture-by-unit: light-measure
+// every route published in <dist_root>/.build-origin.json at 360, pick the
+// looked-at routes by the unit rules, and capture only those at 360 and 1440
+// as scrolled tiles into --out (tile PNGs + measured JSON +
+// capture-manifest.json). dist_root comes from the test-verify handoff's
+// inputs only; project_path falls back through the producer handoff
+// (image-slot-coverage candidate ordering). DIST_ROOT_* codes are the
+// dist-dir.js contract; SITE_REVIEW_CAPTURE_STUB=1 skips the browser.
+// The handoff's design inputs key render-key carry: a looked-at page is
+// judged again only while its render key is unchanged.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -138,12 +140,15 @@ const main = async (): Promise<void> => {
     .map((key: string): string => stringField(inputs, key))
     .filter((value: string): boolean => value.length > 0)
     .map((value: string): string => resolveRepoPathField(value))
-    // The review checklist: a changed rule re-judges every route.
-    .concat(path.join(import.meta.dir, "..", "subroutines", "verify", "finished-site-review.md"));
+    .concat(import.meta.path, path.join(import.meta.dir, "..", "subroutines", "verify", "finished-site-review.md"));
   const stub = process.env.SITE_REVIEW_CAPTURE_STUB === "1";
   const browser: IsolatedBrowser | null = stub
     ? null
     : await launchIsolatedBrowser();
+  // Composition maps feed the selection engine; an undeclared or absent
+  // path takes the no-compositions path.
+  const compositionMapsInput = stringField(inputs, "composition_maps_path");
+  const compositionMapsPath = compositionMapsInput.length === 0 ? undefined : resolveRepoPathField(compositionMapsInput);
   let manifest: CaptureManifest;
   try {
     manifest = await captureFinishedSite({
@@ -153,14 +158,16 @@ const main = async (): Promise<void> => {
       browser,
       dependsOn: designInputs,
       measureCards: args.measureCards,
+      ...(compositionMapsPath === undefined ? {} : { compositionMapsPath }),
     });
   } finally {
     if (browser !== null) await closeBrowser(browser);
   }
   const manifestPath = path.join(outDir, "capture-manifest.json");
-  const reused = manifest.routes.filter((route) => route.reused).length;
+  const carried = manifest.routes.filter((route) => route.reused).length;
+  const light = manifest.total_routes - manifest.routes.length;
   process.stdout.write(
-    `CAPTURED ${manifestPath} ${manifest.routes.length} ran=${manifest.routes.length - reused} reused=${reused}\n`,
+    `CAPTURED ${manifestPath} ${manifest.routes.length} fresh=${manifest.routes.length - carried} carried=${carried} light=${light}\n`,
   );
 };
 

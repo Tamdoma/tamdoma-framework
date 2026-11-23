@@ -1,0 +1,759 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero",
+   "inspection-form",
+   "sheet",
+   "note",
+   "note",
+   "split-prose",
+   "split-prose",
+   "process-steps",
+   "split-prose",
+   "split-prose",
+   "note",
+   "prevention-plans",
+   "split-prose",
+   "trust-signals",
+   "note",
+   "local-area",
+   "note",
+   "faq",
+   "cta-banner",
+   "service-area-map",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero",
+    "layout_shape": "block"
+   },
+   {
+    "section": "inspection-form",
+    "layout_shape": "block"
+   },
+   {
+    "section": "sheet",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "prevention-plans",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "trust-signals",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-area",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "faq",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "service-area-map",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/cockroaches/tonawanda-ny",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call Now For Same-Day Service",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 727,
+     "left": 16,
+     "right": 329,
+     "bottom": 785,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "SUBMIT INFORMATION",
+    "href": null,
+    "bounds": {
+     "top": 1404,
+     "left": 36,
+     "right": 309,
+     "bottom": 1456,
+     "width": 273,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "where else roaches hide",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 1884,
+     "left": 113,
+     "right": 295,
+     "bottom": 1905,
+     "width": 181,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls office",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 8032,
+     "left": 16,
+     "right": 310,
+     "bottom": 8086,
+     "width": 294,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Tonawanda",
+    "href": "/locations/niagara-falls-ny/tonawanda",
+    "bounds": {
+     "top": 8064,
+     "left": 173,
+     "right": 263,
+     "bottom": 8086,
+     "width": 90,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls itself",
+    "href": "/cockroaches/niagara-falls-ny",
+    "bounds": {
+     "top": 8095,
+     "left": 16,
+     "right": 287,
+     "bottom": 8149,
+     "width": 271,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "bed bug treatment in Tonawanda",
+    "href": "/bed-bugs/tonawanda-ny",
+    "bounds": {
+     "top": 9082,
+     "left": 45,
+     "right": 266,
+     "bottom": 9131,
+     "width": 221,
+     "height": 49
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "contact us",
+    "href": "/contact",
+    "bounds": {
+     "top": 10045,
+     "left": 182,
+     "right": 269,
+     "bottom": 10068,
+     "width": 87,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 10109,
+     "left": 16,
+     "right": 329,
+     "bottom": 10167,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/cockroaches/tonawanda-ny",
+    "bounds": {
+     "top": 10179,
+     "left": 16,
+     "right": 329,
+     "bottom": 10237,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our cockroach treatment",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 10497,
+     "left": 129,
+     "right": 295,
+     "bottom": 10548,
+     "width": 166,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 10681,
+     "left": 16,
+     "right": 155,
+     "bottom": 10729,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 11098,
+     "left": 41,
+     "right": 178,
+     "bottom": 11142,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 11487,
+     "left": 41,
+     "right": 178,
+     "bottom": 11531,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 11876,
+     "left": 41,
+     "right": 178,
+     "bottom": 11920,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 12051,
+     "left": 16,
+     "right": 97,
+     "bottom": 12095,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 12095,
+     "left": 16,
+     "right": 139,
+     "bottom": 12139,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 12139,
+     "left": 16,
+     "right": 105,
+     "bottom": 12183,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 12183,
+     "left": 16,
+     "right": 111,
+     "bottom": 12227,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 12289,
+     "left": 16,
+     "right": 102,
+     "bottom": 12333,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 12333,
+     "left": 16,
+     "right": 85,
+     "bottom": 12377,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 12377,
+     "left": 16,
+     "right": 78,
+     "bottom": 12421,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 12421,
+     "left": 16,
+     "right": 51,
+     "bottom": 12465,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 12465,
+     "left": 16,
+     "right": 52,
+     "bottom": 12509,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 12509,
+     "left": 16,
+     "right": 113,
+     "bottom": 12553,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 12553,
+     "left": 16,
+     "right": 65,
+     "bottom": 12597,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 12289,
+     "left": 185,
+     "right": 221,
+     "bottom": 12333,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 12333,
+     "left": 185,
+     "right": 272,
+     "bottom": 12377,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 12377,
+     "left": 185,
+     "right": 218,
+     "bottom": 12421,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 12421,
+     "left": 185,
+     "right": 223,
+     "bottom": 12465,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 12465,
+     "left": 185,
+     "right": 219,
+     "bottom": 12509,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 12509,
+     "left": 185,
+     "right": 223,
+     "bottom": 12553,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 12553,
+     "left": 185,
+     "right": 329,
+     "bottom": 12609,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 12670,
+     "left": 16,
+     "right": 188,
+     "bottom": 12714,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 12714,
+     "left": 16,
+     "right": 99,
+     "bottom": 12758,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 12758,
+     "left": 16,
+     "right": 120,
+     "bottom": 12802,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 12802,
+     "left": 16,
+     "right": 138,
+     "bottom": 12846,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

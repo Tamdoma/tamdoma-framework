@@ -1,0 +1,782 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE-LOCATION",
+  "pageCount": 17,
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "pages": [
+    "bed-bugs",
+    "alden-ny",
+    "amherst-ny",
+    "cheektowaga-ny",
+    "clarence-ny",
+    "depew-ny",
+    "east-aurora-ny",
+    "eden-ny",
+    "hamburg-ny",
+    "kaisertown-ny",
+    "kenmore-ny",
+    "lackawanna-ny",
+    "lancaster-ny",
+    "bed-bugs-north-buffalo-ny",
+    "orchard-park-ny",
+    "west-seneca-ny",
+    "williamsville-ny"
+  ],
+  "chrome": {
+    "header": "comp-site-header",
+    "footer": "comp-site-footer",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero",
+        "variant": "image",
+        "content_mapping": "hero",
+        "shape": "hero",
+        "rationale": "Approved service-hub/city-service pattern: hero with copy, call buttons, stat rail and the page's inspection form card (owns id=\"inspection-form\"). The dark top band carries the transparent header. Writer CTA lines vary across members (tel link or plain label), so the approved Buffalo-office call button is bound as a literal. Samples: bed-bugs, alden-ny, amherst-ny. Image variant: each member shows its pest's hero (by_page, reviewed). The image variant has no stat rail, so stats are not bound, and the form action prop is action.",
+        "background": {
+          "component_owned": {
+            "component": "comp-section-hero",
+            "variant": "image"
+          }
+        },
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "hero",
+          "sources": [
+            "hero"
+          ],
+          "component": "comp-section-hero",
+          "props": {
+            "heading": {
+              "ref": "hero"
+            },
+            "content": {
+              "ref": "hero"
+            },
+            "ctaText": {
+              "literal": "Call Now For Same-Day Service"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "716-800-2847"
+            },
+            "secondaryCtaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "formTitle": {
+              "literal": "Fill Out Our Form To Request an Inspection!"
+            },
+            "submitLabel": {
+              "literal": "SUBMIT INFORMATION"
+            }
+          },
+          "shown": [
+            "heading",
+            "content",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref",
+            "formTitle",
+            "submitLabel",
+            "action"
+          ],
+          "outside": {
+            "action": "form-integration"
+          }
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "bed-bugs": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "alden-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "amherst-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "cheektowaga-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "clarence-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "depew-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "east-aurora-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "eden-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "hamburg-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "kaisertown-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "kenmore-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "lackawanna-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "lancaster-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "bed-bugs-north-buffalo-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "orchard-park-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "west-seneca-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              },
+              "williamsville-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+                "alt": "Bed bugs along the seam of a mattress"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "component": "comp-section-feature-blocks",
+        "variant": "base",
+        "content_mapping": "pest-signs",
+        "shape": "list-items",
+        "rationale": "1 of 17 members write 2 or more items for pest-signs, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "pest-signs",
+          "sources": [
+            "pest-signs"
+          ],
+          "component": "comp-section-feature-blocks",
+          "props": {
+            "heading": {
+              "ref": "pest-signs"
+            },
+            "intro": {
+              "ref": "pest-signs"
+            },
+            "items": {
+              "ref": "pest-signs"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-feature-blocks",
+        "variant": "base",
+        "content_mapping": "pest-facts",
+        "shape": "list-items",
+        "rationale": "1 of 17 members write 2 or more items for pest-facts, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "pest-facts",
+          "sources": [
+            "pest-facts"
+          ],
+          "component": "comp-section-feature-blocks",
+          "props": {
+            "heading": {
+              "ref": "pest-facts"
+            },
+            "intro": {
+              "ref": "pest-facts"
+            },
+            "items": {
+              "ref": "pest-facts"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 4,
+        "component": "comp-section-split-prose",
+        "variant": "image",
+        "content_mapping": "service-intro",
+        "shape": "body-prose",
+        "rationale": "Single-narrative section: heading column plus prose column (library lists service-intro for split prose). Image variant: client crop of the pest where one exists, else the pest's generated scene, captioned by what it shows only (by_page, reviewed).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-intro",
+          "sources": [
+            "service-intro"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-intro"
+            },
+            "content": {
+              "ref": "service-intro"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "bed-bugs": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "alden-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "amherst-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "cheektowaga-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "clarence-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "depew-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "east-aurora-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "eden-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "hamburg-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "kaisertown-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "kenmore-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "lackawanna-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "lancaster-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "bed-bugs-north-buffalo-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "orchard-park-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "west-seneca-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              },
+              "williamsville-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+                "alt": "Bed bug on woven fabric"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 5,
+        "component": "comp-section-process-steps",
+        "variant": "base",
+        "content_mapping": "process-steps",
+        "shape": "process-steps",
+        "rationale": "Every member writes 2 or more steps for process-steps, so the collection component renders them.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "process-steps",
+          "sources": [
+            "process-steps"
+          ],
+          "component": "comp-section-process-steps",
+          "props": {
+            "heading": {
+              "ref": "process-steps"
+            },
+            "steps": {
+              "ref": "process-steps"
+            },
+            "content": {
+              "ref": "process-steps"
+            }
+          },
+          "shown": [
+            "heading",
+            "steps"
+          ]
+        }
+      },
+      {
+        "order": 6,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "service-benefits",
+        "shape": "body-prose",
+        "rationale": "Single-narrative section (library lists service-benefits for split prose).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-benefits",
+          "sources": [
+            "service-benefits"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "service-benefits"
+            },
+            "content": {
+              "ref": "service-benefits"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 7,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "diy-vs-professional",
+        "shape": "body-prose",
+        "rationale": "Library specimen for split prose is this exact section. Its section id is the #diy-vs-professional anchor linked from the hub's pest-facts.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "diy-vs-professional",
+          "sources": [
+            "diy-vs-professional"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "diy-vs-professional"
+            },
+            "content": {
+              "ref": "diy-vs-professional"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 8,
+        "component": "comp-section-feature-blocks",
+        "variant": "base",
+        "content_mapping": "property-types",
+        "shape": "list-items",
+        "rationale": "1 of 17 members write 2 or more items for property-types, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "property-types",
+          "sources": [
+            "property-types"
+          ],
+          "component": "comp-section-feature-blocks",
+          "props": {
+            "heading": {
+              "ref": "property-types"
+            },
+            "intro": {
+              "ref": "property-types"
+            },
+            "items": {
+              "ref": "property-types"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 9,
+        "component": "comp-section-prevention-plans",
+        "variant": "base",
+        "content_mapping": "prevention-plans",
+        "shape": "body-prose",
+        "rationale": "1 of 17 members write 2 or more items for prevention-plans, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "prevention-plans",
+          "sources": [
+            "prevention-plans"
+          ],
+          "component": "comp-section-prevention-plans",
+          "props": {
+            "heading": {
+              "ref": "prevention-plans"
+            },
+            "content": {
+              "ref": "prevention-plans"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 10,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "cost-factors",
+        "shape": "body-prose",
+        "rationale": "Single-narrative section (library lists cost-factors for split prose).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cost-factors",
+          "sources": [
+            "cost-factors"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "cost-factors"
+            },
+            "content": {
+              "ref": "cost-factors"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 11,
+        "component": "comp-section-trust-signals",
+        "variant": "base",
+        "content_mapping": "trust-signals",
+        "shape": "list-items",
+        "rationale": "1 of 17 members write 2 or more items for trust-signals, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "trust-signals",
+          "sources": [
+            "trust-signals"
+          ],
+          "component": "comp-section-trust-signals",
+          "props": {
+            "heading": {
+              "ref": "trust-signals"
+            },
+            "intro": {
+              "ref": "trust-signals"
+            },
+            "items": {
+              "ref": "trust-signals"
+            }
+          },
+          "shown": [
+            "heading",
+            "intro"
+          ]
+        }
+      },
+      {
+        "order": 12,
+        "component": "comp-section-testimonials",
+        "variant": "base",
+        "content_mapping": "testimonials",
+        "shape": "list-items",
+        "rationale": "7 of 17 members write 2 or more items for testimonials, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "testimonials",
+          "sources": [
+            "testimonials"
+          ],
+          "component": "comp-section-testimonials",
+          "props": {
+            "heading": {
+              "ref": "testimonials"
+            },
+            "intro": {
+              "ref": "testimonials"
+            },
+            "items": {
+              "ref": "testimonials"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 13,
+        "component": "comp-section-local-area",
+        "variant": "base",
+        "content_mapping": "local-area",
+        "shape": "body-prose",
+        "rationale": "Approved local-area band: heading, place prose and the Erie and Niagara county map tile.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "local-area",
+          "sources": [
+            "local-area"
+          ],
+          "component": "comp-section-local-area",
+          "props": {
+            "heading": {
+              "ref": "local-area"
+            },
+            "content": {
+              "ref": "local-area"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 14,
+        "component": "comp-section-faq",
+        "variant": "base",
+        "content_mapping": "faq",
+        "shape": "faq",
+        "rationale": "Every member writes 2 or more items for faq, so the collection component renders them.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "faq",
+          "sources": [
+            "faq"
+          ],
+          "component": "comp-section-faq",
+          "props": {
+            "heading": {
+              "ref": "faq"
+            },
+            "items": {
+              "ref": "faq"
+            },
+            "outro": {
+              "ref": "faq"
+            }
+          },
+          "shown": [
+            "heading",
+            "items"
+          ]
+        }
+      },
+      {
+        "order": 15,
+        "component": "comp-section-cta-banner",
+        "variant": "base",
+        "content_mapping": "cta-banner",
+        "shape": "cta",
+        "rationale": "Approved deep CTA banner with the Buffalo-office call button and the request-an-inspection button pointing at the hero form card, which owns id=\"inspection-form\" on the page. This is the writer's cta-banner section, not an added closing CTA.",
+        "background": "deep",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cta-banner",
+          "sources": [
+            "cta-banner"
+          ],
+          "component": "comp-section-cta-banner",
+          "props": {
+            "heading": {
+              "ref": "cta-banner"
+            },
+            "body": {
+              "ref": "cta-banner"
+            },
+            "ctaText": {
+              "literal": "Call 716-800-2847"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "Request an inspection"
+            },
+            "secondaryCtaHref": {
+              "literal": "#inspection-form"
+            }
+          },
+          "shown": [
+            "heading",
+            "body",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref"
+          ]
+        }
+      },
+      {
+        "order": 16,
+        "component": "comp-section-service-area-map",
+        "variant": "base",
+        "content_mapping": "service-area-map",
+        "shape": "related-links",
+        "rationale": "1 of 17 members write 2 or more items for service-area-map, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-area-map",
+          "sources": [
+            "service-area-map"
+          ],
+          "component": "comp-section-service-area-map",
+          "props": {
+            "heading": {
+              "ref": "service-area-map"
+            },
+            "intro": {
+              "ref": "service-area-map"
+            },
+            "items": {
+              "ref": "service-area-map"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,819 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero",
+   "inspection-form",
+   "sheet",
+   "note",
+   "note",
+   "split-prose",
+   "process-steps",
+   "split-prose",
+   "split-prose",
+   "note",
+   "prevention-plans",
+   "split-prose",
+   "trust-signals",
+   "note",
+   "local-area",
+   "faq",
+   "cta-banner",
+   "service-area-map",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero",
+    "layout_shape": "block"
+   },
+   {
+    "section": "inspection-form",
+    "layout_shape": "block"
+   },
+   {
+    "section": "sheet",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "prevention-plans",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "trust-signals",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-area",
+    "layout_shape": "block"
+   },
+   {
+    "section": "faq",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "service-area-map",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/bed-bugs/lockport-ny",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call Now For Same-Day Service",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 658,
+     "left": 16,
+     "right": 329,
+     "bottom": 716,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "SUBMIT INFORMATION",
+    "href": null,
+    "bounds": {
+     "top": 1335,
+     "left": 36,
+     "right": 309,
+     "bottom": 1387,
+     "width": 273,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "the complete list of bed bug signs and first steps",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 1900,
+     "left": 45,
+     "right": 294,
+     "bottom": 1949,
+     "width": 249,
+     "height": 49
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our bed bug overview",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 2409,
+     "left": 45,
+     "right": 291,
+     "bottom": 2458,
+     "width": 246,
+     "height": 49
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "how to prepare for bed bug treatment",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 4187,
+     "left": 16,
+     "right": 316,
+     "bottom": 4234,
+     "width": 300,
+     "height": 47
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our bed bug reviews",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 7767,
+     "left": 96,
+     "right": 248,
+     "bottom": 7788,
+     "width": 152,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our Sanborn office",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 8458,
+     "left": 16,
+     "right": 327,
+     "bottom": 8512,
+     "width": 311,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "pest control in Lockport",
+    "href": "/locations/sanborn-ny/lockport",
+    "bounds": {
+     "top": 8521,
+     "left": 16,
+     "right": 281,
+     "bottom": 8575,
+     "width": 265,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our bed bug guide",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 9603,
+     "left": 150,
+     "right": 285,
+     "bottom": 9624,
+     "width": 135,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 9863,
+     "left": 120,
+     "right": 244,
+     "bottom": 9886,
+     "width": 124,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "send us a message",
+    "href": "/contact",
+    "bounds": {
+     "top": 10020,
+     "left": 134,
+     "right": 311,
+     "bottom": 10075,
+     "width": 177,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 10115,
+     "left": 16,
+     "right": 329,
+     "bottom": 10173,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/bed-bugs/lockport-ny",
+    "bounds": {
+     "top": 10185,
+     "left": 16,
+     "right": 329,
+     "bottom": 10243,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "bed bugs in Sanborn",
+    "href": "/bed-bugs/sanborn-ny",
+    "bounds": {
+     "top": 10536,
+     "left": 18,
+     "right": 318,
+     "bottom": 10588,
+     "width": 300,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "cockroaches in Lockport",
+    "href": "/cockroaches/lockport-ny",
+    "bounds": {
+     "top": 10566,
+     "left": 45,
+     "right": 327,
+     "bottom": 10618,
+     "width": 282,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our bed bug service",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 10596,
+     "left": 21,
+     "right": 300,
+     "bottom": 10647,
+     "width": 279,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 10780,
+     "left": 16,
+     "right": 155,
+     "bottom": 10828,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 11197,
+     "left": 41,
+     "right": 178,
+     "bottom": 11241,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 11586,
+     "left": 41,
+     "right": 178,
+     "bottom": 11630,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 11975,
+     "left": 41,
+     "right": 178,
+     "bottom": 12019,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 12150,
+     "left": 16,
+     "right": 97,
+     "bottom": 12194,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 12194,
+     "left": 16,
+     "right": 139,
+     "bottom": 12238,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 12238,
+     "left": 16,
+     "right": 105,
+     "bottom": 12282,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 12282,
+     "left": 16,
+     "right": 111,
+     "bottom": 12326,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 12388,
+     "left": 16,
+     "right": 102,
+     "bottom": 12432,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 12432,
+     "left": 16,
+     "right": 85,
+     "bottom": 12476,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 12476,
+     "left": 16,
+     "right": 78,
+     "bottom": 12520,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 12520,
+     "left": 16,
+     "right": 51,
+     "bottom": 12564,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 12564,
+     "left": 16,
+     "right": 52,
+     "bottom": 12608,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 12608,
+     "left": 16,
+     "right": 113,
+     "bottom": 12652,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 12652,
+     "left": 16,
+     "right": 65,
+     "bottom": 12696,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 12388,
+     "left": 185,
+     "right": 221,
+     "bottom": 12432,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 12432,
+     "left": 185,
+     "right": 272,
+     "bottom": 12476,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 12476,
+     "left": 185,
+     "right": 218,
+     "bottom": 12520,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 12520,
+     "left": 185,
+     "right": 223,
+     "bottom": 12564,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 12564,
+     "left": 185,
+     "right": 219,
+     "bottom": 12608,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 12608,
+     "left": 185,
+     "right": 223,
+     "bottom": 12652,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 12652,
+     "left": 185,
+     "right": 329,
+     "bottom": 12708,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 12769,
+     "left": 16,
+     "right": 188,
+     "bottom": 12813,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 12813,
+     "left": 16,
+     "right": 99,
+     "bottom": 12857,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 12857,
+     "left": 16,
+     "right": 120,
+     "bottom": 12901,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 12901,
+     "left": 16,
+     "right": 138,
+     "bottom": 12945,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

@@ -64,15 +64,17 @@ Run:
 bun .claude/skills/test-verify/scripts/run-site-capture.ts --handoff <test-verify-handoff-path> --out <log_dir>/site-review/capture
 ```
 
-Exit 0 writes `capture-manifest.json` shaped `{capture_id, routes:[{url_path, reused, prior_review?, captures:[{width, png, measured_json, png_sha256}]}]}` plus per-route `<slug>-<w>.png` and `<slug>-<w>.json` at widths 360 and 1440, covering exactly the routes in `<dist_root>/.build-origin.json`. Each measured JSON carries `section_surfaces` (per-section id, role, bounding boxes, computed background and text color pair) and `action_inventory` (rendered link/button labels with `href`). Product routes may also carry storefront evidence: `first_screen` (scroll-0 action and price-candidate bounds), `consent` (covering-overlay state before/after identified dismissal), `images` plus `image_flags`, `cards` (per-variant hit-test ownership), and `timings`.
+Exit 0 writes `capture-manifest.json` shaped `{capture_id, total_routes, routes:[{url_path, selection, render_key, reused, prior_review?, prior_findings?, captures:[{width, png, measured_json, png_sha256, tiles:[{png, png_sha256, scroll_y}]}]}]}` plus per-route `<slug>-<w>-tile-NN.png` scrolled tiles and `<slug>-<w>.json` at widths 360 and 1440 for the looked-at routes only. `total_routes` is the published census; `routes[]` holds the looked-at pages the script picked: per page file with 2+ routes and per (page file, composition template) pair the smallest member set showing every section name in `structure_signature`, every custom and status page, and every member whose `first_screen.actions` bounds leave the 360 px viewport — each entry's `selection` records the rules that picked it (`family-coverage`, `custom-page`, `status-page`, `action-bounds`). Unselected routes were light-measured only: no screenshots, focus walk, JS-off reload or card probe. Each measured JSON carries `section_surfaces` (per-section id, role, bounding boxes, computed background and text color pair), `action_inventory` (rendered link/button labels with `href`, origin-relative) and `tiles` (the scrolled tile files with their scroll offsets). Product routes may also carry storefront evidence: `first_screen` (scroll-0 action and price-candidate bounds), `consent` (covering-overlay state before/after identified dismissal), `images` plus `image_flags`, `cards` (per-variant hit-test ownership), and `timings`. Looping animations are held at a fixed time before each screenshot and same-origin URLs record origin-relative, so a rebuilt capture of an unchanged page matches the previous run's bytes.
 
-A route is `reused: true` only when its HTML, the shared dist outputs, the capture code and the design inputs named in the handoff are byte-identical to captures that the previous `site-review.json` (bound by its `capture_id`) judged `pass`. Its `prior_review` carries that route entry. Every other route is captured fresh with `reused: false`.
+A looked-at route is `reused: true` when its `render_key` — the tile hashes plus the `REVIEW_EVIDENCE_FIELDS` pick of both measured JSONs (`site-capture.ts` exports the list) plus the judging inputs (capture code, the handoff's design inputs, this checklist, capture settings) — matches the previous bound manifest/review's key for the route. Its `prior_review` carries that route entry verbatim (whatever its result) and `prior_findings` every prior finding naming it. Every other looked-at route is captured fresh with `reused: false`.
+
+For each carried route, use `prior_review` in the new review's `routes` and include its `prior_findings` in the new review's `findings`, including findings from routes that failed. Apply the existing sanctions and verdict rules to the combined findings.
 
 A non-zero exit printing a `DIST_ROOT_*` code or `BROWSER_UNAVAILABLE` on stderr is a `HALT:` propagating that code verbatim. These are the only HALT paths; no review finding ever halts.
 
 ## Step 2: Judge
 
-For every `reused: false` route in `capture-manifest.json`, read both PNG widths and the measured JSON beside the approved design inputs and apply the checklist. One finding per defect. A `reused: true` route is not judged again: its `prior_review` entry goes into `site-review.json` as is.
+For every looked-at route with `reused: false` in `capture-manifest.json`, read all tiles in `captures[].tiles` in order and the measured JSON at each width beside the approved design inputs, then apply the checklist. One finding per defect. A `reused: true` route is not judged again: its `prior_review` entry goes into `site-review.json` as is.
 
 | judgment | question | evidence inputs | valid variations |
 |---|---|---|---|
@@ -127,9 +129,9 @@ Write `<log_dir>/site-review/site-review.json`:
 }
 ```
 
-`routes` lists every manifest route, judged or carried. `capture_id` binds this review to these captures; a later capture reuses only routes this review passed.
+`routes` lists every manifest route, judged or carried. `capture_id` binds this review to these captures; a later capture reuses any looked-at route whose render key still matches, whatever its result here — the carried `prior_review` and `prior_findings` land in the next review the way Step 1 describes, so a failed route keeps being reported until its render changes.
 
-`unproven` is required and must be filled — a model-judged review never proves exhaustive coverage of form defects.
+`unproven` is required and must be filled — a model-judged review never proves exhaustive coverage of form defects, and a defect inside one section on a looked-at route's unselected sibling stays unproven.
 
 ## Step 4: Sanctions, verdict, and emit
 
@@ -161,4 +163,4 @@ Each emitted batch-producer finding gains `producer_output_dir` as an envelope p
 
 A route the manifest does not carry has no batch repair unit. The default 404 and generated thank-you/form-error pages are owned by `dev-build-astro/finalize/page-assembly-finalize`, which runs after the page batches. Findings on these routes go to the operator with that finalize ownership cited for repair through the owning phase. Never invent assembly manifest rows for them, and never turn their form findings into `kind: unmappable` or block emission of other repairs.
 
-coverage_basis: scope=census; surface=every route in <dist_root>/.build-origin.json; renditions=browser captures at 360 and 1440 plus measured section_surfaces and action_inventory against the approved design inputs, reused=<n> routes carried from the review bound by capture_id
+coverage_basis: scope=census; surface=every route in <dist_root>/.build-origin.json light-measured at 360, with the looked-at routes fully captured; renditions=scrolled tiles at 360 and 1440 plus measured section_surfaces and action_inventory against the approved design inputs for the looked-at routes, reused=<n> routes carried from the review bound by capture_id

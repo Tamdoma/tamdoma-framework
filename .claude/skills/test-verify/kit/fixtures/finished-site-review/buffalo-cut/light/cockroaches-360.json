@@ -1,0 +1,969 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero",
+   "inspection-form",
+   "sheet",
+   "feature-blocks",
+   "note",
+   "split-prose",
+   "split-prose",
+   "process-steps",
+   "split-prose",
+   "split-prose",
+   "feature-blocks",
+   "prevention-plans",
+   "split-prose",
+   "trust-signals",
+   "testimonials",
+   "local-area",
+   "note",
+   "faq",
+   "cta-banner",
+   "service-area-map",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero",
+    "layout_shape": "block"
+   },
+   {
+    "section": "inspection-form",
+    "layout_shape": "block"
+   },
+   {
+    "section": "sheet",
+    "layout_shape": "block"
+   },
+   {
+    "section": "feature-blocks",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "feature-blocks",
+    "layout_shape": "block"
+   },
+   {
+    "section": "prevention-plans",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "trust-signals",
+    "layout_shape": "block"
+   },
+   {
+    "section": "testimonials",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-area",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "faq",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "service-area-map",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call Now For Same-Day Service",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 761,
+     "left": 16,
+     "right": 329,
+     "bottom": 819,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "SUBMIT INFORMATION",
+    "href": null,
+    "bounds": {
+     "top": 1439,
+     "left": 36,
+     "right": 309,
+     "bottom": 1491,
+     "width": 273,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "commercial pest control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 10074,
+     "left": 63,
+     "right": 246,
+     "bottom": 10095,
+     "width": 183,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo office",
+    "href": "/",
+    "bounds": {
+     "top": 14290,
+     "left": 210,
+     "right": 315,
+     "bottom": 14312,
+     "width": 105,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Everything we treat",
+    "href": "/services",
+    "bounds": {
+     "top": 15403,
+     "left": 45,
+     "right": 195,
+     "bottom": 15424,
+     "width": 150,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "contact us",
+    "href": "/contact",
+    "bounds": {
+     "top": 16769,
+     "left": 52,
+     "right": 139,
+     "bottom": 16792,
+     "width": 87,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16832,
+     "left": 16,
+     "right": 329,
+     "bottom": 16890,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 16902,
+     "left": 16,
+     "right": 329,
+     "bottom": 16960,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Niagara Falls Niagara Falls office, 716-247-4090",
+    "href": "/cockroaches/niagara-falls-ny",
+    "bounds": {
+     "top": 17245,
+     "left": 16,
+     "right": 168,
+     "bottom": 17407,
+     "width": 152,
+     "height": 162
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Sanborn Sanborn office, 716-800-2847",
+    "href": "/cockroaches/sanborn-ny",
+    "bounds": {
+     "top": 17245,
+     "left": 178,
+     "right": 329,
+     "bottom": 17407,
+     "width": 152,
+     "height": 162
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Alden",
+    "href": "/cockroaches/alden-ny",
+    "bounds": {
+     "top": 17417,
+     "left": 16,
+     "right": 168,
+     "bottom": 17491,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Amherst",
+    "href": "/cockroaches/amherst-ny",
+    "bounds": {
+     "top": 17417,
+     "left": 178,
+     "right": 329,
+     "bottom": 17491,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Cheektowaga",
+    "href": "/cockroaches/cheektowaga-ny",
+    "bounds": {
+     "top": 17501,
+     "left": 16,
+     "right": 168,
+     "bottom": 17604,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Clarence",
+    "href": "/cockroaches/clarence-ny",
+    "bounds": {
+     "top": 17501,
+     "left": 178,
+     "right": 329,
+     "bottom": 17604,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Depew",
+    "href": "/cockroaches/depew-ny",
+    "bounds": {
+     "top": 17614,
+     "left": 16,
+     "right": 168,
+     "bottom": 17716,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in East Aurora",
+    "href": "/cockroaches/east-aurora-ny",
+    "bounds": {
+     "top": 17614,
+     "left": 178,
+     "right": 329,
+     "bottom": 17716,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Eden",
+    "href": "/cockroaches/eden-ny",
+    "bounds": {
+     "top": 17726,
+     "left": 16,
+     "right": 168,
+     "bottom": 17800,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Hamburg",
+    "href": "/cockroaches/hamburg-ny",
+    "bounds": {
+     "top": 17726,
+     "left": 178,
+     "right": 329,
+     "bottom": 17800,
+     "width": 152,
+     "height": 74
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Kaisertown",
+    "href": "/cockroaches/kaisertown-ny",
+    "bounds": {
+     "top": 17810,
+     "left": 16,
+     "right": 168,
+     "bottom": 17912,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Kenmore",
+    "href": "/cockroaches/kenmore-ny",
+    "bounds": {
+     "top": 17810,
+     "left": 178,
+     "right": 329,
+     "bottom": 17912,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Lackawanna",
+    "href": "/cockroaches/lackawanna-ny",
+    "bounds": {
+     "top": 17922,
+     "left": 16,
+     "right": 168,
+     "bottom": 18024,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Lancaster",
+    "href": "/cockroaches/lancaster-ny",
+    "bounds": {
+     "top": 17922,
+     "left": 178,
+     "right": 329,
+     "bottom": 18024,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in North Buffalo",
+    "href": "/cockroaches/north-buffalo-ny",
+    "bounds": {
+     "top": 18034,
+     "left": 16,
+     "right": 168,
+     "bottom": 18136,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Orchard Park",
+    "href": "/cockroaches/orchard-park-ny",
+    "bounds": {
+     "top": 18034,
+     "left": 178,
+     "right": 329,
+     "bottom": 18136,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in West Seneca",
+    "href": "/cockroaches/west-seneca-ny",
+    "bounds": {
+     "top": 18146,
+     "left": 16,
+     "right": 168,
+     "bottom": 18248,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches in Williamsville",
+    "href": "/cockroaches/williamsville-ny",
+    "bounds": {
+     "top": 18146,
+     "left": 178,
+     "right": 329,
+     "bottom": 18248,
+     "width": 152,
+     "height": 102
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 18376,
+     "left": 16,
+     "right": 155,
+     "bottom": 18424,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 18794,
+     "left": 41,
+     "right": 178,
+     "bottom": 18838,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 19182,
+     "left": 41,
+     "right": 178,
+     "bottom": 19226,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 19571,
+     "left": 41,
+     "right": 178,
+     "bottom": 19615,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 19747,
+     "left": 16,
+     "right": 97,
+     "bottom": 19791,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 19791,
+     "left": 16,
+     "right": 139,
+     "bottom": 19835,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 19835,
+     "left": 16,
+     "right": 105,
+     "bottom": 19879,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 19879,
+     "left": 16,
+     "right": 111,
+     "bottom": 19923,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 19984,
+     "left": 16,
+     "right": 102,
+     "bottom": 20028,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 20028,
+     "left": 16,
+     "right": 85,
+     "bottom": 20072,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 20072,
+     "left": 16,
+     "right": 78,
+     "bottom": 20116,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 20116,
+     "left": 16,
+     "right": 51,
+     "bottom": 20160,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 20160,
+     "left": 16,
+     "right": 52,
+     "bottom": 20204,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 20204,
+     "left": 16,
+     "right": 113,
+     "bottom": 20248,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 20248,
+     "left": 16,
+     "right": 65,
+     "bottom": 20292,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 19984,
+     "left": 185,
+     "right": 221,
+     "bottom": 20028,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 20028,
+     "left": 185,
+     "right": 272,
+     "bottom": 20072,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 20072,
+     "left": 185,
+     "right": 218,
+     "bottom": 20116,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 20116,
+     "left": 185,
+     "right": 223,
+     "bottom": 20160,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 20160,
+     "left": 185,
+     "right": 219,
+     "bottom": 20204,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 20204,
+     "left": 185,
+     "right": 223,
+     "bottom": 20248,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 20248,
+     "left": 185,
+     "right": 329,
+     "bottom": 20304,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 20366,
+     "left": 16,
+     "right": 188,
+     "bottom": 20410,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 20410,
+     "left": 16,
+     "right": 99,
+     "bottom": 20454,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 20454,
+     "left": 16,
+     "right": 120,
+     "bottom": 20498,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 20498,
+     "left": 16,
+     "right": 138,
+     "bottom": 20542,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

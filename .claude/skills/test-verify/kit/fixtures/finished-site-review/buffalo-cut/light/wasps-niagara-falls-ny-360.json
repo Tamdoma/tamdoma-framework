@@ -1,0 +1,815 @@
+{
+ "structure_signature": {
+  "section_order": [
+   "skip-link",
+   "site-header",
+   "dropdown-services",
+   "mega-menu-service-areas",
+   "hero",
+   "inspection-form",
+   "sheet",
+   "note",
+   "note",
+   "split-prose",
+   "split-prose",
+   "process-steps",
+   "split-prose",
+   "split-prose",
+   "note",
+   "prevention-plans",
+   "split-prose",
+   "trust-signals",
+   "testimonials",
+   "local-area",
+   "note",
+   "faq",
+   "cta-banner",
+   "service-area-map",
+   "site-footer"
+  ],
+  "sections": [
+   {
+    "section": "skip-link",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-header",
+    "layout_shape": "block"
+   },
+   {
+    "section": "dropdown-services",
+    "layout_shape": "block"
+   },
+   {
+    "section": "mega-menu-service-areas",
+    "layout_shape": "block"
+   },
+   {
+    "section": "hero",
+    "layout_shape": "block"
+   },
+   {
+    "section": "inspection-form",
+    "layout_shape": "block"
+   },
+   {
+    "section": "sheet",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "process-steps",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "prevention-plans",
+    "layout_shape": "block"
+   },
+   {
+    "section": "split-prose",
+    "layout_shape": "block"
+   },
+   {
+    "section": "trust-signals",
+    "layout_shape": "block"
+   },
+   {
+    "section": "testimonials",
+    "layout_shape": "block"
+   },
+   {
+    "section": "local-area",
+    "layout_shape": "block"
+   },
+   {
+    "section": "note",
+    "layout_shape": "block"
+   },
+   {
+    "section": "faq",
+    "layout_shape": "block"
+   },
+   {
+    "section": "cta-banner",
+    "layout_shape": "block"
+   },
+   {
+    "section": "service-area-map",
+    "layout_shape": "block"
+   },
+   {
+    "section": "site-footer",
+    "layout_shape": "block"
+   }
+  ]
+ },
+ "first_screen": {
+  "status": "complete",
+  "scroll_y": 0,
+  "vw": 360,
+  "vh": 800,
+  "actions": [
+   {
+    "tag": "a",
+    "label": "Skip to content",
+    "href": "/wasps/niagara-falls-ny",
+    "bounds": {
+     "top": -64,
+     "left": 16,
+     "right": 163,
+     "bottom": -12,
+     "width": 147,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 16,
+     "left": 16,
+     "right": 126,
+     "bottom": 60,
+     "width": 110,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 16,
+     "left": 134,
+     "right": 277,
+     "bottom": 60,
+     "width": 143,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Menu",
+    "href": null,
+    "bounds": {
+     "top": 16,
+     "left": 285,
+     "right": 329,
+     "bottom": 60,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call Now For Same-Day Service",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 629,
+     "left": 16,
+     "right": 329,
+     "bottom": 687,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "SUBMIT INFORMATION",
+    "href": null,
+    "bounds": {
+     "top": 1306,
+     "left": 36,
+     "right": 309,
+     "bottom": 1358,
+     "width": 273,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "the full list of wasp nest signs",
+    "href": "/wasps",
+    "bounds": {
+     "top": 1927,
+     "left": 45,
+     "right": 278,
+     "bottom": 1976,
+     "width": 233,
+     "height": 49
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "the full risks of wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 2915,
+     "left": 16,
+     "right": 183,
+     "bottom": 2937,
+     "width": 167,
+     "height": 22
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our wasp control comparison",
+    "href": "/wasps",
+    "bounds": {
+     "top": 4560,
+     "left": 16,
+     "right": 271,
+     "bottom": 4614,
+     "width": 255,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our wasp prevention steps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 5490,
+     "left": 45,
+     "right": 270,
+     "bottom": 5540,
+     "width": 225,
+     "height": 51
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Previous reviews",
+    "href": null,
+    "bounds": {
+     "top": 6834,
+     "left": 233,
+     "right": 277,
+     "bottom": 6878,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "button",
+    "label": "Next reviews",
+    "href": null,
+    "bounds": {
+     "top": 6834,
+     "left": 285,
+     "right": 329,
+     "bottom": 6878,
+     "width": 44,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our Niagara Falls office",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 7760,
+     "left": 16,
+     "right": 318,
+     "bottom": 7814,
+     "width": 302,
+     "height": 54
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Everything we treat",
+    "href": "/services",
+    "bounds": {
+     "top": 8691,
+     "left": 112,
+     "right": 262,
+     "bottom": 8712,
+     "width": 150,
+     "height": 21
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Send us a message",
+    "href": "/contact",
+    "bounds": {
+     "top": 9620,
+     "left": 93,
+     "right": 248,
+     "bottom": 9643,
+     "width": 155,
+     "height": 23
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 9683,
+     "left": 16,
+     "right": 329,
+     "bottom": 9741,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Request an inspection",
+    "href": "/wasps/niagara-falls-ny",
+    "bounds": {
+     "top": 9753,
+     "left": 16,
+     "right": 329,
+     "bottom": 9811,
+     "width": 313,
+     "height": 58
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "our full guide to wasp control",
+    "href": "/wasps",
+    "bounds": {
+     "top": 10037,
+     "left": 85,
+     "right": 320,
+     "bottom": 10089,
+     "width": 236,
+     "height": 52
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps The full guide to wasp control: nest signs, species, treatment and prevention.",
+    "href": "/wasps",
+    "bounds": {
+     "top": 10134,
+     "left": 16,
+     "right": 329,
+     "bottom": 10220,
+     "width": 313,
+     "height": 86
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "",
+    "href": "/",
+    "bounds": {
+     "top": 10348,
+     "left": 16,
+     "right": 155,
+     "bottom": 10396,
+     "width": 139,
+     "height": 48
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 10765,
+     "left": 41,
+     "right": 178,
+     "bottom": 10809,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 11154,
+     "left": 41,
+     "right": 178,
+     "bottom": 11198,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "716-800-2847",
+    "href": "tel:+17168002847",
+    "bounds": {
+     "top": 11543,
+     "left": 41,
+     "right": 178,
+     "bottom": 11587,
+     "width": 137,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Buffalo NY",
+    "href": "/",
+    "bounds": {
+     "top": 11718,
+     "left": 16,
+     "right": 97,
+     "bottom": 11762,
+     "width": 81,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Niagara Falls NY",
+    "href": "/locations/niagara-falls-ny",
+    "bounds": {
+     "top": 11762,
+     "left": 16,
+     "right": 139,
+     "bottom": 11806,
+     "width": 123,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Sanborn NY",
+    "href": "/locations/sanborn-ny",
+    "bounds": {
+     "top": 11806,
+     "left": 16,
+     "right": 105,
+     "bottom": 11850,
+     "width": 89,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Locations",
+    "href": "/locations",
+    "bounds": {
+     "top": 11850,
+     "left": 16,
+     "right": 111,
+     "bottom": 11894,
+     "width": 95,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "All Services",
+    "href": "/services",
+    "bounds": {
+     "top": 11955,
+     "left": 16,
+     "right": 102,
+     "bottom": 11999,
+     "width": 86,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bed Bugs",
+    "href": "/bed-bugs",
+    "bounds": {
+     "top": 11999,
+     "left": 16,
+     "right": 85,
+     "bottom": 12043,
+     "width": 69,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rodents",
+    "href": "/rodents",
+    "bounds": {
+     "top": 12043,
+     "left": 16,
+     "right": 78,
+     "bottom": 12087,
+     "width": 62,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ants",
+    "href": "/ants",
+    "bounds": {
+     "top": 12087,
+     "left": 16,
+     "right": 51,
+     "bottom": 12131,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Bees",
+    "href": "/bees",
+    "bounds": {
+     "top": 12131,
+     "left": 16,
+     "right": 52,
+     "bottom": 12175,
+     "width": 36,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Cockroaches",
+    "href": "/cockroaches",
+    "bounds": {
+     "top": 12175,
+     "left": 16,
+     "right": 113,
+     "bottom": 12219,
+     "width": 97,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Wasps",
+    "href": "/wasps",
+    "bounds": {
+     "top": 12219,
+     "left": 16,
+     "right": 65,
+     "bottom": 12263,
+     "width": 49,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mice",
+    "href": "/mice",
+    "bounds": {
+     "top": 11955,
+     "left": 185,
+     "right": 221,
+     "bottom": 11999,
+     "width": 37,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Mosquitoes",
+    "href": "/mosquitoes",
+    "bounds": {
+     "top": 11999,
+     "left": 185,
+     "right": 272,
+     "bottom": 12043,
+     "width": 88,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Rats",
+    "href": "/rats",
+    "bounds": {
+     "top": 12043,
+     "left": 185,
+     "right": 218,
+     "bottom": 12087,
+     "width": 33,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Fleas",
+    "href": "/fleas",
+    "bounds": {
+     "top": 12087,
+     "left": 185,
+     "right": 223,
+     "bottom": 12131,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Flies",
+    "href": "/flies",
+    "bounds": {
+     "top": 12131,
+     "left": 185,
+     "right": 219,
+     "bottom": 12175,
+     "width": 35,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Ticks",
+    "href": "/ticks",
+    "bounds": {
+     "top": 12175,
+     "left": 185,
+     "right": 223,
+     "bottom": 12219,
+     "width": 39,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Commercial Pest Control",
+    "href": "/commercial-pest-control",
+    "bounds": {
+     "top": 12219,
+     "left": 185,
+     "right": 329,
+     "bottom": 12276,
+     "width": 145,
+     "height": 56
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "On TV & In Community",
+    "href": "/about-us",
+    "bounds": {
+     "top": 12337,
+     "left": 16,
+     "right": 188,
+     "bottom": 12381,
+     "width": 172,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Contact Us",
+    "href": "/contact",
+    "bounds": {
+     "top": 12381,
+     "left": 16,
+     "right": 99,
+     "bottom": 12425,
+     "width": 83,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Privacy Policy",
+    "href": "/privacy",
+    "bounds": {
+     "top": 12425,
+     "left": 16,
+     "right": 120,
+     "bottom": 12469,
+     "width": 104,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Terms of Service",
+    "href": "/terms",
+    "bounds": {
+     "top": 12469,
+     "left": 16,
+     "right": 138,
+     "bottom": 12513,
+     "width": 122,
+     "height": 44
+    },
+    "positioning": "static"
+   },
+   {
+    "tag": "a",
+    "label": "Call 716-247-4090",
+    "href": "tel:+17162474090",
+    "bounds": {
+     "top": 744,
+     "left": 12,
+     "right": 169,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 744,
+     "left": 177,
+     "right": 333,
+     "bottom": 792,
+     "width": 157,
+     "height": 48
+    },
+    "positioning": "fixed"
+   },
+   {
+    "tag": "button",
+    "label": "Request an inspection",
+    "href": null,
+    "bounds": {
+     "top": 664,
+     "left": 273,
+     "right": 329,
+     "bottom": 720,
+     "width": 56,
+     "height": 56
+    },
+    "positioning": "fixed"
+   }
+  ],
+  "price_candidates": []
+ },
+ "overflow_x_px": 0
+}

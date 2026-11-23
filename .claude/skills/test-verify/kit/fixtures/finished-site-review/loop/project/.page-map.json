@@ -1,0 +1,20 @@
+[
+ {
+  "route": "/",
+  "unit_id": "home",
+  "data_file": null,
+  "template": "src/layouts/Base.astro",
+  "sources": [
+   "src/pages/index.astro"
+  ]
+ },
+ {
+  "route": "/404",
+  "unit_id": null,
+  "data_file": null,
+  "template": "src/layouts/Base.astro",
+  "sources": [
+   "src/pages/404.astro"
+  ]
+ }
+]

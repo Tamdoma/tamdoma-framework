@@ -1,0 +1,7 @@
+{
+ "build_id": "loop-fixture-v1",
+ "routes": [
+  "/",
+  "/404.html"
+ ]
+}
