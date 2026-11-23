@@ -74,7 +74,7 @@ At invocation time, `pretool-skill` checks the receiving contract and runs the S
 - `context-embed` — required embedded context inputs must be populated.
 - `parallel-execution` — parallelizable skills must run through the parallel lane.
 
-When the operator approves a checkpoint, run `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>` or invoke the skill named by the gate's `approval_skill` (the refusal prints that skill's runnable approve command). The other user controls are `RESUME` after a stopped checkpoint, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`. `user_confirmation.proceed` is compatibility metadata, never authority.
+When the operator approves a checkpoint, run the approval command in the main session. For a gate declaring `approval_skill`, use the command printed by the checkpoint refusal. For other gates, run `bun .claude/workflow/scripts/approve-checkpoint.ts --phase <phase>`. The other user controls are `RESUME` after a stopped checkpoint, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`. `user_confirmation.proceed` is compatibility metadata, never authority.
 
 ### Step 5: Write the Handoff
 
