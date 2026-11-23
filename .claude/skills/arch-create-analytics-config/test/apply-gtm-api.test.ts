@@ -326,6 +326,29 @@ test("an unpublished client version holding a same-name content change halts bef
   expect(live()).toBe("1");
 });
 
+test("an unpublished custom template edit halts before publishing", async () => {
+  const tag: JsonObject = { name: "Client tag", type: "cvt_22_7", tagId: "8" };
+  const fake = fakeGoogle({ base: { tag: [tag] }, draft: { tag: [tag] } });
+  const template: JsonObject = { templateId: "7", name: "Client analytics template", templateData: "live template" };
+  const client: GoogleClient = {
+    ...fake.client,
+    async request(method, url, body, accepted) {
+      const response = await fake.client.request(method, url, body, accepted);
+      if (method === "GET" && url.endsWith("/versions:live")) {
+        return { ...response, json: { ...response.json, customTemplate: [template] } };
+      }
+      if (method === "GET" && url.endsWith("/versions/2")) {
+        return { ...response, json: { ...response.json, customTemplate: [{ ...template, templateData: "draft template" }] } };
+      }
+      return response;
+    },
+  };
+
+  await expect(runApply(client, deliverable(), new Date())).rejects.toThrow(/UNPUBLISHED_VERSION_AHEAD/);
+  expect(writes(fake.calls)).toEqual([]);
+  expect(fake.live()).toBe("1");
+});
+
 test("a false boolean parameter left out on store passes the content check", async () => {
   const { client, live } = fakeGoogle({ dropParameterOnCreate: { name: "dlv - form_name", key: "setDefaultValue" } });
   await runApply(client, deliverable(), new Date());
