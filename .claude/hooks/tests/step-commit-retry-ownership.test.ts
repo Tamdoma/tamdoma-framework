@@ -136,6 +136,9 @@ function makeHandoffJson(label: string, n: number, opts: HandoffOpts): { rel: st
   if (opts.blueprint !== undefined) {
     data.blueprint = opts.blueprint;
     data.phase = opts.phase;
+    // Blueprint records sweep outputs.deliverable_dir at close; the fixture
+    // directory holds every test page.
+    (data.outputs as Record<string, unknown>).deliverable_dir = 'rt-' + label;
   }
   if (opts.items !== undefined) {
     data.work = { items: opts.items };
@@ -419,12 +422,12 @@ test('T3c: a page claimed by another attempt stays held', () => {
   expect(String(heldFiles()[pg('t3c','p1.md')]?.reason), 'hold names the ambiguity').toContain('multiple attempts');
 });
 
-test('T3d: a predecessor page outside the retry declared outputs stays held', () => {
+test('T3d: a predecessor page outside the declared directory stays held', () => {
   writeBlueprintState('auto-phase', 0);
-  const first = makeHandoff('t3d', { blueprint: BLUEPRINT, phase: 'auto-phase', items: [u1('t3d'), u2('t3d')] });
+  const first = makeHandoff('t3d', { blueprint: BLUEPRINT, phase: 'auto-phase', items: [u1('t3d'), { unit_id: 'u2', output_path: 'outside-t3d/p2.md' }] });
   admit(first.rel, first.handoff);
   write(pg('t3d','p1.md'), 'pred p1\n');
-  write(pg('t3d','p2.md'), 'pred p2\n');
+  write('outside-t3d/p2.md', 'pred p2\n');
   writeResidueLog(first.logPath, ['u1', 'u2'], 'u2 remaining');
   completeDispatch(dispatchRecord(first.rel), { skillName: SKILL, argsPath: first.rel, handoff: first.handoff });
 
@@ -436,9 +439,9 @@ test('T3d: a predecessor page outside the retry declared outputs stays held', ()
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
   const committed = committedFiles().sort();
-  expect(committed, 'declared pages commit, dropped page does not').toEqual([pg('t3d','other.md'), pg('t3d','p1.md')]);
-  expect(git(['status', '--porcelain', '-uall', '--', pg('t3d','p2.md')]), 'dropped page stays uncommitted: outside every swept record\'s roots').toContain('?? rt-t3d/p2.md');
-  expect(String(heldFiles()[pg('t3d','p2.md')]?.reason), 'hold names outside-declared-outputs').toContain('declared outputs');
+  expect(committed, 'declared pages commit, dropped page never swept').toEqual([pg('t3d','other.md'), pg('t3d','p1.md')]);
+  expect(git(['status', '--porcelain', '-uall', '--', 'outside-t3d/p2.md']), 'dropped page stays uncommitted: outside the declared directory').toContain('?? outside-t3d/p2.md');
+  expect(String(heldFiles()['outside-t3d/p2.md']?.reason), 'hold names outside-declared-outputs').toContain('declared outputs');
 });
 
 test('T3e: a page from a predecessor recorded before this change (no snapshot) stays held', () => {
