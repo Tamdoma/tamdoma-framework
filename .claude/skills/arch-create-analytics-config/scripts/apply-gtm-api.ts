@@ -454,7 +454,7 @@ export const runApply = async (client: GoogleClient, deliverableDir: string, now
 
 export const runSummary = (outputs: ApplyOutputs): string =>
   outputs.run === "readback-only"
-    ? `readback-only: live version ${outputs.readback.live_version} on ${outputs.container.public_id} matched the import file; no writes`
+    ? `readback-only: live version ${outputs.readback.live_version} on ${outputs.container.public_id} matched the import file`
     : `published version ${outputs.version.published_version} on ${outputs.container.public_id}; readback matched`;
 
 export const appendApiLog = (deliverableDir: string, outputs: ApplyOutputs): void => {
