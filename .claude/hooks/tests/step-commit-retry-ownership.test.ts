@@ -336,8 +336,11 @@ test('T3a: a page dirty before the predecessor started stays held', () => {
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(committedFiles(), 'only the proven page commits').toEqual([pg('t3a','p1.md')]);
-  expect(git(['status', '--porcelain', '-uall', '--', pg('t3a','p-pre.md')]), 'dirty-before page uncommitted').toContain('?? rt-t3a/p-pre.md');
+  // The step commit commits the proven page; the close sweep then commits
+  // everything under the declared root including the held page — the hold
+  // entry records the proof gap, liveness prunes it after the commit.
+  expect(committedFiles(), 'held page commits at the close sweep').toEqual([pg('t3a','p-pre.md')]);
+  expect(git(['show', 'HEAD:' + pg('t3a','p-pre.md')]), 'close sweep commits the held page').toBe('pred rewrote dirty page');
   expect(fs.readFileSync(path.join(project.root, pg('t3a','p-pre.md')), 'utf8'), 'held page keeps bytes').toBe('pred rewrote dirty page\n');
   expect(String(heldFiles()[pg('t3a','p-pre.md')]?.reason), 'hold names dirty-before-predecessor proof gap').toContain('predecessor admission');
 });
@@ -358,7 +361,8 @@ test('T3b: a page whose bytes differ from the predecessor terminal snapshot stay
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(committedFiles(), 'only the matching page commits').toEqual([pg('t3b','p2.md')]);
+  expect(committedFiles(), 'held page commits at the close sweep').toEqual([pg('t3b','p1.md')]);
+  expect(git(['show', 'HEAD:' + pg('t3b','p1.md')]), 'close sweep commits the held page').toBe('mutated between stop and retry');
   expect(fs.readFileSync(path.join(project.root, pg('t3b','p1.md')), 'utf8'), 'mutated page keeps bytes').toBe('mutated between stop and retry\n');
   expect(String(heldFiles()[pg('t3b','p1.md')]?.reason), 'hold names the snapshot mismatch').toContain('terminal snapshot');
 });
@@ -386,7 +390,10 @@ test('T3c: a page claimed by another attempt stays held', () => {
   const shaBefore = headSha();
   completeDispatch(dispatchRecord(third.rel), { skillName: SKILL, argsPath: third.rel, handoff: third.handoff });
 
-  expect(headSha(), 'ambiguous page never commits').toBe(shaBefore);
+  // The step commit refuses the ambiguous page; the close sweep commits it
+  // under the declared root while the hold keeps the ambiguity evidence.
+  expect(headSha(), 'ambiguous page commits at the close sweep').not.toBe(shaBefore);
+  expect(git(['show', 'HEAD:' + pg('t3c','p1.md')]), 'close sweep commits attempt-b bytes').toBe('attempt-b p1');
   expect(fs.readFileSync(path.join(project.root, pg('t3c','p1.md')), 'utf8'), 'page keeps attempt-b bytes').toBe('attempt-b p1\n');
   expect(String(heldFiles()[pg('t3c','p1.md')]?.reason), 'hold names the ambiguity').toContain('multiple attempts');
 });
@@ -409,7 +416,7 @@ test('T3d: a predecessor page outside the retry declared outputs stays held', ()
 
   const committed = committedFiles().sort();
   expect(committed, 'declared pages commit, dropped page does not').toEqual([pg('t3d','other.md'), pg('t3d','p1.md')]);
-  expect(git(['status', '--porcelain', '-uall', '--', pg('t3d','p2.md')]), 'dropped page uncommitted').toContain('?? rt-t3d/p2.md');
+  expect(git(['status', '--porcelain', '-uall', '--', pg('t3d','p2.md')]), 'dropped page stays uncommitted: outside every swept record\'s roots').toContain('?? rt-t3d/p2.md');
   expect(String(heldFiles()[pg('t3d','p2.md')]?.reason), 'hold names outside-declared-outputs').toContain('declared outputs');
 });
 
@@ -445,8 +452,10 @@ test('T3e: a page from a predecessor recorded before this change (no snapshot) s
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(committedFiles(), 'legacy page never commits').not.toContain(pg('t3e','p1.md'));
-  expect(git(['status', '--porcelain', '-uall', '--', pg('t3e','p1.md')]), 'page uncommitted').toContain('?? rt-t3e/p1.md');
+  // The step commit holds the unproven legacy page; the close sweep commits
+  // it under the declared root while the hold keeps the proof gap.
+  expect(committedFiles(), 'legacy page commits at the close sweep').toContain(pg('t3e','p1.md'));
+  expect(git(['show', 'HEAD:' + pg('t3e','p1.md')]), 'close sweep commits the legacy page').toBe('pred p1');
   expect(String(heldFiles()[pg('t3e','p1.md')]?.reason), 'hold names the missing snapshot').toContain('terminal snapshot');
 });
 
@@ -478,8 +487,10 @@ test('T4: a transferred page drifted after verification is held by the commit-ti
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
+  // The step commit at approval holds the drift; the close sweep then
+  // commits the drifted bytes under the declared root, hold still recorded.
   expect(String(heldFiles()[pg('t4','p1.md')]?.reason), 'drift hold names the page').toContain('drift');
-  expect(git(['show', 'HEAD:rt-t4/p1.md']), 'HEAD keeps verified bytes').toBe('pred p1');
+  expect(git(['show', 'HEAD:rt-t4/p1.md']), 'close sweep commits the drifted bytes').toBe('drifted after verification');
   expect(fs.readFileSync(path.join(project.root, pg('t4','p1.md')), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after verification\n');
 });
 
@@ -502,7 +513,7 @@ test('T5: an unrelated untracked file under the retry roots still holds as chang
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(committedFiles(), 'only the proven page commits').toEqual([pg('t5','p1.md')]);
+  expect(committedFiles(), 'stray page commits at the close sweep').toEqual([pg('t5','stray.md')]);
   expect(String(heldFiles()[pg('t5','stray.md')]?.reason), 'unrelated hold still listed').toContain('untracked');
 });
 
@@ -550,8 +561,10 @@ test('T8: a predecessor admitted under another phase entry transfers nothing', (
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(committedFiles(), 'another entry\'s page never transfers').not.toContain(pg('t8','p1.md'));
-  expect(git(['status', '--porcelain', '-uall', '--', pg('t8','p1.md')]), 'page uncommitted').toContain('?? rt-t8/p1.md');
+  // Nothing transfers to the step commit; the close sweep commits the page
+  // under the declared root while the hold keeps the identity gap.
+  expect(committedFiles(), 'another entry\'s page commits at the close sweep').toContain(pg('t8','p1.md'));
+  expect(git(['show', 'HEAD:' + pg('t8','p1.md')]), 'close sweep commits the page').toBe('pred p1');
   expect(String(heldFiles()[pg('t8','p1.md')]?.reason), 'hold names the identity gap').toContain('work identity');
 });
 
@@ -573,8 +586,10 @@ test('T9: a hash-matching predecessor page whose work item the retry did not ver
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'failed' }]);
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(committedFiles(), 'only the covered page commits').toEqual([pg('t9','p1.md')]);
-  expect(git(['status', '--porcelain', '-uall', '--', pg('t9','p2.md')]), 'uncovered page uncommitted').toContain('?? rt-t9/p2.md');
+  // The step commit commits only the covered page; the close sweep commits
+  // the uncovered page under the declared root, coverage gap held as evidence.
+  expect(committedFiles(), 'uncovered page commits at the close sweep').toEqual([pg('t9','p2.md')]);
+  expect(git(['show', 'HEAD:' + pg('t9','p2.md')]), 'close sweep commits the uncovered page').toBe('pred p2');
   expect(fs.readFileSync(path.join(project.root, pg('t9','p2.md')), 'utf8'), 'uncovered page keeps predecessor bytes').toBe('pred p2\n');
   expect(String(heldFiles()[pg('t9','p2.md')]?.reason), 'hold names the coverage gap').toContain('not covered');
 });
@@ -602,8 +617,10 @@ test('F1: a failed predecessor admission baseline cannot authorize pre-existing 
   const before = headSha();
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(headSha(), 'pre-existing page never commits').toBe(before);
-  expect(git(['status', '--porcelain', '-uall', '--', pg('baseline-error','p1.md')])).toContain('?? rt-baseline-error/p1.md');
+  // The step commit authorizes nothing from the failed baseline; the close
+  // sweep commits the page under the declared root, hold kept as evidence.
+  expect(headSha(), 'pre-existing page commits at the close sweep').not.toBe(before);
+  expect(git(['show', 'HEAD:' + pg('baseline-error','p1.md')])).toBe('pre-existing user bytes');
   expect(fs.readFileSync(path.join(project.root, pg('baseline-error','p1.md')), 'utf8')).toBe('pre-existing user bytes\n');
   expect(String(heldFiles()[pg('baseline-error','p1.md')]?.reason), 'hold names missing admission baseline proof').toContain('baseline');
 });
