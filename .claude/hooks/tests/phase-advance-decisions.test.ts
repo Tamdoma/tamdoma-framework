@@ -383,6 +383,7 @@ let handoffSeq = 0;
 
 interface HandoffOpts {
   manifestPath?: string;
+  deliverableDir?: string;
   units?: string[];
   reportDir?: string;
   dir?: string;
@@ -395,7 +396,9 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
   const outputs: Record<string, string> = {
     log_path: '/.spec/testing/logs/' + skill + '/2026-10-21-' + phase + '-' + n + '.md'
   };
-  if (opts.units || opts.manifestPath) {
+  if (opts.deliverableDir !== undefined) {
+    outputs.deliverable_dir = opts.deliverableDir;
+  } else if (opts.units || opts.manifestPath) {
     outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;
   }
   if (opts.reportDir) {
@@ -3961,12 +3964,14 @@ test('C2: decide\'s sweep lists every deleted record\'s evidence, records of oth
   // Closing-phase record with frozen hold files; a record in another swept
   // phase (a3) left unfrozen so its evidence is the unproven root.
   seedRecord('test-pa-worker', 'a1', 'test-adv-basic', {
+    deliverableDir: 'held-out/a1',
     record: {
       baseline: { roots: ['held-out/a1'], captured_at: 1, entries: {} },
       frozen: [{ path: 'held-out/a1/held.md', sha256: 'x', state: 'hold', reason: 'overlapping dispatch' }]
     }
   });
   seedRecord('test-pa-worker', 'a3', 'test-adv-basic', {
+    deliverableDir: 'held-out/a3',
     record: {
       baseline: { roots: ['held-out/a3'], captured_at: 1, entries: {} }
     }

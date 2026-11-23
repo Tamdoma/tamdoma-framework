@@ -169,7 +169,7 @@ function writeBlueprintHandoffFile(rel: string, phase: string): string {
     blueprint: BLUEPRINT,
     phase,
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/' + SKILL + '/2026-11-12-' + phase + '.md' },
+    outputs: { log_path: '/.spec/testing/logs/' + SKILL + '/2026-11-12-' + phase + '.md', deliverable_dir: '/held-out/' + phase },
     work: { items: [{ unit_id: 'u1', output_path: '/held-out/' + phase + '/x.md' }] }
   }, null, 2));
   return '/.spec/orchestrator/handoffs/' + rel;
