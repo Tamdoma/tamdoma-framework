@@ -271,7 +271,7 @@ async function main(): Promise<void> {
               // notice. handed_back and the judged conditions are both
               // frozen at the held stop, so a stop judged before its
               // handback and a superseded one stay silent.
-              if (held.handed_back === true) {
+              if (stillLatest === true && held.handed_back === true) {
                 queueShellStallNotice(bind.record, conditions, held.background_tasks);
               }
               // Only a re-judged suspension that still stands on children
