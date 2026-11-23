@@ -60,7 +60,7 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
     return `Invalid path for input ${key}: UNC paths not allowed`;
   }
 
-  const segments = inputPath.toLowerCase().split(/[/\\]/);
+  const segments = normalizeRepoPath(inputPath).toLowerCase().split('/');
   const lastSegment = segments.length - 1;
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i];

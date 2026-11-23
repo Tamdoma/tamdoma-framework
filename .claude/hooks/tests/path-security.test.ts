@@ -109,16 +109,22 @@ for (const p of traversalPaths) {
 // normalizePath (repo-paths) trims and strips edge quotes before joining, so
 // edge-decorated segments must be validated on the normalized spelling too —
 // x/.. " resolves to the parent while raw `.. "` misses the segment check.
-const normalizedTraversalPaths = ['x/.. ', 'x/.."', "x/..'", 'x/..  "'];
+const normalizedTraversalPaths = ['x/.. ', 'x/.."', "x/..'"];
 for (const p of normalizedTraversalPaths) {
   test(`edge-decorated traversal ${JSON.stringify(p)} is rejected naming traversal`, () => {
     expectRejection(validatePathSecurity(p, 'input_path'), 'input_path', 'traversal');
   });
 }
 
-test('mid-path literal `.. ` segment is not normalized and stays allowed', () => {
-  expect(validatePathSecurity('x/.. /y', 'input_path'), 'expected x/.. /y to pass').toBeNull();
-});
+// normalizePath trims first, then strips one edge quote layer: 'x/..  "' stops
+// at 'x/.. ', which joins as a literal segment — same non-parent result as a
+// mid-path '.. '.
+const literalDotDotPaths = ['x/.. /y', 'x/..  "'];
+for (const p of literalDotDotPaths) {
+  test(`literal '.. ' segment ${JSON.stringify(p)} stays allowed`, () => {
+    expect(validatePathSecurity(p, 'input_path'), `expected ${JSON.stringify(p)} to pass`).toBeNull();
+  });
+}
 
 const sensitivePaths = [
   'website/.env',
