@@ -349,14 +349,14 @@ function runHook(toolInput: Record<string, unknown>, extra: Record<string, unkno
   });
 }
 
-test('killed run closes the declared-output window', () => {
+test('returned without its log closes the declared-output window', () => {
   openWindow();
 
   const result = runHook({}, { tool_output: 'Worker terminated before writing its log.' });
 
-  expect(result.status, `killed run exit: ${result.stderr}`).toBe(0);
-  expect(windowOpen(), 'killed run must close the declared-output window').toBe(false);
-  expect(result.stderr, 'killed run emits the no-log INFO').toContain('killed-run-no-log');
+  expect(result.status, `no-log exit: ${result.stderr}`).toBe(0);
+  expect(windowOpen(), 'no-log run must close the declared-output window').toBe(false);
+  expect(result.stderr, 'no-log run emits the no-log INFO').toContain('returned-no-log');
 });
 
 test('async receipt is processed as a terminal return', () => {
@@ -368,7 +368,7 @@ test('async receipt is processed as a terminal return', () => {
 
   expect(result.status, `async receipt exit: ${result.stderr}`).toBe(0);
   expect(windowOpen(), 'async receipt must close the declared-output window').toBe(false);
-  expect(result.stderr, 'async receipt emits the no-log INFO').toContain('killed-run-no-log');
+  expect(result.stderr, 'async receipt emits the no-log INFO').toContain('returned-no-log');
   expect(result.stderr, 'async receipt must not emit the deferred NOTICE').not.toContain('agent-launch-deferred');
 });
 

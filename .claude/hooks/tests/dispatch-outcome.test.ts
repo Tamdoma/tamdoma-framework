@@ -203,14 +203,16 @@ describe('completeDispatch outcome evaluator', () => {
     }
   });
 
-  test('killed run records failure_evidence and skips progression', () => {
+  // halt-record: a returned-without-log run records the NO_LOG record; the
+  // 'killed run' wording is retired for this shape (design interpretation).
+  test('returned without its log records NO_LOG failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('killed');
     const handoff = handoffFor(dispatch.log_path);
 
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const stored = dispatchOf(dispatch.window_key);
-    expect(stored?.failure_evidence).toMatch(/killed run/);
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
     expect(stored?.completed_at).not.toBeUndefined();
     expect(stepCommits()).toEqual([]);
   });
@@ -298,6 +300,27 @@ describe('completeDispatch outcome evaluator', () => {
       expect(stepCommits()).toEqual([]);
     });
   }
+
+  // halt-record: a FAILED log carrying a halt fact reports the halt code,
+  // not LOG_RESULT_FAILED's generic wording.
+  test('FAILED facts carrying a halt fact report the halt code', () => {
+    const dispatch = seedDispatch('failed-facts', { expected_pin: undefined });
+    delete dispatch.expected_pin;
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, '---\nskill: ' + SKILL + '\nresult: FAILED\ncoverage: complete\nhalt: SITE_REVIEW_MISSING\n---\nHALT: SITE_REVIEW_MISSING: site-1 needs a fresh review\n');
+
+    const line = completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      toolOutput: 'FAILED\nLog: ' + dispatch.log_path + '\nCoverage: complete'
+    });
+
+    expect(line ?? '', 'halt code surfaced on the completion line').toContain('SITE_REVIEW_MISSING');
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/SITE_REVIEW_MISSING/);
+    expect(stepCommits()).toEqual([]);
+  });
 
   test('clean run records no failure_evidence and progresses', () => {
     const dispatch = seedDispatch('clean', { expected_pin: undefined });

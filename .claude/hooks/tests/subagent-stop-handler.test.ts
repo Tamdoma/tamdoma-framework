@@ -527,7 +527,7 @@ test('2f: stop with no log is non-success', async () => {
     expect(windowOpen(run.handoff), 'killed run closes window').toBe(false);
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
     expect(dispatch?.claimed_at !== undefined, 'killed run claimed').toBe(true);
-    expect(dispatch?.failure_evidence, 'killed run records non-success evidence').toMatch(/killed run/);
+    expect(dispatch?.failure_evidence, 'returned-without-log run records non-success evidence').toMatch(/^NO_LOG: returned without its log/);
     expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
   });
 }, { timeout: 30000 });

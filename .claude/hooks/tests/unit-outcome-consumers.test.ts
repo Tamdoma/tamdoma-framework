@@ -381,7 +381,7 @@ describe('completeDispatch runs evaluateAttempt for manifest-bearing handoffs', 
 
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
-    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/killed run/);
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
     const store = readOutcomes(manifestDir);
     const request = Object.values(store.requests)[0];
     expect(request.units.u1.disposition).toBe('unresolved');

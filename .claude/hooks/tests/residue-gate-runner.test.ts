@@ -463,7 +463,7 @@ describe('residue gate runner', () => {
     expect(marker('killed-gate')).toBeNull();
     const unknowns = readTriageProblems().filter((problem) => problem.kind === 'unknown');
     expect(unknowns.length).toBe(1);
-    expect(unknowns[0].evidence).toContain('killed run');
+    expect(unknowns[0].evidence).toContain('NO_LOG');
   });
 
   test('checker problem binds unit artifacts; editing one voids acceptance', () => {

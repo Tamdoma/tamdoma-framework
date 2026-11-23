@@ -5228,7 +5228,10 @@ async function run(): Promise<CaseResult[]> {
   // Criterion 3: a halted run writes no DONE log; a bare <network_id> call
   // (the replay harnesses' shape) writes no log at all and prints the same
   // units/handoffs line main prints today.
-  results.push(await captureCase('rendered-review prep writes no DONE log on halt and no log without a handoff', () => withCaptureStub(async () => {
+  // halt-record: a halted prep now writes FAILED + halt through
+  // writeLogFacts (the stale-log delete in initializePrepLog clears a
+  // prior DONE log first); a bare run without a handoff still writes none.
+  results.push(await captureCase('rendered-review prep writes a FAILED halt log on halt and no log without a handoff', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('preplog-halt-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [{
@@ -5238,15 +5241,22 @@ async function run(): Promise<CaseResult[]> {
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
         rebindRecordDist(join(networkRoot, 'site-1'));
         const handoffPath = reviewPrepHandoff(networkId, controlRoot);
+        let haltMessage = '';
         try {
           await prepareRenderedReview(networkId, handoffPath);
           fail('prepareRenderedReview did not halt');
         } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          if (!message.includes('SITEMAP_PAGE_MISSING')) throw error;
+          haltMessage = error instanceof Error ? error.message : String(error);
+          if (!haltMessage.includes('SITEMAP_PAGE_MISSING')) throw error;
         }
         const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
-        if (existsSync(logAbs) && /result:\s*DONE/.test(readFileSync(logAbs, 'utf8'))) fail('halted run wrote a DONE log');
+        if (!existsSync(logAbs)) fail('halted prep wrote no log');
+        const logContent = readFileSync(logAbs, 'utf8');
+        const facts = parseLogFacts(logContent, contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
+        if (facts.outcome !== 'FAILED') fail('halt log outcome ' + String(facts.outcome));
+        if (facts.coverage.kind !== 'complete') fail('halt log coverage');
+        if (facts.halt !== 'SITEMAP_PAGE_MISSING') fail('halt log halt ' + String(facts.halt));
+        if (!logContent.includes(haltMessage)) fail('halt log body misses the halt message');
 
         const { networkId: bareId, controlRoot: bareControl } = reviewNet('preplog-bare-2026-q2');
         await writeReviewNetwork(bareId, bareControl, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }]);
@@ -6778,8 +6788,11 @@ async function run(): Promise<CaseResult[]> {
         message = (error as Error).message;
       }
       if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
+      // halt-record: the design merge runs before the collected halt, so the
+      // same_design pair's requests exist (the pair touches no convergence
+      // group); only repairs.json stays unwritten.
       for (const siteId of ['site-1', 'site-2']) {
-        if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written before the photo halt: ' + siteId);
+        if (!existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request not written before the photo halt: ' + siteId);
       }
       if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
       return 'pass' as const;
@@ -6865,6 +6878,13 @@ async function run(): Promise<CaseResult[]> {
         }
         if (existsSync(join(networkRoot, '00-network', 'homepage-design-blocked.json'))) fail(run + ': blocked rows written');
         if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail(run + ': envelope written on halt');
+        // halt-record: the halt is still recorded on the gate log as
+        // FAILED + halt.
+        const gateHandoffPath = reviewGateHandoff(networkId, controlRoot);
+        const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gateHandoffPath).outputs as { log_path: string }).log_path);
+        if (!existsSync(logAbs)) fail(run + ': halted gate wrote no log');
+        const facts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(gateHandoffPath), 'test-audit-satellite-network'));
+        if (facts.outcome !== 'FAILED' || facts.halt !== 'PHOTO_REPAIR_REQUIRED') fail(run + ': halt log facts ' + JSON.stringify(facts));
       }
       return 'pass' as const;
     } finally {
@@ -7122,6 +7142,112 @@ async function run(): Promise<CaseResult[]> {
         if (!message.includes(token)) fail('halt message misses ' + token + ': ' + message);
       }
       if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // ---------- halt-record: gate log on every exit after handoff (criteria 1-3) ----------
+
+  results.push(await captureCase('halt-record: a halted gate writes a FAILED log carrying its halt code', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('gate-halt-log-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot,
+        [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {});
+      rmSync(join(networkRoot, 'site-1', '08-review', 'site-review.json'), { force: true });
+      const gatePath = reviewGateHandoff(networkId, controlRoot);
+      let message = '';
+      try {
+        await verifyRenderedReview(gatePath);
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        message = (error as Error).message;
+        if (!message.includes('SITE_REVIEW_MISSING')) throw error;
+      }
+      const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gatePath).outputs as { log_path: string }).log_path);
+      if (!existsSync(logAbs)) fail('halted gate wrote no log');
+      const logContent = readFileSync(logAbs, 'utf8');
+      const facts = parseLogFacts(logContent, contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
+      if (facts.outcome !== 'FAILED') fail('halt log outcome ' + String(facts.outcome));
+      if (facts.coverage.kind !== 'complete') fail('halt log coverage');
+      if (facts.halt !== 'SITE_REVIEW_MISSING') fail('halt log halt ' + String(facts.halt));
+      if (!logContent.includes(message)) fail('halt log body misses the halt message');
+      if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('halt-record: a halted gate whose log write fails still exits with its own code and message', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('gate-halt-unwritable-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot,
+        [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {});
+      rmSync(join(networkRoot, 'site-1', '08-review', 'site-review.json'), { force: true });
+      const gatePath = join(controlRoot, '08-review-gate.json');
+      const handoff = readJsonFile<ParsedHandoff>(reviewGateHandoff(networkId, controlRoot));
+      writeJson(gatePath, {
+        ...handoff,
+        outputs: { log_path: '/proc/akrogon-unwritable/gate.log.json' }
+      });
+      const run = spawnSync(process.execPath, [
+        resolve(repoRoot(), '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts'),
+        gatePath
+      ], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: REVIEW_SPEC_ROOT } });
+      if (run.status !== 1) fail('status ' + String(run.status) + ' stderr=' + run.stderr);
+      if (!run.stderr.includes('HALT: SITE_REVIEW_MISSING')) fail('stderr ' + run.stderr);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('halt-record: one halt names every repair class and route after the design requests are written', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('one-halt-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot,
+        [photoSiteWith('site-1', ['laser-bytes', 'filler-bytes']),
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] },
+          varietyReviewSite('site-3', true)],
+        { 'site-1': { result: 'fail', findings: [
+            { kind: 'page_content', url_path: '/laser', failure: 'phone number stale' },
+            { kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 1, failure: 'off-topic filler photo' }
+          ] },
+          'site-3': { result: 'fail', findings: [{ kind: 'design', url_path: '/', failure: 'site.css hides the h1 under .nav-menu' }] } },
+        photoCycle('site-1', 'site-3'));
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', [
+        photoVerdict(0, '/laser', 'laser', 'laser-bytes'),
+        photoVerdict(1, '/filler', 'filler', 'filler-bytes', 'fail')
+      ]);
+      const gatePath = reviewGateHandoff(networkId, controlRoot);
+      let message = '';
+      try {
+        await verifyRenderedReview(gatePath);
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        message = (error as Error).message;
+      }
+      if (!message.includes('REPAIR_REQUIRED')) fail('halt code ' + message);
+      if (!message.includes('PAGE_CONTENT_REPAIR_REQUIRED')) fail('halt misses page_content class ' + message);
+      if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt misses photo class ' + message);
+      for (const token of ['site-1', 'entry=1', '--placements', '--site site-1', 'design-review-request.json written for site-3']) {
+        if (!message.includes(token)) fail('halt message misses ' + token + ': ' + message);
+      }
+      // The design request landed before the halt threw; the photo-finding
+      // site holds no request, and the envelope stays unwritten.
+      if (!existsSync(join(networkRoot, 'site-3', '05-design-system', 'design-review-request.json'))) fail('design request not written for site-3');
+      if (existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request written for photo-finding site-1');
+      if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
+      const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gatePath).outputs as { log_path: string }).log_path);
+      if (!existsSync(logAbs)) fail('halted gate wrote no log');
+      const facts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
+      if (facts.outcome !== 'FAILED' || facts.halt !== 'REPAIR_REQUIRED') fail('halt log facts ' + JSON.stringify(facts));
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
