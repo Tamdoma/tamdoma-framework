@@ -881,7 +881,10 @@ function restoreCarryLane(): void {
   // writes its own log at the same path.
   fs.rmSync(path.join(LANE_ABS, 'run', 'test-verify.log.md'), { force: true });
 
-  copyDir(path.join(ROOT, KIT_FIXTURE_REL, 'unacceptable', 'dist'), path.join(LANE_ABS, 'dist'));
+  // The restored dist is already the judged site: only the drain-jetter
+  // weight edit marks the one page the second round must re-judge.
+  // Re-copying the kit dist would undo the flattened prices paragraph
+  // whose render key carry depends on.
   const pageRel = path.join('products', 'drain-jetter.html');
   const pageAbs = path.join(LANE_ABS, 'dist', pageRel);
   const html = fs.readFileSync(pageAbs, 'utf8');
