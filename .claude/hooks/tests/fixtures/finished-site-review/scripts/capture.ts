@@ -257,7 +257,9 @@ const STATUS_PAGES = [
 
 // The page-map rows the project's .page-map.json carries: member unit_ids
 // per route (the template family resolves members through them, not through
-// the batch unit ids) and one real src/pages source each.
+// the batch unit ids) and one real src/pages source each. data_file stays
+// null: the fixture ships no src/data JSON, and render-paragraph-coverage
+// halts on a claimed-but-missing data file.
 const PAGE_MAP_ROWS = [
   { route: '/', unit_id: 'index', page: 'src/pages/index.astro' },
   { route: '/services/drain-clearing', unit_id: 'drain-clearing', page: 'src/pages/services/[service].astro' },
@@ -295,7 +297,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     PAGE_MAP_ROWS.map((s) => ({
       route: s.route,
       unit_id: s.unit_id,
-      data_file: s.unit_id === null ? null : 'src/data/' + s.unit_id + '.json',
+      data_file: null,
       template: 'src/layouts/Base.astro',
       sources: [s.page],
     })));
