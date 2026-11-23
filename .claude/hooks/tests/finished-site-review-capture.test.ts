@@ -27,8 +27,12 @@ function fixture(): string {
   write(path.join(root, driver), relocated);
   fs.symlinkSync(path.join(repo, '.claude/skills'), path.join(root, '.claude/skills'));
   write(path.join(root, '.claude/workflow/scripts/lib/session-trace.ts'), `
-export const buildArgv = (): string[] => [];
-export const launchSkillSession = (): never => { throw new Error('unexpected session launch'); };
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+export async function launchSkillSession(): Promise<never> {
+  fs.appendFileSync(path.join(process.cwd(), 'launches'), 'attempt\\n');
+  throw new Error('session-trace: session fixture made 1 Skill call(s) but none produced a dispatch receipt');
+}
 export const checkChildTier = (): { pass: boolean } => ({ pass: true });
 `);
   write(path.join(root, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts'), `
@@ -39,21 +43,29 @@ export function createAcceptanceConsumer({ consumerRoot }: { consumerRoot: strin
   write(path.join(root, '.claude/hooks/infrastructure/frontmatter-utils.ts'), `
 export const extractFrontmatter = (): { model: string; effort: string } => ({ model: 'claude-opus-5-5', effort: 'medium' });
 `);
-  write(path.join(root, 'preload.ts'), `
-import { mock } from 'bun:test';
-mock.module('node:child_process', () => ({
-  execFileSync: (): string => '0'.repeat(40),
-  spawnSync: (): { status: number; stdout: string; stderr: string } => ({ status: 0, stdout: '', stderr: '' }),
-}));
-`);
+  for (const file of [
+    '.claude/hooks/scripts/validate-handoff.ts',
+    '.claude/skills/_shared/scripts/inject-context.ts',
+    '.claude/skills/_shared/scripts/gate-repairs.ts',
+    '.claude/skills/test-verify/scripts/run-site-capture.ts',
+  ]) write(path.join(root, 'consumer', file), '');
+  const claude: string = path.join(root, 'bin/claude');
+  write(claude, '#!/bin/sh\n[ "$1" = --version ] || exit 1\nprintf "fixture\\n"\n');
+  fs.chmodSync(claude, 0o755);
+  for (const args of [['init', '-q'], ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test',
+    '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '--allow-empty', '-m', 'Fixture']]) {
+    const git = Bun.spawnSync({ cmd: ['git', ...args], cwd: root });
+    expect(git.exitCode, git.stderr.toString()).toBe(0);
+  }
   return root;
 }
 
 function runCapture(root: string, env: Record<string, string>): { exitCode: number; stderr: string } {
   const run = Bun.spawnSync({
-    cmd: [process.execPath, '--preload', path.join(root, 'preload.ts'), path.join(root, fixtureRel, 'scripts/capture.ts')],
+    cmd: [process.execPath, path.join(root, fixtureRel, 'scripts/capture.ts')],
     cwd: root,
-    env: { SITE_REVIEW_CASE: 'acceptable', ...env },
+    env: { PATH: [path.join(root, 'bin'), path.dirname(process.execPath), process.env.PATH].join(path.delimiter),
+      SITE_REVIEW_CASE: 'acceptable', ...env },
     stdout: 'pipe',
     stderr: 'pipe',
   });
@@ -75,4 +87,21 @@ test('an orphaned run cannot replace an existing recording', () => {
   expect(fs.existsSync(log)).toBe(true);
   expect(fs.readFileSync(log, 'utf8')).toBe('completed recording');
   expect(run.exitCode, run.stderr).toBe(1);
+});
+
+test('a denied dispatch uses one reserved launch', () => {
+  const root: string = fixture();
+  const attempts: string = path.join(root, 'launches');
+
+  const denied = runCapture(root, { AKROGON_SESSIONS: '1' });
+
+  expect(denied.exitCode, denied.stderr).toBe(1);
+  expect(fs.existsSync(attempts), denied.stderr).toBe(true);
+  expect(fs.readFileSync(attempts, 'utf8')).toBe('attempt\n');
+  fs.rmSync(attempts);
+
+  const unreserved = runCapture(root, {});
+
+  expect(unreserved.exitCode, unreserved.stderr).toBe(1);
+  expect(fs.existsSync(attempts)).toBe(false);
 });
