@@ -478,32 +478,7 @@ If any inline guidance conflicts with those files, the subroutine + kit contract
 
 All `Markdown`-typed values in data files will be rendered via Astro's `set:html` directive, which is a **raw DOM sink** (no escaping, no sanitization). Raw markdown (e.g., `## Heading`, `**bold**`) passes through literally as plain text.
 
-**Required: Install markdown + sanitizer:**
-```bash
-npm install marked sanitize-html
-# or: npm install marked isomorphic-dompurify
-```
-
-**Required: Create `src/utils/markdown.ts`:**
-```typescript
-import { marked } from 'marked';
-import sanitizeHtml from 'sanitize-html';
-
-/**
- * Convert markdown to sanitized HTML.
- * MUST be used for every Markdown value before set:html.
- */
-export function md(input: string): string {
-  const raw = marked.parse(input, { async: false }) as string;
-  return sanitizeHtml(raw, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      img: ['src', 'alt', 'width', 'height'],
-    },
-  });
-}
-```
+**Required:** Create the markdown helpers per `phases/content-rendering-helpers.md`: copy `kit/pattern-markdown-guard.ts` byte-unchanged to `src/utils/markdown-guard.ts` and write `src/utils/markdown.ts` with `md()` and `mdInline()` (`marked` + `sanitize-html` are pinned in `kit/pattern-package.json`).
 
 **Hard rule:** `md()` MUST sanitize output. `set:html` is a raw DOM sink -- unsanitized HTML creates XSS vectors.
 

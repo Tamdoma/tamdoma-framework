@@ -20,6 +20,7 @@
  * 26. astro.config.mjs and sitemap-finalizer.cjs must match the framework contract pair
  * 27. astro.config.mjs site: must call resolveSiteUrl and site-url.cjs must match the kit helper
  * 29. Same-site raster URLs in built HTML must be published site-media-map urls or build-emitted webp/avif
+ * 30. src/utils/markdown-guard.ts must match the kit guard byte-for-byte and src/utils/markdown.ts must import inlineMarkdown from it (when markdown.ts exists)
  *
  * INFORMATIONAL (never fails):
  *  7. Component coverage ratio of components to mockup sections
@@ -75,6 +76,7 @@ const { checkMotionMount } = require('./lib/architecture/motion-check.js');
 const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js');
 const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
 const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
+const { checkMarkdownGuard } = require('./lib/architecture/markdown-guard-check.js');
 const { checkHelperLoading } = require('./lib/architecture/helper-loading-check.js');
 const { checkRasterImages } = require('./lib/architecture/raster-image-check.js');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
@@ -1096,6 +1098,84 @@ function runSourceChecksSelfTest() {
       `generator exit ${gen.status}; emitted=${emitted}; checks2-3: ${checks23.slice(0, 300)}`);
   }
 
+  // Check 30: the markdown guard pair boundary is src/utils/markdown.ts. The
+  // fixture carries no src/utils/, so materialize alone is the not-applicable
+  // arm; the kit file is copied byte-for-byte for the shaped arm.
+  const markdownTs = [
+    "import { marked } from 'marked';",
+    "import { inlineMarkdown } from './markdown-guard';",
+    'export function md(i) { return marked.parse(i); }',
+    'export function mdInline(i) { return inlineMarkdown(i); }',
+  ].join('\n');
+  {
+    const project = materialize('markdown-guard-absent');
+    const run = runCli(project, []);
+    report('markdown-guard-absent', run.status === 0 && !run.output.includes('[FAIL]'),
+      `exit ${run.status}; fails: ${(run.output.match(/\[FAIL\]/g) || []).length}`);
+  }
+  {
+    const project = materialize('markdown-guard-kit-shaped');
+    write(project, 'src/utils/markdown-guard.ts', fs.readFileSync(path.join(kitDir, 'pattern-markdown-guard.ts')));
+    write(project, 'src/utils/markdown.ts', markdownTs);
+    const run = runCli(project, []);
+    report('markdown-guard-kit-shaped', run.status === 0 && run.blockOf('Check 30').includes('[PASS]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
+  {
+    const project = materialize('markdown-guard-differs');
+    write(project, 'src/utils/markdown-guard.ts', '// stale\n');
+    write(project, 'src/utils/markdown.ts', markdownTs);
+    const run = runCli(project, []);
+    report('markdown-guard-differs', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
+  {
+    const project = materialize('markdown-guard-missing');
+    write(project, 'src/utils/markdown.ts', markdownTs);
+    const run = runCli(project, []);
+    report('markdown-guard-missing', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
+  {
+    const project = materialize('markdown-guard-no-import');
+    write(project, 'src/utils/markdown-guard.ts', fs.readFileSync(path.join(kitDir, 'pattern-markdown-guard.ts')));
+    write(project, 'src/utils/markdown.ts', [
+      "import { marked } from 'marked';",
+      'export function mdInline(i) { return marked.parseInline(i); }',
+    ].join('\n'));
+    const run = runCli(project, []);
+    report('markdown-guard-no-import', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
+  {
+    // A same-named inlineMarkdown from any other module never satisfies the
+    // pair contract: the binding must come from the kit guard file itself.
+    const project = materialize('markdown-guard-wrong-source');
+    write(project, 'src/utils/markdown-guard.ts', fs.readFileSync(path.join(kitDir, 'pattern-markdown-guard.ts')));
+    write(project, 'src/utils/other-guard.ts', 'export function inlineMarkdown(i) { return i; }\n');
+    write(project, 'src/utils/markdown.ts', [
+      "import { marked } from 'marked';",
+      "import { inlineMarkdown } from './other-guard';",
+      'export function mdInline(i) { return inlineMarkdown(i); }',
+    ].join('\n'));
+    const run = runCli(project, []);
+    report('markdown-guard-wrong-source', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
+  {
+    // A type-only import from the real guard binds no runtime value.
+    const project = materialize('markdown-guard-type-only');
+    write(project, 'src/utils/markdown-guard.ts', fs.readFileSync(path.join(kitDir, 'pattern-markdown-guard.ts')));
+    write(project, 'src/utils/markdown.ts', [
+      "import { marked } from 'marked';",
+      "import type { inlineMarkdown } from './markdown-guard';",
+      'export function mdInline(i) { return marked.parseInline(i); }',
+    ].join('\n'));
+    const run = runCli(project, []);
+    report('markdown-guard-type-only', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
+
   for (const root of roots) {
     try { fs.rmSync(root, { recursive: true, force: true }); } catch {}
   }
@@ -1143,6 +1223,21 @@ function reportSitemapFinalizerCheck(projectPath) {
 function reportHelperLoadingCheck(projectPath) {
   console.log('--- Check 28: Kit Helper Loading Through createRequire ---');
   const check = checkHelperLoading(projectPath);
+  if (!check.ok) {
+    console.log('[FAIL] ' + check.message);
+    for (const violation of check.files) {
+      console.log('   - ' + violation.file + ':' + violation.line + ' - ' + violation.detail);
+    }
+  } else {
+    console.log('[PASS] ' + check.message);
+  }
+  console.log('');
+  return { check, failures: check.ok ? 0 : 1 };
+}
+
+function reportMarkdownGuardCheck(projectPath) {
+  console.log('--- Check 30: Markdown Guard Contract Pair ---');
+  const check = checkMarkdownGuard(projectPath);
   if (!check.ok) {
     console.log('[FAIL] ' + check.message);
     for (const violation of check.files) {
@@ -1587,6 +1682,11 @@ function main() {
   }
   console.log('');
 
+  // Check 30: Markdown guard config/helper pair (BLOCKING)
+  const markdownGuardReport = reportMarkdownGuardCheck(projectPath);
+  const markdownGuardCheck = markdownGuardReport.check;
+  failures += markdownGuardReport.failures;
+
   // Summary
   console.log('================================================================');
   if (skips > 0) {
@@ -1616,6 +1716,7 @@ function main() {
     if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
     if (!siteUrlCheck.ok) console.log('   - Site URL config/helper pair is missing or stale');
     if (rasterCheck !== null && !rasterCheck.ok) console.log('   - Same-site raster URLs in built HTML are not map urls or build-emitted webp/avif');
+    if (!markdownGuardCheck.ok) console.log('   - Markdown guard config/helper pair is missing or stale');
     console.log('\nRefer to skill specification for correction guidance.');
     return 1;
   } else {

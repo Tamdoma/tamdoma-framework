@@ -116,6 +116,14 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 **When to use:** Every page file or component that reads a structured section entry's `blocks[]`, item text, or link fields.
 
+### markdown-guard.ts
+
+**Purpose:** `inlineMarkdown(input)` guard for `mdInline()`: returns `marked.parseInline(input)` for inline markdown and throws naming the input when `marked.lexer` reads a block token (blockquote, list, heading, code, table, hr).
+
+**Usage:** Copy `pattern-markdown-guard.ts` byte-unchanged to `./src/utils/markdown-guard.ts`; `src/utils/markdown.ts` `mdInline()` routes through it. Do not adapt it; the architecture check enforces exact kit parity.
+
+**When to use:** Setup phase, once per project.
+
 ### page-template.astro
 
 **Purpose:** Route page structure

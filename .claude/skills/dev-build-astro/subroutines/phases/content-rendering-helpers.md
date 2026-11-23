@@ -4,8 +4,8 @@ parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
   Content rendering helpers: src/utils/inner-content-styles.ts
-  contentAreaClasses and markdown.ts md()/mdInline() helpers with the
-  set:html hard rules.
+  contentAreaClasses, markdown-guard.ts inlineMarkdown, and markdown.ts
+  md()/mdInline() helpers with the set:html hard rules.
 inputs:
   required:
   - key: output_path
@@ -15,7 +15,7 @@ inputs:
 outputs:
   - key: helper_files
     type: array
-    description: "src/utils/inner-content-styles.ts and src/utils/markdown.ts"
+    description: "src/utils/inner-content-styles.ts, src/utils/markdown-guard.ts and src/utils/markdown.ts"
 ---
 
 # Subroutine: phases/content-rendering-helpers
@@ -85,11 +85,14 @@ export const contentAreaClassesTight = [
 ].join(' ');
 ```
 
+**Required: Copy `kit/pattern-markdown-guard.ts` byte-unchanged to `src/utils/markdown-guard.ts`.** Do not adapt it; the architecture check enforces exact kit parity.
+
 **Required: Add `mdInline()` to `src/utils/markdown.ts`:**
 
 ```typescript
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
+import { inlineMarkdown } from './markdown-guard';
 
 /** Block-level markdown -> sanitized HTML. Produces <p>, <ul>, <h3>, etc. */
 export function md(input: string): string {
@@ -105,7 +108,7 @@ export function md(input: string): string {
 
 /** Inline markdown -> sanitized HTML. No wrapping <p>. Use inside <li>, <span>, <td>. */
 export function mdInline(input: string): string {
-  const raw = marked.parseInline(input, { async: false }) as string;
+  const raw = inlineMarkdown(input);
   return sanitizeHtml(raw, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
     allowedAttributes: {
