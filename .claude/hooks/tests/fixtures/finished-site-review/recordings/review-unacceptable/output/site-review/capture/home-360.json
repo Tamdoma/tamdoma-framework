@@ -2,7 +2,7 @@
   "overflow_x_px": 0,
   "console_errors": [],
   "request_hosts": [
-    "127.0.0.1:46427"
+    "127.0.0.1"
   ],
   "failed_requests": [],
   "fonts_rendered": {
@@ -123,6 +123,48 @@
       }
     ]
   },
+  "design_profile": {
+    "heading_family": "Arial, sans-serif",
+    "body_family": "Arial, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "/thank-you",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "hero",
+      "background_color": "rgb(214, 60, 60)",
+      "color": "rgb(255, 255, 255)",
+      "top": 42,
+      "height": 265
+    },
+    {
+      "id": "services",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 307,
+      "height": 184
+    }
+  ],
   "first_screen": {
     "status": "complete",
     "scroll_y": 0,
@@ -202,13 +244,13 @@
     "status": "complete",
     "clicks_sent": [],
     "page_state_before": {
-      "location_href": "http://127.0.0.1:46427/",
+      "location_href": "/",
       "scroll_y": 0,
       "body_child_count": 3,
       "body_text_hash": "hb2b6775e"
     },
     "page_state_after": {
-      "location_href": "http://127.0.0.1:46427/",
+      "location_href": "/",
       "scroll_y": 0,
       "body_child_count": 3,
       "body_text_hash": "hb2b6775e"
@@ -216,45 +258,15 @@
     "items": []
   },
   "timings": {
-    "core_ms": 1464,
-    "evidence_ms": 246
+    "core_ms": 116,
+    "evidence_ms": 17
   },
   "url_path": "/",
   "width": 360,
-  "action_inventory": [
+  "tiles": [
     {
-      "tag": "a",
-      "label": "Home",
-      "href": "http://127.0.0.1:46427/",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Drain clearing",
-      "href": "http://127.0.0.1:46427/services/drain-clearing",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Contact",
-      "href": "http://127.0.0.1:46427/thank-you",
-      "type": null
-    }
-  ],
-  "section_surfaces": [
-    {
-      "id": "hero",
-      "background_color": "rgb(214, 60, 60)",
-      "color": "rgb(255, 255, 255)",
-      "top": 42,
-      "height": 265
-    },
-    {
-      "id": "services",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 307,
-      "height": 184
+      "png": "home-360-tile-01.png",
+      "scroll_y": 0
     }
   ]
 }

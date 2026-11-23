@@ -1,0 +1,18 @@
+{
+  "session_id": "83bbb2bf-1da4-497f-a50f-c24cf65de12e",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-site-review/83bbb2bf-1da4-497f-a50f-c24cf65de12e.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review",
+  "prompt_id": "92309c65-ca62-4152-be24-d659d73d6ce2",
+  "permission_mode": "auto",
+  "agent_id": "a3f1f2ceca055b7a8",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-site-review/83bbb2bf-1da4-497f-a50f-c24cf65de12e/subagents/agent-a3f1f2ceca055b7a8.jsonl",
+  "last_assistant_message": "FAIL\ncoverage_basis: scope=census; surface=all 6 built HTML routes for the render, image and contrast checks, plus every route in dist/.build-origin.json light-measured at 360, with the 5 looked-at routes judged in full; renditions=extracted data paragraphs (none present) plus built HTML, image files, rendered DOM at 360/1440 in light scheme, and scrolled tiles plus section_surfaces/action_inventory checked against the approved design inputs, reused=0\n- [verify/finished-site-review] brand-surface-red: colors on /, /services/drain-clearing. `.surface-brand` renders #d63c3c instead of #0b3d2e (units index, services)\n- [verify/finished-site-review] hero-action-dropped: missing-action on /. The approved hero action \"See drain clearing\" is gone (unit index)\n- [verify/finished-site-review] price-list-flattened: shape-fit on /services/drain-clearing. The 3-item price list renders as one sentence (unit services)\n- [verify/finished-site-review] product-buy-below-fold: first-screen on /products/drain-jetter. At 360x800 the price sits at 1038 px and Add to basket at 1124 px (unit products-drain-jetter)\n- [verify/finished-site-review] product-images-unsized: image-delivery on /products/drain-jetter. Images have no srcset/sizes: the 1600 px image shows at 305 px, the 400 px card image at 119–659 px (unit products-drain-jetter)\n- [verify/finished-site-review] related-card-dead-tap: card-navigation on /products/drain-jetter. The Nozzle Set card's photo and title are not links (unit products-drain-jetter)\n- [operator] writer-flattened-services-list (made by write-batch), missing-booking-action (made by design-compose-batch), 404-german-line (owned by page-assembly-finalize). These are operator decisions and do not block the gate.\n- [PASS] render-coverage, image-coverage (3 images resolve), text-contrast (0 findings across 154 elements)\n\nNotes for the caller:\n1. The render-coverage pass is empty. Every `.page-map.json` entry has `data_file: null`, so 0 routes were checked. The built text does differ from the writer text in places, for example the home \"What we fix\" line and two invented spec details on the product page. No check here catches that.\n2. `gate-repairs run-dir` resolved to `run/_variant-review/`, so `findings.json` and `repairs.json` (7 repair units plus 3 operator dispositions) are there and not directly in `run/`.\n3. No `sanctions.yaml` exists, and there was no earlier review, so all 5 looked-at routes were judged fresh.\n\nFiles are in `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/`:\n- `run/test-verify.log.md`\n- `run/site-review/site-review.json`\n- `run/site-review/capture/`\n- `run/_variant-review/findings.json`\n- `run/_variant-review/repairs.json`\n- `project/.text-contrast-report.json`",
+  "background_tasks": [],
+  "session_crons": []
+}

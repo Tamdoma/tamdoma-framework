@@ -2,7 +2,7 @@
   "overflow_x_px": 0,
   "console_errors": [],
   "request_hosts": [
-    "127.0.0.1:46427"
+    "127.0.0.1"
   ],
   "failed_requests": [],
   "fonts_rendered": {
@@ -24,6 +24,16 @@
       "tag": "a",
       "id": null,
       "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Drain clearing"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Home Drain clearing Contact\nPage not found\n\nDiese Seite wurd"
     }
   ],
   "contrast_pairs": [
@@ -118,6 +128,47 @@
       }
     ]
   },
+  "design_profile": {
+    "heading_family": "Arial, sans-serif",
+    "body_family": "Arial, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "/thank-you",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "not-found",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 42,
+      "height": 250
+    }
+  ],
   "first_screen": {
     "status": "complete",
     "scroll_y": 0,
@@ -211,13 +262,13 @@
     "status": "complete",
     "clicks_sent": [],
     "page_state_before": {
-      "location_href": "http://127.0.0.1:46427/404.html",
+      "location_href": "/404.html",
       "scroll_y": 0,
       "body_child_count": 3,
       "body_text_hash": "hc5f86bdd"
     },
     "page_state_after": {
-      "location_href": "http://127.0.0.1:46427/404.html",
+      "location_href": "/404.html",
       "scroll_y": 0,
       "body_child_count": 3,
       "body_text_hash": "hc5f86bdd"
@@ -225,44 +276,15 @@
     "items": []
   },
   "timings": {
-    "core_ms": 1347,
-    "evidence_ms": 251
+    "core_ms": 115,
+    "evidence_ms": 16
   },
   "url_path": "/404.html",
   "width": 1440,
-  "action_inventory": [
+  "tiles": [
     {
-      "tag": "a",
-      "label": "Home",
-      "href": "http://127.0.0.1:46427/",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Drain clearing",
-      "href": "http://127.0.0.1:46427/services/drain-clearing",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Contact",
-      "href": "http://127.0.0.1:46427/thank-you",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Drain clearing",
-      "href": "http://127.0.0.1:46427/services/drain-clearing",
-      "type": null
-    }
-  ],
-  "section_surfaces": [
-    {
-      "id": "not-found",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 42,
-      "height": 250
+      "png": "404-1440-tile-01.png",
+      "scroll_y": 0
     }
   ]
 }

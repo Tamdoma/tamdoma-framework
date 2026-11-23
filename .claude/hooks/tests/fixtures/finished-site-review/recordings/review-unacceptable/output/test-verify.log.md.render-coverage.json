@@ -2,12 +2,8 @@
   "status": "pass",
   "checked_routes": [],
   "failed_routes": [],
-  "skipped_files": [
-    {
-      "file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/project/src/data/.gitkeep",
-      "reason": "not a json data file"
-    }
-  ],
+  "skipped_files": [],
   "skipped": [],
+  "unclassified": [],
   "reports": []
 }

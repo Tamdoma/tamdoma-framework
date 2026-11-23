@@ -1,13 +1,13 @@
 {
   "verdict": "PASS",
-  "dist_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist",
+  "dist_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/dist",
   "project_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/project",
   "approved_authority": "absent",
   "known_external_allowlist": [],
   "pages": [
     {
       "route": "/404.html",
-      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/404.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/dist/404.html",
       "slots_checked": 0,
       "images_checked": 0,
       "media_checked": 0,
@@ -16,7 +16,7 @@
     },
     {
       "route": "/",
-      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/index.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/dist/index.html",
       "slots_checked": 0,
       "images_checked": 0,
       "media_checked": 0,
@@ -25,7 +25,7 @@
     },
     {
       "route": "/products/drain-jetter.html",
-      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/products/drain-jetter.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/dist/products/drain-jetter.html",
       "slots_checked": 0,
       "images_checked": 3,
       "media_checked": 0,
@@ -68,7 +68,7 @@
     },
     {
       "route": "/services/drain-clearing.html",
-      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/services/drain-clearing.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/dist/services/drain-clearing.html",
       "slots_checked": 0,
       "images_checked": 0,
       "media_checked": 0,
@@ -77,7 +77,7 @@
     },
     {
       "route": "/services/water-main-repair.html",
-      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/services/water-main-repair.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/dist/services/water-main-repair.html",
       "slots_checked": 0,
       "images_checked": 0,
       "media_checked": 0,
@@ -86,7 +86,7 @@
     },
     {
       "route": "/thank-you.html",
-      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist/thank-you.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-unacceptable/dist/thank-you.html",
       "slots_checked": 0,
       "images_checked": 0,
       "media_checked": 0,

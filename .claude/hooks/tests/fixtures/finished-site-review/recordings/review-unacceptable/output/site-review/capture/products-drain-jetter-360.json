@@ -2,7 +2,7 @@
   "overflow_x_px": 0,
   "console_errors": [],
   "request_hosts": [
-    "127.0.0.1:46427"
+    "127.0.0.1"
   ],
   "failed_requests": [],
   "fonts_rendered": {
@@ -310,6 +310,80 @@
       }
     ]
   },
+  "design_profile": {
+    "heading_family": "Arial, sans-serif",
+    "body_family": "Arial, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "/thank-you",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Add to basket",
+      "href": "/thank-you",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "View",
+      "href": "/products/drain-jetter",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Acme Hose Reel £210.00",
+      "href": "/products/drain-jetter",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "product-detail",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 42,
+      "height": 477
+    },
+    {
+      "id": "specifications",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 519,
+      "height": 420
+    },
+    {
+      "id": "purchase",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 938,
+      "height": 256
+    },
+    {
+      "id": "related",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 1194,
+      "height": 335
+    }
+  ],
   "first_screen": {
     "status": "complete",
     "scroll_y": 0,
@@ -535,13 +609,13 @@
     "status": "complete",
     "clicks_sent": [],
     "page_state_before": {
-      "location_href": "http://127.0.0.1:46427/products/drain-jetter",
+      "location_href": "/products/drain-jetter",
       "scroll_y": 0,
       "body_child_count": 3,
       "body_text_hash": "h5ff36a91"
     },
     "page_state_after": {
-      "location_href": "http://127.0.0.1:46427/products/drain-jetter",
+      "location_href": "/products/drain-jetter",
       "scroll_y": 813,
       "body_child_count": 3,
       "body_text_hash": "h5ff36a91"
@@ -628,77 +702,23 @@
     ]
   },
   "timings": {
-    "core_ms": 1835,
-    "evidence_ms": 248
+    "core_ms": 255,
+    "evidence_ms": 18
   },
   "url_path": "/products/drain-jetter",
   "width": 360,
-  "action_inventory": [
+  "tiles": [
     {
-      "tag": "a",
-      "label": "Home",
-      "href": "http://127.0.0.1:46427/",
-      "type": null
+      "png": "products-drain-jetter-360-tile-01.png",
+      "scroll_y": 0
     },
     {
-      "tag": "a",
-      "label": "Drain clearing",
-      "href": "http://127.0.0.1:46427/services/drain-clearing",
-      "type": null
+      "png": "products-drain-jetter-360-tile-02.png",
+      "scroll_y": 800
     },
     {
-      "tag": "a",
-      "label": "Contact",
-      "href": "http://127.0.0.1:46427/thank-you",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Add to basket",
-      "href": "http://127.0.0.1:46427/thank-you",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "View",
-      "href": "http://127.0.0.1:46427/products/drain-jetter",
-      "type": null
-    },
-    {
-      "tag": "a",
-      "label": "Acme Hose Reel £210.00",
-      "href": "http://127.0.0.1:46427/products/drain-jetter",
-      "type": null
-    }
-  ],
-  "section_surfaces": [
-    {
-      "id": "product-detail",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 42,
-      "height": 477
-    },
-    {
-      "id": "specifications",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 519,
-      "height": 420
-    },
-    {
-      "id": "purchase",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 938,
-      "height": 256
-    },
-    {
-      "id": "related",
-      "background_color": "rgb(244, 247, 245)",
-      "color": "rgb(31, 41, 51)",
-      "top": 1194,
-      "height": 335
+      "png": "products-drain-jetter-360-tile-03.png",
+      "scroll_y": 813
     }
   ]
 }
