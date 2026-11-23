@@ -1613,6 +1613,40 @@ test('a sanctioned cause prints one WARN line and enters no envelope list; unsan
   }
 });
 
+test('an open operator cause counts distinct routes across assembly and operator entries', () => {
+  const assembly = {
+    ...VALID_RENDERED,
+    items: ['hero-colors: colors on /, /services'],
+    routes: ['/', '/services'],
+  };
+  const finalize = {
+    ...SANCTIONED_OP,
+    unit_id: 'site-review:hero-colors',
+    cause: assembly.cause,
+    judgment: assembly.judgment,
+    items: ['hero-colors: colors on /404.html'],
+  };
+  const composition = {
+    ...UNSANCTIONED_OP,
+    unit_id: 'services',
+    path: 'templates/services.json',
+    cause: assembly.cause,
+    judgment: assembly.judgment,
+    items: ['hero-colors: colors on /services, /pricing'],
+    routes: ['/services', '/pricing'],
+  };
+  const { r, outAbs } = runEmit(
+    { ...RENDER_BASE, verdict: 'fail', findings: [assembly, finalize, composition] },
+    'mixed-binding-cause',
+  );
+  expect(r.code, r.stderr).toBe(0);
+  expect(r.stdout.split('\n').filter((line) => line.startsWith('OPERATOR_DECISION:')))
+    .toEqual(['OPERATOR_DECISION:hero-colors:4 pages']);
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.repairs).toEqual([assembly]);
+  expect(envelope.operator_dispositions).toEqual([finalize, composition]);
+});
+
 test('a malformed register fails the rendered-review emit with no envelope; other routes never load it', () => {
   fs.mkdirSync(path.dirname(SANCTIONS_FILE), { recursive: true });
   fs.writeFileSync(SANCTIONS_FILE, '$schema: sanctions-v1\nsanctions:\n  - rule_id: x\n    scope: y\n');
