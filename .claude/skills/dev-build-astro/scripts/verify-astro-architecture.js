@@ -1147,6 +1147,34 @@ function runSourceChecksSelfTest() {
     report('markdown-guard-no-import', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
       `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
   }
+  {
+    // A same-named inlineMarkdown from any other module never satisfies the
+    // pair contract: the binding must come from the kit guard file itself.
+    const project = materialize('markdown-guard-wrong-source');
+    write(project, 'src/utils/markdown-guard.ts', fs.readFileSync(path.join(kitDir, 'pattern-markdown-guard.ts')));
+    write(project, 'src/utils/other-guard.ts', 'export function inlineMarkdown(i) { return i; }\n');
+    write(project, 'src/utils/markdown.ts', [
+      "import { marked } from 'marked';",
+      "import { inlineMarkdown } from './other-guard';",
+      'export function mdInline(i) { return inlineMarkdown(i); }',
+    ].join('\n'));
+    const run = runCli(project, []);
+    report('markdown-guard-wrong-source', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
+  {
+    // A type-only import from the real guard binds no runtime value.
+    const project = materialize('markdown-guard-type-only');
+    write(project, 'src/utils/markdown-guard.ts', fs.readFileSync(path.join(kitDir, 'pattern-markdown-guard.ts')));
+    write(project, 'src/utils/markdown.ts', [
+      "import { marked } from 'marked';",
+      "import type { inlineMarkdown } from './markdown-guard';",
+      'export function mdInline(i) { return marked.parseInline(i); }',
+    ].join('\n'));
+    const run = runCli(project, []);
+    report('markdown-guard-type-only', run.status === 1 && run.blockOf('Check 30').includes('[FAIL]'),
+      `exit ${run.status}; check30: ${run.blockOf('Check 30').slice(0, 200)}`);
+  }
 
   for (const root of roots) {
     try { fs.rmSync(root, { recursive: true, force: true }); } catch {}
