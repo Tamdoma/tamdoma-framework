@@ -290,16 +290,16 @@ test('C2: a pre-existing file the step changed is held; proven siblings commit; 
   const dispatch = dispatchRecord(rel);
   completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
 
-  expect(committedFiles(), 'only the proven new file commits').toEqual(['out-c2/new.txt']);
+  expect(committedFiles('HEAD~1'), 'only the proven new file commits at the step').toEqual(['out-c2/new.txt']);
+  // The close sweep commits the held pre-existing files under the declared root.
+  expect(git(['show', 'HEAD:out-c2/pre.txt']), 'close commits the untracked hold bytes').toBe('pre-existing edited by step');
+  expect(git(['show', 'HEAD:out-c2/stale.txt']), 'close commits the dirty-tracked hold bytes').toBe('stale edited by step');
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c2']);
-  expect(status).toContain('?? out-c2/pre.txt');
-  expect(status).toContain(' M out-c2/stale.txt');
-  expect(fs.readFileSync(path.join(project.root, 'out-c2/pre.txt'), 'utf8'), 'held file keeps step bytes').toBe('pre-existing edited by step\n');
-  expect(fs.readFileSync(path.join(project.root, 'out-c2/stale.txt'), 'utf8'), 'held file keeps step bytes').toBe('stale edited by step\n');
+  expect(status, 'closing root clean after the sweep commit').toBe('');
   const held = heldFiles();
   expect(String(held['out-c2/pre.txt']?.reason), 'hold names the file and reason').toContain('changed since baseline: untracked');
   expect(String(held['out-c2/stale.txt']?.reason), 'hold names the dirty-tracked file').toContain('changed since baseline');
-  expect(held['out-c2/new.txt']?.reason, 'committed file enters as phase-close evidence').toBe('commit pending at phase close');
+  expect(held['out-c2/new.txt'], 'the close stages no entry for the committed file').toBeUndefined();
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
 });
 
@@ -328,13 +328,15 @@ test('C3a: checkpoint approval holds drift and ignores post-completion files', (
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
   expect(String(heldFiles()['out-c3a/f.txt']?.reason), 'drift hold names the file').toContain('content drift');
-  expect(git(['show', 'HEAD:out-c3a/f.txt']), 'HEAD keeps step bytes').toBe('step f');
+  // The close sweep commits the drift and the post-completion file.
+  expect(git(['show', 'HEAD:out-c3a/f.txt']), 'close commits the drift bytes').toBe('drifted after completion');
+  expect(git(['show', 'HEAD:out-c3a/late.txt']), 'close commits the post-completion file').toBe('created after completion');
   expect(fs.readFileSync(path.join(project.root, 'out-c3a/f.txt'), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after completion\n');
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c3a']);
-  expect(status, 'late file never staged').toContain('?? out-c3a/late.txt');
-  expect(status).toContain(' M out-c3a/f.txt');
+  expect(status, 'closing root clean after the sweep commit').toBe('');
   expect(readStatePhase(), 'phase advanced on approval').toBe('par-phase');
   expect(stepCommits().filter((k) => k.startsWith('phase:')), 'held phase key unmarked').toEqual([]);
+  expect(stepCommits(), 'close commit key marked').toContain('phase-close:test-baseline-bp:gate-phase:1');
 });
 
 test('C3b: advance-phase close holds drift and ignores post-completion files', () => {
@@ -370,11 +372,12 @@ test('C3b: advance-phase close holds drift and ignores post-completion files', (
     timeout: 30000
   });
   expect(result.status, 'advance-phase closes: ' + result.stderr + result.stdout).toBe(0);
-  expect(result.stdout, 'advance stdout names the held file').toContain('out-c3b/extra.md');
-  expect(git(['show', 'HEAD:out-c3b/extra.md']), 'HEAD keeps step bytes').toBe('extra output');
+  // The close sweep commits the drift and the post-completion file; the
+  // staged drift hold is pruned by liveness so nothing prints.
+  expect(git(['show', 'HEAD:out-c3b/extra.md']), 'close commits the drift bytes').toBe('drifted after completion');
+  expect(git(['show', 'HEAD:out-c3b/late.md']), 'close commits the post-completion file').toBe('created after completion');
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c3b']);
-  expect(status, 'late file never staged').toContain('?? out-c3b/late.md');
-  expect(status).toContain(' M out-c3b/extra.md');
+  expect(status, 'closing root clean after the sweep commit').toBe('');
   expect(readStatePhase(), 'phase advanced').toBe('after');
 });
 
@@ -506,13 +509,15 @@ test('C3c: SKIP at a checkpoint commits the frozen list through the same entry a
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
   expect(String(heldFiles()['out-c3c/f.txt']?.reason), 'drift hold names the file').toContain('content drift');
-  expect(git(['show', 'HEAD:out-c3c/f.txt']), 'HEAD keeps step bytes').toBe('step f');
+  // The close sweep commits the drift and the post-completion file.
+  expect(git(['show', 'HEAD:out-c3c/f.txt']), 'close commits the drift bytes').toBe('drifted after completion');
+  expect(git(['show', 'HEAD:out-c3c/late.txt']), 'close commits the post-completion file').toBe('created after completion');
   expect(fs.readFileSync(path.join(project.root, 'out-c3c/f.txt'), 'utf8'), 'worktree keeps drift bytes').toBe('drifted after completion\n');
   const status = git(['status', '--porcelain', '-uall', '--', 'out-c3c']);
-  expect(status, 'late file never staged').toContain('?? out-c3c/late.txt');
-  expect(status).toContain(' M out-c3c/f.txt');
+  expect(status, 'closing root clean after the sweep commit').toBe('');
   expect(readStatePhase(), 'phase advanced on skip').toBe('par-phase');
   expect(stepCommits().filter((k) => k.startsWith('phase:')), 'held phase key unmarked').toEqual([]);
+  expect(stepCommits(), 'close commit key marked').toContain('phase-close:test-baseline-bp:gate-phase:1');
   const outcome = Object.values(readHookState(true).checkpoint_outcomes ?? {}).find((o) => o.phase === 'gate-phase');
   expect(outcome?.outcome, 'skipped outcome recorded').toBe('skipped');
 });
@@ -621,8 +626,9 @@ test('C5: held outcome is distinct, prints reason and paths, and never marks the
 // ============================================================================
 
 test('C6: a dispatch without a captured baseline holds every candidate', () => {
-  // A record with no baseline at all (legacy shape) completes; its commit must
-  // hold rather than fall back to scanning the declared folder.
+  // A record with no baseline at all (legacy shape) completes; its step commit
+  // must hold rather than fall back to scanning the declared folder. The close
+  // sweep still commits the file under the record's declared root.
   writeBlueprintState('auto-phase', 0);
   const { rel, handoff } = makeHandoff('c6', { blueprint: BLUEPRINT, phase: 'auto-phase', deliverableDir: 'out-c6' });
   admit(rel, handoff);
@@ -637,8 +643,9 @@ test('C6: a dispatch without a captured baseline holds every candidate', () => {
   const dispatch = dispatchRecord(rel);
   completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
 
-  expect(headSha(), 'nothing commits without a baseline').toBe(before);
-  expect(git(['status', '--porcelain', '--', 'out-c6']), 'file stays uncommitted').toContain('?? out-c6/');
+  expect(git(['rev-parse', 'HEAD~1']), 'the step commit itself adds nothing').toBe(before);
+  expect(git(['show', 'HEAD:out-c6/f.txt']), 'close sweep commits under the declared root').toBe('step f');
+  expect(git(['status', '--porcelain', '-uall', '--', 'out-c6']), 'closing root clean after the sweep commit').toBe('');
   expect(String(heldFiles()['out-c6/f.txt']?.reason), 'hold names the reason').toContain('baseline-missing');
   expect(readStatePhase(), 'phase progressed despite the hold').toBe('gate-phase');
 });
@@ -698,12 +705,12 @@ test.each([undefined, '.spec/empty-root-output'])('F1: empty roots freeze no unr
 });
 
 // ============================================================================
-// C2b: a checkpoint phase with two completed records lists both records'
-// evidence after the sweep — the earlier one unfrozen contributes its
-// unproven roots, the later one its frozen holds.
+// C2b: a checkpoint phase with two completed records commits both records'
+// leftover files under their declared roots at the sweep — the earlier one
+// unfrozen contributes its root, the later one its drifted bytes.
 // ============================================================================
 
-test('C2b: a checkpoint phase with two completed records lists both records\' holds after the sweep', () => {
+test('C2b: a checkpoint phase with two completed records commits both records\' leftovers under their roots', () => {
   writeBlueprintState('gate-phase', 1);
 
   // Earlier record: admitted and completed, then left unfrozen (frozen
@@ -733,12 +740,16 @@ test('C2b: a checkpoint phase with two completed records lists both records\' ho
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
 
+  // The close sweep commits both records' leftover files: the earlier
+  // record's unfrozen root contributes its held file, the later record's
+  // drift commits under its declared root.
+  expect(git(['show', 'HEAD:out-c2b-a/held.txt']), 'earlier record\'s held file commits').toBe('earlier held');
+  expect(git(['show', 'HEAD:out-c2b-b/held.txt']), 'later record\'s drift commits').toBe('later drifted');
+  expect(git(['status', '--porcelain', '-uall', '--', 'out-c2b-a', 'out-c2b-b']), 'closing roots clean').toBe('');
   const held = heldFiles();
-  const earlierEvidence = Object.entries(held).filter(([p, entry]) => String(p).startsWith('out-c2b-a'));
-  expect(earlierEvidence.length, 'unfrozen earlier record still lists evidence').toBeGreaterThan(0);
-  expect(String(earlierEvidence[0][1].reason), 'swept evidence carries the phase-close reason').toBe('commit pending at phase close');
-  expect(String(earlierEvidence[0][1].step), 'step taken from the record').toBe('gate-phase');
+  const earlierEntries = Object.keys(held).filter((p) => String(p).startsWith('out-c2b-a'));
+  expect(earlierEntries, 'the unfrozen earlier record stages no root hold').toEqual([]);
   const laterHold = held['out-c2b-b/held.txt'];
-  expect(laterHold, 'later record\'s hold listed').toBeDefined();
+  expect(String(laterHold?.reason), 'later record\'s drift hold listed').toContain('content drift');
   expect(Object.keys(readHookState(true).skill_dispatches ?? {}), 'phase records deleted at close').toHaveLength(0);
 });

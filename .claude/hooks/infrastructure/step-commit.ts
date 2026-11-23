@@ -13,7 +13,7 @@
 
 import * as fs from 'fs';
 import { loadGitConfig } from './git-config';
-import { gitStatusPorcelain, gitLsFilesTracked, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
+import { gitStatusPorcelain, gitStatusRawPaths, gitLsFilesTracked, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
 import type { GitResult } from './git-ops';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import { tryMarkStepCommitted } from './hook-state-tracking';
@@ -328,7 +328,7 @@ function sleepSync(ms: number): void {
 }
 
 // Retry a git command that fails on a competing index.lock; 3 total attempts.
-function runWithLockRetry(run: () => GitResult<string | string[]>): GitResult<string | string[]> {
+function runWithLockRetry<T>(run: () => GitResult<T>): GitResult<T> {
   let result = run();
   for (let attempt = 1; attempt < LOCK_RETRY_ATTEMPTS && !result.ok && result.error !== undefined && result.error.includes('index.lock'); attempt++) {
     sleepSync(LOCK_RETRY_SLEEP_MS);
@@ -594,6 +594,106 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
         console.error(`[step-commit] ${args.commitKey} held list write failed: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
+  }
+}
+
+export interface PhaseCloseArgs {
+  blueprint: string;
+  step: string;
+  index: number;
+  total: number;
+  // Declared roots the close sweeps; every changed path under them commits.
+  roots: string[];
+  commitKey: string;
+}
+
+/**
+ * Commit the closing slot's declared roots. Unlike commitStepOutputs there is
+ * no frozen candidacy list: the roots name the commit boundary, so every
+ * changed path they enumerate commits, blocklist-filtered. Outcomes mirror
+ * commitStepOutputs minus 'held': the close never stages holds. Never throws.
+ */
+export function commitPhaseClose(args: PhaseCloseArgs): StepCommitResult {
+  try {
+    if (!loadGitConfig().enabled) {
+      return failure('disabled');
+    }
+  } catch (e) {
+    console.error(`[phase-close] error: ${e instanceof Error ? e.message : String(e)}`);
+    return failure('git-failure');
+  }
+
+  try {
+    if ((readHookState(true).step_commits ?? []).includes(args.commitKey)) {
+      console.error(`[phase-close] ${args.commitKey} already committed, skipping`);
+      return failure('duplicate');
+    }
+
+    const roots = normalizeDeclared(args.roots);
+    if (roots.length === 0) {
+      console.error(`[phase-close] ${args.commitKey} no declared roots`);
+      return failure('nothing-changed');
+    }
+
+    // One raw NUL-delimited read enumerates every changed path: -z turns
+    // off C-quoting (a non-ASCII rename origin arrives verbatim) and
+    // --no-renames splits a staged rename into independent `D ` and `A `
+    // entries, so a rename inside the roots names both the committed
+    // destination and the source deletion, and a boundary move surfaces
+    // its outside side alongside the in-root `D `. Index-absent paths
+    // (`git add` rejects them) go only to commit --only, which records the
+    // staged deletion; every other path stages through git add first —
+    // including worktree-deleted files, whose deletion git add records.
+    // Every path filters through isUnderRoots so the outside side of a
+    // boundary move is never committed.
+    const status = runWithLockRetry(() => gitStatusRawPaths(roots.map(literal)));
+    if (!status.ok) {
+      logGitFailure(`status --porcelain -z -- <${roots.length} closing roots>`, status);
+      return failure('git-failure');
+    }
+    const seen = new Set<string>();
+    const toCommit: string[] = [];
+    const toStage: string[] = [];
+    for (const entry of status.value ?? []) {
+      const rel = normalizeRepoRelative(entry.path);
+      if (!rel || isBlocklisted(rel) || !isUnderRoots(rel, roots) || seen.has(rel)) {
+        continue;
+      }
+      seen.add(rel);
+      toCommit.push(rel);
+      if (!entry.indexAbsent) {
+        toStage.push(rel);
+      }
+    }
+    if (toCommit.length === 0) {
+      console.error(`[phase-close] ${args.commitKey} nothing changed, skipping`);
+      return failure('nothing-changed');
+    }
+
+    const subject = sanitizeCommitMessage(
+      `phase-close(${args.step}): ${args.blueprint} (${args.index}/${args.total})`);
+
+    const add = runWithLockRetry(() => gitStageFiles(toStage.map(literal), GIT_TIMEOUT_MS));
+    if (!add.ok) {
+      logGitFailure(`add -- <${toStage.length} files>`, add);
+      return failure('git-failure');
+    }
+    const commit = runWithLockRetry(() => gitCommitOnly(subject, toCommit.map(literal)));
+    if (!commit.ok) {
+      logGitFailure(`commit --only -m <subject> -- <${toCommit.length} files>`, commit);
+      return failure('git-failure');
+    }
+
+    const sha = commit.value as string;
+    if (!tryMarkStepCommitted(args.commitKey)) {
+      console.error(`[phase-close] ${args.commitKey} already committed, skipping`);
+      return { outcome: 'duplicate', committed: true, sha, holds: [] };
+    }
+    console.error(`[phase-close] committed ${sha.slice(0, 7)}: ${subject}`);
+    return { outcome: 'committed', committed: true, sha, holds: [] };
+  } catch (e) {
+    console.error(`[phase-close] error: ${e instanceof Error ? e.message : String(e)}`);
+    return failure('git-failure');
   }
 }
 

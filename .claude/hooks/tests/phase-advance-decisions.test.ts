@@ -383,6 +383,7 @@ let handoffSeq = 0;
 
 interface HandoffOpts {
   manifestPath?: string;
+  deliverableDir?: string;
   units?: string[];
   reportDir?: string;
   dir?: string;
@@ -395,7 +396,9 @@ function phaseHandoff(skill: string, phase: string, blueprintName: string, opts:
   const outputs: Record<string, string> = {
     log_path: '/.spec/testing/logs/' + skill + '/2026-10-21-' + phase + '-' + n + '.md'
   };
-  if (opts.units || opts.manifestPath) {
+  if (opts.deliverableDir !== undefined) {
+    outputs.deliverable_dir = opts.deliverableDir;
+  } else if (opts.units || opts.manifestPath) {
     outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;
   }
   if (opts.reportDir) {
@@ -3961,12 +3964,14 @@ test('C2: decide\'s sweep lists every deleted record\'s evidence, records of oth
   // Closing-phase record with frozen hold files; a record in another swept
   // phase (a3) left unfrozen so its evidence is the unproven root.
   seedRecord('test-pa-worker', 'a1', 'test-adv-basic', {
+    deliverableDir: 'held-out/a1',
     record: {
       baseline: { roots: ['held-out/a1'], captured_at: 1, entries: {} },
       frozen: [{ path: 'held-out/a1/held.md', sha256: 'x', state: 'hold', reason: 'overlapping dispatch' }]
     }
   });
   seedRecord('test-pa-worker', 'a3', 'test-adv-basic', {
+    deliverableDir: 'held-out/a3',
     record: {
       baseline: { roots: ['held-out/a3'], captured_at: 1, entries: {} }
     }
@@ -3975,14 +3980,10 @@ test('C2: decide\'s sweep lists every deleted record\'s evidence, records of oth
   const close = runDecide({ from: 'a1' });
   expect(close.status).toBe('advanced');
 
-  // The reload point: records are gone but the state the sweep left still
-  // lists every path they named, before the phase commit runs.
+  // The reload point: records are gone, the swept roots ride the decision,
+  // and the close stages no hold entries.
   const held = ((readHookState(true) as Record<string, unknown>).held_files ?? {}) as Record<string, any>;
   expect(readHookState(true).skill_dispatches ?? {}, 'swept records deleted').toEqual({});
-  expect(held['held-out/a1/held.md']?.reason, 'closing record\'s frozen file listed').toBe('commit pending at phase close');
-  expect(held['held-out/a1/held.md']?.step).toBe('a1');
-  expect(held['held-out/a1/held.md']?.skill).toBe('test-pa-worker');
-  expect(held['held-out/a3']?.reason, 'other swept phase\'s unproven root listed').toBe('commit pending at phase close');
-  expect(held['held-out/a3']?.kind).toBe('root');
-  expect(held['held-out/a3']?.step).toBe('a3');
+  expect([...close.closingRoots].sort(), 'decision carries the swept records\' declared roots').toEqual(['held-out/a1', 'held-out/a3']);
+  expect(held, 'close stages no hold entries').toEqual({});
 });

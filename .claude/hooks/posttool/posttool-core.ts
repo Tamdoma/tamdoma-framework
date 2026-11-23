@@ -6,11 +6,13 @@ import {
   armManualCheckpointGate,
   missingEntryTimeStop,
   applyPendingCheckpointToStateContent,
+  collectClosingRoots,
   deleteBlueprintPhaseRecords,
   readHookState,
   shouldEmitNotice,
   withProgression
 } from '../infrastructure/hook-state';
+import { commitPhaseClose } from '../infrastructure/step-commit';
 import type { HookStateData, ProgressionOutcome } from '../infrastructure/hook-state';
 import { leaseNow, withLeaseOwner } from '../infrastructure/session-lease';
 import type { HeldLease } from '../infrastructure/session-lease';
@@ -377,7 +379,7 @@ type CheckedProgression =
   | { status: 'cohort-missing' }
   | { status: 'parallel' }
   | { status: 'repairs' }
-  | { status: 'advanced'; from: string; to: string }
+  | { status: 'advanced'; from: string; to: string; closingRoots: string[]; commitPhaseEnteredAt: number | null }
   | { status: 'noop' };
 
 /**
@@ -493,15 +495,19 @@ function checkedProgression(
     delete state.cohort_tracker;
   }
 
-  if (advancement.to !== 'completed') {
-    deleteBlueprintPhaseRecords(state, progression.blueprintName, progression.phases, advancement.to);
-  }
+  // The close sweeps the leaving slot's dispatch records; their declared
+  // roots ride the outcome so the phase-close commit runs after the state
+  // write. 'completed' keeps the records for the walk receipt, so its roots
+  // are collected without deleting.
+  const closingRoots = advancement.to === 'completed'
+    ? collectClosingRoots(state, progression.blueprintName, progression.phases, advancement.to)
+    : deleteBlueprintPhaseRecords(state, progression.blueprintName, progression.phases, advancement.to);
   const enteredIndex = progression.phases.findIndex((phase) => phase.name === advancement.to);
   const armed = enteredIndex < 0
     ? null
     : armManualCheckpointGate(state, progression.blueprintName, progression.phases, enteredIndex, advancement.enteredAt);
   return {
-    result: { status: 'advanced', from: advancement.from, to: advancement.to },
+    result: { status: 'advanced', from: advancement.from, to: advancement.to, closingRoots, commitPhaseEnteredAt: snapshot.phaseEnteredAt },
     write: (c: string) => {
       const next = advancement.write!(c);
       if (next === null) return null;
@@ -574,10 +580,35 @@ function processBlueprintProgression(ctx: ProgressionContext, leaseScope?: Progr
       });
       return;
     }
+    if (result.value.status === 'advanced') {
+      commitPhaseCloseProgression(progression, result.value);
+    }
     emitCheckedProgression(ctx, progression, result.value);
     return;
   }
-  emitCheckedProgression(ctx, progression, runProgression());
+  const outcome = runProgression();
+  if (outcome.status === 'advanced') {
+    commitPhaseCloseProgression(progression, outcome);
+  }
+  emitCheckedProgression(ctx, progression, outcome);
+}
+
+function commitPhaseCloseProgression(
+  progression: ResolvedBlueprintProgression,
+  outcome: Extract<CheckedProgression, { status: 'advanced' }>
+): void {
+  try {
+    commitPhaseClose({
+      blueprint: progression.blueprintName,
+      step: outcome.from,
+      index: progression.matchedIdx + 1,
+      total: progression.phases.length,
+      roots: outcome.closingRoots,
+      commitKey: 'phase-close:' + progression.blueprintName + ':' + outcome.from + ':' + outcome.commitPhaseEnteredAt
+    });
+  } catch (commitE) {
+    console.error('[phase-close] commit warning: ' + (commitE instanceof Error ? commitE.message : String(commitE)));
+  }
 }
 
 export function processProgression(ctx: ProgressionContext, leaseScope?: ProgressionLeaseScope): void {

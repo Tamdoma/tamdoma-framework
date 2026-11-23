@@ -112,6 +112,39 @@ function parsePorcelainPath(line: string): string | null {
   return p;
 }
 
+export interface GitStatusRawEntry {
+  path: string;
+  // Absent from the index (`D ` staged deletion): `git add` rejects the
+  // pathspec, so the path must go to commit --only and never to git add.
+  indexAbsent: boolean;
+}
+
+/**
+ * Changed paths under the given repo-relative pathspecs from one raw
+ * NUL-delimited read (`git status --porcelain -z -uall --no-renames`): -z
+ * turns off C-quoting so non-ASCII names arrive verbatim, and --no-renames
+ * splits a staged rename into independent `D ` and `A ` entries, so no
+ * quoting or arrow parser is needed. A path whose every record is `D ` is
+ * absent from the index — `git add` rejects it — and is marked indexAbsent
+ * for commit --only; a `D ` path that reappeared in the worktree stays
+ * stageable. Worktree-side deletions (` D`) are stageable too: git add
+ * records the deletion. Returns deduped entries, never throws.
+ */
+export function gitStatusRawPaths(paths: string[]): GitResult<GitStatusRawEntry[]> {
+  const result = gitRun(2_000, 'status', '--porcelain', '-z', '-uall', '--no-renames', '--', ...paths);
+  if (!result.ok) {
+    return { ok: false, error: result.error, exitCode: result.exitCode };
+  }
+  const absentByPath = new Map<string, boolean>();
+  for (const record of (result.value || '').split('\0')) {
+    if (record.length < 4) continue;
+    const path = record.slice(3);
+    absentByPath.set(path, (absentByPath.get(path) ?? true) && record[0] === 'D');
+  }
+  const entries: GitStatusRawEntry[] = [...absentByPath].map(([path, indexAbsent]) => ({ path, indexAbsent }));
+  return { ok: true, value: entries };
+}
+
 /**
  * List tracked paths under the given repo-relative pathspecs (index, not
  * worktree): `git ls-files -- <paths>` once, trimmed non-empty lines.
