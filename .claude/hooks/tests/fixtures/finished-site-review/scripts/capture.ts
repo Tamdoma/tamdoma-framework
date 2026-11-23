@@ -1109,7 +1109,7 @@ async function main(): Promise<void> {
       source: { ...LAUNCH, claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim() },
       revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
       captured_at: new Date().toISOString(),
-      capture_command: 'bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts',
+      capture_command: `akrogon run-check --sessions 1 -- env SITE_REVIEW_CASE=${CASE} bun ${path.relative(ROOT, import.meta.path)}`,
       launch: { ...LAUNCH, prompt },
     });
 
