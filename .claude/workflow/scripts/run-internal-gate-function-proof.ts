@@ -114,7 +114,12 @@ const USAGE = [
 // fs / spawn helpers
 // ---------------------------------------------------------------------------
 
+// Consumer root for this process's staging; the proof-mode entry point
+// sets it through this setter instead of rebuilding the consumer.
 let CONSUMER = '';
+export function setProofConsumer(root: string): void {
+  CONSUMER = root;
+}
 
 function writeJson(absPath: string, value: unknown): void {
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
@@ -193,7 +198,7 @@ function enterBlueprintState(): void {
   }
 }
 
-function canonicalState(): void {
+export function canonicalState(): void {
   activateWorkspace();
   enterBlueprintState();
   activateWorkspace();
@@ -249,7 +254,6 @@ const MOCKUP_HTML = [
 ].join('\n');
 
 // Library: comp-section-* roots carry the SAME tokens in canonical order.
-// A comp-rich-text Content Specimen satisfies the gate's specimen check.
 const LIBRARY_HTML = [
   '<!doctype html><html><body>',
   '<header id="comp-section-hero" class="flex items-center py-8">',
@@ -260,17 +264,6 @@ const LIBRARY_HTML = [
   '  <h2 class="text-2xl font-semibold">{{heading}}</h2>',
   '  <ul class="list-disc pl-6">{{items}}</ul>',
   '</section>',
-  '<div id="comp-rich-text">',
-  '  <div class="content-specimen">',
-  '    <details><summary>Typography</summary>',
-  '      <h3>Heading three</h3><h4>Heading four</h4>',
-  '      <p>Body <strong>strong</strong> text with <a href="/">a link</a>.</p>',
-  '      <ul><li>Unordered item</li></ul><ol><li>Ordered item</li></ol>',
-  '      <blockquote>Quote</blockquote><hr />',
-  '      <table><thead><tr><th>H</th></tr></thead><tbody><tr><td>D</td></tr></tbody></table>',
-  '    </details>',
-  '  </div>',
-  '</div>',
   '</body></html>',
   '',
 ].join('\n');
@@ -285,10 +278,6 @@ const COMPONENT_MAP: Record<string, unknown> = {
     'comp-section-services': {
       status: 'matched', source: 'variant', astroComponent: 'src/components/Services.astro',
       category: 'content-blocks', consumes_shape: ['child-listing'],
-    },
-    'comp-rich-text': {
-      status: 'matched', source: 'content', astroComponent: 'src/components/RichText.astro',
-      category: 'content-blocks', consumes_shape: ['body-prose'],
     },
   },
 };
@@ -432,7 +421,7 @@ const INDEX_ASTRO = [
   '',
 ].join('\n');
 
-function stageFidelityInputs(): void {
+export function stageFidelityInputs(): void {
   const inputsDir = path.join(CONSUMER, STAGE_REL, 'inputs', 'fidelity');
   writeText(path.join(inputsDir, 'mockup.html'), MOCKUP_HTML);
   writeText(path.join(inputsDir, '_component-library.html'), LIBRARY_HTML);
@@ -466,7 +455,7 @@ function seedAnalyticsIntegrations(): void {
 // Handoffs and sessions
 // ---------------------------------------------------------------------------
 
-function writeHandoff(stage: RunStage, inputs: Record<string, unknown>, today: string): string {
+export function writeHandoff(stage: RunStage, inputs: Record<string, unknown>, today: string): string {
   const handoffRel = '/' + STAGE_REL + '/handoffs/' + stage.handoffId + '.json';
   writeJson(path.join(CONSUMER, handoffRel.slice(1)), {
     $schema: 'handoff-v1',
@@ -599,6 +588,20 @@ function scanHaltEvidence(transcriptPath: string): string[] {
   return hits;
 }
 
+// Handoff inputs for the fidelity stage; exported so the input-emission
+// proof runs the same batch the driver emits.
+export function fidelityHandoffInputs(stage: RunStage): Record<string, unknown> {
+  return {
+    mockup_path: STAGE_REL + '/inputs/fidelity/mockup.html',
+    component_library_path: STAGE_REL + '/inputs/fidelity/_component-library.html',
+    component_map: STAGE_REL + '/inputs/fidelity/_component-map.json',
+    design_system_path: STAGE_REL + '/inputs/fidelity/design-system.json',
+    batch: ['comp-section-hero', 'comp-section-services'],
+    output_path: stage.projectRel,
+    project_name: 'internal-gate-proof-' + stage.name,
+  };
+}
+
 // Copies the produced project into the run evidence dir, re-runs the real
 // verifier on the consumer copy, and writes the gate report text.
 function collectAndVerify(stage: RunStage, evidenceDir: string): { reverify: NonNullable<StageManifest['reverify']> } {
@@ -696,15 +699,7 @@ async function runStage(outDir: string, stage: RunStage, today: string): Promise
   canonicalState();
   if (stage.name === 'pre-page') seedAnalyticsIntegrations();
   const inputs: Record<string, unknown> = stage.name === 'fidelity'
-    ? {
-        mockup_path: STAGE_REL + '/inputs/fidelity/mockup.html',
-        component_library_path: STAGE_REL + '/inputs/fidelity/_component-library.html',
-        component_map: STAGE_REL + '/inputs/fidelity/_component-map.json',
-        design_system_path: STAGE_REL + '/inputs/fidelity/design-system.json',
-        batch: ['comp-section-hero', 'comp-section-services', 'comp-rich-text'],
-        output_path: stage.projectRel,
-        project_name: 'internal-gate-proof-' + stage.name,
-      }
+    ? fidelityHandoffInputs(stage)
     : {
         project_path: stage.projectRel,
         output_path: stage.projectRel,
@@ -931,7 +926,7 @@ async function main(): Promise<number> {
     return 1;
   }
   try {
-    CONSUMER = consumer.root;
+    setProofConsumer(consumer.root);
     writeJson(manifestPath(outDir, 'consumer-build'), {
       stage: 'consumer-build',
       revision: consumer.revision,

@@ -97,14 +97,6 @@ bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-
 
 **When `mockup_path` is not available** (composition_maps_path-primary flow): skip mockup fidelity script; rely on component library parity and page composition parity checks above. The `composition_maps_path` checklist items are manually verified during Gate 1.
 
-**Content Specimen structural check** (when `component_library_path` provided):
-- [ ] Content Specimen present with two-tier `<details>/<summary>` structure
-- [ ] All 10 required element types present (h3, h4, p, ul>li, ol>li, blockquote, table, hr, a, strong)
-
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_component-library.html>
-```
-
 The URL gate checks the media lanes (`/media/`, `/images/`, bundle `assets/` references and offer media equivalents). Other public owners, including `/fonts/`, offer fonts and root SEO files, keep their own validation and are excluded from media provenance checking.
 
 When `offer_slug` is bound, check scans only `src/offers/<slug>/` using that offer’s map. Unbound checks exclude offer sources because each offer has its own gate.

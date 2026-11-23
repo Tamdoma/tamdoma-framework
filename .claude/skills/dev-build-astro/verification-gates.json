@@ -367,6 +367,21 @@
       "artifacts": [
         "${project_path}/.page-map.json"
       ]
+    },
+    {
+      "id": "metadata-boundary",
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
+      "blocking": true,
+      "script": "scripts/verify-metadata-boundary.js",
+      "args": [
+        "${project_path}"
+      ],
+      "timeout_ms": 15000,
+      "artifacts": []
     }
   ]
 }

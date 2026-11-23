@@ -1074,23 +1074,6 @@ function runSourceChecksSelfTest() {
     }
   }
 
-  // Criterion 4: the documented post-build command in whole-skill-default.md
-  // carries --dist-root and reaches the checks on a built fixture.
-  {
-    const docText = fs.readFileSync(
-      path.join(__dirname, '..', 'subroutines', 'phases', 'whole-skill-default.md'), 'utf-8'
-    );
-    const strictLine = (docText.split('\n').find(
-      (l) => l.includes('verify-astro-architecture.js') && l.includes('--strict')
-    ) || '');
-    const hasDistRoot = strictLine.includes('--dist-root');
-    const project = materialize('postbuild-doc');
-    const lib = withComponentLib(project);
-    const run = runCli(project, ['--strict', '--mockup-path', mockupDir(project), '--component-library-path', lib]);
-    report('doc-postbuild-command-carries-dist-root', hasDistRoot && run.status === 0,
-      `doc has --dist-root: ${hasDistRoot}; replay exit ${run.status}`);
-  }
-
   // The generated default 404 satisfies the page contract the verifier
   // enforces: one JSON import, components-only body, noIndex on the layout.
   {

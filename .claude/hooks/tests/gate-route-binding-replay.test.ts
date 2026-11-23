@@ -53,10 +53,7 @@ function transcriptEntries(): TranscriptEntryShape[] {
 
 // Same extraction as the record driver: Bash tool_use command lines that
 // invoke a scripts/verify-* entry through bun/node, in transcript order.
-// grep/read mentions of a script path are not invocations. Subroutine
-// verifiers (metadata-boundary, content-specimen) are documented in
-// post-build-gate.md as non-gate-list entries, so they may appear here but
-// never in expectedGateList() output.
+// grep/read mentions of a script path are not invocations.
 function recordedVerifyScripts(entries: TranscriptEntryShape[]): { script: string; command: string }[] {
   // Script path may arrive via a shell variable ($S/verify-404.js); match
   // any verify-* basename after the runner, normalized to scripts/<basename>.
@@ -116,12 +113,10 @@ describe('gate-route-binding build-verify recording', () => {
   });
 
   test('no recorded verify command names a gate script absent from the list', () => {
-    const allowed = gateSet;
-    const subroutine = new Set(['scripts/verify-metadata-boundary.js', 'scripts/verify-content-specimen.js']);
     expect(recorded.length, 'no verify-* invocations found in child transcript').toBeGreaterThan(0);
     for (const row of recorded) {
       expect(
-        allowed.has(row.script) || subroutine.has(row.script),
+        gateSet.has(row.script),
         'unlisted verify invocation: ' + row.script,
       ).toBe(true);
     }
@@ -134,8 +129,9 @@ describe('gate-route-binding build-verify recording', () => {
     // criterion 6), which enabled a fifth gate after it, predates the
     // hero-first-paint leaf (brief criterion 6), which enabled a sixth, and
     // predates the lighthouse-floor leaf (brief criterion 6), which enabled
-    // a seventh, and predates the form-declarations gate, an eighth;
-    // re-recording needs a live claude-sonnet-5-5 run. Exclude those eight
+    // a seventh, and predates the form-declarations gate, an eighth, and
+    // predates the one-gate-path leaf, which added a ninth;
+    // re-recording needs a live claude-sonnet-5-5 run. Exclude those nine
     // here: the full current set launching in order is covered
     // by gate-route-binding-live-list tests and the real-script pass by
     // deferred-gates-enable tests.
@@ -148,6 +144,7 @@ describe('gate-route-binding build-verify recording', () => {
       'scripts/verify-first-paint.js',
       'scripts/verify-lighthouse-floor.js',
       'scripts/verify-form-declarations.js',
+      'scripts/verify-metadata-boundary.js',
     ]);
     const expected = enabledOrder
       .filter((g) => !deferred.has(g.script))
