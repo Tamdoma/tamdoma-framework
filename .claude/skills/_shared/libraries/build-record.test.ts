@@ -36,7 +36,6 @@ const record: BuildRecord = {
     content: "6", weave_manifest: "7", tokens: "8", images: "9", variant_assignment: "10",
     chrome: "11", chrome_plan: "12", design: "13",
   },
-  built_at: "2026-09-27T00:00:00.000Z",
 };
 
 const EMPTY = createHash("sha256").update("").digest("hex");
@@ -123,6 +122,18 @@ test("currentBuildInputHashes returns all thirteen keys", async () => {
     "link_plan", "page_schema", "persona", "sitemap", "tokens",
     "variant_assignment", "weave_manifest",
   ]);
+});
+
+test("parseBuildRecord accepts a record that still carries built_at", async () => {
+  const siteRoot = makeSite();
+  const legacy = {
+    ...record,
+    built_at: "2026-09-27T00:00:00.000Z",
+  };
+  writeRecord(siteRoot, legacy);
+  const parsed = await parseBuildRecord(siteRoot);
+  expect(parsed).toEqual(record);
+  expect("built_at" in parsed).toBe(false);
 });
 
 test("parseBuildRecord defaults chrome to the empty sha256 for records written before the key existed", async () => {

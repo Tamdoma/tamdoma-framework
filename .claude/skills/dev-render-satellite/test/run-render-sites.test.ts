@@ -110,6 +110,9 @@ interface ChildResult {
 		sites?: Array<{ siteId: string; distHash: string }>;
 	};
 	secondHashes?: Record<string, string>;
+	firstRecordBytes?: Record<string, string>;
+	secondRecordBytes?: Record<string, string>;
+	freshness?: Record<string, string>;
 	treeBeforeHalt?: Record<string, string>;
 	treeAfterHalt?: Record<string, string>;
 	cycle?: {
@@ -359,6 +362,20 @@ describe("dev-render-satellite e2e", () => {
 		expect(result.first.ok).toBe(true);
 		expect(result.second?.ok).toBe(true);
 		expect(result.firstHashes).toEqual(result.secondHashes);
+	}, 300_000);
+
+	test("a rebuild at a later clock keeps build records byte-identical and reviews fresh", () => {
+		const { result } = runChild("clock", [
+			"--rerender",
+			"--second-frozen",
+			"2026-05-10T13:00:00.000Z",
+		]);
+		expect(result.first.ok).toBe(true);
+		expect(result.second?.ok).toBe(true);
+		expect(result.secondRecordBytes).toEqual(result.firstRecordBytes);
+		expect(Object.values(result.freshness ?? {})).toEqual(
+			["site-1", "site-2", "site-3", "site-4"].map(() => "fresh"),
+		);
 	}, 300_000);
 
 	test("a body edited after its review binding halts the build naming the page and content-review, tree byte-identical", () => {
@@ -1234,7 +1251,6 @@ describe("scriptless-menu upgrade path", () => {
 							"variant_assignment",
 						].map((key) => [key, createHash("sha256").update(siteId + "|" + key).digest("hex")]),
 					),
-					built_at: "2026-05-10T12:00:00.000Z",
 				}),
 			);
 		}

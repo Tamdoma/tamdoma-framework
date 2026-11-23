@@ -63,7 +63,6 @@ export interface BuildRecord {
   site_url: string;
   dist_tree_hash: string;
   input_hashes: BuildInputHashes;
-  built_at: string;
 }
 
 export function buildRecordPath(siteRoot: string): string {
@@ -159,7 +158,6 @@ export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
     renderer_version: requireString(value, "renderer_version"),
     site_url: requireString(value, "site_url"),
     dist_tree_hash: requireString(value, "dist_tree_hash"),
-    built_at: requireString(value, "built_at"),
   };
   const inputHashes = value.input_hashes;
   if (!isRecord(inputHashes)) throw new BuildRecordHalt("BUILD_RECORD_INVALID", "input_hashes", "missing");

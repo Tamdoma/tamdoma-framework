@@ -347,7 +347,6 @@ function writeReviewEvidence(siteId: string, opts: { result: 'pass' | 'fail'; st
       images: 'x',
       variant_assignment: 'x'
     },
-    built_at: '2026-05-02T00:00:00.000Z'
   };
   writeJson(join(siteRoot, '07-build', 'build-record.json'), record);
   const recordHash = createHash('sha256').update(readFileSync(join(siteRoot, '07-build', 'build-record.json'))).digest('hex');

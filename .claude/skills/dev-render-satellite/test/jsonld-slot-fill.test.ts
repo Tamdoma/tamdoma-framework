@@ -531,7 +531,6 @@ describe("criterion 4: renderer version resolution and frozen byte identity", ()
 				input_hashes: Object.fromEntries(
 					["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, "0".repeat(64)]),
 				),
-				built_at: "2026-05-10T00:00:00.000Z",
 			});
 			activateRunRoot(ctx);
 			const pinned = await renderSites(CHAIN_NETWORK_ID, ["site-1"], { dev_source: true });

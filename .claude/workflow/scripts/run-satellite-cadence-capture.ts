@@ -799,7 +799,6 @@ async function stageLiveEquivalent(ctx: CaptureCtx): Promise<void> {
         site_url: 'https://' + (site.domain?.preferred_name ?? siteId) + '/',
         dist_tree_hash: distHash,
         input_hashes: await currentBuildInputHashes(siteRoot),
-        built_at: now,
       });
       const buildHash = await buildRecordFileHash(siteRoot);
       await publishSnapshot(ctx.networkId, siteId, siteRoot, {

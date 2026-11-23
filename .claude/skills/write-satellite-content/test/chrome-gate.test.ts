@@ -152,7 +152,6 @@ function writeBuildRecord(repo: RepoFixture, siteId: string, rendererVersion: st
     renderer_version: rendererVersion,
     site_url: 'https://' + siteId + '.example',
     dist_tree_hash: empty,
-    built_at: '2026-01-01T00:00:00Z',
     input_hashes: Object.fromEntries([
       'persona', 'sitemap', 'page_schema', 'link_plan', 'dilutors', 'content',
       'weave_manifest', 'tokens', 'images', 'variant_assignment', 'chrome',

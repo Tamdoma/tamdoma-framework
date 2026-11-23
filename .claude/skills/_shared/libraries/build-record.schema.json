@@ -10,8 +10,7 @@
     "renderer_version",
     "site_url",
     "dist_tree_hash",
-    "input_hashes",
-    "built_at"
+    "input_hashes"
   ],
   "properties": {
     "_schema_version": { "const": "1.0.0" },
@@ -50,7 +49,6 @@
         "design": { "type": "string" },
         "home_display": { "type": "string" }
       }
-    },
-    "built_at": { "type": "string", "format": "date-time" }
+    }
   }
 }

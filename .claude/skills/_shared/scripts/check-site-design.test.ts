@@ -700,7 +700,6 @@ describe('check-site-design pinned renderer prepare', () => {
 					images: 'a'.repeat(64),
 					variant_assignment: 'a'.repeat(64),
 				},
-				built_at: '2026-01-01T00:00:00.000Z',
 			}) + '\n',
 		);
 		return recordPath;

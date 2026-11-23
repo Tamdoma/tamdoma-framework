@@ -468,7 +468,6 @@ describe("criterion 7: an earlier-renderer record keeps its renderer until the u
 				input_hashes: Object.fromEntries(
 					["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, "0".repeat(64)]),
 				),
-				built_at: "2026-05-10T00:00:00.000Z",
 			});
 			// Recorded pin resolves and the pinned renderer keeps its output:
 			// canonical moves, schema keeps the old host — the #592 shape.

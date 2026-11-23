@@ -161,7 +161,6 @@ const writeSite = (networkRoot: string, spec: GateSiteSpec): void => {
           content: 'h', weave_manifest: 'h', tokens: 'h', images: 'h',
           variant_assignment: 'h', chrome: 'h', chrome_plan: 'h', design: 'h', home_display: 'h'
         },
-        built_at: '2026-05-10T00:00:00.000Z'
       });
     }
   }

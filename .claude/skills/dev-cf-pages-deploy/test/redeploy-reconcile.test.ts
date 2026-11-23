@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { mkdir, readFile, readdir, writeFile } from "fs/promises";
+import { appendFile, mkdir, readFile, readdir, writeFile } from "fs/promises";
 import path from "path";
 import { closeCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
@@ -307,10 +307,9 @@ test("liveness 503 leaves pending; a 200 rerun finishes without redeploy", async
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
 });
 
-// Rebuild helper (#588 operator repair): the dist changes, the build record
-// and the site-render receipt move with it so preflight freshness holds
-// against the new dist. `keepDist` rewrites only the record (changed build
-// record with unchanged dist).
+// Rebuild helper (#588 operator repair): update the build record and the
+// site-render receipt to match the rebuilt dist. `keepDist` reformats a
+// hashed input without changing its meaning or the rendered bytes.
 const rebuildSite = async (fixture: NetFixture, siteId: string, options: { keepDist?: boolean } = {}): Promise<{ distHash: string; recordHash: string }> => {
   if (!options.keepDist) {
     await writeFile(
@@ -320,6 +319,8 @@ const rebuildSite = async (fixture: NetFixture, siteId: string, options: { keepD
       + '<meta property="og:url" content="https://' + siteDomain(siteId) + '/">'
       + "<p>rebuilt</p>",
     );
+  } else {
+    await appendFile(path.join(fixture.siteRoot(siteId), "01-persona", "persona.json"), "\n");
   }
   const distHash = await fixture.distHash(siteId);
   const recordHash = await writeBuildRecord(fixture.siteRoot(siteId), {
@@ -329,7 +330,6 @@ const rebuildSite = async (fixture: NetFixture, siteId: string, options: { keepD
     site_url: "https://" + siteDomain(siteId),
     dist_tree_hash: distHash,
     input_hashes: await currentBuildInputHashes(fixture.siteRoot(siteId)),
-    built_at: "2026-05-09T01:00:00.000Z",
   });
   await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
     ...ledger,
@@ -590,7 +590,6 @@ test("a pending holder with changed inputs on a fully recorded live site is remo
     site_url: "https://site-1.net-deploy.test",
     dist_tree_hash: await fixture.distHash("site-1"),
     input_hashes: await currentBuildInputHashes(fixture.siteRoot("site-1")),
-    built_at: "2026-05-09T01:00:00.000Z",
   });
   const ledgerBefore = await readFile(fixture.ledgerPath, "utf8");
 
@@ -629,7 +628,6 @@ test("a cleanup-only live site with no snapshot halts SNAPSHOT_SOURCE_CHANGED on
     site_url: "https://site-1.net-deploy.test",
     dist_tree_hash: await fixture.distHash("site-1"),
     input_hashes: await currentBuildInputHashes(fixture.siteRoot("site-1")),
-    built_at: "2026-05-09T01:00:00.000Z",
   });
 
   const first = await runNetworkDeploy(fixture);
@@ -1163,7 +1161,6 @@ test("republished live site with changed dist deploys through the live cycle bra
     site_url: "https://site-1.net-deploy.test",
     dist_tree_hash: rebuiltDistHash,
     input_hashes: await currentBuildInputHashes(fixture.siteRoot("site-1")),
-    built_at: "2026-05-09T00:41:00.000Z",
   });
   await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
     ...ledger,

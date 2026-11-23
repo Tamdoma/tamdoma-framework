@@ -222,7 +222,6 @@ const writePairSite = (ctx: Ctx, spec: PairSite): string => {
       images: "x",
       variant_assignment: "x",
     },
-    built_at: FROZEN,
   });
   return siteRoot;
 };

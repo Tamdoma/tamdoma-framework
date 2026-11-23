@@ -209,8 +209,7 @@ for (const siteId of baselineSites) {
       chrome: "",
       chrome_plan: "",
       design: ""
-    },
-    built_at: now
+    }
   });
   await publishSnapshot(networkId, siteId, siteRoot, {
     revision: await buildRecordFileHash(siteRoot),

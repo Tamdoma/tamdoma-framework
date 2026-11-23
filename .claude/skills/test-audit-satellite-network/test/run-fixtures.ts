@@ -824,7 +824,6 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
       images: existsSync(join(siteRoot, '06-images', 'image-manifest.json')) ? sha256(readFileSync(join(siteRoot, '06-images', 'image-manifest.json'), 'utf8')) : sha256(''),
       variant_assignment: sha256(`${siteId}|variant`)
     },
-    built_at: '2026-05-10T00:00:00.000Z'
   });
 }
 
@@ -1930,7 +1929,6 @@ const writeReviewGapSite = async (siteId: string, bodyText: string): Promise<str
     site_url: 'https://' + siteId + '-gap.example',
     dist_tree_hash: await treeHash(dist, []),
     input_hashes: await buildRecord.currentBuildInputHashes(siteRoot),
-    built_at: '2026-05-10T00:00:00.000Z'
   });
   return siteRoot;
 };
@@ -2274,7 +2272,6 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       site_url: 'https://' + site.siteId + '.fixture.test',
       dist_tree_hash: await treeHash(dist, []),
       input_hashes: await buildRecord.currentBuildInputHashes(siteRoot),
-      built_at: '2026-05-10T00:00:00.000Z'
     });
   }
 }
@@ -5335,7 +5332,6 @@ async function run(): Promise<CaseResult[]> {
         site_url: 'https://site-1.fixture.test',
         dist_tree_hash: await treeHash(join(siteRoot, '07-build', 'dist'), []),
         input_hashes: await currentBuildInputHashes(siteRoot),
-        built_at: '2026-05-11T00:00:00.000Z'
       });
       await captureSite(siteRoot, null);
       const payload = await buildPayload(siteRoot, 'site-1', sha256('review|fixture-review-gate-rebuilt-2026-q2|site-1'));

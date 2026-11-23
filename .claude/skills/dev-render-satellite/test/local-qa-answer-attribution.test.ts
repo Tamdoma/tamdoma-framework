@@ -638,7 +638,6 @@ describe("criterion 4: version resolution and frozen byte identity", () => {
 						"design",
 					].map((key) => [key, "0".repeat(64)]),
 				),
-				built_at: "2026-05-10T00:00:00.000Z",
 			});
 			await expect(
 				resolveRendererVersion({ siteRoot, siteId: "site-1" }),

@@ -580,7 +580,6 @@ function writeBuildRecord(root: string, siteId: string, version: string): void {
 		input_hashes: Object.fromEntries(
 			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment"].map((key) => [key, "x"]),
 		),
-		built_at: "2026-05-10T12:00:00.000Z",
 	}));
 }
 
@@ -1366,7 +1365,6 @@ describe("resolveTargetVersions", () => {
 				input_hashes: Object.fromEntries(
 					["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, "h"]),
 				),
-				built_at: "2026-01-01T00:00:00Z",
 			}),
 		);
 		return root;

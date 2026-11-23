@@ -5155,7 +5155,6 @@ describe('predeploy replan route', () => {
         site_url: siteUrl,
         dist_tree_hash: await treeHash(distDir, []),
         input_hashes: await currentBuildInputHashes(siteRoot),
-        built_at: NOW
       };
       await writeBuildRecord(siteRoot, record);
       const recordedHash = record.dist_tree_hash;
@@ -5190,7 +5189,6 @@ describe('predeploy replan route', () => {
         site_url: siteUrl2,
         dist_tree_hash: await treeHash(distDir2, []),
         input_hashes: await currentBuildInputHashes(siteRoot2),
-        built_at: NOW
       };
       await writeBuildRecord(siteRoot2, record2);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
@@ -5220,7 +5218,7 @@ describe('predeploy replan route', () => {
         const url = 'https://' + (readLedger().sites.find((site) => site.site_id === siteId)?.domain?.name ?? siteId + '.example');
         const inputs = await currentBuildInputHashes(siteRoot);
         const hash = await treeHash(distDir, []);
-        await writeBuildRecord(siteRoot, { _schema_version: '1.0.0', site_id: siteId, renderer_version: '1.20.0', site_url: url, dist_tree_hash: hash, input_hashes: inputs, built_at: NOW });
+        await writeBuildRecord(siteRoot, { _schema_version: '1.0.0', site_id: siteId, renderer_version: '1.20.0', site_url: url, dist_tree_hash: hash, input_hashes: inputs });
         builds.set(siteId, { hash, url, inputs: inputs as unknown as Record<string, string> });
       }
       const briefHashes = (siteId: string): Map<string, string> => {

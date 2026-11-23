@@ -48,7 +48,6 @@ test('sidecar-only edits refuse the old package build at deploy preflight and ch
 			site_url: siteUrl,
 			dist_tree_hash: oldHash,
 			input_hashes: hashes,
-			built_at: '2026-11-04T15:00:00.000Z',
 		};
 		await writeBuildRecord(siteRoot, record);
 		expect(await assertRendererBuildFresh(siteRoot, oldHash, siteUrl)).toBe(oldHash);

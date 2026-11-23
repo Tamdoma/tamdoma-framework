@@ -135,7 +135,6 @@ function buildEvidence(): Evidence {
         persona: 'a', sitemap: 'b', page_schema: 'c', link_plan: 'd', dilutors: 'e',
         content: 'f', weave_manifest: 'g', tokens: 'h', images: 'i', variant_assignment: 'j',
       },
-      built_at: '2026-09-28T00:00:00.000Z',
     });
     const capturePath = path.join(siteRoot, '08-review', 'capture', 'manifest.json');
     writeJson(capturePath, { site_id: site.id, captures: [] });

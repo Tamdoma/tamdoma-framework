@@ -122,7 +122,6 @@ function pinSite(id: string): void {
 		input_hashes: Object.fromEntries(
 			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
 		),
-		built_at: FROZEN,
 	});
 }
 
@@ -439,7 +438,6 @@ describe("photo gate renderer check", () => {
 			input_hashes: Object.fromEntries(
 				["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(key)]),
 			),
-			built_at: FROZEN,
 		};
 		writeJson(join(siteRoot("site-1"), "07-build", "build-record.json"), record);
 		const recordBefore = readFileSync(join(siteRoot("site-1"), "07-build", "build-record.json"), "utf8");
@@ -722,7 +720,6 @@ const buildRecordFor = (id: string, version: string): void =>
 		input_hashes: Object.fromEntries(
 			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
 		),
-		built_at: FROZEN,
 	});
 
 /** Deterministic slots from the shipped module table, never hand-copied ids. */

@@ -338,7 +338,6 @@ const seedSynthetic = async (consumer: string): Promise<void> => {
         images: "",
         variant_assignment: ""
       },
-      built_at: DEPLOYED_AT
     });
     process.env.TAMDOMA_TEST_SPEC_ROOT = join(consumer, ".spec");
     await publishSnapshot(NETWORK_ID, siteId, siteRoot, {
