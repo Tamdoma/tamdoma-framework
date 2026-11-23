@@ -8,7 +8,8 @@
  * evidence layouts moved in-process to capture-failure-layouts.test.ts.
  *
  * The main invocation spawns the real driver (bun <script>) under a private TMPDIR and
- * a private HOME, with PATH prefixed by a stub 'claude' that exits 1, so
+ * a private HOME, with PATH prefixed by <bin> holding a stub 'claude' that exits 1 and a
+ * link-install 'bun' shim, so
  * launchSkillSession takes its real failure path ('claude exited 1') at the
  * first session. Two variants:
  *
@@ -43,6 +44,7 @@ import { expect, mock, test } from 'bun:test';
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
+import { writeLinkedInstallShim } from './_linked-install-helper';
 import { cleanup, finishEvidenceRun } from './fixtures/client-voice-spine/scripts/capture-shared';
 
 const repoRoot: string = resolve(import.meta.dir, '../../..');
@@ -90,11 +92,6 @@ const spawnChild = (args: readonly string[], env: NodeJS.ProcessEnv): ChildRun =
 const worktreeDirty = (): boolean =>
   execFileSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).trim() !== '';
 
-const realBunCache = (): string => {
-  const home: string = process.env.HOME ?? '';
-  return home === '' ? '' : join(home, '.bun', 'install', 'cache');
-};
-
 interface PreparedRoots {
   scratch: string;
   home: string;
@@ -111,8 +108,6 @@ interface PreparedRun extends PreparedRoots {
 // Private TMPDIR + private HOME + stub claude (exit 1), without the
 // spawn: scratch-lifetime witnesses prepare roots only, and afterSetup
 // still fires so a forced second-setup throw lands after registration.
-// The bun install cache is shared read-only through BUN_INSTALL_CACHE_DIR
-// so the consumer build can run 'bun install --frozen-lockfile' offline.
 const prepareRoots = (variant: 'caller' | 'default', spec: CaptureSpec, pending?: string[], afterSetup?: () => void): PreparedRoots => {
   const scratch: string = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'cfm-'));
   pending?.push(scratch);
@@ -122,6 +117,7 @@ const prepareRoots = (variant: 'caller' | 'default', spec: CaptureSpec, pending?
   mkdirSync(bin);
   writeFileSync(join(bin, 'claude'), '#!/bin/sh\nexit 1\n');
   chmodSync(join(bin, 'claude'), 0o755);
+  writeLinkedInstallShim(bin);
   const evidenceRoot: string = join(scratch, 'holder');
   if (variant === 'caller') {
     mkdirSync(evidenceRoot, { recursive: true });
@@ -131,13 +127,11 @@ const prepareRoots = (variant: 'caller' | 'default', spec: CaptureSpec, pending?
       JSON.stringify({ projects: { [join(evidenceRoot, 'stale-consumer')]: {}, '/elsewhere/other': {} } }, null, 2) + '\n',
     );
   }
-  const cache: string = realBunCache();
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     HOME: home,
     TMPDIR: scratch,
     PATH: join(scratch, 'bin') + delimiter + (process.env.PATH ?? ''),
-    ...(cache === '' ? {} : { BUN_INSTALL_CACHE_DIR: cache }),
   };
   afterSetup?.();
   return { scratch, home, evidenceRoot, env };

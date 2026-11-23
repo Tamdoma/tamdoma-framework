@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { writeLinkedInstallShim } from './_linked-install-helper';
 import { LANE_CONFIG } from './fixtures/client-voice-spine/scripts/capture-review';
 
 const root: string = resolve(import.meta.dir, '../../..');
@@ -23,6 +24,8 @@ test('satellite record keeps the prior fixture when the verifier exits nonzero',
     mkdirSync(dirname(skill), { recursive: true });
     mkdirSync(home);
     symlinkSync(join(root, '.claude/skills/write-review-copy'), skill);
+    const shimBin: string = join(scratch, 'bin');
+    writeLinkedInstallShim(shimBin);
     const previousVerify: string = readFileSync(join(recorded, 'verify-network.json'), 'utf8');
     writeFileSync(join(fixture, 'verify-network.json'), previousVerify);
     // Replay the recorded model output while the capture and verifier run normally.
@@ -68,7 +71,7 @@ test('satellite record keeps the prior fixture when the verifier exits nonzero',
       '--case', 'record', '--lanes', 'satellite', '--evidence-root', join(scratch, 'evidence'),
     ], {
       cwd: root,
-      env: { ...process.env, HOME: home, BUN_INSTALL_CACHE_DIR: process.env.BUN_INSTALL_CACHE_DIR ?? join(homedir(), '.bun/install/cache') },
+      env: { ...process.env, HOME: home, PATH: shimBin + delimiter + (process.env.PATH ?? '') },
       encoding: 'utf8',
     });
 
@@ -78,6 +81,4 @@ test('satellite record keeps the prior fixture when the verifier exits nonzero',
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-// Builds a full replay consumer like capture-failure-mode.test.ts: 10.6 s
-// alone, 106-171 s under framework:verify load.
 }, 300_000);
