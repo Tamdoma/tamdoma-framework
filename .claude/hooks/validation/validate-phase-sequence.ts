@@ -6,11 +6,11 @@
  */
 
 import * as fs from 'fs';
-import * as path from 'path';
-import { resolveInRepo, specPath } from '../infrastructure/paths';
+import { specPath } from '../infrastructure/paths';
 import { emit, emitFrontmatterParseWarning } from '../infrastructure/hook-logger';
 import { extractFrontmatter as extractSharedFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
-import { contextFromHandoff, readLogFacts } from '../infrastructure/log-facts';
+import { readHookState } from '../infrastructure/hook-state';
+import { blueprintHandoffPhase } from '../infrastructure/hook-state-tracking';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -22,7 +22,6 @@ import {
   phaseAdmitsSkill
 } from '../infrastructure/phase-actor';
 import type { ParsedPhase, PhaseSlot, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
-import type { ParsedHandoff } from '../types';
 
 interface StateFileResult {
   path: string;
@@ -288,77 +287,6 @@ interface CanonicalTargetOutcome {
   workflowState: WorkspaceWorkflowState | null;
 }
 
-function blueprintNamesEquivalent(requested: string, active: string): boolean {
-  return requested === active
-    || (!requested.includes('/') && active.endsWith(`/${requested}`))
-    || (!active.includes('/') && requested.endsWith(`/${active}`));
-}
-
-/**
- * Scan orchestrator handoffs for one whose log proves the current phase DONE.
- * DONE means the handoff's outputs.log_path resolves, exists, is non-empty,
- * and its facts outcome is DONE or PARTIAL with no residue coverage.
- * Existential: the first qualifying handoff wins; unparseable files are
- * skipped.
- */
-function currentPhaseDoneLogPath(state: StateFrontmatter, phases: ParsedPhase[]): string | null {
-  const currentIndex = getCurrentPhaseIndex(state, phases);
-  const currentPhase = state.phase ?? (currentIndex >= 0 ? phases[currentIndex]?.name : undefined);
-  const blueprintName = state.blueprint ?? state.schema;
-  if (!currentPhase || !blueprintName) {
-    return null;
-  }
-
-  const handoffsDir = specPath('orchestrator', 'handoffs');
-  let entries: string[];
-  try {
-    entries = fs.readdirSync(handoffsDir);
-  } catch {
-    return null;
-  }
-
-  for (const entry of entries) {
-    if (!entry.endsWith('.json')) {
-      continue;
-    }
-    let handoff: ParsedHandoff;
-    try {
-      handoff = JSON.parse(fs.readFileSync(path.join(handoffsDir, entry), 'utf8')) as ParsedHandoff;
-    } catch {
-      continue;
-    }
-    if (handoff.phase !== currentPhase) {
-      continue;
-    }
-    if (!handoff.blueprint || !blueprintNamesEquivalent(handoff.blueprint, blueprintName)) {
-      continue;
-    }
-    const logPathField = handoff.outputs?.log_path;
-    if (typeof logPathField !== 'string' || !logPathField) {
-      continue;
-    }
-    const logPath = resolveInRepo(logPathField.replace(/^\/+/, ''));
-    try {
-      if (fs.statSync(logPath).size === 0) {
-        continue;
-      }
-      const facts = readLogFacts(logPath, contextFromHandoff(handoff, handoff.skill));
-      if (facts.outcome !== 'FAILED' && facts.coverage.kind !== 'residue') {
-        if (typeof state.phase_entered_at === 'number' && Number.isFinite(state.phase_entered_at)) {
-          const handoffMtime = fs.statSync(path.join(handoffsDir, entry)).mtimeMs;
-          if (handoffMtime < state.phase_entered_at || fs.statSync(logPath).mtimeMs < state.phase_entered_at) {
-            continue;
-          }
-        }
-        return logPath;
-      }
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-
 function resolveRequestedTarget(
   phases: ParsedPhase[],
   blueprintName: string,
@@ -389,7 +317,7 @@ function resolvePhaseTargetFromState(
   if (!blueprintName) {
     return { target: resolveMissingCanonicalBlueprint(request, 'direct-mode'), phases: null, workflowState };
   }
-  if (request.blueprintName && !blueprintNamesEquivalent(request.blueprintName, blueprintName)) {
+  if (request.blueprintName && request.blueprintName !== blueprintName) {
     return {
       target: unresolvedTarget(
         blueprintName,
@@ -561,11 +489,10 @@ interface PhaseSlotPosition {
   expectedSlotIndex: number;
   requestedSlotIndex: number;
   skippedPhases: string[];
-  hasDoneLog: boolean;
 }
 
 function validateSlotPosition(position: PhaseSlotPosition): PhaseValidationResult {
-  const { phases, slots, blueprintName, requestedPhaseIndex, expectedNextIndex, expectedSlotIndex, requestedSlotIndex, skippedPhases, hasDoneLog } = position;
+  const { phases, slots, blueprintName, requestedPhaseIndex, expectedNextIndex, expectedSlotIndex, requestedSlotIndex, skippedPhases } = position;
   if (requestedSlotIndex === expectedSlotIndex) {
     return {
       allowed: true,
@@ -589,12 +516,10 @@ function validateSlotPosition(position: PhaseSlotPosition): PhaseValidationResul
       }
     }
   }
-  if (!hasDoneLog) {
-    const expectedSlot = slots.find((slot) => slot.index === expectedSlotIndex);
-    if (expectedSlot) {
-      for (const phase of expectedSlot.phases) {
-        requiredNames.add(phase.name);
-      }
+  const expectedSlotPhases = slots.find((slot) => slot.index === expectedSlotIndex);
+  if (expectedSlotPhases) {
+    for (const phase of expectedSlotPhases.phases) {
+      requiredNames.add(phase.name);
     }
   }
   const stale = skippedPhases.filter((name) => !requiredNames.has(name));
@@ -625,9 +550,16 @@ function validateSlotPosition(position: PhaseSlotPosition): PhaseValidationResul
     skipped: skippedCount,
     uncovered
   });
+  const openPhase = expectedName || 'unknown';
+  const openRecords = Object.values(readHookState(true).skill_dispatches ?? {})
+    .filter((record) => blueprintHandoffPhase(record) === openPhase
+      && (record.completed_at === undefined || record.completion_outcome !== 'passed'));
+  const recheckHint = openRecords.length > 0
+    ? ` recheck with bun .claude/hooks/scripts/recheck-completion.ts --step ${openPhase}`
+    : '';
   return {
     allowed: false,
-    message: `[tamdoma][BLOCK][phase-sequence] Skipped ${skippedCount} phase(s); expected ${expectedName || 'first phase'}; uncovered: ${uncovered.join(', ')}`
+    message: `[tamdoma][BLOCK][phase-sequence] Skipped ${skippedCount} phase(s); expected ${expectedName || 'first phase'}; uncovered: ${uncovered.join(', ')}${recheckHint}`
   };
 }
 
@@ -664,22 +596,7 @@ function validateResolvedTarget(
   const expectedSlotIndex = expectedSlot?.index ?? expectedNextIndex;
   const requestedSlotIndex = requestedSlot?.index ?? target.phaseIndex;
   const skippedPhases = request.skippedPhases ?? [];
-  const doneLogPath = requestedSlotIndex > expectedSlotIndex
-    ? currentPhaseDoneLogPath(state, phases)
-    : null;
   if (requestedSlotIndex === expectedSlotIndex + 1) {
-    if (doneLogPath) {
-      emit('INFO', 'phase-sequence-done-log', 'Next slot allowed: DONE log exists for current phase', {
-        blueprint: target.blueprint,
-        phase: state.phase,
-        requestedPhase: phases[target.phaseIndex].name,
-        logPath: doneLogPath
-      });
-      return {
-        allowed: true,
-        message: `Valid: Advancing to phase ${target.phaseIndex + 1} (${phases[target.phaseIndex].name}) on DONE log evidence`
-      };
-    }
     const currentPhaseName = state.phase ?? phases[expectedNextIndex]?.name;
     if (currentPhaseName && skippedPhases.includes(currentPhaseName)) {
       emit('INFO', 'phase-skip-record', 'Next slot allowed: current phase recorded as skipped', {
@@ -701,8 +618,7 @@ function validateResolvedTarget(
     expectedNextIndex,
     expectedSlotIndex,
     requestedSlotIndex,
-    skippedPhases,
-    hasDoneLog: doneLogPath !== null
+    skippedPhases
   });
 }
 
