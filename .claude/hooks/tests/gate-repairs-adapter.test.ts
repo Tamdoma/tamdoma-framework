@@ -1525,6 +1525,31 @@ const UNSANCTIONED_OP = {
   producer: 'operator',
 };
 
+test('a passing review reports its sanctioned batch cause once', () => {
+  writeSanctions([{
+    rule_id: REVIEW_RULE_ID,
+    scope: VALID_RENDERED.cause,
+    authority: 'operator',
+    justification: 'Keep the approved layout.',
+    date: '2026-11-23',
+  }]);
+  try {
+    const { r, outAbs } = runEmit(
+      { ...RENDER_BASE, verdict: 'pass', findings: [VALID_RENDERED] },
+      'cause-sanction-batch-pass',
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const sanctionLines = r.stdout.split('\n').filter((line) =>
+      line.startsWith('WARN:') || line.startsWith('UNUSED_SANCTION:'));
+    expect(sanctionLines).toEqual([`WARN:${REVIEW_RULE_ID}:${VALID_RENDERED.cause}`]);
+    const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+    expect(envelope.repairs).toEqual([]);
+    expect(envelope.operator_dispositions).toBeUndefined();
+  } finally {
+    clearSanctions();
+  }
+});
+
 test('a sanctioned cause prints one WARN line and enters no envelope list; unsanctioned causes print a commented register entry', () => {
   writeSanctions([
     { rule_id: REVIEW_RULE_ID, scope: 'kept-layout', authority: 'operator 2026-11-23', justification: 'Kept on purpose', date: '2026-11-23' },
