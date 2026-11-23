@@ -180,7 +180,7 @@ test('approve refuses a frozen 0.3.0 ledger; matrix math stays byte-identical', 
     const ledgerPath = networkLedgerPath(NETWORK_ID);
     mkdirSync(dirname(ledgerPath), { recursive: true });
     writeFileSync(ledgerPath, JSON.stringify(frozen) + '\n');
-    await expect(approveSatelliteGate(NETWORK_ID)).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
+    await expect(approveSatelliteGate(NETWORK_ID, '2026-09-01T00:00:00.000Z', undefined, { kind: 'recorded_intent', recordedAt: '2026-09-01T00:00:00.000Z' })).rejects.toThrow('SATELLITE_APPROVAL_REFUSED');
   } finally {
     if (previousSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
     else process.env.TAMDOMA_TEST_SPEC_ROOT = previousSpecRoot;

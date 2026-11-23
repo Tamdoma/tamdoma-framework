@@ -33,7 +33,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import {
   launchSkillSession,
   type GateRecord,
@@ -167,6 +167,7 @@ const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
 const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
 const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
 const APPROVE_GATE = '.claude/skills/admin-satellite-approve/scripts/resolve-gate.ts';
+const PROMPT_HOOK = '.claude/hooks/userprompt/userprompt-controls.ts';
 const RELEASE_LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
 const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const RESEARCH_SKILL = 'arch-discover-providers';
@@ -316,6 +317,21 @@ function runBun(ctx: ReplayCtx, argv: string[], label: string, extraEnv?: Record
 // extraEnv merges over the spawn env for subprocesses that need it.
 function runScript(ctx: ReplayCtx, relativeBunPath: string, args: string[], label?: string, extraArgv: string[] = [], extraEnv?: Record<string, string>): SpawnResult {
   return runBun(ctx, [...extraArgv, relativeBunPath, ...args], label ?? relativeBunPath, extraEnv);
+}
+
+// The approve CLI refuses an unstamped gate: the real UserPromptSubmit hook
+// stamps the consumer's open checkpoint gate before each direct approve.
+function runPromptStamp(ctx: ReplayCtx, prompt: string): void {
+  const base = ctx.scriptEnv === 'live' ? liveSpawnEnv(process.env, ctx.consumer, ctx.seam) : scriptSpawnEnv(ctx.consumer, ctx.seam);
+  const result = spawnSync(process.execPath, [PROMPT_HOOK], {
+    cwd: ctx.consumer.root,
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'update-replay', prompt }),
+    encoding: 'utf8',
+    env: base
+  });
+  if (result.status !== 0) {
+    throw new Error('prompt stamp failed (exit ' + result.status + '): ' + result.stderr.toString().slice(0, 2000));
+  }
 }
 
 function runNpm(ctx: ReplayCtx, argv: string[], extraEnv: Record<string, string>): SpawnResult {
@@ -1505,6 +1521,7 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
 
   // AC2: the human gate passes only through the real approve script. Every
   // domain is mode existing (adoption, no POST), so no spend caps.
+  runPromptStamp(ctx, 'approve the network');
   runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
   const afterGate = readWorkspacePhase(paths);
   if (afterGate.phase !== 'per-site-domain-purchase') {
@@ -1977,6 +1994,7 @@ async function stageCycle1(ctx: ReplayCtx): Promise<void> {
     }
   }
 
+  runPromptStamp(ctx, 'approve the network');
   runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
   const afterGate = readWorkspacePhase(paths);
   if (afterGate.phase !== 'per-site-domain-purchase') {
@@ -2278,6 +2296,7 @@ async function stageReconcileDeploys(ctx: ReplayCtx): Promise<void> {
   const peerViolations = compareCheckpoints(before, after, 'operation');
   if (peerViolations.length > 0) fail('AC3', 'cycle-3 run touched out-of-set sites: ' + peerViolations.join('; '));
 
+  runPromptStamp(ctx, 'approve the network');
   runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
   const afterGate = readWorkspacePhase(paths);
   if (afterGate.phase !== 'per-site-domain-purchase') {
@@ -2804,6 +2823,7 @@ async function runLiveCycle(
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   await runCadence(ctx, 'live', 'AC9', ['site-1']);
   await updateRunToGate(ctx, 'live');
+  runPromptStamp(ctx, 'approve the network');
   runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
   await purchaseExistingDomains(ctx, 'live');
 

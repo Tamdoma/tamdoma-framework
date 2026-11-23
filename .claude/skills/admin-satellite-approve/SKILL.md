@@ -41,11 +41,11 @@ The command receives `network_id` as `$ARGUMENTS`, or `--from-recorded-intent` p
 
 ## Process
 
-1. Run `scripts/resolve-gate.ts <network_id> [--max-network-spend <usd> --max-account-spend <usd>]`.
+1. Run `scripts/resolve-gate.ts <network_id> [--max-network-spend <usd> --max-account-spend <usd>]`; the gate must carry the operator prompt's stamp (the UserPromptSubmit hook writes it while the gate awaits), an unstamped gate refuses `SATELLITE_APPROVAL_UNSTAMPED`.
 2. The script requires `overall_status: pass`.
 3. The script enforces `strategy.audit_evidence_ttl_days`.
 4. The script writes `gate_opened_at` if absent.
-5. The script calls `resolveCheckpointGate({ action: "approve", phase: "network-human-gate", owner: "admin-satellite-approve" })`. This gate declares `approval_skill`; the generic `approve-checkpoint.ts` script refuses it naming this skill, so this is the only approval path.
+5. The script calls `resolveCheckpointGate({ action: "approve", phase: "network-human-gate", owner: "admin-satellite-approve", proof })` carrying the gate's prompt stamp as proof (`--from-recorded-intent` carries the recorded intent's `recorded_at` instead). This gate declares `approval_skill`; the generic `approve-checkpoint.ts` script refuses it naming this skill, so this is the only approval path.
 6. The script records `current_state: approved`.
 
 Under the renderer ledger contract, approval is review-bound: the script also verifies audited, recorded and current dist tree hashes are equal for every site, each site has a fresh passing `review_results` entry, `repairs` is empty, and `p2_coverage` covers every pair sharing a sitemap page kind per region. A body edited after its review binding refuses `SATELLITE_BODY_BINDING_STALE`; re-enter `content-review` to rebind.

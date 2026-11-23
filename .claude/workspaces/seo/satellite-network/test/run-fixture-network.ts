@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync, statSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { siteRegion } from '../lib/pool-paths';
 import { rebuildSessionBodies } from '../lib/session-bodies';
@@ -589,12 +590,45 @@ export const execStatusAndDrip = execStatusReport('STATUS.html');
 
 export const execGate = async (ctx: RunCtx): Promise<string> => {
   const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
+  const hookPaths = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'paths.ts'));
+  const phaseActor = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'phase-actor.ts'));
   const gate = await import(join(REPO, '.claude', 'skills', 'admin-satellite-approve', 'scripts', 'resolve-gate.ts'));
   // The renderer approval binds each site's assigned hosting account; the
   // fixture control config carries its own pool from init on, so the gate
-  // reads the frozen labels without any config mutation.
-  hooks.setCheckpointGate({ blueprint: 'satellite-network', phase: 'network-human-gate', phaseIndex: 15, skill: 'manual' });
-  await gate.approveSatelliteGate(NETWORK_ID, FROZEN, { max_network_spend: 500, max_account_spend: 200 });
+  // reads the frozen labels without any config mutation. The v2 approve needs
+  // a resolvable effective phase (bound state.md at the gate) and a stamped
+  // operator prompt; the real UserPromptSubmit hook stamps the armed gate.
+  const phaseIndex = (phaseActor.parseBlueprintPhases('seo/satellite-network-v2') ?? [])
+    .findIndex((phase: { name: string }) => phase.name === 'network-human-gate');
+  if (phaseIndex < 0) throw new Error('satellite-network-v2 has no network-human-gate phase');
+  mkdirSync(join(ctx.runRoot, '.spec', 'orchestrator'), { recursive: true });
+  writeFileSync(join(ctx.runRoot, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n');
+  mkdirSync(join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'orchestrator'), { recursive: true });
+  writeFileSync(join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md'), [
+    '---',
+    'mode: blueprint',
+    'blueprint: satellite-network-v2',
+    'phase: network-human-gate',
+    'current_phase_index: ' + phaseIndex,
+    'phase_entered_at: ' + Date.now(),
+    'blueprint_bindings:',
+    '  network_id: ' + NETWORK_ID,
+    '---',
+    ''
+  ].join('\n'));
+  hookPaths.resetWorkspaceCache();
+  hooks.setCheckpointGate({ blueprint: 'satellite-network-v2', phase: 'network-human-gate', phaseIndex, skill: 'manual', approvalSkill: 'admin-satellite-approve' });
+  const stamped = spawnSync('bun', [join(REPO, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts')], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'fixture-network', prompt: 'approve the network' }),
+    cwd: ctx.runRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: ctx.runRoot, TAMDOMA_TEST_SPEC_ROOT: join(ctx.runRoot, '.spec') },
+    encoding: 'utf8'
+  });
+  if (stamped.status !== 0) {
+    throw new Error('prompt stamp failed (exit ' + stamped.status + '): ' + stamped.stderr.toString());
+  }
+  await gate.approveSatelliteGate(NETWORK_ID, FROZEN, { max_network_spend: 500, max_account_spend: 200 },
+    { kind: 'stamp', stampedGate: hooks.readHookState(true).checkpoint_gate });
   return 'gate approved';
 };
 
@@ -1400,7 +1434,7 @@ const steps: StepSpec[] = [
   {
     name: 'network-human-gate', kind: 'script', run: { mode: 'real' }, exec: execGate,
     reads: [CTL + '/ledger.json', CTL + '/satellite-network-config.json'],
-    writes: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', '.spec/orchestrator/.hook-state.json']
+    writes: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', '.spec/orchestrator/state.md', '.spec/workspaces/seo/orchestrator/state.md', '.spec/workspaces/seo/orchestrator/.hook-state.json']
   },
   {
     name: 'per-site-domain-purchase', kind: 'external', run: { mode: 'recorded', paths: siteFixtureDirs('08-domain') }, exec: execDomainPurchase,

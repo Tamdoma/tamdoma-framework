@@ -27,14 +27,15 @@
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import type { ParsedHandoff, NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
-import { getCheckpointGate } from '../../hook-state';
+import { formatCheckpointApprovalCommand, getCheckpointGate } from '../../hook-state';
 import {
   computePhaseSlots,
   formatInvalidSelection,
   getSlotForPhaseIndex,
   phaseAdmitsSkill,
-  readEffectivePhases,
-  type ParsedPhase
+  readEffectivePhaseSnapshot,
+  type ParsedPhase,
+  type WorkspaceStateSnapshot
 } from '../../phase-actor';
 
 function readHandoffString(handoff: ParsedHandoff | null, key: string): string | null {
@@ -47,15 +48,20 @@ function readHandoffString(handoff: ParsedHandoff | null, key: string): string |
   return trimmed ? trimmed : null;
 }
 
-function resolveCheckpointPhases(result: RuleResult): ParsedPhase[] | null {
-  const phaseResolution = readEffectivePhases();
+function resolveCheckpointPhases(result: RuleResult): { phases: ParsedPhase[]; bindings: Record<string, string> } | null {
+  const read = readEffectivePhaseSnapshot();
+  const phaseResolution = read.resolution;
   if (phaseResolution.status === 'invalid-selection') {
     pushBlock(result, 'checkpoint-gate', formatInvalidSelection(phaseResolution), {
       blueprint: phaseResolution.blueprint,
       failures: phaseResolution.failures
     });
   }
-  return phaseResolution.status === 'resolved' ? phaseResolution.phases : null;
+  if (phaseResolution.status !== 'resolved') {
+    return null;
+  }
+  const snapshot: WorkspaceStateSnapshot | null = read.kind === 'snapshot' ? read.snapshot : null;
+  return { phases: phaseResolution.phases, bindings: snapshot?.blueprintBindings ?? {} };
 }
 
 const rule: Rule = {
@@ -88,10 +94,11 @@ const rule: Rule = {
     }
 
     try {
-      const phases = resolveCheckpointPhases(result);
-      if (!phases) {
+      const resolved = resolveCheckpointPhases(result);
+      if (!resolved) {
         return result;
       }
+      const { phases, bindings } = resolved;
 
       const handoff = invocation.handoff;
       const spawnedSkill = handoff
@@ -172,11 +179,8 @@ const rule: Rule = {
       const requestedSlotIdx = requestedSlot?.index ?? requestedPhaseIndex;
 
       if (requestedSlotIdx > gatedSlotIdx) {
-        const approvalInstruction: string = checkpointGate.approval_skill
-          ? `When the operator approves, run ${checkpointGate.approval_skill}.`
-          : `When the operator approves, run bun .claude/workflow/scripts/approve-checkpoint.ts --phase ${checkpointGate.phase}.`;
         pushBlock(result, 'checkpoint-gate',
-          `Checkpoint required for phase "${checkpointGate.phase}". ${approvalInstruction}`,
+          `Checkpoint required for phase "${checkpointGate.phase}".\n${formatCheckpointApprovalCommand(checkpointGate, bindings)}`,
           {
             gatedPhase: checkpointGate.phase,
             gatedSkill: checkpointGate.skill,

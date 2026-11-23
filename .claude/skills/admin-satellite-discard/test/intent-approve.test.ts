@@ -6,7 +6,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { createFixture, GATE_PHASE_INDEX, treeDigest, v2PhaseIndex, type DiscardFixture } from './fixture';
+import { createFixture, GATE_PHASE_INDEX, INTENT_RECORDED_AT, treeDigest, v2PhaseIndex, type DiscardFixture } from './fixture';
 
 // Post-reject state: site-1 already discarded, site-2 still open carrying the
 // cycle's rebuilt bytes. Mirrors the concrete scenario: intent recorded at
@@ -32,6 +32,8 @@ describe('approve --from-recorded-intent', () => {
   test('approves on full match, consumes the intent in the same run, and a rerun is a no-op success', async () => {
     const fix = await readyForIntentApproval();
     try {
+      fix.stampGate('Proceed with the recorded decision');
+      expect(fix.readGate()?.prompt_stamp, 'gate has a prompt stamp before intent approval').toBeDefined();
       const result = fix.runApproveIntent();
       expect(result.code).toBe(0);
       expect(result.stdout).toContain('DONE');
@@ -40,6 +42,20 @@ describe('approve --from-recorded-intent', () => {
       expect(fix.readLedger().current_state).toBe('approved');
       const state = readFileSync(fix.stateMdPath(), 'utf8');
       expect(state).toContain('per-site-domain-purchase');
+      // gate-approval-one-rule criterion 2: the outcome records the intent
+      // timestamp in place of a prompt stamp.
+      const outcomes = JSON.parse(readFileSync(fix.hookStatePath(), 'utf8')) as {
+        checkpoint_outcomes?: Record<string, {
+          phase?: string;
+          outcome?: string;
+          prompt_stamp?: unknown;
+          recorded_intent?: { recorded_at?: string };
+        }>;
+      };
+      const outcome = Object.values(outcomes.checkpoint_outcomes ?? {}).find((entry) => entry.phase === 'network-human-gate');
+      expect(outcome?.outcome, 'approved outcome recorded').toBe('approved');
+      expect(outcome?.recorded_intent?.recorded_at, 'the outcome records the intent in place of a stamp').toBe(INTENT_RECORDED_AT);
+      expect(outcome?.prompt_stamp, 'an intent approve writes no prompt stamp').toBeUndefined();
 
       const digest = treeDigest(fix.project.root);
       const rerun = fix.runApproveIntent();

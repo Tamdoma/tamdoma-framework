@@ -46,6 +46,7 @@ describe('body-binding gate refusal', () => {
   test('plain approve refuses a stale body and leaves the gate pending with identical ledger bytes', async () => {
     const fix = await readyGate();
     try {
+      fix.stampGate('approve the network');
       const ledgerBefore = ledgerBytes(fix);
       editBody(fix, 'site-2', 'about');
       const result = fix.runApprove();
@@ -98,6 +99,7 @@ describe('body-binding gate refusal', () => {
   test('unedited fixture: approve and reject proceed as before', async () => {
     const fix = await readyGate();
     try {
+      fix.stampGate('approve the network');
       const approved = fix.runApprove();
       expect(approved.code).toBe(0);
       expect(approved.stdout).toContain('DONE');

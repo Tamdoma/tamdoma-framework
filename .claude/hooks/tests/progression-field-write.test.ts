@@ -1,4 +1,5 @@
 import { test, expect, beforeAll, afterAll } from 'bun:test';
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
@@ -32,7 +33,7 @@ const { withLeaseLock } = require('../infrastructure/session-lease') as typeof i
 const { readHookState, resetState, mutateHookStateStrict, collectDeniedDispatches } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { resolveCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { reconcileChecked, rewindChecked } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
-const { getCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { getCheckpointGate, invalidateCache: invalidateHookStateCache } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const { resetWorkspaceCache } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { splitFrontmatter } = require('../infrastructure/frontmatter-utils') as typeof import('../infrastructure/frontmatter-utils');
@@ -43,6 +44,7 @@ const { decide } = require('../../workflow/scripts/advance-phase') as typeof imp
 // ============================================================================
 
 const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
+const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 
 function skillMd(name: string): void {
   const dir = path.join(TEMP_ROOT, '.claude/skills', name);
@@ -303,8 +305,30 @@ function runEnter(input: { blueprint: string; bindings?: Record<string, string> 
       })));
 }
 
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'session-progression-field-write', prompt }),
+    env: { ...process.env },
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+function stampedGateProof(): { kind: 'stamp'; stampedGate: import('../infrastructure/hook-state').StampedCheckpointGate } {
+  invalidateHookStateCache();
+  const gate = getCheckpointGate();
+  if (gate?.prompt_stamp === undefined) {
+    throw new Error('checkpoint gate has no prompt stamp: ' + JSON.stringify(gate));
+  }
+  return { kind: 'stamp', stampedGate: gate as import('../infrastructure/hook-state').StampedCheckpointGate };
+}
+
 function runApprove(): any {
-  return resolveCheckpointGate({ action: 'approve', phase: getCheckpointGate()?.phase, owner: 'approve-checkpoint' });
+  runPrompt('approve');
+  const stampedGate = stampedGateProof().stampedGate;
+  return resolveCheckpointGate({ action: 'approve', phase: stampedGate.phase, owner: 'approve-checkpoint', proof: { kind: 'stamp', stampedGate } });
 }
 
 // ============================================================================

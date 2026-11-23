@@ -31,7 +31,7 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 |---|---|---|---|
 | `/satellite-status` | status | Active network exists | None |
 | `/satellite-resume` | resume | Halted site | Phase log entry |
-| `/satellite-approve` | approve | Rollup pass, fresh audit, checkpoint gate open | `gate_opened_at`, `current_state: approved`, or `--from-recorded-intent` |
+| [Approval command](#approval) | approve | Rollup pass, fresh audit, open gate with an operator prompt stamp or a matching recorded intent | `gate_opened_at`, `current_state: approved` |
 | `/satellite-reject` | reject_or_halt | Checkpoint gate open | Per-site `halt_reason`, or stopped gate, or 0.4.0 intent plus discard receipt |
 | `/satellite-discard` | discard_update | Open update entry, no pending deploy, no pre-gate v2 run | Restored artifacts, reconciled site entry |
 | `/satellite-publish-cadence` | drip | At least one live or handed-off site | `drip_history` |
@@ -87,7 +87,15 @@ If teardown cooldown is overdue, run `/satellite-decommission-stage2` after conf
 
 ## Approval
 
-Approval requires `09-network/network-deploy-readiness.json` to report `overall_status: pass`. `network_audit_completed_at` must be within `strategy.audit_evidence_ttl_days`. `/satellite-approve` delegates to `resolveCheckpointGate({ action: 'approve' })`; `/satellite-reject` writes per-site halt reasons and delegates to the same framework checkpoint-gate primitive.
+Approval requires `09-network/network-deploy-readiness.json` to report `overall_status: pass`. `network_audit_completed_at` must be within `strategy.audit_evidence_ttl_days`. After the operator approves in a prompt while the gate awaits, run the command printed by the checkpoint refusal in the main session:
+
+```sh
+bun .claude/skills/admin-satellite-approve/scripts/resolve-gate.ts <network_id>
+```
+
+The script requires the prompt stamp. Add `--max-network-spend` and `--max-account-spend` when approval covers new domains that still need purchase. To approve against a recorded intent that matches the current cycle, pass `--from-recorded-intent <network_id>` to the same script.
+
+`/satellite-reject` writes per-site halt reasons and delegates to the same framework checkpoint gate.
 
 ## Domain Purchase
 

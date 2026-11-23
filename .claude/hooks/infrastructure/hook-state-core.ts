@@ -74,6 +74,7 @@ export interface CheckpointOutcome {
   origin: string;
   resolvedAt: number;
   prompt_stamp?: { key: string; at: number; text: string };
+  recorded_intent?: { recorded_at: string };
 }
 
 export interface ParallelOverrideState {

@@ -13,7 +13,7 @@
  * shape blueprint-call.md describes.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
@@ -30,7 +30,7 @@ import {
   resolveCheckpointGate,
   withProgression
 } from '../infrastructure/hook-state';
-import type { BlueprintEntryResult, ReconcilePhaseResult } from '../infrastructure/hook-state';
+import type { BlueprintEntryResult, ReconcilePhaseResult, StampedCheckpointGate } from '../infrastructure/hook-state';
 import type { CheckpointGateState } from '../infrastructure/hook-state-core';
 import {
   invalidatePhaseSkillCache,
@@ -46,6 +46,7 @@ import { mutateHookStateStrict, type SkillDispatch } from '../infrastructure/hoo
 import type { ParsedHandoff } from '../types';
 
 const SOURCE_ROOT = path.resolve(__dirname, '../../..');
+const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
 const SESSION = 'session-manual-phase-close';
 let project: TempProjectRoot;
 let tempRoot = '';
@@ -166,8 +167,30 @@ function armCurrentGate(blueprint: string): CheckpointGateState | null {
   });
 }
 
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt }),
+    env: { ...process.env },
+    cwd: tempRoot,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+function stampedGateProof(): { kind: 'stamp'; stampedGate: StampedCheckpointGate } {
+  hookStateInvalidateCache();
+  const gate = getCheckpointGate();
+  if (gate?.prompt_stamp === undefined) {
+    throw new Error('checkpoint gate has no prompt stamp: ' + JSON.stringify(gate));
+  }
+  return { kind: 'stamp', stampedGate: gate as StampedCheckpointGate };
+}
+
 function approve(): Extract<ReturnType<typeof resolveCheckpointGate>, { status: 'resolved' }> {
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: getCheckpointGate()?.phase, owner: 'approve-checkpoint' });
+  runPrompt('approve');
+  const stampedGate = stampedGateProof().stampedGate;
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: stampedGate.phase, owner: 'approve-checkpoint', proof: { kind: 'stamp', stampedGate } });
   if (resolution.status !== 'resolved') throw new Error('gate resolution refused: ' + JSON.stringify(resolution));
   return resolution;
 }

@@ -13,9 +13,9 @@
  * any other argument shape.
  */
 
-import { getCheckpointGate, readLiveHeldFiles, renderHeldPrint, resolveCheckpointGate } from '../../hooks/infrastructure/hook-state';
+import { formatCheckpointApprovalCommand, getCheckpointGate, readLiveHeldFiles, renderHeldPrint, resolveCheckpointGate } from '../../hooks/infrastructure/hook-state';
 import type { CheckpointResolutionResult } from '../../hooks/infrastructure/hook-state';
-import { formatInvalidSelection } from '../../hooks/infrastructure/phase-actor';
+import { formatInvalidSelection, readEffectivePhaseSnapshot } from '../../hooks/infrastructure/phase-actor';
 
 const USAGE = 'usage: approve-checkpoint.ts --phase <phase>';
 
@@ -43,7 +43,9 @@ function main(): void {
     refuse(`gate for "${phase}" holds no operator prompt stamp; send the approval as a prompt first`);
   }
   if (gate.approval_skill !== undefined) {
-    refuse(`gate for "${phase}" is resolved only through ${gate.approval_skill}; run that skill`);
+    const snapshotRead = readEffectivePhaseSnapshot();
+    const bindings = snapshotRead.kind === 'snapshot' ? snapshotRead.snapshot.blueprintBindings : {};
+    refuse(`gate for "${phase}" is resolved only through ${gate.approval_skill}.\n${formatCheckpointApprovalCommand(gate, bindings)}`);
   }
   if (gate.status !== 'awaiting_user') {
     refuse(`gate for "${phase}" is ${gate.status}, not awaiting_user`);
@@ -53,7 +55,7 @@ function main(): void {
   try {
     resolution = resolveCheckpointGate({
       action: 'approve', phase, owner: 'approve-checkpoint',
-      stampedGate: { ...gate, prompt_stamp: gate.prompt_stamp }
+      proof: { kind: 'stamp', stampedGate: { ...gate, prompt_stamp: gate.prompt_stamp } }
     });
   } catch (error) {
     refuse(error instanceof Error ? error.message : String(error));

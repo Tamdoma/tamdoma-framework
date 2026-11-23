@@ -41,7 +41,9 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
   test('a 0.3.0 ledger with named sites halts them, resolves approve, prints DONE, returns void', async () => {
     const fix = await createFixture({ frozenLedger: true });
     try {
+      fix.writeGatePhase();
       fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
+      fix.stampGate('halt site-1');
       const result = fix.runReject(['site-1'], 'frozen reason');
       expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
@@ -59,7 +61,9 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       expect(outcome?.origin, 'the rejecting script is the recorded origin').toBe('admin-satellite-reject');
 
       // void return: the same call in-process yields undefined.
+      fix.writeGatePhase();
       fix.writeGate();
+      fix.stampGate('halt site-2');
       const probe = fix.runEval(
         "import { rejectSatelliteGate } from " + JSON.stringify(join(fix.project.root, '.claude', 'skills', 'admin-satellite-reject', 'scripts', 'resolve-gate.ts')) + "; " +
         "rejectSatelliteGate(" + JSON.stringify(fix.networkId) + ", ['site-2'], 'again').then((r) => { process.stdout.write('RECEIPT=' + (r === undefined ? 'void' : JSON.stringify(r)) + '\\n'); });"
@@ -75,6 +79,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     const fix = await createFixture({ frozenLedger: true });
     try {
       fix.writeGate('awaiting_user', { approvalSkill: 'a-different-owner' });
+      fix.stampGate('approve site-1');
       const beforeGate = fix.readGate();
       const beforeLedger = readFileSync(fix.ledgerPath(), 'utf8');
 
@@ -111,6 +116,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
     try {
       fix.writeGatePhase();
       fix.writeGate('awaiting_user', { approvalSkill: 'admin-satellite-approve' });
+      fix.stampGate('stop the network');
       const stop = fix.runReject([], 'operator stopped the network');
       expect(stop.code, stop.stderr).toBe(0);
       expect(fix.readGate()?.status).toBe('stopped');
@@ -133,7 +139,9 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
   test('a 0.4.0 ledger with no cycle uses 0.3.0 semantics: named sites halt and the gate approves', async () => {
     const fix = await createFixture({ noCycle: true });
     try {
+      fix.writeGatePhase();
       fix.writeGate();
+      fix.stampGate('halt site-1');
       const result = fix.runReject(['site-1'], 'no cycle yet');
       expect(result.code, result.stderr).toBe(0);
       expect(result.stdout).toBe('DONE\n');
@@ -159,6 +167,7 @@ describe('reject 0.3.0 paths (criteria 1-2)', () => {
       mkdirSync(dirname(boundLedgerPath), { recursive: true });
       const boundLedger: string = JSON.stringify({ ...fix.readLedger(), network_id: boundNetwork });
       writeFileSync(boundLedgerPath, boundLedger);
+      fix.stampGate('reject site-1');
       const beforeGate: ReturnType<DiscardFixture['readGate']> = fix.readGate();
       const beforeLedger: string = readFileSync(fix.ledgerPath(), 'utf8');
 
