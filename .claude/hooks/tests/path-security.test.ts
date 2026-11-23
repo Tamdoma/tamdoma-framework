@@ -1,8 +1,12 @@
 import { test, expect } from 'bun:test';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import {
   validateOutputPathPolicy,
   validatePathSecurity
 } from '../infrastructure/path-security';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 // These assert rejection plus the violated policy, not exact wording:
 // no consumer parses the message text (verified by grep of all callers).
@@ -48,3 +52,76 @@ test('output path outside .spec/.temp is rejected naming the key and the output 
   expect(result!.toLowerCase(), 'rejection must name the allowed output roots').toContain('/.spec/');
   expect(result!.toLowerCase(), 'rejection must name the allowed output roots').toContain('/.temp/');
 });
+
+// Segment-semantics cases (#836): matching is per split segment, so substrings
+// like `[...home]` / `a..b` / `credentials` / committed URL-only env files pass,
+// while the refused set is evaluated at any nesting depth.
+
+function withActiveWorkspace(workspace: string, action: () => void): void {
+  const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'path-security-spec-'));
+  const statePath = path.join(specRoot, 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, `---\nworkspace: ${workspace}\n---\n`, 'utf8');
+  const restore = setTestSpecRoot(specRoot);
+  try {
+    action();
+  } finally {
+    restore();
+    fs.rmSync(specRoot, { recursive: true, force: true });
+  }
+}
+
+const passingPaths = [
+  'website/src/pages/[...home].astro',
+  'website/a..b',
+  'website/src/pages/credentials.astro',
+  'website/.env.production',
+  'website/.env.development',
+  'website/.env.example',
+  'assets/secrets'
+];
+for (const p of passingPaths) {
+  test(`relative path ${p} passes without substring rejection`, () => {
+    expect(validatePathSecurity(p, 'input_path'), `expected ${p} to pass`).toBeNull();
+  });
+}
+
+const workspacePassingPaths = [
+  '/website/src/pages/[...home].astro',
+  '/website/a..b',
+  '/website/src/pages/credentials.astro'
+];
+for (const p of workspacePassingPaths) {
+  test(`leading-slash ${p} passes under an active website workspace`, () => {
+    withActiveWorkspace('website', () => {
+      expect(validatePathSecurity(p, 'input_path'), `expected ${p} to pass`).toBeNull();
+    });
+  });
+}
+
+const traversalPaths = ['../secret.md', 'a/../b', 'a\\..\\b', 'a/..'];
+for (const p of traversalPaths) {
+  test(`traversal segment in ${p} is rejected naming traversal`, () => {
+    expectRejection(validatePathSecurity(p, 'input_path'), 'input_path', 'traversal');
+  });
+}
+
+const sensitivePaths = [
+  'website/.env',
+  'website/.ENV',
+  'website/.env.local',
+  'website/.env.staging.local',
+  'x/.env/y',
+  '.envrc',
+  'x/.envrc',
+  '.git/config',
+  'x/.git',
+  'x/secrets/y',
+  'x/secret/y',
+  'x/SECRETS/y'
+];
+for (const p of sensitivePaths) {
+  test(`sensitive segment in ${p} is rejected naming the sensitive-path ban`, () => {
+    expectRejection(validatePathSecurity(p, 'input_path'), 'input_path', 'sensitive');
+  });
+}
