@@ -187,17 +187,6 @@ async function syncConsumer(): Promise<AcceptanceConsumer> {
   return consumer;
 }
 
-// A hook-denied Skill call leaves a pretool capture with no posttool and no
-// child; launchSkillSession's collection fails on it. Delete the denied
-// call's pretool (named by the collection error) so a retried session
-// collects only real dispatches.
-function purgeDeniedPretool(collectionError: string): void {
-  const m = /posttool-(toolu_[A-Za-z0-9]+)\.json/.exec(collectionError);
-  if (!m) return;
-  const pretool = path.join(CONSUMER, '.temp', 'hook-capture', 'pretool-' + m[1] + '.json');
-  fs.rmSync(pretool, { force: true });
-}
-
 function skillPin(skill: string): { model: string; effort: string } {
   const md = fs.readFileSync(path.join(CONSUMER, '.claude', 'skills', skill, 'SKILL.md'), 'utf8');
   const fm = extractFrontmatter(md) as { model?: unknown; effort?: unknown };
@@ -1010,22 +999,9 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
       delete process.env[key];
     }
   }
-  let session: SessionRecord;
-  try {
-    try {
-      session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
-    } catch (err) {
-      // One retry: a hook-denied Skill attempt leaves a pretool without posttool; purge
-      // orphan pretools and re-run the session once.
-      const msg = err instanceof Error ? err.message : String(err);
-      if (!/missing posttool capture|timed out waiting for|none produced a dispatch receipt/.test(msg)) throw err;
-      console.error('capture: session collection failed (' + msg.split('\n')[0] + '); retrying once');
-      purgeDeniedPretool(msg);
-      session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
-    }
-  } finally {
+  const session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH }).finally(() => {
     for (const [k, v] of Object.entries(saved)) process.env[k] = v;
-  }
+  });
   writeJson(path.join(recordingDir, 'session.json'), session);
   verifyDispatches(recordingDir, session, expectedSkill);
   saveCaptureSnapshot(recordingDir, session);
@@ -1087,6 +1063,9 @@ function checkCarryManifest(): void {
 }
 
 async function main(): Promise<void> {
+  if (process.env.AKROGON_SESSIONS !== '1') {
+    fail('run capture with akrogon run-check --sessions 1');
+  }
   const consumer = await syncConsumer();
   try {
     const recDir = path.join(ROOT, REC_REL);
