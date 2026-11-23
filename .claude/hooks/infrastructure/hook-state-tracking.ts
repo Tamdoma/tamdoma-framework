@@ -1872,25 +1872,59 @@ export type AbsentChildJudgment =
 // handback never rescues unreadable evidence (criterion 6); own shells must
 // not be listed running; every launched child must hold a terminal latest
 // stop with no later SubagentStart. `evaluateAgentStopBefore` re-judges a
-// stop recorded at `beforeAt`: only child ledger events written before that
-// instant count, so a child's later terminal stop never makes an earlier
-// worker stop terminal. Callers may pass `childJudge`: for a launched
-// child the ledger cannot prove terminal — no entry at all, or a retained
-// entry whose latest event before `beforeAt` is not a terminal stop — it
-// supplies the verdict (a transcript proof or a refusal detail), receiving
-// the child's recorded events so it can reconcile transcript order; a
-// retained entry whose latest event before `beforeAt` is a terminal stop
-// keeps judging by the ledger alone. Live callers pass no judge.
-export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number, childJudge?: (childAgentId: string, childEventsBefore: AgentLifecycleEvent[]) => AbsentChildJudgment): AgentStopVerdict {
+// recorded stop by ledger order: the worker's own events before the stop's
+// position and each child's events through the stop's frozen child cut
+// count, so a child's later terminal stop never makes an earlier worker
+// stop terminal and a child resume the stop counted is never dropped, even
+// when timestamps coincide. A stop recorded before stops froze their child
+// cut falls back to child events stamped before its instant. Callers may
+// pass `childJudge`: for a launched child the ledger cannot prove terminal
+// — no entry at all, or a retained entry whose latest counted event is not
+// a terminal stop — it supplies the verdict (a transcript proof or a
+// refusal detail), receiving the child's counted events so it can
+// reconcile transcript order; a retained entry whose latest counted event
+// is a terminal stop keeps judging by the ledger alone. Live callers pass
+// no judge.
+export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, judged: JudgedStop, childJudge?: (childAgentId: string, childEventsBefore: AgentLifecycleEvent[]) => AbsentChildJudgment): AgentStopVerdict {
   // The mode-aware session map: the passed key on a legacy snapshot, a
   // fresh file listing after conversion.
-  return evaluateAgentStopOnMap(ledgerView(state, sessionId), sessionId, agentId, stop, beforeAt, childJudge);
+  return evaluateAgentStopOnMap(ledgerView(state, sessionId), sessionId, agentId, stop, judged, childJudge);
+}
+
+// The recorded stop a re-judgment replays: its ledger position, instant
+// and frozen child cut (absent on stops recorded before the cut existed).
+export interface JudgedStop {
+  position: number;
+  at: number;
+  child_positions?: Record<string, number>;
+}
+
+// The position of each launched child's last event in the map a stop is
+// judged on: the cut the stop freezes for its re-judgment.
+function childPositionsOf(sessionMap: Record<string, AgentLifecycleEntry>, sessionId: string, entry: AgentLifecycleEntry | undefined): Record<string, number> {
+  return Object.fromEntries((entry?.launched_agents ?? []).map((child): [string, number] => {
+    const childEntry = sessionMap[lifecycleKey(sessionId, child)];
+    return [child, lifecycleEventPosition(childEntry, (childEntry?.events.length ?? 0) - 1)];
+  }));
+}
+
+// The child events a judgment counts: every one for a live stop, those
+// through the recorded stop's frozen cut (none for a child launched after
+// it), or those stamped before its instant on a stop with no frozen cut.
+function countedChildEvents(childEntry: AgentLifecycleEntry | undefined, child: string, judged: JudgedStop | undefined): AgentLifecycleEvent[] {
+  const events = childEntry?.events ?? [];
+  if (judged === undefined) return events;
+  const cut = judged.child_positions;
+  if (cut === undefined) return events.filter((event) => event.at < judged.at);
+  const last = cut[child] ?? -1;
+  return events.filter((_event, index) => lifecycleEventPosition(childEntry, index) <= last);
 }
 
 // The rule body on an already-bound session map: the file-mode stop
 // judges the listing it is about to publish after, so its verdict counts
-// every event prior in that listing.
-function evaluateAgentStopOnMap(sessionMap: Record<string, AgentLifecycleEntry>, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number, childJudge?: (childAgentId: string, childEventsBefore: AgentLifecycleEvent[]) => AbsentChildJudgment): AgentStopVerdict {
+// every event prior in that listing. `judged` is undefined for a live
+// stop, which counts every event in the map.
+function evaluateAgentStopOnMap(sessionMap: Record<string, AgentLifecycleEntry>, sessionId: string, agentId: string, stop: AgentStopInput, judged: JudgedStop | undefined, childJudge?: (childAgentId: string, childEventsBefore: AgentLifecycleEvent[]) => AbsentChildJudgment): AgentStopVerdict {
   const recovered: RecoveredChildProof[] = [];
   let judgedChildren = false;
   const entry = sessionMap[lifecycleKey(sessionId, agentId)];
@@ -1899,7 +1933,7 @@ function evaluateAgentStopOnMap(sessionMap: Record<string, AgentLifecycleEntry>,
   // SubagentStart does not re-judge the obligation on a duplicated stop.
   let lastTerminalStopAt = 0;
   let lastStartAt = 0;
-  for (const event of (entry?.events ?? []).filter((event) => event.at < beforeAt)) {
+  for (const event of (entry?.events ?? []).filter((_event, index) => judged === undefined || lifecycleEventPosition(entry, index) < judged.position)) {
     if (event.kind === 'stop' && event.outcome === 'terminal') {
       lastTerminalStopAt = Math.max(lastTerminalStopAt, event.at);
     } else if (event.kind === 'start') {
@@ -1924,8 +1958,7 @@ function evaluateAgentStopOnMap(sessionMap: Record<string, AgentLifecycleEntry>,
   }
   for (const child of entry?.launched_agents ?? []) {
     const childEntry = sessionMap[lifecycleKey(sessionId, child)];
-    const events = childEntry?.events ?? [];
-    const before = events.filter((event) => event.at < beforeAt);
+    const before = countedChildEvents(childEntry, child, judged);
     const latest = before[before.length - 1];
     const ledgerTerminal = latest !== undefined && latest.kind === 'stop' && latest.outcome === 'terminal';
     if (ledgerTerminal) continue;
@@ -1947,7 +1980,7 @@ function evaluateAgentStopOnMap(sessionMap: Record<string, AgentLifecycleEntry>,
 }
 
 export function evaluateAgentStop(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput): AgentStopVerdict {
-  return evaluateAgentStopBefore(state, sessionId, agentId, stop, Number.POSITIVE_INFINITY);
+  return evaluateAgentStopOnMap(ledgerView(state, sessionId), sessionId, agentId, stop, undefined);
 }
 
 // The canonical replay command naming one exact attempt. Every refusal that
@@ -1962,6 +1995,7 @@ export function replayCommand(record: SkillDispatch): string {
 export interface RecordedStop extends AgentStopVerdict {
   at: number;
   stop_event_index: number;
+  child_positions: Record<string, number>;
   handback: string | null;
 }
 
@@ -1970,11 +2004,11 @@ export interface RecordedStop extends AgentStopVerdict {
 // mode by judging the fresh session map and publishing at the position
 // after its last event; a loser of the position race re-reads and
 // re-judges, so a saved stop always counts every prior event of its own
-// agent. The stop event freezes its offer resolution and last message
-// for the replay and the held-stop drain.
+// agent. The stop event freezes its offer resolution, last message and
+// child cut for the replay and the held-stop drain.
 export function recordAgentStop(sessionId: string, agentId: string, stop: AgentStopInput, now: number = Date.now()): RecordedStop {
-  const eventOf = (verdict: AgentStopVerdict): AgentLifecycleEvent => {
-    const event: AgentLifecycleEvent = { kind: 'stop', at: now, outcome: verdict.outcome };
+  const eventOf = (verdict: AgentStopVerdict, childPositions: Record<string, number>): AgentLifecycleEvent => {
+    const event: AgentLifecycleEvent = { kind: 'stop', at: now, outcome: verdict.outcome, child_positions: childPositions };
     if (stop.offer !== undefined) {
       event.offer = stop.offer;
     }
@@ -1988,20 +2022,22 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
     for (;;) {
       const sessionMap = readLedgerMap(sessionId);
       const entry = sessionMap[lifecycleKey(sessionId, agentId)];
-      const verdict = evaluateAgentStopOnMap(sessionMap, sessionId, agentId, stop, Number.POSITIVE_INFINITY);
+      const verdict = evaluateAgentStopOnMap(sessionMap, sessionId, agentId, stop, undefined);
+      const childPositions = childPositionsOf(sessionMap, sessionId, entry);
       const position = lifecycleEventPosition(entry, (entry?.events.length ?? 0) - 1) + 1;
-      if (publishLedgerFile(eventsDir, ledgerPositionFileName(position), JSON.stringify(eventOf(verdict))) === 'kept') {
+      if (publishLedgerFile(eventsDir, ledgerPositionFileName(position), JSON.stringify(eventOf(verdict, childPositions))) === 'kept') {
         continue; // another writer took the position: re-read and re-judge
       }
       if (cleanupTurn) maybeCleanupTurn(sessionId);
-      return { ...verdict, at: now, stop_event_index: position, handback: entry?.handback?.message ?? null };
+      return { ...verdict, at: now, stop_event_index: position, child_positions: childPositions, handback: entry?.handback?.message ?? null };
     }
   }, (state) => {
     const verdict = evaluateAgentStop(state, sessionId, agentId, stop);
     const entry = lifecycleEntry(state, sessionId, agentId, now);
+    const childPositions = childPositionsOf(ledgerView(state, sessionId), sessionId, entry);
     const stopEventIndex: number = entry.events.length;
-    entry.events.push(eventOf(verdict));
-    return { ...verdict, at: now, stop_event_index: stopEventIndex, handback: entry.handback?.message ?? null };
+    entry.events.push(eventOf(verdict, childPositions));
+    return { ...verdict, at: now, stop_event_index: stopEventIndex, child_positions: childPositions, handback: entry.handback?.message ?? null };
   });
 }
 

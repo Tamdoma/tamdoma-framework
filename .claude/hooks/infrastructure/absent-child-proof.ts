@@ -22,7 +22,7 @@ import {
   deriveSiblingAgentTranscriptPath,
   evaluateAgentStopBefore
 } from './hook-state-tracking';
-import type { AbsentChildJudgment, AgentStopInput, AgentStopVerdict } from './hook-state-tracking';
+import type { AbsentChildJudgment, AgentStopInput, AgentStopVerdict, JudgedStop } from './hook-state-tracking';
 import type { AgentLifecycleEvent, HookStateData } from './hook-state-core';
 
 // Terminal proof for one launched child the ledger cannot prove terminal —
@@ -131,17 +131,18 @@ export function proveAbsentChildTerminal(childAgentId: string, sessionId: string
 // Re-judges one stored suspended worker stop under the terminal rule with
 // the transcript judge bound for children the ledger cannot prove
 // terminal: the stop's frozen offer and task snapshot are replayed at its
-// recorded instant so later child events never lift an earlier verdict.
+// ledger position and frozen child cut so later child events never lift an
+// earlier verdict.
 export function rejudgeSuspendedWorkerStop(
   state: HookStateData,
   sessionId: string,
   agentId: string,
-  stop: { offer?: AgentStopInput['offer']; background_tasks?: AgentStopInput['background_tasks']; at: number },
+  stop: { offer?: AgentStopInput['offer']; background_tasks?: AgentStopInput['background_tasks'] } & JudgedStop,
   workerTranscriptPath: string | null
 ): AgentStopVerdict {
   return evaluateAgentStopBefore(state, sessionId, agentId, {
     offer: stop.offer,
     background_tasks: stop.background_tasks
-  }, stop.at, (childId, childEvents) =>
+  }, stop, (childId, childEvents) =>
     proveAbsentChildTerminal(childId, sessionId, workerTranscriptPath, stop.at, childEvents, stop.background_tasks));
 }

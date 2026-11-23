@@ -119,7 +119,9 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     ? rejudgeSuspendedWorkerStop(readHookState(true), sessionId, agentId, {
       offer,
       background_tasks: backgroundTasks,
-      at: recorded.at
+      at: recorded.at,
+      position: recorded.stop_event_index,
+      child_positions: recorded.child_positions
     }, agentTranscriptPath)
     : null;
 
