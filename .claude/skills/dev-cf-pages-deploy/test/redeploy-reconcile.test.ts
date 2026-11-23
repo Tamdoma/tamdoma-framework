@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { mkdir, readFile, readdir, writeFile } from "fs/promises";
+import { appendFile, mkdir, readFile, readdir, writeFile } from "fs/promises";
 import path from "path";
 import { closeCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
@@ -307,10 +307,9 @@ test("liveness 503 leaves pending; a 200 rerun finishes without redeploy", async
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
 });
 
-// Rebuild helper (#588 operator repair): the dist changes, the build record
-// and the site-render receipt move with it so preflight freshness holds
-// against the new dist. `keepDist` rewrites only the record (changed build
-// record with unchanged dist).
+// Rebuild helper (#588 operator repair): update the build record and the
+// site-render receipt to match the rebuilt dist. `keepDist` reformats a
+// hashed input without changing its meaning or the rendered bytes.
 const rebuildSite = async (fixture: NetFixture, siteId: string, options: { keepDist?: boolean } = {}): Promise<{ distHash: string; recordHash: string }> => {
   if (!options.keepDist) {
     await writeFile(
@@ -320,6 +319,8 @@ const rebuildSite = async (fixture: NetFixture, siteId: string, options: { keepD
       + '<meta property="og:url" content="https://' + siteDomain(siteId) + '/">'
       + "<p>rebuilt</p>",
     );
+  } else {
+    await appendFile(path.join(fixture.siteRoot(siteId), "01-persona", "persona.json"), "\n");
   }
   const distHash = await fixture.distHash(siteId);
   const recordHash = await writeBuildRecord(fixture.siteRoot(siteId), {
