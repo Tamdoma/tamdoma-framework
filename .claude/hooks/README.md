@@ -34,7 +34,7 @@ hooks/
 │   ├── validate-orchestrator-work.ts
 │   └── ...
 ├── pretool/                 # PreToolUse hooks
-│   ├── pretool-read.ts      # Read validation
+│   ├── pretool-read.ts      # Read/Grep/Glob validation and worker file-read scope
 │   ├── pretool-bash-lease.ts  # Session lease refresh (non-blocking)
 │   ├── pretool-personal-browser.ts  # Deny personal-browser MCP tools in subagents
 │   └── ...

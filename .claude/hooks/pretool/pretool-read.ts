@@ -1,7 +1,11 @@
 #!/usr/bin/env bun
 /**
- * PRE-READ HOOK (PreToolUse)
+ * PRE-READ HOOK (PreToolUse) — Read | Grep | Glob
  *
+ * 0. Worker file-read scope: a forked worker under a running skill dispatch
+ *    (agent_id and session_id present, at least one running dispatch) reads
+ *    only the repo root, the mapped .spec root, lexical .claude/node_modules
+ *    descendants, and its own session folders; every other target refuses.
  * 1. Warns when orchestrator reads artifact deliverables instead of logs
  * 2. R4: Gates large artifact reads by file size
  *
@@ -19,13 +23,15 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { resolveInRepo } from '../infrastructure/paths';
+import { repoRoot, rootSpecDir, resolveInRepo } from '../infrastructure/paths';
 import { businessReadDecision, shouldEmitNotice } from '../infrastructure/hook-state';
 import { blockLine, emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 import { resolveBusinessRealPath } from '../validation/business-write-gate';
 import type { BusinessRealPathResult } from '../validation/business-write-gate';
+import type { HookStdinData } from '../types';
 
 // R4: File size thresholds for artifact reads
 const MAX_ARTIFACT_BYTES: number = Number(process.env.TAMDOMA_MAX_ARTIFACT_READ_BYTES ?? 12000);
@@ -46,6 +52,144 @@ function isDeliverablePath(filePath: string): boolean {
   return /\.spec\/[^/]+\/deliverables\//i.test(normalized);
 }
 
+// ---------------------------------------------------------------------------
+// Worker file-read scope (worker-file-read-scope)
+// ---------------------------------------------------------------------------
+
+interface ScopeCandidate {
+  /** The value the refusal names. */
+  raw: string;
+  /** The home-expanded candidate before repo/spec mapping. */
+  resolved: string;
+}
+
+function expandHome(p: string): string {
+  if (p === '~') return os.homedir();
+  if (p.startsWith('~/') || p.startsWith('~' + path.sep)) return path.join(os.homedir(), p.slice(2));
+  return p;
+}
+
+function underDir(dir: string, target: string): boolean {
+  const d: string = dir.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  const t: string = target.replace(/\\/g, '/').toLowerCase();
+  return t === d || t.startsWith(d + '/');
+}
+
+/**
+ * Map a target to the absolute path the scope check judges: the leading
+ * `/.spec/` and `.spec/` spellings resolve under rootSpecDir() (honoring
+ * TAMDOMA_TEST_SPEC_ROOT), other relative spellings resolve under repoRoot(),
+ * and absolute paths stay absolute — the same mapping business-write-gate's
+ * toAbsolute and this hook's pseudo-path fallback already use.
+ */
+function toScopeAbsolute(raw: string): string {
+  const withSlashes: string = raw.replace(/\\/g, '/');
+  if (path.isAbsolute(raw)) {
+    if (withSlashes === '/.spec' || withSlashes.startsWith('/.spec/')) {
+      const rest: string = withSlashes === '/.spec' ? '' : withSlashes.slice('/.spec/'.length);
+      return rest === '' ? rootSpecDir() : path.join(rootSpecDir(), rest);
+    }
+    return raw;
+  }
+  const normalized: string = withSlashes.replace(/^\.\//, '');
+  if (normalized === '.spec') return rootSpecDir();
+  if (normalized.startsWith('.spec/')) return path.join(rootSpecDir(), normalized.slice(6));
+  return path.join(repoRoot(), normalized);
+}
+
+/** realpath of the nearest existing ancestor with the missing tail re-appended. */
+function canonicalTail(abs: string): string {
+  let cur: string = abs;
+  const missing: string[] = [];
+  while (!fs.existsSync(cur)) {
+    missing.unshift(path.basename(cur));
+    const parent: string = path.dirname(cur);
+    if (parent === cur) return abs;
+    cur = parent;
+  }
+  const real: string = fs.realpathSync(cur);
+  return missing.length ? path.join(real, ...missing) : real;
+}
+
+/**
+ * The file targets this call reads: Read's file_path, Grep/Glob's path (the
+ * payload cwd when absent), and a Glob pattern that is absolute, ~ or carries
+ * a `..` segment, resolved relative to the same base the tool would use.
+ */
+function scopeTargets(data: HookStdinData): ScopeCandidate[] {
+  const input: Record<string, unknown> = data.toolInput;
+  const base: string = typeof input.path === 'string' && input.path !== ''
+    ? input.path
+    : (data.cwd ?? process.cwd());
+  if (data.toolName === 'Read') {
+    const filePath: string = typeof input.file_path === 'string' && input.file_path !== ''
+      ? input.file_path
+      : (typeof input.path === 'string' && input.path !== '' ? input.path : '');
+    return filePath === '' ? [] : [{ raw: filePath, resolved: expandHome(filePath) }];
+  }
+  const candidates: ScopeCandidate[] = [{ raw: base, resolved: expandHome(base) }];
+  if (data.toolName === 'Glob') {
+    const pattern: string = typeof input.pattern === 'string' ? input.pattern : '';
+    const flagged: boolean = pattern !== ''
+      && (path.isAbsolute(pattern) || pattern.startsWith('~') || pattern.split(/[\\/]+/).includes('..'));
+    if (flagged) {
+      const resolved: string = path.isAbsolute(pattern) || pattern.startsWith('~')
+        ? expandHome(pattern)
+        : path.join(expandHome(base), pattern);
+      candidates.push({ raw: pattern, resolved });
+    }
+  }
+  return candidates;
+}
+
+/**
+ * Allowed when the target lands inside the caller's own session folder
+ * (<dirname(transcript_path)>/<session_id>/), the scratch session folder
+ * (parent of scratchpad_dir when its basename is `scratchpad`, else
+ * scratchpad_dir itself), a lexical descendant of <root>/.claude or
+ * <root>/node_modules (even when symlinked), or canonically inside repoRoot()
+ * or rootSpecDir(). An absent scratchpad_dir means no scratch allowance.
+ */
+function scopeAllows(resolved: string, data: HookStdinData): boolean {
+  const abs: string = toScopeAbsolute(resolved);
+  const raw: Record<string, unknown> = data.raw;
+  const transcript: string | null = typeof raw.transcript_path === 'string' && raw.transcript_path !== ''
+    ? raw.transcript_path
+    : null;
+  if (transcript !== null && data.sessionId !== null) {
+    if (underDir(path.join(path.dirname(transcript), data.sessionId), abs)) return true;
+  }
+  const scratchpad: string | null = typeof raw.scratchpad_dir === 'string' && raw.scratchpad_dir !== ''
+    ? expandHome(raw.scratchpad_dir)
+    : null;
+  if (scratchpad !== null) {
+    const sessionFolder: string = path.basename(scratchpad) === 'scratchpad' ? path.dirname(scratchpad) : scratchpad;
+    if (underDir(sessionFolder, abs)) return true;
+  }
+  const root: string = repoRoot();
+  const spec: string = rootSpecDir();
+  if (!underDir(root, abs) && !underDir(spec, abs)) return false;
+  if (underDir(path.join(root, '.claude'), abs) || underDir(path.join(root, 'node_modules'), abs)) return true;
+  try {
+    const real: string = canonicalTail(abs);
+    return underDir(root, real) || underDir(spec, real);
+  } catch {
+    return false;
+  }
+}
+
+/** The first target outside the worker scope, or null when every target is inside. */
+function scopeRefusedTarget(data: HookStdinData): string | null {
+  for (const candidate of scopeTargets(data)) {
+    if (!scopeAllows(candidate.resolved, data)) return candidate.raw;
+  }
+  return null;
+}
+
+function refuseScope(code: string, message: string, session: string | null, attempt: string | null, file: string | null): never {
+  exitBlock({ rule: 'file-read-scope', code, skill: null, session, attempt, file, diagnostic: blockLine(code, message) }, message);
+}
+
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow(); // Fail-open on parse error
@@ -56,6 +200,31 @@ async function main(): Promise<void> {
 
   const { toolName, toolInput } = hookData;
   const attempt: string | null = typeof hookData.raw.tool_use_id === 'string' ? hookData.raw.tool_use_id : null;
+
+  if (toolName !== 'Read' && toolName !== 'Grep' && toolName !== 'Glob') {
+    exitAllow();
+  }
+
+  // Worker file-read scope: a forked worker under a running skill dispatch
+  // refuses every file target outside the allowed set. Runs before the
+  // empty-path exit so a Grep/Glob with no path still checks the cwd.
+  if (hookData.agentId !== null && hookData.sessionId !== null) {
+    let running: number = 0;
+    try {
+      const { runningDispatches } = await import('../infrastructure/running-dispatches');
+      running = (await runningDispatches(hookData.sessionId, hookData.agentId)).length;
+    } catch (error) {
+      const message: string = `[tamdoma][BLOCK][agent-lookup-failed] File read refused: running-skill lookup failed: ${error instanceof Error ? error.message : String(error)}`;
+      refuseScope('agent-lookup-failed', message, hookData.sessionId, attempt, null);
+    }
+    if (running > 0) {
+      const refused: string | null = scopeRefusedTarget(hookData);
+      if (refused !== null) {
+        const message: string = `[tamdoma][BLOCK][file-read-scope-outside] Worker file read is outside the allowed scope path=${refused}`;
+        refuseScope('file-read-scope-outside', message, hookData.sessionId, attempt, refused);
+      }
+    }
+  }
 
   if (toolName !== 'Read') {
     exitAllow();
