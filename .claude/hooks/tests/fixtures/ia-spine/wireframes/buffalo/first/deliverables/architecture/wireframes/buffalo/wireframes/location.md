@@ -8,13 +8,13 @@ status: final
 ## Sections
 
 1. hero
-2. location-details
-3. services-grid
-4. pest-season
-5. pricing-plans
-6. commercial-service
-7. trust-signals
-8. testimonials
-9. faq
-10. local-area
+2. services-grid
+3. trust-signals
+4. property-types
+5. local-conditions
+6. pricing-plans
+7. testimonials
+8. location-details
+9. local-area
+10. faq
 11. cta-banner

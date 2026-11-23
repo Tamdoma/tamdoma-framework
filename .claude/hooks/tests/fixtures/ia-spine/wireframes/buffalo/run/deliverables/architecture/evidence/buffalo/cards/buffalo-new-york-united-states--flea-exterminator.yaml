@@ -1,48 +1,76 @@
 read: buffalo-new-york-united-states--flea-exterminator
 call:
   use: sections
-  rationale: Three usable page-1 results and three digests, all flea pages. Two are full service pages with consistent subjects (signs of fleas, how they get in, treatment methods, a stepwise process, FAQs), which is enough to show what the page should hold.
+  rationale: Three usable page-1 results and three usable digests, all dedicated flea pages. Two are detailed and agree on signs, hiding spots, treatment methods and an inspect-treat-protect process. The digests show what a flea page should hold.
 topics:
   - topic: Flea treatment service
     service: fleas
     heading_ids: [0d9658bf4877667b.1, 0d9658bf4877667b.2, 0d9658bf4877667b.6, ce2afb9509404146.1, ce2afb9509404146.12]
-    heading_directive: Name flea treatment and Buffalo together
-    resolution_brief: We treat fleas in carpets, furniture and pet areas to break the flea life cycle. Resolve what the service covers.
-    required_topics: [Interior treatment, Breaking the life cycle, Prevention of reinfestation]
-  - topic: Signs of fleas
-    service: fleas
-    heading_ids: [0d9658bf4877667b.7, 0d9658bf4877667b.8, 0d9658bf4877667b.9, 0d9658bf4877667b.10, 0d9658bf4877667b.11]
-    resolution_brief: Flea dirt, small itchy bites and a scratching pet are the usual signs. Resolve how to spot fleas and where they hide.
-    required_topics: [Flea dirt, Bites, Pet distress, Common hiding spots]
-  - topic: How fleas get into the home
-    service: fleas
-    heading_ids: [ce2afb9509404146.3, ce2afb9509404146.4]
-    resolution_brief: Pets usually bring fleas inside, and they spread into carpets, bedding and furniture. Resolve how infestations start and spread.
-    required_topics: [Pets carrying fleas, Carpets and furniture]
+    heading_directive: Name flea treatment and Buffalo plainly
+    resolution_brief: We treat flea infestations inside Buffalo homes by breaking the flea life cycle. Resolve what the service covers and when you need it.
+    required_topics:
+      - Interior treatment of carpets and furniture
+      - Breaking the life cycle
+      - When to call
   - topic: Flea treatment methods
     service: fleas
     heading_ids: [0d9658bf4877667b.3, 0d9658bf4877667b.4, 0d9658bf4877667b.5]
-    resolution_brief: Effective treatment combines residual products, aerosols and thorough vacuuming. Resolve what each method does.
-    required_topics: [Residual dust, Aerosols, Vacuuming]
+    resolution_brief: Residual dust, thorough vacuuming and targeted aerosols work together to clear fleas. Resolve what each method does.
+    required_topics:
+      - Residual dust
+      - Vacuuming
+      - Aerosols
+  - topic: Signs of fleas
+    service: fleas
+    heading_ids: [0d9658bf4877667b.7, 0d9658bf4877667b.8, 0d9658bf4877667b.9, 0d9658bf4877667b.10]
+    resolution_brief: Flea dirt, small itchy bites and a scratching pet are the main signs. Resolve how to confirm fleas.
+    required_topics:
+      - Flea dirt
+      - Bites
+      - Pet distress
+  - topic: Where fleas hide and come from
+    service: fleas
+    heading_ids: [0d9658bf4877667b.11, ce2afb9509404146.3, ce2afb9509404146.4]
+    resolution_brief: Pets bring fleas inside, and they settle in carpets, bedding and furniture. Resolve where to look and why pets matter.
+    required_topics:
+      - Pets bringing fleas in
+      - Carpets and furniture
+      - Common hiding spots
   - topic: Flea treatment process
     service: fleas
     heading_ids: [0d9658bf4877667b.15, 0d9658bf4877667b.16, 0d9658bf4877667b.17, ce2afb9509404146.5, ce2afb9509404146.6, ce2afb9509404146.7, ce2afb9509404146.8, ce2afb9509404146.9, ce2afb9509404146.10, ce2afb9509404146.11]
     heading_directive: Present the process as ordered steps
-    resolution_brief: Service follows inspection, treatment and ongoing protection. Resolve each step and follow-up.
-    required_topics: [Inspection, Treatment, Protection and monitoring]
+    resolution_brief: Treatment starts with an inspection, then targeted treatment and follow-up protection. Resolve each step.
+    required_topics:
+      - Inspection
+      - Treatment
+      - Protection and monitoring
   - topic: Preparing for flea treatment
     service: fleas
     heading_ids: [0f28483d1da39610.1]
-    resolution_brief: Vacuum, wash pet bedding and treat pets before the visit so treatment works. Resolve the preparation steps and basic flea facts.
-    required_topics: [Vacuuming and laundry, Treating pets with a vet, Flea biology basics]
-  - topic: Why choose us and guarantee
+    resolution_brief: Vacuuming, washing bedding and treating pets before the visit make treatment work. Resolve the preparation steps.
+    required_topics:
+      - Vacuuming and laundry
+      - Treating pets with a vet
+  - topic: Why choose a professional flea exterminator
     service: fleas
-    heading_ids: [0d9658bf4877667b.12, 0d9658bf4877667b.13, 0d9658bf4877667b.14, ce2afb9509404146.2, ce2afb9509404146.13, ce2afb9509404146.14]
-    resolution_brief: Trained technicians and a satisfaction guarantee are the reason to hire us. Resolve the trust points.
-    required_topics: [Trained technicians, Satisfaction guarantee]
-  - topic: Flea control FAQs
+    heading_ids: [0d9658bf4877667b.12, 0d9658bf4877667b.13, 0d9658bf4877667b.14, ce2afb9509404146.2, ce2afb9509404146.13]
+    resolution_brief: Trained technicians and a satisfaction guarantee mean fleas are cleared for good. Resolve the reasons to trust the provider.
+    required_topics:
+      - Trained technicians
+      - Satisfaction guarantee
+  - topic: Flea control questions
     service: fleas
     heading_ids: [0d9658bf4877667b.18]
-    heading_directive: Phrase as a questions section
-    resolution_brief: Answer common flea questions in short direct answers. Resolve how long treatment takes and whether fleas return.
-    required_topics: [How long it takes, Safety for pets, Whether fleas return]
+    heading_directive: Frame as common questions with short answers
+    resolution_brief: Most questions are about how long treatment takes and whether it is safe for pets. Resolve the common questions directly.
+    required_topics:
+      - How long treatment takes
+      - Safety for pets
+      - Whether fleas come back
+  - topic: Schedule flea treatment
+    service: fleas
+    heading_ids: [ce2afb9509404146.14]
+    resolution_brief: Call or book online to clear fleas and prevent future problems. Resolve how to get in touch.
+    required_topics:
+      - Phone and request form
