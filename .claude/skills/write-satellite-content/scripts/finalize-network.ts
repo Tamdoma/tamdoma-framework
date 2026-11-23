@@ -381,7 +381,6 @@ export async function main(args: string[]): Promise<number> {
   const config = await readSatelliteConfig(networkId);
   const ledger = await readNetworkLedger(networkId);
   const affected = affectedSites(ledger, config);
-  const isoTimestamp: string = new Date().toISOString();
 
   // A batch unit logged done without its assembly run leaves a hand-written
   // evidence file: no generation stamp. Finalize never repairs that itself —
@@ -492,7 +491,7 @@ export async function main(args: string[]): Promise<number> {
     const placed = pages.flatMap((page) =>
       page.links
         .filter((link) => link.kind === 'dilutor')
-        .map((link) => ({ site_id: siteId, page_slug: page.slug, url: link.target_url, iso_timestamp: isoTimestamp }))
+        .map((link) => ({ site_id: siteId, page_slug: page.slug, url: link.target_url }))
     );
     const manifest = {
       _schema_version: '1.0.0',
@@ -504,7 +503,7 @@ export async function main(args: string[]): Promise<number> {
       fail('MANIFEST_SCHEMA_INVALID: ' + siteId + ': ' + JSON.stringify(validateManifest.errors));
     }
     const refusals = [...site.evidenceBySlug.values()].flatMap((doc) => doc.refusals ?? []);
-    const refusalsDoc = { _schema_version: '1.0.0', iso_timestamp: isoTimestamp, refusals };
+    const refusalsDoc = { _schema_version: '1.0.0', refusals };
     if (!validateRefusals(refusalsDoc)) {
       fail('REFUSALS_SCHEMA_INVALID: ' + siteId + ': ' + JSON.stringify(validateRefusals.errors));
     }
@@ -537,9 +536,9 @@ export async function main(args: string[]): Promise<number> {
   process.stdout.write(sync.stdout);
 
   for (const output of outputs) {
-    atomicWrite(join(output.contentDir, 'weave-manifest.json'), output.manifest);
-    atomicWrite(join(output.contentDir, 'refusals.json'), output.refusals);
-    atomicWrite(join(output.contentDir, 'refusals-explained.md'), output.refusalsExplained);
+    atomicWriteIfChanged(join(output.contentDir, 'weave-manifest.json'), output.manifest);
+    atomicWriteIfChanged(join(output.contentDir, 'refusals.json'), output.refusals);
+    atomicWriteIfChanged(join(output.contentDir, 'refusals-explained.md'), output.refusalsExplained);
     if (output.dilutors !== null) {
       atomicWriteIfChanged(output.dilutors.path, output.dilutors.content);
     }

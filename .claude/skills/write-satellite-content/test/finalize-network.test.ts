@@ -605,7 +605,7 @@ describe('finalize-network', () => {
 
     const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
       site_id: string;
-      placed_dilutor_urls: { site_id: string; page_slug: string; url: string; iso_timestamp: string }[];
+      placed_dilutor_urls: { site_id: string; page_slug: string; url: string }[];
       pages: { slug: string; kind: string; generation: { body_sha256: string; session_id?: string; tool_use_id?: string }; links: { kind: string; target_url: string }[] }[];
     };
     expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
@@ -624,7 +624,7 @@ describe('finalize-network', () => {
     const dilutorLink = p2.links.find((l) => l.kind === 'dilutor' && l.target_url === 'https://d.example/guide')!;
     expect(dilutorLink.anchor_text).toBe('the permit checklist');
     expect(manifest.placed_dilutor_urls).toEqual([
-      { site_id: 'site-1', page_slug: 'page-02', url: 'https://d.example/guide', iso_timestamp: expect.any(String) }
+      { site_id: 'site-1', page_slug: 'page-02', url: 'https://d.example/guide' }
     ]);
     const hash1 = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
     expect(manifest.pages[0].generation.body_sha256).toBe(hash1);

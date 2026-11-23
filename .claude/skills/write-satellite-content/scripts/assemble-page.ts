@@ -179,7 +179,6 @@ interface PlacedDilutorUrl {
   site_id: string;
   page_slug: string;
   url: string;
-  iso_timestamp: string;
 }
 
 interface WeaveManifest {
@@ -716,9 +715,8 @@ function assemble(briefPath: string, bodyPath: string): number {
   atomicWrite(evidencePath, JSON.stringify(finalEvidence, null, 2) + '\n');
 
   // Manifest upsert (D9): a swap repair never reaches finalize, so the page
-  // row and placed_dilutor_urls land here in the same shape finalize writes.
-  // Rebuilt placed rows keep their prior iso_timestamp when
-  // (site_id, page_slug, url) match; a missing file seeds an empty doc.
+  // row and placed_dilutor_urls land here in the same shape finalize writes;
+  // a missing file seeds an empty doc.
   const manifestPath = join(contentDir, 'weave-manifest.json');
   const priorManifest: WeaveManifest | null = existsSync(manifestPath)
     ? (JSON.parse(readFileSync(manifestPath, 'utf8')) as WeaveManifest)
@@ -732,10 +730,6 @@ function assemble(briefPath: string, bodyPath: string): number {
     placed_dilutor_urls: [],
     pages: [],
   };
-  const isoTimestamp = new Date().toISOString();
-  const priorTimestamps = new Map(
-    manifest.placed_dilutor_urls.map((row) => [row.site_id + '\u0000' + row.page_slug + '\u0000' + row.url, row.iso_timestamp])
-  );
   const manifestPages = [...manifest.pages.filter((page) => page.slug !== slug), manifestEntry];
   const placedDilutorUrls = manifestPages.flatMap((page) =>
     page.links
@@ -744,7 +738,6 @@ function assemble(briefPath: string, bodyPath: string): number {
         site_id: manifest.site_id,
         page_slug: page.slug,
         url: link.target_url,
-        iso_timestamp: priorTimestamps.get(manifest.site_id + '\u0000' + page.slug + '\u0000' + link.target_url) ?? isoTimestamp,
       }))
   );
   const nextManifest: WeaveManifest = { ...manifest, placed_dilutor_urls: placedDilutorUrls, pages: manifestPages };

@@ -6,16 +6,11 @@
   "additionalProperties": false,
   "required": [
     "_schema_version",
-    "iso_timestamp",
     "refusals"
   ],
   "properties": {
     "_schema_version": {
       "const": "1.0.0"
-    },
-    "iso_timestamp": {
-      "type": "string",
-      "format": "date-time"
     },
     "refusals": {
       "type": "array",

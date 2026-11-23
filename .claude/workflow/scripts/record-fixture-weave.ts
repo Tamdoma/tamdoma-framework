@@ -220,7 +220,7 @@ interface ManifestPageEntry {
 interface WeaveManifest {
   _schema_version: string;
   site_id: string;
-  placed_dilutor_urls: { site_id: string; page_slug: string; url: string; iso_timestamp: string }[];
+  placed_dilutor_urls: { site_id: string; page_slug: string; url: string }[];
   pages: ManifestPageEntry[];
 }
 

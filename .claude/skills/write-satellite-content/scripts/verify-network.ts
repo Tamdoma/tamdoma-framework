@@ -225,7 +225,7 @@ interface ManifestPage {
 interface WeaveManifest {
   _schema_version: string;
   site_id: string;
-  placed_dilutor_urls: { site_id: string; page_slug: string; url: string; iso_timestamp: string }[];
+  placed_dilutor_urls: { site_id: string; page_slug: string; url: string }[];
   pages: ManifestPage[];
 }
 
@@ -1235,7 +1235,6 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
     const nextDilutors = parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, appliedSwaps).dilutors, dilutorsPath);
     atomicWriteIfChanged(dilutorsPath, JSON.stringify(nextDilutors, null, 2) + '\n');
     site.dilutorsBySlug = writerDilutorsBySlug(nextDilutors);
-    const isoNow = new Date().toISOString();
     for (const swap of appliedSwaps) {
       for (const slug of swap.page_slugs) {
         const row = site.manifest.pages.find((page) => page.slug === slug);
@@ -1255,7 +1254,7 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
           (entry) => !(entry.site_id === site.siteId && entry.page_slug === slug && entry.url === swap.replace_url)
         );
         if (!kept.some((entry) => entry.site_id === site.siteId && entry.page_slug === slug && entry.url === swap.dilutor_url)) {
-          kept.push({ site_id: site.siteId, page_slug: slug, url: swap.dilutor_url, iso_timestamp: isoNow });
+          kept.push({ site_id: site.siteId, page_slug: slug, url: swap.dilutor_url });
         }
         site.manifest.placed_dilutor_urls = kept;
       }

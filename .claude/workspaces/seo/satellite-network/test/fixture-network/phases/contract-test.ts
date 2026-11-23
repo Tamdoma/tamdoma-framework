@@ -76,7 +76,6 @@ interface PlacedDilutorUrl {
   site_id: string;
   page_slug: string;
   url: string;
-  iso_timestamp: string;
 }
 
 interface Manifest {
@@ -137,7 +136,7 @@ export function assertSiteContract(siteRootPath: string, configSiteId: string): 
     if (placed.site_id !== configSiteId) {
       fail('CONTRACT_PLACED_URL', label + ': site_id=' + placed.site_id + ' != config.site_id=' + configSiteId);
     }
-    for (const field of ['page_slug', 'url', 'iso_timestamp'] as const) {
+    for (const field of ['page_slug', 'url'] as const) {
       if (!nonEmpty(placed[field])) fail('CONTRACT_PLACED_URL', label + ': ' + field + ' is missing or empty');
     }
   });
