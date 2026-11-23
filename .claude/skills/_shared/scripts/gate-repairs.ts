@@ -429,11 +429,12 @@ export function emitRepairs(findingsArg: string, repairsArg: string): number {
     }
     const pagesByCause = new Map<string, Set<string>>();
     for (const d of envelope.operator_dispositions ?? []) {
-      const cause = d.cause as string;
-      const routes = Array.isArray(d.routes) ? (d.routes as string[]) : [];
-      const pages = pagesByCause.get(cause) ?? new Set<string>();
-      for (const r of routes) pages.add(r);
-      pagesByCause.set(cause, pages);
+      pagesByCause.set(d.cause as string, new Set<string>());
+    }
+    for (const { cause, routes } of renderedFindings) {
+      const pages = pagesByCause.get(cause);
+      if (pages === undefined) continue;
+      for (const route of routes) pages.add(route);
     }
     for (const cause of sanctionedCauses) {
       sanctionLines.push('WARN:' + RULE_ID + ':' + cause);
