@@ -469,3 +469,67 @@ test('R7: a staged rename inside a declared root commits both sides at the close
   expect(git(['ls-tree', '--name-only', 'HEAD', 'out-r2/gone.md']), 'source deletion committed').toBe('');
   expect(gitStatus('outside-r2'), 'outside destination never committed').toContain('outside-r2/new.md');
 });
+
+// ============================================================================
+// R8 (F1 round 2): sweep roots are the declared deliverable_dir only. An
+// item path outside the directory is never a sweep root, and a handoff with
+// no declared directory sweeps no dispatch roots.
+// ============================================================================
+
+test('R8: an item outside the declared directory is not a sweep root; no directory means no dispatch roots', () => {
+  writeBlueprintState(BLUEPRINT, 'sys-phase', 0);
+  const a = makeHandoff('r8', {
+    blueprint: BLUEPRINT,
+    phase: 'sys-phase',
+    deliverableDir: 'out-r8',
+    items: [{ unit_id: 'u1', output_path: 'outside-r8/draft.md' }]
+  });
+  admit(a.rel, a.handoff);
+  write('outside-r8/draft.md', 'item outside the declared directory\n');
+  write('out-r8/inside.md', 'sibling inside the declared directory\n');
+  writeFactsLog(a.handoff.outputs.log_path, ['u1']);
+  completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
+
+  expect(readStatePhase(), 'auto-advance closed the phase').toBe('gate-phase');
+  expect(gitStatus('out-r8'), 'declared directory swept').toBe('');
+  expect(git(['show', 'HEAD:out-r8/inside.md']), 'in-directory sibling committed').toBe('sibling inside the declared directory');
+  expect(gitStatus('outside-r8'), 'outside item path never swept').toContain('?? outside-r8/draft.md');
+
+  // No deliverable_dir: the record contributes no sweep roots at all.
+  const g = makeHandoff('r8g', {
+    blueprint: BLUEPRINT,
+    phase: 'gate-phase',
+    items: [{ unit_id: 'u1', output_path: 'out-r8items/only.md' }]
+  });
+  admit(g.rel, g.handoff);
+  write('out-r8items/only.md', 'item path with no declared directory\n');
+  writeFactsLog(g.handoff.outputs.log_path, ['u1']);
+  completeDispatch(dispatchRecord(g.rel), { skillName: SKILL, argsPath: g.rel, handoff: g.handoff });
+
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  expect(resolution.status, 'gate resolves').toBe('resolved');
+  expect(gitStatus('out-r8items'), 'no declared directory: item path uncommitted').toContain('?? out-r8items/only.md');
+});
+
+// ============================================================================
+// R9 (F2 round 2): a staged rename with a C-quoted non-ASCII origin must not
+// abort the close commit; both sides land under the declared root.
+// ============================================================================
+
+test('R9: a staged rename with a C-quoted non-ASCII origin commits both sides at close', () => {
+  writeBlueprintState(BLUEPRINT, 'sys-phase', 0);
+  write('out-r9/café.md', 'page with non-ascii name\n');
+  git(['add', 'out-r9/café.md']);
+  git(['commit', '-m', 'seed non-ascii page']);
+
+  const a = makeHandoff('r9', { blueprint: BLUEPRINT, phase: 'sys-phase', deliverableDir: 'out-r9' });
+  admit(a.rel, a.handoff);
+  git(['mv', 'out-r9/café.md', 'out-r9/menu.md']);
+  writeLog(a.handoff.outputs.log_path);
+  completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
+
+  expect(readStatePhase(), 'auto-advance closed the phase').toBe('gate-phase');
+  expect(gitStatus('out-r9'), 'declared root clean after the close sweep').toBe('');
+  expect(git(['show', 'HEAD:out-r9/menu.md']), 'rename destination committed').toBe('page with non-ascii name');
+  expect(git(['ls-tree', '--name-only', 'HEAD', 'out-r9/café.md']), 'rename source deletion committed').toBe('');
+});
