@@ -629,11 +629,11 @@ test('shell-stall drain: a superseded held stop queues no shell notice', async (
     await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
     writeSuccessLog(run.log);
 
-    // Labelled reorder: the held stop is superseded by a later
-    // SubagentStart before the receipt, so the drain records the
-    // superseded suspension; the held stop's own shell condition never
-    // queues a notice.
-    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, order: [1, 2, 4, 6, 7] });
+    // Labelled reorder: the worker's handback lands before its held
+    // shell-running stop, which is then superseded by a later SubagentStart
+    // before the receipt; the drain records the superseded suspension and
+    // the held stop's own shell condition never queues a notice.
+    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, order: [1, 2, 7, 4, 6] });
     const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
     expect(byIndex.get(4), 'held stop later superseded').toBe('held');
     const receipt = runPosttoolReceipt(run.sessionId, run.handoff, run.toolUseId, P10_WORKER);
