@@ -876,6 +876,10 @@ function restoreCarryLane(): void {
   fs.rmSync(LANE_ABS, { recursive: true, force: true });
   copyDir(path.join(BASE_REC, 'inputs'), LANE_ABS);
   copyDir(path.join(BASE_REC, 'output'), path.join(LANE_ABS, 'run'));
+  // The restored round-one gate log sits on the path the new handoff
+  // declares (log-collision blocks the Skill dispatch); the new session
+  // writes its own log at the same path.
+  fs.rmSync(path.join(LANE_ABS, 'run', 'test-verify.log.md'), { force: true });
 
   copyDir(path.join(ROOT, KIT_FIXTURE_REL, 'unacceptable', 'dist'), path.join(LANE_ABS, 'dist'));
   const pageRel = path.join('products', 'drain-jetter.html');
@@ -1025,7 +1029,7 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
       // One retry: a hook-denied Skill attempt leaves a pretool without posttool; purge
       // orphan pretools and re-run the session once.
       const msg = err instanceof Error ? err.message : String(err);
-      if (!/missing posttool capture|timed out waiting for/.test(msg)) throw err;
+      if (!/missing posttool capture|timed out waiting for|none produced a dispatch receipt/.test(msg)) throw err;
       console.error('capture: session collection failed (' + msg.split('\n')[0] + '); retrying once');
       purgeDeniedPretool(msg);
       session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
