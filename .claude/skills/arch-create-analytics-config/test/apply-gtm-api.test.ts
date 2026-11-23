@@ -182,7 +182,13 @@ const fakeGoogle = (options: FakeOptions = {}) => {
       throw new Error(`unexpected ${method} ${url}`);
     },
   };
-  return { client, calls, live: () => live, allowPublish: () => { publishFails = false; } };
+  return {
+    client,
+    calls,
+    live: () => live,
+    allowPublish: () => { publishFails = false; },
+    clearKeyEvents: () => { keyEvents.length = 0; },
+  };
 };
 
 const posts = (calls: Call[], suffix: string): Call[] => calls.filter((call) => call.method === "POST" && call.url.endsWith(suffix));
@@ -515,6 +521,21 @@ test("the api log writes the run summary instead of a published version line", a
   const log = fs.readFileSync(path.join(dir, "api-log.md"), "utf8");
   expect(log).toContain("readback-only");
   expect(log).not.toMatch(/publish/i);
+});
+
+test("the readback-only summary does not claim zero writes after restoring a GA4 key event", async () => {
+  const fake = fakeGoogle();
+  const dir = deliverable();
+  await runApply(fake.client, dir, new Date());
+  fake.clearKeyEvents();
+  fake.calls.length = 0;
+
+  const outputs = await runApply(fake.client, dir, new Date());
+  expect(outputs.run).toBe("readback-only");
+  expect(posts(fake.calls, "/keyEvents").map((call) => call.body?.eventName)).toEqual(["generate_lead"]);
+
+  appendApiLog(dir, outputs);
+  expect(fs.readFileSync(path.join(dir, "api-log.md"), "utf8")).not.toContain("no writes");
 });
 
 // --- shared google-api client -------------------------------------------------
