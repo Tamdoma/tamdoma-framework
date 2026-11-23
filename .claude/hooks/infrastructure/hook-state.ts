@@ -219,6 +219,7 @@ export {
   reconcileChecked,
   rewindChecked,
   deleteBlueprintPhaseRecords,
+  collectClosingRoots,
   applyPendingCheckpointToStateContent,
   clearPendingCheckpointFromStateContent
 } from './hook-state-checkpoint';

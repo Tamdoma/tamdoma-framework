@@ -13,10 +13,10 @@ import { activeWorkspace, rootSpecPath } from './paths';
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
 import { parseHandoffFile } from './handoff';
 import { sameBlueprintIdentity } from './blueprint-resolution';
-import { applyHeldFiles, commitStepOutputs, resolveStepOutputs } from './step-commit';
+import { applyHeldFiles, commitPhaseClose, commitStepOutputs, resolveStepOutputs } from './step-commit';
 import type { HeldEntryInput } from './step-commit';
 import { loadGitConfig } from './git-config';
-import { commitSourcesFor } from './step-baseline';
+import { commitSourcesFor, normalizeDeclared } from './step-baseline';
 import {
   computePhaseSlots,
   getSlotForPhaseIndex,
@@ -392,6 +392,11 @@ interface GateTransitionOutcome {
   commitKey: string | null;
   commitIndex: number;
   commitTotal: number;
+  // Declared roots the close sweeps; the phase-close commit consumes them
+  // after the state write. commitPhaseEnteredAt keys that commit to this
+  // visit of the closing phase.
+  closingRoots: string[];
+  commitPhaseEnteredAt: number | null;
 }
 
 type StampedCheckpointGate = CheckpointGateState & {
@@ -408,7 +413,7 @@ interface CheckpointApproval {
 }
 
 function emptyTransitionOutcome(resolution: CheckpointResolutionResult): GateTransitionOutcome {
-  return { resolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
+  return { resolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0, closingRoots: [], commitPhaseEnteredAt: null };
 }
 
 /**
@@ -462,12 +467,12 @@ function resolveGateTransition(
         resolvedAt: persistedGate!.resolvedAt,
         ...(persistedGate!.prompt_stamp !== undefined ? { prompt_stamp: persistedGate!.prompt_stamp } : {})
       };
-      return { resolution: { status: 'resolved', gate: persistedGate!, advancement: null }, clearedGate: persistedGate!, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 };
+      return { resolution: { status: 'resolved', gate: persistedGate!, advancement: null }, clearedGate: persistedGate!, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0, closingRoots: [], commitPhaseEnteredAt: null };
     };
 
     const phaseResolution = parseEffectivePhases(snapshot);
     if (phaseResolution.status === 'invalid-selection') {
-      return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 }, write: null };
+      return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0, closingRoots: [], commitPhaseEnteredAt: null }, write: null };
     }
     const liveGate = persistedGate ?? transientSkipTarget(phaseResolution.status === 'resolved' ? phaseResolution : null, snapshot);
     if (liveGate && opts && opts.phase !== liveGate.phase) {
@@ -578,14 +583,14 @@ function resolveGateTransition(
       const intake = evaluatePhotoIntakeGate(state);
       if (!intake.approved) {
         return {
-          result: { resolution: { status: 'invalid-gate', message: intake.message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+          result: { resolution: { status: 'invalid-gate', message: intake.message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0, closingRoots: [], commitPhaseEnteredAt: null },
           write: null
         };
       }
       const videoIntake = evaluateVideoIntakeGate(state);
       if (!videoIntake.approved) {
         return {
-          result: { resolution: { status: 'invalid-gate', message: videoIntake.message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+          result: { resolution: { status: 'invalid-gate', message: videoIntake.message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0, closingRoots: [], commitPhaseEnteredAt: null },
           write: null
         };
       }
@@ -595,7 +600,7 @@ function resolveGateTransition(
         ? advancement.message
         : 'Checkpoint phase could not advance from the current effective sequence';
       return {
-        result: { resolution: { status: 'invalid-gate', message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0 },
+        result: { resolution: { status: 'invalid-gate', message }, clearedGate: null, blueprint: null, commitFiles: [], commitUnproven: [], commitKey: null, commitIndex: 0, commitTotal: 0, closingRoots: [], commitPhaseEnteredAt: null },
         write: null
       };
     }
@@ -614,9 +619,13 @@ function resolveGateTransition(
       : `phase:${phaseResolution.blueprint}:${liveGate.phase}:${snapshot.phaseEnteredAt}`;
 
     opts?.beforeResolve?.();
-    if (advancement.to !== 'completed') {
-      deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, phaseResolution.phases, advancement.to);
-    }
+    // The close sweeps the leaving slot's dispatch records; their declared
+    // roots ride the outcome so the phase-close commit runs after the state
+    // write. 'completed' keeps the records for the walk receipt, so its
+    // roots are collected without deleting.
+    const closingRoots = advancement.to === 'completed'
+      ? collectClosingRoots(state, phaseResolution.blueprint, phaseResolution.phases, advancement.to)
+      : deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, phaseResolution.phases, advancement.to);
     liveGate.status = outcome;
     liveGate.resolvedAt = Date.now();
     delete state.checkpoint_gate;
@@ -648,7 +657,9 @@ function resolveGateTransition(
         commitUnproven: sources.unproven,
         commitKey,
         commitIndex: liveGate.phaseIndex + 1,
-        commitTotal: phaseResolution.phases.length
+        commitTotal: phaseResolution.phases.length,
+        closingRoots,
+        commitPhaseEnteredAt: snapshot.phaseEnteredAt
       },
       write: (c: string) => {
         const next = advancement.write!(c);
@@ -680,6 +691,18 @@ function resolveGateTransition(
       } catch (commitE) {
         console.error(`[hook-state] step commit warning: ${(commitE as Error).message}`);
       }
+    }
+    try {
+      commitPhaseClose({
+        blueprint: result.blueprint,
+        step: result.clearedGate.phase,
+        index: result.commitIndex,
+        total: result.commitTotal,
+        roots: result.closingRoots,
+        commitKey: `phase-close:${result.blueprint}:${result.clearedGate.phase}:${result.commitPhaseEnteredAt}`
+      });
+    } catch (commitE) {
+      console.error(`[hook-state] phase close commit warning: ${(commitE as Error).message}`);
     }
   }
   return result.resolution;
@@ -997,15 +1020,20 @@ function stageDeletedDispatchFiles(
  * declared walk phase outside the entered slot. Dispatch and attempt records
  * attribute through their handoff file; the other classes through their own
  * phase field, with residue acceptances also following their problem's
- * deletion. Runs inside the progression callback; returns deleted
- * skill_dispatches keys.
+ * deletion. Runs inside the progression callback; returns the swept
+ * records' declared roots.
  */
-export function deleteBlueprintPhaseRecords(
-  state: HookStateData,
-  blueprint: string,
-  phases: ParsedPhase[],
-  nextPhaseName: string
-): string[] {
+
+/**
+ * The close-sweep predicates deleteBlueprintPhaseRecords and
+ * collectClosingRoots share: sweeps names a phase inside the walk but outside
+ * the entered slot's retention; attributed names a blueprint-mode handoff of
+ * this walk whose phase sweeps.
+ */
+function closingSweep(blueprint: string, phases: ParsedPhase[], nextPhaseName: string): {
+  sweeps: (phase: string | undefined) => boolean;
+  attributed: (handoff: ParsedHandoff | null) => boolean;
+} {
   const walk = new Set(phases.map((phase) => phase.name));
   const keep = slotRetention(phases, nextPhaseName);
   const sweeps = (phase: string | undefined): boolean => phase !== undefined && walk.has(phase) && !keep.has(phase);
@@ -1015,15 +1043,30 @@ export function deleteBlueprintPhaseRecords(
     && handoff.blueprint !== undefined
     && sameBlueprintIdentity(handoff.blueprint, blueprint)
     && sweeps(handoff.phase);
+  return { sweeps, attributed };
+}
+
+// One swept record's declared roots: its admission baseline, else the
+// handoff's declared outputs for pre-baseline records.
+function closingRecordRoots(record: SkillDispatch, handoff: ParsedHandoff): string[] {
+  return record.baseline?.roots ?? resolveStepOutputs(handoff);
+}
+
+export function deleteBlueprintPhaseRecords(
+  state: HookStateData,
+  blueprint: string,
+  phases: ParsedPhase[],
+  nextPhaseName: string
+): string[] {
+  const { sweeps, attributed } = closingSweep(blueprint, phases, nextPhaseName);
 
   const records = state.skill_dispatches ?? {};
-  const deleted: string[] = [];
+  const roots: string[] = [];
   for (const [key, record] of Object.entries(records)) {
     const handoff = blueprintHandoffForRecord(record);
     if (handoff === null || !attributed(handoff)) continue;
-    stageDeletedDispatchFiles(state, record, handoff, 'commit pending at phase close', `dispatch:${key}:${record.opened_at}`);
+    roots.push(...closingRecordRoots(record, handoff));
     delete records[key];
-    deleted.push(key);
   }
   if (Object.keys(records).length === 0) {
     delete state.skill_dispatches;
@@ -1079,7 +1122,29 @@ export function deleteBlueprintPhaseRecords(
   if (state.pending_verification_gate && sweeps(state.pending_verification_gate.phase)) {
     delete state.pending_verification_gate;
   }
-  return deleted;
+  return normalizeDeclared(roots);
+}
+
+/**
+ * Declared roots of the dispatch records a phase close would sweep, under the
+ * same predicate deleteBlueprintPhaseRecords deletes by — nothing removed.
+ * Callers reaching 'completed' use it because the records stay for the walk
+ * receipt.
+ */
+export function collectClosingRoots(
+  state: HookStateData,
+  blueprint: string,
+  phases: ParsedPhase[],
+  nextPhaseName: string
+): string[] {
+  const { attributed } = closingSweep(blueprint, phases, nextPhaseName);
+  const roots: string[] = [];
+  for (const record of Object.values(state.skill_dispatches ?? {})) {
+    const handoff = blueprintHandoffForRecord(record);
+    if (handoff === null || !attributed(handoff)) continue;
+    roots.push(...closingRecordRoots(record, handoff));
+  }
+  return normalizeDeclared(roots);
 }
 
 /** The missing-time stop, shared by every checked progression caller. */

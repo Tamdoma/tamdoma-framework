@@ -597,6 +597,91 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
   }
 }
 
+export interface PhaseCloseArgs {
+  blueprint: string;
+  step: string;
+  index: number;
+  total: number;
+  // Declared roots the close sweeps; every changed path under them commits.
+  roots: string[];
+  commitKey: string;
+}
+
+/**
+ * Commit the closing slot's declared roots. Unlike commitStepOutputs there is
+ * no frozen candidacy list: the roots name the commit boundary, so every
+ * changed path they enumerate commits, blocklist-filtered. Outcomes mirror
+ * commitStepOutputs minus 'held': the close never stages holds. Never throws.
+ */
+export function commitPhaseClose(args: PhaseCloseArgs): StepCommitResult {
+  try {
+    if (!loadGitConfig().enabled) {
+      return failure('disabled');
+    }
+  } catch (e) {
+    console.error(`[phase-close] error: ${e instanceof Error ? e.message : String(e)}`);
+    return failure('git-failure');
+  }
+
+  try {
+    if ((readHookState(true).step_commits ?? []).includes(args.commitKey)) {
+      console.error(`[phase-close] ${args.commitKey} already committed, skipping`);
+      return failure('duplicate');
+    }
+
+    const roots = normalizeDeclared(args.roots);
+    if (roots.length === 0) {
+      console.error(`[phase-close] ${args.commitKey} no declared roots`);
+      return failure('nothing-changed');
+    }
+
+    const status = runWithLockRetry(() => gitStatusPorcelain(roots.map(literal)));
+    if (!status.ok) {
+      logGitFailure(`status --porcelain -- <${roots.length} closing roots>`, status);
+      return failure('git-failure');
+    }
+    const seen = new Set<string>();
+    const toCommit: string[] = [];
+    for (const p of (status.value as string[] | undefined) ?? []) {
+      const rel = normalizeRepoRelative(p);
+      if (!rel || isBlocklisted(rel) || seen.has(rel)) {
+        continue;
+      }
+      seen.add(rel);
+      toCommit.push(rel);
+    }
+    if (toCommit.length === 0) {
+      console.error(`[phase-close] ${args.commitKey} nothing changed, skipping`);
+      return failure('nothing-changed');
+    }
+
+    const subject = sanitizeCommitMessage(
+      `phase-close(${args.step}): ${args.blueprint} (${args.index}/${args.total})`);
+
+    const add = runWithLockRetry(() => gitStageFiles(toCommit.map(literal), GIT_TIMEOUT_MS));
+    if (!add.ok) {
+      logGitFailure(`add -- <${toCommit.length} files>`, add);
+      return failure('git-failure');
+    }
+    const commit = runWithLockRetry(() => gitCommitOnly(subject, toCommit.map(literal)));
+    if (!commit.ok) {
+      logGitFailure(`commit --only -m <subject> -- <${toCommit.length} files>`, commit);
+      return failure('git-failure');
+    }
+
+    const sha = commit.value as string;
+    if (!tryMarkStepCommitted(args.commitKey)) {
+      console.error(`[phase-close] ${args.commitKey} already committed, skipping`);
+      return { outcome: 'duplicate', committed: true, sha, holds: [] };
+    }
+    console.error(`[phase-close] committed ${sha.slice(0, 7)}: ${subject}`);
+    return { outcome: 'committed', committed: true, sha, holds: [] };
+  } catch (e) {
+    console.error(`[phase-close] error: ${e instanceof Error ? e.message : String(e)}`);
+    return failure('git-failure');
+  }
+}
+
 // ============================================================================
 // Held list reader
 // ============================================================================
