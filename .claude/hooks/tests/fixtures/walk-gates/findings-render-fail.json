@@ -12,17 +12,21 @@
       "unit_id": "src-pages-index",
       "kind": "rendered_review",
       "path": "src/pages/index.astro",
-      "items": ["colors: hero uses the wrong surface pair"],
+      "items": ["hero-surface-pair: colors on /"],
       "producer": "dev-assemble-batch",
-      "judgment": "colors"
+      "judgment": "colors",
+      "cause": "hero-surface-pair",
+      "routes": ["/"]
     },
     {
       "unit_id": "src-pages-contact",
       "kind": "rendered_review",
       "path": "src/pages/contact.astro",
-      "items": ["empty card: contact form block renders no body"],
+      "items": ["contact-form-empty: missing-action on /contact"],
       "producer": "dev-assemble-batch",
-      "judgment": "empty-box"
+      "judgment": "missing-action",
+      "cause": "contact-form-empty",
+      "routes": ["/contact"]
     }
   ]
 }

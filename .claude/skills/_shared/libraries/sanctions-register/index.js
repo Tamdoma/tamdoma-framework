@@ -141,4 +141,4 @@ if (require.main === module) {
   process.exitCode = cli(process.argv.slice(2));
 }
 
-module.exports = { loadSanctions, matchSanction };
+module.exports = { loadSanctions, matchSanction, REQUIRED_FIELDS };

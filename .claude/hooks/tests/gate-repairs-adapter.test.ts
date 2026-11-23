@@ -197,6 +197,10 @@ for (const { route, kinds } of ROUTES) {
       path: 'u' + i + '.md',
       items: [kind + ' item ' + i],
       ...(i === 0 ? { severity: 'high' } : {}),
+      // rendered_review entries carry the cause contract fields.
+      ...(kind === 'rendered_review'
+        ? { cause: 'generic-' + route + '-' + i, judgment: 'colors', routes: ['/u' + i] }
+        : {}),
     }));
     writeFixture(dir + '/out/u0.md', '# already on disk\n');
     const failDoc = {
@@ -268,6 +272,8 @@ test('emit routes a producer: operator rendered_review finding to operator_dispo
     items: ['shape-fit: writer flattened a price list into prose'],
     producer: 'operator',
     judgment: 'shape-fit',
+    cause: 'pricing-shape-flattened',
+    routes: ['/pricing'],
     spec_path: 'core-pages/pricing.spec.md',
     producer_output_dir: rootRef('upstream/writer'),
   };
@@ -295,6 +301,8 @@ test('emit routes a producer: operator rendered_review finding to operator_dispo
     items: ['colors: hero uses the wrong surface pair'],
     producer: 'dev-assemble-batch',
     judgment: 'colors',
+    cause: 'hero-surface-pair',
+    routes: ['/contact'],
   };
   const failRun = runEmit({ ...base, verdict: 'fail', findings: [upstream, batch] }, 'upstream-fail');
   expect(failRun.r.code === 0, 'emit fail exited ' + failRun.r.code + ': ' + failRun.r.stderr).toBe(true);
@@ -969,7 +977,7 @@ const BOUND_DOC = {
 
 test('emit excludes its own receipt when the CLI paths start with ./', () => {
   const parent: string = path.join(fixtureRoot, 'round-bound-relative-path');
-  const findings = [{ unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'] }];
+  const findings = [{ unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'], cause: 'hero-colors', judgment: 'colors', routes: ['/'] }];
   expect(emitInRunDir(parent, 'gate-first', { ...BOUND_DOC, gate_handoff_id: 'gate-first', findings }).r.code).toBe(0);
 
   const secondDir: string = stageGateRun(parent, 'gate-second', 2_000, { findings, noRepairs: true });
@@ -1006,9 +1014,9 @@ test('emit halts the third consecutive same-gate run staging one unit for one ki
     ...BOUND_DOC,
     gate_handoff_id: 'gate-current-halt',
     findings: [
-      { unit_id: 'u-halt', kind: 'rendered_review', path: 'u.md', items: ['current item A', 'current item B'] },
-      { unit_id: 'u-halt-b', kind: 'rendered_review', path: 'ub.md', items: ['current item C'] },
-      { unit_id: 'u-op', kind: 'rendered_review', path: 'uop.md', items: ['operator nit'], producer: 'operator' },
+      { unit_id: 'u-halt', kind: 'rendered_review', path: 'u.md', items: ['current item A', 'current item B'], cause: 'color-drift', judgment: 'colors', routes: ['/u'] },
+      { unit_id: 'u-halt-b', kind: 'rendered_review', path: 'ub.md', items: ['current item C'], cause: 'missing-cta', judgment: 'missing-action', routes: ['/ub'] },
+      { unit_id: 'u-op', kind: 'rendered_review', path: 'uop.md', items: ['operator nit'], producer: 'operator', cause: 'cosmetic-spacing', judgment: 'rhythm', routes: ['/uop'] },
     ],
   };
   const { r, outAbs } = emitInRunDir(parent, 'gate-current-halt', currentDoc);
@@ -1029,8 +1037,8 @@ test('emit halts the third consecutive same-gate run staging one unit for one ki
 
 test('emit prints all findings for an exhausted unit and kind on one halt line', () => {
   const parent: string = path.join(fixtureRoot, 'round-bound-halt-items');
-  const color = { unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'], judgment: 'colors', producer: 'dev-assemble-batch' };
-  const rhythm = { ...color, items: ['Missing section gap'], judgment: 'rhythm' };
+  const color = { unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'], judgment: 'colors', cause: 'color-mismatch', routes: ['/'], producer: 'dev-assemble-batch' };
+  const rhythm = { ...color, items: ['Missing section gap'], judgment: 'rhythm', cause: 'section-gap' };
   const checks = { unit_id: 'home', kind: 'failing_checks', path: 'index.astro', items: ['Missing image'] };
   stageGateRun(parent, 'gate-first', 1_000, { repairs: [color, checks] });
   stageGateRun(parent, 'gate-second', 2_000, { repairs: [color, checks] });
@@ -1047,8 +1055,8 @@ test('emit prints all findings for an exhausted unit and kind on one halt line',
 
 test('emit reports operator dispositions on a halted mixed review', () => {
   const parent: string = path.join(fixtureRoot, 'round-bound-halt-dispositions');
-  const repair = { unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'], judgment: 'colors', producer: 'dev-assemble-batch' };
-  const operator = { unit_id: 'site-review:/404.html:status-page', kind: 'rendered_review', path: '/404.html', items: ['Missing heading'], judgment: 'status-page', producer: 'operator' };
+  const repair = { unit_id: 'home', kind: 'rendered_review', path: 'index.astro', items: ['Color mismatch'], judgment: 'colors', cause: 'color-mismatch', routes: ['/'], producer: 'dev-assemble-batch' };
+  const operator = { unit_id: 'site-review:missing-heading', kind: 'rendered_review', path: '/404.html', items: ['Missing heading'], judgment: 'status-page', cause: 'missing-heading', routes: ['/404.html'], producer: 'operator' };
   stageGateRun(parent, 'gate-first', 1_000, { repairs: [repair] });
   stageGateRun(parent, 'gate-second', 2_000, { repairs: [repair] });
 
@@ -1068,10 +1076,10 @@ test('emit does not halt across kinds or operator-produced stagings', () => {
   // An operator-routed rendered_review finding never enters repairs[], so its
   // envelope does not stage u2 even though the finding named it.
   stageGateRun(parent, 'gate-op-1', 1_000, {
-    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit1'], producer: 'operator' }],
+    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit1'], producer: 'operator', cause: 'nit-one', judgment: 'rhythm', routes: ['/u2'] }],
   });
   stageGateRun(parent, 'gate-op-2', 2_000, {
-    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit2'], producer: 'operator' }],
+    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['nit2'], producer: 'operator', cause: 'nit-two', judgment: 'rhythm', routes: ['/u2'] }],
   });
   stageGateRun(parent, 'gate-fc-1', 3_000, {
     repairs: [{ unit_id: 'u2', kind: 'failing_checks', path: 'u2.md', items: ['fc1'] }],
@@ -1083,7 +1091,7 @@ test('emit does not halt across kinds or operator-produced stagings', () => {
   const currentDoc = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-current-t2',
-    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['still failing'] }],
+    findings: [{ unit_id: 'u2', kind: 'rendered_review', path: 'u2.md', items: ['still failing'], cause: 'still-failing', judgment: 'colors', routes: ['/u2'] }],
   };
   const { r, outAbs } = emitInRunDir(parent, 'gate-current-t2', currentDoc);
   expect(r.code === 0, 'rendered_review has zero consecutive stagings, got ' + r.code + ': ' + r.stderr).toBe(true);
@@ -1105,7 +1113,7 @@ test('emit does not halt across kinds or operator-produced stagings', () => {
   const docP = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-current-t2p',
-    findings: [{ unit_id: 'u2b', kind: 'rendered_review', path: 'u2b.md', items: ['still failing'] }],
+    findings: [{ unit_id: 'u2b', kind: 'rendered_review', path: 'u2b.md', items: ['still failing'], cause: 'still-failing', judgment: 'colors', routes: ['/u2b'] }],
   };
   const rp = emitInRunDir(parentP, 'gate-current-t2p', docP).r;
   expect(rp.code === 0, 'operator-produced stagings never charge a round, got ' + rp.code + ': ' + rp.stderr).toBe(true);
@@ -1129,7 +1137,7 @@ test('an envelope that did not stage the unit ends the consecutive chain', () =>
   const firstDoc = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-b5',
-    findings: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['still failing'] }],
+    findings: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['still failing'], cause: 'still-failing', judgment: 'colors', routes: ['/u3'] }],
   };
   const first = emitInRunDir(parent, 'gate-b5', firstDoc);
   expect(first.r.code === 0, 'only gate-b3 is consecutive, got ' + first.r.code + ': ' + first.r.stderr).toBe(true);
@@ -1140,7 +1148,7 @@ test('an envelope that did not stage the unit ends the consecutive chain', () =>
   const secondDoc = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-b6',
-    findings: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['still failing again'] }],
+    findings: [{ unit_id: 'u3', kind: 'rendered_review', path: 'u3.md', items: ['still failing again'], cause: 'still-failing', judgment: 'colors', routes: ['/u3'] }],
   };
   const second = emitInRunDir(parent, 'gate-b6', secondDoc);
   expect(second.r.code, 'two consecutive stagings make the third run halt: ' + second.r.stderr).toBe(1);
@@ -1162,7 +1170,7 @@ test('envelopes of another route or blueprint are not counted', () => {
   const docBp = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-current-t4bp',
-    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['failing'] }],
+    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['failing'], cause: 'still-failing', judgment: 'colors', routes: ['/u4'] }],
   };
   const rBp = emitInRunDir(parentBp, 'gate-current-t4bp', docBp).r;
   expect(rBp.code === 0, 'foreign-blueprint envelopes never count, got ' + rBp.code + ': ' + rBp.stderr).toBe(true);
@@ -1189,7 +1197,7 @@ test('envelopes of another route or blueprint are not counted', () => {
   const currentDoc = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-current-t4',
-    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['failing'] }],
+    findings: [{ unit_id: 'u4', kind: 'rendered_review', path: 'u4.md', items: ['failing'], cause: 'still-failing', judgment: 'colors', routes: ['/u4'] }],
   };
   const { r, outAbs } = emitInRunDir(parent, 'gate-current-t4', currentDoc);
   expect(r.code, 'the foreign-route receipt must not break the render chain, got ' + r.code + ': ' + r.stderr).toBe(1);
@@ -1210,7 +1218,7 @@ test('a reused run dir whose envelope names another gate handoff is refused', ()
   const currentDoc = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-other-id',
-    findings: [{ unit_id: 'u5', kind: 'rendered_review', path: 'u5.md', items: ['failing'] }],
+    findings: [{ unit_id: 'u5', kind: 'rendered_review', path: 'u5.md', items: ['failing'], cause: 'still-failing', judgment: 'colors', routes: ['/u5'] }],
   };
   const findingsFile = path.join(runDirAbs, 'findings.json');
   fs.writeFileSync(findingsFile, JSON.stringify(currentDoc, null, 2) + '\n');
@@ -1239,7 +1247,7 @@ test('a run dir not named by the gate handoff id is never counted or refused', (
   const currentDoc = {
     ...BOUND_DOC,
     gate_handoff_id: 'gate-any-id',
-    findings: [{ unit_id: 'u6', kind: 'rendered_review', path: 'u6.md', items: ['failing'] }],
+    findings: [{ unit_id: 'u6', kind: 'rendered_review', path: 'u6.md', items: ['failing'], cause: 'still-failing', judgment: 'colors', routes: ['/u6'] }],
   };
   const { r } = emitInRunDir(parent, '_variant-review', currentDoc);
   expect(r.code === 0, 'non-id-form run dir exits 0, got ' + r.code + ': ' + r.stderr).toBe(true);
@@ -1402,5 +1410,260 @@ test('a repair unit staged from a frozen copy reads complete at close', () => {
     expect(unitStatus(frozenDir, { unit_id: 'u1' }), 'the close store lives at the frozen copy\'s receipt dir').toBe('complete');
   } finally {
     resetRepoRootCache();
+  }
+});
+
+// ============================================================================
+// review-findings-by-cause: rendered_review entry contract + sanctions-by-cause
+// ============================================================================
+
+const RENDER_BASE = {
+  route: 'development-render-verify',
+  blueprint: 'bp-cause',
+  output_dir: rootRef('cause/out'),
+  gate_handoff_id: 'gate-cause',
+};
+
+const VALID_RENDERED = {
+  unit_id: 'index',
+  kind: 'rendered_review',
+  path: 'index.astro',
+  items: ['hero-colors: colors on /'],
+  judgment: 'colors',
+  cause: 'hero-colors',
+  routes: ['/'],
+  producer: 'dev-assemble-batch',
+};
+
+test('a rendered_review finding carrying cause, a listed judgment and routes is accepted', () => {
+  const checks = {
+    unit_id: 'index',
+    kind: 'failing_checks',
+    path: 'index.astro',
+    items: ['script check item'],
+  };
+  const { r, outAbs } = runEmit(
+    { ...RENDER_BASE, verdict: 'fail', findings: [VALID_RENDERED, checks] },
+    'cause-accept',
+  );
+  expect(r.code === 0, 'a valid cause-shaped entry must emit: ' + r.stderr).toBe(true);
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.repairs).toEqual([VALID_RENDERED, checks]);
+  // Other kinds on the same route stay validated as before.
+  expect(envelope.repairs[1].kind).toBe('failing_checks');
+});
+
+test('emit refuses rendered_review findings missing cause, empty routes or an unlisted judgment, naming the entry', () => {
+  const cases: { name: string; mutate: (f: Record<string, unknown>) => Record<string, unknown>; needle: RegExp }[] = [
+    {
+      name: 'missing cause',
+      mutate: (f) => {
+        const m = { ...f };
+        delete m.cause;
+        return m;
+      },
+      needle: /finding\[0\].*cause/,
+    },
+    {
+      name: 'empty routes',
+      mutate: (f) => ({ ...f, routes: [] }),
+      needle: /finding\[0\].*routes/,
+    },
+    {
+      name: 'judgment outside the exported list',
+      mutate: (f) => ({ ...f, judgment: 'not-a-judgment' }),
+      needle: /finding\[0\].*judgment/,
+    },
+  ];
+  for (const { name, mutate, needle } of cases) {
+    const { r, outAbs } = runEmit(
+      { ...RENDER_BASE, verdict: 'fail', findings: [mutate(VALID_RENDERED)] },
+      'cause-refuse-' + name.replace(/\W+/g, '-'),
+    );
+    expect(r.code === 1, name + ': expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+    expect(needle.test(r.stderr), name + ': stderr must name the entry index and field: ' + r.stderr).toBe(true);
+    expect(fs.existsSync(outAbs), name + ': no envelope may be written').toBe(false);
+  }
+});
+
+const SANCTIONS_FILE = path.join(scratch.root, '.spec', 'sanctions.yaml');
+function writeSanctions(entries: Record<string, unknown>[]): void {
+  fs.mkdirSync(path.dirname(SANCTIONS_FILE), { recursive: true });
+  const rows = entries
+    .map((e) =>
+      '  - rule_id: ' + String(e.rule_id) + '\n' +
+      '    scope: "' + String(e.scope) + '"\n' +
+      '    authority: "' + String(e.authority) + '"\n' +
+      '    justification: "' + String(e.justification) + '"\n' +
+      '    date: "' + String(e.date) + '"')
+    .join('\n');
+  fs.writeFileSync(SANCTIONS_FILE, '$schema: sanctions-v1\nsanctions:\n' + rows + '\n');
+}
+function clearSanctions(): void {
+  fs.rmSync(SANCTIONS_FILE, { force: true });
+}
+
+const REVIEW_RULE_ID = 'verify/finished-site-review';
+const SANCTIONED_OP = {
+  unit_id: 'site-review:kept-layout',
+  kind: 'rendered_review',
+  path: '/404.html',
+  items: ['kept-layout: status-page on /404.html'],
+  judgment: 'status-page',
+  cause: 'kept-layout',
+  routes: ['/404.html'],
+  producer: 'operator',
+};
+const UNSANCTIONED_OP = {
+  unit_id: 'core-pages/pricing.md',
+  kind: 'rendered_review',
+  path: 'core-pages/pricing.md',
+  items: ['nit-copy: rhythm on /pricing, /about'],
+  judgment: 'rhythm',
+  cause: 'nit-copy',
+  routes: ['/pricing', '/about'],
+  producer: 'operator',
+};
+
+test('a passing review reports its sanctioned batch cause once', () => {
+  writeSanctions([{
+    rule_id: REVIEW_RULE_ID,
+    scope: VALID_RENDERED.cause,
+    authority: 'operator',
+    justification: 'Keep the approved layout.',
+    date: '2026-11-23',
+  }]);
+  try {
+    const { r, outAbs } = runEmit(
+      { ...RENDER_BASE, verdict: 'pass', findings: [VALID_RENDERED] },
+      'cause-sanction-batch-pass',
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const sanctionLines = r.stdout.split('\n').filter((line) =>
+      line.startsWith('WARN:') || line.startsWith('UNUSED_SANCTION:'));
+    expect(sanctionLines).toEqual([`WARN:${REVIEW_RULE_ID}:${VALID_RENDERED.cause}`]);
+    const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+    expect(envelope.repairs).toEqual([]);
+    expect(envelope.operator_dispositions).toBeUndefined();
+  } finally {
+    clearSanctions();
+  }
+});
+
+test('a sanctioned cause prints one WARN line and enters no envelope list; unsanctioned causes print a commented register entry', () => {
+  writeSanctions([
+    { rule_id: REVIEW_RULE_ID, scope: 'kept-layout', authority: 'operator 2026-11-23', justification: 'Kept on purpose', date: '2026-11-23' },
+    { rule_id: REVIEW_RULE_ID, scope: 'retired-cause', authority: 'operator 2026-11-23', justification: 'Nothing refers to it', date: '2026-11-23' },
+    { rule_id: 'other-rule', scope: 'nit-copy', authority: 'other gate', justification: 'Foreign rule, must not match', date: '2026-11-23' },
+  ]);
+  try {
+    // A batch entry for the sanctioned cause leaves repairs[] too.
+    const batchSanctioned = { ...VALID_RENDERED, cause: 'kept-layout' };
+    const { r, outAbs } = runEmit(
+      { ...RENDER_BASE, verdict: 'fail', findings: [SANCTIONED_OP, UNSANCTIONED_OP, batchSanctioned] },
+      'cause-sanctions',
+    );
+    expect(r.code === 0, 'emit must succeed: ' + r.stderr).toBe(true);
+    const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+    expect(envelope.repairs).toEqual([]);
+    expect(envelope.operator_dispositions ?? []).toEqual([UNSANCTIONED_OP]);
+
+    const out = r.stdout;
+    const warnLines = out.split('\n').filter((l) => l.startsWith('WARN:') && l.includes('kept-layout'));
+    expect(warnLines.length, 'exactly one WARN for the sanctioned cause: ' + out).toBe(1);
+    // One decision block per unsanctioned operator cause, printed once even
+    // though that cause could bind several units; page count is the union of
+    // the cause's routes.
+    const decisionLines = out.split('\n').filter((l) => l.includes('OPERATOR_DECISION:'));
+    expect(decisionLines.length, 'one per-cause decision line: ' + out).toBe(1);
+    expect(decisionLines[0]).toContain('nit-copy');
+    expect(decisionLines[0], 'page count is the cause route union: ' + decisionLines[0]).toContain('2');
+    // No decision line for the sanctioned cause.
+    expect(decisionLines.some((l) => l.includes('kept-layout'))).toBe(false);
+    // The paste-ready entry: every REQUIRED_FIELDS key present as a
+    // commented YAML line, rule_id and scope prefilled.
+    const commented = out.split('\n').filter((l) => l.trimStart().startsWith('#'));
+    const fields = ['rule_id', 'scope', 'authority', 'justification', 'date'];
+    const entry = fields.map((f) => commented.find((l) => l.includes(f + ':')));
+    for (const [i, field] of fields.entries()) {
+      expect(entry[i], 'commented entry carries ' + field + ': ' + out).toBeTruthy();
+    }
+    expect(entry[1]!.includes('nit-copy'), 'scope prefilled with the cause: ' + out).toBe(true);
+    expect(entry[0]!.includes(REVIEW_RULE_ID), 'rule_id prefilled: ' + out).toBe(true);
+    // Uncommented-and-unfilled, the pasted entry still loads: non-empty
+    // placeholders satisfy loadSanctions for every register consumer.
+    const paste = (entry as string[])
+      .map((l) => l.trimStart().replace(/^# ?/, ''))
+      .map((l) => (l.startsWith(' ') ? l : '  ' + l))
+      .join('\n');
+    fs.writeFileSync(SANCTIONS_FILE, '$schema: sanctions-v1\nsanctions:\n' + paste + '\n');
+    const check = run(['node', path.join(scriptsDir, '../libraries/sanctions-register/index.js'), 'check',
+      '--rule-id', REVIEW_RULE_ID, '--scope', 'nit-copy']);
+    expect(check.code, 'the pasted unfilled entry loads and matches: ' + check.stderr).toBe(0);
+    expect(check.stderr.includes('SANCTIONS_REGISTER_INVALID'), 'unfilled paste never invalidates the register: ' + check.stderr).toBe(false);
+    // A sanction no finding refers to is printed unused.
+    expect(out.split('\n').some((l) => l.startsWith('UNUSED_SANCTION:') && l.includes('retired-cause')),
+      'unused sanction printed: ' + out).toBe(true);
+    expect(out.split('\n').some((l) => l.startsWith('UNUSED_SANCTION:') && l.includes('kept-layout')),
+      'a matched sanction is not unused: ' + out).toBe(false);
+    // The foreign rule is never touched.
+    expect(out.includes('other-rule'), 'foreign rule_id never referenced: ' + out).toBe(false);
+  } finally {
+    clearSanctions();
+  }
+});
+
+test('an open operator cause counts distinct routes across assembly and operator entries', () => {
+  const assembly = {
+    ...VALID_RENDERED,
+    items: ['hero-colors: colors on /, /services'],
+    routes: ['/', '/services'],
+  };
+  const finalize = {
+    ...SANCTIONED_OP,
+    unit_id: 'site-review:hero-colors',
+    cause: assembly.cause,
+    judgment: assembly.judgment,
+    items: ['hero-colors: colors on /404.html'],
+  };
+  const composition = {
+    ...UNSANCTIONED_OP,
+    unit_id: 'services',
+    path: 'templates/services.json',
+    cause: assembly.cause,
+    judgment: assembly.judgment,
+    items: ['hero-colors: colors on /services, /pricing'],
+    routes: ['/services', '/pricing'],
+  };
+  const { r, outAbs } = runEmit(
+    { ...RENDER_BASE, verdict: 'fail', findings: [assembly, finalize, composition] },
+    'mixed-binding-cause',
+  );
+  expect(r.code, r.stderr).toBe(0);
+  expect(r.stdout.split('\n').filter((line) => line.startsWith('OPERATOR_DECISION:')))
+    .toEqual(['OPERATOR_DECISION:hero-colors:4 pages']);
+  const envelope = JSON.parse(fs.readFileSync(outAbs, 'utf8'));
+  expect(envelope.repairs).toEqual([assembly]);
+  expect(envelope.operator_dispositions).toEqual([finalize, composition]);
+});
+
+test('a malformed register fails the rendered-review emit with no envelope; other routes never load it', () => {
+  fs.mkdirSync(path.dirname(SANCTIONS_FILE), { recursive: true });
+  fs.writeFileSync(SANCTIONS_FILE, '$schema: sanctions-v1\nsanctions:\n  - rule_id: x\n    scope: y\n');
+  try {
+    const render = runEmit(
+      { ...RENDER_BASE, verdict: 'fail', findings: [VALID_RENDERED] },
+      'cause-bad-register',
+    );
+    expect(render.r.code === 1, 'a malformed register must fail emit, got ' + render.r.code + ': ' + render.r.stderr).toBe(true);
+    expect(render.r.stderr.includes('SANCTIONS_REGISTER_INVALID'), 'stderr names the register error: ' + render.r.stderr).toBe(true);
+    expect(fs.existsSync(render.outAbs), 'no envelope on a malformed register').toBe(false);
+    const other = runEmit(
+      { route: 'content-verify', verdict: 'pass', blueprint: 'bp-cq', output_dir: rootRef('cause/cq-out'), gate_handoff_id: 'gate-cq-other', findings: [] },
+      'cause-bad-register-other',
+    );
+    expect(other.r.code === 0, 'other routes never load the register: ' + other.r.stderr).toBe(true);
+  } finally {
+    clearSanctions();
   }
 });

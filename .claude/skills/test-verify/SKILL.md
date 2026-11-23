@@ -220,6 +220,7 @@ node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-i
 ```
 
 - `rule_id` is the subroutine id (for example `verify/render-coverage`); `scope` is the artifact path the finding cites.
+- Exception: `verify/finished-site-review` does not run this resolver — `emit` consumes the register by cause and its subroutine doc owns the rule.
 - When `matched` is `true`, downgrade the finding to WARN and cite the entry's `authority`, `justification`, and `date`. Sanctioned findings stay listed in the log; no entry suppresses a finding.
 - When the resolver exits 2 (`SANCTIONS_REGISTER_INVALID`), halt the verification and record the stderr detail; the epilogue's halt verdict applies (neither findings nor repairs file is written).
 
@@ -243,6 +244,8 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 ```
 
 A verdict without `coverage_basis` is invalid.
+
+For `verify/finished-site-review`, use the subroutine's Step 4 to select findings for both `pass` and `fail`. This overrides the shared epilogue's default findings lists for rendered-review entries.
 
 #### Repairs epilogue (every route)
 
@@ -315,7 +318,7 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 | `verify/content-extraction-coverage` |  |  | yes |
 | `verify/content-writing-coverage` |  |  | yes |
 | `verify/css-output-coverage` |  |  | yes |
-| `verify/finished-site-review` | Judges the published build's rendered pages against the approved design: delivered colors, section rhythm, missing actions, writer-shape fit, status-page look, product-first-screen, image-delivery, and card-navigation. | Render verification must judge form on the finished site after deterministic coverage checks. | yes |
+| `verify/finished-site-review` | Judges the published build's rendered pages against the approved design: delivered colors, section rhythm, missing actions, writer-shape fit, status-page look, first-screen, image-delivery, and card-navigation. | Render verification must judge form on the finished site after deterministic coverage checks. | yes |
 | `verify/image-coverage` | Checks rendered image-bearing slots, literal img src values, local stand-ins, and approved-source provenance when authority is present. | Render verification must prove image slots are not empty, emitted image sources resolve, stand-ins are absent, and approved-authority slots trace to approved image sources. | yes |
 | `verify/invariant-adherence` | Verifies operator invariant declarations carried by the phase handoff. | Use when a workspace handoff carries `operator_invariant_refs[]`. | yes |
 | `verify/meta-content-coverage` |  |  | yes |

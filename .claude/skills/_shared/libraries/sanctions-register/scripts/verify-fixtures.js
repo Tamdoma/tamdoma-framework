@@ -20,14 +20,20 @@ function writeJson(target, value) {
 // Minimal project producing exactly one coded violation:
 // custom/test: COMPOSITION_CONTRACT — data file missing required "sections" wrapper.
 // The single section is conditional so the zero-structured-sections halt and the
-// expected-key presence check do not add further violations.
+// expected-key presence check do not add further violations. The page-map entry
+// resolves the composition's page to its data file: the verifier's data-file and
+// sections-wrapper lanes both read membership through .page-map.json.
 function buildProject(root) {
   const projectPath = path.join(root, 'project');
   const compositionMapsPath = path.join(root, 'composition-maps');
   writeJson(path.join(compositionMapsPath, 'custom', 'test.json'), {
+    page: '/test',
     sections: [{ component: 'comp-hero', order: 1, content_source: 'hero', conditional: true }]
   });
   writeJson(path.join(projectPath, 'src', 'data', 'pages', 'test.json'), {});
+  writeJson(path.join(projectPath, '.page-map.json'), [
+    { route: '/test', unit_id: 'test', data_file: 'src/data/pages/test.json' }
+  ]);
   return { projectPath, compositionMapsPath };
 }
 
