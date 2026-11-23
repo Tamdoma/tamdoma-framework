@@ -102,6 +102,19 @@ test('settings remove no-op grep hook and extra git executor hooks', () => {
   expect(!settings.includes('posttool-git-executor.ts'), 'settings should not register posttool-git-executor').toBe(true);
 });
 
+test('pretool-read is registered for Read, Grep and Glob (worker-file-read-scope)', () => {
+  const settings = JSON.parse(readRepoFile('.claude/settings.json')) as {
+    hooks: { PreToolUse: Array<{ matcher?: string; hooks: Array<{ command?: string }> }> };
+  };
+  const entries = settings.hooks.PreToolUse.filter((e) =>
+    e.hooks.some((h) => (h.command ?? '').includes('pretool-read.ts')));
+  expect(entries.length, 'exactly one PreToolUse entry runs pretool-read.ts').toBe(1);
+  const matcher: string = entries[0].matcher ?? '';
+  for (const tool of ['Read', 'Grep', 'Glob']) {
+    expect(new RegExp('^(?:' + matcher + ')$').test(tool), `matcher "${matcher}" covers ${tool}`).toBe(true);
+  }
+});
+
 test('settings PreToolUse Skill hook fails closed on hook failure', () => {
   const settings = JSON.parse(readRepoFile('.claude/settings.json')) as {
     hooks: {
