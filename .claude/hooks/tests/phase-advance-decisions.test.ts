@@ -1,4 +1,5 @@
 import { test, expect, beforeAll, afterAll } from 'bun:test';
+import { spawnSync } from 'child_process';
 import type { ParsedHandoff } from '../types';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -30,6 +31,8 @@ delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
 const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+const { getCheckpointGate, invalidateCache: invalidateHookStateCache } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+
 const { withProgression, enterBlueprintChecked } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { withLeaseLock } = require('../infrastructure/session-lease') as typeof import('../infrastructure/session-lease');
 const { readHookState, invalidateCache, resetState, mutateHookStateStrict, collectDeniedDispatches } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
@@ -48,6 +51,8 @@ const { decide } = require('../../workflow/scripts/advance-phase') as typeof imp
 // ============================================================================
 
 const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
+const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
+const RECORDED_INTENT_PROOF = { kind: 'recorded_intent', recordedAt: '2026-05-11T00:00:00.000Z' } as const;
 
 function skillMd(name: string, frontmatterExtra = ''): void {
   const dir = path.join(TEMP_ROOT, '.claude/skills', name);
@@ -572,9 +577,36 @@ function runReconcile(): any {
       reconcileChecked(state, snapshot, content)));
 }
 
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'session-phase-advance-decisions', prompt }),
+    env: { ...process.env },
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+function stampedGateProof(): { kind: 'stamp'; stampedGate: import('../infrastructure/hook-state').StampedCheckpointGate } {
+  invalidateHookStateCache();
+  const gate = getCheckpointGate();
+  if (gate?.prompt_stamp === undefined) {
+    throw new Error('checkpoint gate has no prompt stamp: ' + JSON.stringify(gate));
+  }
+  return { kind: 'stamp', stampedGate: gate as import('../infrastructure/hook-state').StampedCheckpointGate };
+}
+
 function runApprove(): any {
+  const { resolveCheckpointGate } = require('../infrastructure/hook-state');
+  runPrompt('approve');
+  const stampedGate = stampedGateProof().stampedGate;
+  return resolveCheckpointGate({ action: 'approve', phase: stampedGate.phase, owner: 'approve-checkpoint', proof: { kind: 'stamp', stampedGate } });
+}
+
+function runApproveRefusing(): any {
   const { getCheckpointGate, resolveCheckpointGate } = require('../infrastructure/hook-state');
-  return resolveCheckpointGate({ action: 'approve', phase: getCheckpointGate()?.phase, owner: 'approve-checkpoint' });
+  return resolveCheckpointGate({ action: 'approve', phase: getCheckpointGate()?.phase, owner: 'approve-checkpoint', proof: RECORDED_INTENT_PROOF });
 }
 
 // An accepted-current triage problem seed: the record-residue-acceptance
@@ -2333,7 +2365,7 @@ test('checkpoint approval on a stale tuple names the reconcile operation', () =>
       phase_entered_at: enteredAt
     };
   });
-  const resolution = runApprove();
+  const resolution = runApproveRefusing();
   expect(resolution.status).toBe('invalid-gate');
   expect(resolution.message).toContain('reconcile-phase');
 });

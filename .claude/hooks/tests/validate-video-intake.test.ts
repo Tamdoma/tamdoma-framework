@@ -17,6 +17,8 @@ import { RECIPE_VERSION, runVideoIntake, type VideoMap } from '../../skills/_sha
 import { RECIPE_VERSION as PHOTO_RECIPE_VERSION } from '../../skills/_shared/scripts/photo-intake-optimizer';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
+const PROMPT_HOOK = path.join(sourceRoot, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
+const RECORDED_INTENT_PROOF = { kind: 'recorded_intent', recordedAt: '2026-05-11T00:00:00.000Z' } as const;
 let project: TempProjectRoot;
 let tempRoot: string;
 let hookState: typeof import('../infrastructure/hook-state');
@@ -151,9 +153,30 @@ function seedBaseline(): void {
   writeVideoMap([heroEntry()], []);
 }
 
-const approve = (blueprint: string): { status: string; message?: string } => {
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'session-validate-video-intake', prompt }),
+    env: { ...process.env },
+    cwd: tempRoot,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+function stampedGateProof(): { kind: 'stamp'; stampedGate: import('../infrastructure/hook-state').StampedCheckpointGate } {
+  hookState.invalidateCache();
+  const gate = hookState.getCheckpointGate();
+  if (gate?.prompt_stamp === undefined) {
+    throw new Error('checkpoint gate has no prompt stamp: ' + JSON.stringify(gate));
+  }
+  return { kind: 'stamp', stampedGate: gate as import('../infrastructure/hook-state').StampedCheckpointGate };
+}
+
+const approve = (blueprint: string, proofKind: 'stamp' | 'recorded_intent' = 'stamp'): { status: string; message?: string } => {
   armInfoGate(blueprint);
-  return hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint' }) as { status: string; message?: string };
+  const proof = proofKind === 'stamp' ? (runPrompt('approve'), stampedGateProof()) : RECORDED_INTENT_PROOF;
+  return hookState.resolveCheckpointGate({ action: 'approve', phase: 'info-gathering', owner: 'approve-checkpoint', proof }) as { status: string; message?: string };
 };
 
 beforeEach(() => {
@@ -167,7 +190,7 @@ test('AC1: approval refuses without a video result in each of the four blueprint
     loadModules();
     activateWorkspace(ws, blueprint);
     seedPhotoMap();
-    const result = approve(blueprint);
+    const result = approve(blueprint, 'recorded_intent');
     expect(result.status, `${blueprint} refuses`).toBe('invalid-gate');
     expect(result.message ?? '', `${blueprint} names the video result`).toMatch(/video intake result missing/);
   }
@@ -176,7 +199,7 @@ test('AC1: approval refuses without a video result in each of the four blueprint
 test('AC1: package-qualified blueprint approvals require a video result', () => {
   activateWorkspace('website', 'website/local-business-website');
   seedPhotoMap();
-  const result = approve('website/local-business-website');
+  const result = approve('website/local-business-website', 'recorded_intent');
   expect(result.status).toBe('invalid-gate');
   expect(result.message ?? '').toMatch(/video intake result missing/);
 });
@@ -185,7 +208,7 @@ test('AC1: an unparseable video map refuses', () => {
   activateWorkspace('website', 'local-business-website');
   seedPhotoMap();
   seed(VIDEO_MAP_REL, '{not json');
-  const result = approve('local-business-website');
+  const result = approve('local-business-website', 'recorded_intent');
   expect(result.status).toBe('invalid-gate');
   expect(result.message ?? '').toMatch(/not a valid video map/);
 });
@@ -214,7 +237,7 @@ test('AC1: stale results refuse, naming each cause', () => {
     activateWorkspace('website', 'local-business-website');
     seedBaseline();
     mutate();
-    const result = approve('local-business-website');
+    const result = approve('local-business-website', 'recorded_intent');
     expect(result.status, `${label} refuses`).toBe('invalid-gate');
     expect(result.message ?? '', `${label} names cause`).toMatch(pattern);
   }
@@ -247,7 +270,7 @@ test('B-F2: original captions and existing use declaration edits invalidate appr
     activateWorkspace('website', 'local-business-website');
     seedBaseline();
     edit();
-    expect(approve('local-business-website').status, label).toBe('invalid-gate');
+    expect(approve('local-business-website', 'recorded_intent').status, label).toBe('invalid-gate');
   }
 });
 
@@ -280,7 +303,7 @@ test('AC2+AC3: a missing-review hold blocks until the triage answer is recorded'
     reason: 'content/uncertain use with audio has no listening review (video revision abc, caption revision none)',
     remedy: REVIEW_REMEDY
   }]);
-  const held = approve('local-business-website');
+  const held = approve('local-business-website', 'recorded_intent');
   expect(held.status).toBe('invalid-gate');
   expect(held.message ?? '').toMatch(/hero/);
   const problems = triage.readTriageProblems();
@@ -292,7 +315,7 @@ test('AC2+AC3: a missing-review hold blocks until the triage answer is recorded'
   expect(problems[0].evidence).toMatch(/listening review naming reviewer/);
   expect(problems[0].evidence_revision).toBe(sha256Of(HERO_SRC));
   triage.recordAnswer(problems[0].problem_id, 'fix', 'will record the review', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
-  expect(approve('local-business-website').status).toBe('invalid-gate');
+  expect(approve('local-business-website', 'recorded_intent').status).toBe('invalid-gate');
   triage.recordAnswer(problems[0].problem_id, 'good enough', 'silent clip, proceed', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   const released = approve('local-business-website');
   expect(released.status).toBe('resolved');
@@ -311,14 +334,14 @@ test('B-F4: a hold candidate counts as a listed file; a tampered candidate is st
     candidate: { output_path: CAND_OUT, output_hash: sha256Of(CAND_OUT), captions: [] }
   };
   writeVideoMap([], [holdWithCandidate]);
-  const held = approve('local-business-website');
+  const held = approve('local-business-website', 'recorded_intent');
   expect(held.status).toBe('invalid-gate');
   expect(held.message ?? '').toMatch(/holds approval/);
   expect(held.message ?? '').not.toMatch(/stale|unlisted/);
 
   // A drifted candidate hash is stale, not a triage answer.
   seed(CAND_OUT, Buffer.from('tampered-candidate'));
-  const stale = approve('local-business-website');
+  const stale = approve('local-business-website', 'recorded_intent');
   expect(stale.status).toBe('invalid-gate');
   expect(stale.message ?? '').toMatch(/stale/);
 });
@@ -336,12 +359,12 @@ test('F8: a real retained caption candidate reaches triage and caption drift ref
   declareUses();
   const map: VideoMap = (await runVideoIntake(tempRoot, { judge: () => ({ verdict: 'acceptable', reasons: ['recorded comparison'], recording: 'caption-review' }) })).map;
   expect(map.holds[0].candidate!.captions).toHaveLength(1);
-  const held = approve('local-business-website');
+  const held = approve('local-business-website', 'recorded_intent');
   expect(held.status).toBe('invalid-gate');
   expect(held.message ?? '').toMatch(/holds approval/);
   expect(triage.readTriageProblems()).toHaveLength(1);
   seed(map.holds[0].candidate!.captions[0].path, 'WEBVTT\n\n00:00.000 --> 00:00.500\nChanged\n');
-  const stale = approve('local-business-website');
+  const stale = approve('local-business-website', 'recorded_intent');
   expect(stale.status).toBe('invalid-gate');
   expect(stale.message ?? '').toMatch(/retained candidate caption hash mismatch/);
 }, { timeout: 300000 });
@@ -356,7 +379,7 @@ test('AC4: image-subtitle and oversize-output holds block identically through tr
     { use_id: 'hero', reason: 'image-based subtitle stream dvd_subtitle', remedy: 'supply a companion WebVTT file for this language' },
     { use_id: 'big', reason: 'encoded output .spec/x.mp4 is 999999 bytes, over the 52428800 byte limit', remedy: 'supply a shorter source or change the requirement; outputs are never re-encoded smaller' }
   ]);
-  const held = approve('local-business-website');
+  const held = approve('local-business-website', 'recorded_intent');
   expect(held.status).toBe('invalid-gate');
   expect(held.message ?? '').toMatch(/hero/);
   expect(held.message ?? '').toMatch(/big/);

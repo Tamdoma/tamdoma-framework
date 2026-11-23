@@ -19,8 +19,8 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
-import { mutateHookStateStrict, readHookState, resolveCheckpointGate } from '../infrastructure/hook-state';
-import type { SkillDispatch } from '../infrastructure/hook-state';
+import { getCheckpointGate, invalidateCache as invalidateHookStateCache, mutateHookStateStrict, readHookState, resolveCheckpointGate } from '../infrastructure/hook-state';
+import type { SkillDispatch, StampedCheckpointGate } from '../infrastructure/hook-state';
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
 import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
@@ -29,6 +29,7 @@ import type { ParsedHandoff } from '../types';
 
 const SOURCE_ROOT = path.resolve(__dirname, '../../..');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
+const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const SESSION = 'sess-baseline';
 const SKILL = 'test-baseline-worker';
 const BLUEPRINT = 'test-baseline-bp';
@@ -92,6 +93,26 @@ beforeEach(() => {
   fs.mkdirSync(path.dirname(specPath('orchestrator', 'session-lease.json')), { recursive: true });
   fs.writeFileSync(specPath('orchestrator', 'session-lease.json'), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
 });
+
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt }),
+    env: { ...process.env },
+    cwd: project.root,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+function stampedGateProof(): { kind: 'stamp'; stampedGate: StampedCheckpointGate } {
+  invalidateHookStateCache();
+  const gate = getCheckpointGate();
+  if (gate?.prompt_stamp === undefined) {
+    throw new Error('checkpoint gate has no prompt stamp: ' + JSON.stringify(gate));
+  }
+  return { kind: 'stamp', stampedGate: gate as StampedCheckpointGate };
+}
 
 function git(args: string[]): string {
   return execFileSync('git', args, { cwd: project.root, encoding: 'utf8' }).replace(/\n$/, '');
@@ -322,7 +343,8 @@ test('C3a: checkpoint approval holds drift and ignores post-completion files', (
   // Drift and a post-completion file before the checkpoint approval commit.
   write('out-c3a/f.txt', 'drifted after completion\n');
   write('out-c3a/late.txt', 'created after completion\n');
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  runPrompt('approve');
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint', proof: stampedGateProof() });
   expect(resolution.status, 'gate resolves').toBe('resolved');
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
@@ -735,7 +757,8 @@ test('C2b: a checkpoint phase with two completed records commits both records\' 
   });
   write('out-c2b-b/held.txt', 'later drifted\n');
 
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  runPrompt('approve');
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint', proof: stampedGateProof() });
   expect(resolution.status, 'gate resolves').toBe('resolved');
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');

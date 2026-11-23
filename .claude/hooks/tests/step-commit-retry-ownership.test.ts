@@ -14,21 +14,23 @@
  * isolation follows step-commit-baseline.test.ts.
  */
 
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
-import { mutateHookStateStrict, readHookState, resolveCheckpointGate } from '../infrastructure/hook-state';
-import type { SkillDispatch } from '../infrastructure/hook-state';
+import { getCheckpointGate, invalidateCache as invalidateHookStateCache, mutateHookStateStrict, readHookState, resolveCheckpointGate } from '../infrastructure/hook-state';
+import type { SkillDispatch, StampedCheckpointGate } from '../infrastructure/hook-state';
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
 import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 import type { AttemptRecord } from '../infrastructure/hook-state-core';
 
+const SOURCE_ROOT = path.resolve(__dirname, '../../..');
+const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const SESSION = 'sess-retry';
 const SKILL = 'test-retry-worker';
 const BLUEPRINT = 'test-retry-bp';
@@ -91,6 +93,26 @@ beforeEach(() => {
   fs.mkdirSync(path.dirname(specPath('orchestrator', 'session-lease.json')), { recursive: true });
   fs.writeFileSync(specPath('orchestrator', 'session-lease.json'), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
 });
+
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, prompt }),
+    env: { ...process.env },
+    cwd: project.root,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+function stampedGateProof(): { kind: 'stamp'; stampedGate: StampedCheckpointGate } {
+  invalidateHookStateCache();
+  const gate = getCheckpointGate();
+  if (gate?.prompt_stamp === undefined) {
+    throw new Error('checkpoint gate has no prompt stamp: ' + JSON.stringify(gate));
+  }
+  return { kind: 'stamp', stampedGate: gate as StampedCheckpointGate };
+}
 
 function git(args: string[]): string {
   return execFileSync('git', args, { cwd: project.root, encoding: 'utf8' }).replace(/\n$/, '');
@@ -506,7 +528,8 @@ test('T4: a transferred page drifted after verification is held by the commit-ti
   // The drift boundary the existing commit-time check owns: bytes change
   // after the verified freeze, observed at the phase-close commit.
   write(pg('t4','p1.md'), 'drifted after verification\n');
-  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  runPrompt('approve');
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint', proof: stampedGateProof() });
   expect(resolution.status, 'gate resolves').toBe('resolved');
   if (resolution.status !== 'resolved') throw new Error('gate refused');
   expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');

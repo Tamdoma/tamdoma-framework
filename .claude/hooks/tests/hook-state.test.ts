@@ -17,6 +17,9 @@ import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-proj
 import { rootSpecDir } from '../infrastructure/paths';
 import { resetHookState } from './harness/index';
 import { blueprintPhaseAfter, blueprintPhaseIndex } from './harness/state-fixtures';
+import { invalidateCache as invalidateHookStateCache } from '../infrastructure/hook-state';
+import type { CheckpointGateState } from '../infrastructure/hook-state-core';
+import type { StampedCheckpointGate } from '../infrastructure/hook-state';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 let project: TempProjectRoot;
@@ -29,8 +32,8 @@ let hookStateModule: {
   invalidateCache: () => void;
   setParallelOverride: (type: string) => unknown;
   setCheckpointGate: (gate: { blueprint: string; phase: string; phaseIndex: number; skill: string }) => void;
-  resolveCheckpointGate: (input: { action: string; phase?: string; owner?: string }) => { status: string };
-  getCheckpointGate: () => unknown;
+  resolveCheckpointGate: typeof import('../infrastructure/hook-state').resolveCheckpointGate;
+  getCheckpointGate: () => CheckpointGateState | null;
 };
 let phaseActorModule: {
   getActivePhaseSkill: () => { status: string; value?: { skill: string; phase: string } | null };
@@ -40,6 +43,32 @@ let phaseActorModule: {
 };
 let skillRegistryModule: { invalidateCache: () => void };
 let ensureSpecExists: () => { created: boolean; warning?: string };
+
+const PROMPT_HOOK = path.join(sourceRoot, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
+
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'session-hook-state', prompt }),
+    env: { ...process.env },
+    cwd: tempRoot,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) {
+    throw new Error('prompt hook failed: ' + String(reply.stderr));
+  }
+}
+
+function stampedGateProof(gate?: CheckpointGateState | null): { kind: 'stamp'; stampedGate: StampedCheckpointGate } {
+  invalidateHookStateCache();
+  const stampedGate = gate ?? hookStateModule.getCheckpointGate();
+  if (stampedGate?.prompt_stamp === undefined) {
+    throw new Error('checkpoint gate has no prompt stamp: ' + JSON.stringify(stampedGate));
+  }
+  return { kind: 'stamp', stampedGate: stampedGate as StampedCheckpointGate };
+}
+
+const RECORDED_INTENT_PROOF = { kind: 'recorded_intent', recordedAt: '2026-05-11T00:00:00.000Z' } as const;
 
 beforeAll(() => {
   project = createTempProjectRoot('hook-state-');
@@ -285,7 +314,11 @@ blocked: false`);
       skill: 'write-batch'
     });
 
-    hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint' });
+    runPrompt('approve');
+    hookState.resolveCheckpointGate({
+      action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint',
+      proof: stampedGateProof(hookState.readHookState(true).checkpoint_gate)
+    });
     const gate = hookState.getCheckpointGate();
     assertNull(gate, 'checkpoint gate should be cleared');
 
@@ -333,8 +366,8 @@ current_phase_index: 0`);
     });
     const gate = hookState.getCheckpointGate();
 
-    const wrongPhase = hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'admin-satellite-approve' });
-    const wrongOwner = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'admin-satellite-reject' });
+    const wrongPhase = hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'admin-satellite-approve', proof: RECORDED_INTENT_PROOF });
+    const wrongOwner = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'admin-satellite-reject', proof: RECORDED_INTENT_PROOF });
 
     expect(wrongPhase.status).toBe('invalid-gate');
     expect(wrongOwner.status).toBe('invalid-gate');
@@ -398,8 +431,12 @@ selected_extension_ids: [journey-strategy-buildout]`);
       skill: 'dev-index-urls'
     });
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'approve-checkpoint' });
-    hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'approve-checkpoint' });
+    runPrompt('approve');
+    const result = hookState.resolveCheckpointGate({
+      action: 'approve', phase: 'url-indexing', owner: 'approve-checkpoint',
+      proof: stampedGateProof(hookState.readHookState(true).checkpoint_gate)
+    });
+    hookState.resolveCheckpointGate({ action: 'approve', phase: 'url-indexing', owner: 'approve-checkpoint', proof: RECORDED_INTENT_PROOF });
 
     expect(result.status, 'final checkpoint approval status').toBe('resolved');
     const fm = readFrontmatter();
@@ -466,7 +503,7 @@ selected_extension_ids: [ext-alpha]`);
     const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'seo-planning', owner: 'approve-checkpoint' });
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'seo-planning', owner: 'approve-checkpoint', proof: RECORDED_INTENT_PROOF });
 
     expect(result.status, 'approval should return invalid selection').toBe('invalid-selection');
     expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state and pending checkpoint must remain unchanged').toBe(workspaceBefore);
@@ -491,7 +528,7 @@ blocked: false`);
     const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint' });
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint', proof: RECORDED_INTENT_PROOF });
 
     expect(result.status, 'approval should reject a stale snapshot index').toBe('invalid-gate');
     expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state must remain unchanged').toBe(workspaceBefore);
@@ -721,6 +758,33 @@ describe('checkpoint-gate', () => {
 let STATE_PATH = '';
 let BACKUP_PATH = '';
 
+function writeCheckpointGateState(): void {
+  const rootStatePath = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(rootStatePath), { recursive: true });
+  fs.writeFileSync(rootStatePath, `---
+mode: direct
+workspace: website
+---
+# Root State
+`, 'utf8');
+  pathsModule.resetWorkspaceCache();
+  const statePath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, `---
+mode: blueprint
+blueprint: local-business-website
+phase: wireframing
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'wireframing')}
+phase_entered_at: 1750000000000
+active_skill: arch-create-wireframe
+blueprint_bindings: {}
+selected_extension_ids: []
+---
+# Workspace State
+`, 'utf8');
+  pathsModule.resetWorkspaceCache();
+}
+
 // Restore state after tests
 function restoreState(): void {
   if (fs.existsSync(BACKUP_PATH)) {
@@ -740,6 +804,17 @@ function loadModule(): void {
 
 beforeAll(() => {
   fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+  for (const subtree of [
+    ['workspaces', 'website'],
+    ['extensions'],
+    ['schemas']
+  ]) {
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', ...subtree),
+      path.join(tempRoot, '.claude', ...subtree),
+      { recursive: true }
+    );
+  }
   pathsModule.resetWorkspaceCache();
   STATE_PATH = path.join(rootSpecDir(), 'orchestrator', '.hook-state.json');
   BACKUP_PATH = STATE_PATH + '.test-backup';
@@ -782,14 +857,19 @@ test('getCheckpointGate returns null when no gate', () => {
 });
 
 test('resolveCheckpointGate approve clears gate', () => {
+  writeCheckpointGateState();
   hookState.setCheckpointGate({
     blueprint: 'local-business-website',
-    phase: 'wireframes',
-    phaseIndex: 4,
+    phase: 'wireframing',
+    phaseIndex: blueprintPhaseIndex('local-business-website', 'wireframing'),
     skill: 'arch-create-wireframe'
   });
 
-  hookState.resolveCheckpointGate({ action: 'approve', phase: 'wireframes', owner: 'approve-checkpoint' });
+  runPrompt('approve');
+  hookState.resolveCheckpointGate({
+    action: 'approve', phase: 'wireframing', owner: 'approve-checkpoint',
+    proof: stampedGateProof(hookState.readHookState(true).checkpoint_gate)
+  });
 
   const gate = hookState.getCheckpointGate();
   expect(gate, 'Gate should be cleared after approve').toBeNull();
@@ -841,21 +921,26 @@ test('Gate persists without TTL', () => {
 });
 
 test('resolveCheckpointGate returns null when no gate', () => {
-  const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'wireframes', owner: 'approve-checkpoint' });
+  const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'wireframes', owner: 'approve-checkpoint', proof: RECORDED_INTENT_PROOF });
   expect(result.status, 'Should resolve with no gate').toBe('resolved');
   if (result.status !== 'resolved') throw new Error('Should resolve with no gate');
   expect(result.gate, 'Should return null gate').toBeNull();
 });
 
 test('Gate can be re-set after approval', () => {
+  writeCheckpointGateState();
   hookState.setCheckpointGate({
     blueprint: 'local-business-website',
-    phase: 'wireframes',
-    phaseIndex: 4,
+    phase: 'wireframing',
+    phaseIndex: blueprintPhaseIndex('local-business-website', 'wireframing'),
     skill: 'arch-create-wireframe'
   });
 
-  hookState.resolveCheckpointGate({ action: 'approve', phase: 'wireframes', owner: 'approve-checkpoint' });
+  runPrompt('approve');
+  hookState.resolveCheckpointGate({
+    action: 'approve', phase: 'wireframing', owner: 'approve-checkpoint',
+    proof: stampedGateProof(hookState.readHookState(true).checkpoint_gate)
+  });
 
   // Set new gate for next phase
   hookState.setCheckpointGate({
@@ -1014,7 +1099,11 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
       phaseIndex: 2,
       skill: 'test-verify'
     });
-    const resolution = hookStateModule.resolveCheckpointGate({ action: 'approve', phase: 'fixture-evidence-review', owner: 'approve-checkpoint' });
+    runPrompt('approve');
+    const resolution = hookStateModule.resolveCheckpointGate({
+      action: 'approve', phase: 'fixture-evidence-review', owner: 'approve-checkpoint',
+      proof: stampedGateProof()
+    });
     const state = phaseActorModule.parseWorkspaceStateSnapshot(fs.readFileSync(WORKSPACE_STATE_PATH(), 'utf8'), WORKSPACE_STATE_PATH());
     expect(resolution.status === 'resolved', `checkpoint approval should resolve: ${JSON.stringify(resolution)}`).toBe(true);
     expect(state?.phase === 'fixture-final-check' && state.currentPhaseIndex === 3, `unexpected advanced state: ${JSON.stringify(state)}`).toBe(true);
