@@ -319,7 +319,6 @@ function seedDesignFixture(consumerRoot: string, paths: ReturnType<typeof consum
       images: emptyHash,
       variant_assignment: emptyHash,
     },
-    built_at: '2026-10-01T00:00:00.000Z',
   });
   fs.mkdirSync(path.join(siteRoot, '03-ia'), { recursive: true });
   fs.copyFileSync(SITEMAP_FIXTURE, path.join(siteRoot, '03-ia', 'sitemap.json'));

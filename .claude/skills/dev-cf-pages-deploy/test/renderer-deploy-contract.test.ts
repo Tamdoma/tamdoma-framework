@@ -63,7 +63,6 @@ test("legacy site with a build record and no summary is refused", async () => {
     site_url: "https://site-1.example.test",
     dist_tree_hash: "0".repeat(64),
     input_hashes: await currentBuildInputHashes(fixture.siteRoot),
-    built_at: "2026-05-09T00:00:00.000Z",
   });
   await rm(path.join(fixture.siteRoot, BUILD_SUMMARY_PATH));
   try {

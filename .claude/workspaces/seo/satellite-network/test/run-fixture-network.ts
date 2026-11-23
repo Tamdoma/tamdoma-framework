@@ -433,7 +433,6 @@ export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
       site_url: siteUrl,
       dist_tree_hash: await (await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'tree-hash.ts'))).treeHash(join(siteRoot(ctx, s), '07-build', 'dist'), []),
       input_hashes: await buildRecord.currentBuildInputHashes(siteRoot(ctx, s)),
-      built_at: FROZEN
     });
     const evidenceDir = await writeToolEvidence(siteRoot(ctx, s), join(ctx.runRoot, '.fixture-evidence', s.site_id), config);
     const readiness = await mod.runPerSite({

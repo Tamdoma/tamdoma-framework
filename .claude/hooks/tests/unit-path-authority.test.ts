@@ -141,7 +141,6 @@ function seedNetwork(net: string): { netRel: string } {
       images: emptyHash,
       variant_assignment: emptyHash,
     },
-    built_at: '2026-10-01T00:00:00.000Z',
   });
   fs.mkdirSync(path.join(scratch.root, netRel, SITE, '03-ia'), { recursive: true });
   fs.copyFileSync(SITEMAP_FIXTURE, path.join(scratch.root, netRel, SITE, '03-ia', 'sitemap.json'));

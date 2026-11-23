@@ -129,7 +129,6 @@ async function writeRendererSite(siteId: string): Promise<string> {
     site_url: 'https://' + siteId + '.renderer.example',
     dist_tree_hash: distHash,
     input_hashes: await currentBuildInputHashes(siteRoot),
-    built_at: '2026-05-10T00:00:00.000Z'
   });
   writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), {
     _schema_version: '3.1.0',

@@ -210,7 +210,6 @@ async function buildSite(specRoot: string, networkId: string, siteId: string, ar
     site_url: 'https://' + siteId + '.example',
     dist_tree_hash: distHash,
     input_hashes: await currentBuildInputHashes(siteRoot),
-    built_at: FIXTURE_NOW
   });
   const recordHash = await buildRecordFileHash(siteRoot);
   const manifestHash = fileSha(join(siteRoot, '08-review', 'capture', 'manifest.json'));
@@ -510,7 +509,6 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
         site_url: 'https://' + siteId + '.example',
         dist_tree_hash: distHash,
         input_hashes: await currentBuildInputHashes(siteRoot),
-        built_at: FIXTURE_NOW
       });
       const recordHash = await buildRecordFileHash(siteRoot);
       const manifestHash = fileSha(join(siteRoot, '08-review', 'capture', 'manifest.json'));

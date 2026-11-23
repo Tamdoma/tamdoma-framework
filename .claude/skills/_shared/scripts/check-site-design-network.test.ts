@@ -292,7 +292,6 @@ describe("network check repeats", () => {
 					variant_assignment: "sha256:a", chrome: "sha256:a", chrome_plan: "sha256:a",
 					design: "sha256:a", home_display: "sha256:a"
 				},
-				built_at: "2026-05-10T00:00:00.000Z"
 			});
 		}
 		stageSiteScaffold(networkRoot, "site-1");

@@ -107,7 +107,6 @@ function pinSite(id: string): void {
 		input_hashes: Object.fromEntries(
 			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
 		),
-		built_at: FROZEN,
 	});
 }
 

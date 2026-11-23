@@ -353,7 +353,6 @@ export const createRendererFixture = async (name: string, options: Parameters<ty
     site_url: `https://${siteId}.example.test`,
     dist_tree_hash: await treeHash(dist, []),
     input_hashes: await currentBuildInputHashes(fixture.siteRoot),
-    built_at: "2026-05-09T00:00:00.000Z",
   };
   await writeBuildRecord(fixture.siteRoot, record);
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as Record<string, unknown>;

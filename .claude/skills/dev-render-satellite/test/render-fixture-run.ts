@@ -6,7 +6,7 @@
  * repo-root resolution and env vars isolate per run.
  *
  * Usage: bun render-fixture-run.ts <runRoot> [--variant-fixture siteId:slot=module,...]
- *        [--bad-evidence siteId] [--upgrade <json>] [--rerender] [--sites a,b]
+ *        [--bad-evidence siteId] [--upgrade <json>] [--rerender] [--second-frozen <iso>] [--sites a,b]
  *        [--dev-source] [--pin-version <v>:siteId] [--cycle]
  *        [--prepare-seed] [--seed <dir>]
  *        [--deploy siteId] [--deploy-mutate] [--two-version-upgrade siteId]
@@ -141,7 +141,6 @@ function pinSeededSites(ctx: RunRoot, version: string): void {
 					"design",
 				].map((key) => [key, sha256(name + "|" + key)]),
 			),
-			built_at: FROZEN,
 		});
 	}
 }
@@ -154,6 +153,7 @@ interface Args {
 	badEvidence: string | null;
 	upgrade: string | null;
 	rerender: boolean;
+	secondFrozen: string | null;
 	sites: string[] | null;
 	devSource: boolean;
 	pinVersion: string | null;
@@ -188,6 +188,7 @@ function args(): Args {
 		badEvidence: null,
 		upgrade: null,
 		rerender: false,
+		secondFrozen: null,
 		sites: null,
 		devSource: false,
 		staleBody: null,
@@ -219,6 +220,8 @@ function args(): Args {
 			out.badEvidence = argv[++index] as string;
 		else if (arg === "--upgrade") out.upgrade = argv[++index] as string;
 		else if (arg === "--rerender") out.rerender = true;
+		else if (arg === "--second-frozen")
+			out.secondFrozen = argv[++index] as string;
 		else if (arg === "--dev-source") out.devSource = true;
 		else if (arg === "--pin-version") out.pinVersion = argv[++index] as string;
 		else if (arg === "--cycle") out.cycle = true;
@@ -529,7 +532,6 @@ async function writeFabricatedHeldSite(
 			images: "x",
 			variant_assignment: "x",
 		},
-		built_at: FROZEN,
 	});
 	writeJson(join(siteRoot, "07-build", "favicon-assignment.json"), {
 		schema_version: "1.0.0",
@@ -1431,7 +1433,6 @@ const writeBuildRecord = (
 				"variant_assignment",
 			].map((key) => [key, sha256(siteId + "|" + key)]),
 		),
-		built_at: FROZEN,
 	});
 
 const assignmentDoc = (ctx: RunRoot, siteId: string) =>
@@ -2298,7 +2299,6 @@ async function main(): Promise<void> {
 					"variant_assignment",
 				].map((k) => [k, sha256(`${siteId}|${k}`)]),
 			),
-			built_at: FROZEN,
 		});
 	}
 
@@ -2493,6 +2493,49 @@ async function main(): Promise<void> {
 		}
 		result.firstHashes = hashes;
 
+		// build-record-no-clock criterion 1: --second-frozen re-renders under a
+		// different clock. Between renders each built site gains a site review
+		// bound to the first render's hashes, the state a reviewed network is
+		// in when an identical rebuild must keep reviewFreshness fresh.
+		const firstRecordBytes: Record<string, string> = {};
+		if (opts.secondFrozen !== null) {
+			const reviewMod = await import(
+				join(
+					REPO,
+					".claude",
+					"skills",
+					"_shared",
+					"libraries",
+					"satellite-review-records.ts",
+					)
+			);
+			for (const siteId of buildIds) {
+				const siteRoot = siteRootOf(ctx, siteId);
+				const recordPath = join(siteRoot, "07-build", "build-record.json");
+				const manifestPath = join(
+					siteRoot,
+					"08-review",
+					"capture",
+					"manifest.json",
+				);
+				firstRecordBytes[siteId] = readFileSync(recordPath, "utf8");
+				await reviewMod.writeSiteReview(siteRoot, {
+					_schema_version: "1.0.0",
+					site_id: siteId,
+					build_record_hash: sha256(readFileSync(recordPath)),
+					dist_tree_hash: hashes[siteId] as string,
+					capture_manifest_hash: existsSync(manifestPath)
+						? sha256(readFileSync(manifestPath))
+						: sha256(""),
+					review_session_id: "fixture-review-" + siteId,
+					p1: [{ url_path: "/", width: 360, state: "default", result: "pass", evidence: [] }],
+					result: "pass",
+					findings: [],
+				});
+			}
+			result.firstRecordBytes = firstRecordBytes;
+		}
+
 		// Favicon pre-second-render mutations.
 		if (opts.mutatePersona !== null) {
 			const personaPath = join(
@@ -2601,11 +2644,14 @@ async function main(): Promise<void> {
 			if (excluded !== undefined) opts.faviconReassign.push(excluded);
 		}
 
-		result.second = await callRender(
-			opts.faviconReassign.length > 0
+		result.second = await callRender({
+			...(opts.faviconReassign.length > 0
 				? { favicon_reassign: opts.faviconReassign }
-				: {},
-		);
+				: {}),
+			...(opts.secondFrozen !== null
+				? { frozen_time_iso: opts.secondFrozen }
+				: {}),
+		});
 		result.secondFavicons = faviconsOf(ctx);
 		result.exhaustedForReassign = exhaustedForReassign;
 		const hashes2: Record<string, string> = {};
@@ -2625,6 +2671,51 @@ async function main(): Promise<void> {
 			).treeHash(dist, []);
 		}
 		result.secondHashes = hashes2;
+
+		if (opts.secondFrozen !== null) {
+			const reviewMod = await import(
+				join(
+					REPO,
+					".claude",
+					"skills",
+					"_shared",
+					"libraries",
+					"satellite-review-records.ts",
+				)
+			);
+			const secondRecordBytes: Record<string, string> = {};
+			const freshness: Record<string, string> = {};
+			for (const siteId of buildIds) {
+				const siteRoot = siteRootOf(ctx, siteId);
+				const recordPath = join(
+					siteRoot,
+					"07-build",
+					"build-record.json",
+				);
+				const manifestPath = join(
+					siteRoot,
+					"08-review",
+					"capture",
+					"manifest.json",
+				);
+				secondRecordBytes[siteId] = readFileSync(recordPath, "utf8");
+				const review = readJson<{
+					build_record_hash: string;
+					dist_tree_hash: string;
+					capture_manifest_hash: string;
+				}>(join(siteRoot, "08-review", "site-review.json"));
+				freshness[siteId] = await reviewMod.reviewFreshness(siteRoot, {
+					site_id: siteId,
+					result: "pass",
+					evidence_path: join(siteRoot, "08-review", "site-review.json"),
+					build_record_hash: review.build_record_hash,
+					dist_tree_hash: review.dist_tree_hash,
+					capture_manifest_hash: review.capture_manifest_hash,
+				});
+			}
+			result.secondRecordBytes = secondRecordBytes;
+			result.freshness = freshness;
+		}
 	}
 	const treeHashMod = await import(
 		join(REPO, ".claude", "skills", "_shared", "libraries", "tree-hash.ts")

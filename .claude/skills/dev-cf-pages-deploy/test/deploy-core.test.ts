@@ -1435,7 +1435,6 @@ const writeSmokedSite = async (fixture: Fixture): Promise<void> => {
     site_url: "https://site-1.example.test",
     dist_tree_hash: distHash,
     input_hashes: await currentBuildInputHashes(fixture.siteRoot),
-    built_at: "2026-05-09T00:00:00.000Z",
   });
   await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
     ...ledger,

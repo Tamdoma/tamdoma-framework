@@ -195,7 +195,6 @@ test("control fields and repair files leave the design hash (and build) fresh", 
       renderer_version: "1.11.0",
       site_url: "https://example.com",
       dist_tree_hash: "a".repeat(64),
-      built_at: "2026-10-23T00:00:00.000Z",
       input_hashes: { ...(await currentBuildInputHashes(siteRoot)) },
     }),
   );
@@ -230,7 +229,6 @@ test("a site without a design hashes to the empty hash and an old record without
     renderer_version: "1.10.3",
     site_url: "https://example.com",
     dist_tree_hash: "a".repeat(64),
-    built_at: "2026-10-01T00:00:00.000Z",
     input_hashes: {
       persona: "1", sitemap: "2", page_schema: "3", link_plan: "4", dilutors: "5",
       content: "6", weave_manifest: "7", tokens: "8", images: "9",
@@ -254,7 +252,6 @@ test("currentBuildInputHashes and staleBuildInputs track the design key", async 
     renderer_version: "1.11.0",
     site_url: "https://example.com",
     dist_tree_hash: "a".repeat(64),
-    built_at: "2026-10-23T00:00:00.000Z",
     input_hashes: { ...hashes },
   };
   mkdirSync(join(siteRoot, "07-build"), { recursive: true });

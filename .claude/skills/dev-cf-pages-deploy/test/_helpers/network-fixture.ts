@@ -152,7 +152,6 @@ export const setupNetwork = async (
       site_url: "https://" + siteDomain(spec.siteId),
       dist_tree_hash: distHash,
       input_hashes: await currentBuildInputHashes(siteRoot),
-      built_at: NOW,
     }));
     if (spec.domainStatus !== "planned") {
       await writeJson(path.join(siteRoot, "08-domain", "purchase_log.json"), {

@@ -266,7 +266,6 @@ describe('frozen RENDERER_VERSION bundle', () => {
 				dist_tree_hash:
 					'0000000000000000000000000000000000000000000000000000000000000000',
 				input_hashes: await currentBuildInputHashes(siteRoot),
-				built_at: '2026-05-10T12:00:00.000Z',
 			});
 			// Criterion 3: the record pin wins over RENDERER_VERSION...
 			await expect(
