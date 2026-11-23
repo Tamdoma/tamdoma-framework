@@ -1,77 +1,62 @@
 ---
-skill: "test-audit-technical-seo"
-phase: "seo-planning"
-scope: "planning"
-status: success
+skill: test-audit-technical-seo
 result: DONE
-written: 2
-failed: 0
-warnings: 3
-started: "2026-11-22T19:27:30Z"
-completed: "2026-11-22T19:34:00Z"
+status: success
 coverage: complete
 units: []
 inventory:
-  - /.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/meta-mapping.md
-  - /.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/schema-recommendations.md
+  - .spec/workspaces/website/deliverables/testing/seo-planning/buffalo/meta-mapping.md
+  - .spec/workspaces/website/deliverables/testing/seo-planning/buffalo/schema-recommendations.md
 local_plans:
-  - phases/whole-skill-planning
   - planning/meta-tag-generation
   - planning/schema-recommendation
+created: 2026-11-23
+handoff_id: 2a361435-3829-497c-aef2-c4a20280d0d0
+route: planning-local
 ---
 
 # Execution Log: test-audit-technical-seo (seo-planning, buffalo)
 
 ## Summary
 
-Planned the title, meta description and H1 for all 42 page-plan routes and bound every route to a self-contained JSON-LD template. `check-seo-plan.ts` passed with `SEO_PLAN_OK pages=42`, and `meta-plan-summary.js` reported no plan violations.
-
-## Input Validation
-
-- Handoff `/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json`: `$schema: handoff-v1`, scope `planning`, route `planning-local`.
-- `page_plan_path`: 42 routes (1 HOME, 1 LOCATION, 16 SERVICE-AREA, 12 SERVICE, 12 SERVICE-LOCATION).
-- `wireframes_path`: `read-wireframes.ts` returned a view for all 42 routes with no refusal.
-- `business_data_path`: `facts/`, `locations/` (3 offices) and `services/` (12 records) read.
-- `business_schema_type`: `HomeAndConstructionBusiness`.
-
-## Local Plan
+Planned title, meta description, H1 and JSON-LD schema for all 42 routes in the page plan (LOCAL scope, route `planning-local`). The route carried two targets, run inline in order: `planning/meta-tag-generation`, then `planning/schema-recommendation`. The final check passed: `check-seo-plan.ts` printed `SEO_PLAN_OK pages=42` and exited 0.
 
 ```yaml
 execution_log_entry:
-  chosen_plan: ["phases/whole-skill-planning", "planning/meta-tag-generation", "planning/schema-recommendation"]
-  rationale: "Route planning-local carries no entries; scope=planning selects the whole-skill planning phase, which dispatches LOCAL meta and schema subroutines (has_ecommerce not set)."
+  chosen_plan: ["planning/meta-tag-generation", "planning/schema-recommendation"]
+  rationale: "route planning-local carries these two targets in this order"
 ```
+
+Inputs read:
+- Handoff `/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json` (`$schema: handoff-v1`, scope `planning`)
+- Page plan: 42 routes (1 HOME, 1 LOCATION, 16 SERVICE-AREA, 12 SERVICE, 12 SERVICE-LOCATION)
+- Wireframe views: all 42 routes read through `read-wireframes.ts`, all exit 0
+- Business records: `locations/buffalo-ny/info.md`, `locations/buffalo-ny/geo-areas.md`, `facts/trust.yaml`, `facts/gbp-profiles.yaml`, `facts/market.yaml`, `services/*.md`
 
 ## Deliverables
 
-- `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/meta-mapping.md`
-- `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/schema-recommendations.md`
+| File | Content |
+|------|---------|
+| `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/meta-mapping.md` | Quick reference table, page-by-page rows, script-built Summary for 42 routes |
+| `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/schema-recommendations.md` | 9 JSON-LD templates, one `schema-plan:v1` block binding 42 routes, one `schema-sources:v1` block |
 
-## Verification
-
-- `bun .claude/skills/test-audit-technical-seo/scripts/check-seo-plan.ts ...` exit 0: `SEO_PLAN_OK pages=42`.
-- `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping meta-mapping.md`: 42 records, `plan_violations: []`. Titles 50-60 characters, descriptions 150-159 characters, no duplicates.
-- `parseSchemaPlan` reads the plan with 9 templates and 42 route bindings.
+Meta summary (`meta-plan-summary.js`): 42 records, titles 48-60 chars, descriptions 150-160 chars, 42 unique titles, 42 unique descriptions, 42 unique H1s, `plan_violations: []`.
 
 ## Decisions
 
-1. **Business name "Buffalo Exterminators".** No record states the name. It is taken from the domain `buffaloexterminators.com` in `locations/*/info.md`. Used in titles and the Location description. Schema keeps `[Business Name]` as a token.
-2. **Place in titles.** SERVICE pages name "Western NY" (region in `facts/market.yaml`) and SERVICE-LOCATION pages name "Buffalo, NY", so the 12 service pairs stay distinct while both target Buffalo searches.
-3. **Claims limited to records.** Descriptions use licensed and insured, the 100% service commitment and the free estimate with a customized plan (`facts/trust.yaml`), plus the Buffalo office address and phone. No same-day, 24/7 or years-in-business claims.
-4. **H1s.** HOME and LOCATION H1s follow the hero directive "Name pest control and Buffalo together" and differ from each other. SERVICE H1s name the pest and "Buffalo-area homes and businesses" per the hero brief. No route reports an outcome, so no outcome titles or H1s were needed.
-5. **Token spelling.** Templates use `[site-url]` and `[page-url]` instead of the subroutine's `[Home_URL]`, `[Service_URL]`, `[Location_URL]` and `[Current_URL]`. The plan reader and verifier default `site-url`, and one `page-url` token covers every current-page URL.
-6. **Route tokens stamped.** `page-url` (trailing-slash form from the business record), `service-name` (from `services/*.md` titles), `area-name` and `location`.
-7. **Organization source.** Every `[site-url]#organization` entity cites `locations/buffalo-ny/info.md`, the only office in the page plan. Page entities cite `hero`, `location-details` or `service-intro` from each route's own sections.
-8. **BreadcrumbList left out of the machine plan.** The subroutine's template graphs do not carry it, and a fixed template cannot hold item lists that differ by route depth.
-
-## Warnings
-
-1. Business name has no record (Decision 1).
-2. No records exist for `[LAT]`, `[LONG]`, `[Email]`, `[Opens]`, `[Closes]`, `[Facebook_URL]`, `[Instagram_URL]`, `[Price Range]`, `[Logo_URL]` or `[Business description]`. The build will carry these as unresolved tokens until records are added.
-3. The 16 `/locations/buffalo-ny/*` routes are SERVICE-AREA, which the subroutine marks SAB-only, but office `buffalo-ny` is `plb`. They are bound to SERVICE-AREA as their views name.
+1. **Brand name:** The business records have no business-name record. Titles use `Buffalo Exterminators`, taken from the domain `buffaloexterminators.com` that every location and service record cites as its source. The schema keeps `[Business Name]` as a token.
+2. **Schema type:** `HomeAndConstructionBusiness` from the handoff. Schema.org has no pest control subtype, so this is the most specific valid type.
+3. **Target keyword:** Read from each view's `page_brief.evidence.read.query`. Facts-only views (16 geo areas, `/flies`, `/flies/buffalo-ny`, `/ticks`, `/ticks/buffalo-ny`) show `-`.
+4. **SERVICE vs SERVICE-LOCATION:** Both target Buffalo. Hub titles lead with the service and its scope. Buffalo pages lead with the service plus "Buffalo, NY". H1s follow each hero `heading_directive` (for example wasps name wasps, hornets and yellow jackets, rodents name mice and rats).
+5. **Description claims:** Only record-backed claims are used: licensed and insured, onsite inspection, custom treatment plan, free estimate (`facts/trust.yaml`), office at 567 Exchange St and phone (716) 800-2847 (`locations/buffalo-ny/info.md`). The LOCATION description names wasp removal per the `services-grid` lock.
+6. **Template graphs:** Copied from the subroutine's own examples with `[Business_Schema_Type]`, `[PageType]` and `[AreaType]` replaced by literal types. SERVICE-AREA-COMBO uses `[County 1]`/`[County 2]` tokens instead of the example's literal county names. BreadcrumbList is kept out of the machine plan because it has no `@id`, which the plan reader requires.
+7. **Route tokens:** Set where known: `location`, `service-name`, `area-name`. Per-page URL tokens (`service-url`, `location-url`, `current-url`) stay unbound because the deploy origin is set at build time.
+8. **Sources:** Organization entities cite `locations/buffalo-ny/info.md`. Service entities cite `service-intro` (SERVICE, SERVICE-LOCATION) or `services-grid` (SERVICE-AREA). LOCATION cites `location-details` and `hero`. HOME webpage cites `hero`.
 
 ## Handoff Notes
 
-- Next skill: dev-build-astro, using `meta-mapping.md` for `<title>`, meta description and H1, and the `schema-plan:v1` block for JSON-LD.
-- Before build: add records for the business name and the schema values in Warning 2 (admin-add-business-records).
-- If the build drops trailing slashes, update the stamped `page-url` tokens to the canonical form.
+- **Next skill:** dev-build-astro
+- **Confirm brand:** `Buffalo Exterminators` comes from the domain, not a name record. Add a business-name record or confirm the brand before build.
+- **Missing schema facts:** geo coordinates, email, opening hours, sameAs profiles, price range, logo and business description are not in the business records. These tokens stay unresolved until records exist.
+- **PLB with SERVICE-AREA pages:** The page plan puts 16 SERVICE-AREA pages under the PLB Buffalo office. They are bound to SERVICE-AREA as their views name.
+- **No About or Contact routes** exist in the page plan, so none are mapped.

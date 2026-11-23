@@ -1,5 +1,5 @@
 ---
-created: 2026-11-22
+created: 2026-11-23
 skill: test-audit-technical-seo
 mode: planning
 version: 2.0.0
@@ -35,48 +35,48 @@ This document provides the title tag, meta description and H1 for every route in
 
 | Page URL | Title Tag | Meta Description | H1 |
 |----------|-----------|------------------|----|
-| / | Pest Control in Buffalo, NY - Buffalo Exterminators | Licensed, insured pest control for Buffalo homes and businesses. Ants, bed bugs, mice, rats, wasps and more. Call 716-800-2847 for a free estimate today. | Pest Control in Buffalo, NY |
-| /locations/buffalo-ny | Buffalo, NY Pest Control Office - Buffalo Exterminators | Visit Buffalo Exterminators at 567 Exchange St, Buffalo. Wasp, bed bug and rodent control for homes and businesses. Call 716-800-2847 for a free estimate. | Buffalo Pest Control Office on Exchange Street |
-| /locations/buffalo-ny/alden | Pest Control Services in Alden, NY - Buffalo Exterminators | Pest control in Alden, NY from our nearby Buffalo office. Licensed, insured service for Alden homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Alden, NY |
-| /locations/buffalo-ny/amherst | Pest Control in Amherst, NY - Buffalo Exterminators | Pest control in Amherst, NY from our Buffalo office. Licensed, insured service for Amherst homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Amherst, NY |
-| /locations/buffalo-ny/cheektowaga | Pest Control in Cheektowaga, NY - Buffalo Exterminators | Pest control in Cheektowaga, NY from our nearby Buffalo office. Licensed, insured service for homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Cheektowaga, NY |
-| /locations/buffalo-ny/clarence | Pest Control in Clarence, NY - Buffalo Exterminators | Pest control in Clarence, NY from our Buffalo office. Licensed, insured service for Clarence homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Clarence, NY |
-| /locations/buffalo-ny/depew | Pest Control Services in Depew, NY - Buffalo Exterminators | Pest control in Depew, NY from our nearby Buffalo office. Licensed, insured service for Depew homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Depew, NY |
-| /locations/buffalo-ny/east-aurora | Pest Control in East Aurora, NY - Buffalo Exterminators | Pest control in East Aurora, NY from our Buffalo office. Licensed, insured service for local homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in East Aurora, NY |
-| /locations/buffalo-ny/eden | Pest Control Services in Eden, NY - Buffalo Exterminators | Pest control in Eden, NY from our nearby Buffalo office. Licensed, insured service for Eden homes and businesses. Call 716-800-2847 today for a free estimate. | Pest Control in Eden, NY |
-| /locations/buffalo-ny/hamburg | Pest Control in Hamburg, NY - Buffalo Exterminators | Pest control in Hamburg, NY from our Buffalo office. Licensed, insured service for Hamburg homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Hamburg, NY |
-| /locations/buffalo-ny/kaisertown | Pest Control in Kaisertown, Buffalo - Buffalo Exterminators | Pest control in Kaisertown, Buffalo from our Exchange St office. Licensed, insured service for homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Kaisertown, Buffalo |
-| /locations/buffalo-ny/kenmore | Pest Control in Kenmore, NY - Buffalo Exterminators | Pest control in Kenmore, NY from our Buffalo office. Licensed, insured service for Kenmore homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Kenmore, NY |
-| /locations/buffalo-ny/lackawanna | Pest Control in Lackawanna, NY - Buffalo Exterminators | Pest control in Lackawanna, NY from our nearby Buffalo office. Licensed, insured service for homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Lackawanna, NY |
-| /locations/buffalo-ny/lancaster | Pest Control in Lancaster, NY - Buffalo Exterminators | Pest control in Lancaster, NY from our Buffalo office. Licensed, insured service for Lancaster homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Lancaster, NY |
-| /locations/buffalo-ny/north-buffalo | Pest Control in North Buffalo - Buffalo Exterminators | Pest control in North Buffalo from our Exchange St office. Licensed, insured service for homes, rentals and businesses. Call 716-800-2847 for a free estimate. | Pest Control in North Buffalo |
-| /locations/buffalo-ny/orchard-park | Pest Control in Orchard Park, NY - Buffalo Exterminators | Pest control in Orchard Park, NY from our Buffalo office. Licensed, insured service for local homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in Orchard Park, NY |
-| /locations/buffalo-ny/west-seneca | Pest Control in West Seneca, NY - Buffalo Exterminators | Pest control in West Seneca, NY from our Buffalo office. Licensed, insured service for local homes and businesses. Call 716-800-2847 for a free estimate. | Pest Control in West Seneca, NY |
-| /locations/buffalo-ny/williamsville | Pest Control in Williamsville, NY - Buffalo Exterminators | Pest control in Williamsville, NY from our Buffalo office. Licensed, insured service for homes and businesses nearby. Call 716-800-2847 for a free estimate. | Pest Control in Williamsville, NY |
-| /bed-bugs | Bed Bug Exterminator in Western NY - Buffalo Exterminators | Stop bed bug bites and get your sleep back. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | Bed Bug Extermination for Buffalo-Area Homes and Businesses |
-| /bed-bugs/buffalo-ny | Bed Bug Exterminator in Buffalo, NY - Buffalo Exterminators | Bed bug exterminator in Buffalo, NY. Licensed, insured bed bug treatment for homes, apartments and rental units. Call 716-800-2847 for a free estimate today. | Bed Bug Extermination in Buffalo, NY |
-| /rodents | Rodent Exterminator in Western NY - Buffalo Exterminators | Get mice and rats out and keep them out. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in Western NY. | Rodent Control for Buffalo-Area Homes and Businesses |
-| /rodents/buffalo-ny | Rodent Exterminator in Buffalo, NY - Buffalo Exterminators | Rodent exterminator in Buffalo, NY. We find how mice and rats get in, then treat your home or business to keep them out. Call 716-800-2847 for a free estimate. | Rodent Control in Buffalo, NY |
-| /ants | Ant Exterminator in Western NY - Buffalo Exterminators | End ant trails in your kitchen at the source. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | Ant Control for Buffalo-Area Homes and Businesses |
-| /ants/buffalo-ny | Ant Exterminator in Buffalo, NY - Buffalo Exterminators | Ant exterminator in Buffalo, NY. Licensed technicians treat the whole colony, not just the ants you see on the counter. Call 716-800-2847 for a free estimate. | Ant Control in Buffalo, NY |
-| /bees | Bee Removal in Western New York - Buffalo Exterminators | Have bees removed safely from your home or yard. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | Bee Removal for Buffalo-Area Homes and Businesses |
-| /bees/buffalo-ny | Bee Removal in Buffalo, NY - Buffalo Exterminators | Bee removal in Buffalo, NY. Licensed, insured technicians safely remove bees and hives from homes and businesses. Call 716-800-2847 for a free estimate today. | Bee Removal in Buffalo, NY |
-| /cockroaches | Cockroach Exterminator in Western NY - Buffalo Exterminators | Wipe out cockroaches where they hide and breed. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | Cockroach Extermination for Buffalo-Area Homes and Businesses |
-| /cockroaches/buffalo-ny | Cockroach Exterminator Buffalo, NY - Buffalo Exterminators | Cockroach exterminator in Buffalo, NY. Targeted treatment for homes, apartments, restaurants and rental units. Call 716-800-2847 for a free estimate today. | Cockroach Extermination in Buffalo, NY |
-| /wasps | Wasp Exterminator in Western NY - Buffalo Exterminators | Have wasp nests removed before anyone gets stung. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | Wasp Removal for Buffalo-Area Homes and Businesses |
-| /wasps/buffalo-ny | Wasp Exterminator in Buffalo, NY - Buffalo Exterminators | Wasp exterminator in Buffalo, NY. Licensed technicians remove wasp and hornet nests from homes and businesses. Call 716-800-2847 for a free estimate today. | Wasp Removal in Buffalo, NY |
-| /mice | Mouse Exterminator in Western NY - Buffalo Exterminators | Stop mice in your walls, attic and pantry. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | Mouse Control for Buffalo-Area Homes and Businesses |
-| /mice/buffalo-ny | Mouse Exterminator in Buffalo, NY - Buffalo Exterminators | Mouse exterminator in Buffalo, NY. We trap mice and treat the gaps they use to get inside your home or business. Call 716-800-2847 for a free estimate today. | Mouse Control in Buffalo, NY |
-| /mosquitoes | Mosquito Control in Western NY - Buffalo Exterminators | Take back your yard from biting mosquitoes. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | Mosquito Control for Buffalo-Area Homes and Businesses |
-| /mosquitoes/buffalo-ny | Mosquito Control in Buffalo, NY - Buffalo Exterminators | Mosquito control in Buffalo, NY. Yard treatments that cut down biting mosquitoes so you can enjoy summer outside. Call 716-800-2847 for a free estimate today. | Mosquito Control in Buffalo, NY |
-| /rats | Rat Exterminator in Western NY - Buffalo Exterminators | Get rid of rats in your home, garage or yard. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | Rat Extermination for Buffalo-Area Homes and Businesses |
-| /rats/buffalo-ny | Rat Exterminator in Buffalo, NY - Buffalo Exterminators | Rat exterminator in Buffalo, NY. Licensed, insured rat control for homes, rental properties and businesses. Call 716-800-2847 for a free estimate today. | Rat Extermination in Buffalo, NY |
-| /fleas | Flea Exterminator in Western NY - Buffalo Exterminators | Clear fleas from your home, pets' bedding and yard. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | Flea Extermination for Buffalo-Area Homes and Businesses |
-| /fleas/buffalo-ny | Flea Exterminator in Buffalo, NY - Buffalo Exterminators | Flea exterminator in Buffalo, NY. Indoor and yard flea treatment planned around the safety of your family and pets. Call 716-800-2847 for a free estimate. | Flea Extermination in Buffalo, NY |
-| /flies | Fly Exterminator in Western NY - Buffalo Exterminators | Stop flies from breeding in your home or business. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | Fly Control for Buffalo-Area Homes and Businesses |
-| /flies/buffalo-ny | Fly Exterminator in Buffalo, NY - Buffalo Exterminators | Fly exterminator in Buffalo, NY. We find where flies breed and treat homes, restaurants and other businesses. Call 716-800-2847 for a free estimate today. | Fly Control in Buffalo, NY |
-| /ticks | Tick Exterminator in Western NY - Buffalo Exterminators | Keep ticks off your family and pets this season. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | Tick Control for Buffalo-Area Homes and Businesses |
-| /ticks/buffalo-ny | Tick Exterminator in Buffalo, NY - Buffalo Exterminators | Tick exterminator in Buffalo, NY. Yard treatments that help protect your family and pets from ticks all season. Call 716-800-2847 for a free estimate today. | Tick Control in Buffalo, NY |
+| / | Pest Control in Buffalo, NY - Buffalo Exterminators | Local pest control for Buffalo homes and businesses. Ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate in Buffalo, NY. | Pest Control in Buffalo, NY |
+| /locations/buffalo-ny | Buffalo, NY Pest Control Office - Buffalo Exterminators | Visit Buffalo Exterminators at 567 Exchange St in Buffalo. Wasp removal plus rodent and bed bug control. Call (716) 800-2847 for a free onsite estimate. | Pest Control from Our Buffalo Office |
+| /locations/buffalo-ny/alden | Pest Control in Alden, NY - Buffalo Exterminators | Pest control in Alden, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | Pest Control in Alden, NY |
+| /locations/buffalo-ny/amherst | Pest Control in Amherst, NY - Buffalo Exterminators | Pest control in Amherst, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | Pest Control in Amherst, NY |
+| /locations/buffalo-ny/cheektowaga | Pest Control in Cheektowaga, NY - Buffalo Exterminators | Pest control in Cheektowaga, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in Cheektowaga, NY |
+| /locations/buffalo-ny/clarence | Pest Control in Clarence, NY - Buffalo Exterminators | Pest control in Clarence, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | Pest Control in Clarence, NY |
+| /locations/buffalo-ny/depew | Pest Control in Depew, NY - Buffalo Exterminators | Pest control in Depew, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | Pest Control in Depew, NY |
+| /locations/buffalo-ny/east-aurora | Pest Control in East Aurora, NY - Buffalo Exterminators | Pest control in East Aurora, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in East Aurora, NY |
+| /locations/buffalo-ny/eden | Pest Control in Eden, NY - Buffalo Exterminators | Pest control in Eden, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | Pest Control in Eden, NY |
+| /locations/buffalo-ny/hamburg | Pest Control in Hamburg, NY - Buffalo Exterminators | Pest control in Hamburg, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | Pest Control in Hamburg, NY |
+| /locations/buffalo-ny/kaisertown | Pest Control in Kaisertown, Buffalo - Buffalo Exterminators | Pest control in Kaisertown, Buffalo. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in Kaisertown, Buffalo |
+| /locations/buffalo-ny/kenmore | Pest Control in Kenmore, NY - Buffalo Exterminators | Pest control in Kenmore, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | Pest Control in Kenmore, NY |
+| /locations/buffalo-ny/lackawanna | Pest Control in Lackawanna, NY - Buffalo Exterminators | Pest control in Lackawanna, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in Lackawanna, NY |
+| /locations/buffalo-ny/lancaster | Pest Control in Lancaster, NY - Buffalo Exterminators | Pest control in Lancaster, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in Lancaster, NY |
+| /locations/buffalo-ny/north-buffalo | Pest Control in North Buffalo, NY - Buffalo Exterminators | Pest control in North Buffalo, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in North Buffalo, NY |
+| /locations/buffalo-ny/orchard-park | Pest Control in Orchard Park, NY - Buffalo Exterminators | Pest control in Orchard Park, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in Orchard Park, NY |
+| /locations/buffalo-ny/west-seneca | Pest Control in West Seneca, NY - Buffalo Exterminators | Pest control in West Seneca, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in West Seneca, NY |
+| /locations/buffalo-ny/williamsville | Pest Control in Williamsville, NY - Buffalo Exterminators | Pest control in Williamsville, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | Pest Control in Williamsville, NY |
+| /bed-bugs | Bed Bug Exterminator & Treatment - Buffalo Exterminators | Get rid of bed bugs with licensed, insured exterminators. Every job starts with an onsite inspection and a custom plan. Call (716) 800-2847 in Buffalo. | Bed Bug Treatment for Buffalo Homes and Businesses |
+| /bed-bugs/buffalo-ny | Bed Bug Exterminator in Buffalo, NY - Buffalo Exterminators | Bed bug exterminator in Buffalo, NY. A licensed local team builds a custom treatment plan after an onsite inspection. Call (716) 800-2847 for a free estimate. | Bed Bug Treatment in Buffalo, NY |
+| /rodents | Rodent Control for Mice and Rats - Buffalo Exterminators | Stop mice and rats in homes and businesses with licensed rodent control. Onsite inspection, then a custom treatment plan. Call (716) 800-2847 in Buffalo. | Mouse and Rat Control for Buffalo Homes and Businesses |
+| /rodents/buffalo-ny | Rodent Control in Buffalo, NY - Buffalo Exterminators | Rodent control in Buffalo, NY. Our licensed local team removes mice and rats with a plan built after an onsite inspection. Call (716) 800-2847 for an estimate. | Mouse and Rat Control in Buffalo, NY |
+| /ants | Ant Exterminator & Ant Control - Buffalo Exterminators | Clear ant colonies from your home or business with licensed exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | Ant Control for Buffalo Homes and Businesses |
+| /ants/buffalo-ny | Ant Exterminator in Buffalo, NY - Buffalo Exterminators | Ant exterminator in Buffalo, NY. Our licensed local team finds the colony during an onsite inspection and plans treatment. Call (716) 800-2847 for an estimate. | Ant Control in Buffalo, NY |
+| /bees | Bee Removal for Homes & Businesses - Buffalo Exterminators | Safe bee removal for homes and businesses by licensed, insured technicians. Onsite inspection and a custom removal plan. Call (716) 800-2847 in Buffalo. | Bee Removal for Buffalo Homes and Businesses |
+| /bees/buffalo-ny | Bee Removal in Buffalo, NY - Buffalo Exterminators | Bee removal in Buffalo, NY. Licensed, insured local technicians inspect the nest on site and plan a safe removal. Call (716) 800-2847 for a free estimate. | Bee Removal in Buffalo, NY |
+| /cockroaches | Cockroach Exterminator & Treatment - Buffalo Exterminators | End cockroach infestations with licensed, insured exterminators. Onsite inspection, then a custom treatment plan. Call (716) 800-2847 for a Buffalo estimate. | Cockroach Extermination for Buffalo Homes and Businesses |
+| /cockroaches/buffalo-ny | Cockroach Exterminator in Buffalo NY - Buffalo Exterminators | Cockroach exterminator in Buffalo, NY. A licensed local team inspects your property and builds a custom treatment plan. Call (716) 800-2847 for a free estimate. | Cockroach Extermination in Buffalo, NY |
+| /wasps | Wasp, Hornet & Yellow Jacket Removal - Buffalo Exterminators | Remove wasp, hornet and yellow jacket nests safely with licensed technicians. Onsite inspection and a custom plan. Call (716) 800-2847 for a Buffalo estimate. | Wasp, Hornet and Yellow Jacket Removal for Buffalo Homes and Businesses |
+| /wasps/buffalo-ny | Wasp & Hornet Removal in Buffalo, NY - Buffalo Exterminators | Wasp and hornet removal in Buffalo, NY. Licensed local technicians inspect each nest and plan a safe removal. Call (716) 800-2847 for a free estimate today. | Wasp, Hornet and Yellow Jacket Removal in Buffalo, NY |
+| /mice | Mouse Control & Mouse Exterminator - Buffalo Exterminators | Get mice out of your home or business with licensed, insured exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | Mouse Removal for Buffalo Homes and Businesses |
+| /mice/buffalo-ny | Mouse Exterminator in Buffalo, NY - Buffalo Exterminators | Mouse exterminator in Buffalo, NY. Our licensed local team inspects your home or business and plans treatment. Call (716) 800-2847 for a free estimate today. | Mouse Removal in Buffalo, NY |
+| /mosquitoes | Mosquito Control & Exterminator - Buffalo Exterminators | Cut mosquito activity around your property with licensed, insured technicians. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | Mosquito Control for Buffalo Homes and Businesses |
+| /mosquitoes/buffalo-ny | Mosquito Control in Buffalo, NY - Buffalo Exterminators | Mosquito control in Buffalo, NY. Licensed local technicians inspect your yard and plan treatment around your property. Call (716) 800-2847 for a free estimate. | Mosquito Control in Buffalo, NY |
+| /rats | Rat Exterminator & Rat Removal - Buffalo Exterminators | Get rid of rats in homes and businesses with licensed, insured exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | Rat Removal for Buffalo Homes and Businesses |
+| /rats/buffalo-ny | Rat Exterminator in Buffalo, NY - Buffalo Exterminators | Rat exterminator in Buffalo, NY. A licensed local team inspects your property and builds a custom plan to remove rats. Call (716) 800-2847 for a free estimate. | Rat Removal in Buffalo, NY |
+| /fleas | Flea Exterminator & Flea Treatment - Buffalo Exterminators | Clear fleas from your home with licensed, insured exterminators. Onsite inspection and a custom treatment plan for every room. Call (716) 800-2847 in Buffalo. | Flea Treatment for Buffalo Homes and Businesses |
+| /fleas/buffalo-ny | Flea Exterminator in Buffalo, NY - Buffalo Exterminators | Flea exterminator in Buffalo, NY. Licensed, insured local technicians inspect your home and plan treatment room by room. Call (716) 800-2847 for an estimate. | Flea Treatment in Buffalo, NY |
+| /flies | Fly Exterminator & Fly Control - Buffalo Exterminators | Control flies in homes and businesses with licensed, insured exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | Fly Control for Buffalo Homes and Businesses |
+| /flies/buffalo-ny | Fly Exterminator in Buffalo, NY - Buffalo Exterminators | Fly exterminator in Buffalo, NY. A licensed local team inspects your home or business and plans treatment at the source. Call (716) 800-2847 for an estimate. | Fly Control in Buffalo, NY |
+| /ticks | Tick Exterminator & Tick Control - Buffalo Exterminators | Reduce ticks around your home and yard with licensed, insured technicians. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | Tick Control for Buffalo Homes and Businesses |
+| /ticks/buffalo-ny | Tick Exterminator in Buffalo, NY - Buffalo Exterminators | Tick exterminator in Buffalo, NY. Licensed local technicians inspect your yard and plan treatment where ticks live. Call (716) 800-2847 for a free estimate. | Tick Control in Buffalo, NY |
 
 ---
 
@@ -90,12 +90,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | HOME | - |
 | **Target Keyword** | pest control | - |
 | **Title Tag** | Pest Control in Buffalo, NY - Buffalo Exterminators | 51 chars |
-| **Meta Description** | Licensed, insured pest control for Buffalo homes and businesses. Ants, bed bugs, mice, rats, wasps and more. Call 716-800-2847 for a free estimate today. | 153 chars |
+| **Meta Description** | Local pest control for Buffalo homes and businesses. Ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate in Buffalo, NY. | 152 chars |
 | **H1** | Pest Control in Buffalo, NY | - |
 
 ---
 
-### Buffalo NY Office
+### Buffalo Office
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -103,25 +103,25 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | LOCATION | - |
 | **Target Keyword** | pest control | - |
 | **Title Tag** | Buffalo, NY Pest Control Office - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Visit Buffalo Exterminators at 567 Exchange St, Buffalo. Wasp, bed bug and rodent control for homes and businesses. Call 716-800-2847 for a free estimate. | 154 chars |
-| **H1** | Buffalo Pest Control Office on Exchange Street | - |
+| **Meta Description** | Visit Buffalo Exterminators at 567 Exchange St in Buffalo. Wasp removal plus rodent and bed bug control. Call (716) 800-2847 for a free onsite estimate. | 152 chars |
+| **H1** | Pest Control from Our Buffalo Office | - |
 
 ---
 
-### Alden
+### Alden Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /locations/buffalo-ny/alden | - |
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
-| **Title Tag** | Pest Control Services in Alden, NY - Buffalo Exterminators | 58 chars |
-| **Meta Description** | Pest control in Alden, NY from our nearby Buffalo office. Licensed, insured service for Alden homes and businesses. Call 716-800-2847 for a free estimate. | 154 chars |
+| **Title Tag** | Pest Control in Alden, NY - Buffalo Exterminators | 49 chars |
+| **Meta Description** | Pest control in Alden, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | 152 chars |
 | **H1** | Pest Control in Alden, NY | - |
 
 ---
 
-### Amherst
+### Amherst Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -129,12 +129,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Amherst, NY - Buffalo Exterminators | 51 chars |
-| **Meta Description** | Pest control in Amherst, NY from our Buffalo office. Licensed, insured service for Amherst homes and businesses. Call 716-800-2847 for a free estimate. | 151 chars |
+| **Meta Description** | Pest control in Amherst, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | 154 chars |
 | **H1** | Pest Control in Amherst, NY | - |
 
 ---
 
-### Cheektowaga
+### Cheektowaga Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -142,12 +142,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Cheektowaga, NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Pest control in Cheektowaga, NY from our nearby Buffalo office. Licensed, insured service for homes and businesses. Call 716-800-2847 for a free estimate. | 154 chars |
+| **Meta Description** | Pest control in Cheektowaga, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 152 chars |
 | **H1** | Pest Control in Cheektowaga, NY | - |
 
 ---
 
-### Clarence
+### Clarence Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -155,25 +155,25 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Clarence, NY - Buffalo Exterminators | 52 chars |
-| **Meta Description** | Pest control in Clarence, NY from our Buffalo office. Licensed, insured service for Clarence homes and businesses. Call 716-800-2847 for a free estimate. | 153 chars |
+| **Meta Description** | Pest control in Clarence, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | 155 chars |
 | **H1** | Pest Control in Clarence, NY | - |
 
 ---
 
-### Depew
+### Depew Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /locations/buffalo-ny/depew | - |
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
-| **Title Tag** | Pest Control Services in Depew, NY - Buffalo Exterminators | 58 chars |
-| **Meta Description** | Pest control in Depew, NY from our nearby Buffalo office. Licensed, insured service for Depew homes and businesses. Call 716-800-2847 for a free estimate. | 154 chars |
+| **Title Tag** | Pest Control in Depew, NY - Buffalo Exterminators | 49 chars |
+| **Meta Description** | Pest control in Depew, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | 152 chars |
 | **H1** | Pest Control in Depew, NY | - |
 
 ---
 
-### East Aurora
+### East Aurora Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -181,25 +181,25 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in East Aurora, NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Pest control in East Aurora, NY from our Buffalo office. Licensed, insured service for local homes and businesses. Call 716-800-2847 for a free estimate. | 153 chars |
+| **Meta Description** | Pest control in East Aurora, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 152 chars |
 | **H1** | Pest Control in East Aurora, NY | - |
 
 ---
 
-### Eden
+### Eden Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /locations/buffalo-ny/eden | - |
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
-| **Title Tag** | Pest Control Services in Eden, NY - Buffalo Exterminators | 57 chars |
-| **Meta Description** | Pest control in Eden, NY from our nearby Buffalo office. Licensed, insured service for Eden homes and businesses. Call 716-800-2847 today for a free estimate. | 158 chars |
+| **Title Tag** | Pest Control in Eden, NY - Buffalo Exterminators | 48 chars |
+| **Meta Description** | Pest control in Eden, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | 151 chars |
 | **H1** | Pest Control in Eden, NY | - |
 
 ---
 
-### Hamburg
+### Hamburg Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -207,12 +207,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Hamburg, NY - Buffalo Exterminators | 51 chars |
-| **Meta Description** | Pest control in Hamburg, NY from our Buffalo office. Licensed, insured service for Hamburg homes and businesses. Call 716-800-2847 for a free estimate. | 151 chars |
+| **Meta Description** | Pest control in Hamburg, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | 154 chars |
 | **H1** | Pest Control in Hamburg, NY | - |
 
 ---
 
-### Kaisertown
+### Kaisertown Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -220,12 +220,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Kaisertown, Buffalo - Buffalo Exterminators | 59 chars |
-| **Meta Description** | Pest control in Kaisertown, Buffalo from our Exchange St office. Licensed, insured service for homes and businesses. Call 716-800-2847 for a free estimate. | 155 chars |
+| **Meta Description** | Pest control in Kaisertown, Buffalo. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 156 chars |
 | **H1** | Pest Control in Kaisertown, Buffalo | - |
 
 ---
 
-### Kenmore
+### Kenmore Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -233,12 +233,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Kenmore, NY - Buffalo Exterminators | 51 chars |
-| **Meta Description** | Pest control in Kenmore, NY from our Buffalo office. Licensed, insured service for Kenmore homes and businesses. Call 716-800-2847 for a free estimate. | 151 chars |
+| **Meta Description** | Pest control in Kenmore, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate today. | 154 chars |
 | **H1** | Pest Control in Kenmore, NY | - |
 
 ---
 
-### Lackawanna
+### Lackawanna Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -246,12 +246,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Lackawanna, NY - Buffalo Exterminators | 54 chars |
-| **Meta Description** | Pest control in Lackawanna, NY from our nearby Buffalo office. Licensed, insured service for homes and businesses. Call 716-800-2847 for a free estimate. | 153 chars |
+| **Meta Description** | Pest control in Lackawanna, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 151 chars |
 | **H1** | Pest Control in Lackawanna, NY | - |
 
 ---
 
-### Lancaster
+### Lancaster Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -259,25 +259,25 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Lancaster, NY - Buffalo Exterminators | 53 chars |
-| **Meta Description** | Pest control in Lancaster, NY from our Buffalo office. Licensed, insured service for Lancaster homes and businesses. Call 716-800-2847 for a free estimate. | 155 chars |
+| **Meta Description** | Pest control in Lancaster, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 150 chars |
 | **H1** | Pest Control in Lancaster, NY | - |
 
 ---
 
-### North Buffalo
+### North Buffalo Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /locations/buffalo-ny/north-buffalo | - |
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
-| **Title Tag** | Pest Control in North Buffalo - Buffalo Exterminators | 53 chars |
-| **Meta Description** | Pest control in North Buffalo from our Exchange St office. Licensed, insured service for homes, rentals and businesses. Call 716-800-2847 for a free estimate. | 158 chars |
-| **H1** | Pest Control in North Buffalo | - |
+| **Title Tag** | Pest Control in North Buffalo, NY - Buffalo Exterminators | 57 chars |
+| **Meta Description** | Pest control in North Buffalo, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 154 chars |
+| **H1** | Pest Control in North Buffalo, NY | - |
 
 ---
 
-### Orchard Park
+### Orchard Park Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -285,12 +285,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Orchard Park, NY - Buffalo Exterminators | 56 chars |
-| **Meta Description** | Pest control in Orchard Park, NY from our Buffalo office. Licensed, insured service for local homes and businesses. Call 716-800-2847 for a free estimate. | 154 chars |
+| **Meta Description** | Pest control in Orchard Park, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 153 chars |
 | **H1** | Pest Control in Orchard Park, NY | - |
 
 ---
 
-### West Seneca
+### West Seneca Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -298,12 +298,12 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in West Seneca, NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Pest control in West Seneca, NY from our Buffalo office. Licensed, insured service for local homes and businesses. Call 716-800-2847 for a free estimate. | 153 chars |
+| **Meta Description** | Pest control in West Seneca, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 152 chars |
 | **H1** | Pest Control in West Seneca, NY | - |
 
 ---
 
-### Williamsville
+### Williamsville Service Area
 
 | Field | Value | Notes |
 |-------|-------|-------|
@@ -311,7 +311,7 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-AREA | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Pest Control in Williamsville, NY - Buffalo Exterminators | 57 chars |
-| **Meta Description** | Pest control in Williamsville, NY from our Buffalo office. Licensed, insured service for homes and businesses nearby. Call 716-800-2847 for a free estimate. | 156 chars |
+| **Meta Description** | Pest control in Williamsville, NY. Served from our Buffalo office for ants, bed bugs, mice, rats, wasps and more. Call (716) 800-2847 for a free estimate. | 154 chars |
 | **H1** | Pest Control in Williamsville, NY | - |
 
 ---
@@ -323,9 +323,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /bed-bugs | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | bed bug exterminator | - |
-| **Title Tag** | Bed Bug Exterminator in Western NY - Buffalo Exterminators | 58 chars |
-| **Meta Description** | Stop bed bug bites and get your sleep back. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | 152 chars |
-| **H1** | Bed Bug Extermination for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Bed Bug Exterminator & Treatment - Buffalo Exterminators | 56 chars |
+| **Meta Description** | Get rid of bed bugs with licensed, insured exterminators. Every job starts with an onsite inspection and a custom plan. Call (716) 800-2847 in Buffalo. | 151 chars |
+| **H1** | Bed Bug Treatment for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -337,8 +337,8 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | bed bug exterminator | - |
 | **Title Tag** | Bed Bug Exterminator in Buffalo, NY - Buffalo Exterminators | 59 chars |
-| **Meta Description** | Bed bug exterminator in Buffalo, NY. Licensed, insured bed bug treatment for homes, apartments and rental units. Call 716-800-2847 for a free estimate today. | 157 chars |
-| **H1** | Bed Bug Extermination in Buffalo, NY | - |
+| **Meta Description** | Bed bug exterminator in Buffalo, NY. A licensed local team builds a custom treatment plan after an onsite inspection. Call (716) 800-2847 for a free estimate. | 158 chars |
+| **H1** | Bed Bug Treatment in Buffalo, NY | - |
 
 ---
 
@@ -349,9 +349,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /rodents | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | rodent exterminator | - |
-| **Title Tag** | Rodent Exterminator in Western NY - Buffalo Exterminators | 57 chars |
-| **Meta Description** | Get mice and rats out and keep them out. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in Western NY. | 150 chars |
-| **H1** | Rodent Control for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Rodent Control for Mice and Rats - Buffalo Exterminators | 56 chars |
+| **Meta Description** | Stop mice and rats in homes and businesses with licensed rodent control. Onsite inspection, then a custom treatment plan. Call (716) 800-2847 in Buffalo. | 153 chars |
+| **H1** | Mouse and Rat Control for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -362,9 +362,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /rodents/buffalo-ny | - |
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | rodent exterminator | - |
-| **Title Tag** | Rodent Exterminator in Buffalo, NY - Buffalo Exterminators | 58 chars |
-| **Meta Description** | Rodent exterminator in Buffalo, NY. We find how mice and rats get in, then treat your home or business to keep them out. Call 716-800-2847 for a free estimate. | 159 chars |
-| **H1** | Rodent Control in Buffalo, NY | - |
+| **Title Tag** | Rodent Control in Buffalo, NY - Buffalo Exterminators | 53 chars |
+| **Meta Description** | Rodent control in Buffalo, NY. Our licensed local team removes mice and rats with a plan built after an onsite inspection. Call (716) 800-2847 for an estimate. | 159 chars |
+| **H1** | Mouse and Rat Control in Buffalo, NY | - |
 
 ---
 
@@ -375,9 +375,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /ants | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | ant exterminator | - |
-| **Title Tag** | Ant Exterminator in Western NY - Buffalo Exterminators | 54 chars |
-| **Meta Description** | End ant trails in your kitchen at the source. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | 154 chars |
-| **H1** | Ant Control for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Ant Exterminator & Ant Control - Buffalo Exterminators | 54 chars |
+| **Meta Description** | Clear ant colonies from your home or business with licensed exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | 153 chars |
+| **H1** | Ant Control for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -389,7 +389,7 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | ant exterminator | - |
 | **Title Tag** | Ant Exterminator in Buffalo, NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Ant exterminator in Buffalo, NY. Licensed technicians treat the whole colony, not just the ants you see on the counter. Call 716-800-2847 for a free estimate. | 158 chars |
+| **Meta Description** | Ant exterminator in Buffalo, NY. Our licensed local team finds the colony during an onsite inspection and plans treatment. Call (716) 800-2847 for an estimate. | 159 chars |
 | **H1** | Ant Control in Buffalo, NY | - |
 
 ---
@@ -401,9 +401,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /bees | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | bee removal near me | - |
-| **Title Tag** | Bee Removal in Western New York - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Have bees removed safely from your home or yard. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | 151 chars |
-| **H1** | Bee Removal for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Bee Removal for Homes & Businesses - Buffalo Exterminators | 58 chars |
+| **Meta Description** | Safe bee removal for homes and businesses by licensed, insured technicians. Onsite inspection and a custom removal plan. Call (716) 800-2847 in Buffalo. | 152 chars |
+| **H1** | Bee Removal for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -415,7 +415,7 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | bee removal near me | - |
 | **Title Tag** | Bee Removal in Buffalo, NY - Buffalo Exterminators | 50 chars |
-| **Meta Description** | Bee removal in Buffalo, NY. Licensed, insured technicians safely remove bees and hives from homes and businesses. Call 716-800-2847 for a free estimate today. | 158 chars |
+| **Meta Description** | Bee removal in Buffalo, NY. Licensed, insured local technicians inspect the nest on site and plan a safe removal. Call (716) 800-2847 for a free estimate. | 154 chars |
 | **H1** | Bee Removal in Buffalo, NY | - |
 
 ---
@@ -427,9 +427,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /cockroaches | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | cockroach exterminator | - |
-| **Title Tag** | Cockroach Exterminator in Western NY - Buffalo Exterminators | 60 chars |
-| **Meta Description** | Wipe out cockroaches where they hide and breed. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | 150 chars |
-| **H1** | Cockroach Extermination for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Cockroach Exterminator & Treatment - Buffalo Exterminators | 58 chars |
+| **Meta Description** | End cockroach infestations with licensed, insured exterminators. Onsite inspection, then a custom treatment plan. Call (716) 800-2847 for a Buffalo estimate. | 157 chars |
+| **H1** | Cockroach Extermination for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -440,8 +440,8 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /cockroaches/buffalo-ny | - |
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | cockroach exterminator | - |
-| **Title Tag** | Cockroach Exterminator Buffalo, NY - Buffalo Exterminators | 58 chars |
-| **Meta Description** | Cockroach exterminator in Buffalo, NY. Targeted treatment for homes, apartments, restaurants and rental units. Call 716-800-2847 for a free estimate today. | 155 chars |
+| **Title Tag** | Cockroach Exterminator in Buffalo NY - Buffalo Exterminators | 60 chars |
+| **Meta Description** | Cockroach exterminator in Buffalo, NY. A licensed local team inspects your property and builds a custom treatment plan. Call (716) 800-2847 for a free estimate. | 160 chars |
 | **H1** | Cockroach Extermination in Buffalo, NY | - |
 
 ---
@@ -453,9 +453,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /wasps | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | wasp exterminator | - |
-| **Title Tag** | Wasp Exterminator in Western NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Have wasp nests removed before anyone gets stung. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | 152 chars |
-| **H1** | Wasp Removal for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Wasp, Hornet & Yellow Jacket Removal - Buffalo Exterminators | 60 chars |
+| **Meta Description** | Remove wasp, hornet and yellow jacket nests safely with licensed technicians. Onsite inspection and a custom plan. Call (716) 800-2847 for a Buffalo estimate. | 158 chars |
+| **H1** | Wasp, Hornet and Yellow Jacket Removal for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -466,9 +466,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /wasps/buffalo-ny | - |
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | wasp exterminator | - |
-| **Title Tag** | Wasp Exterminator in Buffalo, NY - Buffalo Exterminators | 56 chars |
-| **Meta Description** | Wasp exterminator in Buffalo, NY. Licensed technicians remove wasp and hornet nests from homes and businesses. Call 716-800-2847 for a free estimate today. | 155 chars |
-| **H1** | Wasp Removal in Buffalo, NY | - |
+| **Title Tag** | Wasp & Hornet Removal in Buffalo, NY - Buffalo Exterminators | 60 chars |
+| **Meta Description** | Wasp and hornet removal in Buffalo, NY. Licensed local technicians inspect each nest and plan a safe removal. Call (716) 800-2847 for a free estimate today. | 156 chars |
+| **H1** | Wasp, Hornet and Yellow Jacket Removal in Buffalo, NY | - |
 
 ---
 
@@ -479,9 +479,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /mice | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | mouse exterminator near me | - |
-| **Title Tag** | Mouse Exterminator in Western NY - Buffalo Exterminators | 56 chars |
-| **Meta Description** | Stop mice in your walls, attic and pantry. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | 151 chars |
-| **H1** | Mouse Control for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Mouse Control & Mouse Exterminator - Buffalo Exterminators | 58 chars |
+| **Meta Description** | Get mice out of your home or business with licensed, insured exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | 154 chars |
+| **H1** | Mouse Removal for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -493,8 +493,8 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | mouse exterminator near me | - |
 | **Title Tag** | Mouse Exterminator in Buffalo, NY - Buffalo Exterminators | 57 chars |
-| **Meta Description** | Mouse exterminator in Buffalo, NY. We trap mice and treat the gaps they use to get inside your home or business. Call 716-800-2847 for a free estimate today. | 157 chars |
-| **H1** | Mouse Control in Buffalo, NY | - |
+| **Meta Description** | Mouse exterminator in Buffalo, NY. Our licensed local team inspects your home or business and plans treatment. Call (716) 800-2847 for a free estimate today. | 157 chars |
+| **H1** | Mouse Removal in Buffalo, NY | - |
 
 ---
 
@@ -505,9 +505,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /mosquitoes | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | mosquito control near me | - |
-| **Title Tag** | Mosquito Control in Western NY - Buffalo Exterminators | 54 chars |
-| **Meta Description** | Take back your yard from biting mosquitoes. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | 152 chars |
-| **H1** | Mosquito Control for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Mosquito Control & Exterminator - Buffalo Exterminators | 55 chars |
+| **Meta Description** | Cut mosquito activity around your property with licensed, insured technicians. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | 157 chars |
+| **H1** | Mosquito Control for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -519,7 +519,7 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | mosquito control near me | - |
 | **Title Tag** | Mosquito Control in Buffalo, NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Mosquito control in Buffalo, NY. Yard treatments that cut down biting mosquitoes so you can enjoy summer outside. Call 716-800-2847 for a free estimate today. | 158 chars |
+| **Meta Description** | Mosquito control in Buffalo, NY. Licensed local technicians inspect your yard and plan treatment around your property. Call (716) 800-2847 for a free estimate. | 159 chars |
 | **H1** | Mosquito Control in Buffalo, NY | - |
 
 ---
@@ -531,9 +531,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /rats | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | rat exterminator | - |
-| **Title Tag** | Rat Exterminator in Western NY - Buffalo Exterminators | 54 chars |
-| **Meta Description** | Get rid of rats in your home, garage or yard. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates near Buffalo. | 154 chars |
-| **H1** | Rat Extermination for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Rat Exterminator & Rat Removal - Buffalo Exterminators | 54 chars |
+| **Meta Description** | Get rid of rats in homes and businesses with licensed, insured exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | 156 chars |
+| **H1** | Rat Removal for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -545,8 +545,8 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | rat exterminator | - |
 | **Title Tag** | Rat Exterminator in Buffalo, NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Rat exterminator in Buffalo, NY. Licensed, insured rat control for homes, rental properties and businesses. Call 716-800-2847 for a free estimate today. | 152 chars |
-| **H1** | Rat Extermination in Buffalo, NY | - |
+| **Meta Description** | Rat exterminator in Buffalo, NY. A licensed local team inspects your property and builds a custom plan to remove rats. Call (716) 800-2847 for a free estimate. | 159 chars |
+| **H1** | Rat Removal in Buffalo, NY | - |
 
 ---
 
@@ -557,9 +557,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /fleas | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | flea exterminator | - |
-| **Title Tag** | Flea Exterminator in Western NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Clear fleas from your home, pets' bedding and yard. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | 154 chars |
-| **H1** | Flea Extermination for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Flea Exterminator & Flea Treatment - Buffalo Exterminators | 58 chars |
+| **Meta Description** | Clear fleas from your home with licensed, insured exterminators. Onsite inspection and a custom treatment plan for every room. Call (716) 800-2847 in Buffalo. | 158 chars |
+| **H1** | Flea Treatment for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -571,8 +571,8 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | flea exterminator | - |
 | **Title Tag** | Flea Exterminator in Buffalo, NY - Buffalo Exterminators | 56 chars |
-| **Meta Description** | Flea exterminator in Buffalo, NY. Indoor and yard flea treatment planned around the safety of your family and pets. Call 716-800-2847 for a free estimate. | 154 chars |
-| **H1** | Flea Extermination in Buffalo, NY | - |
+| **Meta Description** | Flea exterminator in Buffalo, NY. Licensed, insured local technicians inspect your home and plan treatment room by room. Call (716) 800-2847 for an estimate. | 157 chars |
+| **H1** | Flea Treatment in Buffalo, NY | - |
 
 ---
 
@@ -583,9 +583,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /flies | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | - | - |
-| **Title Tag** | Fly Exterminator in Western NY - Buffalo Exterminators | 54 chars |
-| **Meta Description** | Stop flies from breeding in your home or business. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | 153 chars |
-| **H1** | Fly Control for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Fly Exterminator & Fly Control - Buffalo Exterminators | 54 chars |
+| **Meta Description** | Control flies in homes and businesses with licensed, insured exterminators. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | 154 chars |
+| **H1** | Fly Control for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -597,7 +597,7 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Fly Exterminator in Buffalo, NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Fly exterminator in Buffalo, NY. We find where flies breed and treat homes, restaurants and other businesses. Call 716-800-2847 for a free estimate today. | 154 chars |
+| **Meta Description** | Fly exterminator in Buffalo, NY. A licensed local team inspects your home or business and plans treatment at the source. Call (716) 800-2847 for an estimate. | 157 chars |
 | **H1** | Fly Control in Buffalo, NY | - |
 
 ---
@@ -609,9 +609,9 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /ticks | - |
 | **Template** | SERVICE | - |
 | **Target Keyword** | - | - |
-| **Title Tag** | Tick Exterminator in Western NY - Buffalo Exterminators | 55 chars |
-| **Meta Description** | Keep ticks off your family and pets this season. Onsite inspection, a customized treatment plan and our 100% service commitment. Free estimates in WNY. | 151 chars |
-| **H1** | Tick Control for Buffalo-Area Homes and Businesses | - |
+| **Title Tag** | Tick Exterminator & Tick Control - Buffalo Exterminators | 56 chars |
+| **Meta Description** | Reduce ticks around your home and yard with licensed, insured technicians. Onsite inspection and a custom treatment plan. Call (716) 800-2847 in Buffalo. | 153 chars |
+| **H1** | Tick Control for Buffalo Homes and Businesses | - |
 
 ---
 
@@ -623,7 +623,7 @@ This document provides the title tag, meta description and H1 for every route in
 | **Template** | SERVICE-LOCATION | - |
 | **Target Keyword** | - | - |
 | **Title Tag** | Tick Exterminator in Buffalo, NY - Buffalo Exterminators | 56 chars |
-| **Meta Description** | Tick exterminator in Buffalo, NY. Yard treatments that help protect your family and pets from ticks all season. Call 716-800-2847 for a free estimate today. | 156 chars |
+| **Meta Description** | Tick exterminator in Buffalo, NY. Licensed local technicians inspect your yard and plan treatment where ticks live. Call (716) 800-2847 for a free estimate. | 156 chars |
 | **H1** | Tick Control in Buffalo, NY | - |
 
 ---
@@ -632,38 +632,34 @@ This document provides the title tag, meta description and H1 for every route in
 
 Generated by `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping meta-mapping.md`.
 
-| Check | Value |
-|-------|-------|
-| Pages in mapping | 42 |
+| Check | Result |
+|-------|--------|
+| Plan records parsed | 42 |
 | Titles present | 42 |
 | Descriptions present | 42 |
 | H1s present | 42 |
-| Title length range | 50-60 |
-| Description length range | 150-159 |
-| Titles over 60 | 0 |
-| Descriptions over 160 | 0 |
-| Duplicate titles | 0 |
-| Duplicate descriptions | 0 |
+| Title length range | 48-60 chars (cap 60) |
+| Description length range | 150-160 chars (cap 160) |
+| Unique titles | 42 of 42 |
+| Unique descriptions | 42 of 42 |
 | plan_violations | none |
 
 ---
 
 ## Title Tag Guidelines Applied
 
-Each title names the page's pest or service and its place, then the brand at the end after ` - `.
+Each title names the page's main subject (pest service or pest control) and place (Buffalo, or the served area) and ends with the brand after ` - `.
 
 - **Brand:** Included at end with separator (` - `)
-- **Uniqueness:** Each page has a distinct title
-- **Place:** SERVICE pages name Western NY (the region in `facts/market.yaml`), SERVICE-LOCATION and LOCATION pages name Buffalo, NY, and SERVICE-AREA pages name their town
-- **Length:** 50-60 characters
+- **Uniqueness:** Each page has a distinct title. Service hub pages lead with the service and its scope. Buffalo service pages lead with the service and Buffalo, NY.
 
 ---
 
 ## Meta Description Guidelines Applied
 
 1. **Length:** 150-160 characters
-2. **Call to action:** Every description ends with a free-estimate call to action (`facts/trust.yaml#pricing_stance`)
-3. **Claims:** Only record-backed claims are used: licensed and insured (`facts/trust.yaml`), the 100% service commitment (`facts/trust.yaml#guarantees`), the Buffalo office address and phone (`locations/buffalo-ny/info.md`)
+2. **Call to action:** Every description ends with the Buffalo office phone number, (716) 800-2847
+3. **Claims:** Only record-backed claims are used: licensed and insured, onsite inspection, custom treatment plan, free estimate (`facts/trust.yaml`), office at 567 Exchange St (`locations/buffalo-ny/info.md`)
 4. **Uniqueness:** Each page has a distinct description
 
 ---
@@ -673,4 +669,4 @@ Each title names the page's pest or service and its place, then the brand at the
 - **Deliverable:** Meta mapping for 42 pages
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** No business record states the business name. "Buffalo Exterminators" is taken from the site domain buffaloexterminators.com in `locations/*/info.md`. Confirm it before build. Kaisertown and North Buffalo are Buffalo neighborhoods, so their titles and H1s name Buffalo instead of NY.
+- **Notes:** The business records hold no business-name record. `Buffalo Exterminators` is taken from the domain `buffaloexterminators.com` that every location and service record cites. Confirm the brand before build. The page plan has no About or Contact routes, so none are mapped.
