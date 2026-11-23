@@ -724,7 +724,9 @@ current_phase_index: 3
     });
     expect(result.allowed, 'a DONE log on disk must not admit the next slot').toBe(false);
     expect(result.message, 'refusal names the open phase').toContain('development-data-extraction');
-    expect(result.message, 'an open record names the recheck').toContain('recheck-completion.ts');
+    expect(result.message, 'an open record names the recheck for that phase').toEndWith(
+      'bun .claude/hooks/scripts/recheck-completion.ts --step development-data-extraction',
+    );
   });
 });
 
