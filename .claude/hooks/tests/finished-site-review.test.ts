@@ -32,6 +32,7 @@ import {
   assertSiteDistRoot,
   readBuildOriginRoutes,
 } from '../../skills/_shared/libraries/finished-site-review/site-capture';
+import { REVIEW_JUDGMENTS } from '../../skills/_shared/libraries/finished-site-review/review-judgments';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..');
 const FSR_FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'finished-site-review');
@@ -424,7 +425,10 @@ describe('cause fan-out: emit -> batch-lane repair', () => {
       const staged = fs.readdirSync(path.join(tmp, 'handoffs')).filter((f) => f.endsWith('.json'));
       const stagedUnits = staged.flatMap((f) =>
         (readJson(path.join(tmp, 'handoffs', f)).work.items as Record<string, unknown>[]));
-      // Two distinct unit_ids: one repair unit per bound assembly unit.
+      // Exactly two repair units: one per bound assembly unit — the two
+      // same-{producer, unit_id, kind} entries on index coalesce, and a
+      // duplicated unit must fail this count.
+      expect(stagedUnits.length, 'exactly two staged repair units').toBe(2);
       expect(new Set(stagedUnits.map((u) => u.unit_id))).toEqual(new Set(['index', 'about']));
       for (const unit of stagedUnits) {
         const items = (unit.repair as { items: string[] }).items;
@@ -459,6 +463,13 @@ describe('storefront judgment and writer docs', () => {
   const skillDoc = fs.readFileSync(
     path.join(ROOT, 'skills', 'test-verify', 'subroutines', 'verify', 'finished-site-review.md'),
     'utf8');
+
+  test('the doc judgment table and REVIEW_JUDGMENTS agree', () => {
+    // A leaf extending the checklist must update both the table and the
+    // runtime list; drift leaves a written judgment refused at emit.
+    const tableIds = [...skillDoc.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]).sort();
+    expect(tableIds, 'table first-column judgment ids').toEqual([...REVIEW_JUDGMENTS].sort());
+  });
 
   test('finished-site-review.md carries the judgments with their rules', () => {
     for (const judgment of ['first-screen', 'image-delivery', 'card-navigation']) {
