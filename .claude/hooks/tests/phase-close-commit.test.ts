@@ -400,3 +400,71 @@ test('P5: advance-phase --manifest close commits changed paths under output_dir'
   expect(gitStatus('out-par'), 'output_dir clean after the manifest close sweep').toBe('');
   expect(git(['show', 'HEAD:out-par/late.md']), 'late file under output_dir committed').toBe('created after completion under output_dir');
 });
+
+// ============================================================================
+// R6 (F1): a batch handoff declares both a directory and item paths; the
+// close sweep must commit the whole declared directory, not just the item
+// paths the admission baseline rooted on. Realistic source: batch-lane.ts
+// emits deliverable_dir + work.items handoffs for repair lanes.
+// ============================================================================
+
+test('R6: a batch handoff with deliverable_dir and work.items sweeps the whole declared directory at close', () => {
+  writeBlueprintState(BLUEPRINT, 'sys-phase', 0);
+  const a = makeHandoff('r6', {
+    blueprint: BLUEPRINT,
+    phase: 'sys-phase',
+    deliverableDir: 'out-batch',
+    items: [{ unit_id: 'u1', output_path: 'out-batch/service.md' }]
+  });
+  admit(a.rel, a.handoff);
+  write('out-batch/service.md', 'batch unit output\n');
+  write('out-batch/notes.md', 'sibling under the declared directory\n');
+  writeFactsLog(a.handoff.outputs.log_path, ['u1']);
+  completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
+
+  expect(readStatePhase(), 'auto-advance closed the batch phase').toBe('gate-phase');
+  expect(gitStatus('out-batch'), 'declared directory clean after the close sweep').toBe('');
+  expect(git(['show', 'HEAD:out-batch/service.md']), 'item output committed').toBe('batch unit output');
+  expect(git(['show', 'HEAD:out-batch/notes.md']), 'directory sibling committed').toBe('sibling under the declared directory');
+});
+
+// ============================================================================
+// R7 (F2): a staged rename inside a declared root enumerates both sides —
+// the destination path and the source deletion. A rename whose destination
+// leaves the declared root commits only the in-root deletion.
+// ============================================================================
+
+test('R7: a staged rename inside a declared root commits both sides at the close sweep', () => {
+  writeBlueprintState(BLUEPRINT, 'sys-phase', 0);
+  write('out-r/old.md', 'tracked page\n');
+  git(['add', 'out-r/old.md']);
+  git(['commit', '-m', 'seed tracked page']);
+
+  const a = makeHandoff('r7', { blueprint: BLUEPRINT, phase: 'sys-phase', deliverableDir: 'out-r' });
+  admit(a.rel, a.handoff);
+  git(['mv', 'out-r/old.md', 'out-r/new.md']);
+  writeLog(a.handoff.outputs.log_path);
+  completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
+
+  expect(readStatePhase(), 'auto-advance closed the phase').toBe('gate-phase');
+  expect(gitStatus('out-r'), 'declared root clean after the close sweep').toBe('');
+  expect(git(['show', 'HEAD:out-r/new.md']), 'rename destination committed').toBe('tracked page');
+  expect(git(['ls-tree', '--name-only', 'HEAD', 'out-r/old.md']), 'rename source deletion committed').toBe('');
+
+  // A rename whose destination leaves the declared root commits only the
+  // in-root deletion; the outside destination is never staged.
+  const g = makeHandoff('r7g', { blueprint: BLUEPRINT, phase: 'gate-phase', deliverableDir: 'out-r2' });
+  write('out-r2/gone.md', 'tracked gate page\n');
+  git(['add', 'out-r2/gone.md']);
+  git(['commit', '-m', 'seed gate page']);
+  admit(g.rel, g.handoff);
+  git(['mv', 'out-r2/gone.md', 'outside-r2/new.md']);
+  writeLog(g.handoff.outputs.log_path);
+  completeDispatch(dispatchRecord(g.rel), { skillName: SKILL, argsPath: g.rel, handoff: g.handoff });
+
+  const resolution = resolveCheckpointGate({ action: 'approve', phase: 'gate-phase', owner: 'approve-checkpoint' });
+  expect(resolution.status, 'gate resolves').toBe('resolved');
+  expect(gitStatus('out-r2'), 'in-root deletion committed at the close sweep').toBe('');
+  expect(git(['ls-tree', '--name-only', 'HEAD', 'out-r2/gone.md']), 'source deletion committed').toBe('');
+  expect(gitStatus('outside-r2'), 'outside destination never committed').toContain('outside-r2/new.md');
+});
