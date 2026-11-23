@@ -16,6 +16,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
+import { writeLinkedInstallShim } from './_linked-install-helper';
 import { consumerPaths } from '../../workflow/scripts/run-satellite-live-replay';
 import type { ConsumerPaths } from '../../workflow/scripts/run-satellite-live-replay';
 
@@ -117,19 +118,18 @@ test('fixture root without control config or 00-network fails before a consumer,
 
 test('print-plan builds the recorded research inputs before planning', () => {
   const scratch = tmpdir('replay-print-plan-');
+  const shimBin: string = path.join(scratch, 'bin');
+  writeLinkedInstallShim(shimBin);
   const proc = Bun.spawnSync([process.execPath, driver, '--print-plan', '--evidence-dir', path.join(scratch, 'evidence')], {
     cwd: repoRoot,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: { ...process.env, TMPDIR: scratch },
+    env: { ...process.env, TMPDIR: scratch, PATH: shimBin + path.delimiter + (process.env.PATH ?? '') },
   });
   expect(proc.exitCode, proc.stderr.toString()).toBe(0);
   const retainedConsumers: string[] = fs.readdirSync(scratch)
     .filter((entry: string): boolean => entry.startsWith('satellite-live-replay-plan-'));
   expect(retainedConsumers, 'print-plan releases its temporary consumer before exiting').toEqual([]);
-  // selftest-in-core: --print-plan runs git-archive + bun install in a scratch
-  // consumer; 60 s held only while selftest ran alone before core. Under
-  // core's parallel set the install shares CPU and I/O with every member.
 }, 300_000);
 
 test('the research skill declares a finalize route the replay can read', async () => {
