@@ -1,28 +1,41 @@
 #!/usr/bin/env bun
 /**
- * Finished-site-review recording driver (brief-4 D9).
+ * Finished-site-review recording driver (brief-4 D9, site-review-rerecord-by-unit).
  *
  * Records one real 'claude -p' session through launchSkillSession
  * (skipPermissions: false, parent model claude-sonnet-5-5, effort medium,
  * --allowedTools Skill) dispatching Skill: test-verify over the committed
- * built-site fixture selected by SITE_REVIEW_CASE (default 'unacceptable').
- * The consumer at .temp/proof-34b/consumer-site-review is built from this
- * worktree's committed HEAD per run (createAcceptanceConsumer; deleted when
- * the run ends) so the run's skill docs match this lane.
+ * built-site fixture selected by SITE_REVIEW_CASE (acceptable, unacceptable
+ * or carry; default unacceptable). The consumer at
+ * .temp/proof-34b/consumer-site-review is built from this worktree's
+ * committed HEAD per run (createAcceptanceConsumer; deleted when the run
+ * ends) so the run's skill docs match this lane.
  *
  * The producer side is fabricated under the consumer's
- * .temp/proof-34b/site-review/: a dev-assemble-batch handoff naming the
- * assembly manifest/assignments pair, a design-compose-batch handoff naming
- * the compose manifest under design/compositions/, a writer manifest under
- * content/, a project root carrying .build-published.json + .page-map.json +
- * src/data + page sources, and the approved design inputs (tokens, component
- * map + library HTML, composition maps, writer markdown) the review judges
- * against. Status pages carry no manifest units — they are finalize-owned. The same tree is snapshotted into the recording's inputs/
- * so replay can materialize every cited path verbatim.
+ * .temp/proof-34b/site-review-<case>/ lane: a dev-assemble-batch handoff
+ * naming the assembly manifest/assignments pair, a design-compose-batch
+ * handoff naming the compose manifest under design/compositions/, a writer
+ * manifest under content/, a project root carrying .build-published.json +
+ * .page-map.json + src/data + page sources, and the approved design inputs
+ * (tokens, component map + library HTML, composition maps, writer markdown)
+ * the review judges against. Status pages carry no manifest units — they
+ * are finalize-owned. Both service routes share one parameterized page file
+ * (src/pages/services/[service].astro) under the 'service' template
+ * composition, so the capture's unit cover looks at one member and
+ * light-measures the other. The same tree is snapshotted into the
+ * recording's inputs/ so replay can materialize every cited path verbatim.
+ *
+ * SITE_REVIEW_CASE=carry records the second review round: the committed
+ * review-unacceptable recording (override with SITE_REVIEW_BASE_REC) is
+ * restored into the same lane — inputs into the lane root, output into
+ * run/ — a lane-local dist copy gains a new build_id and one edited page,
+ * and the same session reruns; the capture carries every looked-at page
+ * whose render key still matches and re-judges only the changed one.
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
  *   SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+ *   SITE_REVIEW_CASE=carry bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -42,32 +55,84 @@ const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // Trust was accepted once at this path; the builder only reads the trust store.
 const CONSUMER = '/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review';
 const KIT_FIXTURE_REL = '.claude/skills/test-verify/kit/fixtures/finished-site-review';
+const REC_ROOT = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'finished-site-review', 'recordings');
 const CASE = process.env.SITE_REVIEW_CASE ?? 'unacceptable';
-if (CASE !== 'acceptable' && CASE !== 'unacceptable') {
-  console.error('capture: SITE_REVIEW_CASE must be acceptable or unacceptable, got ' + CASE);
+if (CASE !== 'acceptable' && CASE !== 'unacceptable' && CASE !== 'carry') {
+  console.error('capture: SITE_REVIEW_CASE must be acceptable, unacceptable or carry, got ' + CASE);
   process.exit(1);
+}
+// The carry round reruns the unacceptable lane: the render key's
+// dependsOnHash binds resolved design-input paths, so reuse requires the
+// identical lane name.
+const CASE_LANE: Record<string, string> = {
+  acceptable: 'site-review-acceptable',
+  unacceptable: 'site-review-unacceptable',
+  carry: 'site-review-unacceptable',
+};
+const BASE_REC = CASE === 'carry'
+  ? path.resolve(process.env.SITE_REVIEW_BASE_REC ?? path.join(REC_ROOT, 'review-unacceptable'))
+  : '';
+if (CASE === 'carry') {
+  // The prior bound pair findPriorRun must see: review + capture manifest.
+  for (const rel of ['output/site-review/site-review.json', 'output/site-review/capture/capture-manifest.json', 'inputs']) {
+    if (!fs.existsSync(path.join(BASE_REC, rel))) {
+      console.error('capture: SITE_REVIEW_CASE=carry needs a complete review-unacceptable recording at '
+        + BASE_REC + ' (missing ' + rel + ')');
+      process.exit(1);
+    }
+  }
 }
 const REC_REL = '.claude/hooks/tests/fixtures/finished-site-review/recordings/review-' + CASE;
 // Case-suffixed lane dir: sibling worktrees share this consumer and wipe
 // .temp/proof-34b/site-review at run start; a per-case path keeps a run's
 // staged tree from being deleted mid-flight.
-const LANE_REL = '.temp/proof-34b/site-review-' + CASE;
+const LANE_REL = '.temp/proof-34b/' + CASE_LANE[CASE];
 const LANE_ABS = path.join(CONSUMER, LANE_REL);
 const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 
-const SEEDED: Record<string, readonly { judgment: string; routes: readonly string[] }[]> = {
+// Seed expectations per case: one entry per (judgment, route) the fixture
+// plants, matched against the recorded findings' routes[] and producer.
+// Producer sets accept the Step 4 redirect: compose- and writer-bound
+// causes surface as their original producer or as operator after the
+// emit-visible redirect; assembly and unbound causes pin one producer.
+// The unlooked /services/water-main-repair carries no seed by design —
+// the cover light-measures it without judging.
+const SEEDED: Record<string, readonly { judgment: string; route: string; producers: readonly string[] }[]> = {
   unacceptable: [
-    { judgment: 'colors', routes: ['/', '/services/drain-clearing'] },
-    { judgment: 'missing-action', routes: ['/', '/services/drain-clearing', '/services/water-main-repair'] },
-    { judgment: 'shape-fit', routes: ['/', '/services/drain-clearing'] },
-    { judgment: 'status-page', routes: ['/404.html'] },
-    { judgment: 'product-first-screen', routes: ['/products/drain-jetter'] },
-    { judgment: 'image-delivery', routes: ['/products/drain-jetter'] },
-    { judgment: 'card-navigation', routes: ['/products/drain-jetter'] },
+    { judgment: 'colors', route: '/', producers: ['dev-assemble-batch'] },
+    { judgment: 'colors', route: '/services/drain-clearing', producers: ['dev-assemble-batch'] },
+    { judgment: 'missing-action', route: '/', producers: ['dev-assemble-batch'] },
+    { judgment: 'missing-action', route: '/services/drain-clearing', producers: ['design-compose-batch', 'operator'] },
+    { judgment: 'shape-fit', route: '/', producers: ['write-batch', 'operator'] },
+    { judgment: 'shape-fit', route: '/services/drain-clearing', producers: ['dev-assemble-batch'] },
+    { judgment: 'status-page', route: '/404.html', producers: ['operator'] },
+    { judgment: 'first-screen', route: '/products/drain-jetter', producers: ['dev-assemble-batch'] },
+    { judgment: 'image-delivery', route: '/products/drain-jetter', producers: ['dev-assemble-batch'] },
+    { judgment: 'card-navigation', route: '/products/drain-jetter', producers: ['dev-assemble-batch'] },
+  ],
+  // Round two re-judges only the changed product page; carried pages keep
+  // their round-one findings by cause.
+  carry: [
+    { judgment: 'colors', route: '/', producers: ['dev-assemble-batch'] },
+    { judgment: 'colors', route: '/services/drain-clearing', producers: ['dev-assemble-batch'] },
+    { judgment: 'missing-action', route: '/', producers: ['dev-assemble-batch'] },
+    { judgment: 'missing-action', route: '/services/drain-clearing', producers: ['design-compose-batch', 'operator'] },
+    { judgment: 'shape-fit', route: '/', producers: ['write-batch', 'operator'] },
+    { judgment: 'shape-fit', route: '/services/drain-clearing', producers: ['dev-assemble-batch'] },
+    { judgment: 'status-page', route: '/404.html', producers: ['operator'] },
+    { judgment: 'first-screen', route: '/products/drain-jetter', producers: ['dev-assemble-batch'] },
+    { judgment: 'image-delivery', route: '/products/drain-jetter', producers: ['dev-assemble-batch'] },
+    { judgment: 'card-navigation', route: '/products/drain-jetter', producers: ['dev-assemble-batch'] },
   ],
   acceptable: [],
 };
+
+// The carry round re-captures exactly the changed page and carries the
+// other looked-at routes; anything else means the product's render-key
+// carry did not engage.
+const CARRY_FRESH_ROUTE = '/products/drain-jetter';
+const CARRY_CARRIED_ROUTES = ['/', '/404.html', '/services/drain-clearing', '/thank-you'];
 
 function fail(msg: string): never {
   throw new Error('capture: ' + msg);
@@ -172,20 +237,34 @@ function verifyDispatches(recordingDir: string, session: SessionRecord, expected
 // Producer-shaped fixture tree under the consumer's .temp lane dir.
 // ---------------------------------------------------------------------------
 
-// Page units the assembly/compose/writer manifests carry. Status pages are
-// finalize-owned (dev-build-astro/finalize/page-assembly-finalize runs after
-// the page batches): they get project page sources and a .page-map.json row
-// but never a manifest unit, unit spec, composition, or writer file.
+// Page units the assembly/compose/writer manifests carry. One unit per page
+// file: the two service routes share src/pages/services/[service].astro, so
+// both resolve to the single 'services' assembly unit under the 'service'
+// template composition. Status pages are finalize-owned
+// (dev-build-astro/finalize/page-assembly-finalize runs after the page
+// batches): they get project page sources and a .page-map.json row but
+// never a manifest unit, unit spec, composition, or writer file.
 const SLUGS = [
   { unit_id: 'index', page: 'src/pages/index.astro', spec: 'index', route: '/' },
-  { unit_id: 'services-drain-clearing', page: 'src/pages/services-drain-clearing.astro', spec: 'services-drain-clearing', route: '/services/drain-clearing' },
-  { unit_id: 'services-water-main-repair', page: 'src/pages/services-water-main-repair.astro', spec: 'services-water-main-repair', route: '/services/water-main-repair' },
+  { unit_id: 'services', page: 'src/pages/services/[service].astro', spec: 'services', route: '/services/drain-clearing' },
   { unit_id: 'products-drain-jetter', page: 'src/pages/products-drain-jetter.astro', spec: 'products-drain-jetter', route: '/products/drain-jetter' },
 ] as const;
 
 const STATUS_PAGES = [
   { page: 'src/pages/thank-you.astro', route: '/thank-you' },
   { page: 'src/pages/404.astro', route: '/404.html' },
+] as const;
+
+// The page-map rows the project's .page-map.json carries: member unit_ids
+// per route (the template family resolves members through them, not through
+// the batch unit ids) and one real src/pages source each.
+const PAGE_MAP_ROWS = [
+  { route: '/', unit_id: 'index', page: 'src/pages/index.astro' },
+  { route: '/services/drain-clearing', unit_id: 'drain-clearing', page: 'src/pages/services/[service].astro' },
+  { route: '/services/water-main-repair', unit_id: 'water-main-repair', page: 'src/pages/services/[service].astro' },
+  { route: '/products/drain-jetter', unit_id: 'products-drain-jetter', page: 'src/pages/products-drain-jetter.astro' },
+  { route: '/thank-you', unit_id: null, page: 'src/pages/thank-you.astro' },
+  { route: '/404.html', unit_id: null, page: 'src/pages/404.astro' },
 ] as const;
 
 const WRITER_UNITS = [
@@ -200,7 +279,7 @@ const ASSEMBLY_REL = LANE_REL + '/assembly';
 const PROJECT_REL = LANE_REL + '/project';
 const CONTENT_REL = LANE_REL + '/content';
 const RUN_REL = LANE_REL + '/run';
-const DIST_ROOT_INPUT = '/' + KIT_FIXTURE_REL + '/' + CASE + '/dist';
+const DIST_ROOT_INPUT = CASE === 'carry' ? '/' + LANE_REL + '/dist' : '/' + KIT_FIXTURE_REL + '/' + CASE + '/dist';
 
 function fabricateProducerTree(fixtureCase: string): void {
   fs.rmSync(LANE_ABS, { recursive: true, force: true });
@@ -212,11 +291,16 @@ function fabricateProducerTree(fixtureCase: string): void {
   // src/data from the same root.
   const fixturePublished = path.join(ROOT, KIT_FIXTURE_REL, fixtureCase, 'project', '.build-published.json');
   copyFile(fixturePublished, path.join(LANE_ABS, 'project', '.build-published.json'));
-  const allRoutes = [...SLUGS, ...STATUS_PAGES];
   writeJson(path.join(LANE_ABS, 'project', '.page-map.json'),
-    allRoutes.map((s) => ({ route: s.route, data_file: null, template: s.page, sources: [] })));
+    PAGE_MAP_ROWS.map((s) => ({
+      route: s.route,
+      unit_id: s.unit_id,
+      data_file: s.unit_id === null ? null : 'src/data/' + s.unit_id + '.json',
+      template: 'src/layouts/Base.astro',
+      sources: [s.page],
+    })));
   writeText(path.join(LANE_ABS, 'project', 'src', 'data', '.gitkeep'), '');
-  for (const s of allRoutes) {
+  for (const s of [...SLUGS, ...STATUS_PAGES]) {
     const name = 'unit_id' in s ? s.unit_id : s.page;
     writeText(path.join(LANE_ABS, 'project', s.page),
       '---\n// ' + name + ' page assembly output (fixture)\n---\n<html><body>' + name + '</body></html>\n');
@@ -289,12 +373,6 @@ function fabricateProducerTree(fixtureCase: string): void {
     '',
   ].join('\n'));
 
-  const drainContactSection: Record<string, unknown> = isUnacceptable
-    // Unacceptable seed: the approved composition omits the contact action
-    // entirely and the delivered page renders none — the needed action was
-    // never declared, so the finding belongs to design-compose-batch.
-    ? { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand' }
-    : { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', actions: [{ label: 'Book a drain survey', href: '/thank-you' }] };
   const compositions: Record<string, unknown> = {
     'products-drain-jetter': {
       $schema: 'template-composition-v1',
@@ -314,34 +392,26 @@ function fabricateProducerTree(fixtureCase: string): void {
         { order: 2, component: 'comp-section-list', content_mapping: 'services', surface: 'light', shape: 'list' },
       ] },
     },
-    'services-drain-clearing': {
-      $schema: 'template-composition-v1',
-      page: '/services/drain-clearing',
-      contentArea: { sections: [
-        { order: 1, component: 'comp-section-content', content_mapping: 'service-detail', surface: 'light' },
-        { order: 2, component: 'comp-section-prices', content_mapping: 'prices', surface: 'light', shape: 'list' },
-        drainContactSection,
-      ] },
-    },
   };
   for (const [slug, doc] of Object.entries(compositions)) {
     writeJson(path.join(LANE_ABS, 'design', 'compositions', 'custom', slug + '.json'), doc);
   }
 
   // Template composition: the 'service' family's approved composition at
-  // templates/service.json covers both service routes. /services/drain-clearing
-  // carries its own custom/<slug>.json so it binds the custom unit;
-  // /services/water-main-repair has no custom file, so this template is its
-  // page-level authority and its findings bind the unit_type: template unit.
+  // templates/service.json covers both service routes through their
+  // .page-map.json member unit_ids listed in pages. With no custom/<slug>.json
+  // for either route the template is the page-level authority and its
+  // findings bind the unit_type: template unit.
   const serviceCtaSection: Record<string, unknown> = isUnacceptable
-    // Same composition-omission seed as drain-clearing, on the template unit:
-    // the CTA section renders but the needed booking action was never declared.
+    // Composition-omission seed: the CTA section renders but the needed
+    // booking action was never declared.
     ? { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', shape: 'cta' }
     : { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', shape: 'cta', actions: [{ label: 'Book an emergency repair', href: '/thank-you' }] };
   writeJson(path.join(LANE_ABS, 'design', 'compositions', 'templates', 'service.json'), {
     $schema: 'template-composition-v1',
     templateType: 'SERVICE',
     pageCount: 2,
+    pages: ['drain-clearing', 'water-main-repair'],
     chrome: { header: 'comp-header-main', footer: 'comp-footer-main', sidebar: null, breadcrumbs: null },
     contentArea: { sections: [
       { order: 1, component: 'comp-section-content', content_mapping: 'service-detail', surface: 'light' },
@@ -379,15 +449,6 @@ function fabricateProducerTree(fixtureCase: string): void {
     '    wireframe_path: null',
     '    mockup_path: null',
     '    status: complete',
-    '  - unit_id: services-drain-clearing',
-    '    unit_type: custom',
-    '    path: custom/services-drain-clearing.json',
-    '    content_files: [/' + CONTENT_REL + '/service-pages/drain-clearing.md]',
-    '    component_map_path: /' + DESIGN_REL + '/component-map/_component-map.json',
-    '    tokens_path: /' + DESIGN_REL + '/tokens.yaml',
-    '    wireframe_path: null',
-    '    mockup_path: null',
-    '    status: complete',
     '  - unit_id: products-drain-jetter',
     '    unit_type: custom',
     '    path: custom/products-drain-jetter.json',
@@ -406,7 +467,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     '    wireframe_path: /' + DESIGN_REL + '/wireframes/service.md',
     '    mockup_path: null',
     '    status: complete',
-    'total_units: 4',
+    'total_units: 3',
     'total_batches: 1',
     'units_per_batch: 8',
     '',
@@ -416,7 +477,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     '  units_per_agent_per_round: 8',
     'batches:',
     '  - batch_id: 1',
-    '    unit_ids: [index, services-drain-clearing, service, products-drain-jetter]',
+    '    unit_ids: [index, service, products-drain-jetter]',
     '',
   ].join('\n'));
 
@@ -619,10 +680,9 @@ function fabricateProducerTree(fixtureCase: string): void {
     '',
   ].join('\n'));
 
-  // Assembly manifest: one unit per authored page route (status pages are
-  // finalize-owned and never appear here). The rendered-review derivation
-  // matches a finding's route slug on unit_id or the stem of path; unit_id
-  // equals the derivation slug for every carried route.
+  // Assembly manifest: one unit per page file. Both service routes resolve
+  // to the shared 'services' unit through the page map's single src/pages
+  // source; status pages are finalize-owned and never appear here.
   const unitLines = SLUGS.map((s) => [
     '  - unit_id: ' + s.unit_id,
     '    unit_type: page',
@@ -720,10 +780,38 @@ function fabricateProducerTree(fixtureCase: string): void {
   });
 }
 
+// The carry round: restore the committed round-one run into the same lane,
+// then build a lane-local dist with a new build_id and one edited page.
+// Restoring inputs/ + output/ gives findPriorRun the bound manifest/review
+// pair at run/site-review/; the lane name stays identical because the
+// render key's dependsOnHash binds resolved design-input paths.
+function restoreCarryLane(): void {
+  fs.rmSync(LANE_ABS, { recursive: true, force: true });
+  copyDir(path.join(BASE_REC, 'inputs'), LANE_ABS);
+  copyDir(path.join(BASE_REC, 'output'), path.join(LANE_ABS, 'run'));
+
+  copyDir(path.join(ROOT, KIT_FIXTURE_REL, 'unacceptable', 'dist'), path.join(LANE_ABS, 'dist'));
+  const pageRel = path.join('products', 'drain-jetter.html');
+  const pageAbs = path.join(LANE_ABS, 'dist', pageRel);
+  const html = fs.readFileSync(pageAbs, 'utf8');
+  if (!html.includes('Weight: 96 kg dry')) {
+    fail('carry edit target not found in ' + pageAbs);
+  }
+  // One looked-at page changed: a spec value the judgments do not read, so
+  // the round-two review re-judges this page and keeps the seeds.
+  fs.writeFileSync(pageAbs, html.replace('Weight: 96 kg dry', 'Weight: 97 kg dry'));
+  const buildId = 'carry-' + execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const origin = readJson(path.join(LANE_ABS, 'dist', '.build-origin.json')) as Record<string, unknown>;
+  writeJson(path.join(LANE_ABS, 'dist', '.build-origin.json'), { ...origin, build_id: buildId, built_root: '/' + LANE_REL + '/dist' });
+  const published = readJson(path.join(LANE_ABS, 'project', '.build-published.json')) as Record<string, unknown>;
+  writeJson(path.join(LANE_ABS, 'project', '.build-published.json'), { ...published, build_id: buildId });
+}
+
 function buildHandoff(): Record<string, unknown> {
+  const isCarry = CASE === 'carry';
   return {
     $schema: 'handoff-v1',
-    id: 'fsr-test-verify',
+    id: 'fsr-test-verify-' + CASE,
     mode: 'direct',
     skill: 'test-verify',
     // Direct dispatch: inject-context resolves handoff.route only when
@@ -735,7 +823,9 @@ function buildHandoff(): Record<string, unknown> {
     objective: [
       'Run the render-minimal verification route over the published Acme Drains fixture build.',
       'The verified phase is development-render-verify of blueprint local-business-website.',
-      'Judge every route in dist_root/.build-origin.json against the approved design inputs.',
+      isCarry
+        ? 'This is the second review round on this lane: one looked-at page changed in the new dist; judge the looked-at routes the capture selects (carried pages are not judged again).'
+        : 'Judge the looked-at routes the capture selects — the per-unit cover plus every custom and status page — against the approved design inputs; routes outside the looked-at set are light-measured only.',
       'This direct handoff carries no blueprint field; findings.json must still record',
       'blueprint "local-business-website" and route "development-render-verify" per the',
       'Step 4 repairs epilogue.',
@@ -810,9 +900,9 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
   return session;
 }
 
-// findings.json entries carry the route inside items[] ('route: <path>'),
-// not as a top-level field.
-interface Finding { items?: string[]; judgment?: string; producer?: string }
+// findings.json entries carry their routes in routes[] under the cause
+// contract; findings.json itself sits under the resolved run dir.
+interface Finding { routes?: string[]; cause?: string; judgment?: string; producer?: string }
 
 // The Step 4 epilogue resolves the run dir as run_dir from the handoff, else
 // <deliverable_dir>/_variant-review (gate-repairs.ts run-dir). The handoff
@@ -830,16 +920,12 @@ function reportSeeded(): void {
   const findings = fs.existsSync(findingsPath)
     ? (((readJson(findingsPath) as { findings?: Finding[] }).findings) ?? [])
     : [];
-  // findings.json entries carry the route inside items[]: current runs write
-  // it bare at index 1 (items[0] is the judgment); older recordings used a
-  // 'route: <path>' prefix. Accept both (same rule as the replay test).
-  const routeOf = (f: Finding): string =>
-    (f.items ?? []).find((i) => i.startsWith('route: '))?.slice(7).trim()
-    ?? f.items?.[1]?.trim() ?? '';
   const missing = SEEDED[CASE].filter((s) =>
-    !findings.some((f) => f.judgment === s.judgment && (s.routes as readonly string[]).includes(routeOf(f))));
+    !findings.some((f) => f.judgment === s.judgment
+      && Array.isArray(f.routes) && f.routes.includes(s.route)
+      && (s.producers as readonly string[]).includes(f.producer ?? '')));
   for (const m of missing) {
-    console.error('capture: MISSING seeded judgment ' + m.judgment + ' on ' + m.routes.join(' '));
+    console.error('capture: MISSING seeded judgment ' + m.judgment + ' on ' + m.route);
   }
   if (!fs.existsSync(siteReviewPath)) {
     console.error('capture: site-review.json missing at ' + siteReviewPath);
@@ -849,20 +935,41 @@ function reportSeeded(): void {
   }
 }
 
+// Carry result check: the round-two capture must re-judge exactly the
+// changed page and carry the rest; a different split means the product's
+// carry did not engage and the session is not the one this leaf pays for.
+function checkCarryManifest(): void {
+  const manifest = readJson(path.join(CONSUMER, RUN_REL, 'site-review', 'capture', 'capture-manifest.json')) as {
+    routes?: { url_path?: string; reused?: boolean }[];
+  };
+  const routes = Array.isArray(manifest.routes) ? manifest.routes : [];
+  const fresh = routes.filter((r) => r.reused === false).map((r) => r.url_path).sort();
+  const carried = routes.filter((r) => r.reused === true).map((r) => r.url_path).sort();
+  const expectedCarried = [...CARRY_CARRIED_ROUTES].sort();
+  if (JSON.stringify(fresh) !== JSON.stringify([CARRY_FRESH_ROUTE])
+    || JSON.stringify(carried) !== JSON.stringify(expectedCarried)) {
+    fail('carry capture did not engage: fresh=' + JSON.stringify(fresh)
+      + ' carried=' + JSON.stringify(carried)
+      + ' expected fresh=["' + CARRY_FRESH_ROUTE + '"] carried=' + JSON.stringify(expectedCarried));
+  }
+}
+
 async function main(): Promise<void> {
   const consumer = await syncConsumer();
   try {
     const recDir = path.join(ROOT, REC_REL);
     fs.rmSync(recDir, { recursive: true, force: true });
 
-    fabricateProducerTree(CASE);
+    if (CASE === 'carry') restoreCarryLane();
+    else fabricateProducerTree(CASE);
     const handoff = buildHandoff();
     const handoffRel = LANE_REL + '/handoffs/test-verify.json';
     writeJson(path.join(CONSUMER, handoffRel), handoff);
     preflight(handoffRel);
     writeJson(path.join(recDir, 'handoff.json'), handoff);
-    // Snapshot the fabricated producer inputs for provenance and replay
-    // materialization (findings cite these consumer-relative /.temp paths).
+    // Snapshot the staged lane for provenance and replay materialization
+    // (findings cite these consumer-relative /.temp paths). The carry lane
+    // snapshot includes the restored round-one run/ and the edited dist/.
     copyDir(LANE_ABS, path.join(recDir, 'inputs'));
 
     const prompt = 'Invoke the Skill tool with skill "test-verify" and args "' + handoffRel + '". Then stop.';
@@ -880,11 +987,13 @@ async function main(): Promise<void> {
     if (!fs.existsSync(runFile(outDir, 'repairs.json'))) {
       console.error('capture: repairs.json missing under ' + outDir);
     }
+    if (CASE === 'carry') checkCarryManifest();
 
     writeJson(path.join(recDir, 'meta.json'), {
       skill: 'test-verify',
       route: 'render-minimal',
       phase: 'development-render-verify',
+      ...(CASE === 'carry' ? { carry_of: 'review-unacceptable', changed_route: CARRY_FRESH_ROUTE } : {}),
       source: { ...LAUNCH, claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim() },
       revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
       captured_at: new Date().toISOString(),
