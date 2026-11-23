@@ -51,14 +51,19 @@ product page and the two finalize-owned status pages are always looked at.
   launch pin, worktree HEAD, capture timestamp and command line; the carry
   recording adds carry_of and changed_route.
 
-The unacceptable recording proves the fail path: cause-keyed seeded
-defects bind dev-assemble-batch (rendered colors on / and the looked
-service member, dropped hero action, assembly-flattened price list on the
-looked service member), the 'service' template unit (contact action the
-template composition never declares on the looked service member — after
-the Step 4 redirect this surfaces under producer operator), write-batch
-(writer-flattened services list on /, also redirected to operator) and
-operator proper (the manifest-less finalize-owned /404.html). It also
+Each session reviews a lane-local copy of the fixture dist under the
+lane's dist/ (recorded in inputs/): the unacceptable copy flattens the
+prices section of /services/drain-clearing into one prose paragraph so
+the shape-fit seed there cannot read as borderline, and its build_id is
+bumped in published and origin records alike. The unacceptable recording
+proves the fail path: cause-keyed seeded defects bind dev-assemble-batch
+(rendered colors on / and the looked service member, dropped hero action,
+assembly-flattened price list on the looked service member), the
+'service' template unit (contact action the template composition never
+declares on the looked service member — after the Step 4 redirect this
+surfaces under producer operator), write-batch (writer-flattened services
+list on /, also redirected to operator) and operator proper (the
+manifest-less finalize-owned /404.html). It also
 seeds one defect per storefront judgment on /products/drain-jetter
 (first-screen: price and Add to basket below the first 800 CSS px;
 image-delivery: a 1600px image rendered at ~305 CSS px; card-navigation: a

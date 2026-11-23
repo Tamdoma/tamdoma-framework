@@ -281,7 +281,10 @@ const ASSEMBLY_REL = LANE_REL + '/assembly';
 const PROJECT_REL = LANE_REL + '/project';
 const CONTENT_REL = LANE_REL + '/content';
 const RUN_REL = LANE_REL + '/run';
-const DIST_ROOT_INPUT = CASE === 'carry' ? '/' + LANE_REL + '/dist' : '/' + KIT_FIXTURE_REL + '/' + CASE + '/dist';
+// Every case reviews a lane-local dist: the fixture dist is copied into
+// the lane so the session reads the same tree the recording inputs ship,
+// and the unacceptable case edits it (see below).
+const DIST_ROOT_INPUT = '/' + LANE_REL + '/dist';
 
 function fabricateProducerTree(fixtureCase: string): void {
   fs.rmSync(LANE_ABS, { recursive: true, force: true });
@@ -293,6 +296,32 @@ function fabricateProducerTree(fixtureCase: string): void {
   // src/data from the same root.
   const fixturePublished = path.join(ROOT, KIT_FIXTURE_REL, fixtureCase, 'project', '.build-published.json');
   copyFile(fixturePublished, path.join(LANE_ABS, 'project', '.build-published.json'));
+
+  // Lane-local dist the session reviews. In the unacceptable case the
+  // prices section is flattened into one prose paragraph — unambiguously
+  // against the composition's shape: list — so the shape-fit seed on the
+  // looked service member cannot read as borderline. The build_id pair
+  // (published vs origin) is bumped together after the edit.
+  copyDir(path.join(ROOT, KIT_FIXTURE_REL, fixtureCase, 'dist'), path.join(LANE_ABS, 'dist'));
+  const originPath = path.join(LANE_ABS, 'dist', '.build-origin.json');
+  const origin = readJson(originPath) as Record<string, unknown>;
+  const publishedPath = path.join(LANE_ABS, 'project', '.build-published.json');
+  const published = readJson(publishedPath) as Record<string, unknown>;
+  writeJson(originPath, { ...origin, built_root: '/' + LANE_REL + '/dist' });
+  writeJson(publishedPath, { ...published, built_root: '/' + LANE_REL + '/dist' });
+  if (isUnacceptable) {
+    const pricesPage = path.join(LANE_ABS, 'dist', 'services', 'drain-clearing.html');
+    const html = fs.readFileSync(pricesPage, 'utf8');
+    const block = '<p class="price">Standard unblock &pound;95</p>\n'
+      + '<p class="price">Root cutting &pound;160</p>\n'
+      + '<p class="price">CCTV survey &pound;120</p>';
+    if (!html.includes(block)) fail('unacceptable seed edit target not found in ' + pricesPage);
+    fs.writeFileSync(pricesPage, html.replace(block,
+      '<p class="price">Standard unblock &pound;95, root cutting &pound;160 and a CCTV survey &pound;120.</p>'));
+    const buildId = 'lane-' + execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    writeJson(originPath, { ...readJson(originPath) as Record<string, unknown>, build_id: buildId });
+    writeJson(publishedPath, { ...readJson(publishedPath) as Record<string, unknown>, build_id: buildId });
+  }
   writeJson(path.join(LANE_ABS, 'project', '.page-map.json'),
     PAGE_MAP_ROWS.map((s) => ({
       route: s.route,
