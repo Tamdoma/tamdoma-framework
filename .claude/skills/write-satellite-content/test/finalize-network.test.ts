@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -20,6 +20,7 @@ import { main as assembleMain } from '../scripts/assemble-page';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 import { evaluateAttempt, unitStatus } from '../../_shared/scripts/unit-outcomes';
 import { runMain } from './run-in-process';
+import { currentBuildInputHashes } from '../../_shared/libraries/build-record';
 import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -1439,5 +1440,113 @@ describe('content-prune finalize', () => {
     for (const rel of ['pages/fresh-post.md', 'evidence/fresh-post.json']) {
       expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), rel)), rel + ' pruned after applied').toBe(true);
     }
+  });
+});
+
+// finalize-no-clock: finalize writes no clock into the per-site files, so a
+// rerun with unchanged inputs produces byte-identical bytes and an unchanged
+// weave_manifest build-input hash, and a one-site edit touches no other site
+// (#860: the stamped manifest is hashed raw into every site's build inputs).
+describe('clock-free finalize', () => {
+  afterEach(() => setSystemTime());
+
+  const SITE_FILES = ['weave-manifest.json', 'refusals.json', 'refusals-explained.md'] as const;
+
+  function siteFiles(repo: RepoFixture, siteId: string): Map<string, Buffer> {
+    const dir = contentDir(repo, siteId);
+    const out = new Map<string, Buffer>();
+    for (const name of SITE_FILES) {
+      const file = path.join(dir, name);
+      if (fs.existsSync(file)) out.set(name, fs.readFileSync(file));
+    }
+    return out;
+  }
+
+  async function weaveManifestHash(repo: RepoFixture, siteId: string): Promise<string> {
+    return (await currentBuildInputHashes(path.join(repo.artifact, siteId))).weave_manifest;
+  }
+
+  // One article per site; site-1's page links the fixture dilutor so its
+  // manifest carries a placed_dilutor_urls row.
+  function writeStableRepo(): RepoFixture {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const siteId of ['site-1', 'site-2']) {
+      const pages = [{ slug: 'page-01', page_kind: 'article' }];
+      writeSitemap(repo, siteId, pages);
+      writeLinkPlan(repo, siteId, pages);
+      writeDilutors(repo, siteId, { 'page-01': [FIXTURE_DILUTOR] });
+      writePage(repo, siteId, 'page-01', 'article',
+        BODY + '\nSee [the fixture resource](https://d.example/fixture) before filing.\n');
+      writeBrief(repo, siteId, 'page-01', 'article');
+      writeEvidence(repo, siteId, 'page-01');
+    }
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-2', 'page-01')]);
+    return repo;
+  }
+
+  test('criterion 1: a second finalize at a later clock leaves every site byte-identical with an unchanged weave_manifest hash', async () => {
+    const repo = writeStableRepo();
+
+    setSystemTime(new Date('2026-11-23T10:00:00Z'));
+    const first = await runFinalize(repo);
+    expectOk(first);
+    const before = new Map(await Promise.all(['site-1', 'site-2'].map(async (siteId) =>
+      [siteId, { files: siteFiles(repo, siteId), hash: await weaveManifestHash(repo, siteId) }] as const
+    )));
+    for (const siteId of ['site-1', 'site-2']) {
+      expect(before.get(siteId)!.files.size, siteId + ' outputs written').toBe(SITE_FILES.length);
+    }
+
+    setSystemTime(new Date('2026-11-24T10:00:00Z'));
+    const second = await runFinalize(repo);
+    expectOk(second);
+
+    for (const siteId of ['site-1', 'site-2']) {
+      const after = { files: siteFiles(repo, siteId), hash: await weaveManifestHash(repo, siteId) };
+      const prior = before.get(siteId)!;
+      for (const name of SITE_FILES) {
+        expect(after.files.get(name)?.equals(prior.files.get(name)!), siteId + '/' + name + ' changed between runs').toBe(true);
+      }
+      expect(after.hash, siteId + ' weave_manifest input hash changed').toBe(prior.hash);
+    }
+  });
+
+  test('criterion 2: a re-assembled page through assemble-page.ts changes only its own site', async () => {
+    const repo = writeStableRepo();
+
+    setSystemTime(new Date('2026-11-23T10:00:00Z'));
+    const first = await runFinalize(repo);
+    expectOk(first);
+    const site1ManifestBefore = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'));
+    const site2Before = { files: siteFiles(repo, 'site-2'), hash: await weaveManifestHash(repo, 'site-2') };
+
+    // Re-assemble site-1/page-01 from a changed body between the two runs.
+    const draftBody = '\nA revised intro paragraph.\n\nSee [the fixture resource](https://d.example/fixture) before filing.\n';
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
+    writeFile(bodyPath, draftBody);
+    writeAssemblyBrief(repo, 'site-1', 'page-01');
+    writeUnstampedEvidence(repo, 'site-1', 'page-01', draftBody, { slug: 'page-01' });
+    const assembled = await runMain(assembleMain, [path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'), bodyPath], {
+      repoRoot: repo.root,
+      specRoot: specRoot(repo)
+    });
+    expectOk(assembled);
+
+    setSystemTime(new Date('2026-11-24T10:00:00Z'));
+    const second = await runFinalize(repo);
+    expectOk(second);
+
+    // The edited page lands: site-1's manifest carries the new body hash.
+    const site1ManifestAfter = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'));
+    expect(site1ManifestAfter.equals(site1ManifestBefore), 'site-1 weave-manifest.json unchanged after its page was re-assembled').toBe(false);
+
+    // No other site moved: site-2's three files and input hash are untouched.
+    const site2After = { files: siteFiles(repo, 'site-2'), hash: await weaveManifestHash(repo, 'site-2') };
+    for (const name of SITE_FILES) {
+      expect(site2After.files.get(name)?.equals(site2Before.files.get(name)!), 'site-2/' + name + ' changed').toBe(true);
+    }
+    expect(site2After.hash, 'site-2 weave_manifest input hash changed').toBe(site2Before.hash);
   });
 });
