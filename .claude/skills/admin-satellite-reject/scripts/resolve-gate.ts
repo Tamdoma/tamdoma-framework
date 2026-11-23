@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
-import type { CheckpointResolutionResult } from '../../../hooks/infrastructure/hook-state';
+import type { CheckpointResolutionResult, StampedCheckpointGate } from '../../../hooks/infrastructure/hook-state';
+import { specPath } from '../../../hooks/infrastructure/paths';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { cycleBaseline, setGateIntent, type CycleSite, type GateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeHaltReasons, type LedgerSchemaVersion, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -46,12 +47,17 @@ export async function rejectSatelliteGate(networkId: string, siteIds: string[], 
     } else {
       // Commit the prepared site halts after the gate checks pass and before it advances.
       await writeHaltReasons(networkId, siteIds, reason, (beforeResolve) => {
+        const gate = getCheckpointGate();
+        if (!gate?.prompt_stamp) {
+          haltReject('SATELLITE_APPROVAL_UNSTAMPED', networkId, specPath('orchestrator', '.hook-state.json'), 'a stamped operator prompt is required to approve');
+        }
         requireResolved(resolveCheckpointGate({
           action: 'approve',
           phase: 'network-human-gate',
           owner: 'admin-satellite-approve',
           actor: 'admin-satellite-reject',
           expectedBinding: { key: 'network_id', value: networkId },
+          proof: { kind: 'stamp', stampedGate: gate as StampedCheckpointGate },
           beforeResolve
         }));
       });

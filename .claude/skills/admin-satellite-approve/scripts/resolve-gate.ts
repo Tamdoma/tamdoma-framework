@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
-import type { CheckpointResolutionResult } from '../../../hooks/infrastructure/hook-state';
+import type { CheckpointResolutionResult, GateApprovalProof, StampedCheckpointGate } from '../../../hooks/infrastructure/hook-state';
 import { getStateMdPath } from '../../../hooks/infrastructure/hook-state-core';
 import type { CheckpointGateState } from '../../../hooks/infrastructure/hook-state-core';
 import { specPath } from '../../../hooks/infrastructure/paths';
@@ -165,7 +165,7 @@ const capsValid = (caps: SpendCaps): boolean =>
   Number.isFinite(caps.max_network_spend) && caps.max_network_spend > 0
   && Number.isFinite(caps.max_account_spend) && caps.max_account_spend > 0;
 
-export async function approveSatelliteGate(networkId: string, nowIso = new Date().toISOString(), caps?: SpendCaps): Promise<void> {
+export async function approveSatelliteGate(networkId: string, nowIso: string, caps: SpendCaps | undefined, proof: GateApprovalProof): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   if (ledger._schema_version === '0.3.0') {
     throw new Error(`SATELLITE_APPROVAL_REFUSED: network_id=${networkId} frozen 0.3.0 ledgers take no approval; only shutdown acts on them`);
@@ -210,7 +210,8 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
     action: 'approve',
     phase: 'network-human-gate',
     owner: 'admin-satellite-approve',
-    expectedBinding: { key: 'network_id', value: networkId }
+    expectedBinding: { key: 'network_id', value: networkId },
+    proof
   });
   if (resolution.status !== 'resolved') {
     throw new Error(`SATELLITE_APPROVAL_RESOLVE_REFUSED: network_id=${networkId} ${resolutionDetail(resolution)}`);
@@ -275,7 +276,7 @@ export async function approveSatelliteGateFromIntent(networkId: string, nowIso: 
           'site_id=' + recorded.site_id + ' build_record_hash ' + recordHash + ' vs intent ' + recorded.build_record_hash + ' dist_tree_hash ' + distHash + ' vs intent ' + recorded.dist_tree_hash);
       }
     }
-    await approveSatelliteGate(networkId, nowIso);
+    await approveSatelliteGate(networkId, nowIso, undefined, { kind: 'recorded_intent', recordedAt: intent.recorded_at });
   }
 
   // Step 2: consume the intent only once the gate is gone and the run moved
@@ -352,7 +353,11 @@ if (require.main === module) {
           }
           return parsed;
         })();
-    approveSatelliteGate(networkId, new Date().toISOString(), caps).then(() => {
+    const gate = getCheckpointGate();
+    if (!gate?.prompt_stamp) {
+      throw new Error(`SATELLITE_APPROVAL_UNSTAMPED: network_id=${networkId}`);
+    }
+    approveSatelliteGate(networkId, new Date().toISOString(), caps, { kind: 'stamp', stampedGate: gate as StampedCheckpointGate }).then(() => {
       process.stdout.write('DONE\n');
     });
   }

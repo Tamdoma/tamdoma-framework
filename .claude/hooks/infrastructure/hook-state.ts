@@ -221,17 +221,20 @@ export {
   deleteBlueprintPhaseRecords,
   collectClosingRoots,
   applyPendingCheckpointToStateContent,
-  clearPendingCheckpointFromStateContent
+  clearPendingCheckpointFromStateContent,
+  formatCheckpointApprovalCommand
 } from './hook-state-checkpoint';
 export type {
   BlueprintEntryInput,
   BlueprintEntryResult,
   CheckedAdvanceResult,
   CheckpointResolutionResult,
+  GateApprovalProof,
   PhaseAdvanceResult,
   ProgressionOutcome,
   ReconcilePhaseResult,
-  RewindResult
+  RewindResult,
+  StampedCheckpointGate
 } from './hook-state-checkpoint';
 
 export { readLiveHeldFiles, renderHeldPrint } from './step-commit';
