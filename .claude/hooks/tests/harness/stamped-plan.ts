@@ -6,6 +6,6 @@ import { toYaml } from '../../../skills/arch-research-keywords/scripts/keyword-r
 
 export function writeStampedPlan(iaText: string, file: string): string {
   const routes: { route: string }[] = [...new Set(parseIaRows(iaText).map((row) => row.route))].map((route: string) => ({ route }));
-  fs.writeFileSync(file, toYaml(stampPlan(iaText, { routes }, [])));
+  fs.writeFileSync(file, toYaml(stampPlan(iaText, { routes })));
   return file;
 }

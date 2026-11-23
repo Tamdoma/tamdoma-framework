@@ -172,259 +172,195 @@ pages:
   - route: /locations/buffalo-ny/alden
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Alden
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/amherst
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Amherst
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/cheektowaga
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Cheektowaga
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/clarence
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Clarence
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/depew
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Depew
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/east-aurora
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: East Aurora
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/eden
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Eden
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/hamburg
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Hamburg
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/kaisertown
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Kaisertown
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/kenmore
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Kenmore
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/lackawanna
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Lackawanna
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/lancaster
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Lancaster
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/north-buffalo
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: North Buffalo
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/orchard-park
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Orchard Park
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/west-seneca
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: West Seneca
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /locations/buffalo-ny/williamsville
     page_role: geo_area
     template_type: SERVICE-AREA
-    stem: location
+    stem: service-area
     services: []
     locks: []
     disclosures: []
     office: buffalo-ny
     area: Williamsville
     evidence:
-      kind: read
-      read:
-        id: buffalo-new-york-united-states--pest-control
-        query: pest control
-        place: Buffalo,New York,United States
-      borrowed_from: /locations/buffalo-ny
+      kind: facts_only
+      reason: no_read
   - route: /mice
     page_role: service
     template_type: SERVICE

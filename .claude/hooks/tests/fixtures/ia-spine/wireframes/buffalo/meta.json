@@ -9,7 +9,7 @@
     {
       "step": "batch-create",
       "exit": 0,
-      "stdout": "/var/tmp/akr-1000/6855/658183ec/wf-repair-buffalo-RUvgqs/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n/var/tmp/akr-1000/6855/658183ec/wf-repair-buffalo-RUvgqs/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json\n"
+      "stdout": "/var/tmp/akr-1000/6855/929dc758/wf-buffalo-rec3-9mokrw/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n/var/tmp/akr-1000/6855/929dc758/wf-buffalo-rec3-9mokrw/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json\n"
     },
     {
       "step": "wireframing",
@@ -29,7 +29,7 @@
     {
       "step": "content-parsing",
       "exit": 0,
-      "stdout": "{\n  \"ok\": true,\n  \"action\": \"content-parsing\",\n  \"integration\": \"dataforseo\",\n  \"profile\": \"local\",\n  \"manifest\": \"manifest-20261117T132742.001-fd49c107.json\",\n  \"answered\": 0,\n  \"reused\": 65,\n  \"spent\": 0,\n  \"cost_state\": \"exact\",\n  \"tasks\": [\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-43b17600cfe4400e.json\",\n      \"fingerprint\": \"43b17600cfe4400e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a87480d8d212b640.json\",\n      \"fingerprint\": \"a87480d8d212b640\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cfdd8aaace655f25.json\",\n      \"fingerprint\": \"cfdd8aaace655f25\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bd278e4e9f0f4b63.json\",\n      \"fingerprint\": \"bd278e4e9f0f4b63\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2d9d0f0c9c0d4ef3.json\",\n      \"fingerprint\": \"2d9d0f0c9c0d4ef3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9309292f14854efb.json\",\n      \"fingerprint\": \"9309292f14854efb\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-373f2ffe9fe9bef7.json\",\n      \"fingerprint\": \"373f2ffe9fe9bef7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feea06e000049228.json\",\n      \"fingerprint\": \"feea06e000049228\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-5e7a3a40272c8880.json\",\n      \"fingerprint\": \"5e7a3a40272c8880\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea39a2088c2c28ee.json\",\n      \"fingerprint\": \"ea39a2088c2c28ee\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8027f4f656f5075f.json\",\n      \"fingerprint\": \"8027f4f656f5075f\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f538cd870be21c.json\",\n      \"fingerprint\": \"f1f538cd870be21c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-142979006139001b.json\",\n      \"fingerprint\": \"142979006139001b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e45206efbc03d0f8.json\",\n      \"fingerprint\": \"e45206efbc03d0f8\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-426cb99d4d9077a9.json\",\n      \"fingerprint\": \"426cb99d4d9077a9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-3f67aa69d95783fd.json\",\n      \"fingerprint\": \"3f67aa69d95783fd\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ad514057ee043123.json\",\n      \"fingerprint\": \"ad514057ee043123\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-d229a9e39399c628.json\",\n      \"fingerprint\": \"d229a9e39399c628\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e03b96a4aa8e0036.json\",\n      \"fingerprint\": \"e03b96a4aa8e0036\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2e389ff86aa07938.json\",\n      \"fingerprint\": \"2e389ff86aa07938\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6afdcbe046f1ac36.json\",\n      \"fingerprint\": \"6afdcbe046f1ac36\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-da7e5508c5c6b3a7.json\",\n      \"fingerprint\": \"da7e5508c5c6b3a7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2277fbde090784c6.json\",\n      \"fingerprint\": \"2277fbde090784c6\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-303949ba6f72d634.json\",\n      \"fingerprint\": \"303949ba6f72d634\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-45d250f09dd1943b.json\",\n      \"fingerprint\": \"45d250f09dd1943b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eda1800681226fb3.json\",\n      \"fingerprint\": \"eda1800681226fb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-33d61c2c23bc271e.json\",\n      \"fingerprint\": \"33d61c2c23bc271e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feafc25e09609f5a.json\",\n      \"fingerprint\": \"feafc25e09609f5a\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-efffe5d74ef69b1d.json\",\n      \"fingerprint\": \"efffe5d74ef69b1d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3d3f3e9f166335.json\",\n      \"fingerprint\": \"8c3d3f3e9f166335\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a46983bcb3aec739.json\",\n      \"fingerprint\": \"a46983bcb3aec739\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6b050b007343f89b.json\",\n      \"fingerprint\": \"6b050b007343f89b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b65d57b3e29958bf.json\",\n      \"fingerprint\": \"b65d57b3e29958bf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e3a0f7c6e3b233f7.json\",\n      \"fingerprint\": \"e3a0f7c6e3b233f7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-1489b8b8434f734d.json\",\n      \"fingerprint\": \"1489b8b8434f734d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-66a8aff35ed1d71b.json\",\n      \"fingerprint\": \"66a8aff35ed1d71b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-851a2a11438be910.json\",\n      \"fingerprint\": \"851a2a11438be910\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ddeeb3a3f8c08a94.json\",\n      \"fingerprint\": \"ddeeb3a3f8c08a94\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-459890c5dbd9cbec.json\",\n      \"fingerprint\": \"459890c5dbd9cbec\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ae1876ebeafd8f38.json\",\n      \"fingerprint\": \"ae1876ebeafd8f38\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2a0f483fa6a4e573.json\",\n      \"fingerprint\": \"2a0f483fa6a4e573\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3a68bcfcd8b360.json\",\n      \"fingerprint\": \"8c3a68bcfcd8b360\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4e9ff6498bf55977.json\",\n      \"fingerprint\": \"4e9ff6498bf55977\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-992b8c006355294c.json\",\n      \"fingerprint\": \"992b8c006355294c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-47589b1cea1f4042.json\",\n      \"fingerprint\": \"47589b1cea1f4042\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f52d7972b31bb3.json\",\n      \"fingerprint\": \"f1f52d7972b31bb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eaf520fc2b9b4a92.json\",\n      \"fingerprint\": \"eaf520fc2b9b4a92\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-7ae6c870f3a094f9.json\",\n      \"fingerprint\": \"7ae6c870f3a094f9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9469f52cd1e122b3.json\",\n      \"fingerprint\": \"9469f52cd1e122b3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea1689c1f8e82540.json\",\n      \"fingerprint\": \"ea1689c1f8e82540\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cb8fe8062c197344.json\",\n      \"fingerprint\": \"cb8fe8062c197344\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aa8d36964024b404.json\",\n      \"fingerprint\": \"aa8d36964024b404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aeb0a12c0cfd7fbe.json\",\n      \"fingerprint\": \"aeb0a12c0cfd7fbe\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-c51afe5f536e8904.json\",\n      \"fingerprint\": \"c51afe5f536e8904\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e97485f129e1c28b.json\",\n      \"fingerprint\": \"e97485f129e1c28b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cc03718410c96352.json\",\n      \"fingerprint\": \"cc03718410c96352\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-11658cda100d00e2.json\",\n      \"fingerprint\": \"11658cda100d00e2\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9722fe80006be404.json\",\n      \"fingerprint\": \"9722fe80006be404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4fd00a767f0d5b93.json\",\n      \"fingerprint\": \"4fd00a767f0d5b93\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b045f91ae3c03cbf.json\",\n      \"fingerprint\": \"b045f91ae3c03cbf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9a2b53b96ac02290.json\",\n      \"fingerprint\": \"9a2b53b96ac02290\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bc025591880c9653.json\",\n      \"fingerprint\": \"bc025591880c9653\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ce2afb9509404146.json\",\n      \"fingerprint\": \"ce2afb9509404146\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0d9658bf4877667b.json\",\n      \"fingerprint\": \"0d9658bf4877667b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0f28483d1da39610.json\",\n      \"fingerprint\": \"0f28483d1da39610\"\n    }\n  ]\n}\n"
+      "stdout": "{\n  \"ok\": true,\n  \"action\": \"content-parsing\",\n  \"integration\": \"dataforseo\",\n  \"profile\": \"local\",\n  \"manifest\": \"manifest-20261123T075755.211-eb85d701.json\",\n  \"answered\": 0,\n  \"reused\": 65,\n  \"spent\": 0,\n  \"cost_state\": \"exact\",\n  \"tasks\": [\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-43b17600cfe4400e.json\",\n      \"fingerprint\": \"43b17600cfe4400e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a87480d8d212b640.json\",\n      \"fingerprint\": \"a87480d8d212b640\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cfdd8aaace655f25.json\",\n      \"fingerprint\": \"cfdd8aaace655f25\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bd278e4e9f0f4b63.json\",\n      \"fingerprint\": \"bd278e4e9f0f4b63\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2d9d0f0c9c0d4ef3.json\",\n      \"fingerprint\": \"2d9d0f0c9c0d4ef3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9309292f14854efb.json\",\n      \"fingerprint\": \"9309292f14854efb\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-373f2ffe9fe9bef7.json\",\n      \"fingerprint\": \"373f2ffe9fe9bef7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feea06e000049228.json\",\n      \"fingerprint\": \"feea06e000049228\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-5e7a3a40272c8880.json\",\n      \"fingerprint\": \"5e7a3a40272c8880\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea39a2088c2c28ee.json\",\n      \"fingerprint\": \"ea39a2088c2c28ee\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8027f4f656f5075f.json\",\n      \"fingerprint\": \"8027f4f656f5075f\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f538cd870be21c.json\",\n      \"fingerprint\": \"f1f538cd870be21c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-142979006139001b.json\",\n      \"fingerprint\": \"142979006139001b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e45206efbc03d0f8.json\",\n      \"fingerprint\": \"e45206efbc03d0f8\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-426cb99d4d9077a9.json\",\n      \"fingerprint\": \"426cb99d4d9077a9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-3f67aa69d95783fd.json\",\n      \"fingerprint\": \"3f67aa69d95783fd\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ad514057ee043123.json\",\n      \"fingerprint\": \"ad514057ee043123\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-d229a9e39399c628.json\",\n      \"fingerprint\": \"d229a9e39399c628\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e03b96a4aa8e0036.json\",\n      \"fingerprint\": \"e03b96a4aa8e0036\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2e389ff86aa07938.json\",\n      \"fingerprint\": \"2e389ff86aa07938\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6afdcbe046f1ac36.json\",\n      \"fingerprint\": \"6afdcbe046f1ac36\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-da7e5508c5c6b3a7.json\",\n      \"fingerprint\": \"da7e5508c5c6b3a7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2277fbde090784c6.json\",\n      \"fingerprint\": \"2277fbde090784c6\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-303949ba6f72d634.json\",\n      \"fingerprint\": \"303949ba6f72d634\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-45d250f09dd1943b.json\",\n      \"fingerprint\": \"45d250f09dd1943b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eda1800681226fb3.json\",\n      \"fingerprint\": \"eda1800681226fb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-33d61c2c23bc271e.json\",\n      \"fingerprint\": \"33d61c2c23bc271e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feafc25e09609f5a.json\",\n      \"fingerprint\": \"feafc25e09609f5a\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-efffe5d74ef69b1d.json\",\n      \"fingerprint\": \"efffe5d74ef69b1d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3d3f3e9f166335.json\",\n      \"fingerprint\": \"8c3d3f3e9f166335\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a46983bcb3aec739.json\",\n      \"fingerprint\": \"a46983bcb3aec739\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6b050b007343f89b.json\",\n      \"fingerprint\": \"6b050b007343f89b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b65d57b3e29958bf.json\",\n      \"fingerprint\": \"b65d57b3e29958bf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e3a0f7c6e3b233f7.json\",\n      \"fingerprint\": \"e3a0f7c6e3b233f7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-1489b8b8434f734d.json\",\n      \"fingerprint\": \"1489b8b8434f734d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-66a8aff35ed1d71b.json\",\n      \"fingerprint\": \"66a8aff35ed1d71b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-851a2a11438be910.json\",\n      \"fingerprint\": \"851a2a11438be910\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ddeeb3a3f8c08a94.json\",\n      \"fingerprint\": \"ddeeb3a3f8c08a94\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-459890c5dbd9cbec.json\",\n      \"fingerprint\": \"459890c5dbd9cbec\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ae1876ebeafd8f38.json\",\n      \"fingerprint\": \"ae1876ebeafd8f38\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2a0f483fa6a4e573.json\",\n      \"fingerprint\": \"2a0f483fa6a4e573\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3a68bcfcd8b360.json\",\n      \"fingerprint\": \"8c3a68bcfcd8b360\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4e9ff6498bf55977.json\",\n      \"fingerprint\": \"4e9ff6498bf55977\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-992b8c006355294c.json\",\n      \"fingerprint\": \"992b8c006355294c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-47589b1cea1f4042.json\",\n      \"fingerprint\": \"47589b1cea1f4042\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f52d7972b31bb3.json\",\n      \"fingerprint\": \"f1f52d7972b31bb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eaf520fc2b9b4a92.json\",\n      \"fingerprint\": \"eaf520fc2b9b4a92\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-7ae6c870f3a094f9.json\",\n      \"fingerprint\": \"7ae6c870f3a094f9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9469f52cd1e122b3.json\",\n      \"fingerprint\": \"9469f52cd1e122b3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea1689c1f8e82540.json\",\n      \"fingerprint\": \"ea1689c1f8e82540\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cb8fe8062c197344.json\",\n      \"fingerprint\": \"cb8fe8062c197344\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aa8d36964024b404.json\",\n      \"fingerprint\": \"aa8d36964024b404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aeb0a12c0cfd7fbe.json\",\n      \"fingerprint\": \"aeb0a12c0cfd7fbe\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-c51afe5f536e8904.json\",\n      \"fingerprint\": \"c51afe5f536e8904\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e97485f129e1c28b.json\",\n      \"fingerprint\": \"e97485f129e1c28b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cc03718410c96352.json\",\n      \"fingerprint\": \"cc03718410c96352\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-11658cda100d00e2.json\",\n      \"fingerprint\": \"11658cda100d00e2\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9722fe80006be404.json\",\n      \"fingerprint\": \"9722fe80006be404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4fd00a767f0d5b93.json\",\n      \"fingerprint\": \"4fd00a767f0d5b93\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b045f91ae3c03cbf.json\",\n      \"fingerprint\": \"b045f91ae3c03cbf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9a2b53b96ac02290.json\",\n      \"fingerprint\": \"9a2b53b96ac02290\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bc025591880c9653.json\",\n      \"fingerprint\": \"bc025591880c9653\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ce2afb9509404146.json\",\n      \"fingerprint\": \"ce2afb9509404146\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0d9658bf4877667b.json\",\n      \"fingerprint\": \"0d9658bf4877667b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0f28483d1da39610.json\",\n      \"fingerprint\": \"0f28483d1da39610\"\n    }\n  ]\n}\n"
     },
     {
       "step": "build-digests",
@@ -44,7 +44,7 @@
     {
       "step": "plan-units",
       "exit": 0,
-      "stdout": "UNIT buffalo-new-york-united-states--ant-exterminator /ants /ants/buffalo-ny\nUNIT buffalo-new-york-united-states--bed-bug-exterminator /bed-bugs /bed-bugs/buffalo-ny\nUNIT buffalo-new-york-united-states--bee-removal-near-me /bees /bees/buffalo-ny\nUNIT buffalo-new-york-united-states--cockroach-exterminator /cockroaches /cockroaches/buffalo-ny\nUNIT buffalo-new-york-united-states--flea-exterminator /fleas /fleas/buffalo-ny\nUNIT buffalo-new-york-united-states--mosquito-control-near-me /mosquitoes /mosquitoes/buffalo-ny\nUNIT buffalo-new-york-united-states--mouse-exterminator-near-me /mice /mice/buffalo-ny\nUNIT buffalo-new-york-united-states--pest-control / /locations/buffalo-ny\nUNIT buffalo-new-york-united-states--rat-exterminator /rats /rats/buffalo-ny\nUNIT buffalo-new-york-united-states--rodent-exterminator /rodents /rodents/buffalo-ny\nUNIT buffalo-new-york-united-states--wasp-exterminator /wasps /wasps/buffalo-ny\nREAD_NOTE / buffalo-new-york-united-states--pest-control usable_page1 5\nREAD_NOTE /ants buffalo-new-york-united-states--ant-exterminator usable_page1 4\nREAD_NOTE /ants/buffalo-ny buffalo-new-york-united-states--ant-exterminator usable_page1 4\nREAD_NOTE /bed-bugs buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2\nREAD_NOTE /bed-bugs/buffalo-ny buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2\nREAD_NOTE /bees buffalo-new-york-united-states--bee-removal-near-me usable_page1 5\nREAD_NOTE /bees/buffalo-ny buffalo-new-york-united-states--bee-removal-near-me usable_page1 5\nREAD_NOTE /cockroaches buffalo-new-york-united-states--cockroach-exterminator usable_page1 4\nREAD_NOTE /cockroaches/buffalo-ny buffalo-new-york-united-states--cockroach-exterminator usable_page1 4\nREAD_NOTE /fleas buffalo-new-york-united-states--flea-exterminator usable_page1 3\nREAD_NOTE /fleas/buffalo-ny buffalo-new-york-united-states--flea-exterminator usable_page1 3\nREAD_NOTE /locations/buffalo-ny buffalo-new-york-united-states--pest-control usable_page1 5\nREAD_NOTE /mice buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4\nREAD_NOTE /mice/buffalo-ny buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4\nREAD_NOTE /mosquitoes buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5\nREAD_NOTE /mosquitoes/buffalo-ny buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5\nREAD_NOTE /rats buffalo-new-york-united-states--rat-exterminator usable_page1 3\nREAD_NOTE /rats/buffalo-ny buffalo-new-york-united-states--rat-exterminator usable_page1 3\nREAD_NOTE /rodents buffalo-new-york-united-states--rodent-exterminator usable_page1 4\nREAD_NOTE /rodents/buffalo-ny buffalo-new-york-united-states--rodent-exterminator usable_page1 4\nREAD_NOTE /wasps buffalo-new-york-united-states--wasp-exterminator usable_page1 3\nREAD_NOTE /wasps/buffalo-ny buffalo-new-york-united-states--wasp-exterminator usable_page1 3\nFACTS_ONLY /flies unread\nFACTS_ONLY /flies/buffalo-ny unread\nFACTS_ONLY /ticks unread\nFACTS_ONLY /ticks/buffalo-ny unread\nLOCK_NOT_OFFERED /locations/buffalo-ny Termite control service\nROUTE_FACTS 42 pages, 11 units: .spec/workspaces/website/deliverables/architecture/evidence/buffalo\n"
+      "stdout": "UNIT buffalo-new-york-united-states--ant-exterminator /ants /ants/buffalo-ny\nUNIT buffalo-new-york-united-states--bed-bug-exterminator /bed-bugs /bed-bugs/buffalo-ny\nUNIT buffalo-new-york-united-states--bee-removal-near-me /bees /bees/buffalo-ny\nUNIT buffalo-new-york-united-states--cockroach-exterminator /cockroaches /cockroaches/buffalo-ny\nUNIT buffalo-new-york-united-states--flea-exterminator /fleas /fleas/buffalo-ny\nUNIT buffalo-new-york-united-states--mosquito-control-near-me /mosquitoes /mosquitoes/buffalo-ny\nUNIT buffalo-new-york-united-states--mouse-exterminator-near-me /mice /mice/buffalo-ny\nUNIT buffalo-new-york-united-states--pest-control / /locations/buffalo-ny\nUNIT buffalo-new-york-united-states--rat-exterminator /rats /rats/buffalo-ny\nUNIT buffalo-new-york-united-states--rodent-exterminator /rodents /rodents/buffalo-ny\nUNIT buffalo-new-york-united-states--wasp-exterminator /wasps /wasps/buffalo-ny\nREAD_NOTE / buffalo-new-york-united-states--pest-control usable_page1 5\nREAD_NOTE /ants buffalo-new-york-united-states--ant-exterminator usable_page1 4\nREAD_NOTE /ants/buffalo-ny buffalo-new-york-united-states--ant-exterminator usable_page1 4\nREAD_NOTE /bed-bugs buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2\nREAD_NOTE /bed-bugs/buffalo-ny buffalo-new-york-united-states--bed-bug-exterminator usable_page1 2\nREAD_NOTE /bees buffalo-new-york-united-states--bee-removal-near-me usable_page1 5\nREAD_NOTE /bees/buffalo-ny buffalo-new-york-united-states--bee-removal-near-me usable_page1 5\nREAD_NOTE /cockroaches buffalo-new-york-united-states--cockroach-exterminator usable_page1 4\nREAD_NOTE /cockroaches/buffalo-ny buffalo-new-york-united-states--cockroach-exterminator usable_page1 4\nREAD_NOTE /fleas buffalo-new-york-united-states--flea-exterminator usable_page1 3\nREAD_NOTE /fleas/buffalo-ny buffalo-new-york-united-states--flea-exterminator usable_page1 3\nREAD_NOTE /locations/buffalo-ny buffalo-new-york-united-states--pest-control usable_page1 5\nREAD_NOTE /mice buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4\nREAD_NOTE /mice/buffalo-ny buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4\nREAD_NOTE /mosquitoes buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5\nREAD_NOTE /mosquitoes/buffalo-ny buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5\nREAD_NOTE /rats buffalo-new-york-united-states--rat-exterminator usable_page1 3\nREAD_NOTE /rats/buffalo-ny buffalo-new-york-united-states--rat-exterminator usable_page1 3\nREAD_NOTE /rodents buffalo-new-york-united-states--rodent-exterminator usable_page1 4\nREAD_NOTE /rodents/buffalo-ny buffalo-new-york-united-states--rodent-exterminator usable_page1 4\nREAD_NOTE /wasps buffalo-new-york-united-states--wasp-exterminator usable_page1 3\nREAD_NOTE /wasps/buffalo-ny buffalo-new-york-united-states--wasp-exterminator usable_page1 3\nFACTS_ONLY /flies unread\nFACTS_ONLY /flies/buffalo-ny unread\nFACTS_ONLY /locations/buffalo-ny/alden no_read\nFACTS_ONLY /locations/buffalo-ny/amherst no_read\nFACTS_ONLY /locations/buffalo-ny/cheektowaga no_read\nFACTS_ONLY /locations/buffalo-ny/clarence no_read\nFACTS_ONLY /locations/buffalo-ny/depew no_read\nFACTS_ONLY /locations/buffalo-ny/east-aurora no_read\nFACTS_ONLY /locations/buffalo-ny/eden no_read\nFACTS_ONLY /locations/buffalo-ny/hamburg no_read\nFACTS_ONLY /locations/buffalo-ny/kaisertown no_read\nFACTS_ONLY /locations/buffalo-ny/kenmore no_read\nFACTS_ONLY /locations/buffalo-ny/lackawanna no_read\nFACTS_ONLY /locations/buffalo-ny/lancaster no_read\nFACTS_ONLY /locations/buffalo-ny/north-buffalo no_read\nFACTS_ONLY /locations/buffalo-ny/orchard-park no_read\nFACTS_ONLY /locations/buffalo-ny/west-seneca no_read\nFACTS_ONLY /locations/buffalo-ny/williamsville no_read\nFACTS_ONLY /ticks unread\nFACTS_ONLY /ticks/buffalo-ny unread\nLOCK_NOT_OFFERED /locations/buffalo-ny Termite control service\nROUTE_FACTS 42 pages, 11 units: .spec/workspaces/website/deliverables/architecture/evidence/buffalo\n"
     },
     {
       "step": "reconcile-add",
@@ -54,7 +54,7 @@
     {
       "step": "batch-rewrite",
       "exit": 0,
-      "stdout": "/var/tmp/akr-1000/6855/658183ec/wf-repair-buffalo-RUvgqs/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json\n"
+      "stdout": "/var/tmp/akr-1000/6855/929dc758/wf-buffalo-rec3-9mokrw/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json\n"
     },
     {
       "step": "sync-units",
@@ -68,9 +68,9 @@
     }
   ],
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case buffalo",
-  "source_revision": "e42d2fe4b535bdc3ab14da99a72d798f07dd5ef5",
-  "recorded_at": "2026-11-17T13:31:38.944Z",
-  "claude_version": "2.1.326 (Claude Code)",
+  "source_revision": "2b545dc655fd7453c1252ceb0ff5996cbd316efa",
+  "recorded_at": "2026-11-23T08:00:48.320Z",
+  "claude_version": "2.1.330 (Claude Code)",
   "workspace": "website",
   "blueprint": "local-business-website",
   "skill": "arch-create-wireframe",
@@ -78,8 +78,8 @@
     "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "total_cost_usd": 6.5108402,
-  "wall_ms": 1051025,
+  "total_cost_usd": 7.065220200000001,
+  "wall_ms": 1051158,
   "sessions": [
     {
       "label": "prep",
@@ -89,27 +89,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "02dcf817-7ce6-462d-ba52-e27ff98b8837",
+      "session_id": "deed7612-538a-46e1-bc65-1b9b6adc5ff8",
       "model_usage": {
         "claude-opus-5-5": {
           "inputTokens": 31,
-          "outputTokens": 8473,
-          "cacheReadInputTokens": 744467,
-          "cacheCreationInputTokens": 85959,
+          "outputTokens": 8870,
+          "cacheReadInputTokens": 753322,
+          "cacheCreationInputTokens": 88272,
           "webSearchRequests": 0,
-          "costUSD": 0.8164444000000003,
+          "costUSD": 0.8368233999999999,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 622,
-          "cacheCreationEphemeral5mInputTokens": 63235,
-          "cacheCreationEphemeral1hInputTokens": 22724,
+          "thinkingTokens": 589,
+          "cacheCreationEphemeral5mInputTokens": 65847,
+          "cacheCreationEphemeral1hInputTokens": 22425,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.8164444000000003,
-      "wall_ms": 98107,
+      "total_cost_usd": 0.8368233999999999,
+      "wall_ms": 108122,
       "launch_command": [
         "claude",
         "-p",
@@ -131,43 +131,43 @@
         "model": "claude-opus-5-5",
         "effort": "medium"
       },
-      "session_id": "b18c83b4-87ee-4728-a80f-961a9e86fd73",
+      "session_id": "11b8fc01-9ede-4d92-be3d-fee77fb0cf8e",
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 201,
-          "cacheReadInputTokens": 43805,
-          "cacheCreationInputTokens": 21470,
+          "outputTokens": 219,
+          "cacheReadInputTokens": 45283,
+          "cacheCreationInputTokens": 21841,
           "webSearchRequests": 0,
-          "costUSD": 0.0922785,
+          "costUSD": 0.0940903,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
           "cacheCreationEphemeral5mInputTokens": 0,
-          "cacheCreationEphemeral1hInputTokens": 21470,
+          "cacheCreationEphemeral1hInputTokens": 21841,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         },
         "claude-opus-5-5": {
           "inputTokens": 5,
-          "outputTokens": 31165,
-          "cacheReadInputTokens": 140690,
-          "cacheCreationInputTokens": 117943,
+          "outputTokens": 37383,
+          "cacheReadInputTokens": 40738,
+          "cacheCreationInputTokens": 231571,
           "webSearchRequests": 0,
-          "costUSD": 1.241173,
+          "costUSD": 1.9136826,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 6638,
-          "cacheCreationEphemeral5mInputTokens": 117943,
+          "thinkingTokens": 7972,
+          "cacheCreationEphemeral5mInputTokens": 231571,
           "cacheCreationEphemeral1hInputTokens": 0,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 1.3334515,
-      "wall_ms": 289280,
+      "total_cost_usd": 2.0077729,
+      "wall_ms": 349413,
       "launch_command": [
         "claude",
         "-p",
@@ -189,43 +189,43 @@
         "model": "claude-opus-5-5",
         "effort": "medium"
       },
-      "session_id": "0238b07f-cc2f-4210-b8b9-e67b022082d1",
+      "session_id": "c5f19f17-c3f6-4069-b3ec-30794fccfed6",
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 217,
-          "cacheReadInputTokens": 45962,
-          "cacheCreationInputTokens": 20950,
+          "outputTokens": 196,
+          "cacheReadInputTokens": 46453,
+          "cacheCreationInputTokens": 20671,
           "webSearchRequests": 0,
-          "costUSD": 0.0905742,
+          "costUSD": 0.0892973,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
           "cacheCreationEphemeral5mInputTokens": 0,
-          "cacheCreationEphemeral1hInputTokens": 20950,
+          "cacheCreationEphemeral1hInputTokens": 20671,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         },
         "claude-opus-5-5": {
           "inputTokens": 6,
-          "outputTokens": 9428,
-          "cacheReadInputTokens": 96166,
-          "cacheCreationInputTokens": 51949,
+          "outputTokens": 9754,
+          "cacheReadInputTokens": 99772,
+          "cacheCreationInputTokens": 53483,
           "webSearchRequests": 0,
-          "costUSD": 0.46756220000000004,
+          "costUSD": 0.4824734,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1725,
-          "cacheCreationEphemeral5mInputTokens": 51949,
+          "thinkingTokens": 1861,
+          "cacheCreationEphemeral5mInputTokens": 53483,
           "cacheCreationEphemeral1hInputTokens": 0,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.5581364,
-      "wall_ms": 89091,
+      "total_cost_usd": 0.5717707,
+      "wall_ms": 96103,
       "launch_command": [
         "claude",
         "-p",
@@ -247,27 +247,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "e927f24e-5cf0-4d32-85a2-0e1477eaab3e",
+      "session_id": "a2506287-93ab-4182-a7e8-cc783b5dae83",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 55,
-          "outputTokens": 33250,
-          "cacheReadInputTokens": 2537086,
-          "cacheCreationInputTokens": 151186,
+          "inputTokens": 50,
+          "outputTokens": 33065,
+          "cacheReadInputTokens": 2545240,
+          "cacheCreationInputTokens": 169005,
           "webSearchRequests": 0,
-          "costUSD": 1.9943001999999999,
+          "costUSD": 2.083649,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 12816,
-          "cacheCreationEphemeral5mInputTokens": 129275,
-          "cacheCreationEphemeral1hInputTokens": 21911,
+          "thinkingTokens": 16205,
+          "cacheCreationEphemeral5mInputTokens": 146313,
+          "cacheCreationEphemeral1hInputTokens": 22692,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 1.9943001999999999,
-      "wall_ms": 338323,
+      "total_cost_usd": 2.083649,
+      "wall_ms": 325349,
       "launch_command": [
         "claude",
         "-p",
@@ -289,43 +289,43 @@
         "model": "claude-opus-5-5",
         "effort": "medium"
       },
-      "session_id": "aaea5dd5-0483-4e28-a296-d14dbe9b201b",
+      "session_id": "a3f8e16c-df20-4f1c-a60f-88e76cdc8ff7",
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 213,
-          "cacheReadInputTokens": 45967,
-          "cacheCreationInputTokens": 20969,
+          "outputTokens": 205,
+          "cacheReadInputTokens": 46458,
+          "cacheCreationInputTokens": 20686,
           "webSearchRequests": 0,
-          "costUSD": 0.0906107,
+          "costUSD": 0.08944780000000001,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
           "cacheCreationEphemeral5mInputTokens": 0,
-          "cacheCreationEphemeral1hInputTokens": 20969,
+          "cacheCreationEphemeral1hInputTokens": 20686,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         },
         "claude-opus-5-5": {
           "inputTokens": 6,
-          "outputTokens": 5789,
-          "cacheReadInputTokens": 84151,
-          "cacheCreationInputTokens": 52569,
+          "outputTokens": 5831,
+          "cacheReadInputTokens": 87574,
+          "cacheCreationInputTokens": 54288,
           "webSearchRequests": 0,
-          "costUSD": 0.39547920000000003,
+          "costUSD": 0.40559880000000004,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 820,
-          "cacheCreationEphemeral5mInputTokens": 52569,
+          "thinkingTokens": 806,
+          "cacheCreationEphemeral5mInputTokens": 54288,
           "cacheCreationEphemeral1hInputTokens": 0,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.4860899,
-      "wall_ms": 62063,
+      "total_cost_usd": 0.49504660000000006,
+      "wall_ms": 59060,
       "launch_command": [
         "claude",
         "-p",
@@ -347,27 +347,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "ed1a8740-64ed-4dcd-937b-71f68509090c",
+      "session_id": "75a511e8-5232-47b6-8da4-bf36d5fd39b0",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 50,
-          "outputTokens": 15436,
-          "cacheReadInputTokens": 1850334,
-          "cacheCreationInputTokens": 115332,
+          "inputTokens": 39,
+          "outputTokens": 10276,
+          "cacheReadInputTokens": 1330203,
+          "cacheCreationInputTokens": 106784,
           "webSearchRequests": 0,
-          "costUSD": 1.3224178,
+          "costUSD": 1.0701576,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 4044,
-          "cacheCreationEphemeral5mInputTokens": 93075,
-          "cacheCreationEphemeral1hInputTokens": 22257,
+          "thinkingTokens": 1767,
+          "cacheCreationEphemeral5mInputTokens": 85277,
+          "cacheCreationEphemeral1hInputTokens": 21507,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 1.3224178,
-      "wall_ms": 174161,
+      "total_cost_usd": 1.0701576,
+      "wall_ms": 113111,
       "launch_command": [
         "claude",
         "-p",

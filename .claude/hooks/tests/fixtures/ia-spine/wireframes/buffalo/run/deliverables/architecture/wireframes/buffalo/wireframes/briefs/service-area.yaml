@@ -1,0 +1,57 @@
+stem: service-area
+template_type: SERVICE-AREA
+routes:
+  - /locations/buffalo-ny/alden
+  - /locations/buffalo-ny/amherst
+  - /locations/buffalo-ny/cheektowaga
+  - /locations/buffalo-ny/clarence
+  - /locations/buffalo-ny/depew
+  - /locations/buffalo-ny/east-aurora
+  - /locations/buffalo-ny/eden
+  - /locations/buffalo-ny/hamburg
+  - /locations/buffalo-ny/kaisertown
+  - /locations/buffalo-ny/kenmore
+  - /locations/buffalo-ny/lackawanna
+  - /locations/buffalo-ny/lancaster
+  - /locations/buffalo-ny/north-buffalo
+  - /locations/buffalo-ny/orchard-park
+  - /locations/buffalo-ny/west-seneca
+  - /locations/buffalo-ny/williamsville
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: This page shows that the business serves this area. Name the area and the pest control services available there.
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: default
+      ref: services-grid
+    required_topics: []
+    resolution_brief: Every pest service is available in this area. List the pests treated and link to their pages.
+    word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/<office>/geo-areas.md
+    required_topics: []
+    resolution_brief: Local detail is what makes an area page useful. Name this area's neighbourhoods and landmarks and the nearby towns served from the office.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: default
+      ref: trust-signals
+    required_topics: []
+    resolution_brief: Licensing, ratings and local experience show the provider can be trusted. Give the quick credibility facts.
+    word_ceiling: null
+  - section_id: cta-banner
+    source:
+      kind: default
+      ref: cta-banner
+    required_topics: []
+    resolution_brief: Customers in this area can book with one call or a short form. Say how to get in touch and what happens next.
+    word_ceiling: null
+prohibited_sections: []

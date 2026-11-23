@@ -1,109 +1,116 @@
 read: buffalo-new-york-united-states--bed-bug-exterminator
 call:
   use: sections
-  rationale: Only two usable page-1 results, but six dedicated bed bug digests agree on signs, treatment options, process, safety and local service. The subjects are consistent enough to shape the page.
+  rationale: Only two usable page-1 results, but six usable digests are dedicated bed bug pages that agree on the core subjects (signs, treatment methods, process, prevention, safety). That is enough to show what a bed bug page should hold. Tourism and link-list headings are off-topic and not carried.
 topics:
-  - topic: Signs of a bed bug infestation
+  - topic: Bed bug treatment in Buffalo
+    service: bed-bugs
+    heading_ids: [142979006139001b.1, 8027f4f656f5075f.1, f1f538cd870be21c.1, f1f538cd870be21c.4, feea06e000049228.1, feea06e000049228.12, e45206efbc03d0f8.1]
+    heading_directive: Name bed bug treatment and Buffalo plainly
+    resolution_brief: We eliminate bed bugs from Buffalo homes, apartments and businesses with targeted treatment. Resolve what the service covers and who it is for.
+    required_topics:
+      - Homes, rentals and businesses served
+      - Quick response
+      - Targeted elimination
+  - topic: Signs of bed bugs
     service: bed-bugs
     heading_ids: [142979006139001b.6, 8027f4f656f5075f.5, f1f538cd870be21c.3, f1f538cd870be21c.14, feea06e000049228.16]
-    resolution_brief: Bites in lines, small blood spots and dark specks on mattress seams are the main signs of bed bugs. List the signs and say what to do right away if you suspect them.
+    resolution_brief: Itchy bites in lines, small blood spots on sheets and live bugs in mattress seams are the main signs. Resolve how to spot an infestation and what to do first.
     required_topics:
       - Bites and welts
-      - Stains and specks on bedding
-      - Where to check
-      - What to do if you suspect bed bugs
-  - topic: Bed bug treatment options
+      - Stains and shed skins
+      - Where they hide
+      - First steps if you suspect bed bugs
+  - topic: Bed bug treatment methods
     service: bed-bugs
     heading_ids: [5e7a3a40272c8880.1, feea06e000049228.3, feea06e000049228.4, feea06e000049228.5, feea06e000049228.6]
-    heading_directive: Compare the treatment types side by side.
-    resolution_brief: Heat, pesticide and low-chemical treatments all work, and the right one depends on the home and the infestation. Explain each option and why heat reaches every life stage.
+    resolution_brief: Heat, eco and pesticide treatments each work, and heat reaches every life stage where chemicals cannot. Resolve how the options differ and when each fits.
     required_topics:
       - Heat treatment and why heat kills all stages
-      - Pesticide treatment
-      - Eco or low-chemical treatment
-      - Choosing the right option
+      - Eco treatment
+      - Standard pesticide treatment
+      - Keeping furniture and staying home
   - topic: Bed bug treatment process
     service: bed-bugs
-    heading_ids: [142979006139001b.3, 142979006139001b.4, 8027f4f656f5075f.2, feea06e000049228.7, feea06e000049228.14, feea06e000049228.17, f1f538cd870be21c.5]
-    heading_directive: Lay the process out as numbered steps.
-    resolution_brief: Treatment starts with an inspection, followed by targeted treatment and a follow-up to confirm the bugs are gone. Walk through each step and what every job includes.
+    heading_ids: [142979006139001b.3, 142979006139001b.4, 8027f4f656f5075f.2, f1f538cd870be21c.5, feea06e000049228.7, feea06e000049228.14, feea06e000049228.17]
+    heading_directive: Present the process as ordered steps
+    resolution_brief: Treatment starts with an inspection, then treatment of every hiding spot and a follow-up to confirm they are gone. Resolve each step and what every job includes.
     required_topics:
       - Inspection
-      - Preparing the home
       - Treatment
       - Follow-up check
-  - topic: Bed bug facts
-    service: bed-bugs
-    heading_ids: [feea06e000049228.15, f1f538cd870be21c.2, 8027f4f656f5075f.1]
-    resolution_brief: Bed bugs travel on luggage, clothing and used furniture and hide in seams and frames, which makes them hard to remove alone. Give the key facts a homeowner needs.
-    required_topics:
-      - How bed bugs spread
-      - Where they hide
-      - Why they are hard to eliminate
+      - What every job includes
   - topic: Preventing bed bugs
     service: bed-bugs
     heading_ids: [142979006139001b.7]
-    resolution_brief: Inspecting luggage and used furniture and reducing clutter keep bed bugs from coming back. Give practical prevention steps.
+    resolution_brief: Checking luggage, used furniture and mattress seams keeps bed bugs from coming back. Resolve the habits that prevent reinfestation.
     required_topics:
-      - Travel precautions
+      - Travel and luggage
       - Used furniture
-      - Ongoing checks
-  - topic: Safety for kids and pets
+      - Mattress encasements
+  - topic: Safety for family and pets
     service: bed-bugs
     heading_ids: [142979006139001b.8, f1f538cd870be21c.13]
-    resolution_brief: Treatments are chosen and applied to be safe for children and pets. Explain the safety approach and any steps the family should take.
+    resolution_brief: Treatments are chosen to be safe for children and pets when instructions are followed. Resolve what precautions apply.
     required_topics:
       - Products and methods used
-      - What the family should do during treatment
-  - topic: Urgent bed bug response
+      - Precautions during treatment
+  - topic: Why bed bugs matter
     service: bed-bugs
-    heading_ids: [f1f538cd870be21c.15, e45206efbc03d0f8.1]
-    resolution_brief: Fast scheduling matters because infestations grow quickly. Say how quickly the team responds and how to reach them for urgent problems.
+    heading_ids: [f1f538cd870be21c.2, feea06e000049228.15]
+    resolution_brief: Bed bugs spread fast through luggage and furniture and rarely go away on their own. Resolve the facts a searcher needs about how they spread and why to act.
     required_topics:
-      - Response time
-      - How to get urgent help
-  - topic: Bed bug treatment for apartments, hotels and businesses
-    service: bed-bugs
-    heading_ids: [feea06e000049228.13, f1f538cd870be21c.16, f1f538cd870be21c.17]
-    resolution_brief: Bed bug service covers apartments, rentals, hotels, dorms and food businesses as well as houses. Say how service works for each property type.
-    required_topics:
-      - Apartments and rentals
-      - Hotels and dorms
-      - Restaurants and businesses
+      - How bed bugs spread
+      - Why they do not go away alone
   - topic: Why choose a local bed bug specialist
     service: bed-bugs
     heading_ids: [142979006139001b.2, 8027f4f656f5075f.3, 8027f4f656f5075f.4, feea06e000049228.2, feea06e000049228.8, feea06e000049228.9, f1f538cd870be21c.7, f1f538cd870be21c.8, f1f538cd870be21c.9, f1f538cd870be21c.10]
-    resolution_brief: A licensed local specialist with experience and discreet service gets bed bugs out the first time. List the reasons to trust the business, backed by facts.
+    resolution_brief: A local, licensed and experienced team treats discreetly and follows up. Resolve the reasons to trust the provider.
     required_topics:
       - Experience and licensing
       - Discreet service
-      - Follow-up verified
-      - Hours and availability
+      - Long hours
+      - Verified follow-up
+  - topic: Urgent bed bug problems
+    service: bed-bugs
+    heading_ids: [f1f538cd870be21c.15]
+    resolution_brief: Severe or spreading infestations get fast scheduling. Resolve how quickly help arrives.
+    required_topics:
+      - Fast scheduling
+  - topic: Bed bug treatment for different property types
+    service: bed-bugs
+    heading_ids: [f1f538cd870be21c.16, f1f538cd870be21c.17, feea06e000049228.13]
+    resolution_brief: Treatment is offered for apartments, rentals, hotels, dorms and food businesses as well as homes. Resolve how the service adapts to each.
+    required_topics:
+      - Apartments and rentals
+      - Hotels and dorms
+      - Restaurants and food businesses
+  - topic: Bed bug service areas
+    service: bed-bugs
+    heading_ids: [f1f538cd870be21c.11, f1f538cd870be21c.12, feea06e000049228.10, feea06e000049228.11]
+    resolution_brief: The service covers Buffalo and surrounding Erie County communities. Resolve which areas are served and where the office is.
+    required_topics:
+      - Areas served
+      - Office location
   - topic: Customer reviews
     service: bed-bugs
     heading_ids: [5e7a3a40272c8880.2]
-    resolution_brief: Customers who had bed bugs describe the results in their own words. Show real reviews from past bed bug jobs.
+    resolution_brief: Customers report being bed bug free after treatment. Resolve what past customers say.
     required_topics:
-      - Real customer reviews
-  - topic: Bed bug service area
-    service: bed-bugs
-    heading_ids: [feea06e000049228.10, feea06e000049228.11, f1f538cd870be21c.4, f1f538cd870be21c.11, f1f538cd870be21c.12]
-    resolution_brief: Bed bug treatment is available across Buffalo and the surrounding area. Name the areas served and the local address.
-    required_topics:
-      - Areas served
-      - Local office address
-  - topic: Bed bug questions
+      - Customer quotes
+  - topic: Bed bug treatment questions
     service: bed-bugs
     heading_ids: [f1f538cd870be21c.6]
-    resolution_brief: Answer the questions searchers ask most about bed bug treatment in short direct answers.
+    heading_directive: Frame as common questions with short answers
+    resolution_brief: Most questions are about how long treatment takes, how to prepare and whether bugs come back. Resolve the common questions directly.
     required_topics:
       - How long treatment takes
-      - Whether you can stay home
-      - How many visits are needed
+      - How to prepare
+      - Whether they come back
   - topic: Free bed bug quote
     service: bed-bugs
     heading_ids: [142979006139001b.5, f1f538cd870be21c.18]
-    resolution_brief: A free quote starts with a call or form. Explain how to request it and what happens next.
+    resolution_brief: Call or request a free quote to start bed bug treatment. Resolve how to get in touch and what happens next.
     required_topics:
-      - How to request a quote
-      - What happens after contact
+      - Free quote
+      - Phone and request form

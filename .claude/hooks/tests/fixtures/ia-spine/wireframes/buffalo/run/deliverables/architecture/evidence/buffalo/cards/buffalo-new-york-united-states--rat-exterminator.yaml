@@ -1,100 +1,106 @@
 read: buffalo-new-york-united-states--rat-exterminator
 call:
   use: sections
-  rationale: Three usable page-1 results and six digests, one of them a detailed rodent page. They agree on local housing causes, signs, identification, a stepwise removal process, cost and emergency service, so the headings show what the page should hold.
+  rationale: Three usable page-1 results and six usable digests. One is a very detailed rat and rodent page and the others agree on its core subjects (signs, process, local housing causes, why choose). The digests show what a rat page should hold.
 topics:
-  - topic: Why rats are a problem in Buffalo homes
+  - topic: Rat control service in Buffalo
+    service: rats
+    heading_ids: [3f67aa69d95783fd.1, 3f67aa69d95783fd.4, 426cb99d4d9077a9.1, ad514057ee043123.1, ad514057ee043123.3, ad514057ee043123.6, d229a9e39399c628.1, d229a9e39399c628.3]
+    heading_directive: Name rat removal and Buffalo plainly
+    resolution_brief: We remove rats from Buffalo homes and businesses and seal them out for good. Resolve what the service covers and who it is for.
+    required_topics:
+      - Removal, exclusion and prevention
+      - Homes and businesses
+      - Permanent results
+  - topic: Why Buffalo homes get rats
     service: rats
     heading_ids: [426cb99d4d9077a9.2, 426cb99d4d9077a9.3, 426cb99d4d9077a9.4, 426cb99d4d9077a9.5, 426cb99d4d9077a9.6, 426cb99d4d9077a9.37, 426cb99d4d9077a9.40]
-    resolution_brief: Buffalo's older housing, balloon framing and freeze-thaw foundations give rats easy ways in. Explain how local homes are vulnerable.
+    resolution_brief: Buffalo's older housing, balloon framing and freeze-thaw foundations give rodents easy paths inside. Resolve how local housing makes infestations persistent.
     required_topics:
       - Historic housing stock
       - Balloon frame walls
-      - Foundation cracks from freeze-thaw
-      - Postwar home gaps
+      - Freeze-thaw foundation cracks
+      - Postwar homes
+  - topic: Weather and rodent season
+    service: rats
+    heading_ids: [426cb99d4d9077a9.32, 426cb99d4d9077a9.36]
+    resolution_brief: Rodents move indoors when Buffalo turns cold in fall. Resolve how weather drives activity.
+    required_topics:
+      - Fall surge
+      - Winter activity
   - topic: Signs of rats
     service: rats
     heading_ids: [426cb99d4d9077a9.8, e03b96a4aa8e0036.5]
-    resolution_brief: Droppings, gnaw marks, burrows and noises in walls are the main signs of rats. List the signs.
+    resolution_brief: Droppings, gnaw marks, grease trails and noise in walls are the main signs. Resolve how to confirm rats.
     required_topics:
       - Droppings and gnaw marks
       - Noises in walls
       - Burrows outside
-  - topic: Identifying rats and other rodents
+  - topic: Rodent types
     service: rats
     heading_ids: [426cb99d4d9077a9.9, 426cb99d4d9077a9.10, 426cb99d4d9077a9.11, 426cb99d4d9077a9.12, 426cb99d4d9077a9.38, 426cb99d4d9077a9.39, bc025591880c9653.1]
-    resolution_brief: Norway rats are the most common rat in Buffalo, and they need different treatment from mice, voles or moles. Help the searcher identify what they have.
+    resolution_brief: Norway rats are the main rat species in Buffalo, alongside mice, voles and moles. Resolve which rodent you have and how they differ.
     required_topics:
       - Norway rats
       - Mice
       - Voles and moles
   - topic: Rat removal process
     service: rats
-    heading_ids: [426cb99d4d9077a9.13, 426cb99d4d9077a9.14, 426cb99d4d9077a9.15, 426cb99d4d9077a9.18, 426cb99d4d9077a9.19, 426cb99d4d9077a9.20, 426cb99d4d9077a9.21, 426cb99d4d9077a9.33, e03b96a4aa8e0036.2, ad514057ee043123.3]
-    heading_directive: Lay out the process as steps.
-    resolution_brief: Removal follows inspection, trapping, exclusion and cleanup, which works better than bait alone. Walk through each step.
+    heading_ids: [426cb99d4d9077a9.13, 426cb99d4d9077a9.14, 426cb99d4d9077a9.15, 426cb99d4d9077a9.18, 426cb99d4d9077a9.19, 426cb99d4d9077a9.20, 426cb99d4d9077a9.21, 426cb99d4d9077a9.23, 426cb99d4d9077a9.25, e03b96a4aa8e0036.2, d229a9e39399c628.2]
+    heading_directive: Present the process as ordered steps
+    resolution_brief: Removal starts with an inspection, then trapping, then exclusion and cleanup. Resolve each step.
     required_topics:
       - Inspection
       - Trapping and removal
       - Exclusion and proofing
-      - Cleanup and restoration
-      - Why bait alone is not enough
+      - Restoration and cleanup
+  - topic: Why bait alone is not enough
+    service: rats
+    heading_ids: [426cb99d4d9077a9.33]
+    resolution_brief: Bait kills some rats but leaves entry points open, so exclusion is what stops repeat problems. Resolve why the full process works better.
+    required_topics:
+      - Limits of bait
+      - Role of exclusion
   - topic: Where rats are removed from
     service: rats
     heading_ids: [426cb99d4d9077a9.16]
-    resolution_brief: Rats are removed from walls, attics, basements, crawl spaces and yards. Name the places treated.
+    resolution_brief: Rats are removed from walls, attics, basements, crawl spaces and garages. Resolve the areas treated.
     required_topics:
       - Walls and attics
       - Basements and crawl spaces
-      - Yards
+      - Garages and yards
   - topic: Emergency rat removal
     service: rats
     heading_ids: [426cb99d4d9077a9.17, 426cb99d4d9077a9.27]
-    resolution_brief: Emergency removal is available when rats are inside and active. Say how fast the team responds and how to reach them.
+    resolution_brief: Urgent rat problems get emergency response. Resolve how fast help arrives.
     required_topics:
       - Emergency availability
-      - Response time
-  - topic: Seasonal rat activity
-    service: rats
-    heading_ids: [426cb99d4d9077a9.32, 426cb99d4d9077a9.36]
-    resolution_brief: Cold Buffalo winters push rodents indoors each fall. Explain how the weather drives activity.
-    required_topics:
-      - Fall movement indoors
-      - Winter weather effects
   - topic: Rat control cost
     service: rats
     heading_ids: [426cb99d4d9077a9.22, 426cb99d4d9077a9.26]
-    resolution_brief: Cost depends on the size of the problem and how much exclusion work is needed. Explain the price factors and the free estimate.
+    resolution_brief: Cost depends on the size of the infestation and how much exclusion work is needed, and estimates are free. Resolve what drives price.
     required_topics:
-      - Factors affecting price
-      - Free estimate
+      - What drives cost
+      - Free estimates
   - topic: Why choose a local rat exterminator
     service: rats
-    heading_ids: [426cb99d4d9077a9.7, 426cb99d4d9077a9.23, 426cb99d4d9077a9.24, 426cb99d4d9077a9.25, 426cb99d4d9077a9.28, 426cb99d4d9077a9.29, 426cb99d4d9077a9.30, 426cb99d4d9077a9.31, e03b96a4aa8e0036.3, e03b96a4aa8e0036.4, ad514057ee043123.2, 3f67aa69d95783fd.2]
-    resolution_brief: A licensed local team inspects before treating, includes exclusion in the plan and guarantees the work. List the reasons to trust the business, backed by facts.
+    heading_ids: [426cb99d4d9077a9.7, 426cb99d4d9077a9.24, 426cb99d4d9077a9.28, 426cb99d4d9077a9.29, 426cb99d4d9077a9.30, 426cb99d4d9077a9.31, ad514057ee043123.2, e03b96a4aa8e0036.3, e03b96a4aa8e0036.4, 3f67aa69d95783fd.2]
+    resolution_brief: A licensed local team builds its approach around Buffalo housing and backs its work. Resolve the reasons to trust the provider.
     required_topics:
-      - Inspection before treatment
-      - Exclusion included
       - Licensed and insured
-      - Pet and family safe methods
+      - Pet- and family-conscious methods
       - Satisfaction guarantee
-  - topic: Rat control for homes and businesses
-    service: rats
-    heading_ids: [ad514057ee043123.1]
-    resolution_brief: Rat removal is available for homes and businesses. Say how service works for each.
-    required_topics:
-      - Residential service
-      - Commercial service
+      - Local focus
   - topic: Rat control service area
     service: rats
     heading_ids: [426cb99d4d9077a9.34, 426cb99d4d9077a9.35]
-    resolution_brief: Rat control is available across Buffalo and surrounding communities. Name the areas served.
+    resolution_brief: The service covers Buffalo and surrounding communities. Resolve which areas are served.
     required_topics:
       - Areas served
-  - topic: Booking rat removal
+  - topic: Free rat control quote
     service: rats
-    heading_ids: [ad514057ee043123.4, ad514057ee043123.5, 3f67aa69d95783fd.3, d229a9e39399c628.2]
-    resolution_brief: Getting started takes a call or free quote request. Explain how to book and what happens next.
+    heading_ids: [3f67aa69d95783fd.3, ad514057ee043123.4, ad514057ee043123.5, e03b96a4aa8e0036.1]
+    resolution_brief: Call or request a free quote to start rat removal. Resolve how to get in touch and what happens next.
     required_topics:
-      - Free quote or consultation
-      - How to book
+      - Free quote
+      - Phone and request form

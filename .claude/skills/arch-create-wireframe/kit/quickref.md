@@ -26,7 +26,7 @@ Section ids use the format from `/.claude/skills/_shared/constants/section-marke
 
 ## Stems
 
-`/` is `home`. CUSTOM pages use their route key. Geo pages use their parent's stem. Other types use `BASE_STEMS` in `.claude/skills/_shared/libraries/wireframe/wireframe.ts`. Split stems `<base>-<suffix>` declare `base_stem`. Full rule in `kit/contracts.md` §Stems.
+`/` is `home`. CUSTOM pages use their route key. Other types, geo pages included (`SERVICE-AREA` is `service-area`, `SERVICE-AREA-COMBO` is `service-area-combo`), use `BASE_STEMS` in `.claude/skills/_shared/libraries/wireframe/wireframe.ts`. Split stems `<base>-<suffix>` declare `base_stem`. Full rule in `kit/contracts.md` §Stems.
 
 ## Section Pattern Library Routing
 

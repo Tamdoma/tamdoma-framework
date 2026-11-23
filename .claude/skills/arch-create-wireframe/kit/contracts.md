@@ -63,8 +63,7 @@ One function, `resolveStem` in the shared reader, maps a page to its stem:
 
 - `/` is `home`. Home always gets a stem.
 - A CUSTOM page uses its route key with `/` replaced by `-` (`/about` is `about`).
-- A page with `borrows` (`geo_area`, `geo_service`) uses the stem of its `borrows` route.
-- Every other template type uses `BASE_STEMS` in the shared reader, the type-to-base-stem table for the local, national and e-commerce scopes.
+- Every other template type uses `BASE_STEMS` in the shared reader, the type-to-base-stem table for the local, national and e-commerce scopes (`SERVICE-AREA` is `service-area`, `SERVICE-AREA-COMBO` is `service-area-combo`).
 
 A split stem is `<base>-<suffix>`. Its sidecar declares `base_stem: <base>` and inherits the base stem's override entries.
 
@@ -203,7 +202,7 @@ On a page whose route facts hold `area`, assembly appends one topic, `Local fact
 
 ## Geo Pages
 
-A geo page or geo service page resolves to the stem of its `borrows` route and borrows that route's read: the office landing page for a geo page, the office city service page for a geo service page. Its brief `evidence` is `{kind: read, read: {id, query, place} of the lender's read, call: <the lender read's call>, borrowed_from: <borrows route>}`, or the lender's facts-only evidence when the lender has no read. It is never a unit.
+A geo page (`SERVICE-AREA`) or geo service page (`SERVICE-AREA-COMBO`) resolves to its `BASE_STEMS` stem, `service-area` or `service-area-combo`. It is facts-only: its `evidence` is `{kind: facts_only, reason: no_read}`, it is never a unit, and its page brief carries no card `call`.
 
 ## Briefs
 
@@ -247,7 +246,7 @@ resolution_brief: <text>
 word_ceiling: <n> | null
 ```
 
-`Evidence`: `{kind: read, read: {id, query, place}, call: {use, rationale}, borrowed_from?: <route>}` or `{kind: facts_only, reason: captcha_skipped | unread | no_read}`. A `kind: read` brief carries its read's card `call`.
+`Evidence`: `{kind: read, read: {id, query, place}, call: {use, rationale}}` or `{kind: facts_only, reason: captcha_skipped | unread | no_read}`. A `kind: read` brief carries its read's card `call`.
 
 `ProhibitedTopic`:
 

@@ -1,0 +1,18 @@
+{
+  "session_id": "a3f8e16c-df20-4f1c-a60f-88e76cdc8ff7",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-929dc758-wf-buffalo-rec3-9mokrw-wireframes-buffalo-consumer/a3f8e16c-df20-4f1c-a60f-88e76cdc8ff7.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "2aa15f72-db23-4059-8878-56f03e71c095",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "abb81912f1a407ae9",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-929dc758-wf-buffalo-rec3-9mokrw-wireframes-buffalo-consumer/a3f8e16c-df20-4f1c-a60f-88e76cdc8ff7/subagents/agent-abb81912f1a407ae9.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-23-wireframe-cards-r2-bb-g1-1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -8,16 +8,16 @@ status: final
 ## Sections
 
 1. hero
-2. service-intro
-3. signs-of-infestation
-4. pest-causes
-5. pest-risks
-6. treatment-options
-7. process-steps
-8. treatment-safety
-9. prevention
-10. service-cost
-11. commercial-service
+2. pest-identification
+3. signs-and-risks
+4. local-conditions
+5. service-intro
+6. process-steps
+7. treatment-safety
+8. pest-prevention
+9. service-benefits
+10. property-types
+11. pricing-plans
 12. trust-signals
 13. testimonials
 14. services-grid

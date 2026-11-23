@@ -1,6 +1,6 @@
 // Prep: writes route-facts.yaml (one entry per scope page), one unit input per saved read a scope page uses under units/,
-// and the unit manifest and batch assignments batch-lane.ts create reads. Units are reads, thin or not (AM1); a page with
-// `borrows` borrows that route's read and is never a unit. Prints READ_NOTE with the usable page-1 count for every page with its own saved read.
+// and the unit manifest and batch assignments batch-lane.ts create reads. Units are reads, thin or not (AM1); a geo_area
+// or geo_service page is facts-only (no_read) and is never a unit. Prints READ_NOTE with the usable page-1 count for every page with its own saved read.
 // Usage: bun plan-units.ts --plan <page-plan> --competition <reads run dir> --business <dir> --deliverables <dir> --project <p> --specs <dir> [--defaults <json>]
 import { mkdirSync, rmSync } from 'fs';
 import * as path from 'path';
@@ -34,7 +34,7 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
 
   const entryOf = (pageRoute: string): PlanEntry => byRoute.get(pageRoute) ?? refuse(pageRoute, 'route is not in the page plan');
   const officeOf = (e: PlanEntry): string | undefined => e.office ?? e.offices?.[0]?.office ?? (e.parent === undefined ? undefined : officeOf(entryOf(e.parent.route)));
-  const stemOf = (pageRoute: string): string => resolveStem(entryOf(pageRoute), stemOf);
+  const stemOf = (pageRoute: string): string => resolveStem(entryOf(pageRoute));
   const reportRow = (id: string) => report.reads.find((entry) => entry.id === id) ?? refuse(id, `read is not in ${args.competition}/report.yaml`);
   const readRef = (id: string): ReadRef => {
     const saved = readSavedRead(path.join(args.competition, reportRow(id).file));
@@ -42,10 +42,7 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
   };
   const countsOf = (id: string): ReadCounts => readCounts.get(id) ?? refuse(id, `read is not in ${EVIDENCE_FILES.reads}; rerun the evidence scripts`);
   const evidenceOf = (entry: PlanEntry): RouteEvidence => {
-    if (entry.borrows !== undefined) {
-      const borrowed = evidenceOf(entryOf(entry.borrows));
-      return borrowed.kind === 'read' ? { kind: 'read', read: borrowed.read, borrowed_from: entry.borrows } : borrowed;
-    }
+    if (entry.page_role === 'geo_area' || entry.page_role === 'geo_service') return { kind: 'facts_only', reason: 'no_read' };
     const reads = entry.reads ?? [];
     if (reads.length > 1) refuse(`${entry.route}.reads`, 'holds more than one read');
     const id = reads[0];
@@ -74,8 +71,8 @@ runWireframeCli('plan-units', ['plan', 'competition', 'business', 'deliverables'
     })
     .sort((a: RouteFactsPage, b: RouteFactsPage) => compareText(a.route, b.route));
 
-  // A page's own saved read; a borrowed read is never a unit.
-  const ownRead = (page: RouteFactsPage): ReadRef | null => (page.evidence.kind === 'read' && page.evidence.borrowed_from === undefined ? page.evidence.read : null);
+  // A page's own saved read is the only unit; facts-only pages are never a unit.
+  const ownRead = (page: RouteFactsPage): ReadRef | null => (page.evidence.kind === 'read' ? page.evidence.read : null);
   const units: Unit[] = unique(pages.flatMap((page: RouteFactsPage) => ownRead(page)?.id ?? []))
     .sort(compareText)
     .map((id: string): Unit => {

@@ -197,7 +197,7 @@ runWireframeCli('assemble-wireframes', ['evidence', 'wireframes', 'business'], [
       const evidence: Evidence =
         page.evidence.kind === 'facts_only'
           ? page.evidence
-          : { kind: 'read', read: page.evidence.read, call: cardOf(page.evidence.read.id).call, ...(page.evidence.borrowed_from === undefined ? {} : { borrowed_from: page.evidence.borrowed_from }) };
+          : { kind: 'read', read: page.evidence.read, call: cardOf(page.evidence.read.id).call };
       // A facts_only call leaves the page locks and client facts only: no card topic reaches its sections (AM2).
       const card = new Map(evidence.kind === 'read' && evidence.call.use === 'sections' ? cardOf(evidence.read.id).topics.map((topic: CardTopic) => [topic.topic, topic]) : []);
       const hostOf = (key: string): SidecarSection | undefined => sidecar.sections.find((section: SidecarSection) => section.topics.includes(key));

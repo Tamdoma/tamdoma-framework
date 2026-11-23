@@ -20,7 +20,7 @@ Last on every full route, after `structure/url-design`.
 1. Write one row per page in the Site Tree Format of `kit/contracts.md`, with the emoji its Unified Emoji Legend gives the row's TYPE.
 2. Nest each row under its tree parent per the Tree Structure Rules there. Breadcrumb and link parents come from this tree.
 3. Put the tree in a fenced block under `## Page Hierarchy`.
-4. Write one `page-plan.yaml` entry per tree row, in the same order, per Page Plan in `kit/contracts.md`. Never write `name`, `type`, `page_type`, `keyword`, `tree_parent` or `borrows`: the Page Identity Stamp (`scripts/stamp-page-plan.ts`) writes them.
+4. Write one `page-plan.yaml` entry per tree row, in the same order, per Page Plan in `kit/contracts.md`. Never write `name`, `type`, `page_type`, `keyword` or `tree_parent`: the Page Identity Stamp (`scripts/stamp-page-plan.ts`) writes them.
 
 ## Output
 

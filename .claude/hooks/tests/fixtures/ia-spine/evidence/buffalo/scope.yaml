@@ -30,7 +30,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control alden
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Alden
@@ -44,7 +43,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control amherst
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Amherst
@@ -58,7 +56,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control cheektowaga
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Cheektowaga
@@ -72,7 +69,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control clarence
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Clarence
@@ -86,7 +82,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control depew
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Depew
@@ -100,7 +95,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control east aurora
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: East Aurora
@@ -114,7 +108,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control eden
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Eden
@@ -128,7 +121,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control hamburg
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Hamburg
@@ -142,7 +134,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control kaisertown
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Kaisertown
@@ -156,7 +147,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control kenmore
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Kenmore
@@ -170,7 +160,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control lackawanna
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Lackawanna
@@ -184,7 +173,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control lancaster
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Lancaster
@@ -198,7 +186,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control north buffalo
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: North Buffalo
@@ -212,7 +199,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control orchard park
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Orchard Park
@@ -226,7 +212,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control west seneca
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: West Seneca
@@ -240,7 +225,6 @@ routes:
     page_type: SERVICE-AREA
     keyword: pest control williamsville
     tree_parent: /locations/buffalo-ny
-    borrows: /locations/buffalo-ny
     page_role: geo_area
     office: buffalo-ny
     area: Williamsville

@@ -1,0 +1,48 @@
+stem: service-area
+template_type: SERVICE-AREA
+routes:
+  - /locations/buffalo-ny/alden
+  - /locations/buffalo-ny/amherst
+  - /locations/buffalo-ny/cheektowaga
+  - /locations/buffalo-ny/clarence
+  - /locations/buffalo-ny/depew
+  - /locations/buffalo-ny/east-aurora
+  - /locations/buffalo-ny/eden
+  - /locations/buffalo-ny/hamburg
+  - /locations/buffalo-ny/kaisertown
+  - /locations/buffalo-ny/kenmore
+  - /locations/buffalo-ny/lackawanna
+  - /locations/buffalo-ny/lancaster
+  - /locations/buffalo-ny/north-buffalo
+  - /locations/buffalo-ny/orchard-park
+  - /locations/buffalo-ny/west-seneca
+  - /locations/buffalo-ny/williamsville
+blocks: []
+sections:
+  - id: hero
+    source_tier: default
+    source_name: hero
+    topics: []
+    resolution_brief: This page shows that the business serves this area. Name the area and the pest control services available there.
+  - id: services-grid
+    source_tier: default
+    source_name: services-grid
+    topics: []
+    resolution_brief: Every pest service is available in this area. List the pests treated and link to their pages.
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/<office>/geo-areas.md
+    topics: []
+    resolution_brief: Local detail is what makes an area page useful. Name this area's neighbourhoods and landmarks and the nearby towns served from the office.
+  - id: trust-signals
+    source_tier: default
+    source_name: trust-signals
+    topics: []
+    resolution_brief: Licensing, ratings and local experience show the provider can be trusted. Give the quick credibility facts.
+  - id: cta-banner
+    source_tier: default
+    source_name: cta-banner
+    topics: []
+    resolution_brief: Customers in this area can book with one call or a short form. Say how to get in touch and what happens next.
+omission_waivers: []
+borrowed_bans: []
