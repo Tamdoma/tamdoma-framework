@@ -12,20 +12,11 @@ units:
     tokens_path: /.temp/proof-34b/site-review-acceptable/design/tokens.yaml
     wireframe_path: null
     status: complete
-  - unit_id: services-drain-clearing
+  - unit_id: services
     unit_type: page
-    path: src/pages/services-drain-clearing.astro
-    spec_path: /.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services-drain-clearing.yaml
+    path: src/pages/services/[service].astro
+    spec_path: /.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services.yaml
     content_files: [/.temp/proof-34b/site-review-acceptable/content/service-pages/drain-clearing.md]
-    component_map_path: /.temp/proof-34b/site-review-acceptable/design/component-map/_component-map.json
-    tokens_path: /.temp/proof-34b/site-review-acceptable/design/tokens.yaml
-    wireframe_path: null
-    status: complete
-  - unit_id: services-water-main-repair
-    unit_type: page
-    path: src/pages/services-water-main-repair.astro
-    spec_path: /.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services-water-main-repair.yaml
-    content_files: [/.temp/proof-34b/site-review-acceptable/content/service-pages/water-main-repair.md]
     component_map_path: /.temp/proof-34b/site-review-acceptable/design/component-map/_component-map.json
     tokens_path: /.temp/proof-34b/site-review-acceptable/design/tokens.yaml
     wireframe_path: null
@@ -39,6 +30,6 @@ units:
     tokens_path: /.temp/proof-34b/site-review-acceptable/design/tokens.yaml
     wireframe_path: null
     status: complete
-total_units: 4
+total_units: 3
 total_batches: 1
 units_per_batch: 8

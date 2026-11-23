@@ -6,10 +6,10 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium",
     "skipPermissions": false,
-    "claude_version": "2.1.301 (Claude Code)"
+    "claude_version": "2.1.330 (Claude Code)"
   },
-  "revision": "763adfa286f5bbdf62d9efa42761b7058f7a835a",
-  "captured_at": "2026-10-16T18:30:54.312Z",
+  "revision": "0ec642e76181130a962a473690398cb1c6fab3e2",
+  "captured_at": "2026-11-23T13:27:18.489Z",
   "capture_command": "bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts",
   "launch": {
     "model": "claude-sonnet-5-5",

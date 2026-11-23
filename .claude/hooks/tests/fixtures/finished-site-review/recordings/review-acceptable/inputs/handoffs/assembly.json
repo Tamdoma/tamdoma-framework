@@ -34,16 +34,10 @@
         "path": "src/pages/index.astro"
       },
       {
-        "unit_id": "services-drain-clearing",
+        "unit_id": "services",
         "unit_type": "page",
-        "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services-drain-clearing.yaml",
-        "path": "src/pages/services-drain-clearing.astro"
-      },
-      {
-        "unit_id": "services-water-main-repair",
-        "unit_type": "page",
-        "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services-water-main-repair.yaml",
-        "path": "src/pages/services-water-main-repair.astro"
+        "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services.yaml",
+        "path": "src/pages/services/[service].astro"
       },
       {
         "unit_id": "products-drain-jetter",

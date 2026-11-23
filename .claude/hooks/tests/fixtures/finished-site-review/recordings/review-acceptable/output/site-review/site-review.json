@@ -1,23 +1,37 @@
 {
   "schema_version": "1.0.0",
-  "dist_tree_hash": "7db3e4669e40c1f01cfe3d3aace17648a353ed5c07bb11d2b6fa44e79353c76c",
-  "build_record_hash": "d78a5a61500a200bd16e624bbe80c2f7142997f1cd5303a092f2b79069ddd84c",
+  "capture_id": "15c264347ccabe1e27aae0855f9019dc2f9b74701f5620ff1aaca7369d81c258",
+  "dist_tree_hash": "a1b304f9d7ab9192b0d537f76dd70f90c1fdbe53a22bc460877d1c12d8b0564c",
+  "build_record_hash": "ba63fe6f422eb2e9e1000f52ebacdeb64fa6828bf0bc0c6599b8e96f124a08dd",
   "routes": [
-    { "route": "/", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
+    { "route": "/", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen"] },
     { "route": "/404.html", "result": "pass", "judgments": ["colors", "status-page", "missing-action"] },
-    { "route": "/products/drain-jetter", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "product-first-screen", "image-delivery", "card-navigation"] },
-    { "route": "/services/drain-clearing", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/services/water-main-repair", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
+    { "route": "/products/drain-jetter", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen", "image-delivery", "card-navigation"] },
+    { "route": "/services/drain-clearing", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen"] },
     { "route": "/thank-you", "result": "pass", "judgments": ["colors", "status-page", "missing-action"] }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "cause": "jetter-hero-unsized",
+      "judgment": "image-delivery",
+      "producer": "operator",
+      "summary": "Likely-LCP gallery image /assets/jetter-1600.png ships one 1600px candidate with no srcset, sizes or fetchpriority (rendered 305px at 360, 480px at 1440, cover crop needs at most 427px). Cosmetic, not worth a repair round: measured transfer is 26,835 bytes.",
+      "routes": ["/products/drain-jetter"],
+      "evidence": [
+        "run/site-review/capture/products-drain-jetter-360.json images.items[0] natural_width=1600 rendered_width=305 oversized_pointer=true srcset=null sizes=null fetchpriority=null bytes=26835 dpr=1",
+        "run/site-review/capture/products-drain-jetter-1440.json images.items[0] natural_width=1600 rendered_width=480",
+        "run/site-review/capture/products-drain-jetter-360-tile-01.png",
+        "dist/products/drain-jetter.html .crop height 240px object-fit: cover; img width=1600 height=900",
+        "bound unit: assembly/manifest.yaml products-drain-jetter (src/pages/products-drain-jetter.astro) via project/.page-map.json"
+      ]
+    }
+  ],
   "unproven": [
-    "Form defects outside the applied checklist; a model-judged review never proves exhaustive coverage.",
-    "Interactive states (hover, focus, active, click) on cards were not exercised; card-navigation rests on static hit-test evidence only.",
-    "Dark scheme was not reviewed; the build emits only a light scheme (tokens.yaml theme_mode: light).",
-    "The below-fold van image (/assets/lazy-below.png) is state unobserved in capture; its delivery size is unknown.",
-    "Content fidelity is out of scope for form judgments: the rendered Related products cards (CCTV drain survey, Water main repair, Emergency call-out) differ from the writer's Related products list (Acme Jet Nozzle Set, Acme Hose Reel) in content/product-pages/drain-jetter.md, and render-coverage checked zero routes because project/src/data holds no data files.",
-    "Widths other than 360 and 1440 were not captured."
+    "/services/water-main-repair was light-measured only: its brand contact surface (design-system.md) and section rhythm were not judged from tiles.",
+    "A defect inside one section on an unlooked family member stays unproven.",
+    "Hover, focus, active and click states of the related-product cards were not exercised (cards.items[].states_not_exercised).",
+    "The collapsed van photo (/assets/lazy-below.png) never loaded, so its delivery is unobserved.",
+    "Content fidelity is outside these judgments: the rendered Related products cards (CCTV drain survey, Water main repair, Emergency call-out) do not match the writer's list (Acme Jet Nozzle Set, Acme Hose Reel), and render-coverage checked 0 routes because every .page-map.json entry has data_file null."
   ],
   "result": "pass"
 }

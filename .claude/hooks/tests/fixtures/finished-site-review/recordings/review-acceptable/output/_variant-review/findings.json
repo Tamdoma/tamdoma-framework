@@ -1,5 +1,5 @@
 {
-  "gate_handoff_id": "fsr-test-verify",
+  "gate_handoff_id": "fsr-test-verify-acceptable",
   "blueprint": "local-business-website",
   "route": "development-render-verify",
   "phase": "development-render-verify",
@@ -7,5 +7,22 @@
   "artifact_revision": null,
   "output_dir": "/.temp/proof-34b/site-review-acceptable/project",
   "verdict": "pass",
-  "findings": []
+  "findings": [
+    {
+      "unit_id": "products-drain-jetter",
+      "kind": "rendered_review",
+      "cause": "jetter-hero-unsized",
+      "judgment": "image-delivery",
+      "routes": [
+        "/products/drain-jetter"
+      ],
+      "path": "src/pages/products-drain-jetter.astro",
+      "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/products-drain-jetter.yaml",
+      "producer": "operator",
+      "producer_output_dir": "/.temp/proof-34b/site-review-acceptable/project",
+      "items": [
+        "jetter-hero-unsized: image-delivery on /products/drain-jetter (cosmetic: 1600px image, no srcset/sizes/fetchpriority, 26,835 bytes)"
+      ]
+    }
+  ]
 }

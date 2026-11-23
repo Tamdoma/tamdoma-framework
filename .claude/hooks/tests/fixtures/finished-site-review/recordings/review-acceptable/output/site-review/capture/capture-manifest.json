@@ -1,121 +1,235 @@
 {
-  "_schema_version": "1.0.0",
-  "dist_root": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/acceptable/dist",
-  "build_id": "c53eca0ff53eeb53336a1566c06df2b9ab7779e5aa2b2c6f07b626134211a14d",
+  "_schema_version": "1.1.0",
+  "dist_root": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist",
+  "build_id": "lane-0ec642e76181130a962a473690398cb1c6fab3e2",
+  "capture_id": "15c264347ccabe1e27aae0855f9019dc2f9b74701f5620ff1aaca7369d81c258",
+  "total_routes": 6,
   "routes": [
     {
       "url_path": "/",
+      "selection": [
+        "family-coverage",
+        "custom-page"
+      ],
+      "render_key": "92970f8e3614d883dd2733715c6b026441c49af194d9afd59db46b187b0fdcc3",
       "captures": [
         {
           "url_path": "/",
-          "png": "home-360.png",
+          "png": "home-360-tile-01.png",
           "measured_json": "home-360.json",
           "png_sha256": "2c027c9b99844c1167ac2773f079422fdc1ef86bb3450e130118a85d852c7cb6",
-          "width": 360
+          "width": 360,
+          "tiles": [
+            {
+              "png": "home-360-tile-01.png",
+              "png_sha256": "2c027c9b99844c1167ac2773f079422fdc1ef86bb3450e130118a85d852c7cb6",
+              "scroll_y": 0
+            }
+          ]
         },
         {
           "url_path": "/",
-          "png": "home-1440.png",
+          "png": "home-1440-tile-01.png",
           "measured_json": "home-1440.json",
           "png_sha256": "9a6de4e7f798196d7c1a99e28097c67279b91faaf911c5e01b1ad885564acb55",
-          "width": 1440
+          "width": 1440,
+          "tiles": [
+            {
+              "png": "home-1440-tile-01.png",
+              "png_sha256": "9a6de4e7f798196d7c1a99e28097c67279b91faaf911c5e01b1ad885564acb55",
+              "scroll_y": 0
+            }
+          ]
         }
-      ]
+      ],
+      "reused": false
     },
     {
       "url_path": "/404.html",
+      "selection": [
+        "family-coverage",
+        "custom-page",
+        "status-page"
+      ],
+      "render_key": "67ea23df9ca65c488c7ff7087edd4f677c7bdb190ab7302aff3c2d9a106bc235",
       "captures": [
         {
           "url_path": "/404.html",
-          "png": "404-360.png",
+          "png": "404-360-tile-01.png",
           "measured_json": "404-360.json",
           "png_sha256": "2c0b37ef02b4a915d83b074a26ac5173de7391f4e1b86907e09b8308190b4117",
-          "width": 360
+          "width": 360,
+          "tiles": [
+            {
+              "png": "404-360-tile-01.png",
+              "png_sha256": "2c0b37ef02b4a915d83b074a26ac5173de7391f4e1b86907e09b8308190b4117",
+              "scroll_y": 0
+            }
+          ]
         },
         {
           "url_path": "/404.html",
-          "png": "404-1440.png",
+          "png": "404-1440-tile-01.png",
           "measured_json": "404-1440.json",
           "png_sha256": "235332677dce2f231c273d0e9a5e212604478118f17de9a86ad975d8e4d9d4c9",
-          "width": 1440
+          "width": 1440,
+          "tiles": [
+            {
+              "png": "404-1440-tile-01.png",
+              "png_sha256": "235332677dce2f231c273d0e9a5e212604478118f17de9a86ad975d8e4d9d4c9",
+              "scroll_y": 0
+            }
+          ]
         }
-      ]
+      ],
+      "reused": false
     },
     {
       "url_path": "/products/drain-jetter",
+      "selection": [
+        "family-coverage",
+        "custom-page"
+      ],
+      "render_key": "2ad400e847dc2288cb0fbc2176539f59076b3338c8c3e34b0ffff9d319abab1b",
       "captures": [
         {
           "url_path": "/products/drain-jetter",
-          "png": "products-drain-jetter-360.png",
+          "png": "products-drain-jetter-360-tile-01.png",
           "measured_json": "products-drain-jetter-360.json",
-          "png_sha256": "6d02c4170ec2d83baa4d0c740384d018c17fa9bdf02d9dc015348c089a3f0343",
-          "width": 360
+          "png_sha256": "4e886cc6ee678b55585b0c064f7a22a145f5895b83fbde87073169ed326f5a7b",
+          "width": 360,
+          "tiles": [
+            {
+              "png": "products-drain-jetter-360-tile-01.png",
+              "png_sha256": "4e886cc6ee678b55585b0c064f7a22a145f5895b83fbde87073169ed326f5a7b",
+              "scroll_y": 0
+            },
+            {
+              "png": "products-drain-jetter-360-tile-02.png",
+              "png_sha256": "f66e5d65ba7c966a8f25d7f3afdc5125d04185c9bbacc5ba410a17db4a2255ce",
+              "scroll_y": 800
+            },
+            {
+              "png": "products-drain-jetter-360-tile-03.png",
+              "png_sha256": "399ca19823e5ed79987282f66369a9e204ea632c8598b9de6237e1fb12dc3e51",
+              "scroll_y": 1527
+            }
+          ]
         },
         {
           "url_path": "/products/drain-jetter",
-          "png": "products-drain-jetter-1440.png",
+          "png": "products-drain-jetter-1440-tile-01.png",
           "measured_json": "products-drain-jetter-1440.json",
-          "png_sha256": "b99123332e67eb4a010e46ced8155a91e9992d619d4107be2b4a3a4422011e57",
-          "width": 1440
+          "png_sha256": "cee67831812232f032ecb3edd1947bca8cf64bfe9b5a522858be6be5bfb30dca",
+          "width": 1440,
+          "tiles": [
+            {
+              "png": "products-drain-jetter-1440-tile-01.png",
+              "png_sha256": "cee67831812232f032ecb3edd1947bca8cf64bfe9b5a522858be6be5bfb30dca",
+              "scroll_y": 0
+            },
+            {
+              "png": "products-drain-jetter-1440-tile-02.png",
+              "png_sha256": "135fe27f88143b3378c48010bf46683c36111c7ca454f4f657bc710d93f7ff70",
+              "scroll_y": 800
+            },
+            {
+              "png": "products-drain-jetter-1440-tile-03.png",
+              "png_sha256": "f2a6d3f1797ac4f9791bdafa136ab1598f31c530b70f5a95dab53206a4a515af",
+              "scroll_y": 1600
+            },
+            {
+              "png": "products-drain-jetter-1440-tile-04.png",
+              "png_sha256": "191137fc1cef36152b5243aeab437ac39dee6fb00fcf660f48365e984dcecf87",
+              "scroll_y": 1831
+            }
+          ]
         }
-      ]
+      ],
+      "reused": false
     },
     {
       "url_path": "/services/drain-clearing",
+      "selection": [
+        "family-coverage"
+      ],
+      "render_key": "555037adf9bd46142735ac8dc7048166a1d14ef740867e3876a4f7ff1ccb48ab",
       "captures": [
         {
           "url_path": "/services/drain-clearing",
-          "png": "services-drain-clearing-360.png",
+          "png": "services-drain-clearing-360-tile-01.png",
           "measured_json": "services-drain-clearing-360.json",
           "png_sha256": "5f08183137d6cc1fb97c0e21e40178467e53f0cf1d5bd908e62a747f2763bf92",
-          "width": 360
+          "width": 360,
+          "tiles": [
+            {
+              "png": "services-drain-clearing-360-tile-01.png",
+              "png_sha256": "5f08183137d6cc1fb97c0e21e40178467e53f0cf1d5bd908e62a747f2763bf92",
+              "scroll_y": 0
+            },
+            {
+              "png": "services-drain-clearing-360-tile-02.png",
+              "png_sha256": "89abb66f809cc44bac25deff365605e0fc0238c133f3fe9d894ef2fb46fa1dbe",
+              "scroll_y": 47
+            }
+          ]
         },
         {
           "url_path": "/services/drain-clearing",
-          "png": "services-drain-clearing-1440.png",
+          "png": "services-drain-clearing-1440-tile-01.png",
           "measured_json": "services-drain-clearing-1440.json",
           "png_sha256": "67d27c9a7c8b7aa53332239f38437a96d1f173d9b4877a973cb0c363e5de556f",
-          "width": 1440
+          "width": 1440,
+          "tiles": [
+            {
+              "png": "services-drain-clearing-1440-tile-01.png",
+              "png_sha256": "67d27c9a7c8b7aa53332239f38437a96d1f173d9b4877a973cb0c363e5de556f",
+              "scroll_y": 0
+            }
+          ]
         }
-      ]
-    },
-    {
-      "url_path": "/services/water-main-repair",
-      "captures": [
-        {
-          "url_path": "/services/water-main-repair",
-          "png": "services-water-main-repair-360.png",
-          "measured_json": "services-water-main-repair-360.json",
-          "png_sha256": "7c40d99be037cb375288dc9a4350cc58900a2c2c374b9db6c6928491ac274d83",
-          "width": 360
-        },
-        {
-          "url_path": "/services/water-main-repair",
-          "png": "services-water-main-repair-1440.png",
-          "measured_json": "services-water-main-repair-1440.json",
-          "png_sha256": "35110152dfb37186976ea764dbd1c9c628853dfb8b78020d8c489a219dab782c",
-          "width": 1440
-        }
-      ]
+      ],
+      "reused": false
     },
     {
       "url_path": "/thank-you",
+      "selection": [
+        "family-coverage",
+        "custom-page",
+        "status-page"
+      ],
+      "render_key": "a795b4bcf4b462e8339167ede40da3e0ac3802b0b2617250054af08ab136fa82",
       "captures": [
         {
           "url_path": "/thank-you",
-          "png": "thank-you-360.png",
+          "png": "thank-you-360-tile-01.png",
           "measured_json": "thank-you-360.json",
           "png_sha256": "e652b33529cef6dffb6597dd7c63f9e63dfff2d63770f6e1814b34daaffe203d",
-          "width": 360
+          "width": 360,
+          "tiles": [
+            {
+              "png": "thank-you-360-tile-01.png",
+              "png_sha256": "e652b33529cef6dffb6597dd7c63f9e63dfff2d63770f6e1814b34daaffe203d",
+              "scroll_y": 0
+            }
+          ]
         },
         {
           "url_path": "/thank-you",
-          "png": "thank-you-1440.png",
+          "png": "thank-you-1440-tile-01.png",
           "measured_json": "thank-you-1440.json",
           "png_sha256": "0d892f2479f5933263bf3400932a39ddebd9890550ce7afd7a6e100e42e37d70",
-          "width": 1440
+          "width": 1440,
+          "tiles": [
+            {
+              "png": "thank-you-1440-tile-01.png",
+              "png_sha256": "0d892f2479f5933263bf3400932a39ddebd9890550ce7afd7a6e100e42e37d70",
+              "scroll_y": 0
+            }
+          ]
         }
-      ]
+      ],
+      "reused": false
     }
   ]
 }
