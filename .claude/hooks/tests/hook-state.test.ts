@@ -295,7 +295,7 @@ blocked: false`);
     expect(getStringField(fm, 'active_skill'), 'active_skill should be cleared').toBe('');
   });
 
-  test('checkpoint approval clears the gate without advancement when phase context is unavailable', () => {
+  test('checkpoint approval refuses when phase context is unavailable', () => {
     writeWorkspaceStateMd(`mode: direct
 phase: direct
 current_phase_index: 0
@@ -308,15 +308,16 @@ blocked: false`);
       phaseIndex: blueprintPhaseIndex('local-business-website', 'content-writing'),
       skill: 'write-batch'
     });
+    const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
 
-    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint' });
+    const result = hookState.resolveCheckpointGate({
+      action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint',
+      proof: { kind: 'recorded_intent', recordedAt: '2026-11-23T00:00:00.000Z' }
+    });
 
-    expect(result.status, 'unavailable approval should preserve fail-open resolution').toBe('resolved');
-    assertNull(hookState.getCheckpointGate(), 'unavailable approval should clear the stale gate');
-    const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'unavailable approval must not advance the phase index').toBe(0);
-    expect(getStringField(fm, 'phase'), 'unavailable approval must not change the phase').toBe('direct');
-    expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').includes('None - checkpoint resolved.'), 'unavailable approval should clear pending checkpoint context').toBe(true);
+    expect(result.status, 'unavailable approval must refuse, never clear the gate').toBe('invalid-gate');
+    expect(hookState.getCheckpointGate()?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
+    expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state unchanged by the refusal').toBe(workspaceBefore);
   });
 
   test('checkpoint approval still checks the phase and owner when phase context is unavailable', () => {
@@ -358,6 +359,27 @@ blocked: false`);
     const fm = readFrontmatter();
     expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(blueprintPhaseIndex('local-business-website', 'url-indexing') + 1);
     expect(getStringField(fm, 'phase'), 'phase').toBe('completed');
+  });
+
+  test('approve without a proof does not type-check and is refused at run time', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: content-writing
+current_phase_index: ${blueprintPhaseIndex('local-business-website', 'content-writing')}
+phase_entered_at: 1750000000000
+active_skill: write-batch
+blocked: false`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'content-writing',
+      phaseIndex: blueprintPhaseIndex('local-business-website', 'content-writing'),
+      skill: 'write-batch'
+    });
+    // @ts-expect-error approve of an awaiting_user gate requires a proof
+    const result = hookState.resolveCheckpointGate({ action: 'approve', phase: 'content-writing', owner: 'approve-checkpoint' });
+
+    expect(result.status, 'a proofless approve must refuse').toBe('invalid-gate');
+    expect(hookState.getCheckpointGate()?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
   });
 
   test('final effective checkpoint approval is idempotent on repeated calls', () => {

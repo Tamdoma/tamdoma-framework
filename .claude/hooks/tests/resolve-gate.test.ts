@@ -1,4 +1,5 @@
 import { mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
@@ -29,7 +30,7 @@ symlinkSync(
 );
 
 const checkpointGateRule = require('../infrastructure/enforcement/rules/checkpoint-gate').default as typeof import('../infrastructure/enforcement/rules/checkpoint-gate').default;
-const { setCheckpointGate, getCheckpointGate, readHookState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { setCheckpointGate, getCheckpointGate, readHookState, resolveCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { approveSatelliteGate } = require('../../skills/admin-satellite-approve/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-approve/scripts/resolve-gate');
 const { rejectSatelliteGate } = require('../../skills/admin-satellite-reject/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-reject/scripts/resolve-gate');
 const { stableJsonForHash } = require('../infrastructure/hash-canonical') as typeof import('../infrastructure/hash-canonical');
@@ -104,6 +105,7 @@ blueprint: satellite-network-v2
 phase: network-human-gate
 current_phase_index: ${phaseIndex('network-human-gate')}
 phase_entered_at: 1750000000000
+blueprint_bindings: {network_id: "${networkId}"}
 active_skill:
 ---
 
@@ -633,10 +635,117 @@ test('the legacy reject approve path resolves an armed approval_skill gate and r
   expect(outcome?.origin, 'outcome names the rejecting script as origin').toBe('admin-satellite-reject');
 });
 
+// ---------- gate-approval-one-rule: proof-required approval ----------
+
+const PROMPT_HOOK = join(sourceRoot, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
+
+function runPrompt(prompt: string): void {
+  const reply = spawnSync('bun', [PROMPT_HOOK], {
+    input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'resolve-gate-test', prompt }),
+    env: { ...process.env },
+    cwd: tempRoot,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  if (reply.status !== 0) throw new Error('prompt hook failed: ' + String(reply.stderr));
+}
+
+// The CLI entry approves with the real wall clock, so the audit timestamp
+// must sit inside the fixture's 30-day freshness window.
+function refreshAuditNow(): void {
+  writeJson(networkDeployReadinessPath(networkId), {
+    overall_status: 'pass',
+    network_audit_completed_at: new Date().toISOString()
+  });
+}
+
+function markDomainsReady(): void {
+  const ledgerPath = networkLedgerPath(networkId);
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { sites: { current_state: string; domain: { status: string } | null }[] };
+  for (const site of ledger.sites) {
+    site.current_state = 'domain_ready';
+    if (site.domain !== null) site.domain.status = 'purchased';
+  }
+  writeJson(ledgerPath, ledger);
+}
+
+test('the approve script refuses an unstamped gate and approves a stamped one', async () => {
+  await writeRendererNetwork();
+  markDomainsReady();
+  await writeRendererReviews();
+  refreshAuditNow();
+  openGate();
+
+  const unstamped = runGateCli([networkId]);
+  expect(unstamped.exitCode === 0, 'unstamped approve must refuse').toBe(false);
+  expect(getCheckpointGate()?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
+
+  runPrompt('approve the network');
+  const stamped = runGateCli([networkId]);
+  expect(stamped.exitCode, 'stamped approve resolves: ' + stamped.stderr).toBe(0);
+  expect(getCheckpointGate() === null, 'stamped approve clears the gate').toBe(true);
+});
+
+test('the reject script partial approve refuses an unstamped gate and approves a stamped one', () => {
+  openGate();
+
+  const unstamped = runRejectCli([networkId, 'operator rejected site-1', 'site-1']);
+  expect(unstamped.exitCode === 0, 'unstamped partial approve must refuse').toBe(false);
+  expect(getCheckpointGate()?.status, 'gate stays awaiting after the refusal').toBe('awaiting_user');
+
+  runPrompt('approve with site-1 halted');
+  const stamped = runRejectCli([networkId, 'operator rejected site-1', 'site-1']);
+  expect(stamped.exitCode, 'stamped partial approve resolves: ' + stamped.stderr).toBe(0);
+  expect(getCheckpointGate() === null, 'stamped partial approve clears the gate').toBe(true);
+});
+
+test('the resolve refusal prints a runnable approve command, which resolves the stamped gate when run', async () => {
+  await writeRendererNetwork();
+  markDomainsReady();
+  await writeRendererReviews();
+  refreshAuditNow();
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual',
+    approvalSkill: 'admin-satellite-approve'
+  });
+  runPrompt('approve the network');
+
+  const refusal = resolveCheckpointGate({
+    action: 'approve',
+    phase: 'network-human-gate',
+    owner: 'a-different-owner',
+    proof: { kind: 'recorded_intent', recordedAt: '2026-05-11T00:00:00.000Z' }
+  });
+  expect(refusal.status).toBe('invalid-gate');
+  const message = refusal.status === 'invalid-gate' ? refusal.message : '';
+  const line = message.split('\n').find((candidate) => candidate.startsWith('bun '));
+  expect(line, 'the refusal prints the runnable command on its own line: ' + message).toBeDefined();
+  expect(line!.includes('--max-'), 'the command line itself carries no caps placeholders').toBe(false);
+  expect(message.includes('--max-network-spend'), 'the refusal names the caps flags in prose').toBe(true);
+
+  const ran = spawnSync(line!, { shell: true, env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
+  expect(ran.status, 'the printed command resolves the gate when run: ' + ran.stderr).toBe(0);
+  expect(getCheckpointGate() === null, 'the command cleared the stamped gate').toBe(true);
+});
+
 // CLI-level caps parsing (B-F1): bad flag shapes halt before any approval work.
 const resolveGateScript = join(sourceRoot, '.claude', 'skills', 'admin-satellite-approve', 'scripts', 'resolve-gate.ts');
 const runGateCli = (args: string[]): { exitCode: number; stderr: string } => {
   const proc = Bun.spawnSync(['bun', resolveGateScript, ...args], {
+    cwd: sourceRoot,
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: { ...process.env }
+  });
+  return { exitCode: proc.exitCode, stderr: proc.stderr.toString() };
+};
+
+const rejectGateScript = join(sourceRoot, '.claude', 'skills', 'admin-satellite-reject', 'scripts', 'resolve-gate.ts');
+const runRejectCli = (args: string[]): { exitCode: number; stderr: string } => {
+  const proc = Bun.spawnSync(['bun', rejectGateScript, ...args], {
     cwd: sourceRoot,
     stdout: 'pipe',
     stderr: 'pipe',
