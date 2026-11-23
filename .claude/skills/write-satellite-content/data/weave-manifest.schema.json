@@ -38,8 +38,7 @@
       "required": [
         "site_id",
         "page_slug",
-        "url",
-        "iso_timestamp"
+        "url"
       ],
       "properties": {
         "site_id": {

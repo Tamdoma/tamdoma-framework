@@ -412,6 +412,15 @@ test('weave-manifest schema accepts the contract manifest', () => {
   expect(validateManifest(VALID_MANIFEST), JSON.stringify(validateManifest.errors)).toBe(true);
 });
 
+// finalize-no-clock: writers no longer stamp iso_timestamp, and the schema
+// keeps it an optional property so stamped recordings still validate — a
+// stamp-free placed row must be accepted, not rejected as incomplete.
+test('weave-manifest schema accepts placed rows without iso_timestamp', () => {
+  const stampFree = structuredClone(VALID_MANIFEST);
+  for (const row of stampFree.placed_dilutor_urls) delete (row as Record<string, unknown>).iso_timestamp;
+  expect(validateManifest(stampFree), JSON.stringify(validateManifest.errors)).toBe(true);
+});
+
 test('weave-manifest schema rejects a non-session generation source and unknown link kinds', () => {
   const badSource = structuredClone(VALID_MANIFEST);
   badSource.pages[0].generation.source = 'replay';
