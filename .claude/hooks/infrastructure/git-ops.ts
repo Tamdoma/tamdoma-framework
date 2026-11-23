@@ -113,6 +113,61 @@ function parsePorcelainPath(line: string): string | null {
 }
 
 /**
+ * List paths under the given repo-relative pathspecs that are absent from
+ * the index, so `git add` rejects them: `D ` staged deletions and the
+ * origins of `R <old> -> <new>` rename lines. Callers pass them to
+ * commit --only, which records the staged deletion (or the worktree bytes
+ * if the path reappeared). Copy origins and worktree-side deletions stay
+ * in the index and are excluded. Never throws.
+ */
+export function gitStatusIndexAbsent(paths: string[]): GitResult<string[]> {
+  const result = gitRun(2_000, 'status', '--porcelain', '-uall', '--', ...paths);
+  if (!result.ok) {
+    return { ok: false, error: result.error, exitCode: result.exitCode };
+  }
+  const files = (result.value || '')
+    .split('\n')
+    .filter(Boolean)
+    .map(parsePorcelainIndexAbsent)
+    .filter((p): p is string => p !== null);
+  return { ok: true, value: [...new Set(files)] };
+}
+
+// Extract the index-absent path from a porcelain line. `D ` lines carry the
+// deleted path; `R  <old> -> <new>` lines carry the origin (only an R index
+// status emits the arrow form, so the guard keeps an unquoted literal
+// ' -> ' in a filename from reading as a rename). A quoted token is
+// C-quoted: a quoted rename source ends right before the separator.
+// Other lines return null.
+function parsePorcelainIndexAbsent(line: string): string | null {
+  if (line[0] === 'D') {
+    const p = line.slice(3);
+    if (p.startsWith('"')) {
+      try {
+        return JSON.parse(p) as string;
+      } catch {
+        return p.slice(1, -1);
+      }
+    }
+    return p;
+  }
+  if (line[0] !== 'R') return null;
+  const p = line.slice(3);
+  if (p.startsWith('"')) {
+    const close = p.indexOf('" -> ');
+    if (close === -1) return null;
+    const token = p.slice(0, close + 1);
+    try {
+      return JSON.parse(token) as string;
+    } catch {
+      return token.slice(1, -1);
+    }
+  }
+  const arrow = p.indexOf(' -> ');
+  return arrow === -1 ? null : p.slice(0, arrow);
+}
+
+/**
  * List tracked paths under the given repo-relative pathspecs (index, not
  * worktree): `git ls-files -- <paths>` once, trimmed non-empty lines.
  */

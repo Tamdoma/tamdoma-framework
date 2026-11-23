@@ -13,7 +13,7 @@
 
 import * as fs from 'fs';
 import { loadGitConfig } from './git-config';
-import { gitStatusPorcelain, gitLsFilesTracked, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
+import { gitStatusPorcelain, gitStatusIndexAbsent, gitLsFilesTracked, gitStageFiles, gitCommitOnly, sanitizeCommitMessage } from './git-ops';
 import type { GitResult } from './git-ops';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import { tryMarkStepCommitted } from './hook-state-tracking';
@@ -640,15 +640,33 @@ export function commitPhaseClose(args: PhaseCloseArgs): StepCommitResult {
       logGitFailure(`status --porcelain -- <${roots.length} closing roots>`, status);
       return failure('git-failure');
     }
+    // The path enum misses index-absent paths a close must still commit: a
+    // staged rename inside the roots pairs the committed destination with a
+    // source deletion the enum does not name, and a boundary move surfaces
+    // its outside side alongside the in-root `D `. Index-absent paths
+    // (`git add` rejects them) go only to commit --only, which records the
+    // staged deletion. Both enumerations filter through isUnderRoots so the
+    // outside side of a boundary move is never committed.
+    const indexAbsent = runWithLockRetry(() => gitStatusIndexAbsent(roots.map(literal)));
+    if (!indexAbsent.ok) {
+      logGitFailure(`status --porcelain (index-absent) -- <${roots.length} closing roots>`, indexAbsent);
+      return failure('git-failure');
+    }
+    const indexAbsentList = (indexAbsent.value as string[] | undefined) ?? [];
+    const indexAbsentSet = new Set<string>(indexAbsentList.map(normalizeRepoRelative));
     const seen = new Set<string>();
     const toCommit: string[] = [];
-    for (const p of (status.value as string[] | undefined) ?? []) {
+    const toStage: string[] = [];
+    for (const p of [...(status.value as string[] | undefined) ?? [], ...indexAbsentList]) {
       const rel = normalizeRepoRelative(p);
-      if (!rel || isBlocklisted(rel) || seen.has(rel)) {
+      if (!rel || isBlocklisted(rel) || !isUnderRoots(rel, roots) || seen.has(rel)) {
         continue;
       }
       seen.add(rel);
       toCommit.push(rel);
+      if (!indexAbsentSet.has(rel)) {
+        toStage.push(rel);
+      }
     }
     if (toCommit.length === 0) {
       console.error(`[phase-close] ${args.commitKey} nothing changed, skipping`);
@@ -658,9 +676,9 @@ export function commitPhaseClose(args: PhaseCloseArgs): StepCommitResult {
     const subject = sanitizeCommitMessage(
       `phase-close(${args.step}): ${args.blueprint} (${args.index}/${args.total})`);
 
-    const add = runWithLockRetry(() => gitStageFiles(toCommit.map(literal), GIT_TIMEOUT_MS));
+    const add = runWithLockRetry(() => gitStageFiles(toStage.map(literal), GIT_TIMEOUT_MS));
     if (!add.ok) {
-      logGitFailure(`add -- <${toCommit.length} files>`, add);
+      logGitFailure(`add -- <${toStage.length} files>`, add);
       return failure('git-failure');
     }
     const commit = runWithLockRetry(() => gitCommitOnly(subject, toCommit.map(literal)));
