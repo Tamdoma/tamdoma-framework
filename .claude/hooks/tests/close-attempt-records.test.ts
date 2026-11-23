@@ -59,7 +59,7 @@ function writeHandoff(rel: string, handoff: Record<string, unknown>): string {
   return '/.spec/' + rel;
 }
 
-function blueprintHandoff(blueprint: string, phase: string, units: string[]): Record<string, unknown> {
+function blueprintHandoff(blueprint: string, phase: string, units: string[], deliverableDir?: string): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
     id: 'h-blue',
@@ -68,7 +68,10 @@ function blueprintHandoff(blueprint: string, phase: string, units: string[]): Re
     blueprint,
     phase,
     inputs: {},
-    outputs: { log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md' },
+    outputs: {
+      log_path: '/.spec/testing/logs/test-worker/2026-11-12-blue.md',
+      ...(deliverableDir === undefined ? {} : { deliverable_dir: deliverableDir })
+    },
     work: { items: units.map((unit_id) => ({ unit_id })) }
   };
 }
@@ -117,14 +120,14 @@ test('deleteBlueprintPhaseRecords deletes the leaving phase\'s dispatch and atte
       [key]: { dispatch_id: key, task_id: 'task-1', stopped_at: '2026-10-09T00:00:00.000Z', confirmed: true }
     }
   };
-  const deleted = deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review');
-  expect(deleted).toEqual([key]);
-  expect(state.skill_dispatches ?? {}).not.toHaveProperty(key);
-  expect(state.attempt_records ?? {}, 'attempt records for the leaving phase are deleted, not preserved').not.toHaveProperty(attemptKey);
+  const roots = deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review');
+  expect(roots).toEqual([]);
+  expect(state.skill_dispatches?.[key]).toBeUndefined();
+  expect(state.attempt_records?.[attemptKey], 'attempt records for the leaving phase are deleted, not preserved').toBeUndefined();
 });
 
 test('the sweep is idempotent and keeps the entered slot\'s records', () => {
-  const handoffPath = writeHandoff('testing/handoffs/h-blue.json', blueprintHandoff('bp', 'units', ['u1']));
+  const handoffPath = writeHandoff('testing/handoffs/h-blue.json', blueprintHandoff('bp', 'units', [], 'out/units'));
   const otherPath = writeHandoff('testing/handoffs/h-other.json', blueprintHandoff('bp', 'review', ['u9']));
   const key = '.spec/testing/handoffs/h-blue.json';
   const otherKey = '.spec/testing/handoffs/h-other.json';
@@ -151,7 +154,7 @@ test('the sweep is idempotent and keeps the entered slot\'s records', () => {
       }
     }
   };
-  expect(deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review')).toEqual([key]);
+  expect(deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review')).toEqual(['out/units']);
   expect(deleteBlueprintPhaseRecords(state, 'bp', sweepPhases(), 'review')).toEqual([]);
   expect(Object.keys(state.skill_dispatches ?? {})).toEqual([otherKey]);
   expect(state.attempt_records?.[`${otherKey}:3000`], 'entered-slot attempt survives').toBeDefined();
