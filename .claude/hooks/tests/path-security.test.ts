@@ -6,7 +6,7 @@ import {
   validateOutputPathPolicy,
   validatePathSecurity
 } from '../infrastructure/path-security';
-import { setTestSpecRoot } from '../infrastructure/paths';
+import { normalizePath, repoRoot, resolveRepoPathField, setTestSpecRoot } from '../infrastructure/paths';
 
 // These assert rejection plus the violated policy, not exact wording:
 // no consumer parses the message text (verified by grep of all callers).
@@ -116,11 +116,21 @@ for (const p of normalizedTraversalPaths) {
   });
 }
 
-// normalizePath trims first, then strips one edge quote layer: 'x/..  "' stops
-// at 'x/.. ', which joins as a literal segment — same non-parent result as a
-// mid-path '.. '.
-const literalDotDotPaths = ['x/.. /y', 'x/..  "'];
-for (const p of literalDotDotPaths) {
+// The completion path normalizes twice (normalizeDeclaredOutputPath, then
+// resolveRepoPathField), and normalizePath is non-idempotent: 'x/..  "' →
+// 'x/.. ' → 'x/..', which joins to the parent. Validation must agree with the
+// spelling the consumer actually resolves.
+for (const p of ['x/..  "', 'x/.. \'"', 'x/.. "  ']) {
+  test(`repeated-normalization traversal ${JSON.stringify(p)} is refused before the consumer joins the parent`, () => {
+    const consumed = resolveRepoPathField(normalizePath(p));
+    expect(consumed, 'fixture must reach the parent through the real resolver').toBe(path.resolve(path.join(repoRoot(), 'x', '..')));
+    expectRejection(validatePathSecurity(p, 'input_path'), 'input_path', 'traversal');
+  });
+}
+
+// A '.. ' literal segment that never reaches '..' under repeated normalization
+// keeps the base behavior (not a parent reference).
+for (const p of ['x/.. /y']) {
   test(`literal '.. ' segment ${JSON.stringify(p)} stays allowed`, () => {
     expect(validatePathSecurity(p, 'input_path'), `expected ${JSON.stringify(p)} to pass`).toBeNull();
   });
