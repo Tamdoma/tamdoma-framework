@@ -303,7 +303,8 @@ describe('office-coordinates.yaml (office-coordinates-reach-schema criterion 2)'
   for (const [label, rows] of [
     ['an office name not in gbp-profiles.yaml', [['buffalo-ny', STOREFRONT], ['lockport-ny', 'null']]],
     ['offices out of gbp-profiles.yaml order', [['sanborn-ny', 'null'], ['buffalo-ny', STOREFRONT]]],
-    ['a gbp-profiles.yaml office left out', [['buffalo-ny', STOREFRONT]]]
+    ['a gbp-profiles.yaml office left out', [['buffalo-ny', STOREFRONT]]],
+    ['one row whose name joins every gbp-profiles.yaml office', [['"buffalo-ny\\nsanborn-ny"', STOREFRONT]]]
   ] as [string, [string, string][]][]) {
     test(`${label} is refused naming the file and its rebuild`, () => {
       expectRefused(check(withCoordinates(coordinatesYaml(rows)), 'local'), ['office-coordinates.yaml', 'build-office-coordinates']);
