@@ -17,6 +17,7 @@ import { existsSync } from 'node:fs';
 import { businessDir } from '../../../hooks/infrastructure/paths';
 import { readJsonFile, writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { recordedOffices, type RecordOffice } from '../../_shared/libraries/business-records';
+import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 
 const SITE_CHROME_SCHEMA = {
 	type: 'object',
@@ -45,7 +46,8 @@ function parseArgs(argv: string[]): { siteChrome: string; businessRoot: string }
 	if (siteChrome === undefined || siteChrome.startsWith('--')) {
 		throw new Error('MISSING_INPUT: --site-chrome <path>');
 	}
-	return { siteChrome, businessRoot: flagValue('--business-root') ?? businessDir() };
+	const businessRoot = flagValue('--business-root');
+	return { siteChrome, businessRoot: businessRoot === undefined ? businessDir() : resolveRepoPathField(businessRoot) };
 }
 
 export function patchSiteChrome(chrome: SiteChrome, offices: RecordOffice[]): SiteChrome {
