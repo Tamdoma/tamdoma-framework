@@ -890,16 +890,13 @@ export function readHookState(bypassCache = false): HookStateData {
     return cachedState;
   }
   const diskRead = readHookStateFromDisk();
-  if (diskRead.recoveredFromBackup) {
-    try {
-      writeHookState(diskRead.state);
-      return cacheState(diskRead.state, statePath, readAt);
-    } catch (error) {
-      console.error(`[hook-state] Backup recovery failed: ${error instanceof Error ? error.message : String(error)}`);
-      console.error('[hook-state] State corrupted and unrecoverable, resetting to empty');
-      return cacheState({}, statePath, readAt);
-    }
-  }
+  // Reads never escalate to the state lock: persisting a backup recovery
+  // here would let a ledger writer holding the append lock wait on a
+  // claimant holding the state lock — the reverse of the claim's order —
+  // and a timed-out write downgrades the read to empty state, so a
+  // cleanup sweep deletes ledger facts still named by the real backup
+  // (#865 F10). The backup read stands on its own; the next ordinary
+  // write re-publishes the primary.
   return cacheState(diskRead.state, statePath, readAt);
 }
 
