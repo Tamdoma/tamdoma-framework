@@ -65,11 +65,29 @@ describe('emit-site-chrome', () => {
 		const result = runEmit(chrome, business);
 		expect(result.status).toBe(0);
 		const written = JSON.parse(readFileSync(chrome, 'utf8'));
-		expect(written.contact.offices).toHaveLength(3);
-		for (const office of written.contact.offices) {
-			expect('office_type' in office).toBe(false);
-			expect(office.phoneHref).toMatch(/^tel:\+\d+$/);
-		}
+		expect(written.contact.offices).toEqual([
+			{
+				id: 'buffalo-ny',
+				name: 'Buffalo NY',
+				address: '567 Exchange St, Suite 303, Buffalo, NY 14210',
+				phone: '716-800-2847',
+				phoneHref: 'tel:+17168002847',
+			},
+			{
+				id: 'niagara-falls-ny',
+				name: 'Niagara Falls NY',
+				address: '1207 N Military Rd, Suite 200, Niagara Falls, NY 14304',
+				phone: '716-247-4090',
+				phoneHref: 'tel:+17162474090',
+			},
+			{
+				id: 'sanborn-ny',
+				name: 'Sanborn NY',
+				address: '3224 Lower Mountain Rd, Sanborn, NY 14132',
+				phone: '716-800-2847',
+				phoneHref: 'tel:+17168002847',
+			},
+		]);
 	});
 
 	test('writes an empty offices list when no locations exist', () => {
