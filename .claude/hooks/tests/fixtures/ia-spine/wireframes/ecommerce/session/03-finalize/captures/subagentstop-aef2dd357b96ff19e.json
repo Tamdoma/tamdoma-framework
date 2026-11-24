@@ -1,0 +1,18 @@
+{
+  "session_id": "d4926d31-84a4-4e83-b762-ccdba0320482",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-2a58252d-claude-1000--home-ivan--akrogon-worktrees-framework-seo-targets-ia-keyword-3204c0aa-33f1-4c8c-9527-8f28447fa76b-scratchpad-ev-wf-ecommerce-wireframes-ecommerce-consumer/d4926d31-84a4-4e83-b762-ccdba0320482.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "77871d81-14e8-4ade-9d1c-44182c79cd00",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "aef2dd357b96ff19e",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-2a58252d-claude-1000--home-ivan--akrogon-worktrees-framework-seo-targets-ia-keyword-3204c0aa-33f1-4c8c-9527-8f28447fa76b-scratchpad-ev-wf-ecommerce-wireframes-ecommerce-consumer/d4926d31-84a4-4e83-b762-ccdba0320482/subagents/agent-aef2dd357b96ff19e.jsonl",
+  "last_assistant_message": "DONE\nLog: <consumer>/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-ecommerce-finalize.md",
+  "background_tasks": [],
+  "session_crons": []
+}

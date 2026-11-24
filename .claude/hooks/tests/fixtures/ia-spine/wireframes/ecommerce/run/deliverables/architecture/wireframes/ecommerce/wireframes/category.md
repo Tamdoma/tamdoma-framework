@@ -9,9 +9,12 @@ status: final
 
 1. hero
 2. product-card-grid
-3. flavor-profile
-4. growing-origin
-5. processing-method
-6. brewing-guide
-7. health-benefits
-8. faq
+3. trust-signal-bar
+4. category-sidebar
+5. sencha-meaning
+6. flavor-profile
+7. origin-and-production
+8. brewing-guide
+9. caffeine-content
+10. health-benefits
+11. faq

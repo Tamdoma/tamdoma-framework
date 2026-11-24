@@ -8,71 +8,91 @@ blocks:
 sections:
   - id: hero
     source_tier: consensus
-    source_name: "united-states--sencha-green-tea#What sencha green tea is"
+    source_name: united-states--sencha-green-tea#Sencha product overview
     topics:
-      - What sencha green tea is
-    resolution_brief: Tells the shopper what sencha is and what sets it apart from other green teas, so they know they are in the right category.
+      - Sencha product overview
+    resolution_brief: Tell the shopper what sencha is, how it differs from other green teas and who drinks it, and that this shop sells it as loose-leaf tea in a 100 g pack.
   - id: product-card-grid
-    source_tier: default
-    source_name: product-card-grid
+    source_tier: client_fact
+    source_name: products/sample-products/sencha-100g.md
     topics: []
-    resolution_brief: Shows the sencha products the shop sells so the shopper can pick one and buy. The catalog record lists one sencha product, Sencha 100 g at 14.00 USD (products/sample-products/sencha-100g.md). Show no other product or price.
+    resolution_brief: Show the sencha products on sale with name, pack size and US-dollar price, which today is Sencha 100 g at 14.00 USD.
+  - id: trust-signal-bar
+    source_tier: client_fact
+    source_name: facts/trust.yaml#guarantees
+    topics: []
+    resolution_brief: Remove purchase doubt with the shop's stated terms, which are 30-day returns on unopened tea, US-dollar prices with no hidden fees at checkout, and shipping within the United States in 3-5 business days.
+  - id: category-sidebar
+    source_tier: client_fact
+    source_name: products/departments/green-tea.md
+    topics: []
+    resolution_brief: Let the shopper move between the green tea categories, sencha and matcha, and across to the black tea department.
+  - id: sencha-meaning
+    source_tier: rare
+    source_name: united-states--sencha-green-tea#Meaning of the name sencha
+    topics:
+      - Meaning of the name sencha
+    resolution_brief: Explain what the word sencha means and the place sencha holds in Japanese tea drinking.
   - id: flavor-profile
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Sencha flavor profile"
+    source_name: united-states--sencha-green-tea#Flavor profile
     topics:
-      - Sencha flavor profile
-    resolution_brief: Answers what sencha tastes like in general and what changes its taste, leaf look and cup color.
-  - id: growing-origin
+      - Flavor profile
+    resolution_brief: Describe how sencha tastes and which factors change that taste.
+  - id: origin-and-production
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Where sencha is grown"
+    source_name: united-states--sencha-green-tea#Origin and growing region
     topics:
-      - Where sencha is grown
-      - Tea cultivars used for sencha
-      - Sencha harvest seasons
-    resolution_brief: Explains where sencha comes from in general, which tea plant cultivars are used and when it is picked, and how each of these shapes the tea. It names no origin, cultivar or harvest for the shop's own tea, since no record states one.
-  - id: processing-method
-    source_tier: rare
-    source_name: "united-states--sencha-green-tea#How sencha is processed"
-    topics:
-      - How sencha is processed
-    resolution_brief: Explains how fresh leaves become sencha and how light, medium and deep steaming change the tea, side by side. It describes sencha making in general, not the shop's own production.
+      - Origin and growing region
+      - Tea cultivars
+      - Harvest season
+      - Processing and steaming level
+    resolution_brief: Explain in general terms where sencha is grown, which cultivars and harvests are used and how steaming level shapes the tea, without naming where this shop's tea comes from.
   - id: brewing-guide
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#How to brew sencha"
+    source_name: united-states--sencha-green-tea#Brewing instructions
     topics:
-      - How to brew sencha
+      - Brewing instructions
       - Cold brew and iced sencha
-    resolution_brief: Gives the shopper clear steps to brew sencha hot and cold, with water temperature, leaf amount and steep time.
+    resolution_brief: Teach the shopper to brew sencha well, hot and cold, so the first cup is not bitter.
+  - id: caffeine-content
+    source_tier: rare
+    source_name: united-states--sencha-green-tea#Caffeine content
+    topics:
+      - Caffeine content
+    resolution_brief: Tell the shopper roughly how much caffeine sencha has and how that compares with coffee and other teas.
   - id: health-benefits
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Health benefits of sencha"
+    source_name: united-states--sencha-green-tea#Health benefits
     topics:
-      - Health benefits of sencha
+      - Health benefits
       - These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease.
-    resolution_brief: States the commonly cited health facts about green tea, such as catechins, without promising any medical result, and carries the required FDA disclosure next to them.
+    resolution_brief: Summarize the commonly cited properties of green tea compounds and the limits of that evidence, make no medical claim, and show the FDA disclosure with it.
   - id: faq
     source_tier: rare
-    source_name: "united-states--sencha-green-tea#Sencha frequently asked questions"
+    source_name: united-states--sencha-green-tea#Sencha FAQ
     topics:
-      - Sencha frequently asked questions
-      - Sencha caffeine content
-      - Loose leaf versus tea bags
-    resolution_brief: Answers the short questions shoppers ask before buying and drinking sencha, including storage, caffeine and loose leaf against tea bags. Buying answers use only the records - the shop sells loose-leaf tea (business/info.md), ships only within the United States with standard shipping in 3-5 business days (policies/shipping.md), and accepts returns on unopened tea within 30 days (facts/trust.yaml).
+      - Sencha FAQ
+    resolution_brief: Answer the practical questions shoppers ask before buying sencha, such as milk, loose leaf versus bags and storage.
 omission_waivers:
-  - section_id: product-specs
+  - section_id: origin-and-production
     source_tier: rare
-    source_name: Organic certification of the tea
-    reason: The topic and its sub-point "Whether organic or decaf options exist" state whether this shop offers organic or decaf sencha. No business record states either. products/sample-products/sencha-100g.md holds only price and department, and no record names any organic certification.
+    source_name: Organic certification
+    reason: The topic asks whether this tea is certified organic and whether organic or decaf versions exist. No business record states an organic certification or any decaf product, and products/sample-products/sencha-100g.md lists only price and department.
     template: CATEGORY
-  - section_id: about-story
+  - section_id: product-card-grid
     source_tier: rare
-    source_name: Brand heritage and story
-    reason: The sub-point "Background of the people behind the tea" states facts about the shop's owners and history. business/info.md names only the business, its DTC model and its US shipping area, and no record names the people behind it or its history.
+    source_name: What is in the package
+    reason: The sub-points "Packaging and storage" and "Net weight and number of servings" describe how this shop packs its tea and how many servings a pack gives. No business record states packaging or servings, and products/sample-products/sencha-100g.md states only price and department.
     template: CATEGORY
   - section_id: product-reviews
     source_tier: rare
     source_name: Customer reviews
-    reason: The sub-point "Short buyer reviews on taste and experience" needs real reviews of this shop's tea. No business record holds customer reviews, and the read shows no page-1 result with this topic (winners_with 0 of 5).
+    reason: The topic would quote what this shop's buyers say. No business record holds customer reviews or testimonials.
+    template: CATEGORY
+  - section_id: about-story
+    source_tier: rare
+    source_name: Brand heritage and tea tradition
+    reason: The sub-points "Founder or family story" and "Years working with tea" are facts about the business. business/info.md states only the business name, the DTC model and US-only shipping, with no founder, family or years.
     template: CATEGORY
 borrowed_bans: []
