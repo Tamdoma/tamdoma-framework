@@ -454,11 +454,12 @@ if (!underBun) {
       // client_gallery images repeater: both stored media rows render.
       expect(html).toContain('alt="Fixture dice"');
       expect(html).toContain('alt="Fixture dice two"');
-      // Nested body_prose blocks and gallery items/blocks repeaters render.
+      // Nested body_prose blocks and gallery headline/subhead/photos render.
       expect(html).toContain("Fixture prose content.");
       expect(html).toContain("Fixture client logos.");
       expect(html).toContain("Fixture client gallery content.");
-      expect(html).toContain("Fixture disclaimer.");
+      expect(html).toContain("Fixture client logo");
+      expect(html).toContain("Fixture client card");
     });
 
     test("publish into the empty collection lands in the sitemap", async () => {

@@ -1,7 +1,7 @@
 ---
 /**
- * Fixture body-prose renderer (block-map fields: heading, body, and the
- * blocks repeater [{heading?, content, shape}]). Markdown fields render
+ * Fixture body-prose renderer (block-map fields: heading, content, and
+ * the items repeater [{heading, content}]). Markdown fields render
  * through md() per the kit markdown contract.
  */
 
@@ -9,22 +9,22 @@ import { md } from "../../utils/markdown";
 
 interface Props {
   heading?: string;
-  body?: string;
-  blocks?: { heading?: string; content?: string; shape?: string }[];
+  content?: string;
+  items?: { heading?: string; content?: string }[];
   [key: string]: unknown;
 }
 
-const { heading, body, blocks = [] } = Astro.props;
+const { heading, content, items = [] } = Astro.props;
 ---
 
 <section class="body-prose py-8 px-4" data-animate>
   <div class="max-w-[1200px] mx-auto">
     {heading && <h2>{heading}</h2>}
-    {body && <div class="prose-body" set:html={md(body)} />}
-    {blocks.map((block) => (
-      <div class="prose-block" data-shape={block.shape}>
-        {block.heading && <h3>{block.heading}</h3>}
-        {block.content && <div set:html={md(block.content)} />}
+    {content && <div class="prose-body" set:html={md(content)} />}
+    {items.map((item) => (
+      <div class="prose-block">
+        {item.heading && <h3>{item.heading}</h3>}
+        {item.content && <div set:html={md(item.content)} />}
       </div>
     ))}
   </div>

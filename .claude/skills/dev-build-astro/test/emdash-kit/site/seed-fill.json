@@ -384,6 +384,16 @@
           "version": 1,
           "fields": [
             {
+              "slug": "headline",
+              "label": "Headline",
+              "type": "string"
+            },
+            {
+              "slug": "subhead",
+              "label": "Subhead",
+              "type": "string"
+            },
+            {
               "slug": "photos",
               "label": "Photos",
               "type": "repeater",
@@ -584,17 +594,19 @@
             {
               "_type": "client_gallery",
               "_key": "cg-home-1",
+              "headline": "Fixture client logos.",
+              "subhead": "Fixture client gallery content.",
               "photos": [
                 {
                   "heading": "Fixture client logo",
                   "caption": "Fixture dice",
-                  "src": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                  "src": "/_emdash/api/media/file/probe-string.png",
                   "alt": "Fixture dice"
                 },
                 {
                   "heading": "Fixture client card",
                   "caption": "Fixture dice two",
-                  "src": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                  "src": "/_emdash/api/media/file/probe-string.png",
                   "alt": "Fixture dice two"
                 }
               ]
