@@ -13,7 +13,7 @@ import { parseLogFacts, UnresolvedLogFacts, type LogFactsContext, type LogFactsU
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { parseSiteReviewValue, parseVarietyFindings, type SiteReview, type VarietyFindings } from '../libraries/satellite-review-records';
 import { checkPageEvidence, isSatellitePageUnit, unitSlug } from '../libraries/page-evidence';
-import { pageBodySha256 } from '../../write-satellite-content/scripts/content-weaver-contract';
+import { parseMarkdownDocument, sha256 } from '../../write-satellite-content/scripts/content-weaver-contract';
 import type { Unit } from './batch-size-fit';
 
 export type UnitDisposition = 'pending' | 'failed' | 'complete' | 'unresolved';
@@ -230,14 +230,20 @@ const fileBytes = (path: string): Buffer | null => {
   }
 };
 
+// One read path for every artifact byte: a pinned byte wins so the
+// recorded revision and the content check cover the same file content
+// (#800's record race).
+const readArtifactBytes = (declared: string, pinned?: ReadonlyMap<string, Buffer | null>): Buffer | null =>
+  pinned !== undefined && pinned.has(declared) ? pinned.get(declared) ?? null : fileBytes(declared);
+
 // artifact_revision: declared path -> raw sha256 over every declared artifact
 // (outputs[] union the unit's path), sorted by key. Missing files are skipped
 // by the caller before a disposition is decided complete.
-const artifactRevisionFor = (paths: string[]): { revision: Record<string, string>; missing: string[] } => {
+const artifactRevisionFor = (paths: string[], pinned?: ReadonlyMap<string, Buffer | null>): { revision: Record<string, string>; missing: string[] } => {
   const revision: Record<string, string> = {};
   const missing: string[] = [];
   for (const declared of [...new Set(paths)].sort()) {
-    const bytes = fileBytes(declared);
+    const bytes = readArtifactBytes(declared, pinned);
     if (bytes === null) {
       missing.push(declared);
     } else {
@@ -359,18 +365,24 @@ const domainCheck = (
   kind: UnitKind,
   artifactPaths: string[],
   artifactPath: string | null,
-  pageEvidence?: { slug: string; evidencePath: string; bodySha256: string | null },
+  pageEvidence?: { slug: string; evidencePath: string; bodySha256: string | null; evidenceBytes: Buffer | null },
+  pinned?: ReadonlyMap<string, Buffer | null>,
 ): { ok: boolean; missing: string[]; review: ParsedReview | null } => {
-  const { missing } = artifactRevisionFor(artifactPaths);
+  const { missing } = artifactRevisionFor(artifactPaths, pinned);
   const empty = artifactPaths.filter((path) => {
-    const bytes = fileBytes(path);
+    const bytes = readArtifactBytes(path, pinned);
     return bytes !== null && bytes.length === 0;
   });
   if (missing.length > 0 || empty.length > 0) {
     return { ok: false, missing: [...missing, ...empty], review: null };
   }
   if (pageEvidence !== undefined) {
-    const check = checkPageEvidence({ slug: pageEvidence.slug, evidencePath: pageEvidence.evidencePath, pageBodySha256: pageEvidence.bodySha256 });
+    const check = checkPageEvidence({
+      slug: pageEvidence.slug,
+      evidencePath: pageEvidence.evidencePath,
+      pageBodySha256: pageEvidence.bodySha256,
+      evidenceBytes: pageEvidence.evidenceBytes,
+    });
     if (!check.ok) return { ok: false, missing: check.reasons, review: null };
   }
   if ((kind === 'extraction-review' || kind === 'satellite-update' || kind === 'rendered-review' || kind === 'rendered-variety') && artifactPath === null) {
@@ -525,22 +537,31 @@ const evaluateUnits = (
       return existsSync(resolveDeclaredPath(underRoot)) ? underRoot : output;
     });
     const artifactPaths = [...outputs, ...(unitPath !== null ? [unitPath] : [])];
-    // A satellite page unit declares its own truth: evidence_path is hashed
-    // into artifact_revision and content-checked against the live page body,
-    // so a rewritten evidence file voids the unit whatever the log claims.
-    const pageEvidence = manifestUnit !== undefined
-      && isSatellitePageUnit({ ...manifestUnit, skill })
-      ? (artifactPaths.push(String(manifestUnit.evidence_path)), {
+    // A satellite page unit declares its own truth: its page and evidence
+    // bytes are pinned once, so the content check and the recorded revision
+    // cover the same content and a sibling write between validation and
+    // hashing cannot record itself (#800's record race).
+    const isPageUnit = manifestUnit !== undefined && isSatellitePageUnit({ ...manifestUnit, skill });
+    const declaredEvidence = isPageUnit ? String(manifestUnit.evidence_path) : null;
+    if (declaredEvidence !== null) artifactPaths.push(declaredEvidence);
+    const pinned = new Map<string, Buffer | null>();
+    if (declaredEvidence !== null) pinned.set(declaredEvidence, fileBytes(declaredEvidence));
+    if (isPageUnit && unitPath !== null) pinned.set(unitPath, fileBytes(unitPath));
+    const pageEvidence = isPageUnit
+      ? {
         slug: unitSlug(manifestUnit) as string,
-        evidencePath: resolveDeclaredPath(String(manifestUnit.evidence_path)),
-        bodySha256: unitPath === null ? null : ((): string | null => {
+        evidencePath: declaredEvidence as string,
+        evidenceBytes: pinned.get(declaredEvidence as string) ?? null,
+        bodySha256: ((): string | null => {
+          const pageBytes = unitPath === null ? null : pinned.get(unitPath) ?? null;
+          if (pageBytes === null) return null;
           try {
-            return pageBodySha256(resolveDeclaredPath(unitPath));
+            return sha256(parseMarkdownDocument(pageBytes.toString('utf8')).body);
           } catch {
             return null;
           }
         })(),
-      })
+      }
       : undefined;
     const artifactPath = kind === 'rendered-review' || kind === 'rendered-variety'
       ? reviewArtifactPath(unitPath, outputs)
@@ -552,13 +573,13 @@ const evaluateUnits = (
     if (facts === null || facts.result !== 'done') {
       disposition = facts === null ? 'unresolved' : facts.result === 'failed' ? 'failed' : 'unresolved';
     } else {
-      const check = domainCheck(kind, artifactPaths, artifactPath, pageEvidence);
+      const check = domainCheck(kind, artifactPaths, artifactPath, pageEvidence, pinned);
       review = check.review;
       missing = check.missing;
       disposition = check.ok ? 'complete' : 'unresolved';
     }
 
-    const { revision } = artifactRevisionFor(artifactPaths);
+    const { revision } = artifactRevisionFor(artifactPaths, pinned);
     const evidence: UnitEvidence = {
       log_path: logPath,
       result: facts?.result ?? null,

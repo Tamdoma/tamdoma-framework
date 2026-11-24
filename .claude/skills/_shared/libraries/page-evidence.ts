@@ -9,7 +9,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 
-export interface PageEvidenceCheck { slug: string; evidencePath: string; pageBodySha256: string | null }
+export interface PageEvidenceCheck {
+  slug: string;
+  evidencePath: string;
+  pageBodySha256: string | null;
+  // Pinned bytes win over the path read: callers that hash the same bytes
+  // into a recorded revision pass them here so a write between validation
+  // and hashing cannot swap the file under the check.
+  evidenceBytes?: Buffer | null;
+}
 
 export interface ParsedPageEvidence {
   slug?: string;
@@ -65,9 +73,14 @@ export function checkPageEvidence(opts: PageEvidenceCheck): PageEvidenceResult {
   if (opts.pageBodySha256 === null) {
     return { ok: false, reasons: ['page_unreadable'], doc: null };
   }
+  if (opts.evidenceBytes === null) {
+    return { ok: false, reasons: ['evidence_missing'], doc: null };
+  }
   let value: unknown;
   try {
-    value = JSON.parse(readFileSync(opts.evidencePath, 'utf8'));
+    value = JSON.parse(opts.evidenceBytes !== undefined
+      ? opts.evidenceBytes.toString('utf8')
+      : readFileSync(opts.evidencePath, 'utf8'));
   } catch {
     return { ok: false, reasons: ['evidence_missing'], doc: null };
   }
