@@ -97,6 +97,15 @@ describe('site package rules delivery', () => {
     expect(occurs(text, SITE_PACKAGE_RULES)).toBe(0);
   });
 
+  // photos-render-as-supplied criterion 4: the photo rule is carried once
+  // in the published list and reaches the designer once through the
+  // printed export.
+  test('the package rules carry the photo-pixels rule once', () => {
+    expect(occurs(SITE_PACKAGE_RULES, 'SITE_PACKAGE_PHOTO_PIXELS:')).toBe(1);
+    const text = build(DESIGN_HANDOFF);
+    expect(occurs(text, 'SITE_PACKAGE_PHOTO_PIXELS:')).toBe(1);
+  });
+
   test('scriptless-menu criterion 8: the rules text names the reserved group name', async () => {
     // The printed list reads the one exported constant the emitter uses,
     // so the designer learns the exact value the renderer emits.

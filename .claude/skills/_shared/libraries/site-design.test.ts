@@ -662,3 +662,111 @@ describe('package CSS content rule', () => {
     });
   });
 });
+
+// photos-render-as-supplied criteria 1-3, 6: photo-pixel-changing
+// properties refuse wherever the package declares CSS — the stylesheet,
+// <style> blocks and style attributes — while none, drop-shadow() lists,
+// blur() and normal blend modes stay clean, and the --network gate's own
+// export stays scoped to SITE_PACKAGE_CSS_CONTENT.
+describe('package photo-pixels rule', () => {
+  const REFUSED: readonly [string, string][] = [
+    ['filter', 'grayscale(1)'],
+    ['backdrop-filter', 'grayscale(1)'],
+    ['mix-blend-mode', 'multiply'],
+    ['background-blend-mode', 'overlay'],
+  ];
+
+  // criterion 1: the #857 repair is refused at save.
+  test('a package holding filter: grayscale(1) contrast(1.08) is refused at save', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'figure img { filter: grayscale(1) contrast(1.08); }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(hasRule(violations, 'SITE_PACKAGE_PHOTO_PIXELS', 'site.css', 'filter')).toBe(true);
+    });
+  });
+
+  // criterion 2: each refused property is refused in each of the three
+  // sources.
+  test('each refused property is refused in the stylesheet, a <style> block and a style attribute', () => {
+    for (const [prop, value] of REFUSED) {
+      withPackage({}, (built) => {
+        const declaration = prop + ': ' + value + ';';
+        writeFileSync(join(built.packageDir, 'site.css'), 'img { ' + declaration + ' }\n');
+        writeFileSync(join(built.packageDir, 'chrome.html'),
+          '<html><head><style>img { ' + declaration + ' }</style></head>' +
+          '<body><header>{{{nav}}}</header>{{{body}}}<span style="' + declaration + '"></span>{{site.name}}{{page.title}}</body></html>\n');
+        const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+        const found = violations.filter((violation) => violation.rule === 'SITE_PACKAGE_PHOTO_PIXELS' && violation.detail.includes(prop));
+        expect(found.map((violation) => violation.detail), prop + ' ' + value).toHaveLength(3);
+      });
+    }
+  });
+
+  test('a -webkit- prefixed name, an escaped name and var() refuse', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'img { -webkit-filter: grayscale(1); }\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_PHOTO_PIXELS', 'site.css', 'filter')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), String.raw`img { f\69 lter: grayscale(1); }` + '\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_PHOTO_PIXELS', 'site.css', 'filter')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'img { filter: var(--fx); }\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL), 'SITE_PACKAGE_PHOTO_PIXELS', 'site.css', 'filter')).toBe(true);
+    });
+  });
+
+  // criterion 3: the values that change no pixel of the photo itself pass.
+  test('filter: none, drop-shadow() lists, backdrop-filter none and blur(), and normal blend modes pass', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'),
+        'a { filter: none; }\n' +
+        'b { filter: drop-shadow(0 0 4px #000); }\n' +
+        'c { filter: drop-shadow(0 0 4px #000) drop-shadow(1px 0 0 #fff); }\n' +
+        'd { backdrop-filter: none; }\n' +
+        'e { backdrop-filter: blur(4px); }\n' +
+        'f { mix-blend-mode: normal; }\n' +
+        'g { background-blend-mode: normal; }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(rules(violations)).not.toContain('SITE_PACKAGE_PHOTO_PIXELS');
+    });
+  });
+
+  test('global keywords and var() inside a passing shape refuse', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'),
+        'a { filter: initial; }\n' +
+        'b { backdrop-filter: unset; }\n' +
+        'c { mix-blend-mode: revert; }\n' +
+        'd { background-blend-mode: var(--mode); }\n' +
+        'e { filter: drop-shadow(var(--s)); }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(violations.filter((violation) => violation.rule === 'SITE_PACKAGE_PHOTO_PIXELS')).toHaveLength(5);
+    });
+  });
+
+  // Open-for-the-plan: an unparseable source is still reported once as
+  // SITE_PACKAGE_CSS_CONTENT and yields no photo-pixels finding.
+  test('an unparseable source reports once as SITE_PACKAGE_CSS_CONTENT and yields no photo finding', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'body { color: red; } } extra\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      const css = violations.filter((violation) => violation.rule === 'SITE_PACKAGE_CSS_CONTENT');
+      expect(css).toHaveLength(1);
+      expect(css[0].detail).toContain('site.css');
+      expect(css[0].detail).toContain('cannot be parsed');
+      expect(violations.filter((violation) => violation.rule === 'SITE_PACKAGE_PHOTO_PIXELS')).toHaveLength(0);
+    });
+  });
+
+  // criterion 6 guard: the gate's export reports nothing new for a package
+  // holding a refused property — it stays scoped to the content rule.
+  test('checkPackageCssContent reports nothing for a package holding only a refused photo property', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'img { filter: grayscale(1); }\n');
+      const pkg = parseSitePackage(readFileSync(built.manifestPath, 'utf8'));
+      expect(checkPackageCssContent(built.packageDir, pkg)).toEqual([]);
+    });
+  });
+});
