@@ -276,6 +276,15 @@ const writePairFavicon = async (
     png_size: 96,
   });
   writeFileSync(join(siteRoot, "07-build", "dist", "favicon.png"), png);
+  // build-freshness: the favicon lands inside dist during the build the
+  // fixture models, so the record re-pins dist_tree_hash over the
+  // post-favicon tree.
+  const recordPath = join(siteRoot, "07-build", "build-record.json");
+  if (existsSync(recordPath)) {
+    const record = readJson(recordPath) as Record<string, unknown>;
+    record.dist_tree_hash = treeHashSync(join(siteRoot, "07-build", "dist"), []);
+    writeJson(recordPath, record);
+  }
   return { mark_id: mark, linked_href: "/favicon.png", linked_sha256: pngSha };
 };
 

@@ -770,6 +770,15 @@ async function faviconize(siteRoot: string, siteId: string, mark?: string, color
       ? html.replace('</head>', link + '</head>')
       : html.replace('<body>', '<head>' + link + '</head><body>'));
   }
+  // build-freshness: favicon bytes land inside dist during the build the
+  // fixture models, so an existing record re-pins dist_tree_hash over the
+  // post-favicon tree.
+  const recordPath = join(siteRoot, '07-build', 'build-record.json');
+  if (existsSync(recordPath)) {
+    const record = readJsonFile<Record<string, unknown>>(recordPath);
+    record.dist_tree_hash = treeHashSync(dist, []);
+    writeJson(recordPath, record);
+  }
   return { mark_id, linked_href: '/favicon.png', linked_sha256: pngSha };
 }
 
@@ -805,7 +814,7 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
         .replaceAll('<script type="application/ld+json">{', `<script type="application/ld+json">{"_identity_binding_hash":"${bindingHash}",`));
     }
   }
-  const distHash = sha256(readdirSync(distRoot, { recursive: true }).map(String).filter((name) => statSync(join(distRoot, name)).isFile()).sort().map((name) => sha256(readFileSync(join(distRoot, name), 'utf8'))).join('|'));
+  const distHash = treeHashSync(distRoot, []);
   // one-build-freshness-rule: the record carries the real input hashes the
   // gates recompute, so a seeded site is fresh until a case mutates an input.
   writeJson(join(siteRoot, '07-build', 'build-record.json'), {
@@ -926,6 +935,17 @@ async function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): 
   return siteRoot;
 }
 
+// build-freshness: model a rebuild that rewrote only dist — the record's
+// dist_tree_hash re-pins over the edited tree while input_hashes and the
+// payload stay bound to the pre-change audit (the STALE_PAYLOAD_DETECTED
+// and SITEMAP_PAGE_MISSING cases' intended trigger).
+function rebindRecordDist(siteRoot: string): void {
+  const recordPath = join(siteRoot, '07-build', 'build-record.json');
+  const record = readJsonFile<Record<string, unknown>>(recordPath);
+  record.dist_tree_hash = treeHashSync(join(siteRoot, '07-build', 'dist'), []);
+  writeJson(recordPath, record);
+}
+
 // build-freshness: model a site re-render after fixture writes mutated hashed
 // build inputs — the record's input_hashes re-pin over the edited tree so the
 // freshness gate sees a rebuilt site, not a stale one. A rebuild re-runs the
@@ -934,6 +954,8 @@ async function refreshRecordedInputs(siteRoot: string): Promise<void> {
   const recordPath = join(siteRoot, '07-build', 'build-record.json');
   const record = readJsonFile<Record<string, unknown>>(recordPath);
   record.input_hashes = currentBuildInputHashesSync(siteRoot);
+  // A rebuild also rewrites dist: the record re-pins the tree it models.
+  record.dist_tree_hash = treeHashSync(join(siteRoot, '07-build', 'dist'), []);
   writeJson(recordPath, record);
   const payloadPath = join(siteRoot, '08-audit', 'per-site-comparison-payload.json');
   if (existsSync(payloadPath)) {
@@ -1886,6 +1908,7 @@ async function manifestShingleSelectionCase(): Promise<CaseResult> {
   const pass = await runNetworkComparison(networkHandoff([payloadPath1, payloadPath2], 'manifest-clean')) as { overall_status: string; pairwise: Array<{ metric: string; status: string }> };
 
   writeText(join(site2, '07-build', 'dist', 'index.html'), readFileSync(join(site1, '07-build', 'dist', 'index.html'), 'utf8'));
+  rebindRecordDist(site2);
   await runPerSite(perSiteHandoff('site-2', site2));
   const copied = await runNetworkComparison(networkHandoff([payloadPath1, join(site2, '08-audit', 'per-site-comparison-payload.json')], 'manifest-copied')) as { overall_status: string; pairwise: Array<{ metric: string; status: string }> };
   const copiedOverlap = copied.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
@@ -2779,6 +2802,9 @@ async function run(): Promise<CaseResult[]> {
   results.push(await expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', async () => {
     const fixture = await runPassingNetwork();
     writeText(join(fixture.site1, '07-build', 'dist', 'index.html'), '<html><body><main>' + siteNav(['/']) + '<p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
+    // Rebuild model: the record follows the new dist; the payload stays
+    // stale so the payload-hash leg reports STALE_PAYLOAD_DETECTED.
+    rebindRecordDist(fixture.site1);
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
   }));
 
@@ -4805,6 +4831,7 @@ async function run(): Promise<CaseResult[]> {
         writeJson(join(networkRoot, 'site-1', '08-review', 'site-review.json'), { marker: 'reviewed' });
         const hashBefore = captureManifest(networkRoot, 'site-2').dist_tree_hash;
         appendFileSync(join(networkRoot, 'site-2', '07-build', 'dist', 'index.html'), '<!--rebuilt-->');
+        rebindRecordDist(join(networkRoot, 'site-2'));
         const second = await prepareRenderedReview(networkId);
         if (second.handoffs.length !== 3 || second.units !== 24) fail('second.handoffs.length !== 3 || second.units !== 24');
         if (second.handoffs.some((file) => !file.includes('rendered-review-r2-'))) fail("second.handoffs.some((file) => !file.includes('rendered-review-r2-'))");
@@ -5057,6 +5084,7 @@ async function run(): Promise<CaseResult[]> {
           pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
         }]);
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        rebindRecordDist(join(networkRoot, 'site-1'));
         try {
           await prepareRenderedReview(networkId);
           fail('prepareRenderedReview did not halt');
@@ -5208,6 +5236,7 @@ async function run(): Promise<CaseResult[]> {
           pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
         }]);
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        rebindRecordDist(join(networkRoot, 'site-1'));
         const handoffPath = reviewPrepHandoff(networkId, controlRoot);
         try {
           await prepareRenderedReview(networkId, handoffPath);
@@ -5246,6 +5275,7 @@ async function run(): Promise<CaseResult[]> {
         const logAbs: string = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
         if (parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        rebindRecordDist(join(networkRoot, 'site-1'));
         try {
           await prepareRenderedReview(networkId, handoffPath);
           fail('rerun did not halt');
@@ -6249,6 +6279,7 @@ async function run(): Promise<CaseResult[]> {
       const peer4Before = readFileSync(peer4Path);
       // Peer rebuild: dist drift makes the stored capture stale for site-3.
       writeText(join(networkRoot, 'site-3', '07-build', 'dist', 'rebuilt.txt'), 'rebuilt\n');
+      rebindRecordDist(join(networkRoot, 'site-3'));
       await withCaptureStub(() => prepareRenderedReview(networkId));
       const peer3 = captureManifest(networkRoot, 'site-3');
       if (peer3.dist_tree_hash !== await treeHash(join(networkRoot, 'site-3', '07-build', 'dist'), [])) fail('stale peer not recaptured');
