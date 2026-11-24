@@ -12,7 +12,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0"
+            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0",
+            "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/home.json": "7ba89e12303e86ef0f4ea9998f860bc6567afabe52336cf2f953f7c086dfcb7f"
           },
           "input_revision": "sha256:706020d74b5564e79827ed85427b324eb92343c1aec823a2fa4c9243a0a92c59",
           "evidence": {
@@ -31,7 +32,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0"
+                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0",
+                "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/home.json": "7ba89e12303e86ef0f4ea9998f860bc6567afabe52336cf2f953f7c086dfcb7f"
               },
               "input_revision": "sha256:706020d74b5564e79827ed85427b324eb92343c1aec823a2fa4c9243a0a92c59",
               "evidence": {
@@ -54,7 +56,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5"
+            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5",
+            "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-01.json": "64b8974b67f378f48812e5439105eefdfac9234f3ff71e99a47f85cbfd3f318f"
           },
           "input_revision": "sha256:796fcfc96653c6dd97a996c2d1156a02f782592f9be159502355ede19ff9f832",
           "evidence": {
@@ -73,7 +76,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5"
+                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5",
+                "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-01.json": "64b8974b67f378f48812e5439105eefdfac9234f3ff71e99a47f85cbfd3f318f"
               },
               "input_revision": "sha256:796fcfc96653c6dd97a996c2d1156a02f782592f9be159502355ede19ff9f832",
               "evidence": {
@@ -96,7 +100,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef"
+            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef",
+            "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-02.json": "95074e0b8a28f697838caf2928c2be76ee54d0afb3a192fe2b8952801370fad0"
           },
           "input_revision": "sha256:57af360ccd07fbfb4478ec973815966dbf23bad355457171af9258099480cf6c",
           "evidence": {
@@ -115,7 +120,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef"
+                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef",
+                "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-02.json": "95074e0b8a28f697838caf2928c2be76ee54d0afb3a192fe2b8952801370fad0"
               },
               "input_revision": "sha256:57af360ccd07fbfb4478ec973815966dbf23bad355457171af9258099480cf6c",
               "evidence": {
@@ -138,7 +144,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9"
+            "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9",
+            "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-03.json": "081b708b417f12b795c2f330387dcc5d1373cf97b9efa31e2827dae03d317c12"
           },
           "input_revision": "sha256:7e47c0e3f19b20ba6c7f6f4f246404b9cb6074a83a51c1add271eaa2ba451102",
           "evidence": {
@@ -157,7 +164,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9"
+                "/seo/satellite-network/prep-test-2026-01/site-1/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9",
+                "seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-03.json": "081b708b417f12b795c2f330387dcc5d1373cf97b9efa31e2827dae03d317c12"
               },
               "input_revision": "sha256:7e47c0e3f19b20ba6c7f6f4f246404b9cb6074a83a51c1add271eaa2ba451102",
               "evidence": {
@@ -180,7 +188,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0"
+            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0",
+            "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/home.json": "7ba89e12303e86ef0f4ea9998f860bc6567afabe52336cf2f953f7c086dfcb7f"
           },
           "input_revision": "sha256:ebaeb7afaf560260d478d1697ccd313c43b96369b0f448685b9ba686b0efff9d",
           "evidence": {
@@ -199,7 +208,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0"
+                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/home.md": "bfe5cf7fec25fc5010b7894087d5553394b5907bb75f39c36bbd1415c953ddc0",
+                "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/home.json": "7ba89e12303e86ef0f4ea9998f860bc6567afabe52336cf2f953f7c086dfcb7f"
               },
               "input_revision": "sha256:ebaeb7afaf560260d478d1697ccd313c43b96369b0f448685b9ba686b0efff9d",
               "evidence": {
@@ -222,7 +232,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5"
+            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5",
+            "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-01.json": "64b8974b67f378f48812e5439105eefdfac9234f3ff71e99a47f85cbfd3f318f"
           },
           "input_revision": "sha256:1d5992d5d17257ae161bd4f75c87457b397761948381cf13f9d3dbf5eb8149dc",
           "evidence": {
@@ -241,7 +252,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5"
+                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-01.md": "ccdfd12cbffa5240aab571acf1cdee2f0761a67bdadda1febb119bffda5332e5",
+                "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-01.json": "64b8974b67f378f48812e5439105eefdfac9234f3ff71e99a47f85cbfd3f318f"
               },
               "input_revision": "sha256:1d5992d5d17257ae161bd4f75c87457b397761948381cf13f9d3dbf5eb8149dc",
               "evidence": {
@@ -264,7 +276,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef"
+            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef",
+            "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-02.json": "95074e0b8a28f697838caf2928c2be76ee54d0afb3a192fe2b8952801370fad0"
           },
           "input_revision": "sha256:d78129c1154285d3b6cdbfd262d33105a6b3e0d32dec0e169973588b82cd8edb",
           "evidence": {
@@ -283,7 +296,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef"
+                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-02.md": "2a5ddb43431c2a770169254ac5bffaa927cc40cc33ce57951e231f03bb5c43ef",
+                "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-02.json": "95074e0b8a28f697838caf2928c2be76ee54d0afb3a192fe2b8952801370fad0"
               },
               "input_revision": "sha256:d78129c1154285d3b6cdbfd262d33105a6b3e0d32dec0e169973588b82cd8edb",
               "evidence": {
@@ -306,7 +320,8 @@
           "request_id": "sha256:0887bd97ff1b718355359e4024c8b2c2b76be1822d6f3cbf74fe373d50d071be",
           "attempt_id": "seeded-attempt",
           "artifact_revision": {
-            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9"
+            "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9",
+            "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-03.json": "081b708b417f12b795c2f330387dcc5d1373cf97b9efa31e2827dae03d317c12"
           },
           "input_revision": "sha256:e7fc0dc5729282d735b491be30211a56d349121bd0b58bb6bb8f4beacfc26d1f",
           "evidence": {
@@ -325,7 +340,8 @@
               "disposition": "complete",
               "attempt_id": "seeded-attempt",
               "artifact_revision": {
-                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9"
+                "/seo/satellite-network/prep-test-2026-01/site-2/04-content/pages/page-03.md": "3f57d2378714a739c3c2595318e5878a192af1d98ff4f229ec0d8072f2ab14e9",
+                "seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-03.json": "081b708b417f12b795c2f330387dcc5d1373cf97b9efa31e2827dae03d317c12"
               },
               "input_revision": "sha256:e7fc0dc5729282d735b491be30211a56d349121bd0b58bb6bb8f4beacfc26d1f",
               "evidence": {

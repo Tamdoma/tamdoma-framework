@@ -532,7 +532,7 @@ const evaluateUnits = (
       && isSatellitePageUnit({ ...manifestUnit, skill })
       ? (artifactPaths.push(String(manifestUnit.evidence_path)), {
         slug: unitSlug(manifestUnit) as string,
-        evidencePath: String(manifestUnit.evidence_path),
+        evidencePath: resolveDeclaredPath(String(manifestUnit.evidence_path)),
         bodySha256: unitPath === null ? null : ((): string | null => {
           try {
             return pageBodySha256(resolveDeclaredPath(unitPath));
