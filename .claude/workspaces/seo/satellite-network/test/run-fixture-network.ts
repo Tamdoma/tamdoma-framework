@@ -851,7 +851,8 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   const childEnv = {
     ...process.env,
     CLAUDE_PROJECT_DIR: ctx.runRoot,
-    TAMDOMA_TEST_SPEC_ROOT: join(ctx.runRoot, '.spec')
+    TAMDOMA_TEST_SPEC_ROOT: join(ctx.runRoot, '.spec'),
+    SATELLITE_REVIEW_CAPTURE_STUB: '1'
   };
   for (const siteId of siteIds) {
     const proc = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, join(chainRoot(ctx), siteId)], env: childEnv, stdout: 'pipe', stderr: 'pipe', timeout: CHAIN_STEP_LIMIT_MS });

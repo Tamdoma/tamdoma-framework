@@ -29,6 +29,7 @@ import { serveStatic } from "./static-http.mjs";
 import { treeHash } from "./tree-hash";
 
 export const CAPTURE_WIDTHS = [360, 1440] as const;
+export const HEADER_MEASURE_WIDTHS = [360, 390, 1024, 1440] as const;
 const CAPTURE_SCHEMA_VERSION = "1.0.0";
 
 // Live captures take one CDP browser context per site on the caller's shared
@@ -387,10 +388,7 @@ const stateCaptureJobs = async (
   }
   // Phone header captures at the review's phone widths (phone-chrome-fit):
   // measured on the visible chrome, the header_fit value is the phone shape.
-  for (const width of [360, 390] as const) {
-    push(homePath, { width, height: 800, state: "header", anchor_id: null });
-  }
-  for (const width of [1024, 1440] as const) {
+  for (const width of HEADER_MEASURE_WIDTHS) {
     push(homePath, { width, height: 800, state: "header", anchor_id: null });
   }
   // grouped-site-nav D5: nav-groups rides the desktop header widths only.

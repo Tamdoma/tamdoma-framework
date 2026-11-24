@@ -190,8 +190,6 @@ const contactProfile = typeof profileId === 'string'
   ? CONTACT_FIELD_PROFILES.find((entry) => entry.id === profileId)
   : undefined;
 
-// pinned-package-check: the pinned-renderer pass runs after the live rules.
-const pinViolations = await pinnedRendererViolations(siteRoot);
 const siteId = basename(siteRoot);
 
 const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
@@ -259,6 +257,11 @@ if (violations.length === 0) {
     }));
   }
 }
+// pinned-package-check: the pinned-renderer pass runs after the live rules;
+// the header-fit measure runs only when they all passed.
+const pinViolations = await pinnedRendererViolations(siteRoot, undefined, {
+  measureHeaderFit: violations.length === 0,
+});
 violations.push(...pinViolations);
 for (const violation of violations) {
   console.log(violation.rule + ': ' + violation.detail);

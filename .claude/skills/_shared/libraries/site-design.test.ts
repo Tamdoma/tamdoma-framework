@@ -545,6 +545,7 @@ describe('check-site-design CLI', () => {
   const runCli = (siteRoot: string): { exit: number; out: string } => {
     const proc = Bun.spawnSync({
       cmd: ['bun', join(REPO, '.claude', 'skills', '_shared', 'scripts', 'check-site-design.ts'), siteRoot],
+      env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' },
       stdout: 'pipe',
       stderr: 'pipe'
     });

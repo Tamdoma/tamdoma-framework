@@ -23,10 +23,13 @@ const CHAIN_SEED = join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network
 const SITE_PACKAGES = join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'homepage-chain', 'site-packages');
 
 const runCheck = (siteRoot: string): { status: number; out: string } => {
-	const proc = spawnSync('bun', [CLI, siteRoot], { encoding: 'utf8' });
+	const proc = spawnSync('bun', [CLI, siteRoot], {
+		encoding: 'utf8',
+		env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' },
+	});
 	return {
 		status: proc.status ?? 1,
-		out: (proc.stdout + proc.stderr).trim(),
+		out: proc.stdout.trim(),
 	};
 };
 

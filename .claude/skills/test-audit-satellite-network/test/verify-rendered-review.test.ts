@@ -7,8 +7,8 @@ import type {
   ReviewFinding,
   SiteReview,
 } from "../../_shared/libraries/satellite-review-records";
+import { measuredStateFailures } from "../../_shared/libraries/measured-state-failures";
 import {
-  measuredStateFailures,
   mergeReviewFindings,
   mergeVarietyFindings,
   requireMenuOpenEvidence,
