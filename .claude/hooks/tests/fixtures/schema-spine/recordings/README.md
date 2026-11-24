@@ -35,3 +35,8 @@ install), so the recorded run sees this lane's skill docs and hooks.
 Re-record trigger: any change to the kit template, a planning subroutine,
 schema-graph-rendering.md, the schema_facts shape (D10), or the family plan
 inputs under ../family/plan/<scope>/.
+
+Each ../family/plan/<scope>/page-plan.yaml is stamped from ../family/ia/<scope>.md
+(`bun .claude/skills/arch-create-ia/scripts/stamp-page-plan.ts --ia ../family/ia/<scope>.md
+--plan ../family/plan/<scope>/page-plan.yaml --phrases <any phrases.yaml>`); the
+planning check reads each route's Target Keyword from the stamped `keyword`.

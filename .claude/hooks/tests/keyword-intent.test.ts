@@ -152,7 +152,7 @@ describe('url-rule criterion 7: the re-recorded e-commerce run follows the URL R
 });
 
 describe('criterion 2: the spine e-commerce IA fixture', () => {
-  const fixture = (): TreeRow[] => treeRows(sectionBody(read(path.join(SPINE, 'family', 'ia', 'ecommerce.md')), 'Site Tree'));
+  const fixture = (): TreeRow[] => treeRows(sectionBody(read(path.join(SPINE, 'family', 'ia', 'ecommerce.md')), 'Page Hierarchy'));
   const rowOfType = (type: string): TreeRow => {
     const row: TreeRow | undefined = fixture().find((r: TreeRow): boolean => r.type === type);
     expect(row, 'fixture tree has no ' + type + ' row').toBeDefined();

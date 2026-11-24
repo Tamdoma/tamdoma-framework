@@ -1,14 +1,33 @@
 routes:
   - route: /
+    name: Home
+    type: CORE
+    page_type: HOME
+    keyword: plumber harrison
     page_role: home
     offices:
       - office: harrison
         office_type: sab
   - route: /services/drain-cleaning/
+    name: Drain Cleaning
+    type: SERVICE
+    page_type: SERVICE
+    keyword: drain cleaning harrison
+    tree_parent: /
     page_role: service
     services:
       - drain-cleaning
   - route: /contact/
+    name: Contact
+    type: CORE
+    page_type: CONTACT
+    keyword: plumber contact harrison
+    tree_parent: /
     page_role: utility
   - route: /thank-you/
+    name: Thank You
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: '-'
+    tree_parent: /
     page_role: utility
