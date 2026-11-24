@@ -665,9 +665,10 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
         break;
     }
   }
-  // A schema-invalid doc never feeds the downstream fallbacks; a
-  // schema-valid doc that fails content checks keeps its parsed fields.
-  if (check.doc === null) evidence = null;
+  // Evidence that fails the check is excluded from every dependent input:
+  // a foreign file's judgments, refusals or bindings can never stand in
+  // for this page's own.
+  if (!check.ok) evidence = null;
 
   // D12's gate: a stale or un-stamped committed generation stamp closes the
   // dependent binding/link checks. The evidence leg of that condition is
