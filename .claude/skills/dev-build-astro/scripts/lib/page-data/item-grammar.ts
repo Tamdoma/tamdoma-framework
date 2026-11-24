@@ -219,7 +219,8 @@ export function headingItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramm
 
 // Table row -> item: two columns only (a wider table is TABLE_COLUMNS,
 // reported once per collection by the caller). Cell one gives title (+ href
-// when it is a lone link); cell two the content.
+// when it is a lone link); cell two runs the shared item-body grammar:
+// lone link -> content+href, link-led -> LINK_LED_BODY, text -> content.
 export function tableRowItem(unit: WriterUnit, ctx: GrammarContext): Item | null {
   const cells = unit.cells ?? [];
   if (cells.length !== 2) {
@@ -238,23 +239,7 @@ export function tableRowItem(unit: WriterUnit, ctx: GrammarContext): Item | null
   } else {
     item.title = cells[0].replace(STRIP_BOLD, '').trim();
   }
-  if (cells[1].trim() !== '') {
-    // A link-only cell writes link text as content and the target as href;
-    // a cell led by a link keeps its text and records the leading href —
-    // the forms normalizeItem produces for each line.
-    const cellLone = loneLinkParts(cells[1].trim());
-    const cellLed = linkLeadParts(cells[1].trim());
-    if (cellLone !== null) {
-      item.content = cellLone.label;
-      item.href = cellLone.href;
-    } else if (cellLed !== null) {
-      item.content = cells[1].trim();
-      item.href = cellLed.href;
-    } else {
-      item.content = cells[1].trim();
-    }
-  }
-  return item;
+  return cells[1].trim() === '' ? item : linkBody(cells[1].trim(), item, ctx, unit);
 }
 
 // Item-field check: spec.required fields must be present and non-empty.

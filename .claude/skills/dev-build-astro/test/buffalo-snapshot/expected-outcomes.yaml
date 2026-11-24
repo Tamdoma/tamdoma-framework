@@ -71,6 +71,10 @@ misfits:
     file_line: 'location-pages/gasport.md:30'
     section: services-grid
   - member: youngstown
+    code: LINK_LED_BODY
+    file_line: 'location-pages/youngstown.md:32'
+    section: services-grid
+  - member: youngstown
     code: ITEM_NOT_NORMALIZED
     file_line: 'location-pages/youngstown.md:32'
     section: services-grid
