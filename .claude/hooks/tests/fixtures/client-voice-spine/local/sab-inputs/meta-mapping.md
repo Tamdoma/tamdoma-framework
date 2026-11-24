@@ -8,10 +8,10 @@ project: hollow-brook
 
 # Meta Mapping - Hollow Brook Physical Therapy
 
-One row per IA page. Writers extract their row into the unit spec seo block.
+One row per IA page. Write-content prep carries each row into the unit spec seo block; the H1 column is the page's exact H1.
 
-| Route | SEO Title | Meta Description | Primary Keyword | Secondary Keywords |
-|-------|-----------|------------------|-----------------|--------------------|
-| /services/sports-injury/ | In-Home Sports Injury Rehabilitation | Rehab at home for running injuries, ankle sprains and hamstring strains, with return-to-sport testing before discharge. | in home sports injury physical therapy nj | running injury rehab at home |
-| /service-areas/union-county/ | In-Home Physical Therapy in Union County, NJ | One-on-one physical therapy in your home across Union County, with the same therapist from evaluation to discharge. | in home physical therapy union county nj | home physical therapist union county |
-| /service-areas/morris-county/ | In-Home Physical Therapy in Morris County, NJ | One-on-one physical therapy in your home across Morris County, with the same therapist from evaluation to discharge. | in home physical therapy morris county nj | home physical therapist morris county |
+| Page URL | Title Tag | Meta Description | H1 | Primary Keyword | Secondary Keywords |
+|----------|-----------|------------------|----|-----------------|--------------------|
+| /services/sports-injury/ | In-Home Sports Injury Rehabilitation | Rehab at home for running injuries, ankle sprains and hamstring strains, with return-to-sport testing before discharge. | Sports Injury Rehabilitation at Home | in home sports injury physical therapy nj | running injury rehab at home |
+| /service-areas/union-county/ | In-Home Physical Therapy in Union County, NJ | One-on-one physical therapy in your home across Union County, with the same therapist from evaluation to discharge. | In-Home Physical Therapy in Union County | in home physical therapy union county nj | home physical therapist union county |
+| /service-areas/morris-county/ | In-Home Physical Therapy in Morris County, NJ | One-on-one physical therapy in your home across Morris County, with the same therapist from evaluation to discharge. | In-Home Physical Therapy in Morris County | in home physical therapy morris county nj | home physical therapist morris county |
