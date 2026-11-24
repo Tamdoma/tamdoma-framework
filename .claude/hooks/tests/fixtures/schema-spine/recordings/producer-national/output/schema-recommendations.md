@@ -1,5 +1,5 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
@@ -11,49 +11,42 @@ status: complete
 
 # Schema Recommendations: spine-national
 
-> Schema patterns follow `subroutines/planning/national-schema-recommendation.md` (v1.0.2), national scope.
+> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md`. See that file for the authoritative mapping.
 
 ## Overview
 
-JSON-LD recommendations for Spine Cloud Systems, a B2B SaaS company with no local storefront. The root entity is `Organization`, never `LocalBusiness`. Every page carries the organization in one `@graph` array, so every `@id` reference resolves on the same page.
+This document provides JSON-LD structured data recommendations for each national template type. Every page includes the Organization entity alongside page-specific schemas in a single `@graph` array, so all `@id` references resolve on the same page.
 
 **Business Type:** B2B
 **Page Plan:** /.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml
 **Wireframes:** /.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-national/
 
-| Route | View template_type | Bound template | Primary schema |
-|-------|--------------------|----------------|----------------|
-| / | HOME | HOME | Organization (full), WebSite |
-| /platform/ | SOLUTION | SOLUTION | SoftwareApplication |
-| /about/ | SECONDARY (stem secondary) | SECONDARY-ABOUT | AboutPage |
-| /contact/ | SECONDARY (stem secondary-contact) | SECONDARY-CONTACT | ContactPage |
-
 ---
 
 ## Self-Contained Schema Pattern
 
-Google reads structured data page by page and cannot follow cross-page `@id` references. Each page therefore defines the organization next to its page entities. The organization `@id` is always `[site-url]#organization`. Only its depth changes: full on HOME, compact (name, url) elsewhere.
+Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page carries the Organization entity with the same `@id` (`[site-url]#organization`). Only the property depth varies: full on HOME, compact elsewhere. National scope uses `Organization`, never a LocalBusiness subtype.
 
-## Reference IDs
+---
 
-| ID pattern | Entity | Defined on |
-|------------|--------|-----------|
-| `[site-url]#organization` | Organization | Every page |
-| `[site-url]#website` | WebSite | HOME only |
-| `[page-url]#webpage` | WebPage or subtype | Every page |
-| `[page-url]#breadcrumb` | BreadcrumbList | Every page |
-| `[page-url]#product` | SoftwareApplication | SOLUTION |
-| `[page-url]#article` | Article | RESOURCE, CASE-STUDY |
+## Route Bindings
 
-`[site-url]` is the homepage URL with its trailing slash (`https://spine.example.com/`). `[page-url]` is the current page's absolute URL.
+| Route | Page Plan Type | View `template_type` | Bound Template | Primary Schema |
+|-------|----------------|----------------------|----------------|----------------|
+| / | HOME | HOME | HOME | Organization (full), WebSite |
+| /platform/ | SOLUTION | SOLUTION | SOLUTION | SoftwareApplication (B2B SaaS) |
+| /about/ | ABOUT | SECONDARY (stem `secondary`) | SECONDARY-ABOUT | AboutPage |
+| /contact/ | CONTACT | SECONDARY (stem `secondary-contact`) | SECONDARY-CONTACT | ContactPage |
+
+Both secondary routes share the view `template_type` SECONDARY. The page plan `page_type` (ABOUT, CONTACT) and the view stem pick the SECONDARY sub-template.
 
 ---
 
 ## Schema by Template Type
 
-### HOME
+### HOME Template
 
-Full Organization (logo, sameAs, contactPoint), WebSite, WebPage and a one-item BreadcrumbList. WebSite carries no `potentialAction` SearchAction: the wireframes plan no site search.
+**Schema Type:** Organization (full) + WebSite + WebPage + BreadcrumbList. No SearchAction: no record shows site search.
 
 ```json
 {
@@ -91,12 +84,11 @@ Full Organization (logo, sameAs, contactPoint), WebSite, WebPage and a one-item 
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
-      "isPartOf": {
-        "@id": "[site-url]#website"
-      },
       "about": {
         "@id": "[site-url]#organization"
+      },
+      "isPartOf": {
+        "@id": "[site-url]#website"
       },
       "breadcrumb": {
         "@id": "[page-url]#breadcrumb"
@@ -118,9 +110,11 @@ Full Organization (logo, sameAs, contactPoint), WebSite, WebPage and a one-item 
 }
 ```
 
-### SOLUTION
+---
 
-B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand` points at the organization on the same page. The breadcrumb has two levels because the page plan gives `/platform/` no parent.
+### SOLUTION Template
+
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication (B2B SaaS).
 
 ```json
 {
@@ -136,23 +130,11 @@ B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand`
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
       "mainEntity": {
         "@id": "[page-url]#product"
       },
       "breadcrumb": {
         "@id": "[page-url]#breadcrumb"
-      }
-    },
-    {
-      "@type": "SoftwareApplication",
-      "@id": "[page-url]#product",
-      "name": "[product-name]",
-      "description": "[product-description]",
-      "url": "[page-url]",
-      "applicationCategory": "BusinessApplication",
-      "brand": {
-        "@id": "[site-url]#organization"
       }
     },
     {
@@ -172,12 +154,29 @@ B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand`
           "item": "[page-url]"
         }
       ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "[page-url]#product",
+      "name": "[solution-name]",
+      "description": "[solution-description]",
+      "url": "[page-url]",
+      "applicationCategory": "BusinessApplication",
+      "brand": {
+        "@id": "[site-url]#organization"
+      }
     }
   ]
 }
 ```
 
-### INDUSTRY (no planned route)
+`offers` is left out. The pricing-tiers section shows plan structure, but no business record gives a price. Add an `Offer` with `price` and `priceCurrency` once a price record exists.
+
+---
+
+### INDUSTRY Template
+
+**Schema Type:** Organization (compact) + WebPage (`about` the industry) + BreadcrumbList. No route binds it yet.
 
 ```json
 {
@@ -193,7 +192,6 @@ B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand`
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
       "about": {
         "@type": "Thing",
         "name": "[industry-name]"
@@ -215,12 +213,6 @@ B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand`
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
           "name": "[page-name]",
           "item": "[page-url]"
         }
@@ -230,9 +222,11 @@ B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand`
 }
 ```
 
-### RESOURCE (no planned route)
+---
 
-Use `Article` for evergreen pillar guides. Switch `@type` to `BlogPosting` for date-driven posts. Company authorship is acceptable for B2B.
+### RESOURCE Template
+
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + Article. B2B uses the company as author. Use `BlogPosting` in place of `Article` for date-driven blog posts. No route binds it yet.
 
 ```json
 {
@@ -248,28 +242,11 @@ Use `Article` for evergreen pillar guides. Switch `@type` to `BlogPosting` for d
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
       "mainEntity": {
         "@id": "[page-url]#article"
       },
       "breadcrumb": {
         "@id": "[page-url]#breadcrumb"
-      }
-    },
-    {
-      "@type": "Article",
-      "@id": "[page-url]#article",
-      "headline": "[headline]",
-      "author": {
-        "@id": "[site-url]#organization"
-      },
-      "publisher": {
-        "@id": "[site-url]#organization"
-      },
-      "datePublished": "[date-published]",
-      "dateModified": "[date-modified]",
-      "mainEntityOfPage": {
-        "@id": "[page-url]#webpage"
       }
     },
     {
@@ -285,22 +262,33 @@ Use `Article` for evergreen pillar guides. Switch `@type` to `BlogPosting` for d
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
           "name": "[page-name]",
           "item": "[page-url]"
         }
       ]
+    },
+    {
+      "@type": "Article",
+      "@id": "[page-url]#article",
+      "headline": "[headline]",
+      "author": {
+        "@id": "[site-url]#organization"
+      },
+      "publisher": {
+        "@id": "[site-url]#organization"
+      },
+      "datePublished": "[date-published]",
+      "dateModified": "[date-modified]"
     }
   ]
 }
 ```
 
-### CASE-STUDY (no planned route)
+---
+
+### CASE-STUDY Template
+
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + Article (`about` the customer). No route binds it yet.
 
 ```json
 {
@@ -316,7 +304,6 @@ Use `Article` for evergreen pillar guides. Switch `@type` to `BlogPosting` for d
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
       "mainEntity": {
         "@id": "[page-url]#article"
       },
@@ -325,56 +312,45 @@ Use `Article` for evergreen pillar guides. Switch `@type` to `BlogPosting` for d
       }
     },
     {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "[site-url]"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "[page-name]",
+          "item": "[page-url]"
+        }
+      ]
+    },
+    {
       "@type": "Article",
       "@id": "[page-url]#article",
       "headline": "[headline]",
       "author": {
         "@id": "[site-url]#organization"
       },
-      "publisher": {
-        "@id": "[site-url]#organization"
-      },
       "datePublished": "[date-published]",
-      "dateModified": "[date-modified]",
-      "mainEntityOfPage": {
-        "@id": "[page-url]#webpage"
-      },
       "about": {
-        "@type": "Thing",
+        "@type": "Organization",
         "name": "[customer-name]"
       }
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[page-url]#breadcrumb",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
-      ]
     }
   ]
 }
 ```
 
-### PRICING (no planned route)
+---
 
-No `Product` schema on a pricing overview page: it describes no single product.
+### PRICING Template
+
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList. No Product schema on a pricing overview. No route binds it yet.
 
 ```json
 {
@@ -390,7 +366,9 @@ No `Product` schema on a pricing overview page: it describes no single product.
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
+      "about": {
+        "@id": "[site-url]#organization"
+      },
       "breadcrumb": {
         "@id": "[page-url]#breadcrumb"
       }
@@ -408,12 +386,6 @@ No `Product` schema on a pricing overview page: it describes no single product.
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
           "name": "[page-name]",
           "item": "[page-url]"
         }
@@ -423,7 +395,11 @@ No `Product` schema on a pricing overview page: it describes no single product.
 }
 ```
 
-### SECONDARY-ABOUT
+---
+
+### SECONDARY Templates
+
+**About Page (SECONDARY-ABOUT):** Organization (compact) + AboutPage + BreadcrumbList.
 
 ```json
 {
@@ -439,7 +415,6 @@ No `Product` schema on a pricing overview page: it describes no single product.
       "@type": "AboutPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
       "about": {
         "@id": "[site-url]#organization"
       },
@@ -469,9 +444,7 @@ No `Product` schema on a pricing overview page: it describes no single product.
 }
 ```
 
-### SECONDARY-CONTACT
-
-The organization carries `contactPoint` here, mirroring HOME.
+**Contact Page (SECONDARY-CONTACT):** Organization (compact, with the HOME `contactPoint` mirrored plus phone and email from the contact-details section) + ContactPage + BreadcrumbList.
 
 ```json
 {
@@ -485,6 +458,8 @@ The organization carries `contactPoint` here, mirroring HOME.
       "contactPoint": {
         "@type": "ContactPoint",
         "contactType": "customer service",
+        "telephone": "[phone]",
+        "email": "[email]",
         "availableLanguage": "English"
       }
     },
@@ -492,7 +467,6 @@ The organization carries `contactPoint` here, mirroring HOME.
       "@type": "ContactPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
       "about": {
         "@id": "[site-url]#organization"
       },
@@ -522,9 +496,7 @@ The organization carries `contactPoint` here, mirroring HOME.
 }
 ```
 
-### SECONDARY-OTHER (no planned route)
-
-For legal, careers and similar pages.
+**Other (SECONDARY-OTHER):** Organization (compact) + WebPage + BreadcrumbList for legal, careers and similar pages. No route binds it yet.
 
 ```json
 {
@@ -540,7 +512,9 @@ For legal, careers and similar pages.
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
-      "name": "[page-name]",
+      "about": {
+        "@id": "[site-url]#organization"
+      },
       "breadcrumb": {
         "@id": "[page-url]#breadcrumb"
       }
@@ -558,12 +532,6 @@ For legal, careers and similar pages.
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
           "name": "[page-name]",
           "item": "[page-url]"
         }
@@ -577,7 +545,9 @@ For legal, careers and similar pages.
 
 ## Machine Plan
 
-The block below is the only machine-read region of this document. Each route's `tokens` map is stamped with resolved values for every token its bound template uses, including `site-url` and `page-url`, so no bracket literal survives on a planned route.
+This artifact carries exactly one marked machine plan block, placed after the prose and before the sources block. The block between the marker and its closing fence is the only machine-read region of this document. Prose and the fenced examples above are human documentation only.
+
+Every bound route's `tokens` map carries resolved values for every token its template uses, including `site-url` and `page-url`, so no bracket literal survives substitution. Declared tokens: `site-url`, `business-name`, `logo-url`, `linkedin-url`, `x-url`, `page-url`, `page-name`, `solution-name`, `solution-description`, `industry-name`, `headline`, `date-published`, `date-modified`, `customer-name`, `phone`, `email`.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -587,21 +557,21 @@ The block below is the only machine-read region of this document. Each route's `
   "producer_revision": "national-schema-recommendation@1.0.2",
   "tokens": [
     "site-url",
-    "page-url",
     "business-name",
     "logo-url",
     "linkedin-url",
     "x-url",
+    "page-url",
     "page-name",
-    "product-name",
-    "product-description",
-    "parent-name",
-    "parent-url",
+    "solution-name",
+    "solution-description",
     "industry-name",
     "headline",
     "date-published",
     "date-modified",
-    "customer-name"
+    "customer-name",
+    "phone",
+    "email"
   ],
   "templates": {
     "HOME": {
@@ -638,12 +608,11 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
-          "isPartOf": {
-            "@id": "[site-url]#website"
-          },
           "about": {
             "@id": "[site-url]#organization"
+          },
+          "isPartOf": {
+            "@id": "[site-url]#website"
           },
           "breadcrumb": {
             "@id": "[page-url]#breadcrumb"
@@ -675,23 +644,11 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
           "mainEntity": {
             "@id": "[page-url]#product"
           },
           "breadcrumb": {
             "@id": "[page-url]#breadcrumb"
-          }
-        },
-        {
-          "@type": "SoftwareApplication",
-          "@id": "[page-url]#product",
-          "name": "[product-name]",
-          "description": "[product-description]",
-          "url": "[page-url]",
-          "applicationCategory": "BusinessApplication",
-          "brand": {
-            "@id": "[site-url]#organization"
           }
         },
         {
@@ -711,6 +668,17 @@ The block below is the only machine-read region of this document. Each route's `
               "item": "[page-url]"
             }
           ]
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "[page-url]#product",
+          "name": "[solution-name]",
+          "description": "[solution-description]",
+          "url": "[page-url]",
+          "applicationCategory": "BusinessApplication",
+          "brand": {
+            "@id": "[site-url]#organization"
+          }
         }
       ]
     },
@@ -726,7 +694,6 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
           "about": {
             "@type": "Thing",
             "name": "[industry-name]"
@@ -748,12 +715,6 @@ The block below is the only machine-read region of this document. Each route's `
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
               "name": "[page-name]",
               "item": "[page-url]"
             }
@@ -773,28 +734,11 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
           "mainEntity": {
             "@id": "[page-url]#article"
           },
           "breadcrumb": {
             "@id": "[page-url]#breadcrumb"
-          }
-        },
-        {
-          "@type": "Article",
-          "@id": "[page-url]#article",
-          "headline": "[headline]",
-          "author": {
-            "@id": "[site-url]#organization"
-          },
-          "publisher": {
-            "@id": "[site-url]#organization"
-          },
-          "datePublished": "[date-published]",
-          "dateModified": "[date-modified]",
-          "mainEntityOfPage": {
-            "@id": "[page-url]#webpage"
           }
         },
         {
@@ -810,16 +754,23 @@ The block below is the only machine-read region of this document. Each route's `
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
               "name": "[page-name]",
               "item": "[page-url]"
             }
           ]
+        },
+        {
+          "@type": "Article",
+          "@id": "[page-url]#article",
+          "headline": "[headline]",
+          "author": {
+            "@id": "[site-url]#organization"
+          },
+          "publisher": {
+            "@id": "[site-url]#organization"
+          },
+          "datePublished": "[date-published]",
+          "dateModified": "[date-modified]"
         }
       ]
     },
@@ -835,32 +786,11 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
           "mainEntity": {
             "@id": "[page-url]#article"
           },
           "breadcrumb": {
             "@id": "[page-url]#breadcrumb"
-          }
-        },
-        {
-          "@type": "Article",
-          "@id": "[page-url]#article",
-          "headline": "[headline]",
-          "author": {
-            "@id": "[site-url]#organization"
-          },
-          "publisher": {
-            "@id": "[site-url]#organization"
-          },
-          "datePublished": "[date-published]",
-          "dateModified": "[date-modified]",
-          "mainEntityOfPage": {
-            "@id": "[page-url]#webpage"
-          },
-          "about": {
-            "@type": "Thing",
-            "name": "[customer-name]"
           }
         },
         {
@@ -876,16 +806,23 @@ The block below is the only machine-read region of this document. Each route's `
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
               "name": "[page-name]",
               "item": "[page-url]"
             }
           ]
+        },
+        {
+          "@type": "Article",
+          "@id": "[page-url]#article",
+          "headline": "[headline]",
+          "author": {
+            "@id": "[site-url]#organization"
+          },
+          "datePublished": "[date-published]",
+          "about": {
+            "@type": "Organization",
+            "name": "[customer-name]"
+          }
         }
       ]
     },
@@ -901,7 +838,9 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
+          "about": {
+            "@id": "[site-url]#organization"
+          },
           "breadcrumb": {
             "@id": "[page-url]#breadcrumb"
           }
@@ -919,12 +858,6 @@ The block below is the only machine-read region of this document. Each route's `
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
               "name": "[page-name]",
               "item": "[page-url]"
             }
@@ -944,7 +877,6 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "AboutPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
           "about": {
             "@id": "[site-url]#organization"
           },
@@ -982,6 +914,8 @@ The block below is the only machine-read region of this document. Each route's `
           "contactPoint": {
             "@type": "ContactPoint",
             "contactType": "customer service",
+            "telephone": "[phone]",
+            "email": "[email]",
             "availableLanguage": "English"
           }
         },
@@ -989,7 +923,6 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "ContactPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
           "about": {
             "@id": "[site-url]#organization"
           },
@@ -1029,7 +962,9 @@ The block below is the only machine-read region of this document. Each route's `
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
-          "name": "[page-name]",
+          "about": {
+            "@id": "[site-url]#organization"
+          },
           "breadcrumb": {
             "@id": "[page-url]#breadcrumb"
           }
@@ -1047,12 +982,6 @@ The block below is the only machine-read region of this document. Each route's `
             {
               "@type": "ListItem",
               "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
               "name": "[page-name]",
               "item": "[page-url]"
             }
@@ -1066,9 +995,8 @@ The block below is the only machine-read region of this document. Each route's `
       "template": "HOME",
       "tokens": {
         "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
         "page-url": "https://spine.example.com/",
-        "page-name": "Home",
+        "business-name": "Spine Cloud Systems",
         "logo-url": "https://spine.example.com/logo.png",
         "linkedin-url": "https://linkedin.com/company/spinecloudsystems",
         "x-url": "https://x.com/spinecloudsystems"
@@ -1078,19 +1006,19 @@ The block below is the only machine-read region of this document. Each route's `
       "template": "SOLUTION",
       "tokens": {
         "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
         "page-url": "https://spine.example.com/platform/",
-        "page-name": "Inventory Management Platform",
-        "product-name": "Inventory Management Platform",
-        "product-description": "Spine Cloud Systems builds a cloud inventory management platform for mid-market distributors."
+        "business-name": "Spine Cloud Systems",
+        "page-name": "Platform",
+        "solution-name": "Inventory Management Platform",
+        "solution-description": "Cloud inventory management platform for mid-market distributors that tracks stock across warehouses."
       }
     },
     "/about/": {
       "template": "SECONDARY-ABOUT",
       "tokens": {
         "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
         "page-url": "https://spine.example.com/about/",
+        "business-name": "Spine Cloud Systems",
         "page-name": "About"
       }
     },
@@ -1098,9 +1026,11 @@ The block below is the only machine-read region of this document. Each route's `
       "template": "SECONDARY-CONTACT",
       "tokens": {
         "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
         "page-url": "https://spine.example.com/contact/",
-        "page-name": "Contact"
+        "business-name": "Spine Cloud Systems",
+        "page-name": "Contact",
+        "phone": "+1-555-013-5500",
+        "email": "sales@spine.example.com"
       }
     }
   }
@@ -1110,6 +1040,8 @@ The block below is the only machine-read region of this document. Each route's `
 ---
 
 ## Schema Sources
+
+One marked sources block ties every top-level graph entity of each planned route's template to a section of that route or a business record.
 
 <!-- schema-sources:v1 -->
 ```json
@@ -1136,11 +1068,11 @@ The block below is the only machine-read region of this document. Each route's `
       "[page-url]#webpage": {
         "section": "hero"
       },
-      "[page-url]#product": {
-        "section": "feature-grid"
-      },
       "[page-url]#breadcrumb": {
         "section": "hero"
+      },
+      "[page-url]#product": {
+        "section": "feature-grid"
       }
     },
     "/about/": {
@@ -1159,10 +1091,10 @@ The block below is the only machine-read region of this document. Each route's `
         "fact": "business/info.md"
       },
       "[page-url]#webpage": {
-        "section": "contact-details"
+        "section": "contact-form"
       },
       "[page-url]#breadcrumb": {
-        "section": "contact-details"
+        "section": "contact-form"
       }
     }
   }
@@ -1173,18 +1105,19 @@ The block below is the only machine-read region of this document. Each route's `
 
 ## Implementation Notes
 
-1. Place one `<script type="application/ld+json">` holding the route's `@graph` in `<head>`.
-2. Keep the organization first in each `@graph`, then the entities that reference it.
-3. Never change the organization `@id` per page.
-4. JSON-encode every substituted value and validate with Google Rich Results Test or validator.schema.org before deploy.
-5. No FAQPage anywhere: FAQ rich results stopped 2026-05.
-6. No Review or AggregateRating: B2B review markup is avoided.
+1. **Self-contained pages:** Every page includes the Organization entity and page-specific schema in a single `@graph`.
+2. **Machine plan:** `templates.<NAME>.graph` is the entity array downstream tooling emits for routes bound to that template, with the route's `tokens` substituted.
+3. **Consistent @id:** The Organization `@id` is `[site-url]#organization` on every page (`https://spine.example.com/#organization`).
+4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
+5. **Entity ordering:** The Organization comes first in each `@graph`, then the entities that reference it.
+6. **Compact vs Full:** HOME carries the full Organization (`logo`, `sameAs`, `contactPoint`). Inner pages carry `name` and `url`. The contact page adds the mirrored `contactPoint`.
+7. **Validation:** After substitution, JSON-encode values and validate with `JSON.parse()`, the [Google Rich Results Test](https://search.google.com/test/rich-results) or the [Schema.org Validator](https://validator.schema.org/).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 9 national template types, 4 planned routes bound
+- **Deliverable:** Schema recommendations for all national template types, 4 routes bound
 - **Next Skill:** dev-build-astro
 - **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Notes:** The SOLUTION SoftwareApplication carries no `offers` because the business records hold no price. Google needs `offers.price` (or a rating) for a software rich result. Add `offers` once the pricing-tiers content has real prices in the business records.
+- **Notes:** No FAQPage (FAQ rich results ended 2026-05). No Review or AggregateRating (B2B). SoftwareApplication `offers` waits on a price record.

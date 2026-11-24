@@ -1,0 +1,18 @@
+{
+  "session_id": "f1f3e8f9-88d6-4312-a4f8-f6e0e1f1713d",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/f1f3e8f9-88d6-4312-a4f8-f6e0e1f1713d.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "341fcff6-af9f-408c-bec7-9dd4dfe90ead",
+  "permission_mode": "auto",
+  "agent_id": "a5af9d4d47ab5d530",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/f1f3e8f9-88d6-4312-a4f8-f6e0e1f1713d/subagents/agent-a5af9d4d47ab5d530.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-24-producer-national.md",
+  "background_tasks": [],
+  "session_crons": []
+}
