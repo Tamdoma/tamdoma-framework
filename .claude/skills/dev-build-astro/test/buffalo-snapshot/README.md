@@ -10,11 +10,14 @@ Checked-in snapshot of the Buffalo Exterminators deliverables for
 - HEAD: `6159d9942a53b51d57d6d82d58e14d5312ae4f24`
 - Copied: 2026-11-24 from the working tree. `.spec/` is gitignored at source,
   so the deliverables below came from the untracked tree at that HEAD.
+- `bed-bugs-niagara-falls-ny` was copied on 2026-11-24 from the same working
+  tree at `ceaa72a8823b1d6e917516df82808781cb530fe0`. The 46 existing member
+  pages matched the source files byte for byte.
 
 ## Layout
 
 - `writing/pages/buffalo-exterminators/` — full `manifest.yaml` (see edit c
-  below) plus the 46 member pages listed under "Members" and the two status
+  below) plus the 47 member pages listed under "Members" and the two status
   pages `custom-pages/thank-you.md`, `custom-pages/form-error.md`.
 - `compositions/` — all 10 `templates/*.json`, all 6 `custom/*.json`,
   `assignment-manifest.json`, `_secondary-units.txt`. The planner
@@ -27,7 +30,7 @@ Checked-in snapshot of the Buffalo Exterminators deliverables for
 - `expected-outcomes.yaml` — the locked misfit map: every copied member is
   either under `derived` or carries a `misfits[]` row.
 
-## Members (46 writer pages)
+## Members (47 writer pages)
 
 - `home` (16): alden, amherst, cheektowaga, clarence, depew, east-aurora,
   eden, hamburg, kaisertown, kenmore, lackawanna, lancaster, north-buffalo,
@@ -43,7 +46,7 @@ Checked-in snapshot of the Buffalo Exterminators deliverables for
 - `service-location-bed-bugs` (1): amherst-ny
 - `service-location-bed-bugs-sanborn` (6): bed-bugs-sanborn-ny,
   east-amherst-ny, gasport-ny, getzville-ny, lockport-ny, wheatfield-ny
-- `service-location-bed-bugs-niagara-falls` (0): no member copied
+- `service-location-bed-bugs-niagara-falls` (1): bed-bugs-niagara-falls-ny
 - `service-location-niagara-falls` (1): niagara-falls-ny (the ants page of
   that family; route `/ants/niagara-falls-ny`)
 - `service-location-sanborn` (1): sanborn-ny (route `/ants/sanborn-ny`)

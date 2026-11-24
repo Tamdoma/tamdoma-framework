@@ -399,8 +399,10 @@ test('members files equal resolveFamilies membership restricted to copied pages'
   }
   const copied = new Set(
     manifest.units.filter((u) => u.path !== null && existsSync(join(manifest.dir, u.path))).map((u) => u.unit_id));
+  expect(families).toEqual([...templates.keys()].sort());
   for (const family of families) {
     const committed = membersOf(family);
+    expect(committed.length, family).toBeGreaterThan(0);
     const expectedMembers = (result.ok ? resolved[family] ?? [] : templates.get(family) ?? [])
       .filter((id) => copied.has(id))
       .sort();
