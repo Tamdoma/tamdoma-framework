@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parse } = require('node-html-parser');
+const { factBullets } = require('../../../../_shared/libraries/business-records/fact-bullets.cjs');
 const { walkFilesCached: walkFiles } = require('../walk-files.js');
 
 // Check 31: recorded office addresses in built <footer> (BLOCKING)
@@ -50,40 +51,16 @@ function resolveBusinessLane(projectPath) {
   }
 }
 
-// `## Facts` bullets `- Label: <value> (source: ...)` -> {label -> value},
-// duplicate labels last-wins, source note stripped. Mirrors factBullets in
-// _shared/libraries/business-records/index.ts. `- Address: ...` -> the
-// recorded value whitespace collapsed, null when absent.
-function recordedAddress(infoPath) {
-  const facts = new Map();
-  if (fs.existsSync(infoPath)) {
-    let inFacts = false;
-    for (const line of fs.readFileSync(infoPath, 'utf8').split('\n')) {
-      if (/^##\s+Facts/.test(line)) {
-        inFacts = true;
-        continue;
-      }
-      if (inFacts && /^##\s/.test(line)) break;
-      if (!inFacts) continue;
-      const match = /^-\s+([^:]+):\s*(.+)$/.exec(line.trim());
-      if (match === null) continue;
-      const value = match[2].replace(/\s*\(source:[^)]*\)\s*$/, '').trim();
-      facts.set(match[1].trim(), value);
-    }
-  }
-  const address = facts.get('Address');
-  if (address === undefined || address === '') return null;
-  return address.replace(/\s+/g, ' ').trim();
-}
-
 function recordedOffices(lane) {
   const locationsDir = path.join(lane, 'locations');
   if (!isDirectory(locationsDir)) return [];
   const offices = [];
   for (const name of fs.readdirSync(locationsDir).sort()) {
     if (!isDirectory(path.join(locationsDir, name))) continue;
-    const address = recordedAddress(path.join(locationsDir, name, 'info.md'));
-    if (address !== null) offices.push({ id: name, address });
+    const address = factBullets(path.join(locationsDir, name, 'info.md')).get('Address');
+    if (address !== undefined && address !== '') {
+      offices.push({ id: name, address: address.replace(/\s+/g, ' ').trim() });
+    }
   }
   return offices;
 }

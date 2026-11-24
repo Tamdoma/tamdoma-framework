@@ -4,6 +4,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
+import { factBullets } from './fact-bullets.cjs';
+
+export { factBullets };
 
 export interface RecordOffice {
 	id: string;              // folder name under <businessRoot>/locations/
@@ -25,27 +28,6 @@ export interface GbpOffice {
 
 export interface GbpProfiles {
 	offices: GbpOffice[];
-}
-
-// `## Facts` bullets of `locations/<office>/info.md`, `- Label: value (source: ...)`
-// -> {label -> value}; the source note stays out of the copied value.
-export function factBullets(infoFile: string): Map<string, string> {
-	const facts = new Map<string, string>();
-	if (!existsSync(infoFile)) return facts;
-	let inFacts = false;
-	for (const line of readFileSync(infoFile, 'utf8').split('\n')) {
-		if (/^##\s+Facts/.test(line)) {
-			inFacts = true;
-			continue;
-		}
-		if (inFacts && /^##\s/.test(line)) break;
-		if (!inFacts) continue;
-		const match = /^-\s+([^:]+):\s*(.+)$/.exec(line.trim());
-		if (match === null) continue;
-		const value = match[2]!.replace(/\s*\(source:[^)]*\)\s*$/, '').trim();
-		facts.set(match[1]!.trim(), value);
-	}
-	return facts;
 }
 
 export function gbpOffices(business: string): Map<string, GbpOffice> {
