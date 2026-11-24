@@ -94,7 +94,7 @@ const components = {
 <TypedHeader nav={navigation} components={components} />
 ```
 
-Pages slot it into the base layout with `slot="nav"` through the generated header component, preserving the layout-owned header wrapper.
+Pages mount it in the base layout's `<header>` through the generated header component, preserving the layout-owned header wrapper.
 
 ## Manual Smoke Recipe
 

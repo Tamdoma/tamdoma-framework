@@ -373,7 +373,7 @@ For SECONDARY pages (privacy, terms):
 
 1. **No composition JSON** — these use a simple prose wrapper
 2. **Create a simple page** that renders markdown content in a minimal layout
-3. **Chrome:** Standard header + footer from the template compositions
+3. **Chrome:** Standard header + footer mounted once by the layout
 4. **Content:** Rendered markdown from the writer deliverables
 
 ```astro
