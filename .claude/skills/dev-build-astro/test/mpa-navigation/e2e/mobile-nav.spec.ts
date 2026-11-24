@@ -36,9 +36,26 @@ test.describe('mobile nav drawer', () => {
 
     const backdrop = page.locator('[data-nav-backdrop]');
     await expect(backdrop).toBeVisible();
-    const boxAfter = await panel.boundingBox();
-    expect(boxAfter).not.toBeNull();
-    expect(boxAfter!.x).toBeLessThan(60);
+    // The open is a transform slide from the right: a nonzero transform
+    // duration plus the final position. Samples during the slide observe x
+    // moving leftward.
+    const transition = await panel.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { properties: s.transitionProperty.split(',').map((v) => v.trim()), durations: s.transitionDuration.split(',').map((v) => v.trim()) };
+    });
+    const transformIndex = transition.properties.indexOf('transform');
+    expect(transformIndex).toBeGreaterThanOrEqual(0);
+    expect(parseFloat(transition.durations[transformIndex])).toBeGreaterThan(0);
+    const xs: number[] = [];
+    for (let i = 0; i < 10; i += 1) {
+      const box = await panel.boundingBox();
+      if (box) xs.push(box.x);
+      if (xs.length >= 2 && Math.abs(xs[xs.length - 1] - xs[xs.length - 2]) < 2 && xs[xs.length - 1] < 60) break;
+    }
+    const finalX = xs[xs.length - 1];
+    expect(finalX).toBeLessThan(60);
+    const mid = xs.slice(0, -1).filter((x) => x - finalX > 20);
+    expect(mid.length).toBeGreaterThan(0);
     await expect(panel).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden');
   });
@@ -71,7 +88,7 @@ test.describe('mobile nav drawer', () => {
     const count = await focusables.count();
     expect(count).toBeGreaterThan(3);
 
-    // Forward wrap: last focusable -> first.
+    // Forward wrap: last focusable in the panel -> first, never outside.
     await focusables.nth(count - 1).focus();
     await page.keyboard.press('Tab');
     await expect(focusables.first()).toBeFocused();
@@ -81,14 +98,21 @@ test.describe('mobile nav drawer', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(focusables.nth(count - 1)).toBeFocused();
 
-    // A middle Tab keeps focus inside the panel.
-    await focusables.first().focus();
-    await page.keyboard.press('Tab');
-    const focusedInPanel = await page.evaluate(() => {
+    // Every real key press keeps the active element inside the dialog.
+    const inPanel = () => page.evaluate(() => {
       const panel = document.getElementById('mobile-nav-panel');
       return panel !== null && panel.contains(document.activeElement);
     });
-    expect(focusedInPanel).toBe(true);
+    await focusables.first().focus();
+    for (let i = 0; i < count + 1; i += 1) {
+      await page.keyboard.press('Tab');
+      expect(await inPanel()).toBe(true);
+    }
+    await focusables.nth(count - 1).focus();
+    for (let i = 0; i < count + 1; i += 1) {
+      await page.keyboard.press('Shift+Tab');
+      expect(await inPanel()).toBe(true);
+    }
   });
 
   test('body does not scroll while the drawer is open', async ({ page }) => {
@@ -100,11 +124,17 @@ test.describe('mobile nav drawer', () => {
 
   test('reduced motion drops the slide transition', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const duration = await page.evaluate(() => {
+    await openDrawer(page);
+    const durations = await page.evaluate(() => {
       const panel = document.getElementById('mobile-nav-panel');
-      return panel === null ? 'missing-panel' : getComputedStyle(panel).transitionDuration;
+      const backdrop = document.querySelector('[data-nav-backdrop]');
+      return {
+        panel: panel === null ? 'missing-panel' : getComputedStyle(panel).transitionDuration,
+        backdrop: backdrop === null ? 'missing-backdrop' : getComputedStyle(backdrop).transitionDuration,
+      };
     });
-    expect(duration).toBe('0s');
+    expect(durations.panel).toBe('0s');
+    expect(durations.backdrop).toBe('0s');
   });
 
   test('dropdown and mega-menu panels keep data-nav-panel markers and nested items', async ({ page }) => {
