@@ -446,26 +446,12 @@ describe('assemble parity (criterion 4)', () => {
       };
     }
 
-    // A reviewer's draft edit preserves the stamp the last assembly wrote;
-    // wiping generation would lose the recorded brief entirely.
     function writeSwapDraft(fx: SwapFixture, finalBody: string, extra: Record<string, unknown> = {}): void {
+      const evidence: Record<string, unknown> = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8'));
       writeJson(fx.evidencePath, {
-        _schema_version: '1.0.0',
-        slug: SLUG,
-        meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+        ...evidence,
         anchor_judgments_body_sha256: sha256(finalBody),
         anchor_judgments: judgmentsFor(finalBody),
-        claim_bindings: [],
-        applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
-        session_id: 'session-1',
-        tool_use_id: 'toolu-1',
-        generation: {
-          source: 'session',
-          session_id: 'session-1',
-          tool_use_id: 'toolu-1',
-          body_sha256: sha256(finalBody),
-          brief: 'briefs/repairs/' + SLUG + '.json',
-        },
         ...extra,
       });
     }
@@ -483,7 +469,9 @@ describe('assemble parity (criterion 4)', () => {
       const repairedBody = fx.publishedBody.replace('[the old guide](' + OLD_URL + ')', '[the fresh guide](' + NEW_URL + ')');
       write(fx.bodyPath, repairedBody.trimStart());
       // assemble's swap-mode final body is '\n' + the session body trimmed.
-      writeSwapDraft(fx, '\n' + repairedBody.trimStart());
+      writeSwapDraft(fx, '\n' + repairedBody.trimStart(), {
+        applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
+      });
       const repaired = await runMain(assembleMain, [fx.repairBriefPath, fx.bodyPath], { repoRoot: fx.fix.root });
       expect(repaired.code, repaired.stdout + repaired.stderr).toBe(0);
 
@@ -500,6 +488,12 @@ describe('assemble parity (criterion 4)', () => {
         'briefs/repairs/' + SLUG + '.json',
       );
       expect(await assemblyBriefPathOf(fx.contentDir)).toBe(fx.repairBriefPath);
+
+      const reviewScript: string = path.resolve(import.meta.dir, '../../../../skills/write-review-copy/scripts/check-review-edit.ts');
+      const networkRoot: string = path.join(fx.fix.root, 'seo', 'satellite-network', NETWORK_ID);
+      const reviewArgs: string[] = ['satellite', networkRoot, path.join(fx.fix.root, 'review.before.json')];
+      const before = Bun.spawnSync([process.execPath, reviewScript, 'record', ...reviewArgs]);
+      expect(before.exitCode, before.stderr.toString()).toBe(0);
 
       // A link-preserving body edit: prose changed, every link target kept.
       const editedBody = repairedBody.replace(
@@ -523,6 +517,8 @@ describe('assemble parity (criterion 4)', () => {
       expect(viaRecorded.code, viaRecorded.stdout + viaRecorded.stderr).toBe(0);
       expect(viaRecorded.stdout).toContain('ASSEMBLY_OK ' + SLUG);
       await expect(assertBodyBindings(NETWORK_ID, [SITE])).resolves.toBeUndefined();
+      const checked = Bun.spawnSync([process.execPath, reviewScript, 'check', ...reviewArgs]);
+      expect(checked.exitCode, checked.stdout.toString() + checked.stderr.toString()).toBe(0);
     });
 
     test('a page-brief assembly records the page brief; fieldless evidence resolves to it', async () => {
