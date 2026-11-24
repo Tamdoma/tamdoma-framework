@@ -746,6 +746,36 @@ describe('package photo-pixels rule', () => {
     });
   });
 
+  // review-B F1: escaped identifiers resolve before judging — an escaped
+  // var() still refuses, escaped allowed names still pass (check.fix case,
+  // criterion 2's var() refusal and criterion 3's passing values).
+  test('escaped identifiers judge as their resolved names on both sides of the allowlist', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), String.raw`img { filter: drop-shadow(v\61r(--s)); }` + '\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(hasRule(violations, 'SITE_PACKAGE_PHOTO_PIXELS', 'site.css', 'filter')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'),
+        String.raw`a { filter: n\6f ne; }` + '\n' +
+        String.raw`b { filter: drop-sha\64 ow(0 0 4px #000); }` + '\n' +
+        String.raw`c { mix-blend-mode: n\6f rmal; }` + '\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(rules(violations)).not.toContain('SITE_PACKAGE_PHOTO_PIXELS');
+    });
+  });
+
+  // review-B F2: a comment between allowed filter functions is ignored —
+  // the browser computes the same shadows with or without it (check.fix
+  // case, criterion 3's passing values).
+  test('a comment between allowed filter functions is ignored', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'a { filter: drop-shadow(0 0 4px #000)/* outline */drop-shadow(1px 0 0 #fff); }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(rules(violations)).not.toContain('SITE_PACKAGE_PHOTO_PIXELS');
+    });
+  });
+
   // Open-for-the-plan: an unparseable source is still reported once as
   // SITE_PACKAGE_CSS_CONTENT and yields no photo-pixels finding.
   test('an unparseable source reports once as SITE_PACKAGE_CSS_CONTENT and yields no photo finding', () => {
