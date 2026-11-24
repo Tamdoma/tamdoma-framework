@@ -91,5 +91,5 @@ custom:
     section: location-details
   - member: homepage
     code: COLLECTION_MIXED_UNITS
-    file_line: core-pages/homepage.md:33
+    file_line: core-pages/homepage.md:29
     section: services-grid

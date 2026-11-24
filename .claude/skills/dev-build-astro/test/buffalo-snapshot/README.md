@@ -107,7 +107,6 @@ f) `expected-outcomes.yaml` gains a `custom:` block: `derived` lists
 - `location-pages/gasport.md:30` LINK_LED_BODY, section `services-grid`
 - `core-pages/contact.md:32` OFFICE_ROWS_UNLABELED, section
   `location-details` (unlabeled office paragraphs; custom page)
-- `core-pages/homepage.md:33` COLLECTION_MIXED_UNITS, section
-  `services-grid` (headless list then H3 unit; the brief's `homepage.md:29`
-  anchor is the section marker, the report anchors the first mixing list
-  line; custom page)
+- `core-pages/homepage.md:29` COLLECTION_MIXED_UNITS, section
+  `services-grid` (the report anchors the section's `## What we treat`
+  heading; a headless list then an H3 unit mixes forms; custom page)
