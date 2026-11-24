@@ -91,12 +91,15 @@ const SCRIPTS = path.join(ROOT, '.claude', 'skills', 'admin-add-business-records
 const BUILD = path.join(SCRIPTS, 'build-gbp-profiles.ts');
 const CHECK = path.join(SCRIPTS, 'check-business-facts.ts');
 const BUILD_TRUST = path.join(SCRIPTS, 'build-trust-facts.ts');
+const BUILD_COORDINATES = path.join(SCRIPTS, 'build-office-coordinates.ts');
 const BUFFALO = path.join(FIXTURES, 'buffalo');
 const OFFICES = path.join(BUFFALO, 'offices.yaml');
 const CONFIRMATION = path.join(BUFFALO, 'confirmation.yaml');
 const SAVED_RECORD = path.join(BUFFALO, 'business', 'facts', 'gbp-profiles.yaml');
 const TRUST_CONFIRMATION = path.join(BUFFALO, 'trust-confirmation.yaml');
 const SAVED_TRUST = path.join(BUFFALO, 'business', 'facts', 'trust.yaml');
+// Outside buffalo/business so the recorded IA sessions keep their business folder byte-identical.
+const SAVED_COORDINATES = path.join(BUFFALO, 'office-coordinates.yaml');
 
 type ListRow = { location_name: string };
 type ListBody = { tasks: { result: ListRow[] }[] };
@@ -105,6 +108,8 @@ type ListingItem = {
   category: string;
   additional_categories: string[] | null;
   address: string | null;
+  latitude: number;
+  longitude: number;
 };
 type BusinessInfoBody = { tasks: { result: { items: ListingItem[] }[] }[] };
 type GbpOffice = {
@@ -117,6 +122,7 @@ type GbpOffice = {
   read_place: string;
 };
 type GbpProfiles = { offices: GbpOffice[] };
+type OfficeCoordinates = { offices: { name: string; coordinates: { latitude: number; longitude: number } | null }[] };
 type Run = { status: number | null; stdout: string; stderr: string };
 
 const scratch: string[] = [];
@@ -212,6 +218,23 @@ function build(lists: { serp: string; ads: string }, confirmation: string | null
   ]);
 }
 
+function buildCoordinates(lists: { serp: string; ads: string }, confirmation: string | null): Run {
+  return run(BUILD_COORDINATES, [
+    '--offices', OFFICES,
+    '--serp-list', lists.serp,
+    '--ads-list', lists.ads,
+    ...(confirmation === null ? [] : ['--confirm', confirmation])
+  ]);
+}
+
+// A temp copy of a business folder holding the committed Buffalo office-coordinates record.
+function withCoordinates(source: string): string {
+  const business = path.join(tempDir('business'), 'business');
+  fs.cpSync(source, business, { recursive: true });
+  fs.copyFileSync(SAVED_COORDINATES, path.join(business, 'facts', 'office-coordinates.yaml'));
+  return business;
+}
+
 function check(business: string, scope: string, lists: { serp: string; ads: string }): Run {
   return run(CHECK, ['--business', business, '--scope', scope, '--serp-list', lists.serp, '--ads-list', lists.ads]);
 }
@@ -270,11 +293,37 @@ describe('stage 1: records', () => {
     // The committed record later stages read is exactly what the build writes.
     expect(profiles).toEqual(load(fs.readFileSync(SAVED_RECORD, 'utf8')) as GbpProfiles);
 
-    const business = path.join(tempDir('business'), 'business');
-    fs.cpSync(path.join(BUFFALO, 'business'), business, { recursive: true });
+    const business = withCoordinates(path.join(BUFFALO, 'business'));
     fs.writeFileSync(path.join(business, 'facts', 'gbp-profiles.yaml'), built.stdout, 'utf8');
     const checked = check(business, 'local', lists);
     expect(checked.status, checked.stderr).toBe(0);
+  });
+
+  test('Buffalo office coordinates: both storefronts get their listing coordinates and Sanborn null, with no operator input (office-coordinates criterion 1)', async () => {
+    const lists = await saveLists();
+    const built = buildCoordinates(lists, CONFIRMATION);
+    expect(built.status, built.stderr).toBe(0);
+    const record = load(built.stdout) as OfficeCoordinates;
+    const profiles = load(fs.readFileSync(SAVED_RECORD, 'utf8')) as GbpProfiles;
+    expect(record.offices.map((row) => row.name)).toEqual(profiles.offices.map((office: GbpOffice) => office.name));
+    for (const office of profiles.offices) {
+      const item = listing(office.name);
+      // Every Buffalo listing carries coordinates, the service-area Sanborn listing included.
+      expect(typeof item.latitude, `${office.name} listing latitude`).toBe('number');
+      expect(typeof item.longitude, `${office.name} listing longitude`).toBe('number');
+      const expected = office.office_type === 'sab' ? null : { latitude: item.latitude, longitude: item.longitude };
+      expect(record.offices.find((row) => row.name === office.name), office.name).toEqual({ name: office.name, coordinates: expected });
+    }
+    expect(record.offices.find((row) => row.name === 'sanborn-ny')!.coordinates).toBeNull();
+    // The committed record later stages read is exactly what the script prints.
+    expect(record).toEqual(load(fs.readFileSync(SAVED_COORDINATES, 'utf8')) as OfficeCoordinates);
+  });
+
+  test('Buffalo: build-gbp-profiles.ts stdout stays byte-identical to the committed record (office-coordinates criterion 1)', async () => {
+    const lists = await saveLists();
+    const built = build(lists, CONFIRMATION);
+    expect(built.status, built.stderr).toBe(0);
+    expect(built.stdout).toBe(dump(load(fs.readFileSync(SAVED_RECORD, 'utf8'))));
   });
 
   test('Buffalo without confirmation: the shared phone stops the build and nothing is saved (criterion 3)', async () => {
@@ -373,8 +422,7 @@ describe('stage 1: records', () => {
 
   test('Buffalo trust: the hand-written confirmation builds facts/trust.yaml with only the confirmed facts (trust criteria 3, 4)', async () => {
     const lists = await saveLists();
-    const business = path.join(tempDir('trust'), 'business');
-    fs.cpSync(path.join(BUFFALO, 'business'), business, { recursive: true });
+    const business = withCoordinates(path.join(BUFFALO, 'business'));
     fs.rmSync(path.join(business, 'facts', 'trust.yaml'));
     const built = run(BUILD_TRUST, ['--confirm', TRUST_CONFIRMATION, '--business', business]);
     expect(built.status, built.stderr).toBe(0);
@@ -400,7 +448,7 @@ describe('stage 1: records', () => {
   for (const [fixture, scope] of [['buffalo', 'local'], ['national', 'national'], ['ecommerce', 'ecommerce']] as const) {
     test(`records stage checks facts/trust.yaml on the ${fixture} fixture (trust criteria 4, 5)`, async () => {
       const lists = await saveLists();
-      const business = path.join(FIXTURES, fixture, 'business');
+      const business = fixture === 'buffalo' ? withCoordinates(path.join(FIXTURES, fixture, 'business')) : path.join(FIXTURES, fixture, 'business');
       const trust = fs.readFileSync(path.join(business, 'facts', 'trust.yaml'), 'utf8');
       if (fixture !== 'buffalo') expect(trust.toLowerCase(), `${fixture} trust.yaml marked synthetic`).toContain('synthetic');
       const checked = check(business, scope, lists);
@@ -6203,6 +6251,50 @@ describe('stage 7: SEO planning', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages.find((stage) => stage.n === 7)).toMatchObject({ n: 7, name: 'SEO planning', mode: 'real' });
     for (const name of WF_CASES) expect(fs.existsSync(path.join(SEO_REC, name, 'meta.json')), name).toBe(true);
+  });
+});
+
+// office-coordinates-reach-schema criterion 4: the re-recorded Buffalo plan, injected with no
+// coordinates in the facts, carries each storefront route's record coordinates and no SAB geo.
+describe('stage 7: office coordinates in the recorded Buffalo plan (office-coordinates criterion 4)', () => {
+  type Geo = { latitude: string; longitude: string };
+  type Injected = Record<string, { template: string; graph: Record<string, unknown>[] }>;
+  const INJECTOR = path.join(ROOT, '.claude', 'skills', '_shared', 'scripts', 'inject-schema-facts.ts');
+  const geoIn = (value: unknown): Geo[] => {
+    if (Array.isArray(value)) return value.flatMap(geoIn);
+    if (typeof value !== 'object' || value === null) return [];
+    const entries = Object.entries(value as Record<string, unknown>);
+    return entries.flatMap(([key, child]: [string, unknown]): Geo[] => (key === 'geo' ? [child as Geo, ...geoIn(child)] : geoIn(child)));
+  };
+  const sameCoordinates = (geo: Geo, coordinates: { latitude: number; longitude: number }): boolean =>
+    Number(geo.latitude) === coordinates.latitude && Number(geo.longitude) === coordinates.longitude;
+
+  test('LOCATION and HOME routes carry record coordinates, SERVICE-AREA routes carry no geo, and no [LAT]/[LONG] is left', () => {
+    const md = path.join(seoOut('buffalo'), SEO_FILES.schema);
+    const routes = readYaml<{ routes: { route: string; type: string; offices?: { office: string }[] }[] }>(path.join(FIXTURES, 'wireframes', 'buffalo', 'inputs', 'scope.yaml')).routes;
+    const facts = path.join(tempDir('seo-geo'), 'facts.json');
+    fs.writeFileSync(facts, JSON.stringify({ tokens: {}, routes: Object.fromEntries(routes.map((entry) => [entry.route, {}])) }));
+    const injected = run(INJECTOR, [md, facts]);
+    expect(injected.status, `${md}: ${injected.stderr}`).toBe(0);
+    const graphs = JSON.parse(injected.stdout) as Injected;
+    const record = load(fs.readFileSync(SAVED_COORDINATES, 'utf8')) as OfficeCoordinates;
+    const storefronts = record.offices.flatMap((row) => (row.coordinates === null ? [] : [row.coordinates]));
+    expect(storefronts.length).toBe(2);
+    for (const entry of routes) {
+      const bound = graphs[entry.route]!;
+      expect(JSON.stringify(bound.graph).match(/\[(lat|long)\]/gi) ?? [], `residual coordinates token on ${entry.route}`).toEqual([]);
+      const geo = geoIn(bound.graph);
+      if (['SERVICE-AREA', 'SERVICE-AREA-COMBO'].includes(entry.type)) {
+        expect(geo, `${entry.route} (${bound.template}) carries no geo`).toEqual([]);
+        continue;
+      }
+      if (entry.type === 'HOME' || entry.type === 'LOCATION') expect(geo.length, `${entry.route} carries geo`).toBeGreaterThan(0);
+      const own = (entry.offices ?? []).map((office) => record.offices.find((row) => row.name === office.office)!.coordinates!);
+      for (const g of geo) {
+        const allowed = entry.type === 'LOCATION' ? own : storefronts;
+        expect(allowed.some((coordinates) => sameCoordinates(g, coordinates)), `${entry.route} geo ${JSON.stringify(g)} is its office's record coordinates`).toBe(true);
+      }
+    }
   });
 });
 

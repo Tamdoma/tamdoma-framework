@@ -251,11 +251,6 @@ Google processes structured data page-by-page; cross-page `@id` references are d
         "addressRegion": "[State]",
         "postalCode": "[ZIP]",
         "addressCountry": "US"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "[LAT]",
-        "longitude": "[LONG]"
       }
     },
     {
@@ -416,6 +411,8 @@ This artifact carries exactly one marked machine plan block, placed after the pr
 
 Emit it per the producing subroutine's **Machine plan** spec. Each `templates` entry is `{ "graph": [...] }` carrying that template's entity array verbatim — the same objects the prose example above shows inside its `@graph`, bracket tokens untouched. The graph is the only authored form: requirement metadata (ids, entities, properties, relationships) is derived from it by the plan reader, never authored separately. `routes` binds every page-plan route to the template its route view's `template_type` names, and `tokens` lists the canonical name of every bracket token the plan uses (`[site-url]` → `site-url`). Properties that take different values use different tokens: opening-hours `opens` is `[Opens]` and `closes` is `[Closes]`, never one shared token.
 
+Each route's `geo` comes from its office's coordinates in `facts/office-coordinates.yaml`. When that office has coordinates, the route binds the base template and its `tokens` set `lat` and `long` to those numbers as strings. When the office has none, the route binds the same template name with the `-NO-GEO` suffix (for example `LOCATION-NO-GEO`). That variant's graph is the base graph with every `geo` key removed, and `templates` carries it only when a route binds it. `SERVICE-AREA` and `SERVICE-AREA-COMBO` carry no `geo`.
+
 ---
 
 ## Schema Sources
@@ -453,7 +450,7 @@ Full list: https://schema.org/LocalBusiness
 3. **Consistent @id:** The organization `@id` is always `[site-url]#organization` on every page (`[site-url]` = `[Home_URL]` = the homepage base URL). Never change the `@id` per page — this causes entity fragmentation.
 4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
 5. **Entity ordering:** Define the referenced entity (organization) first in the `@graph` array, then the referencing entity (Service, WebPage, etc.).
-6. **Compact vs Full:** Only the homepage needs the full organization schema (with openingHours, sameAs, priceRange, logo, email, description); other pages use the compact version (name, url, telephone, address, geo).
+6. **Compact vs Full:** Only the homepage needs the full organization schema (with openingHours, sameAs, priceRange, logo, email, description); other pages use the compact version (name, url, telephone, address, geo). `geo` values come from the plan's route tokens. SAB templates and `-NO-GEO` variants carry no `geo`.
 7. **BreadcrumbList:** Include in the same `@graph` array for consistency.
 8. **Validation:** After substituting all placeholders, JSON-encode values and validate with `JSON.parse()` or Google's Rich Results Test before deployment.
 

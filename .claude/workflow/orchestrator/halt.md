@@ -125,7 +125,10 @@ The lane is create-only: it refuses to write a file that already exists. A batch
 
 Facts records under `facts/` add these cases to the lane:
 
-- `MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml` (a local project past `info-gathering`): the main session runs record steps 1-5 of the local blueprint's Phase 1 (location lists, `business-info` reads, offices input, build, operator confirmation). It then dispatches the lane with the `build-gbp-profiles.ts` stdout as `records[].content` and the inputs `facts_scope: local`, `facts_serp_list` and `facts_ads_list`.
+- `MISSING_BUSINESS_DATA: facts/gbp-profiles.yaml` or `MISSING_BUSINESS_DATA: facts/office-coordinates.yaml` (a local project past `info-gathering`):
+  - If the profiles record is missing, run record steps 1–5 of the local blueprint's Phase 1. Use the successful `build-gbp-profiles.ts` stdout for the profiles record.
+  - If the coordinates record is missing, run `build-office-coordinates.ts` with the same arguments as the successful profiles build. For a coordinates-only halt, reuse the saved offices input, its `business-info` responses, both location lists and the confirmation file if the build used one. If a required input is missing or the build stops, follow the relevant Phase 1 record steps. Use the successful stdout for the coordinates record.
+  - Dispatch the lane with one item per missing record and put its builder stdout in `records[].content`. Pass `facts_scope: local`, `facts_serp_list` and `facts_ads_list`.
 - `MISSING_BUSINESS_DATA: facts/market.yaml` (raised by later phases when records name several countries or the business or e-commerce model is unresolved): gather the values and their sources as `records[].facts`. The lane renders them as YAML, with the inputs `facts_scope`, `facts_serp_list` and `facts_ads_list`.
 - `facts/services.yaml` is optional and never halts.
 - `facts/trust.yaml` is optional and never halts. To add it past `info-gathering`, the main session runs the trust sub-steps of its blueprint's Phase 1 (candidates, operator confirmation, build). It then dispatches the lane with the `build-trust-facts.ts` stdout as `records[].content` and the inputs `facts_scope`, `facts_serp_list` and `facts_ads_list`.

@@ -10,6 +10,10 @@
  *   refused naming the field
  * - market.yaml: read_place checked against both lists; a model outside the allowed set
  *   is refused naming the field
+ * - office-coordinates.yaml (office-coordinates-reach-schema criterion 2): required on the local
+ *   route; a missing file, a name or order mismatch with gbp-profiles.yaml, non-null SAB
+ *   coordinates and out-of-range or non-finite numbers are refused; build-office-coordinates.ts
+ *   prints nothing and exits 1 when the profiles build stops on any office
  */
 
 import * as fs from 'fs';
@@ -17,10 +21,13 @@ import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { afterAll, describe, expect, test } from 'bun:test';
+import { load } from 'js-yaml';
 import { readServicesFacts } from '../../skills/admin-add-business-records/scripts/business-facts';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const CHECK = path.join(ROOT, '.claude', 'skills', 'admin-add-business-records', 'scripts', 'check-business-facts.ts');
+const BUILD_COORDINATES = path.join(ROOT, '.claude', 'skills', 'admin-add-business-records', 'scripts', 'build-office-coordinates.ts');
+const IA_BUFFALO = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'ia-spine', 'buffalo');
 
 // Acadiana is a real SERP-only name: present in the SERP list, absent from the Ads list.
 const BOTH = ['United States', 'New York,United States', 'Buffalo,New York,United States', 'Sanborn,New York,United States'];
@@ -100,6 +107,14 @@ function gbpYaml(offices: OfficeFields[]): string {
   return JSON.stringify({ offices }, null, 2) + '\n';
 }
 
+// One [name, coordinates] row per office; coordinates is the raw YAML value so .nan and .inf can be written.
+const STOREFRONT = '{latitude: 42.8754464, longitude: -78.8559144}';
+function coordinatesYaml(rows: [string, string][]): string {
+  return 'offices:\n' + rows.map(([name, coordinates]: [string, string]) => `  - name: ${name}\n    coordinates: ${coordinates}\n`).join('');
+}
+const ONE_COORDINATES = coordinatesYaml([['buffalo-ny', STOREFRONT]]);
+const TWO_COORDINATES = coordinatesYaml([['buffalo-ny', STOREFRONT], ['sanborn-ny', 'null']]);
+
 function without(office: OfficeFields, field: string): OfficeFields {
   return Object.fromEntries(Object.entries(office).filter(([key]) => key !== field));
 }
@@ -117,7 +132,7 @@ afterAll(() => {
 
 describe('gbp-profiles.yaml (criterion 2)', () => {
   test('a valid two-office record passes', () => {
-    const result = check(business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE, SECOND_OFFICE]) }), 'local');
+    const result = check(business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE, SECOND_OFFICE]), 'facts/office-coordinates.yaml': TWO_COORDINATES }), 'local');
     expect(result.status, result.stderr).toBe(0);
   });
 
@@ -158,13 +173,13 @@ describe('services.yaml (criterion 5)', () => {
   const VALID_SERVICES = 'always_page:\n  - Bee Removal\nnever_page:\n  - Tick Exterminator\naliases:\n  Mouse Control:\n    - mouse exterminator\n    - mice removal\n';
 
   test('a missing services file gives no exceptions and no aliases', () => {
-    const dir = business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE]) });
+    const dir = business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE]), 'facts/office-coordinates.yaml': ONE_COORDINATES });
     expect(readServicesFacts(dir)).toEqual({ always_page: [], never_page: [], aliases: {} });
     expect(check(dir, 'local').status).toBe(0);
   });
 
   test('a valid services file is read with its exceptions and aliases', () => {
-    const dir = business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE]), 'facts/services.yaml': VALID_SERVICES });
+    const dir = business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE]), 'facts/office-coordinates.yaml': ONE_COORDINATES, 'facts/services.yaml': VALID_SERVICES });
     expect(readServicesFacts(dir)).toEqual({
       always_page: ['Bee Removal'],
       never_page: ['Tick Exterminator'],
@@ -231,6 +246,7 @@ describe('market.yaml regions (market-region-pick criterion 2) [mr-c2]', () => {
   test('a bare region name and a {name, offices} region both pass', () => {
     const dir = business({
       'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE, SECOND_OFFICE]),
+      'facts/office-coordinates.yaml': TWO_COORDINATES,
       'facts/market.yaml': 'regions:\n  - Western New York\n  - name: Buffalo Niagara\n    offices:\n      - buffalo-ny\n'
     });
     expect(check(dir, 'local').status, check(dir, 'local').stderr).toBe(0);
@@ -257,5 +273,126 @@ describe('market.yaml regions (market-region-pick criterion 2) [mr-c2]', () => {
       'facts/market.yaml': 'regions:\n  - name: Somewhere\n    offices:\n      - buffalo-ny\n'
     });
     expectRefused(check(dir, 'national'), ['market.yaml', 'buffalo-ny']);
+  });
+});
+
+describe('office-coordinates.yaml (office-coordinates-reach-schema criterion 2)', () => {
+  const withCoordinates = (text: string): string => business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE, SECOND_OFFICE]), 'facts/office-coordinates.yaml': text });
+
+  test('a record matching gbp-profiles.yaml passes and is listed as checked', () => {
+    const result = check(withCoordinates(TWO_COORDINATES), 'local');
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout.split('\n')).toContain('checked facts/office-coordinates.yaml');
+  });
+
+  test('a storefront without coordinates is null and passes', () => {
+    const result = check(withCoordinates(coordinatesYaml([['buffalo-ny', 'null'], ['sanborn-ny', 'null']])), 'local');
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  test('coordinates on the range edges pass', () => {
+    const result = check(withCoordinates(coordinatesYaml([['buffalo-ny', '{latitude: -90, longitude: 180}'], ['sanborn-ny', 'null']])), 'local');
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  test('a missing file on the local route is refused naming the file and its rebuild', () => {
+    const dir = business({ 'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE, SECOND_OFFICE]) });
+    expectRefused(check(dir, 'local'), ['MISSING_BUSINESS_DATA', 'office-coordinates.yaml', 'build-office-coordinates']);
+  });
+
+  for (const [label, rows] of [
+    ['an office name not in gbp-profiles.yaml', [['buffalo-ny', STOREFRONT], ['lockport-ny', 'null']]],
+    ['offices out of gbp-profiles.yaml order', [['sanborn-ny', 'null'], ['buffalo-ny', STOREFRONT]]],
+    ['a gbp-profiles.yaml office left out', [['buffalo-ny', STOREFRONT]]],
+    ['one row whose name joins every gbp-profiles.yaml office', [['"buffalo-ny\\nsanborn-ny"', STOREFRONT]]]
+  ] as [string, [string, string][]][]) {
+    test(`${label} is refused naming the file and its rebuild`, () => {
+      expectRefused(check(withCoordinates(coordinatesYaml(rows)), 'local'), ['office-coordinates.yaml', 'build-office-coordinates']);
+    });
+  }
+
+  test('coordinates on a SAB office are refused naming the office', () => {
+    const result = check(withCoordinates(coordinatesYaml([['buffalo-ny', STOREFRONT], ['sanborn-ny', STOREFRONT]])), 'local');
+    expectRefused(result, ['office-coordinates.yaml', 'sanborn-ny', 'coordinates']);
+  });
+
+  for (const [label, value, field] of [
+    ['a latitude above 90', '{latitude: 90.5, longitude: -78.8559144}', 'latitude'],
+    ['a latitude below -90', '{latitude: -91, longitude: -78.8559144}', 'latitude'],
+    ['a longitude above 180', '{latitude: 42.8754464, longitude: 180.1}', 'longitude'],
+    ['a longitude below -180', '{latitude: 42.8754464, longitude: -181}', 'longitude'],
+    ['a NaN latitude', '{latitude: .nan, longitude: -78.8559144}', 'latitude'],
+    ['an infinite longitude', '{latitude: 42.8754464, longitude: -.inf}', 'longitude'],
+    ['a latitude written as text', '{latitude: "42.8754464", longitude: -78.8559144}', 'latitude']
+  ] as const) {
+    test(`${label} is refused naming the office and field`, () => {
+      const result = check(withCoordinates(coordinatesYaml([['buffalo-ny', value], ['sanborn-ny', 'null']])), 'local');
+      expectRefused(result, ['office-coordinates.yaml', 'buffalo-ny', field]);
+    });
+  }
+});
+
+describe('build-office-coordinates.ts stops with the profiles build (office-coordinates-reach-schema criterion 2)', () => {
+  const lists = {
+    serp: listFile(listDir, 'buffalo-serp.json', [...BOTH, 'Niagara Falls,New York,United States', SERP_ONLY]),
+    ads: listFile(listDir, 'buffalo-ads.json', [...BOTH, 'Niagara Falls,New York,United States'])
+  };
+  const buildCoordinates = (confirmation: string | null): Run => {
+    const result = spawnSync('bun', [
+      BUILD_COORDINATES,
+      '--offices', path.join(IA_BUFFALO, 'offices.yaml'),
+      '--serp-list', lists.serp,
+      '--ads-list', lists.ads,
+      ...(confirmation === null ? [] : ['--confirm', confirmation])
+    ], { cwd: ROOT, encoding: 'utf8' });
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  };
+  const confirmation = (text: string): string => {
+    const file = path.join(tempDir('confirm'), 'confirmation.yaml');
+    fs.writeFileSync(file, text, 'utf8');
+    return file;
+  };
+
+  test('the confirmed Buffalo build prints a row for every office', () => {
+    const built = buildCoordinates(path.join(IA_BUFFALO, 'confirmation.yaml'));
+    expect(built.status, built.stderr).toBe(0);
+    for (const office of ['buffalo-ny', 'niagara-falls-ny', 'sanborn-ny']) expect(built.stdout).toContain(office);
+  });
+
+  test('a storefront listing without coordinates gives null (design decision 4)', () => {
+    const dir = tempDir('no-coordinates');
+    const offices = load(fs.readFileSync(path.join(IA_BUFFALO, 'offices.yaml'), 'utf8')) as { offices: Record<string, string>[] };
+    const rows = offices.offices.map((office: Record<string, string>) => {
+      const response = path.resolve(IA_BUFFALO, office.response!);
+      if (office.name !== 'niagara-falls-ny') return { ...office, response };
+      const body = JSON.parse(fs.readFileSync(response, 'utf8')) as { tasks: { result: { items: Record<string, unknown>[] }[] }[] };
+      body.tasks[0]!.result[0]!.items[0] = { ...body.tasks[0]!.result[0]!.items[0], latitude: null, longitude: null };
+      const stripped = path.join(dir, 'niagara-falls-ny.json');
+      fs.writeFileSync(stripped, JSON.stringify(body), 'utf8');
+      return { ...office, response: stripped };
+    });
+    const officesFile = path.join(dir, 'offices.yaml');
+    fs.writeFileSync(officesFile, JSON.stringify({ offices: rows }), 'utf8');
+    const result = spawnSync('bun', [BUILD_COORDINATES, '--offices', officesFile, '--serp-list', lists.serp, '--ads-list', lists.ads, '--confirm', path.join(IA_BUFFALO, 'confirmation.yaml')], { cwd: ROOT, encoding: 'utf8' });
+    expect(result.status, result.stderr).toBe(0);
+    const record = load(result.stdout) as { offices: { name: string; coordinates: { latitude: number; longitude: number } | null }[] };
+    expect(record.offices.find((row) => row.name === 'niagara-falls-ny')!.coordinates).toBeNull();
+    expect(record.offices.find((row) => row.name === 'buffalo-ny')!.coordinates).not.toBeNull();
+  });
+
+  test('without the confirmation the shared phone stops two offices and nothing is printed for any office', () => {
+    const stopped = buildCoordinates(null);
+    expect(stopped.status, stopped.stderr).toBe(1);
+    expect(stopped.stdout).toBe('');
+    expect(stopped.stderr).toContain('CONFIRMATION_REQUIRED');
+  });
+
+  test('a confirmed read_place outside the Ads list stops the build and nothing is printed', () => {
+    const stopped = buildCoordinates(confirmation(
+      `offices:\n  buffalo-ny:\n    place_id: ChIJs1WF1tt80G0RbtlXTVjq0pc\n  sanborn-ny:\n    place_id: ChIJC1rJs2Bj04kRrj0aPmFfn_U\n    read_place: ${SERP_ONLY}\n`
+    ));
+    expect(stopped.status, stopped.stderr).toBe(1);
+    expect(stopped.stdout).toBe('');
+    expect(stopped.stderr).toContain('read_place');
   });
 });

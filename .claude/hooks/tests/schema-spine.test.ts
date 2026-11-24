@@ -842,3 +842,126 @@ describe('negative matrix (plan D12)', () => {
     expect(r.stderr).toContain('SCHEMA_REVIEW:DOUBLE_JSONLD:' + route);
   });
 });
+
+// office-coordinates-reach-schema criterion 3: a hand plan built from the kit's
+// HOME, LOCATION and SERVICE-AREA examples, with lat/long stamped per route from
+// one office-coordinates record, runs through the injector and the gate.
+describe('office coordinates reach the plan (office-coordinates-reach-schema criteria 3, 4)', () => {
+  const KIT = path.join(ROOT, 'skills', 'test-audit-technical-seo', 'kit', 'schema-recommendations-template.md');
+  const SITE_URL = 'https://local.example';
+  type Coordinates = { latitude: number; longitude: number } | null;
+  const RECORD: { name: string; coordinates: Coordinates }[] = [
+    { name: 'buffalo-ny', coordinates: { latitude: 42.8754464, longitude: -78.8559144 } },
+    { name: 'niagara-falls-ny', coordinates: null },
+    { name: 'sanborn-ny', coordinates: null }
+  ];
+  const coordinatesOf = (office: string): Coordinates => RECORD.find((row) => row.name === office)!.coordinates;
+  const geoTokens = (office: string): Record<string, string> => {
+    const coordinates = coordinatesOf(office)!;
+    return { lat: String(coordinates.latitude), long: String(coordinates.longitude) };
+  };
+
+  const kitGraph = (heading: string): Record<string, unknown>[] => {
+    const kit = fs.readFileSync(KIT, 'utf8');
+    const section = kit.slice(kit.indexOf('### ' + heading));
+    const block = section.match(/```json\n([\s\S]*?)```/)![1];
+    const typed = block.replaceAll('[Business_Schema_Type]', 'HomeAndConstructionBusiness');
+    return (JSON.parse(typed) as { '@graph': Record<string, unknown>[] })['@graph'];
+  };
+  const withoutGeo = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(withoutGeo);
+    if (isRecord(value)) return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'geo').map(([key, v]) => [key, withoutGeo(v)]));
+    return value;
+  };
+
+  // Each route names its office; the planner rule binds <TYPE>-NO-GEO when that office has null coordinates.
+  const ROUTES: { route: string; file: string; template: string; office: string; tokens: Record<string, string> }[] = [
+    { route: '/', file: 'index.html', template: 'HOME', office: 'buffalo-ny', tokens: { 'site-url': SITE_URL, ...geoTokens('buffalo-ny') } },
+    { route: '/locations/buffalo-ny/', file: 'locations/buffalo-ny.html', template: 'LOCATION', office: 'buffalo-ny', tokens: { 'site-url': SITE_URL, 'city-slug': 'buffalo-ny', ...geoTokens('buffalo-ny') } },
+    { route: '/locations/niagara-falls-ny/', file: 'locations/niagara-falls-ny.html', template: 'LOCATION-NO-GEO', office: 'niagara-falls-ny', tokens: { 'site-url': SITE_URL, 'city-slug': 'niagara-falls-ny' } },
+    { route: '/service-areas/erie-county/', file: 'service-areas/erie-county.html', template: 'SERVICE-AREA', office: 'sanborn-ny', tokens: { 'site-url': SITE_URL, 'area-slug': 'erie-county' } }
+  ];
+
+  const planMarkdown = (routes: typeof ROUTES): string => {
+    const plan = {
+      plan_format: 'schema-plan/v1',
+      scope: 'local',
+      producer_revision: 'office-coordinates-hand@1',
+      tokens: ['site-url', 'city-slug', 'area-slug', 'lat', 'long'],
+      templates: {
+        HOME: { graph: kitGraph('HOME Template') },
+        LOCATION: { graph: kitGraph('LOCATION Template') },
+        'LOCATION-NO-GEO': { graph: withoutGeo(kitGraph('LOCATION Template')) },
+        'SERVICE-AREA': { graph: kitGraph('SERVICE-AREA Template') }
+      },
+      routes: Object.fromEntries(routes.map((r) => [r.route, { template: r.template, tokens: r.tokens }]))
+    };
+    return '# Schema recommendations\n\n<!-- schema-plan:v1 -->\n```json\n' + JSON.stringify(plan, null, 2) + '\n```\n';
+  };
+
+  // Injects the hand plan, writes each route's page with its injected graph and the
+  // build records the gate reads, then runs the configured gate.
+  const runHandPlan = (name: string, routes: typeof ROUTES) => {
+    const project = path.join(SCRATCH, 'office-coordinates', name);
+    fs.rmSync(project, { recursive: true, force: true });
+    fs.mkdirSync(path.join(project, 'dist'), { recursive: true });
+    const mdPath = path.join(project, 'schema-recommendations.md');
+    fs.writeFileSync(mdPath, planMarkdown(routes));
+    const factsPath = path.join(project, 'facts.json');
+    fs.writeFileSync(factsPath, JSON.stringify({ tokens: {}, routes: Object.fromEntries(routes.map((r) => [r.route, {}])) }));
+    const injected = run(['bun', INJECTOR, mdPath, factsPath], ROOT);
+    expect(injected.status, 'injector stderr: ' + injected.stderr).toBe(0);
+    const facts = JSON.parse(injected.stdout) as Record<string, SchemaFacts>;
+    for (const r of routes) {
+      const file = path.join(project, 'dist', r.file);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': facts[r.route].graph });
+      fs.writeFileSync(file, '<!doctype html>\n<html><head><title>' + r.route + '</title><script type="application/ld+json">' + ld + '</script></head><body><h1>' + r.route + '</h1></body></html>\n');
+    }
+    const record = {
+      site: SITE_URL,
+      base: '/',
+      format: 'file',
+      trailing_slash: 'never',
+      built_root: 'dist',
+      build_id: 'office-coordinates-' + name,
+      built_at: '2026-01-01T00:00:00.000Z',
+      routes: routes.map((r) => (r.route === '/' ? '/' : r.route.replace(/\/$/, ''))).sort()
+    };
+    fs.writeFileSync(path.join(project, '.build-published.json'), JSON.stringify(record, null, 2));
+    fs.writeFileSync(path.join(project, 'dist', '.build-origin.json'), JSON.stringify(record, null, 2));
+    return { facts, gate: schemaGate(project, mdPath) };
+  };
+
+  const geoOf = (graph: Record<string, unknown>[]): Record<string, unknown>[] =>
+    collectObjects(graph, []).filter((entity) => 'geo' in entity).map((entity) => entity.geo as Record<string, unknown>);
+
+  test('storefront routes carry their office coordinates, the null storefront and the SAB route carry no geo, and the gate passes', () => {
+    const { facts, gate } = runHandPlan('pass', ROUTES);
+    for (const r of ROUTES) {
+      const graph = facts[r.route].graph;
+      const residual = (JSON.stringify(graph).match(TOKEN_PATTERN) ?? []).filter((t) => ['[LAT]', '[LONG]'].includes(t));
+      expect(residual, 'residual geo tokens on ' + r.route).toEqual([]);
+      const coordinates = coordinatesOf(r.office);
+      const geo = geoOf(graph);
+      if (coordinates === null) {
+        expect(geo, r.route + ' carries no geo').toEqual([]);
+      } else {
+        expect(geo.length, r.route + ' carries geo').toBeGreaterThan(0);
+        for (const g of geo) expect(g, r.route + ' geo equals ' + r.office).toMatchObject({ latitude: String(coordinates.latitude), longitude: String(coordinates.longitude) });
+      }
+    }
+    expect(gate.status, 'gate stderr: ' + gate.stderr).toBe(0);
+    expect(gate.stdout).toContain('schema-conformance: ok');
+  });
+
+  // Criterion 4: the re-recorded producer-local plan, whose only office is service-area, has no geo.
+  test('the recorded producer-local plan binds no geo on any route (office-coordinates criterion 4)', () => {
+    const record = yaml.load(fs.readFileSync(path.join(FIXTURES, 'family', 'plan', 'local', 'business', 'facts', 'office-coordinates.yaml'), 'utf8')) as { offices: { name: string; coordinates: Coordinates }[] };
+    expect(record.offices.every((row) => row.coordinates === null)).toBe(true);
+    for (const route of PLANNED_ROUTES) {
+      expect(geoOf(PLAN.templates[PLAN.routes[route].template].graph), route + ' template carries no geo').toEqual([]);
+      expect(geoOf(schemaFacts()[route].graph), route + ' injected graph carries no geo').toEqual([]);
+    }
+  });
+});

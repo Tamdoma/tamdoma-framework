@@ -1,0 +1,4 @@
+# Hand-written: harrison is a service-area office, so its coordinates are null by rule.
+offices:
+  - name: harrison
+    coordinates: null

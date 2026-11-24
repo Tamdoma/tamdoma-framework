@@ -74,7 +74,7 @@ For each `records[]` item:
 For each item whose target is missing, create the file with `Write`:
 
 - When the item supplies `content`, write it verbatim.
-- Without `content`, render `facts/gbp-profiles.yaml`, `facts/services.yaml`, `facts/market.yaml` and `facts/trust.yaml` as YAML matching their record shapes below, using only the supplied facts. Keep each source in a YAML comment so it does not alter a field's value.
+- Without `content`, render `facts/gbp-profiles.yaml`, `facts/office-coordinates.yaml`, `facts/services.yaml`, `facts/market.yaml` and `facts/trust.yaml` as YAML matching their record shapes below, using only the supplied facts. `facts/office-coordinates.yaml` gets null coordinates for an office with none supplied. Keep each source in a YAML comment so it does not alter a field's value.
 - For other records without `content`, render the standard record layout: `# <title>` then a `## Facts` section listing each supplied fact as `- <fact> (source: <source>)`.
 - Never invent facts beyond the supplied set. Every fact carries a `source` (operator, URL, or a prior deliverable path).
 - Use `Write` only. `Write` creates parent directories; Bash writes bypass the business-write gate.
@@ -82,6 +82,7 @@ For each item whose target is missing, create the file with `Write`:
 Record shapes under `facts/`:
 
 - `facts/gbp-profiles.yaml`: `{offices: [{name, place_id, phone, primary_category, secondary_categories: [..], office_type: plb|sab, read_place}]}`. `name` is the office folder under `business/locations/<name>/`. Categories are as in the `business-info` response. `office_type` is `sab` when the listing hides its address. `read_place` is a DataForSEO canonical location name, default the office city.
+- `facts/office-coordinates.yaml`: `{offices: [{name, coordinates: {latitude, longitude} | null}]}`, one row per `gbp-profiles.yaml` office in the same order. `coordinates` is null on a `sab` office. Latitude is a number from -90 to 90 and longitude from -180 to 180.
 - `facts/services.yaml`, optional: `{always_page: [..], never_page: [..], aliases: {<service>: [..]}}`. A missing file means no exceptions and no aliases.
 - `facts/market.yaml`, optional: `{read_place, business_model: B2B|B2C|B2B2C|D2C, ecommerce_model: B2C|DTC|MARKETPLACE|B2B, regions: [..]}`. Every key is optional. `regions` holds 1-3 region entries residents use, the local homepage candidates; each entry is a bare name (covers every office) or `{name, offices: [..]}` where offices must name `gbp-profiles.yaml` offices.
 - `facts/trust.yaml`, optional: `{licences: [..], insurance: [..], guarantees: [..], pricing_stance, disclosures: [{text, page_types: [..]}]}`. Every key is optional. Lists are non-empty lists of non-blank text, and `pricing_stance` is one non-blank text. Only disclosures carry `page_types`, the pageTypes (`CUSTOM`, `SECONDARY` or a named template type such as `SERVICE` or `PRODUCT`) whose pages must show that disclosure. It holds only operator-confirmed facts. A missing file means no trust facts.

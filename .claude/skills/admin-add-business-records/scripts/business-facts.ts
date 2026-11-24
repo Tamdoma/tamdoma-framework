@@ -52,6 +52,11 @@ export const GBP_FILE = 'facts/gbp-profiles.yaml';
 export const SERVICES_FILE = 'facts/services.yaml';
 export const MARKET_FILE = 'facts/market.yaml';
 export const TRUST_FILE = 'facts/trust.yaml';
+export const COORDINATES_FILE = 'facts/office-coordinates.yaml';
+export const COORDINATES_REBUILD = 'rebuild it with admin-add-business-records/scripts/build-office-coordinates.ts';
+
+export type Coordinates = { latitude: number; longitude: number };
+export type OfficeCoordinates = { offices: { name: string; coordinates: Coordinates | null }[] };
 
 const OFFICE_TYPES = ['plb', 'sab'] as const;
 const BUSINESS_MODELS = ['B2B', 'B2C', 'B2B2C', 'D2C'] as const;
@@ -227,6 +232,42 @@ function parseMarketRegions(value: Yaml): (string | MarketRegion)[] {
     }
     return { name: entry.name, offices: entry.offices as string[] };
   });
+}
+
+function coordinate(value: Yaml, where: string, limit: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > limit) {
+    throw invalid(COORDINATES_FILE, where, `must be a finite number from -${limit} to ${limit}`);
+  }
+  return value;
+}
+
+function parseCoordinatesRow(row: YamlRecord, office: GbpOffice): OfficeCoordinates['offices'][number] {
+  refuseUnknownKeys(row, ['name', 'coordinates'], COORDINATES_FILE, `${office.name}.`);
+  const value = row.coordinates;
+  if (value === null) return { name: office.name, coordinates: null };
+  if (office.office_type === 'sab') throw invalid(COORDINATES_FILE, `${office.name}.coordinates`, 'must be null on a sab office');
+  if (!isRecord(value)) throw invalid(COORDINATES_FILE, `${office.name}.coordinates`, 'must be {latitude, longitude} or null');
+  refuseUnknownKeys(value, ['latitude', 'longitude'], COORDINATES_FILE, `${office.name}.coordinates.`);
+  return {
+    name: office.name,
+    coordinates: {
+      latitude: coordinate(value.latitude, `${office.name}.coordinates.latitude`, 90),
+      longitude: coordinate(value.longitude, `${office.name}.coordinates.longitude`, 180)
+    }
+  };
+}
+
+// Reads the record against gbp-profiles.yaml: the same office names in the same order, sab rows null.
+export function parseOfficeCoordinates(value: Yaml, profiles: GbpProfiles): OfficeCoordinates {
+  if (!isRecord(value) || !Array.isArray(value.offices) || !value.offices.every(isRecord)) throw invalid(COORDINATES_FILE, 'offices', 'must be a list of mappings');
+  refuseUnknownKeys(value, ['offices'], COORDINATES_FILE);
+  const rows = value.offices as YamlRecord[];
+  const names = rows.map((row: YamlRecord) => String(row.name));
+  const expected = profiles.offices.map((office: GbpOffice) => office.name);
+  if (rows.length !== expected.length || rows.some((row: YamlRecord, index: number) => row.name !== expected[index])) {
+    throw invalid(COORDINATES_FILE, 'offices', `names [${names.join(', ')}] must be the ${GBP_FILE} offices [${expected.join(', ')}] in order; ${COORDINATES_REBUILD}`);
+  }
+  return { offices: rows.map((row: YamlRecord, index: number) => parseCoordinatesRow(row, profiles.offices[index]!)) };
 }
 
 // The one office check both check-business-facts.ts and build-gbp-profiles.ts run.

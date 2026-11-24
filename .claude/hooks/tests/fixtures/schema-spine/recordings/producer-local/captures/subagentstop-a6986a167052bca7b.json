@@ -1,0 +1,18 @@
+{
+  "session_id": "60495479-b908-4029-bf31-e04aeacae9f5",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/60495479-b908-4029-bf31-e04aeacae9f5.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "2c441fb3-384f-4e31-8680-3a66c1e3c60e",
+  "permission_mode": "auto",
+  "agent_id": "a6986a167052bca7b",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/60495479-b908-4029-bf31-e04aeacae9f5/subagents/agent-a6986a167052bca7b.jsonl",
+  "last_assistant_message": "I wrote both planning files, and the planning check `check-seo-plan.ts` passed with `SEO_PLAN_OK pages=4` (exit 0).\n\n**Token stamping (the main ask):** every route in the machine plan sets `site-url` to `https://spine.example.com/` and `page-url` to the route's full URL. I ran the plan through `inject-schema-facts.ts` with no other facts, and every `@id` resolved with no bracket left, for example `https://spine.example.com/#organization` and `https://spine.example.com/services/drain-cleaning/#service`. The drain-cleaning route also sets the service name, area name and service description.\n\nChoices you may want to review:\n\n1. **No coordinates anywhere.** The harrison office has `coordinates: null` in `facts/office-coordinates.yaml`, so all 4 routes use the no-coordinates version of their template. `business/info.md` does have a latitude and longitude, but the instructions name the coordinates file as the source, so I didn't use them.\n2. **`/thank-you/` template.** Its page type is SECONDARY, but the instructions only define About and Contact versions of that type. I added a plain `SECONDARY` template (short business entry plus a generic WebPage), so its name matches the page type.\n3. **No breadcrumb schema in the plan.** The example templates don't include it, and the plan reader rejects any entry without an `@id`, which breadcrumbs lack.\n4. **Saturday hours are missing.** The homepage template has one Monday–Friday hours row, so the Saturday 09:00–14:00 hours from `business/info.md` aren't represented.\n5. **Business-wide values aren't filled in.** Name, phone, address, hours, social links and logo still need to be filled from `business/info.md` at the page-build step.\n6. **No target keywords.** No wireframe view has a search query, so every Target Keyword is `-`. The thank-you description's reply time is based on business hours, since no record gives a reply time.\n\nTitles run 47–60 characters and descriptions 154–159. The summary script found no length or duplicate problems.\n\nFiles are in /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/:\n- deliverables/testing/seo-planning/spine-local/meta-mapping.md\n- deliverables/testing/seo-planning/spine-local/schema-recommendations.md\n\nDONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-24-producer-local.md",
+  "background_tasks": [],
+  "session_crons": []
+}

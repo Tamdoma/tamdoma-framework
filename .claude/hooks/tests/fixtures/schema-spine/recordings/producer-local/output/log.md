@@ -5,44 +5,42 @@ status: success
 coverage: complete
 units: []
 inventory:
-  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md
-  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md
+  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md
+  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md
 local_plans:
+  - phases/whole-skill-planning
   - planning/meta-tag-generation
   - planning/schema-recommendation
 ---
 
-# test-audit-technical-seo: producer-local (2026-11-17)
+# test-audit-technical-seo: producer-local (2026-11-24)
 
 ## Summary
 
-Ran the `planning-local` route for handoff `schema-spine-producer-local` (scope `planning`, LOCAL, SAB, `Plumber`, no ecommerce). The route carries two entries, executed inline in order: `planning/meta-tag-generation`, then `planning/schema-recommendation`. Four page-plan routes were mapped and bound: `/`, `/services/drain-cleaning/`, `/contact/`, `/thank-you/`.
+Planning-local run for spine-local. The page plan has 4 routes: `/` (HOME), `/services/drain-cleaning/` (SERVICE), `/contact/` (SECONDARY, stem secondary-contact) and `/thank-you/` (SECONDARY, stem secondary). Both deliverables were written and `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0).
 
 ```yaml
 execution_log_entry:
-  chosen_plan: ["planning/meta-tag-generation", "planning/schema-recommendation"]
-  rationale: "planning-local route entries, executed in array order"
+  chosen_plan: ["phases/whole-skill-planning", "planning/meta-tag-generation", "planning/schema-recommendation"]
+  rationale: "Route planning-local carries no entries; scope=planning selects whole-skill-planning, LOCAL scope with has_ecommerce=false selects the local meta and schema leaves."
 ```
-
-Final verification: `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` reported no `plan_violations`. `inject-schema-facts.ts`, run with empty per-route facts, resolved every `@id` and relationship from the plan's route tokens alone, and no route token value contains a bracket.
 
 ## Deliverables
 
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md`: title, description and H1 for 4 routes. Titles 36-55 chars, descriptions 152-160 chars, all unique.
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md`: nine local templates, one `schema-plan:v1` block (`scope: local`, `producer_revision: schema-recommendation@1.0.3`), one `schema-sources:v1` block.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/meta-mapping.md`: title, description and H1 for all 4 routes. `meta-plan-summary.js` reported `plan_violations: []`. Titles are 47-60 chars, descriptions 154-159 chars.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-local/schema-recommendations.md`: human JSON-LD examples, one `schema-plan:v1` block and one `schema-sources:v1` block.
 
 ## Decisions
 
-1. Every `@id` and URL in the template graphs uses only `[site-url]` (homepage base) and `[page-url]` (current route URL). The subroutine examples spell these `[Home_URL]`, `[Service_URL]`, `[Location_URL]` and `[Current_URL]`. The kit and the handoff objective use `site-url`/`page-url`, and the conformance verifier resolves `@id` patterns from route tokens only, so one spelling per URL keeps every `@id` resolvable.
-2. Each route's `tokens` stamps `site-url: https://spine.example.com` (business record `website`) and `page-url: https://spine.example.com<route>`.
-3. Route bindings: `/` to HOME, `/services/drain-cleaning/` to SERVICE, `/contact/` (stem `secondary-contact`) to SECONDARY-CONTACT, `/thank-you/` (stem `secondary`) to CUSTOM. The plan has no plain SECONDARY template, and a thank-you page is neither About nor Contact, so it takes the plain WebPage form of template D.
-4. No BreadcrumbList entity in the graphs. Base templates A-D do not carry one in their `@graph`, and the breadcrumb example has no `@id`, which the plan reader requires.
-5. SERVICE-AREA-COMBO uses `[Area Name 1]` and `[Area Name 2]` for its two areas so different values use different tokens.
-6. Sources: each organization entity cites `business/info.md`. Each page entity cites the `body` section, the only section in every route view.
-7. Target Keyword is `-` on every row because every route view has `page_brief: null`.
+1. Office geo: the `harrison` row in `facts/office-coordinates.yaml` is `coordinates: null`, so every route binds a `-NO-GEO` template (HOME-NO-GEO, SERVICE-NO-GEO, SECONDARY-CONTACT-NO-GEO, SECONDARY-NO-GEO). `lat`/`long` are not in `tokens`. The latitude/longitude lines in `business/info.md` were not used because the subroutine names the coordinates file as the geo source.
+2. Token stamping: every route's `tokens` sets `site-url` = `https://spine.example.com/` and `page-url` = the route's absolute URL. Verified through `inject-schema-facts.ts` with empty facts: all bound `@id` values resolve with no bracket left. `/services/drain-cleaning/` also sets `service-name`, `area-name` and the Service description token.
+3. Token spelling: graphs use `[site-url]` for the homepage URL and `[page-url]` for page-specific ids. With `site-url` ending in `/`, `[site-url]#organization` resolves to `https://spine.example.com/#organization`, which matches the verifier's default site-url.
+4. `/thank-you/` has template_type SECONDARY but is neither About nor Contact. It binds a `SECONDARY` template (Template D graph, compact organization + WebPage), plus its `-NO-GEO` variant.
+5. BreadcrumbList is left out of all graphs. The base examples A-D do not carry it, and it has no `@id`, which the plan reader requires.
+6. Target Keyword is `-` on every route because no view has a `page_brief` read.
 
 ## Handoff Notes
 
-- Next skill: dev-build-astro.
-- Business hours include Saturday 09:00-14:00, but the HOME template carries one Monday-Friday opening-hours entry, so Saturday is not expressed in schema.
-- The thank-you copy gives no reply time because the business records hold none. The page should be noindex.
+- Next: dev-assemble-batch reads `schema-recommendations.md`. Business-wide tokens (name, phone, address, email, hours, social, logo, price range, description) must come from downstream facts built from `business/info.md`.
+- The HOME template has one Monday-Friday hours row. The Saturday 09:00-14:00 hours in `business/info.md` have no row.
+- The `/thank-you/` reply window in its meta description comes from the business hours. No record gives a faster reply time.

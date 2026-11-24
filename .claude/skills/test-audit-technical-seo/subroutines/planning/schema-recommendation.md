@@ -1,7 +1,7 @@
 ---
 name: schema-recommendation
 parent_skill: test-audit-technical-seo
-version: "1.0.3"
+version: "1.0.4"
 inputs:
   required:
   - key: scope
@@ -130,7 +130,7 @@ Invoke during Planning Mode (Step P4) of test-audit-technical-seo.
 | `business_data_path` | path | Yes | Client business folder |
 | `business_schema_type` | string | Yes | Most specific Schema.org type (e.g., Electrician, Plumber, Dentist) |
 
-> **Input Resolution:** The planned pages are exactly the page plan's `routes[]`. Each route's template type and section ids come from `bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>`, which prints `stem`, `template_type`, `sections`, `page_brief` and `locks`. PLB or SAB comes from each office's `offices[].office_type` (`plb` or `sab`) in the page plan. Business name, address and other entity values come from the business records under `business_data_path`. Never write sections or slugs.
+> **Input Resolution:** The planned pages are exactly the page plan's `routes[]`. Each route's template type and section ids come from `bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>`, which prints `stem`, `template_type`, `sections`, `page_brief` and `locks`. PLB or SAB comes from each office's `offices[].office_type` (`plb` or `sab`) in the page plan. Business name, address and other entity values come from the business records under `business_data_path`. Office coordinates come from `facts/office-coordinates.yaml` under `business_data_path`: `offices[]` holds one row per office of `facts/gbp-profiles.yaml`, in the same order, each `{name, coordinates: {latitude, longitude} | null}`. Never write sections or slugs.
 
 ### Common Business Schema Types
 
@@ -162,8 +162,8 @@ Each schema object follows the **Semantic Triple** model (Subject → Predicate 
 
 | Rendering | Used On | Properties Included |
 |-----------|---------|---------------------|
-| **Full** | HOME only | name, url, telephone, address, geo, openingHoursSpecification, sameAs, priceRange, email, description, logo |
-| **Compact** | All other pages | name, url, telephone, address, geo (+ optional: logo if available) |
+| **Full** | HOME only | name, url, telephone, address, geo (when the office has coordinates), openingHoursSpecification, sameAs, priceRange, email, description, logo |
+| **Compact** | All other pages | name, url, telephone, address, geo (when the office has coordinates, never on SERVICE-AREA or SERVICE-AREA-COMBO) (+ optional: logo if available) |
 
 The compact set covers Google's required LocalBusiness properties (`name`, `address`) and key recommended ones (`telephone`, `geo`, `url`). The `logo` property is optional but recommended — low cost, helps Knowledge Panel association.
 
@@ -251,7 +251,7 @@ All template placeholders (e.g., `[Business Name]`, `[Service Name]`) are interp
 ```
 
 ### B. Service (SERVICE, SERVICE-LOCATION, SERVICE-AREA)
-*Self-contained: compact organization + Service in same `@graph`. The `provider` reference resolves on-page.*
+*Self-contained: compact organization + Service in same `@graph`. The `provider` reference resolves on-page. SERVICE and SERVICE-LOCATION keep `geo`. SERVICE-AREA and SERVICE-AREA-COMBO drop the `geo` object.*
 
 ```json
 {
@@ -427,8 +427,9 @@ Plan shape (`plan_format` is the literal `"schema-plan/v1"`):
 - `scope`: `"local"`.
 - `producer_revision`: `schema-recommendation@` + the `version` in this file's frontmatter.
 - `tokens`: canonical name of every substitution token the plan uses. Bracket tokens inside graphs keep their existing spelling (`[Home_URL]`, `[site-url]` → `home-url`/`site-url`; `[Business Name]` → `business-name`).
-- `templates`: one entry per template type this subroutine documents, keyed by the template-type name the route views carry — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim, bracket tokens kept (`[site-url]#organization`, `[page-url]#service`, `[city-slug]`, `[Service Name]`, ...). Every `@type` is a literal Schema.org type name, never a bracket token, because the reader requires each top-level type exactly as written: put the handoff's `business_schema_type` where the example says `[Business_Schema_Type]`, and the concrete type where it says `[PageType]` or `[AreaType]`. Include a BreadcrumbList entity in the array when the example adds it. Add nothing the examples do not already carry. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields. Properties that take different values use different tokens: opening-hours `opens`/`closes` are `[Opens]`/`[Closes]`, never one shared token.
-- `routes`: bind every page-plan route to the template its view's `template_type` names. Where the producer already knows a route's token values (e.g. its `page-url`/`current-url`, `city-slug`, `service-slug`), set them under that route's `tokens`.
+- `templates`: one entry per template type this subroutine documents, keyed by the template-type name the route views carry — HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT, SECONDARY-CONTACT. Each entry is `{ "graph": [...] }` carrying the entity array of this doc's own template example verbatim, bracket tokens kept (`[site-url]#organization`, `[page-url]#service`, `[city-slug]`, `[Service Name]`, ...). Every `@type` is a literal Schema.org type name, never a bracket token, because the reader requires each top-level type exactly as written: put the handoff's `business_schema_type` where the example says `[Business_Schema_Type]`, and the concrete type where it says `[PageType]` or `[AreaType]`. Include a BreadcrumbList entity in the array when the example adds it. Add nothing the examples do not already carry. SERVICE-AREA and SERVICE-AREA-COMBO graphs carry no `geo`. The reader derives the checkable requirements — ids, required entities/properties/relationships — from this graph; do not author descriptor fields. Properties that take different values use different tokens: opening-hours `opens`/`closes` are `[Opens]`/`[Closes]`, never one shared token.
+- `routes`: bind every page-plan route to the template its view's `template_type` names, or to its `-NO-GEO` variant under the office geo rule below. Where the producer already knows a route's token values (e.g. its `page-url`/`current-url`, `city-slug`, `service-slug`), set them under that route's `tokens`.
+- Office geo: a route's geo office is, for `LOCATION`, the office of that route's view. For `HOME` and every other template with the compact organization, it is the office whose address the organization entity carries. Read that office's row in `facts/office-coordinates.yaml`. When it has coordinates, the route binds the base template, and its `tokens` set `lat` and `long` to the record numbers as strings (for example `"lat": "42.8754464"`). When its coordinates are null, the route binds `<TEMPLATE>-NO-GEO` (for example `LOCATION-NO-GEO`). That template's graph is the base template's graph with every `geo` key removed. Emit a `-NO-GEO` entry in `templates` only when a route binds it. SERVICE-AREA and SERVICE-AREA-COMBO routes bind their base template and set no `lat`/`long`. A plan with no geo-bearing route lists no `lat`/`long` in `tokens`.
 
 ## Sources Block
 
@@ -453,4 +454,5 @@ After the machine plan block, write one sources block: the marker `<!-- schema-s
 - [ ] **Efficiency Check:** Is JSON-LD in `<head>` (first 14kb)?
 - [ ] **Business Type Check:** Schema matches each office's PLB/SAB `office_type`?
 - [ ] **Machine Plan Check:** Exactly one `<!-- schema-plan:v1 -->` + fenced json block before the sources block; `scope` is `local`; every page-plan route binds a declared template; plan requirements mirror the templates, nothing extra.
+- [ ] **Office Geo Check:** Every route bound to a geo-bearing template sets `lat`/`long` from its geo office's row in `facts/office-coordinates.yaml`; a null office binds `<TEMPLATE>-NO-GEO`; SERVICE-AREA types carry no `geo`; `lat`/`long` appear in `tokens` only when some route binds a geo-bearing template.
 - [ ] **Sources Check:** One `<!-- schema-sources:v1 -->` block after the plan; every top-level entity of each route's template cites a section of that route or an existing business fact.

@@ -259,19 +259,32 @@ test('past info-gathering, a missing gbp-profiles.yaml halts and the lane create
   expect(halted.stderr).toContain('facts/gbp-profiles.yaml');
 
   const record = '/.spec/shared/business/facts/gbp-profiles.yaml';
+  const coordinates = '/.spec/shared/business/facts/office-coordinates.yaml';
   const handoff = '/.spec/orchestrator/handoffs/add-gbp-profiles.json';
-  writeTemp(handoff.slice(1), handoffJson(LANE_SKILL, [record], '/.spec/workspaces/website/logs/administration/admin-add-business-records/2026-11-15-gbp-profiles.md'));
+  writeTemp(handoff.slice(1), handoffJson(LANE_SKILL, [record, coordinates], '/.spec/workspaces/website/logs/administration/admin-add-business-records/2026-11-15-gbp-profiles.md'));
   expect(dispatchHandoff(LANE_SKILL, handoff).exitCode, 'gbp-profiles lane dispatch admitted').toBe(0);
   const content = fs.readFileSync(path.join(sourceRoot, '.claude/hooks/tests/fixtures/ia-spine/buffalo/business/facts/gbp-profiles.yaml'), 'utf8');
   const write = runWrite(record.slice(1), content, 'lane-agent-gbp');
   expect(write.exitCode, 'lane Write creates facts/gbp-profiles.yaml: ' + write.stderr.slice(0, 400)).toBe(0);
   writeTemp(record.slice(1), content);
 
+  // office-coordinates-reach-schema criterion 2: the local route also requires the coordinates record.
+  const halfway = runCheck();
+  expect(halfway.status, 'check halts without the coordinates record: ' + halfway.stdout + halfway.stderr).toBe(1);
+  expect(halfway.stderr).toContain('MISSING_BUSINESS_DATA');
+  expect(halfway.stderr).toContain('facts/office-coordinates.yaml');
+
+  const coordinatesContent = fs.readFileSync(path.join(sourceRoot, '.claude/hooks/tests/fixtures/ia-spine/buffalo/office-coordinates.yaml'), 'utf8');
+  const coordinatesWrite = runWrite(coordinates.slice(1), coordinatesContent, 'lane-agent-gbp');
+  expect(coordinatesWrite.exitCode, 'lane Write creates facts/office-coordinates.yaml: ' + coordinatesWrite.stderr.slice(0, 400)).toBe(0);
+  writeTemp(coordinates.slice(1), coordinatesContent);
+
   const passed = runCheck();
-  expect(passed.status, 'check passes on the created record: ' + passed.stderr).toBe(0);
+  expect(passed.status, 'check passes on the created records: ' + passed.stderr).toBe(0);
 
   const halt = fs.readFileSync(path.join(sourceRoot, '.claude/workflow/orchestrator/halt.md'), 'utf8');
   expect(halt).toContain('facts/gbp-profiles.yaml');
+  expect(halt).toContain('facts/office-coordinates.yaml');
 });
 
 afterAll(() => {

@@ -1,5 +1,5 @@
 ---
-created: 2026-11-23
+created: 2026-11-24
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
@@ -11,34 +11,32 @@ status: complete
 
 # Schema Recommendations: buffalo
 
-> Schema patterns defined in `subroutines/planning/schema-recommendation.md`. See that file for the authoritative templates.
+> Schema patterns defined in `subroutines/planning/schema-recommendation.md` (version 1.0.4). See that file for the authoritative templates.
 
 ## Overview
 
-This document provides JSON-LD structured data recommendations for each template type. Every page includes the organization entity alongside page-specific schemas in a single `@graph` array, so every `@id` reference resolves on the same page.
+JSON-LD recommendations for each template type the page plan uses. Every page carries the organization entity alongside its page-specific entity in one `@graph` array, so every `@id` reference resolves on the same page.
 
-**Business Type:** PLB (Buffalo office `office_type: plb` in `facts/gbp-profiles.yaml`)
-**Schema Type:** `HomeAndConstructionBusiness` (handoff `business_schema_type`; Schema.org has no pest control subtype, so this is the most specific valid type)
-**Page Plan:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
+**Business Type:** PLB (`buffalo-ny` office, `office_type: plb` in the page plan and `facts/gbp-profiles.yaml`)
+**Business Schema Type:** `HomeAndConstructionBusiness` (from the handoff)
+**Page Plan:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml (42 routes)
 **Wireframes:** /.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/
+
+| Template | Routes bound | Geo |
+|----------|--------------|-----|
+| HOME | 1 | yes (buffalo-ny coordinates) |
+| LOCATION | 1 | yes (buffalo-ny coordinates) |
+| SERVICE | 12 | yes (buffalo-ny coordinates) |
+| SERVICE-LOCATION | 12 | yes (buffalo-ny coordinates) |
+| SERVICE-AREA | 16 | no (SERVICE-AREA carries no geo) |
+
+No route binds a `-NO-GEO` variant: the organization address office and the LOCATION office are both `buffalo-ny`, whose row in `facts/office-coordinates.yaml` has coordinates (42.8754464, -78.8559144).
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google reads structured data page by page and cannot resolve cross-page `@id` references. Each page carries the organization entity next to its page-specific schema. The organization `@id` is always `[Home_URL]#organization`. Only the property depth varies: full on HOME, compact elsewhere, inlined as `parentOrganization` on LOCATION.
-
----
-
-## Route Bindings
-
-| Template | Routes | Route tokens set |
-|----------|--------|------------------|
-| HOME | `/` | none |
-| LOCATION | `/locations/buffalo-ny` | `location` = Buffalo |
-| SERVICE | 12 service hubs | `service-name` = service record name, `area-name` = Buffalo |
-| SERVICE-LOCATION | 12 Buffalo service pages | `service-name` = service record name, `area-name` = Buffalo |
-| SERVICE-AREA | 16 geo areas | `service-name` = Pest Control, `area-name` = page plan `area` |
+Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page includes the organization entity next to its page-specific entity. The `@id` stays `[Home_URL]#organization` on every page. Only the property depth varies: full on HOME, compact elsewhere.
 
 ---
 
@@ -46,9 +44,7 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
 
 ### HOME Template
 
-**Schema Type:** HomeAndConstructionBusiness (full) + WebPage in `@graph`
-
-**Used by:** `/`
+**Schema Type:** HomeAndConstructionBusiness (full) + WebPage. Route: `/`.
 
 ```json
 {
@@ -115,9 +111,7 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
 
 ### LOCATION Template
 
-**Schema Type:** HomeAndConstructionBusiness (branch) + inlined parentOrganization + WebPage in `@graph`
-
-**Used by:** `/locations/buffalo-ny` (Buffalo office, `office_type: plb`)
+**Schema Type:** HomeAndConstructionBusiness (branch) + inlined parentOrganization + WebPage. Route: `/locations/buffalo-ny`.
 
 ```json
 {
@@ -163,9 +157,7 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
 
 ### SERVICE Template
 
-**Schema Type:** HomeAndConstructionBusiness (compact) + Service (`areaServed` City) in `@graph`
-
-**Used by:** 12 service hub routes (`/bed-bugs`, `/rodents`, ...)
+**Schema Type:** HomeAndConstructionBusiness (compact) + Service with `areaServed` City. Routes: the 12 pest service pages (`/bed-bugs`, `/rodents`, ...).
 
 ```json
 {
@@ -211,9 +203,7 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
 
 ### SERVICE-LOCATION Template
 
-**Schema Type:** HomeAndConstructionBusiness (compact) + Service (`areaServed` City) in `@graph`
-
-**Used by:** 12 Buffalo service routes (`/bed-bugs/buffalo-ny`, ...)
+**Schema Type:** HomeAndConstructionBusiness (compact) + Service with `areaServed` City. Routes: the 12 `/<service>/buffalo-ny` pages.
 
 ```json
 {
@@ -259,9 +249,7 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
 
 ### SERVICE-AREA Template
 
-**Schema Type:** HomeAndConstructionBusiness (compact) + Service (`areaServed` AdministrativeArea) in `@graph`
-
-**Used by:** 16 geo-area routes under `/locations/buffalo-ny/`
+**Schema Type:** HomeAndConstructionBusiness (compact, no geo) + Service with `areaServed` AdministrativeArea. Routes: the 16 `/locations/buffalo-ny/<area>` pages.
 
 ```json
 {
@@ -279,11 +267,6 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
         "addressLocality": "[City]",
         "addressRegion": "[State]",
         "postalCode": "[ZIP]"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "[LAT]",
-        "longitude": "[LONG]"
       }
     },
     {
@@ -303,67 +286,13 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
 }
 ```
 
----
-
-### SERVICE-AREA-COMBO Template
-
-**Schema Type:** HomeAndConstructionBusiness (compact) + Service (`areaServed` array of AdministrativeArea) in `@graph`
-
-**Used by:** No route in this page plan
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "HomeAndConstructionBusiness",
-      "@id": "[Home_URL]#organization",
-      "name": "[Business Name]",
-      "url": "[Home_URL]",
-      "telephone": "[Phone]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "[LAT]",
-        "longitude": "[LONG]"
-      }
-    },
-    {
-      "@type": "Service",
-      "@id": "[Service_URL]#service",
-      "name": "[Service Name]",
-      "provider": {
-        "@id": "[Home_URL]#organization"
-      },
-      "areaServed": [
-        {
-          "@type": "AdministrativeArea",
-          "name": "[County 1]"
-        },
-        {
-          "@type": "AdministrativeArea",
-          "name": "[County 2]"
-        }
-      ],
-      "description": "[15-20 word declarative description]"
-    }
-  ]
-}
-```
+**SERVICE-AREA-COMBO** (declared, no route binds it): the SERVICE-AREA graph with `areaServed` as an array of AdministrativeArea.
 
 ---
 
-### CUSTOM Template
+### CUSTOM and SECONDARY Templates
 
-**Schema Type:** HomeAndConstructionBusiness (compact) + WebPage in `@graph`
-
-**Used by:** No route in this page plan
+Declared for completeness. No page-plan route binds them. CUSTOM uses `WebPage`, SECONDARY-ABOUT uses `AboutPage`, SECONDARY-CONTACT uses `ContactPage`, each with `mainEntity` pointing at `[Home_URL]#organization`.
 
 ```json
 {
@@ -402,102 +331,16 @@ Google reads structured data page by page and cannot resolve cross-page `@id` re
 
 ---
 
-### SECONDARY (About) Template
-
-**Schema Type:** HomeAndConstructionBusiness (compact) + AboutPage in `@graph`
-
-**Used by:** No route in this page plan
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "HomeAndConstructionBusiness",
-      "@id": "[Home_URL]#organization",
-      "name": "[Business Name]",
-      "url": "[Home_URL]",
-      "telephone": "[Phone]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "[LAT]",
-        "longitude": "[LONG]"
-      }
-    },
-    {
-      "@type": "AboutPage",
-      "@id": "[Current_URL]#webpage",
-      "url": "[Current_URL]",
-      "mainEntity": {
-        "@id": "[Home_URL]#organization"
-      }
-    }
-  ]
-}
-```
-
----
-
-### SECONDARY (Contact) Template
-
-**Schema Type:** HomeAndConstructionBusiness (compact) + ContactPage in `@graph`
-
-**Used by:** No route in this page plan
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "HomeAndConstructionBusiness",
-      "@id": "[Home_URL]#organization",
-      "name": "[Business Name]",
-      "url": "[Home_URL]",
-      "telephone": "[Phone]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "[LAT]",
-        "longitude": "[LONG]"
-      }
-    },
-    {
-      "@type": "ContactPage",
-      "@id": "[Current_URL]#webpage",
-      "url": "[Current_URL]",
-      "mainEntity": {
-        "@id": "[Home_URL]#organization"
-      }
-    }
-  ]
-}
-```
-
----
-
 ## Machine Plan
 
-The block below is the only machine-read region of this document. Its `templates.<NAME>.graph` arrays are the entity arrays shown above.
+This is the only machine-read region of this document. Route tokens stamp `lat`/`long` for geo-bearing routes and the per-route `service-name`, `area-name` and `location` values. Site-wide tokens come from the facts file at build.
 
 <!-- schema-plan:v1 -->
 ```json
 {
   "plan_format": "schema-plan/v1",
   "scope": "local",
-  "producer_revision": "schema-recommendation@1.0.3",
+  "producer_revision": "schema-recommendation@1.0.4",
   "tokens": [
     "home-url",
     "business-name",
@@ -510,7 +353,6 @@ The block below is the only machine-read region of this document. Its `templates
     "zip",
     "lat",
     "long",
-    "\"monday\",-\"tuesday\",-\"wednesday\",-\"thursday\",-\"friday\"",
     "opens",
     "closes",
     "facebook-url",
@@ -707,11 +549,6 @@ The block below is the only machine-read region of this document. Its `templates
             "addressLocality": "[City]",
             "addressRegion": "[State]",
             "postalCode": "[ZIP]"
-          },
-          "geo": {
-            "@type": "GeoCoordinates",
-            "latitude": "[LAT]",
-            "longitude": "[LONG]"
           }
         },
         {
@@ -743,11 +580,6 @@ The block below is the only machine-read region of this document. Its `templates
             "addressLocality": "[City]",
             "addressRegion": "[State]",
             "postalCode": "[ZIP]"
-          },
-          "geo": {
-            "@type": "GeoCoordinates",
-            "latitude": "[LAT]",
-            "longitude": "[LONG]"
           }
         },
         {
@@ -868,11 +700,16 @@ The block below is the only machine-read region of this document. Its `templates
   "routes": {
     "/": {
       "template": "HOME",
-      "tokens": {}
+      "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144"
+      }
     },
     "/locations/buffalo-ny": {
       "template": "LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "location": "Buffalo"
       }
     },
@@ -991,6 +828,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/bed-bugs": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Bed Bug Exterminator",
         "area-name": "Buffalo"
       }
@@ -998,6 +837,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/bed-bugs/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Bed Bug Exterminator",
         "area-name": "Buffalo"
       }
@@ -1005,6 +846,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/rodents": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Rodent Control",
         "area-name": "Buffalo"
       }
@@ -1012,6 +855,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/rodents/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Rodent Control",
         "area-name": "Buffalo"
       }
@@ -1019,6 +864,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/ants": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Ant Control",
         "area-name": "Buffalo"
       }
@@ -1026,6 +873,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/ants/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Ant Control",
         "area-name": "Buffalo"
       }
@@ -1033,6 +882,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/bees": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Bee Removal",
         "area-name": "Buffalo"
       }
@@ -1040,6 +891,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/bees/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Bee Removal",
         "area-name": "Buffalo"
       }
@@ -1047,6 +900,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/cockroaches": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Cockroach Exterminator",
         "area-name": "Buffalo"
       }
@@ -1054,6 +909,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/cockroaches/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Cockroach Exterminator",
         "area-name": "Buffalo"
       }
@@ -1061,6 +918,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/wasps": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Wasp Removal",
         "area-name": "Buffalo"
       }
@@ -1068,6 +927,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/wasps/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Wasp Removal",
         "area-name": "Buffalo"
       }
@@ -1075,6 +936,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/mice": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Mouse Control",
         "area-name": "Buffalo"
       }
@@ -1082,6 +945,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/mice/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Mouse Control",
         "area-name": "Buffalo"
       }
@@ -1089,6 +954,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/mosquitoes": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Mosquito Exterminator",
         "area-name": "Buffalo"
       }
@@ -1096,6 +963,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/mosquitoes/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Mosquito Exterminator",
         "area-name": "Buffalo"
       }
@@ -1103,6 +972,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/rats": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Rat Exterminator",
         "area-name": "Buffalo"
       }
@@ -1110,6 +981,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/rats/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Rat Exterminator",
         "area-name": "Buffalo"
       }
@@ -1117,6 +990,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/fleas": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Flea Exterminator",
         "area-name": "Buffalo"
       }
@@ -1124,6 +999,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/fleas/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Flea Exterminator",
         "area-name": "Buffalo"
       }
@@ -1131,6 +1008,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/flies": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Fly Exterminator",
         "area-name": "Buffalo"
       }
@@ -1138,6 +1017,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/flies/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Fly Exterminator",
         "area-name": "Buffalo"
       }
@@ -1145,6 +1026,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/ticks": {
       "template": "SERVICE",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Tick Exterminator",
         "area-name": "Buffalo"
       }
@@ -1152,6 +1035,8 @@ The block below is the only machine-read region of this document. Its `templates
     "/ticks/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
+        "lat": "42.8754464",
+        "long": "-78.8559144",
         "service-name": "Tick Exterminator",
         "area-name": "Buffalo"
       }
@@ -1163,8 +1048,6 @@ The block below is the only machine-read region of this document. Its `templates
 ---
 
 ## Schema Sources
-
-Every top-level entity of each route's template cites a section of that route or a business record.
 
 <!-- schema-sources:v1 -->
 ```json
@@ -1512,23 +1395,39 @@ Every top-level entity of each route's template cites a section of that route or
 
 ---
 
+## Site-Wide Token Values From Business Records
+
+| Token | Value | Source |
+|-------|-------|--------|
+| business-name | Buffalo Exterminators | Derived from the domain `buffaloexterminators.com` cited in `locations/buffalo-ny/info.md`. No explicit name record exists. Confirm. |
+| phone | +1716-800-2847 | `facts/gbp-profiles.yaml#offices.0.phone` (`716-800-2847` in `locations/buffalo-ny/info.md`) |
+| street | 567 Exchange St, Suite 303 | `locations/buffalo-ny/info.md` |
+| city | Buffalo | `locations/buffalo-ny/info.md` |
+| state | NY | `locations/buffalo-ny/info.md` |
+| zip | 14210 | `locations/buffalo-ny/info.md` |
+| lat / long | 42.8754464 / -78.8559144 | `facts/office-coordinates.yaml#offices.0.coordinates` |
+
+No business record holds `email`, `opens`/`closes`, `facebook-url`, `instagram-url`, `price-range`, `logo-url`, `business-description` or `home-url`. These HOME and site-wide tokens stay unresolved until a record supplies them.
+
+---
+
 ## Implementation Notes
 
-1. **Self-contained pages:** Every page emits the business entity and its page-specific schema in one `@graph`.
-2. **Consistent @id:** The organization `@id` is `[Home_URL]#organization` on every page. `[Home_URL]` is the homepage base URL.
-3. **Per-page URL tokens:** `[Service_URL]`, `[Location_URL]` and `[Current_URL]` are the page's own absolute URL (`[Home_URL]` + route). They are left unbound in the plan because the deploy origin is set at build time.
-4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
-5. **BreadcrumbList:** Add as an extra `@graph` item at build time. It is kept out of the machine plan because it carries no `@id`.
-6. **No FAQPage:** FAQ sections render as content only. No template carries FAQPage.
-7. **Validation:** JSON-encode every substituted value, escape `</script>` as `<\/script>`, and check with `JSON.parse()` or the Rich Results Test.
+1. **Self-contained pages:** Every page includes the business entity and its page-specific entity in one `@graph`.
+2. **Machine plan:** `templates.<NAME>.graph` is the entity array downstream tooling emits for routes bound to that template.
+3. **Consistent @id:** The organization `@id` is always `[Home_URL]#organization`.
+4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
+5. **Entity ordering:** The organization comes first in each `@graph`, then the referencing entity.
+6. **Geo:** SERVICE-AREA pages carry no `geo`. All other bound routes take `lat`/`long` from their route tokens.
+7. **No FAQPage:** No template carries FAQPage, although wireframes include `faq` sections.
+8. **BreadcrumbList:** Not in the plan graphs. The subroutine's base examples do not carry it and it has no `@id` pattern. Add it in the page's `@graph` at build if wanted.
+9. **Validation:** After substituting tokens, JSON-encode values and validate with `JSON.parse()` or the [Google Rich Results Test](https://search.google.com/test/rich-results).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 9 template types, 42 routes bound
+- **Deliverable:** Schema recommendations for 42 routes across 5 bound templates
 - **Next Skill:** dev-build-astro
-- **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Facts available:** Buffalo office address (567 Exchange St, Suite 303, Buffalo, NY 14210) and phone (716-800-2847) in `locations/buffalo-ny/info.md`
-- **Facts missing from business records:** business name record, geo coordinates, email, opening hours, sameAs profiles, price range, logo, business description. These tokens stay unresolved until records exist. Do not fill them with guesses.
-- **PLB note:** The page plan places 16 SERVICE-AREA pages under the PLB Buffalo office. They are bound to SERVICE-AREA as their views name. The compact organization keeps the office address, which is correct for a PLB.
+- **Related:** `meta-mapping.md` for titles, descriptions and H1s
+- **Notes:** The 16 area pages use SERVICE-AREA because their wireframe view names it, though the office is PLB. Pest control has no specific schema.org LocalBusiness subtype, so `HomeAndConstructionBusiness` from the handoff stays the business type.
