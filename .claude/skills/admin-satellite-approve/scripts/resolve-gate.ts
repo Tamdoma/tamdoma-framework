@@ -391,7 +391,7 @@ if (require.main === module) {
     // N6: the intent path re-approves recorded evidence only; caps belong to
     // the normal gate call, so any caps flag halts before a write.
     const networkId = args[intentAt + 1];
-    if (flagValue('--max-network-spend') !== undefined || flagValue('--max-account-spend') !== undefined) {
+    if (args.includes('--max-network-spend') || args.includes('--max-account-spend')) {
       throw new Error('HALT: FROM_RECORDED_INTENT_TAKES_NO_CAPS: network_id=' + String(networkId) + ' --from-recorded-intent takes no spend caps');
     }
     if (!networkId || networkId.startsWith('--')) throw new Error('MISSING_INPUT: network_id');
@@ -401,14 +401,17 @@ if (require.main === module) {
   } else {
     const networkId = args[0];
     if (!networkId) throw new Error('MISSING_INPUT: network_id');
-    const maxNetworkSpend = flagValue('--max-network-spend');
-    const maxAccountSpend = flagValue('--max-account-spend');
-    // Both flags must arrive together with finite positive values; anything else
-    // (a lone flag, a trailing flag, a non-number, a non-positive number) halts
-    // here instead of recording NaN/null into the ledger (B-F1).
-    const caps = maxNetworkSpend === undefined && maxAccountSpend === undefined
+    // Presence, not value: a flag that arrives without a value still asks
+    // for caps handling. Both flags must arrive together with finite positive
+    // values; anything else (a lone flag, a trailing flag, a non-number, a
+    // non-positive number) halts here instead of recording NaN/null into the
+    // ledger (B-F1).
+    const anyCapsFlag = args.includes('--max-network-spend') || args.includes('--max-account-spend');
+    const caps = !anyCapsFlag
       ? undefined
       : (() => {
+          const maxNetworkSpend = flagValue('--max-network-spend');
+          const maxAccountSpend = flagValue('--max-account-spend');
           const parsed = { max_network_spend: Number(maxNetworkSpend), max_account_spend: Number(maxAccountSpend) };
           if (!capsValid(parsed)) {
             throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} --max-network-spend and --max-account-spend must be given together as finite positive numbers`);
