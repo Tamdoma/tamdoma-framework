@@ -100,7 +100,7 @@
     "test:image-prop-wiring": "node .claude/skills/dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js",
     "test:n1-content-source": "node .claude/skills/dev-build-astro/scripts/verify-n1-content-source-fixtures.js",
     "test:sanctions-register": "node .claude/skills/_shared/libraries/sanctions-register/scripts/verify-fixtures.js",
-    "test:extract-template-family": "bun .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts",
+    "test:extract-template-family": "bun .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts && bun test --isolate ./.claude/skills/dev-build-astro/test/buffalo-snapshot.test.ts ./.claude/skills/dev-build-astro/test/page-data/item-stability.test.ts",
     "test:check-extracted-entries": "bun .claude/skills/dev-build-astro/scripts/verify-check-extracted-entries-fixtures.ts",
     "test:approved-page-data": "bun .claude/skills/dev-build-astro/scripts/verify-approved-page-data-fixtures.ts",
     "test:page-map": "node .claude/skills/dev-build-astro/scripts/verify-page-map.js --self-test",
