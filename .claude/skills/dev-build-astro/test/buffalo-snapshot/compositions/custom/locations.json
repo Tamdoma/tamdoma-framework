@@ -94,7 +94,7 @@
       "variant": "base",
       "rationale": "Three office H3 blocks with address, phone, hours and rating map to the three-card office directory. The writer section has no intro paragraph, so intro is not shown.",
       "content_source": "location-details",
-      "shape": "list-items",
+      "shape": "office-directory",
       "binding": {
         "consumer_id": "location-details",
         "sources": [

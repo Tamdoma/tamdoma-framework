@@ -94,7 +94,7 @@
       "variant": "image",
       "rationale": "Twelve H3 video titles with YouTube links map to the TV appearance cards. Slot still-N belongs to the Nth card in writer order. Each still was matched to its card by the video's YouTube channel, title and frames: still-3 Daytime Buffalo (WIVB Daytime Buffalo set), still-6 Channel 2 (WNY Living studio), still-9 NEWS 4 (frame carries the video title), still-10 the WKBW Niagara County rat segment (7 News RAT PROBLEM IN LASALLE NEIGHBORHOOD lower third). The other 8 cards have no still from their own segment and render as cards without a photo. The other three LaSalle frames and the WNY Living treatment frame are unused because no single card is confirmed for the treatment frame and a card holds one still.",
       "content_source": "trust-signals",
-      "shape": "related-links",
+      "shape": "tv-appearances",
       "binding": {
         "consumer_id": "trust-signals",
         "sources": [

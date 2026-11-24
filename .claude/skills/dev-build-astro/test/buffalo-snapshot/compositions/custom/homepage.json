@@ -297,7 +297,7 @@
       "variant": "base",
       "rationale": "Approved design: head with rating line, carousel arrows and four five-star review cards in a scroll-snap row.",
       "content_source": "testimonials",
-      "shape": "list-items",
+      "shape": "testimonials",
       "binding": {
         "consumer_id": "testimonials",
         "sources": [
