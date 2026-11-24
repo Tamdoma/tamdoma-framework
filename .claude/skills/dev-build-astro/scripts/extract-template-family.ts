@@ -322,7 +322,7 @@ function resolveSharedSourceSlices(
   const consumersBySource = new Map<string, CompositionSection[]>();
   const combinedSources = new Set<string>();
   for (const [section, sources] of sourceConsumers) {
-    if (sources.length > 1) sources.forEach((source) => combinedSources.add(source));
+    if (sources.length > 1) { for (const source of sources) combinedSources.add(source); }
     for (const source of sources) {
       if (!consumersBySource.has(source)) consumersBySource.set(source, []);
       consumersBySource.get(source)!.push(section);
@@ -685,7 +685,7 @@ function main(): void {
         if (Object.keys(meta).length > 0) {
           const { slug, route: r, pageType, ...rest } = data as { slug: string; route: string; pageType: string } & Record<string, unknown>;
           const rebuilt: Record<string, unknown> = { slug, route: r, pageType, meta, ...rest };
-          Object.keys(data).forEach((key) => delete data[key]);
+          for (const key of Object.keys(data)) delete data[key];
           Object.assign(data, rebuilt);
         }
       }

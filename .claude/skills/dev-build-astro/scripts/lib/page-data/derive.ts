@@ -413,7 +413,7 @@ export function deriveBoundEntry(
       }
       return true;
     });
-    fresh.forEach((unit) => claimedIds.add(unit.id));
+    for (const unit of fresh) claimedIds.add(unit.id);
     claims.set(prop, [...(claims.get(prop) ?? []), ...fresh]);
     return fresh;
   };
@@ -624,7 +624,7 @@ export function deriveBoundEntry(
   const positionOf = new Map<WriterUnit, number>();
   const orderedCandidates = [...new Set(bound.flatMap((prop) => candidatesOf.get(prop.name)?.units ?? []))]
     .sort((a, b) => a.line - b.line);
-  orderedCandidates.forEach((unit, index) => positionOf.set(unit, index));
+  orderedCandidates.forEach((unit, index) => { positionOf.set(unit, index); });
   // A writer line that restates a heading already claimed is part of that
   // heading's copy, not a second leaf: fold those units into the heading
   // prop's claim so scalar props never write duplicate text.
