@@ -1,0 +1,25 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-links",
+        "content_mapping": "props",
+        "consumer": "links",
+        "binding": {
+          "consumer_id": "links",
+          "sources": [],
+          "component": "comp-section-links",
+          "props": {
+            "sectionText": { "literal": "Office hours" },
+            "sectionHref": { "literal": "#office-hours" }
+          },
+          "shown": ["sectionText", "sectionHref"]
+        }
+      }
+    ]
+  }
+}

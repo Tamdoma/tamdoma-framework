@@ -1,0 +1,6 @@
+{
+  "components": {
+    "comp-section-links": { "astroComponent": "../../components/CompSectionLinks.astro", "status": "matched" },
+    "comp-footer-main": { "status": "inline", "mount": "layout" }
+  }
+}
