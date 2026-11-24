@@ -163,6 +163,13 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
     font: inherit;
     color: inherit;
     padding: var(--space-2, 0.5rem);
+    /* Pinned so the opener is always clickable: an in-flow button scrolled out
+       of view is dragged back by click-time scroll-into-view, which clobbers
+       the scroll position captured for the lock. */
+    position: fixed;
+    top: var(--space-3, 0.75rem);
+    right: var(--space-4, 1rem);
+    z-index: 40;
   }
 
   .menu-btn__lines {
@@ -343,9 +350,6 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
 
       const isOpen = () => drawer.getAttribute('data-state') === 'open';
       let lockedScrollY = 0;
-      const nativeScrollTo = window.scrollTo;
-      const nativeScroll = window.scroll;
-      const nativeScrollBy = window.scrollBy;
 
       const setMenu = (open) => {
         if (open === isOpen()) {
@@ -356,28 +360,16 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
         document.body.style.overflow = open ? 'hidden' : '';
         if (open) {
           lockedScrollY = window.scrollY;
-          // The fixed body pins the page at scrollY 0, so scroll calls made
-          // while open are swallowed; record their target as the position to
-          // restore on close instead of letting them clobber lockedScrollY.
-          window.scrollTo = window.scroll = (x, y) => {
-            lockedScrollY = typeof x === 'object' && x !== null ? (x.top ?? lockedScrollY) : (y ?? lockedScrollY);
-          };
-          window.scrollBy = (x, y) => {
-            lockedScrollY += typeof x === 'object' && x !== null ? (x.top ?? 0) : (y ?? 0);
-          };
           document.body.style.position = 'fixed';
           document.body.style.top = `-${lockedScrollY}px`;
           document.body.style.left = '0';
           document.body.style.right = '0';
         } else {
-          window.scrollTo = nativeScrollTo;
-          window.scroll = nativeScroll;
-          window.scrollBy = nativeScrollBy;
           document.body.style.position = '';
           document.body.style.top = '';
           document.body.style.left = '';
           document.body.style.right = '';
-          nativeScrollTo.call(window, 0, lockedScrollY);
+          window.scrollTo(0, lockedScrollY);
         }
         const focusTarget = open ? drawerPanel.querySelector('[data-nav-close]') : menuBtn;
         if (focusTarget instanceof HTMLElement) {
