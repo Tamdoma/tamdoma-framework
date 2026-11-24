@@ -665,19 +665,20 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
         break;
     }
   }
-  if (!check.ok) evidence = null;
+  // A schema-invalid doc never feeds the downstream fallbacks; a
+  // schema-valid doc that fails content checks keeps its parsed fields.
+  if (check.doc === null) evidence = null;
 
-  const staleGen = [
-    ...(entry.generation.body_sha256 !== bodyHash ? ['manifest'] : []),
-  ];
-  if (staleGen.length > 0) {
-    add(buckets, site, slug, 'body_hash_mismatch', staleGen.join(',') + ' body_sha256 stale: body=' + bodyHash);
+  // D12's gate: a stale or un-stamped committed generation stamp closes the
+  // dependent binding/link checks. The evidence leg of that condition is
+  // the shared check's reasons; emitting stays per-leg below.
+  const evidenceGenStale = check.reasons.includes('generation_missing') || check.reasons.includes('body_hash_mismatch');
+  const manifestGenStale = entry.generation.body_sha256 !== bodyHash;
+  if (manifestGenStale) {
+    add(buckets, site, slug, 'body_hash_mismatch', 'manifest body_sha256 stale: body=' + bodyHash);
   }
-  const staleJudgments = [
-    ...(entry.anchor_judgments_body_sha256 !== bodyHash ? ['manifest'] : []),
-  ];
-  if (staleJudgments.length > 0) {
-    add(buckets, site, slug, 'anchor_judgment_body_mismatch', staleJudgments.join(',') + ' anchor_judgments_body_sha256 stale: body=' + bodyHash);
+  if (entry.anchor_judgments_body_sha256 !== bodyHash) {
+    add(buckets, site, slug, 'anchor_judgment_body_mismatch', 'manifest anchor_judgments_body_sha256 stale: body=' + bodyHash);
   }
 
   const judgments = evidence?.anchor_judgments ?? entry.anchor_judgments;
@@ -746,7 +747,7 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
 
   // Binding and link-shape checks rerun only when the committed generation
   // hash still covers the body (D12): a stale body hash fails first.
-  if (staleGen.length === 0) {
+  if (!evidenceGenStale && !manifestGenStale) {
     const dilutorUrls = entry.links.filter((link) => link.kind === 'dilutor').map((link) => link.target_url);
     const briefLink = briefsOf(site).get(slug)?.client_link;
     const clientUrl =
