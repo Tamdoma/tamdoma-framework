@@ -1,0 +1,10 @@
+{
+  "name": "layout-mounted-refused",
+  "ia": null,
+  "flags": {},
+  "expectFindings": [
+    "home nav layout-mounted comp-header-main design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

@@ -1,0 +1,11 @@
+{
+  "name": "layout-id-collision",
+  "ia": null,
+  "flags": { "component-library": "library.html" },
+  "expectFindings": [
+    "plumbing site-nav id-collision site-nav design-create-compositions",
+    "drain-cleaning site-nav id-collision site-nav design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

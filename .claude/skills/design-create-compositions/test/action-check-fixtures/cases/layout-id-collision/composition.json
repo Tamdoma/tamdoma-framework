@@ -1,0 +1,49 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pages": ["plumbing", "drain-cleaning"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-block-product-grid",
+        "content_mapping": "grid",
+        "conditional": true,
+        "binding": {
+          "consumer_id": "grid",
+          "sources": ["grid"],
+          "component": "comp-block-product-grid",
+          "props": { "blocks": { "ref": "grid" } },
+          "shown": ["blocks"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-links",
+        "content_mapping": "props",
+        "consumer": "site-nav",
+        "content_atoms": [
+          { "role": "related-links", "atom": "comp-block-nav-cta", "condition": "always" }
+        ],
+        "binding": {
+          "consumer_id": "site-nav",
+          "sources": [],
+          "component": "comp-section-links",
+          "props": {
+            "gridText": { "literal": "Products" },
+            "gridHref": { "literal": "#proizvodi" },
+            "sectionText": { "literal": "Nav" },
+            "sectionHref": { "literal": "#site-nav" },
+            "atomText": { "literal": "Order" },
+            "atomHref": { "literal": "#order-nav" },
+            "ownText": { "literal": "Details" },
+            "ownHref": { "literal": "#site-nav" },
+            "wrapperText": { "literal": "Cross" },
+            "wrapperHref": { "literal": "/services/drain-cleaning/#order-nav" }
+          },
+          "shown": ["gridText", "gridHref", "sectionText", "sectionHref", "atomText", "atomHref", "ownText", "ownHref", "wrapperText", "wrapperHref"]
+        }
+      }
+    ]
+  }
+}

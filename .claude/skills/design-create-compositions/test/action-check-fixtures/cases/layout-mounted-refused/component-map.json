@@ -1,0 +1,6 @@
+{
+  "components": {
+    "comp-header-main": { "status": "inline", "mount": "layout" },
+    "comp-section-links": { "status": "inline" }
+  }
+}
