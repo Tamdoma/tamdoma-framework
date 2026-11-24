@@ -4,9 +4,9 @@
  * Runs checkWritingPages on three hand-written passing fixtures (LBW local
  * service page, NBW national solution page, ECOM product page) and on copies
  * with one planted defect each: leaked authoring labels, structure breaks,
- * missing or blank sections and unsourced proper nouns. Also pins the retired
- * rules (taxonomy particle, meta-description length) as passing, and spawns
- * the CLI once against a temp project root.
+ * missing or blank sections, unsourced proper nouns and a hero H1 that is not
+ * inputs.seo.h1. Also pins the retired meta-description length rule as
+ * passing, and spawns the CLI against a temp project root.
  */
 
 import * as fs from 'fs';
@@ -99,19 +99,91 @@ describe('authoring-label-leak', () => {
 });
 
 describe('retired rules stay retired', () => {
-  test('a heading starting with the title-cased parent slug passes', () => {
-    const fx: Fixture = fixture('lbw');
-    expect(fx.unit.route).toBe('/services/teeth-cleaning/');
-    editFile(fx.pageFile, (page) => page.replace('# Teeth Cleaning in Summit, NJ', '# Services Teeth Cleaning'));
-    expect(checkWritingPages(fx.input)).toEqual([]);
-  });
-
   test('a 175-character meta description passes', () => {
     const fx: Fixture = fixture('lbw');
     const description: string = 'Gentle teeth cleaning in Summit, NJ. '.repeat(5).slice(0, 175);
     expect([...description].length).toBe(175);
     editFile(fx.specFile, (spec) => spec.replace(/^ {4}description: .*$/m, `    description: "${description}"`));
     expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+});
+
+// writers-write-the-spec-sections criterion 4 (G1): the H1 in a hero or hero-* first
+// section is inputs.seo.h1 verbatim. The retired taxonomy-particle case (a slug-derived
+// H1 passed) flips on purpose: a slug-derived H1 differs from inputs.seo.h1.
+describe('hero H1 against inputs.seo.h1', () => {
+  const heroFinding = (fx: Fixture): ReturnType<typeof expect.objectContaining> =>
+    expect.objectContaining({ page: fx.unit.path, unit_id: fx.unit.unit_id, check: 'structure', kind: 'violations' });
+
+  // Renames the hero section id in both the spec list and the page marker.
+  const renameHero = (fx: Fixture, id: string): void => {
+    editFile(fx.specFile, (spec) => spec.replace(/^    - hero$/m, `    - ${id}`));
+    editFile(fx.pageFile, (page) => page.replace('<!-- section: hero -->', `<!-- section: ${id} -->`));
+  };
+
+  test('a slug-derived H1 that differs from inputs.seo.h1 is one structure finding', () => {
+    const fx: Fixture = fixture('lbw');
+    expect(fx.unit.route).toBe('/services/teeth-cleaning/');
+    editFile(fx.pageFile, (page) => page.replace('# Teeth Cleaning in Summit, NJ', '# Services Teeth Cleaning'));
+    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
+  });
+
+  for (const id of ['hero-centered', 'hero-minimal'] as const) {
+    test(`a ${id} first section whose H1 equals inputs.seo.h1 passes`, () => {
+      const fx: Fixture = fixture('nbw');
+      renameHero(fx, id);
+      expect(checkWritingPages(fx.input)).toEqual([]);
+    });
+
+    test(`a ${id} first section whose H1 differs from inputs.seo.h1 is one structure finding`, () => {
+      const fx: Fixture = fixture('nbw');
+      renameHero(fx, id);
+      editFile(fx.pageFile, (page) => page.replace('# Inventory Forecasting for Distributors', '# Forecasting for Distributors'));
+      expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
+    });
+
+    test(`a ${id} first section with no # H1 is one structure finding`, () => {
+      const fx: Fixture = fixture('nbw');
+      renameHero(fx, id);
+      editFile(fx.pageFile, (page) => page.replace('# Inventory Forecasting for Distributors\n', ''));
+      expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
+    });
+  }
+
+  test('a hero-minimal spec with no inputs.seo.h1 is one structure finding and never throws', () => {
+    const fx: Fixture = fixture('ecom');
+    renameHero(fx, 'hero-minimal');
+    editFile(fx.specFile, (spec) => spec.replace(/^    h1: .*\n/m, ''));
+    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
+  });
+
+  test('a non-string inputs.seo.h1 is one structure finding and never throws', () => {
+    const fx: Fixture = fixture('ecom');
+    editFile(fx.specFile, (spec) => spec.replace(/^    h1: .*$/m, '    h1: 404'));
+    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
+  });
+
+  test('a spec with no inputs.seo block is one structure finding and never throws', () => {
+    const fx: Fixture = fixture('lbw');
+    editFile(fx.specFile, (spec) => spec.replace(/^  seo:\n(?:    .*\n)+/m, ''));
+    expect(checkWritingPages(fx.input)).toEqual([heroFinding(fx)]);
+  });
+
+  test('a page whose spec has no hero first section is unaffected by H1 or inputs.seo.h1', () => {
+    const fx: Fixture = fixture('nbw');
+    renameHero(fx, 'overview');
+    editFile(fx.specFile, (spec) => spec.replace(/^    h1: .*\n/m, ''));
+    editFile(fx.pageFile, (page) => page.replace('# Inventory Forecasting for Distributors', '# Some Other Title'));
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
+  test('a missing hero marker stays one section-missing finding with no H1 finding', () => {
+    const fx: Fixture = fixture('lbw');
+    renameHero(fx, 'hero-centered');
+    editFile(fx.pageFile, (page) => page.replace('<!-- section: hero-centered -->\n', ''));
+    expect(checkWritingPages(fx.input)).toEqual([
+      expect.objectContaining({ page: fx.unit.path, check: 'section-missing', kind: 'missing_sections', detail: 'hero-centered: no section marker' }),
+    ]);
   });
 });
 
@@ -419,6 +491,15 @@ describe('CLI', () => {
     expect(dirty.code, dirty.stderr).toBe(1);
     expect((JSON.parse(dirty.stdout) as { findings: WritingPageFinding[] }).findings).toEqual([
       expect.objectContaining({ page: 'service-pages/teeth-cleaning.md', check: 'authoring-label-leak', kind: 'violations' }),
+    ]);
+
+    // G1 at the process boundary: a spec with no inputs.seo.h1 is a finding (exit 1), never an input error (exit 2).
+    editFile(path.join(root, '.spec', 'fixture', 'pages', 'service-pages', 'teeth-cleaning.md'), (page) => page.replace(`## ${PREFIXES[0]} `, '## '));
+    editFile(path.join(root, '.spec', 'fixture', 'unit-specs', 'teeth-cleaning.yaml'), (spec) => spec.replace(/^    h1: .*\n/m, ''));
+    const noH1 = run([gate]);
+    expect(noH1.code, noH1.stderr).toBe(1);
+    expect((JSON.parse(noH1.stdout) as { findings: WritingPageFinding[] }).findings).toEqual([
+      expect.objectContaining({ page: 'service-pages/teeth-cleaning.md', check: 'structure', kind: 'violations' }),
     ]);
 
     expect(run([]).code).toBe(2);

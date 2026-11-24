@@ -5,9 +5,10 @@ FIXTURE data for the website-writing-brief replay tests. Hollow Brook Physical T
 - `business/` is a byte copy of the chart fixture `issues/chart/client-voice-writing/fixtures/website/business/`.
 - `inputs/` holds the FIXTURE IA (a `## Page Hierarchy` tree), the page plan stamped from it by `stampPlan`, wireframes, meta mapping and batch objective for six pages (home, services hub, new patients, sports injury service, Summit location, contact), plus the refine inputs.
 - `inputs/rewrite/` holds the rewrite case's FIXTURE inputs: a six-page IA tree, its stamped page plan, a meta mapping with an H1 column, a wireframes set for the six routes with one page brief per service route, the rewrite and extraction objectives, the extraction seed (composition maps, component map with `.astro` stubs, extraction assignments), the site seed (extraction manifest, meta lookup, a render scaffold that prints every string of `src/data/_approved/<family>/<slug>.json`), and the saved-source edits that add the `sports-injury` and `summit` tokens.
+- `inputs/spec-sections/` holds the spec-sections case's FIXTURE inputs: a three-page IA (home, sports injury service, privacy), its stamped page plan, a meta mapping with an H1 column, wireframes whose service list has 18 sections opening on `hero-centered` and whose legal list opens on `hero-minimal`, and a `business/` overlay that adds an effective date for legal pages.
 - `<case>/` holds one real capture per case: `meta.json`, one numbered folder per session (handoff, session record, child transcript, hook captures, return text), `scripts.json` (real script runs and their output) and `artifacts/workspaces/website/` (the consumer's deliverables, unit specs, logs and handoffs). The consumer root is written as `<consumer>`.
 
-Replayed by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 3 and 4 website cases), `.claude/hooks/tests/website-writer-voice.test.ts` and `.claude/hooks/tests/website-rewrite.test.ts` (the `rewrite` case).
+Replayed by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 3 and 4 website cases), `.claude/hooks/tests/website-writer-voice.test.ts` and `.claude/hooks/tests/website-rewrite.test.ts` (the `rewrite` case). The `spec-sections` case is replayed by the client-voice-spine stage 4 spec-sections describe.
 
 ## Recapture
 
@@ -19,7 +20,10 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts -
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case neutral
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case rewrite
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case spec-sections
 ```
+
+`spec-sections` runs alone on its own inputs and runs the happy lane (prep, batch-lane create, one write slot, sync, verify). Recapture it when its inputs, the write-content unit files, `libraries/writer-brief.md`, `kit/quickref.md` or `kit/contracts.md` change.
 
 `rewrite` runs alone and builds its consumer under a `selected-page-rewrite-` mkdtemp at `<root>/rewrite-<pin>`; its absence check also requires that root to be gone. After the writer sync it plants one sentence of at least 12 words (the `find-repeated-passages.ts` floor, so the review's `--units` evidence lists it) from untouched `pelvic-floor` into `sports-injury` and runs a `write-review-copy` route `website` review session (`review`) on the writer dispatch set, with `check-review-edit` record and check `--units`, before the extraction rewrite. It records `artifacts/site/` (extraction manifest, outcomes, page JSON, rendered HTML), `hashes-before.json` / `hashes-post-sync.json` / `hashes-after.json` and `plants.json` (the planted unit, source unit, section and sentence) beside the usual layout.
 

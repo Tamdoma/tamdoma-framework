@@ -1,0 +1,24 @@
+stem: home
+template_type: HOME
+routes:
+- /
+blocks: []
+sections:
+- id: hero
+  source_tier: default
+  source_name: hero
+  topics: []
+  resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+- id: services-overview
+  source_tier: client_fact
+  source_name: services/categories.md
+  topics:
+  - Each service the clinic offers
+  resolution_brief: One short paragraph per service page, each linking to it.
+- id: cta
+  source_tier: default
+  source_name: cta
+  topics: []
+  resolution_brief: Close with how to book a one-on-one visit.
+borrowed_bans: []
+omission_waivers: []

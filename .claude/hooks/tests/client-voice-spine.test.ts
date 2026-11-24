@@ -1581,6 +1581,74 @@ describe('stage 4: write', () => {
     });
   });
 
+  // writers-write-the-spec-sections criteria 2-3: one real capture-website.ts --case spec-sections
+  // run (prep, write-batch slot, content-writing-verify in one scratch consumer), replayed here.
+  // The service wireframe has 18 sections opening on hero-centered; the privacy wireframe opens on
+  // hero-minimal. The real check-writing-pages.ts checks every page against its recorded spec.
+  describe('website lane (replayed spec-sections run: 18-section service and hero-minimal legal)', () => {
+    const SPEC_SECTIONS: string = websiteCaseDir('spec-sections');
+    const SPEC_WS: string = path.join(SPEC_SECTIONS, 'artifacts', 'workspaces', 'website');
+    const SPEC_WIREFRAMES: string = path.join(websiteRoot, 'inputs', 'spec-sections', 'wireframes');
+    const specRecorded = (...rel: string[]): string => {
+      const file: string = path.join(SPEC_WS, ...rel);
+      expect(fs.existsSync(file), 'missing spec-sections recording file: ' + path.relative(repoRoot, file)).toBe(true);
+      return file;
+    };
+    const specUnits = (): WebUnit[] => loadYamlFile<WebManifest>(specRecorded(WEB_CONTENT_DIR, 'manifest.yaml')).units;
+    const unitAt = (route: string): WebUnit => {
+      const unit: WebUnit | undefined = specUnits().find((entry) => entry.route === route);
+      expect(unit, 'spec-sections manifest unit for ' + route).toBeDefined();
+      return unit as WebUnit;
+    };
+    const recordedSpec = (unit: WebUnit): WebSpec => loadYamlFile<WebSpec>(specRecorded(path.relative('/' + WEB_WS_REL, unit.spec_path)));
+
+    test('meta.json records the real capture-website.ts --case spec-sections run: prep, one write slot, verify', () => {
+      const file: string = path.join(SPEC_SECTIONS, 'meta.json');
+      expect(fs.existsSync(file), 'missing spec-sections recording: ' + path.relative(repoRoot, file)).toBe(true);
+      const meta = readJson<{ case: string; capture_command: string; source_revision: string; sessions: { label: string }[] }>(file);
+      expect(meta.case).toBe('spec-sections');
+      expect(meta.capture_command).toBe('bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case spec-sections');
+      expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
+      expect(meta.sessions.map((session) => session.label)).toEqual(['prep', 'write-1', 'verify']);
+    });
+
+    test('prep carried the wireframe section lists: 18 sections from hero-centered on the service, hero-minimal first on privacy', () => {
+      const wireframes = readWireframes(SPEC_WIREFRAMES);
+      const service: WebSpec = recordedSpec(unitAt('/services/sports-injury/'));
+      const privacy: WebSpec = recordedSpec(unitAt('/privacy/'));
+      expect(service.inputs.sections).toEqual(joinRoute(wireframes, '/services/sports-injury/').sections);
+      expect(service.inputs.sections.length).toBe(18);
+      expect(service.inputs.sections[0]).toBe('hero-centered');
+      expect(privacy.inputs.sections).toEqual(joinRoute(wireframes, '/privacy/').sections);
+      expect(privacy.inputs.sections[0]).toBe('hero-minimal');
+    });
+
+    test('every page carries its spec sections in order and the real check-writing-pages.ts returns no findings', () => {
+      const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-spec-sections-');
+      tmpRoots.push(project.root);
+      fs.mkdirSync(path.dirname(path.join(project.root, WEB_WS_REL)), { recursive: true });
+      fs.cpSync(SPEC_WS, path.join(project.root, WEB_WS_REL), { recursive: true, dereference: true });
+      fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(project.root, '.claude'));
+      for (const unit of specUnits()) {
+        const page: string = fs.readFileSync(specRecorded(WEB_CONTENT_DIR, unit.path), 'utf8');
+        const markers: string[] = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((m) => m[1]);
+        expect(markers, unit.unit_id + ' section markers').toEqual(recordedSpec(unit).inputs.sections);
+      }
+      const origCwd: string = process.cwd();
+      process.chdir(project.root);
+      try {
+        const findings: WritingPageFinding[] = checkWritingPages({
+          contentRoot: path.join(project.root, WEB_WS_REL, WEB_CONTENT_DIR),
+          manifestPath: path.join(project.root, WEB_WS_REL, WEB_CONTENT_DIR, 'manifest.yaml'),
+          properNounEvidencePath: WEB_BUSINESS_FIXTURE,
+        });
+        expect(findings).toEqual([]);
+      } finally {
+        process.chdir(origCwd);
+      }
+    });
+  });
+
   describe('satellite lane (recorded claude-sonnet-5-5/high run on the Summit seed)', () => {
     // One real makeRepo+prepare-briefs run feeds (a), (b) and (e): each briefs
     // snapshot is taken before (e) writes bodies/evidence/pages around it.

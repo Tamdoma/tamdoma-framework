@@ -1,0 +1,176 @@
+stem: service
+template_type: SERVICE
+routes:
+- /services/sports-injury/
+blocks: []
+required_sections:
+- section_id: hero-centered
+  source:
+    kind: default
+    ref: hero-centered
+  required_topics: []
+  resolution_brief: Name the service and who it helps in the first sentence.
+  word_ceiling: 70
+- section_id: common-injuries
+  source: &id001
+    kind: client_fact
+    ref: services/sports-injury.md
+  required_topics:
+  - topic: Running injuries
+    source: *id001
+  - topic: Tennis and golf elbow
+    source: *id001
+  - topic: Ankle sprains
+    source: *id001
+  - topic: Hamstring strains
+    source: *id001
+  heading_directive: Name the injuries treated
+  resolution_brief: Name the injuries the clinic treats, from the service record.
+  word_ceiling: 190
+- section_id: injury-signs
+  source:
+    kind: default
+    ref: injury-signs
+  required_topics: []
+  resolution_brief: Describe the signs that a sports injury needs a physical therapist rather than rest alone.
+  word_ceiling: 190
+- section_id: service-intro
+  source: &id002
+    kind: client_fact
+    ref: services/sports-injury.md
+  required_topics:
+  - topic: Who the service helps
+    source: *id002
+  heading_directive: Say who the service helps
+  resolution_brief: Say who the service helps and what it covers, from the service record.
+  word_ceiling: 180
+- section_id: evaluation
+  source: &id003
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: One-on-one evaluation for the full hour
+    source: *id003
+  resolution_brief: Explain what the first evaluation covers and that it is one-on-one for the full hour.
+  word_ceiling: 150
+- section_id: process-steps
+  source:
+    kind: default
+    ref: process-steps
+  required_topics: []
+  heading_directive: Show the path from evaluation to discharge
+  resolution_brief: Walk through the steps from evaluation to discharge.
+  word_ceiling: 230
+- section_id: one-on-one-care
+  source: &id004
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: Same licensed therapist for the full hour
+    source: *id004
+  - topic: Same therapist from evaluation to discharge
+    source: *id004
+  resolution_brief: Explain that the same licensed therapist works with the patient for the full hour at every visit.
+  word_ceiling: 160
+- section_id: return-to-sport
+  source: &id005
+    kind: client_fact
+    ref: services/sports-injury.md
+  required_topics:
+  - topic: Return-to-sport testing before discharge
+    source: *id005
+  resolution_brief: Explain return-to-sport testing before discharge.
+  word_ceiling: 160
+- section_id: self-care-vs-therapy
+  source:
+    kind: default
+    ref: self-care-vs-therapy
+  required_topics: []
+  resolution_brief: Compare resting an injury at home with guided rehabilitation, without claims about this clinic.
+  word_ceiling: 190
+- section_id: who-we-treat
+  source: &id006
+    kind: client_fact
+    ref: services/sports-injury.md
+  required_topics:
+  - topic: Summit High School athletes
+    source: *id006
+  - topic: Adult recreational runners
+    source: *id006
+  resolution_brief: Name the athletes the clinic works with, from the service record.
+  word_ceiling: 120
+- section_id: therapist
+  source: &id007
+    kind: client_fact
+    ref: team/overview.md
+  required_topics:
+  - topic: Orthopaedics and sports therapist
+    source: *id007
+  resolution_brief: Introduce the therapist who leads sports rehabilitation, from the team record.
+  word_ceiling: 120
+- section_id: insurance-and-cost
+  source: &id008
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: Most commercial plans accepted
+    source: *id008
+  - topic: Self-pay price per visit
+    source: *id008
+  resolution_brief: Say how payment works, from the business record.
+  word_ceiling: 100
+- section_id: testimonials
+  source: &id009
+    kind: client_fact
+    ref: customers/testimonials.md
+  required_topics:
+  - topic: Sourced patient quotes
+    source: *id009
+  resolution_brief: Use one sourced patient quote as written.
+  word_ceiling: 120
+- section_id: location
+  source: &id010
+    kind: client_fact
+    ref: locations/summit/info.md
+  required_topics:
+  - topic: Address
+    source: *id010
+  - topic: Parking
+    source: *id010
+  - topic: Distance from the train station
+    source: *id010
+  resolution_brief: Give the clinic address, parking and how to get there.
+  word_ceiling: 100
+- section_id: hours
+  source: &id011
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: Clinic hours
+    source: *id011
+  resolution_brief: Give the clinic hours.
+  word_ceiling: 60
+- section_id: faq
+  source:
+    kind: default
+    ref: faq
+  required_topics: []
+  resolution_brief: Answer two or three questions athletes ask before booking.
+  word_ceiling: 220
+- section_id: related-services
+  source: &id012
+    kind: client_fact
+    ref: services/categories.md
+  required_topics:
+  - topic: Other services the clinic offers
+    source: *id012
+  resolution_brief: Name the clinic's other services in one short paragraph.
+  word_ceiling: 90
+- section_id: cta-banner
+  source:
+    kind: default
+    ref: cta-banner
+  required_topics: []
+  resolution_brief: Close with how to book a one-on-one visit.
+  word_ceiling: 40
+prohibited_sections: []

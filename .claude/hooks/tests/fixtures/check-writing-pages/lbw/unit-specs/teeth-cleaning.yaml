@@ -7,6 +7,7 @@ inputs:
   seo:
     title: Teeth Cleaning in Summit, NJ
     description: Gentle teeth cleaning in Summit, NJ with the same hygienist every visit.
+    h1: Teeth Cleaning in Summit, NJ
   sections:
     - hero
     - service-intro

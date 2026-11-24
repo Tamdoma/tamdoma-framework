@@ -1,0 +1,23 @@
+routes:
+  - route: /
+    name: Home
+    type: HOME
+    page_type: HOME
+    keyword: physical therapy summit nj
+    page_role: home
+  - route: /services/sports-injury/
+    name: Sports Injury Rehabilitation
+    type: SERVICE
+    page_type: SERVICE
+    keyword: sports injury physical therapy summit
+    tree_parent: /
+    page_role: service
+    services:
+      - sports-injury
+  - route: /privacy/
+    name: Privacy Policy
+    type: LEGAL
+    page_type: LEGAL
+    keyword: hollow brook physical therapy privacy policy
+    tree_parent: /
+    page_role: utility
