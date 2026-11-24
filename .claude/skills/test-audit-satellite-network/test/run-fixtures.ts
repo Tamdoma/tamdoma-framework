@@ -48,8 +48,8 @@ import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/pa
 import { parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
-import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
-import { treeHash } from '../../_shared/libraries/tree-hash';
+import { currentBuildInputHashes, currentBuildInputHashesSync, parseBuildRecord, staleBuildInputs, writeBuildRecord } from '../../_shared/libraries/build-record';
+import { treeHash, treeHashSync } from '../../_shared/libraries/tree-hash';
 import { resolveBrowserBinary } from '../../_shared/libraries/page-measure.mjs';
 import { evaluateAttempt, unfinishedUnits } from '../../_shared/scripts/unit-outcomes';
 import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
@@ -770,6 +770,15 @@ async function faviconize(siteRoot: string, siteId: string, mark?: string, color
       ? html.replace('</head>', link + '</head>')
       : html.replace('<body>', '<head>' + link + '</head><body>'));
   }
+  // build-freshness: favicon bytes land inside dist during the build the
+  // fixture models, so an existing record re-pins dist_tree_hash over the
+  // post-favicon tree.
+  const recordPath = join(siteRoot, '07-build', 'build-record.json');
+  if (existsSync(recordPath)) {
+    const record = readJsonFile<Record<string, unknown>>(recordPath);
+    record.dist_tree_hash = treeHashSync(dist, []);
+    writeJson(recordPath, record);
+  }
   return { mark_id, linked_href: '/favicon.png', linked_sha256: pngSha };
 }
 
@@ -805,25 +814,16 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
         .replaceAll('<script type="application/ld+json">{', `<script type="application/ld+json">{"_identity_binding_hash":"${bindingHash}",`));
     }
   }
-  const distHash = sha256(readdirSync(distRoot, { recursive: true }).map(String).filter((name) => statSync(join(distRoot, name)).isFile()).sort().map((name) => sha256(readFileSync(join(distRoot, name), 'utf8'))).join('|'));
+  const distHash = treeHashSync(distRoot, []);
+  // one-build-freshness-rule: the record carries the real input hashes the
+  // gates recompute, so a seeded site is fresh until a case mutates an input.
   writeJson(join(siteRoot, '07-build', 'build-record.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
     renderer_version: '1.0.0',
     site_url: `https://${siteId}.fixture.test`,
     dist_tree_hash: distHash,
-    input_hashes: {
-      persona: sha256(readFileSync(join(siteRoot, '01-persona', 'persona.json'), 'utf8')),
-      sitemap: sha256(readFileSync(join(siteRoot, '03-ia', 'sitemap.json'), 'utf8')),
-      page_schema: sha256(readFileSync(join(siteRoot, '02-schema', 'schema.json'), 'utf8')),
-      link_plan: sha256(readFileSync(join(siteRoot, '04-content', 'link-plan.json'), 'utf8')),
-      dilutors: sha256(readFileSync(join(siteRoot, '04-content', 'dilutors.json'), 'utf8')),
-      content: sha256(`${siteId}|content`),
-      weave_manifest: sha256(`${siteId}|weave`),
-      tokens: sha256(readFileSync(join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8')),
-      images: existsSync(join(siteRoot, '06-images', 'image-manifest.json')) ? sha256(readFileSync(join(siteRoot, '06-images', 'image-manifest.json'), 'utf8')) : sha256(''),
-      variant_assignment: sha256(`${siteId}|variant`)
-    },
+    input_hashes: currentBuildInputHashesSync(siteRoot),
   });
 }
 
@@ -876,7 +876,7 @@ function writeLocalQaLighthouseFixture(siteRoot: string): void {
   }
 }
 
-function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string {
+async function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): Promise<string> {
   const options: Required<LocalQaSiteOptions> = {
     manifestDilutorUrl: input.manifestDilutorUrl ?? 'https://dilutor.example/',
     manifestClientUrl: input.manifestClientUrl ?? 'https://client.example/',
@@ -922,8 +922,63 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
       palette: {}, fonts: [], acceptance: null,
       templates: {}, chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
     });
+    // package sites need the declared files present for sitePackageHash.
+    const packageRoot = join(siteRoot, '05-design-system', 'site-design');
+    writeText(join(packageRoot, 'chrome.html'), '<html data-fixture-chrome></html>');
+    writeText(join(packageRoot, 'site.css'), ':root{--fixture:#000}');
+    writeText(join(packageRoot, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    writeText(join(packageRoot, 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   }
+  // build-freshness: every write above lands inside hashed build inputs, so the
+  // record written inside makeSite must be re-seeded over the final tree.
+  await refreshRecordedInputs(siteRoot);
   return siteRoot;
+}
+
+// build-freshness: model a rebuild that rewrote only dist — the record's
+// dist_tree_hash re-pins over the edited tree while input_hashes and the
+// payload stay bound to the pre-change audit (the STALE_PAYLOAD_DETECTED
+// and SITEMAP_PAGE_MISSING cases' intended trigger).
+function rebindRecordDist(siteRoot: string): void {
+  const recordPath = join(siteRoot, '07-build', 'build-record.json');
+  const record = readJsonFile<Record<string, unknown>>(recordPath);
+  record.dist_tree_hash = treeHashSync(join(siteRoot, '07-build', 'dist'), []);
+  writeJson(recordPath, record);
+}
+
+// build-freshness: model a site re-render after fixture writes mutated hashed
+// build inputs — the record's input_hashes re-pin over the edited tree so the
+// freshness gate sees a rebuilt site, not a stale one. A rebuild re-runs the
+// site audit too, so the payload's source_artifact_hashes re-pin with it.
+async function refreshRecordedInputs(siteRoot: string): Promise<void> {
+  const recordPath = join(siteRoot, '07-build', 'build-record.json');
+  const record = readJsonFile<Record<string, unknown>>(recordPath);
+  record.input_hashes = currentBuildInputHashesSync(siteRoot);
+  // A rebuild also rewrites dist: the record re-pins the tree it models.
+  record.dist_tree_hash = treeHashSync(join(siteRoot, '07-build', 'dist'), []);
+  writeJson(recordPath, record);
+  const payloadPath = join(siteRoot, '08-audit', 'per-site-comparison-payload.json');
+  if (existsSync(payloadPath)) {
+    const payload = readJsonFile<Record<string, unknown>>(payloadPath);
+    const rebuilt = await buildPayload(siteRoot, payload.site_id as string, payload.audit_run_id as string);
+    writeJson(payloadPath, { ...payload, source_artifact_hashes: rebuilt.source_artifact_hashes });
+  }
+  const reviewPath = join(siteRoot, '08-review', 'site-review.json');
+  if (existsSync(reviewPath)) {
+    // An unparseable review is a fixture state, not a rebuild artifact:
+    // leave its bytes untouched so no-carry paths keep their trigger.
+    let review: Record<string, unknown> | null = null;
+    try {
+      review = readJsonFile<Record<string, unknown>>(reviewPath);
+    } catch {
+      review = null;
+    }
+    if (review !== null) {
+      review.build_record_hash = sha256(readFileSync(recordPath, 'utf8'));
+      review.dist_tree_hash = treeHashSync(join(siteRoot, '07-build', 'dist'), []);
+      writeJson(reviewPath, review);
+    }
+  }
 }
 
 type ClientLinkScenario = 'clean' | 'subdomain' | 'wrong-target' | 'missing-anchor' | 'extra-route-link' | 'duplicate-footer' | 'footer-text-mismatch' | 'body-position' | 'route-page-missing' | 'unplanned-page-link' | 'planned-link-missing' | 'footer-position-in-plan' | 'link-off-route';
@@ -1435,7 +1490,7 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'loc
       { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
     ]
   });
-  const site1 = makeLocalQaSite('site-1', options);
+  const site1 = await makeLocalQaSite('site-1', options);
   const site2 = makeSite('site-2', { bodyText: `Separate comparison fixture text. ${secondSentence}` });
   await faviconize(site1, 'site-1');
   await faviconize(site2, 'site-2');
@@ -1853,6 +1908,7 @@ async function manifestShingleSelectionCase(): Promise<CaseResult> {
   const pass = await runNetworkComparison(networkHandoff([payloadPath1, payloadPath2], 'manifest-clean')) as { overall_status: string; pairwise: Array<{ metric: string; status: string }> };
 
   writeText(join(site2, '07-build', 'dist', 'index.html'), readFileSync(join(site1, '07-build', 'dist', 'index.html'), 'utf8'));
+  rebindRecordDist(site2);
   await runPerSite(perSiteHandoff('site-2', site2));
   const copied = await runNetworkComparison(networkHandoff([payloadPath1, join(site2, '08-audit', 'per-site-comparison-payload.json')], 'manifest-copied')) as { overall_status: string; pairwise: Array<{ metric: string; status: string }> };
   const copiedOverlap = copied.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
@@ -2168,7 +2224,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
   ledger.update_cycles = options.updateCycles ?? [];
   writeJson(join(controlRoot, 'ledger.json'), ledger);
   const buildRecord = { currentBuildInputHashes, writeBuildRecord };
-  for (const site of sites) {
+  for (const [index, site] of sites.entries()) {
     const siteRoot = join(networkIdRoot, site.siteId);
     const dist = join(siteRoot, '07-build', 'dist');
     const bodyText = site.bodyText ?? 'fixture body';
@@ -2265,11 +2321,14 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       });
     }
     await faviconize(siteRoot, site.siteId);
+    // one-build-freshness-rule: site_url records the resolved config/ledger
+    // domain this seed writes (<siteId>-<index>.example), matching the
+    // writer's siteUrlFor so freshness reads clean.
     if (site.buildRecord !== false) await buildRecord.writeBuildRecord(siteRoot, {
       _schema_version: '1.0.0',
       site_id: site.siteId,
       renderer_version: site.rendererVersion ?? '1.0.0',
-      site_url: 'https://' + site.siteId + '.fixture.test',
+      site_url: 'https://' + site.siteId + '-' + index + '.example',
       dist_tree_hash: await treeHash(dist, []),
       input_hashes: await buildRecord.currentBuildInputHashes(siteRoot),
     });
@@ -2743,7 +2802,69 @@ async function run(): Promise<CaseResult[]> {
   results.push(await expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', async () => {
     const fixture = await runPassingNetwork();
     writeText(join(fixture.site1, '07-build', 'dist', 'index.html'), '<html><body><main>' + siteNav(['/']) + '<p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
+    // Rebuild model: the record follows the new dist; the payload stays
+    // stale so the payload-hash leg reports STALE_PAYLOAD_DETECTED.
+    rebindRecordDist(fixture.site1);
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
+  }, 'dist_tree_hash'));
+
+  // one-build-freshness-rule criterion 1: a hashed input changed after build
+  // halts the comparison with BUILD_INPUTS_STALE naming site, key and route,
+  // and the failure writes blocked readiness carrying the halt code.
+  results.push(await captureCase('build inputs stale: comparison halts BUILD_INPUTS_STALE and readiness is blocked', async () => {
+    const fixture = await runPassingNetwork();
+    const personaPath = join(fixture.site1, '01-persona', 'persona.json');
+    const persona = readJsonFile<Record<string, unknown>>(personaPath);
+    persona.business_name = 'Edited After Build';
+    writeJson(personaPath, persona);
+    try {
+      await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale-input'));
+      fail('comparison did not halt');
+    } catch (error) {
+      if (!(error instanceof AuditHalt)) throw error;
+      if (error.code !== 'BUILD_INPUTS_STALE') fail('expected BUILD_INPUTS_STALE, got ' + error.code + ': ' + error.message);
+      if (!error.message.includes('site-1') || !error.message.includes('persona') || !error.message.includes('network-build')) fail('halt message missing site/key/route: ' + error.message);
+    }
+    const readiness = readJsonFile<{ _schema_version?: string; overall_status?: string; halt_code?: string }>(join(tempRoot, 'network-stale-input', 'network-deploy-readiness.json'));
+    if (readiness._schema_version !== '2.0.0' || readiness.overall_status !== 'blocked' || readiness.halt_code !== 'BUILD_INPUTS_STALE') fail('readiness not blocked with halt code: ' + JSON.stringify(readiness));
+  }));
+
+  // one-build-freshness-rule criterion 1: the same drift halts review-prep
+  // before capture, so the refusal lands ahead of the paid review.
+  results.push(await captureCase('build inputs stale: review-prep halts BUILD_INPUTS_STALE before capture', () => withCaptureStub(async () => {
+    try {
+      const { networkId, networkRoot, controlRoot } = reviewNet('stale-input-2026-q2');
+      await writeReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+      ]);
+      const personaPath = join(networkRoot, 'site-1', '01-persona', 'persona.json');
+      const persona = readJsonFile<Record<string, unknown>>(personaPath);
+      persona.business_name = 'Edited After Build';
+      writeJson(personaPath, persona);
+      try {
+        await prepareRenderedReview(networkId);
+        fail('prepareRenderedReview did not halt');
+      } catch (error) {
+        const message = (error as Error).message;
+        if (!message.includes('BUILD_INPUTS_STALE')) fail('expected BUILD_INPUTS_STALE, got: ' + message);
+        if (!message.includes('site-1') || !message.includes('persona')) fail('halt message missing site/key: ' + message);
+      }
+      if (existsSync(join(networkRoot, '08-review', 'review-manifest.yaml'))) fail('review manifest written despite stale inputs');
+    } finally {
+      cleanupReviewNets();
+    }
+  })));
+
+  // one-build-freshness-rule criterion 2/4: every record a comparison can
+  // reach carries input_hashes computed from the inputs it seeds.
+  results.push(await captureCase('build inputs stay fresh: seeded records carry input hashes computed from seeded inputs', async () => {
+    const fixture = await runPassingNetwork();
+    for (const siteRoot of [fixture.site1, fixture.site2]) {
+      const record = await parseBuildRecord(siteRoot);
+      const stale = await staleBuildInputs(siteRoot, record, record.site_url);
+      if (stale.length > 0) fail(record.site_id + ' seeded record drifts: ' + stale.join(','));
+    }
   }));
 
   results.push(await contentOverlapSensitivityCase(), await contentShingleSuppressionCase(), await emptyContentOverlapCase(), await manifestShingleSelectionCase());
@@ -4710,6 +4831,7 @@ async function run(): Promise<CaseResult[]> {
         writeJson(join(networkRoot, 'site-1', '08-review', 'site-review.json'), { marker: 'reviewed' });
         const hashBefore = captureManifest(networkRoot, 'site-2').dist_tree_hash;
         appendFileSync(join(networkRoot, 'site-2', '07-build', 'dist', 'index.html'), '<!--rebuilt-->');
+        rebindRecordDist(join(networkRoot, 'site-2'));
         const second = await prepareRenderedReview(networkId);
         if (second.handoffs.length !== 3 || second.units !== 24) fail('second.handoffs.length !== 3 || second.units !== 24');
         if (second.handoffs.some((file) => !file.includes('rendered-review-r2-'))) fail("second.handoffs.some((file) => !file.includes('rendered-review-r2-'))");
@@ -4962,6 +5084,7 @@ async function run(): Promise<CaseResult[]> {
           pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
         }]);
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        rebindRecordDist(join(networkRoot, 'site-1'));
         try {
           await prepareRenderedReview(networkId);
           fail('prepareRenderedReview did not halt');
@@ -5113,6 +5236,7 @@ async function run(): Promise<CaseResult[]> {
           pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
         }]);
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        rebindRecordDist(join(networkRoot, 'site-1'));
         const handoffPath = reviewPrepHandoff(networkId, controlRoot);
         try {
           await prepareRenderedReview(networkId, handoffPath);
@@ -5151,6 +5275,7 @@ async function run(): Promise<CaseResult[]> {
         const logAbs: string = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
         if (parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        rebindRecordDist(join(networkRoot, 'site-1'));
         try {
           await prepareRenderedReview(networkId, handoffPath);
           fail('rerun did not halt');
@@ -5329,7 +5454,7 @@ async function run(): Promise<CaseResult[]> {
         _schema_version: '1.0.0',
         site_id: 'site-1',
         renderer_version: '1.0.1',
-        site_url: 'https://site-1.fixture.test',
+        site_url: 'https://site-1-0.example',
         dist_tree_hash: await treeHash(join(siteRoot, '07-build', 'dist'), []),
         input_hashes: await currentBuildInputHashes(siteRoot),
       });
@@ -6154,6 +6279,7 @@ async function run(): Promise<CaseResult[]> {
       const peer4Before = readFileSync(peer4Path);
       // Peer rebuild: dist drift makes the stored capture stale for site-3.
       writeText(join(networkRoot, 'site-3', '07-build', 'dist', 'rebuilt.txt'), 'rebuilt\n');
+      rebindRecordDist(join(networkRoot, 'site-3'));
       await withCaptureStub(() => prepareRenderedReview(networkId));
       const peer3 = captureManifest(networkRoot, 'site-3');
       if (peer3.dist_tree_hash !== await treeHash(join(networkRoot, 'site-3', '07-build', 'dist'), [])) fail('stale peer not recaptured');
@@ -6766,6 +6892,9 @@ async function run(): Promise<CaseResult[]> {
       const homeSource = join(siteRoot, '04-content', 'pages', 'home.md');
       writeText(homeSource, readFileSync(homeSource, 'utf8') + 'an edited home sentence for the copy edit case\n');
       homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      // The edits land inside hashed build inputs: model the re-render they
+      // would require so the gate sees a rebuilt site, not a stale record.
+      await refreshRecordedInputs(siteRoot);
       const after = await captureStdout(() => verifyRenderedReview(reviewGateHandoff(networkId, controlRoot)));
       if (!hasGroupLine(after.out, ['site-1', 'site-2'])) fail('no group line after the copy and alt edit: ' + after.out);
       return 'pass' as const;
@@ -6784,6 +6913,9 @@ async function run(): Promise<CaseResult[]> {
       await deploySnapshot(networkId, 'site-1');
       await deploySnapshot(networkId, 'site-2');
       writeText(join(networkRoot, 'site-2', '06-images', 'pages', 'home', 'hero.webp'), 'room-2-regenerated');
+      // Regenerated bytes model a rebuild whose new asset still differs from
+      // the deployed copy: the record must re-pin the edited inputs.
+      await refreshRecordedInputs(join(networkRoot, 'site-2'));
       writeConvergence(networkRoot, ['site-1', 'site-2'], [{ sites: ['site-1', 'site-2'], subject: HOME_SUBJECT }]);
       const message = await verifyHaltMessage(networkId, controlRoot);
       if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
@@ -6936,9 +7068,10 @@ async function run(): Promise<CaseResult[]> {
     photoCycle('site-1'),
     async (networkRoot) => {
       writeKeyedPhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
-      // The build copied the old bytes; the source file was swapped without
-      // a rebuild, so the recorded href no longer matches the source.
+      // The verdict bound the old bytes; the source was swapped and the site
+      // rebuilt (record re-pinned), so the recorded href no longer matches.
       writeText(join(networkRoot, 'site-1', '06-images', 'pages', 'laser', 'laser.webp'), 'swapped-source-bytes');
+      await refreshRecordedInputs(join(networkRoot, 'site-1'));
     }
   ));
 
@@ -7024,8 +7157,13 @@ async function run(): Promise<CaseResult[]> {
     if (!existsSync(carryPath(networkRoot))) fail('photo-carry.json missing at ' + carryPath(networkRoot));
     return readJsonFile<CarryFile>(carryPath(networkRoot));
   };
-  const touchDist = (networkRoot: string): void =>
-    appendFileSync(join(networkRoot, 'site-1', '07-build', 'dist', 'index.html'), '<!--rebuilt ' + Math.random().toString(36).slice(2) + '-->');
+  const touchDist = async (networkRoot: string): Promise<void> => {
+    // Fake the rebuild the changed inputs would require: dist bytes move and
+    // the record's input_hashes re-pin over the edited tree.
+    const siteRoot = join(networkRoot, 'site-1');
+    appendFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), '<!--rebuilt ' + Math.random().toString(36).slice(2) + '-->');
+    await refreshRecordedInputs(siteRoot);
+  };
   // Prior verdicts carry the keys of the inputs as staged: a rule override
   // builds them under another rule identity (the rule-change cases).
   const priorVerdicts = async (networkRoot: string, rule?: RuleIdentity): Promise<CarryVerdict[]> => {
@@ -7052,7 +7190,7 @@ async function run(): Promise<CaseResult[]> {
     await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
     writePhotoVerdicts(networkRoot, 'site-1', await prior(networkRoot));
     await change(networkRoot);
-    touchDist(networkRoot);
+    await touchDist(networkRoot);
     await withCaptureStub(() => prepareRenderedReview(networkId));
     return networkRoot;
   };

@@ -374,18 +374,62 @@ export function effectiveSiteDomain(config: SatelliteNetworkConfig, siteId: stri
   return override?.overrides.domain ?? site.domain;
 }
 
+// Structural config view the address lookups accept: SatelliteNetworkConfig
+// and the audit's AuditConfig (sites without a domain, no per_site_overrides)
+// both satisfy it. Fields the lookup never reads stay out of the type.
+export interface SiteDomainLookupConfig {
+  sites?: Array<{
+    site_id: string;
+    domain?: SiteDomainConfig | null;
+  }>;
+  per_site_overrides?: Array<{
+    site_id: string;
+    overrides?: {
+      domain?: SiteDomainConfig;
+      [key: string]: unknown;
+    };
+  }>;
+}
+
 // site-address-lookup D1: one lookup for the site's current address. A recorded
 // ledger name wins once it parses as a hostname, preserving the host; a
 // populated but invalid name halts and never falls back to the config name;
 // no record falls back to the effective config name with its override rule.
-export function siteAddress(config: SatelliteNetworkConfig, ledger: NetworkLedger, siteId: string): string {
+// Fixture configs may omit per_site_overrides or a site's domain entirely;
+// those resolve '' so siteUrlFor's SITE_URL_MISSING fallback decides.
+export function siteAddress(config: SiteDomainLookupConfig, ledger: NetworkLedger, siteId: string): string {
   const name = ledger.sites.find((site) => site.site_id === siteId)?.domain?.name;
-  if (name === undefined) return effectiveSiteDomain(config, siteId).preferred_name;
+  if (name === undefined) {
+    const site = (config.sites ?? []).find((entry) => entry.site_id === siteId);
+    if (site === undefined) {
+      throw new DomainPurchaseHalt('SATELLITE_SITE_NOT_FOUND', 'Site is not declared in the satellite network config.', { site_id: siteId });
+    }
+    const override = (config.per_site_overrides ?? []).find((entry) => entry.site_id === siteId);
+    const preferred = override?.overrides?.domain ?? site.domain;
+    return preferred?.preferred_name ?? '';
+  }
   const host: string = name.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
   if (canonicalHostname(name) === null || host === '' || /[\/\\@?#\s]/.test(host)) {
     throw new DomainPurchaseHalt('LEDGER_DOMAIN_NAME_INVALID', `${siteId}: recorded ledger domain name "${name}" is not a valid domain name`, { site_id: siteId, name });
   }
   return host;
+}
+
+// one-build-freshness-rule: the writer's site-URL derivation, moved from
+// render-sites.ts so the audit can call it without a render import. Resolves
+// siteAddress, else the caller's fallback (the recorded build URL when the
+// site was built under a since-deleted domain), else SITE_URL_MISSING.
+export function siteUrlFor(
+  ledger: NetworkLedger,
+  config: SiteDomainLookupConfig,
+  siteId: string,
+  recordSiteUrl?: () => string | undefined,
+): string {
+  const name = siteAddress(config, ledger, siteId);
+  if (name.length > 0) return `https://${name}`;
+  const fallback = recordSiteUrl?.();
+  if (fallback !== undefined && fallback.length > 0) return fallback;
+  throw new DomainPurchaseHalt('SITE_URL_MISSING', `no ledger or config domain for ${siteId}`, { site_id: siteId });
 }
 
 export function inferAccountLabel(ledgerDomains: string[], registrarDomains: string[], homepageOutbound: string[], projectMoneySite: string, ambiguityRatio: number): LabelInference {

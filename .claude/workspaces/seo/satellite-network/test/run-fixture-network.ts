@@ -1229,6 +1229,16 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
       return 'skipped: ' + siteId + ' has no build record (chain-render step did not run)';
     }
   }
+  // build-freshness: seedChain restores the authored tokens.yaml while the
+  // record from chain-per-site-site-render binds the package-render bytes;
+  // materialize the same stamped tokens the render wrote (the rebind
+  // chainRunBuild applies) so record and tree agree.
+  for (const siteId of siteIds) {
+    const siteRoot = join(chainRoot(ctx), siteId);
+    const tokensPath = join(siteRoot, '05-design-system', 'tokens.yaml');
+    writeFileSync(tokensPath, sitePackageToTokensYaml(parseSitePackage(readFileSync(join(siteRoot, designRel, 'manifest.json'), 'utf8'))));
+    stampTokensFile(tokensPath);
+  }
   // Negative leg: the committed findings name the planted pair; verify
   // must emit site-2's design-review-request naming site-1 and site-2.
   await replayChainReviewLeg(ctx, 'negative', 'negative');

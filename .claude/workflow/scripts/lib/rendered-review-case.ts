@@ -26,6 +26,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { treeHashSync } from '../../../skills/_shared/libraries/tree-hash';
+import { currentBuildInputHashesSync } from '../../../skills/_shared/libraries/build-record';
 import {
   buildPhotoCarry,
   parseSiteReviewValue,
@@ -329,8 +330,11 @@ const SITE_INPUT_DIRS = ['01-persona', '02-schema', '03-ia', '04-content', '05-d
 
 // Seeds one site's input dirs, 07-build and 08-review/capture tree inside
 // consumerRoot and returns its seeded capture-manifest sha256 for
-// prior-review binding.
-const seedSite = (consumerRoot: string, siteRel: string, siteId: string, caseDir: string): string => {
+// prior-review binding. site_url is rewritten to the URL siteUrlFor
+// resolves for the seeded config (https:// + preferred_name, no trailing
+// slash) so the held-site freshness read stays clean; a case config without
+// a preferred_name keeps the recorded URL.
+const seedSite = (consumerRoot: string, siteRel: string, siteId: string, caseDir: string, siteUrl: string | null): string => {
   const siteCase = siteCaseDir(caseDir, siteId);
   for (const dir of SITE_INPUT_DIRS) {
     const src = path.join(siteCase, dir);
@@ -343,7 +347,11 @@ const seedSite = (consumerRoot: string, siteRel: string, siteId: string, caseDir
     const distRel = path.join(consumerRoot, buildRel, 'dist');
     const record = readJsonRecord(path.join(buildCase, 'build-record.json'), `sites/${siteId}/07-build/build-record.json`);
     record.site_id = siteId;
+    if (siteUrl !== null) record.site_url = siteUrl;
     record.dist_tree_hash = treeHashSync(distRel, []);
+    // build-freshness: the record binds to the seeded tree, so its input
+    // hashes are recomputed from case bytes like every other seeded hash.
+    record.input_hashes = currentBuildInputHashesSync(path.join(consumerRoot, siteRel));
     writeJson(path.join(consumerRoot, buildRel, 'build-record.json'), record);
   }
   const buildRecordHash = sha256File(path.join(consumerRoot, buildRel, 'build-record.json'));
@@ -428,9 +436,16 @@ export function seedRenderedReviewCase(consumerRoot: string, kase: RenderedRevie
     config,
   );
 
+  const preferredBySite = new Map(
+    (config.sites as JsonRecord[] | undefined ?? []).map((site) => [
+      site.site_id as string,
+      (site.domain as JsonRecord | null | undefined)?.preferred_name as string | undefined,
+    ]),
+  );
   const peerHashes = new Map<string, string>();
   for (const siteId of [kase.reviewed, ...kase.peers]) {
-    peerHashes.set(siteId, seedSite(consumerRoot, `${networkRel}/${siteId}`, siteId, kase.dir));
+    const preferred = preferredBySite.get(siteId);
+    peerHashes.set(siteId, seedSite(consumerRoot, `${networkRel}/${siteId}`, siteId, kase.dir, preferred === undefined ? null : 'https://' + preferred));
   }
 
   fs.mkdirSync(path.join(consumerRoot, reviewDirRel), { recursive: true });

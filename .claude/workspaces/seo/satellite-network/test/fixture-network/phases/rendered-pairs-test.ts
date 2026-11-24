@@ -22,6 +22,8 @@ import type {
 } from "../../../../../skills/_shared/libraries/satellite-review-records";
 import type { CaptureState } from "../../../../../skills/_shared/libraries/satellite-site-capture";
 import type { AuditHandoff } from "../../../../../skills/test-audit-satellite-network/scripts/audit-core";
+import { currentBuildInputHashesSync } from "../../../../../../skills/_shared/libraries/build-record";
+import { treeHashSync } from "../../../../../../skills/_shared/libraries/tree-hash";
 import type { AdvisoryResult } from "../../../../../skills/test-audit-satellite-network/scripts/network-near-similarity";
 import type { PageKind } from "../../../lib/satellite-vocabulary";
 import {
@@ -204,24 +206,21 @@ const writePairSite = (ctx: Ctx, spec: PairSite): string => {
     _schema_version: "1.0.0",
     images: [],
   });
+  // design_system_uniqueness compares recorded tokens hashes: real sites
+  // never share a design system, so the fixture's tokens differ per site.
+  writeText(
+    join(siteRoot, "05-design-system", "tokens.yaml"),
+    "theme_mode: light\naccent: " + spec.siteId + "\n",
+  );
+  // one-build-freshness-rule: real input hashes and the config
+  // preferred_name as site_url so the held-site freshness read is clean.
   writeJson(join(siteRoot, "07-build", "build-record.json"), {
     _schema_version: "1.0.0",
     site_id: spec.siteId,
     renderer_version: "1.0.0",
-    site_url: "https://" + spec.siteId + ".fixture.test",
-    dist_tree_hash: "pending",
-    input_hashes: {
-      persona: "x",
-      sitemap: "x",
-      page_schema: "x",
-      link_plan: "x",
-      dilutors: "x",
-      content: "x",
-      weave_manifest: "x",
-      tokens: sha256("tokens|" + spec.siteId),
-      images: "x",
-      variant_assignment: "x",
-    },
+    site_url: "https://" + spec.siteId + "-pair.example",
+    dist_tree_hash: treeHashSync(join(siteRoot, "07-build", "dist"), []),
+    input_hashes: currentBuildInputHashesSync(siteRoot),
   });
   return siteRoot;
 };
@@ -277,6 +276,15 @@ const writePairFavicon = async (
     png_size: 96,
   });
   writeFileSync(join(siteRoot, "07-build", "dist", "favicon.png"), png);
+  // build-freshness: the favicon lands inside dist during the build the
+  // fixture models, so the record re-pins dist_tree_hash over the
+  // post-favicon tree.
+  const recordPath = join(siteRoot, "07-build", "build-record.json");
+  if (existsSync(recordPath)) {
+    const record = readJson(recordPath) as Record<string, unknown>;
+    record.dist_tree_hash = treeHashSync(join(siteRoot, "07-build", "dist"), []);
+    writeJson(recordPath, record);
+  }
   return { mark_id: mark, linked_href: "/favicon.png", linked_sha256: pngSha };
 };
 

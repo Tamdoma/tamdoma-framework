@@ -42,6 +42,7 @@ import {
 import type { CaptureState } from '../../skills/_shared/libraries/satellite-site-capture';
 import { SITE_PACKAGE_DIR, sitePackageHash } from '../../skills/_shared/libraries/site-design';
 import { loadRenderedReviewCase, seedRenderedReviewCase, type RenderedReviewCase } from '../../workflow/scripts/lib/rendered-review-case';
+import { currentBuildInputHashesSync } from '../../skills/_shared/libraries/build-record';
 import { prepareRenderedReview } from '../../skills/test-audit-satellite-network/scripts/prepare-rendered-review';
 import { verifyRenderedReview } from '../../skills/test-audit-satellite-network/scripts/verify-rendered-review';
 import { buildPayload } from '../../skills/test-audit-satellite-network/scripts/audit-core';
@@ -70,6 +71,8 @@ const sha256File = (absPath: string): string =>
   fs.existsSync(absPath) ? sha256Hex(fs.readFileSync(absPath)) : 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 const loadJson = (filePath: string): Record<string, unknown> =>
   JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
+const writeJson = (filePath: string, value: Record<string, unknown>): void =>
+  fs.writeFileSync(filePath, JSON.stringify(value, null, 2) + '\n');
 
 const copyTree = (src: string, dest: string): void => {
   fs.mkdirSync(dest, { recursive: true });
@@ -175,7 +178,7 @@ const writeLedger = async (kase: RenderedReviewCase, affected: string[]): Promis
       site_type: site.site_type,
       current_state: 'audited',
       artifact_root: 'seo/satellite-network/' + kase.network_id + '/' + site.site_id,
-      domain: { mode: 'new', name: site.site_id + '-' + index + '.spine.test', status: 'planned' },
+      domain: { mode: 'new', name: site.domain?.preferred_name ?? site.site_id + '-' + index + '.spine.test', status: 'planned' },
       drip_state: 'pending',
       drip_last_run_ts: null,
       last_updated_at: now,
@@ -329,6 +332,13 @@ for (const spec of specCases) {
         // lands before prep so capture binds its hash (all-kind-design-review
         // D8 shape — the package is bytes, not a render input here).
         copyTree(PLANTED_PACKAGE, path.join(reviewedRoot, SITE_PACKAGE_DIR));
+        // build-freshness: the planted package is not a render input; the
+        // record re-pins over the planted tree like a rebuild would so the
+        // package-transition keys (variant_assignment, chrome_plan, design)
+        // stay fresh for prep.
+        const plantedRecord = loadJson(path.join(reviewedRoot, '07-build', 'build-record.json')) as Record<string, unknown>;
+        plantedRecord.input_hashes = currentBuildInputHashesSync(reviewedRoot);
+        writeJson(path.join(reviewedRoot, '07-build', 'build-record.json'), plantedRecord);
 
         // renderSites is gone from the review path; the ledger seeds the
         // affected set and config_hash like the recorded network.
@@ -499,6 +509,22 @@ for (const spec of specCases) {
         // reviewFreshness reads stale and verify halts SITE_REVIEW_STALE
         // before any envelope.
         fs.appendFileSync(path.join(reviewedRoot, SITE_PACKAGE_DIR, 'site.css'), '\n/* drift */\n');
+        // build-freshness: the drift is against the review's captured package
+        // hash, so the record re-pins over drifted bytes like a rebuild would;
+        // SITE_REVIEW_STALE still sees review-vs-package mismatch. The payload
+        // and review's build_record_hash re-pin with it (payload reuses the
+        // staged audit_run_id; review keeps its judged lattice).
+        const driftedRecord = loadJson(path.join(reviewedRoot, '07-build', 'build-record.json')) as Record<string, unknown>;
+        driftedRecord.input_hashes = currentBuildInputHashesSync(reviewedRoot);
+        writeJson(path.join(reviewedRoot, '07-build', 'build-record.json'), driftedRecord);
+        const payloadPath = path.join(reviewedRoot, '08-audit', 'per-site-comparison-payload.json');
+        const payload = loadJson(payloadPath) as { site_id: string; audit_run_id: string };
+        const rebuilt = await buildPayload(reviewedRoot, payload.site_id, payload.audit_run_id);
+        writeJson(payloadPath, { ...payload, source_artifact_hashes: rebuilt.source_artifact_hashes });
+        const reviewPath = path.join(reviewedRoot, '08-review', 'site-review.json');
+        const review = loadJson(reviewPath) as Record<string, unknown>;
+        review.build_record_hash = sha256File(path.join(reviewedRoot, '07-build', 'build-record.json'));
+        writeJson(reviewPath, review);
         const message = await haltMessage(() => verifyRenderedReview(gateHandoff(kase.network_id)));
         for (const detail of ['SITE_REVIEW_STALE', kase.reviewed]) {
           expect(message).toContain(detail);

@@ -12,7 +12,7 @@ import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/
 import { setGateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
-import { BuildRecordHalt, buildRecordFileHash, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
+import { BuildRecordHalt, buildFreshness, buildRecordFileHash, type BuildRecord, SITE_RENDER_PHASE } from '../../_shared/libraries/build-record';
 import { parseReviewEnvelope, reviewFreshness, ReviewRecordHalt, type PairCoverage, type RenderedReviewEnvelope, type ReviewResult } from '../../_shared/libraries/satellite-review-records';
 import { readSitemap } from '../../_shared/libraries/satellite-site-capture';
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -94,26 +94,24 @@ export const assertReviewedBuilds = async (networkId: string, ledger: NetworkLed
   for (const site of checkedSites) {
     const siteId = site.site_id;
     const siteRoot = path.join(networkRoot, siteId);
-    let record: Awaited<ReturnType<typeof parseBuildRecord>>;
+    let record: BuildRecord;
+    let distHash: string;
+    let changedInputs: string[];
     try {
-      record = await parseBuildRecord(siteRoot);
+      ({ record, distHash, changedInputs } = await buildFreshness(siteRoot, rendererSiteUrl(ledger, siteId)));
     } catch (error) {
       if (error instanceof BuildRecordHalt) {
         throw new Error(`SATELLITE_APPROVAL_BUILD_RECORD_INVALID: site=${siteId} ${error.field}: ${error.message}`);
       }
       throw error;
     }
-    const [auditedHash, currentHash] = await Promise.all([
-      readAuditedDistHash(siteRoot, siteId),
-      treeHash(path.join(siteRoot, '07-build', 'dist'), [])
-    ]);
+    const auditedHash = await readAuditedDistHash(siteRoot, siteId);
     const recordedHash = recordedRenderHash(ledger, siteId);
-    if (auditedHash !== currentHash || recordedHash !== currentHash || record.dist_tree_hash !== currentHash) {
-      throw new Error(`SATELLITE_APPROVAL_DIST_STALE: site=${siteId} audited=${auditedHash} recorded=${recordedHash} record=${record.dist_tree_hash} current=${currentHash}`);
+    if (auditedHash !== distHash || recordedHash !== distHash || record.dist_tree_hash !== distHash) {
+      throw new Error(`SATELLITE_APPROVAL_DIST_STALE: site=${siteId} audited=${auditedHash} recorded=${recordedHash} record=${record.dist_tree_hash} current=${distHash}`);
     }
-    const stale = await staleBuildInputs(siteRoot, record, rendererSiteUrl(ledger, siteId));
-    if (stale.length > 0) {
-      throw new Error(`SATELLITE_APPROVAL_BUILD_INPUTS_STALE: site=${siteId} changed=${stale.join(',')}`);
+    if (changedInputs.length > 0) {
+      throw new Error(`SATELLITE_APPROVAL_BUILD_INPUTS_STALE: site=${siteId} changed=${changedInputs.join(',')}`);
     }
     const result = resultsBySite.get(siteId);
     if (result === undefined) {
@@ -173,7 +171,7 @@ export async function approveSatelliteGate(networkId: string, nowIso: string, ca
 
   const readiness = await readDeployReadiness(networkId);
   if (readiness.overall_status !== 'pass') {
-    throw new Error(`SATELLITE_APPROVAL_BLOCKED: expected overall_status pass, got ${readiness.overall_status}`);
+    throw new Error(`SATELLITE_APPROVAL_BLOCKED: expected overall_status pass, got ${readiness.overall_status}${readiness.halt_code !== undefined ? ` (halt_code=${readiness.halt_code})` : ''}`);
   }
 
   const config = await readSatelliteConfig(networkId);

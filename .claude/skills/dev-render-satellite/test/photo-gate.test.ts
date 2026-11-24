@@ -65,6 +65,7 @@ import {
 	RenderNetworkHalt,
 	renderSites,
 } from "../scripts/render-sites";
+import { currentBuildInputHashesSync } from "../../_shared/libraries/build-record";
 import { markCandidates } from "../../../shared/favicon-marks/draw";
 import type {
 	NetworkLedger,
@@ -109,6 +110,9 @@ const FROZEN_PIN = readdirSync(RENDERERS_DIR)
  * Write a schema-valid build record (parseBuildRecord requires every
  * input_hashes key) pinning the site to the frozen pooled renderer — the
  * built-site state resolveRendererVersion and ensureNetworkAssignments read.
+ * one-build-freshness-rule: the record carries the real input hashes and the
+ * site_url the freshness rule resolves (ledger name, then preferred_name),
+ * so a held pinned site reads fresh.
  */
 function pinSite(id: string): void {
 	const root = siteRootOf(ctx, id);
@@ -117,11 +121,9 @@ function pinSite(id: string): void {
 		_schema_version: "1.0.0",
 		site_id: id,
 		renderer_version: FROZEN_PIN,
-		site_url: `https://${id}.fixture.test`,
+		site_url: resolvedSiteUrl(id),
 		dist_tree_hash: sha256(id + "|pinned-dist"),
-		input_hashes: Object.fromEntries(
-			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
-		),
+		input_hashes: currentBuildInputHashesSync(root),
 	});
 }
 
@@ -710,16 +712,30 @@ const assignmentFile = (id: string, source: string, slots: Record<string, string
 		...(profile === undefined ? {} : { profile }),
 	});
 };
+// one-build-freshness-rule: resolved site_url (ledger name, then
+// preferred_name) plus real input hashes so the held-site freshness read
+// stays clean.
+const resolvedSiteUrl = (id: string): string => {
+	const ledger = existsSync(join(ctx.controlRoot, "ledger.json"))
+		? readJson<{ sites?: Array<{ site_id: string; domain?: { name?: string } | null }> }>(join(ctx.controlRoot, "ledger.json"))
+		: { sites: [] };
+	const config = readJson<{ sites?: Array<{ site_id: string; domain?: { preferred_name?: string } | null }> }>(
+		join(ctx.controlRoot, "satellite-network-config.json"),
+	);
+	const name = (ledger.sites ?? []).find((site) => site.site_id === id)?.domain?.name
+		?? (config.sites ?? []).find((site) => site.site_id === id)?.domain?.preferred_name
+		?? id + ".fixture.test";
+	return "https://" + name;
+};
+
 const buildRecordFor = (id: string, version: string): void =>
 	writeJson(join(siteRoot(id), "07-build", "build-record.json"), {
 		_schema_version: "1.0.0",
 		site_id: id,
 		renderer_version: version,
-		site_url: `https://${id}.fixture.test`,
+		site_url: resolvedSiteUrl(id),
 		dist_tree_hash: sha256(id + "-dist"),
-		input_hashes: Object.fromEntries(
-			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
-		),
+		input_hashes: currentBuildInputHashesSync(siteRoot(id)),
 	});
 
 /** Deterministic slots from the shipped module table, never hand-copied ids. */

@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { listFiles } from "./tree-hash";
+import { listFiles, listFilesSync } from "./tree-hash";
 
 export const HOMEPAGE_DESIGN_DIR = join("05-design-system", "homepage-design");
 
@@ -273,5 +273,37 @@ export async function homepageDesignHash(siteRoot: string): Promise<string> {
   }
   const displayPath = join(siteRoot, "04-content", "home-display.json");
   if (existsSync(displayPath)) push("04-content/home-display.json", await readFile(displayPath));
+  return hash.digest("hex");
+}
+
+// Synchronous twin for sync seed helpers (the byte format must stay identical
+// to homepageDesignHash): same fixed-order push sequence over readFileSync.
+export function homepageDesignHashSync(siteRoot: string): string {
+  const hash = createHash("sha256");
+  const designDir = join(siteRoot, HOMEPAGE_DESIGN_DIR);
+  const manifestPath = join(designDir, "manifest.json");
+  if (!existsSync(manifestPath)) return hash.digest("hex");
+  const push = (name: string, body: Buffer): void => {
+    hash.update(Buffer.concat([Buffer.from(`${name}:${body.length}:`, "utf8"), body]));
+  };
+  const manifest = manifestJson(readFileSync(manifestPath, "utf8"));
+  if (!isRecord(manifest)) {
+    throw new HomepageDesignHalt("DESIGN_MANIFEST_VERSION", "root", "expected object");
+  }
+  push("manifest_version", Buffer.from(canonicalJson(manifest.manifest_version), "utf8"));
+  push("direction", Buffer.from(canonicalJson(manifest.direction), "utf8"));
+  push("palette", Buffer.from(canonicalJson(manifest.palette), "utf8"));
+  push("fonts", Buffer.from(canonicalJson(fontInputs(manifest.fonts)), "utf8"));
+  push("home.html", readFileSync(join(designDir, "home.html")));
+  push("home.css", readFileSync(join(designDir, "home.css")));
+  const fontsDir = join(designDir, "fonts");
+  if (existsSync(fontsDir)) {
+    for (const filePath of listFilesSync(fontsDir, [])) {
+      const name = relative(designDir, filePath).split(sep).join("/");
+      push(name, readFileSync(filePath));
+    }
+  }
+  const displayPath = join(siteRoot, "04-content", "home-display.json");
+  if (existsSync(displayPath)) push("04-content/home-display.json", readFileSync(displayPath));
   return hash.digest("hex");
 }

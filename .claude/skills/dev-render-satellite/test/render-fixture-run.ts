@@ -48,6 +48,8 @@ import {
 } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { currentBuildInputHashesSync } from "../../_shared/libraries/build-record";
+import { treeHash } from "../../_shared/libraries/tree-hash";
 import {
 	activateRunRoot,
 	appendSitePagesCoverage,
@@ -113,7 +115,29 @@ function frozenCurrentVersion(skillRoot: string): string {
  * Pin every seeded site to the frozen pooled renderer: a schema-valid
  * build-record.json (parseBuildRecord requires every input_hashes key) so
  * resolveRendererVersion returns the pin instead of RENDERER_VERSION.
+ * one-build-freshness-rule: input_hashes carry the real seeded input hashes
+ * and site_url resolves the way siteUrlFor resolves (ledger name, then
+ * config preferred_name, then the fixture fallback), so a held pinned site
+ * reads fresh until a producer rewrites its record.
  */
+function pinnedSiteUrl(ctx: RunRoot, siteId: string): string {
+	const ledger = existsSync(join(ctx.controlRoot, "ledger.json"))
+		? readJson<{
+			sites?: Array<{ site_id: string; domain?: { name?: string } | null }>;
+		}>(join(ctx.controlRoot, "ledger.json"))
+		: { sites: [] };
+	const ledgerName = (ledger.sites ?? []).find(
+		(site) => site.site_id === siteId,
+	)?.domain?.name;
+	const config = readJson<{
+		sites?: Array<{ site_id: string; domain?: { preferred_name?: string } | null }>;
+	}>(join(ctx.controlRoot, "satellite-network-config.json"));
+	const preferred = (config.sites ?? []).find(
+		(site) => site.site_id === siteId,
+	)?.domain?.preferred_name;
+	return "https://" + (ledgerName ?? preferred ?? siteId + ".fixture.test");
+}
+
 function pinSeededSites(ctx: RunRoot, version: string): void {
 	for (const name of readdirSync(ctx.artifactRoot)) {
 		const siteRoot = siteRootOf(ctx, name);
@@ -122,25 +146,9 @@ function pinSeededSites(ctx: RunRoot, version: string): void {
 			_schema_version: "1.0.0",
 			site_id: name,
 			renderer_version: version,
-			site_url: "https://" + name + ".fixture.test",
+			site_url: pinnedSiteUrl(ctx, name),
 			dist_tree_hash: sha256(name + "|pinned-dist"),
-			input_hashes: Object.fromEntries(
-				[
-					"persona",
-					"sitemap",
-					"page_schema",
-					"link_plan",
-					"dilutors",
-					"content",
-					"weave_manifest",
-					"tokens",
-					"images",
-					"variant_assignment",
-					"chrome",
-					"chrome_plan",
-					"design",
-				].map((key) => [key, sha256(name + "|" + key)]),
-			),
+			input_hashes: currentBuildInputHashesSync(siteRoot),
 		});
 	}
 }
@@ -384,10 +392,15 @@ async function fabricateHeldSites(
 		(entry.domain as Record<string, unknown>).preferred_name =
 			`${fakeId.replaceAll("-", "")}.fixture.test`;
 		config.sites.push(entry);
-		await writeFabricatedHeldSite(ctx, fakeId, mark);
 		held[fakeId] = mark;
 	}
+	// Written before the fabricated sites so each held site's build record
+	// resolves the site_url siteUrlFor reads from this config.
 	writeJson(configPath, config);
+	for (const [index, mark] of marks.entries()) {
+		const fakeId = `site-${maxId + 1 + index}`;
+		await writeFabricatedHeldSite(ctx, fakeId, mark);
+	}
 	return { held };
 }
 
@@ -518,20 +531,9 @@ async function writeFabricatedHeldSite(
 		_schema_version: "1.0.0",
 		site_id: siteId,
 		renderer_version: "1.0.0",
-		site_url: "https://" + siteId + ".fixture.test",
-		dist_tree_hash: "pending",
-		input_hashes: {
-			persona: "x",
-			sitemap: "x",
-			page_schema: "x",
-			link_plan: "x",
-			dilutors: "x",
-			content: "x",
-			weave_manifest: "x",
-			tokens: sha256("tokens|" + siteId),
-			images: "x",
-			variant_assignment: "x",
-		},
+		site_url: pinnedSiteUrl(ctx, siteId),
+		dist_tree_hash: await treeHash(dist, []),
+		input_hashes: currentBuildInputHashesSync(siteRoot),
 	});
 	writeJson(join(siteRoot, "07-build", "favicon-assignment.json"), {
 		schema_version: "1.0.0",
@@ -1417,22 +1419,9 @@ const writeBuildRecord = (
 		_schema_version: "1.0.0",
 		site_id: siteId,
 		renderer_version: version,
-		site_url: `https://${siteId}.fixture.test`,
+		site_url: pinnedSiteUrl(ctx, siteId),
 		dist_tree_hash: sha256(siteId + "-dist"),
-		input_hashes: Object.fromEntries(
-			[
-				"persona",
-				"sitemap",
-				"page_schema",
-				"link_plan",
-				"dilutors",
-				"content",
-				"weave_manifest",
-				"tokens",
-				"images",
-				"variant_assignment",
-			].map((key) => [key, sha256(siteId + "|" + key)]),
-		),
+		input_hashes: currentBuildInputHashesSync(siteRootOf(ctx, siteId)),
 	});
 
 const assignmentDoc = (ctx: RunRoot, siteId: string) =>
@@ -2283,22 +2272,9 @@ async function main(): Promise<void> {
 			_schema_version: "1.0.0",
 			site_id: siteId,
 			renderer_version: version,
-			site_url: `https://${siteId}.fixture.test`,
+			site_url: pinnedSiteUrl(ctx, siteId),
 			dist_tree_hash: sha256(`${siteId}|prior-dist`),
-			input_hashes: Object.fromEntries(
-				[
-					"persona",
-					"sitemap",
-					"page_schema",
-					"link_plan",
-					"dilutors",
-					"content",
-					"weave_manifest",
-					"tokens",
-					"images",
-					"variant_assignment",
-				].map((k) => [k, sha256(`${siteId}|${k}`)]),
-			),
+			input_hashes: currentBuildInputHashesSync(siteRootOf(ctx, siteId)),
 		});
 	}
 

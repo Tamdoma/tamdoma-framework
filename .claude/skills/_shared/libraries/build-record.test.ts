@@ -4,8 +4,10 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  buildFreshness,
   buildRecordPath,
   currentBuildInputHashes,
+  currentBuildInputHashesSync,
   ledgerBuildContract,
   parseBuildRecord,
   staleBuildInputs,
@@ -122,6 +124,44 @@ test("currentBuildInputHashes returns all thirteen keys", async () => {
     "link_plan", "page_schema", "persona", "sitemap", "tokens",
     "variant_assignment", "weave_manifest",
   ]);
+});
+
+// one-build-freshness-rule: the sync twin mirrors the async body byte-for-
+// byte on every lane a seed helper can reach — no files, a homepage-design
+// manifest, and a site-design package.
+test("currentBuildInputHashesSync matches currentBuildInputHashes on bare, homepage-design and package sites", async () => {
+  const bare = makeSite();
+  expect(currentBuildInputHashesSync(bare)).toEqual(await currentBuildInputHashes(bare));
+
+  const designed = makeSite();
+  const designDir = join(designed, "05-design-system", "homepage-design");
+  mkdirSync(designDir, { recursive: true });
+  writeFileSync(join(designDir, "manifest.json"), JSON.stringify({
+    manifest_version: 1, direction: "test direction", palette: {}, fonts: [],
+  }) + "\n");
+  writeFileSync(join(designDir, "home.html"), "<main>home</main>\n");
+  writeFileSync(join(designDir, "home.css"), "body{}\n");
+  expect(currentBuildInputHashesSync(designed)).toEqual(await currentBuildInputHashes(designed));
+
+  const packaged = makePackageSite();
+  expect(currentBuildInputHashesSync(packaged)).toEqual(await currentBuildInputHashes(packaged));
+});
+
+test("buildFreshness parses the record, hashes dist and names changed inputs", async () => {
+  const siteRoot = makeSite();
+  mkdirSync(join(siteRoot, "07-build", "dist"), { recursive: true });
+  writeFileSync(join(siteRoot, "07-build", "dist", "index.html"), "<html></html>\n");
+  const built = await currentBuildInputHashes(siteRoot);
+  await writeBuildRecord(siteRoot, { ...record, input_hashes: built });
+  const fresh = await buildFreshness(siteRoot, record.site_url);
+  expect(fresh.record.site_url).toBe(record.site_url);
+  expect(fresh.distHash).toMatch(/^[0-9a-f]{64}$/);
+  expect(fresh.changedInputs).toEqual([]);
+  writeFileSync(join(siteRoot, "01-persona", "persona.json"), "{\"name\":\"edited\"}\n");
+  const stale = await buildFreshness(siteRoot, record.site_url);
+  expect(stale.changedInputs).toEqual(["persona"]);
+  const wrongUrl = await buildFreshness(siteRoot, "https://other.example");
+  expect(wrongUrl.changedInputs).toEqual(["persona", "site_url"]);
 });
 
 test("parseBuildRecord accepts a record that still carries built_at", async () => {

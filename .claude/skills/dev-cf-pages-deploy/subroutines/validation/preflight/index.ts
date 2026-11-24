@@ -4,7 +4,7 @@ import { readJsonFile } from "../../../scripts/libraries/atomic-write";
 import { treeHash } from "../../../../_shared/libraries/tree-hash";
 import { halt } from "../../../scripts/libraries/halt-codes";
 import { findLedgerSite, readLedger, readRecordedOutputHash } from "../../../scripts/libraries/ledger";
-import { buildRecordFileHash, ledgerBuildContract, parseBuildRecord, staleBuildInputs } from "../../../../_shared/libraries/build-record";
+import { buildFreshness, buildRecordFileHash, ledgerBuildContract } from "../../../../_shared/libraries/build-record";
 import { openCycleSite } from "../../../../../workspaces/seo/satellite-network/lib/update-cycle";
 import type { NetworkLedger } from "../../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH, BUILD_SUMMARY_PATH, DEPLOY_LOG_PATH, DOMAIN_PURCHASE_LOG_PATH } from "../../../scripts/libraries/paths";
@@ -67,17 +67,17 @@ export const assertBuildFresh = async (siteRoot: string, recordedHash: string | 
 // site-render output_hash, plus every recorded input hash (staleBuildInputs names
 // each changed key, including site_url when the ledger domain moved).
 export const assertRendererBuildFresh = async (siteRoot: string, recordedHash: string | null, siteUrl: string): Promise<string> => {
-  const record = await parseBuildRecord(siteRoot);
+  // one-build-freshness-rule: the shared freshness read; this caller keeps
+  // STALE_BUILD_DETECTED for both dist drift and input drift.
+  const { record, distHash, changedInputs } = await buildFreshness(siteRoot, siteUrl);
   if (!recordedHash) {
     halt("MISSING_RECORDED_HASH", "ledger phase_log has no completed site-render output_hash", "validation/preflight", { site_root: siteRoot });
   }
-  const distHash = await treeHash(path.join(siteRoot, BUILD_DIST_PATH), []);
   if (recordedHash !== distHash || record.dist_tree_hash !== distHash) {
     halt("STALE_BUILD_DETECTED", "dist tree hash differs from recorded build baseline", "validation/preflight", { recorded_hash: recordedHash, record_hash: record.dist_tree_hash, current_hash: distHash });
   }
-  const changed = await staleBuildInputs(siteRoot, record, siteUrl);
-  if (changed.length > 0) {
-    halt("STALE_BUILD_DETECTED", "build inputs changed since render: " + changed.join(", "), "validation/preflight", { changed_inputs: changed.join(","), site_root: siteRoot });
+  if (changedInputs.length > 0) {
+    halt("STALE_BUILD_DETECTED", "build inputs changed since render: " + changedInputs.join(", "), "validation/preflight", { changed_inputs: changedInputs.join(","), site_root: siteRoot });
   }
   return distHash;
 };

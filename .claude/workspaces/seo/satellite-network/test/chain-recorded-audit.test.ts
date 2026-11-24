@@ -23,10 +23,14 @@ import {
   chainRunBuild,
   executeSteps,
   runPhases,
+  withChainRunRoot,
   type Ctx,
   type FixtureStep
 } from './run-fixture-network';
-import { RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
+import { renderSites, RenderNetworkHalt, RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
+import { prepareRenderedReview } from '../../../../skills/test-audit-satellite-network/scripts/prepare-rendered-review';
+import { readDeployReadiness, readNetworkLedger, updateNetworkLedger, writeSiteState } from '../scripts/satellite-ledger';
+import { networkLedgerPath } from '../lib/network-paths';
 import { chainTest } from './chain-test';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -82,6 +86,109 @@ const throughDesignCheck = (): FixtureStep[] =>
 const siteIdsOf = (ctx: Ctx): string[] => chainConfigSites(ctx);
 
 describe('chain recorded audit', () => {
+  chainTest(import.meta.path, 'a stale held site blocks network-build and review prep until the same network is rebuilt', async () => {
+    const project = createTempProjectRoot('chain-build-freshness-');
+    const savedCapture = process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+    try {
+      const ctx = ctxFor(project.root);
+      await executeSteps(throughDesignCheck(), ctx);
+      await chainRunBuild(ctx);
+      process.env.SATELLITE_REVIEW_CAPTURE_STUB = '1';
+
+      const networkRoot: string = chainRoot(ctx);
+      const tokensPath: string = join(networkRoot, 'site-2', '05-design-system', 'tokens.yaml');
+      const reviewManifest: string = join(networkRoot, '08-review', 'review-manifest.yaml');
+      const originalTokens: string = readFileSync(tokensPath, 'utf8');
+      const staleDetails: readonly string[] = ['site-2', 'tokens', 're-enter network-build', 'BUILD_INPUTS_STALE'];
+
+      await withChainRunRoot(ctx, async () => {
+        expect((await readDeployReadiness(CHAIN_NETWORK_ID)).overall_status).toBe('pass');
+        // Editing generated tokens leaves the peer's prior build on disk.
+        writeFileSync(tokensPath, originalTokens + '\n# changed after the build\n');
+
+        process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = manifest.versions.lighthouse;
+        try {
+          await renderSites(CHAIN_NETWORK_ID, ['site-1'], {
+            audit_evidence_dir: join(EVIDENCE_DIR, 'v1')
+          });
+          throw new Error('network-build accepted the stale peer');
+        } catch (error) {
+          if (!(error instanceof RenderNetworkHalt)) throw error;
+          expect(error.code).toBe('NETWORK_BUILD_FAILED');
+          for (const detail of staleDetails) expect(error.message).toContain(detail);
+        }
+        const ledger = await readNetworkLedger(CHAIN_NETWORK_ID);
+        const failedBuild = ledger.phase_log.filter((entry) => entry.phase === 'network-build').at(-1);
+        expect(failedBuild?.status).toBe('failed');
+        for (const detail of staleDetails) expect(failedBuild?.error).toContain(detail);
+        expect(await readDeployReadiness(CHAIN_NETWORK_ID)).toMatchObject({
+          _schema_version: '2.0.0', overall_status: 'blocked', halt_code: 'BUILD_INPUTS_STALE'
+        });
+
+        try {
+          await prepareRenderedReview(CHAIN_NETWORK_ID);
+          throw new Error('review prep accepted the stale peer');
+        } catch (error) {
+          if (!(error instanceof Error)) throw error;
+          expect(error.message).toContain('BUILD_INPUTS_STALE');
+          for (const detail of staleDetails) expect(error.message).toContain(detail);
+        }
+        expect(existsSync(reviewManifest)).toBe(false);
+
+        // A held site re-entering the build (the legal planned -> building
+        // transition) keeps its stale record and payload: the same gates
+        // must still refuse it.
+        await writeSiteState(CHAIN_NETWORK_ID, 'site-2', 'building');
+        try {
+          await renderSites(CHAIN_NETWORK_ID, ['site-1'], {
+            audit_evidence_dir: join(EVIDENCE_DIR, 'v1')
+          });
+          throw new Error('network-build accepted the stale building peer');
+        } catch (error) {
+          if (!(error instanceof RenderNetworkHalt)) throw error;
+          expect(error.code).toBe('NETWORK_BUILD_FAILED');
+          for (const detail of staleDetails) expect(error.message).toContain(detail);
+        }
+        expect(await readDeployReadiness(CHAIN_NETWORK_ID)).toMatchObject({
+          _schema_version: '2.0.0', overall_status: 'blocked', halt_code: 'BUILD_INPUTS_STALE'
+        });
+        try {
+          await prepareRenderedReview(CHAIN_NETWORK_ID);
+          throw new Error('review prep accepted the stale building peer');
+        } catch (error) {
+          if (!(error instanceof Error)) throw error;
+          expect(error.message).toContain('BUILD_INPUTS_STALE');
+          for (const detail of staleDetails) expect(error.message).toContain(detail);
+        }
+        // The recorded evidence binds the fixture's standing 'planned'
+        // row, which the transition table cannot reach back from
+        // 'building', so restore it directly for the rebuild leg below.
+        await updateNetworkLedger(networkLedgerPath(CHAIN_NETWORK_ID), (ledger) => {
+          const site = ledger.sites.find((entry) => entry.site_id === 'site-2');
+          if (site === undefined) throw new Error('site-2 missing from ledger');
+          site.current_state = 'planned';
+          return ledger;
+        });
+      });
+
+      // Rebuild through the real renderer. It regenerates tokens from the
+      // package, so the replay's bound inputs are restored by the writer.
+      await chainRunBuild(ctx);
+      await withChainRunRoot(ctx, async () => {
+        expect(readFileSync(tokensPath, 'utf8')).toBe(originalTokens);
+        const readiness = await readDeployReadiness(CHAIN_NETWORK_ID);
+        expect(readiness.overall_status).toBe('pass');
+        expect(readiness.halt_code).toBeUndefined();
+        await prepareRenderedReview(CHAIN_NETWORK_ID);
+        expect(existsSync(reviewManifest)).toBe(true);
+      });
+    } finally {
+      if (savedCapture === undefined) delete process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+      else process.env.SATELLITE_REVIEW_CAPTURE_STUB = savedCapture;
+      project.cleanup();
+    }
+  }, 30_000);
+
   chainTest(import.meta.path, 'the chain builds replay recorded evidence with tool stubs on PATH', async () => {
     const project = createTempProjectRoot('chain-recorded-audit-');
     const { markers, binDir } = shimBin(project.root);
