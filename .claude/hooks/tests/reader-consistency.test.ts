@@ -302,7 +302,7 @@ test('composition validation boundary: validateCompositionRules consumes this fi
 });
 
 test('composition validation binary: committed fixture runner stays green', () => {
-  const r = run(['node', rulesFixturesScript]);
+  const r = run(['bun', rulesFixturesScript]);
   expect(r.code === 0, 'rules fixture binary failed: ' + r.stdout + r.stderr).toBe(true);
   expect(r.stdout).toContain('PASS pages-required-negative');
 });
