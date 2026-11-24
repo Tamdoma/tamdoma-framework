@@ -1,0 +1,18 @@
+{
+  "session_id": "bb5d5bf1-7291-4fd6-b274-d50575fb59bc",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-ecommerce-r3-wireframes-ecommerce-consume-gtlxmq/bb5d5bf1-7291-4fd6-b274-d50575fb59bc.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "8cd365af-6057-44f0-a037-157ffb194cae",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a89c9ad27d9c57cf6",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-ecommerce-r3-wireframes-ecommerce-consume-gtlxmq/bb5d5bf1-7291-4fd6-b274-d50575fb59bc/subagents/agent-a89c9ad27d9c57cf6.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

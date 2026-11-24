@@ -1,15 +1,23 @@
 reads:
   - read: united-states--sencha-green-tea
     topics:
-      - topic: Sencha overview and character
+      - topic: Sencha product overview
         usable_page1: 5
         usable_page2: 5
-        winners_with: 5
+        winners_with: 4
         page2_with: 5
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Flavor profile
+      - topic: What sencha is
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Sencha flavor and aroma
         usable_page1: 5
         usable_page2: 5
         winners_with: 2
@@ -52,28 +60,12 @@ reads:
       - topic: Organic certification
         usable_page1: 5
         usable_page2: 5
-        winners_with: 0
+        winners_with: 1
         page2_with: 1
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Organic and decaf versions
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Loose leaf or sachets
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: What's inside
+      - topic: Ingredients and contents
         usable_page1: 5
         usable_page2: 5
         winners_with: 0
@@ -113,7 +105,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Common sencha questions
+      - topic: Sencha questions
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -129,7 +121,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Brand heritage
+      - topic: Brand history and heritage
         usable_page1: 5
         usable_page2: 5
         winners_with: 1

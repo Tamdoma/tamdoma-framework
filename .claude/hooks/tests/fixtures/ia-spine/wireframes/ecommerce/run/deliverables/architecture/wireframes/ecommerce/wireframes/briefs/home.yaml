@@ -8,27 +8,27 @@ required_sections:
       kind: default
       ref: hero
     required_topics: []
-    resolution_brief: Says what the shop sells and to whom, an online loose-leaf tea shop shipping within the United States, as business/info.md states.
+    resolution_brief: Tells the visitor at once that Fernhollow Tea Co. is an online loose-leaf tea shop that ships within the United States.
     word_ceiling: null
   - section_id: services-grid
     source:
       kind: default
       ref: services-grid
     required_topics: []
-    resolution_brief: Shows the shop's departments and their categories as the department records list them, green tea (Sencha, Matcha) and black tea (Assam, Earl Grey), each linking to its page.
+    resolution_brief: Gives an overview of the shop's two departments, green tea and black tea, and leads the visitor into their categories.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: default
       ref: trust-signals
     required_topics: []
-    resolution_brief: Gives the shopper the reasons to buy with confidence that facts/trust.yaml and policies/shipping.md state, 30-day returns on unopened tea, US dollar prices with no hidden fees and 3-5 business day standard shipping.
+    resolution_brief: Shows the shop's stated buying terms, 30-day returns on unopened tea and US dollar prices with no hidden fees at checkout.
     word_ceiling: null
   - section_id: service-area-map
     source:
       kind: default
       ref: service-area-map
     required_topics: []
-    resolution_brief: Shows where the shop delivers, the United States only, as business/info.md and policies/shipping.md state.
+    resolution_brief: Shows where the shop delivers, the United States only, with standard shipping of 3-5 business days.
     word_ceiling: null
 prohibited_sections: []

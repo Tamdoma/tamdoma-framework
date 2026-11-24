@@ -9,64 +9,57 @@ required_sections:
   - section_id: hero
     source:
       kind: consensus
-      ref: united-states--sencha-green-tea#Sencha overview and character
+      ref: united-states--sencha-green-tea#Sencha product overview
     required_topics: []
-    resolution_brief: Names the category and tells the shopper what sencha is, what the word means and why it is the everyday green tea of Japan, in general terms about the tea rather than about this shop's own leaf.
+    resolution_brief: Gives the shopper a quick picture of sencha as a tea to buy, its style, its leaf and its cup, and names the size the shop sells, the 100 g pack, without describing any product detail the records do not hold.
     word_ceiling: null
   - section_id: product-card-grid
     source:
       kind: default
       ref: product-card-grid
     required_topics: []
-    resolution_brief: Shows every sencha product the shop sells as a card with its name, pack size and US dollar price, taken from the product records under products/sample-products/.
+    resolution_brief: Lists each sencha product the shop sells with its name, size and US dollar price as the product records give them.
     word_ceiling: null
   - section_id: category-sidebar
     source:
       kind: default
       ref: category-sidebar
     required_topics: []
-    resolution_brief: Lets the shopper move between the shop's departments and categories as the department records list them, green tea (Sencha, Matcha) and black tea (Assam, Earl Grey).
+    resolution_brief: Lets the shopper move between the green tea categories, sencha and matcha, and across to the black tea department.
     word_ceiling: null
-  - section_id: flavor-profile
+  - section_id: tea-intro
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Flavor profile
+      ref: united-states--sencha-green-tea#What sencha is
     required_topics: []
-    resolution_brief: Tells the shopper what sencha generally tastes like and which growing and making choices move that taste.
+    resolution_brief: Explains what sencha is, where it sits among Japanese green teas and how it tastes, so a shopper new to it knows what to expect in the cup.
     word_ceiling: null
-  - section_id: origin-and-harvest
+  - section_id: buying-guide-layout
     source:
       kind: rare
       ref: united-states--sencha-green-tea#Origin and growing region
     required_topics: []
-    resolution_brief: Explains where sencha is grown in Japan, which cultivars are common and how the harvest flush shapes the tea, as general tea knowledge. No record names the origin, cultivar or harvest of the shop's own sencha, so the section does not attribute one to it.
-    word_ceiling: null
-  - section_id: processing-and-steaming
-    source:
-      kind: rare
-      ref: united-states--sencha-green-tea#Processing and steaming level
-    required_topics: []
-    resolution_brief: Explains how sencha is made and how light, medium and deep steaming differ in the cup, as general tea knowledge, with the steaming levels compared side by side.
+    resolution_brief: Explains how growing region, cultivar, harvest time and steaming level shape a sencha, as general knowledge about the tea, so the shopper can judge one sencha against another. It does not say where the shop's own teas are grown or how they are made, since no record states it.
     word_ceiling: null
   - section_id: brewing-guide
     source:
       kind: rare
       ref: united-states--sencha-green-tea#Brewing instructions
     required_topics: []
-    resolution_brief: Tells the shopper how to brew sencha hot and cold, with water temperature, leaf amount, steep time and re-steeps, and the mistakes that make it bitter.
+    resolution_brief: Shows how to brew sencha well at home, hot and cold, with water temperature, leaf amount, steep time and repeat infusions.
     word_ceiling: null
-  - section_id: caffeine-and-health
+  - section_id: health-and-caffeine
     source:
       kind: rare
       ref: united-states--sencha-green-tea#Caffeine content
     required_topics: []
-    resolution_brief: Tells the shopper roughly how much caffeine sencha has next to coffee and other teas, and what is commonly said about green tea compounds and health with the limits of that evidence stated, followed by the FDA disclosure from facts/trust.yaml word for word.
+    resolution_brief: Tells the shopper how much caffeine sencha has next to coffee and other teas, and what health effects green tea is linked to, with the limits of that evidence and the FDA disclosure shown in full.
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Common sencha questions
+      ref: united-states--sencha-green-tea#Sencha questions
     required_topics: []
-    resolution_brief: Answers the general questions shoppers ask about sencha, such as milk or sweetener, storage and how it compares with other green teas, each as its own question.
+    resolution_brief: Answers the common practical questions about drinking and buying sencha, such as milk or sweetener, loose leaf against tea bags, and storage.
     word_ceiling: null
 prohibited_sections: []

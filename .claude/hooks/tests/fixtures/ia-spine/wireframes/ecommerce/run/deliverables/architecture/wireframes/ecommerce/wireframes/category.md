@@ -10,9 +10,8 @@ status: final
 1. hero
 2. product-card-grid
 3. category-sidebar
-4. flavor-profile
-5. origin-and-harvest
-6. processing-and-steaming
-7. brewing-guide
-8. caffeine-and-health
-9. faq
+4. tea-intro
+5. buying-guide-layout
+6. brewing-guide
+7. health-and-caffeine
+8. faq
