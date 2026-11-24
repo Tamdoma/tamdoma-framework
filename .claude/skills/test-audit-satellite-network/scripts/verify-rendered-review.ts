@@ -12,7 +12,6 @@
 // Usage: bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <gate_handoff_path>
 
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   networkArtifactRoot,
@@ -64,6 +63,7 @@ import {
   varietyFindingsPath,
   varietyCoverageComplete,
 } from "../../_shared/libraries/satellite-review-records";
+import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { measuredStateFailures } from "../../_shared/libraries/measured-state-failures";
 import {
   HEADER_MEASURE_WIDTHS,
@@ -544,20 +544,28 @@ const photoRepairLines = (
     return [...relevance, ...broken];
   });
 
-// Merge (D13, all-kind-design-review D5): a page_content finding halts the
-// gate on the page, and a fail photo verdict or photo finding halts it
-// listing every failing photo of every failed review; chrome findings accumulate into one undispatched
-// chrome.json repair entry (producer operator — check.review A-F2, no review
-// worker may write the design lane's file); design findings never produce a
-// dispatch entry — they feed mergeVarietyFindings' design-request merge,
-// which runs at any site count, instead. A failed review with no chrome or design findings carries nothing
-// the gate can route.
+// Merge (D13, all-kind-design-review D5, halt-record): repair-required
+// classes collect instead of throwing — a page_content finding collects
+// PAGE_CONTENT_REPAIR_REQUIRED, and a fail photo verdict or photo finding
+// collects PHOTO_REPAIR_REQUIRED naming the failing photos of its own site;
+// the caller raises one halt after the design merge. A failed review whose
+// findings hold nothing repair-required and nothing mergeable still halts
+// REVIEW_FINDINGS_MISSING at once: there is nothing to collect and nothing
+// to write, so it stays fail-fast. chrome findings accumulate into one
+// undispatched chrome.json repair entry (producer operator — check.review
+// A-F2, no review worker may write the design lane's file); design findings
+// never produce a dispatch entry — they feed mergeVarietyFindings'
+// design-request merge, which runs at any site count, instead.
 export function mergeReviewFindings(
   networkId: string,
   siteIds: string[],
   reviews: ReadonlyMap<string, { review: SiteReview }>,
-): RenderedReviewEnvelope["repairs"] {
+): {
+  repairs: RenderedReviewEnvelope["repairs"];
+  halts: Array<{ code: string; detail: string }>;
+} {
   const repairs: RenderedReviewEnvelope["repairs"] = [];
+  const halts: Array<{ code: string; detail: string }> = [];
   for (const siteId of siteIds) {
     const entry = reviews.get(siteId);
     if (entry === undefined) continue;
@@ -566,19 +574,19 @@ export function mergeReviewFindings(
       (finding) => finding.kind === "page_content",
     );
     if (pageContent !== undefined) {
-      throw new GateHalt(
-        "PAGE_CONTENT_REPAIR_REQUIRED",
-        `site=${siteId} url_path=${pageContent.url_path}: ${pageContent.failure}`,
-      );
+      halts.push({
+        code: "PAGE_CONTENT_REPAIR_REQUIRED",
+        detail: `site=${siteId} url_path=${pageContent.url_path}: ${pageContent.failure}`,
+      });
     }
-    if (
+    const photoRepair =
       (entry.review.photos ?? []).some((verdict) => verdict.result === "fail") ||
-      entry.review.findings.some((finding) => finding.kind === "photo")
-    ) {
-      throw new GateHalt(
-        "PHOTO_REPAIR_REQUIRED",
-        `${photoRepairLines(siteIds, reviews).join("\n")}\nre-place through the photo-gate --reply done --placements, then rebuild and rendered review`,
-      );
+      entry.review.findings.some((finding) => finding.kind === "photo");
+    if (photoRepair) {
+      halts.push({
+        code: "PHOTO_REPAIR_REQUIRED",
+        detail: `${photoRepairLines([siteId], reviews).join("\n")}\nre-place through the photo-gate --reply done --placements, then rebuild and rendered review`,
+      });
     }
     const chrome = entry.review.findings.filter(
       (finding): finding is Extract<ReviewFinding, { kind: "chrome" }> =>
@@ -587,7 +595,12 @@ export function mergeReviewFindings(
     const design = entry.review.findings.filter(
       (finding) => finding.kind === "design",
     );
-    if (chrome.length === 0 && design.length === 0) {
+    if (
+      pageContent === undefined &&
+      !photoRepair &&
+      chrome.length === 0 &&
+      design.length === 0
+    ) {
       throw new GateHalt(
         "REVIEW_FINDINGS_MISSING",
         `site=${siteId}: failed review carries no findings`,
@@ -610,7 +623,7 @@ export function mergeReviewFindings(
       });
     }
   }
-  return repairs;
+  return { repairs, halts };
 }
 
 // ---------------------------------------------------------------------------
@@ -690,10 +703,15 @@ export const BLOCKED_VARIETY_ROWS_SCHEMA = {
 // comparison's site minimum); created rows stamp spec_path on creation —
 // 08-review/variety-findings.json for pair-created rows, the site review for
 // finding-created rows — and appended reasons never change it.
+// halt-record: `haltingSites` carries the members of every convergence
+// group halting this round; a same_design pair touching one of them writes
+// nothing — no request, no blocked row, no allowance — because the judgment
+// the pair rests on is deferred past the photo halt.
 export function mergeVarietyFindings(
   findings: VarietyFindings | null,
   sites: ReadonlyMap<string, { repairs_used?: number; revision?: number }>,
   designFindings: ReadonlyMap<string, string[]>,
+  haltingSites: ReadonlySet<string> = new Set<string>(),
 ): {
   requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][]; spec_path: string }>;
   blocked: Array<{ site: string; revision: number; reasons: string[]; spec_path: string }>;
@@ -738,6 +756,7 @@ export function mergeVarietyFindings(
   if (findings !== null) {
     for (const pair of findings.pairs) {
       if (!pair.same_design) continue;
+      if (pair.sites.some((siteId) => haltingSites.has(siteId))) continue;
       const reasons = Object.entries(pair.reasons).map(
         ([aspect, text]) => `${aspect}: ${text}`,
       );
@@ -795,7 +814,56 @@ export function mergeBlockedVarietyRows(
   return [...merged.values()];
 }
 
+// halt-record: the canonical halt shape every gate and capture class
+// renders — `HALT: <CODE>: <detail>`.
+const HALT_MESSAGE = /^HALT: ([A-Z][A-Z0-9_]+): /;
+
+const parseHaltMessage = (message: string): { code: string } | null => {
+  const match = HALT_MESSAGE.exec(message);
+  return match === null ? null : { code: match[1] };
+};
+
+// halt-record (criterion 1): one exit path. The handoff parses before any
+// logging can resolve a log path, so INVALID_GATE_HANDOFF still writes
+// nothing; every other exit writes the gate log through writeLogFacts —
+// DONE on success, FAILED carrying the halt code and message on a GateHalt.
+// A failed log write never replaces the halt: the write error is swallowed
+// and the original halt rethrows (criterion 2). Non-GateHalt throws write
+// no log.
 export async function verifyRenderedReview(
+  gateHandoffPath: string,
+): Promise<RenderedReviewEnvelope> {
+  const gateHandoff = readGateHandoff(gateHandoffPath);
+  const logField = isRecord(gateHandoff.outputs)
+    ? gateHandoff.outputs.log_path
+    : undefined;
+  try {
+    return await runVerifyRenderedReview(gateHandoffPath);
+  } catch (error) {
+    if (error instanceof GateHalt && typeof logField === "string" && logField !== "") {
+      try {
+        await writeLogFacts(
+          logField,
+          {
+            skill: GATE_LOG_SKILL,
+            outcome: "FAILED",
+            coverage: { kind: "complete" },
+            units: [],
+            inventory: [],
+            local_plans: [],
+            halt: error.code,
+          },
+          error.message + "\n",
+        );
+      } catch {
+        // The halt's own code and message never yield to a log-write failure.
+      }
+    }
+    throw error;
+  }
+}
+
+async function runVerifyRenderedReview(
   gateHandoffPath: string,
 ): Promise<RenderedReviewEnvelope> {
   const gateHandoff = readGateHandoff(gateHandoffPath);
@@ -933,7 +1001,11 @@ export async function verifyRenderedReview(
     if (reasons.length > 0) designFindings.set(siteId, reasons);
   }
 
-  const repairs = mergeReviewFindings(networkId, siteIds, reviews);
+  const collectedHalts: Array<{ code: string; detail: string }> = [];
+  const haltingGroupSites = new Set<string>();
+  const merge = mergeReviewFindings(networkId, siteIds, reviews);
+  collectedHalts.push(...merge.halts);
+  const repairs = merge.repairs;
 
   // all-kind-design-review (plan D5): the design-request merge and the
   // request/blocked writes run at any site count; the variety findings file
@@ -1013,8 +1085,11 @@ export async function verifyRenderedReview(
         for (const siteId of pair.sites) sameDesignNamed.add(siteId);
       }
     }
-    // homepage-photo-subjects-vary (plan D7): a converged group holding a
-    // site without approved home photos halts before any design write.
+    // homepage-photo-subjects-vary (plan D7), halt-record: a converged
+    // group holding a site without approved home photos collects one halt
+    // entry per group instead of throwing here; the halt rises after the
+    // design merge writes, and every member of a halting group suppresses
+    // same_design writes this round.
     const groupLines: string[] = [];
     const haltLines: string[] = [];
     for (const group of findings.homepage_photos.groups) {
@@ -1036,6 +1111,7 @@ export async function verifyRenderedReview(
         haltLines.push(
           `subject=${JSON.stringify(group.subject)} change=${unapproved.join(",")} context=${context.length > 0 ? context.join(",") : "none"}`,
         );
+        for (const siteId of group.sites) haltingGroupSites.add(siteId);
       } else {
         groupLines.push(
           `home photos converge on ${JSON.stringify(group.subject)}: sites=${group.sites.join(",")} all have approved (deployed) home photos, no halt`,
@@ -1043,10 +1119,10 @@ export async function verifyRenderedReview(
       }
     }
     if (haltLines.length > 0) {
-      throw new GateHalt(
-        "PHOTO_REPAIR_REQUIRED",
-        `home photos converge\n${haltLines.join("\n")}\ngive the change sites new home photos first (photo-gate generation plan or a new drop), new placements second (photo-gate --reply done --placements), then rebuild and rendered review`,
-      );
+      collectedHalts.push({
+        code: "PHOTO_REPAIR_REQUIRED",
+        detail: `home photos converge\n${haltLines.join("\n")}\ngive the change sites new home photos first (photo-gate generation plan or a new drop), new placements second (photo-gate --reply done --placements), then rebuild and rendered review`,
+      });
     }
     for (const line of groupLines) process.stdout.write(`${line}\n`);
   }
@@ -1067,7 +1143,7 @@ export async function verifyRenderedReview(
       revision: manifest.revision,
     });
   }
-  const merged = mergeVarietyFindings(findings, mergeSites, designFindings);
+  const merged = mergeVarietyFindings(findings, mergeSites, designFindings, haltingGroupSites);
   for (const [siteId, request] of merged.requests) {
     const body: DesignReviewRequest = {
       reasons: request.reasons,
@@ -1128,6 +1204,29 @@ export async function verifyRenderedReview(
         })),
       ),
       BLOCKED_VARIETY_ROWS_SCHEMA,
+    );
+  }
+
+  // halt-record (criteria 3-4): one halt after the design merge writes
+  // names every collected repair class with its route and the requests and
+  // blocked rows just written. A single class keeps its own code; several
+  // classes collapse to REPAIR_REQUIRED. The envelope stays unwritten on
+  // every halt, collected or fail-fast.
+  if (collectedHalts.length > 0) {
+    const writtenLines: string[] = [];
+    if (merged.requests.size > 0) {
+      writtenLines.push(
+        `design-review-request.json written for ${[...merged.requests.keys()].join(",")}`,
+      );
+    }
+    if (merged.blocked.length > 0) {
+      writtenLines.push(
+        `blocked rows for ${merged.blocked.map((row) => row.site).join(",")}`,
+      );
+    }
+    throw new GateHalt(
+      collectedHalts.length === 1 ? collectedHalts[0].code : "REPAIR_REQUIRED",
+      `${collectedHalts.map((halt) => `${halt.code}: ${halt.detail}`).join("\n")}${writtenLines.length > 0 ? `\n${writtenLines.join("\n")}` : ""}`,
     );
   }
 
@@ -1258,24 +1357,26 @@ export async function verifyRenderedReview(
     ? gateHandoff.outputs.log_path
     : undefined;
   if (typeof gateLog === "string" && gateLog !== "") {
-    const logPath = resolveRepoPathField(gateLog);
-    await mkdir(path.dirname(logPath), { recursive: true });
-    // Log-facts contract log: frontmatter facts first, the JSON stamp line as
-    // the body. The body's "status":"completed" matches neither consumer
-    // HALT/failed regex, and no status: key appears in the frontmatter.
-    await writeFile(
-      logPath,
-      "---\n"
-        + "skill: " + GATE_LOG_SKILL + "\n"
-        + "result: DONE\n"
-        + "coverage: complete\n"
-        + "---\n"
-        + JSON.stringify({
-          status: "completed",
-          gate: "network-review-verify",
-          gate_handoff_id: gateId,
-          repairs: envelope.repairs.length,
-        }) + "\n",
+    // Log-facts contract log through the one writer: frontmatter facts first,
+    // the JSON stamp line as the body. The body's "status":"completed"
+    // matches neither consumer HALT/failed regex, and no status: key appears
+    // in the frontmatter.
+    await writeLogFacts(
+      gateLog,
+      {
+        skill: GATE_LOG_SKILL,
+        outcome: "DONE",
+        coverage: { kind: "complete" },
+        units: [],
+        inventory: [],
+        local_plans: [],
+      },
+      JSON.stringify({
+        status: "completed",
+        gate: "network-review-verify",
+        gate_handoff_id: gateId,
+        repairs: envelope.repairs.length,
+      }) + "\n",
     );
   }
 

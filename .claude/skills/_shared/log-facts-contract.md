@@ -10,6 +10,7 @@ Machine facts live in the log frontmatter. The log body is free prose: headings,
 - `units` (optional, default []): one entry per dispatched unit, `{ unit_id, result, outputs?, findings? }`. `result` is exactly one of `done|failed|not_run`. `outputs` and `findings` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: `done` means performed and reported (including a review with a negative judgment), `failed` means attempted and not finished, `not_run` means not performed. The `units` key must match the dispatched unit set exactly: a dispatch whose handoff carries no `work.items` lists `units: []` or omits the key; invented ids fail `log-facts unresolved`.
 - `inventory` (optional, default []): string list of dynamic output paths the run produced — each entry is a literal repo path, never a pattern.
 - `local_plans` (optional, default []): string list of subroutine ids actually used; each id must resolve to `.claude/skills/<skill>/subroutines/<id>.md` or `.claude/skills/<skill>/subroutines/<id>/SKILL.md`.
+- `halt` (optional): the halt code the run stopped with; a non-empty string, only on `result: FAILED`.
 
 ## Contradiction rules
 

@@ -225,7 +225,9 @@ function replayKind(state: HookStateData, record: SkillDispatch): ReplayKind {
   // A completed record keeps suspended_stop as its last suspension; only an
   // unclaimed (never completed) record replays the suspension itself.
   if (record.suspended_stop !== undefined && record.completed_at === undefined) return 'suspended';
-  if (record.completed_at !== undefined && typeof record.failure_evidence === 'string' && record.failure_evidence.startsWith('killed run:')) return 'killed';
+  // halt-record (D8): the retired dead-session-free killed prefix and the
+  // current returned-without-log record both route the killed replay.
+  if (record.completed_at !== undefined && typeof record.failure_evidence === 'string' && /^(killed run:|NO_LOG:)/.test(record.failure_evidence)) return 'killed';
   return 'completion';
 }
 
