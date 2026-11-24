@@ -403,6 +403,13 @@ Detail paragraph.
     const sections = dataSections(data);
     expect(sections['service-body']).toBeDefined();
     expect(sections['intro-again']).toBeDefined();
+    expect(sections['service-body'].items).toEqual([
+      { heading: 'First Topic', content: 'First slice.' },
+      { heading: 'Repairs', content: 'Detail paragraph.' },
+    ]);
+    expect(sections['intro-again'].items).toEqual([
+      { heading: 'Second Topic', content: 'Second slice.' },
+    ]);
   });
 
   test('a shared source no heading matches halts N1_SOURCE_UNRESOLVED', () => {
