@@ -29,7 +29,7 @@ inputs:
 
 ## Purpose
 
-Sync the prep manifest against written pages, then write each affected site's `weave-manifest.json`, `refusals.json` and `refusals-explained.md` from page evidence, apply valid dilutor choices to `dilutors.json` (`link-plan.json` is never rewritten), and record idea outcomes. A keep-set page whose evidence file has no `generation` stamp halts the run as `EVIDENCE_UNSTAMPED` before any write — finalize never assembles a page itself, since those bytes would land outside the unit's completion record.
+Sync the prep manifest against written pages, then write each affected site's `weave-manifest.json`, `refusals.json` and `refusals-explained.md` from page evidence, apply valid dilutor choices to `dilutors.json` (`link-plan.json` is never rewritten), and record idea outcomes. An existing evidence file for a keep-set page triggers `EVIDENCE_UNSTAMPED` before any write if it fails validation. The evidence must match the schema and page slug, and both its `generation` stamp's body hash and its anchor-judgment body hash must match the readable page body. Finalize never assembles a page itself, since those bytes would land outside the unit's completion record.
 
 ## Procedure
 
