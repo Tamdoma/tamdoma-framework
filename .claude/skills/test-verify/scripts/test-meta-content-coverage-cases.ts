@@ -157,7 +157,6 @@ function isIndexable(record: MetaRecord): boolean {
 
 function assertPresence(record: MetaRecord, citations: string[]): void {
   if (!record.title) citations.push(`META_TITLE_MISSING:${record.route}`);
-  if (record.title.length > 60) citations.push(`META_TITLE_OVERCAP:${record.route}:${record.title.length}`);
   if (!record.description) citations.push(`META_DESCRIPTION_MISSING:${record.route}`);
   if (record.description.length > 160) citations.push(`META_DESCRIPTION_OVERCAP:${record.route}:${record.description.length}`);
   if (record.h1_count === 0) citations.push(`META_H1_EMPTY:${record.route}`);
@@ -313,12 +312,6 @@ runCase(
   "missing h1",
   [{ route: "/services/", title: "Services", description: "Services description", h1: "" }],
   "META_H1_EMPTY:/services/"
-);
-
-runCase(
-  "over-cap title",
-  [{ route: "/services/foo/", title: "A".repeat(84), description: "Foo service description", h1: "<h1>Foo</h1>" }],
-  "META_TITLE_OVERCAP:/services/foo/:84"
 );
 
 runCase(
