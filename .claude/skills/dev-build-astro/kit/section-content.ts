@@ -110,6 +110,7 @@ export interface ItemRecord {
   value?: string;
   answer?: string;
   quote?: string;
+  attribution?: string;
   href?: string;
   position?: number;
   blocks?: Block[];

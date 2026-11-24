@@ -15,6 +15,7 @@ export type UnitKind =
   | 'heading'
   | 'paragraph'
   | 'list-line'
+  | 'table-header'
   | 'table-row'
   | 'table-row-part'
   | 'quote'
