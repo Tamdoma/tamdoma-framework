@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
-import { stage10Inputs, seedStage10Consumer, seedFamilyConsumer, seedStage6Consumer } from './fixtures/composition-spine/scripts/capture';
+import { stage10Inputs, seedStage10Consumer, seedFamilyConsumer } from './fixtures/composition-spine/scripts/capture';
 import * as yaml from 'js-yaml';
 import { type Yaml } from '../../skills/admin-add-business-records/scripts/business-facts';
 import { parseIaRows } from '../../skills/arch-create-ia/scripts/ia-tree';
@@ -38,12 +38,13 @@ function listFiles(dir: string): string[] {
 }
 
 // Scratch stand-in for the committed tree the helper reads: the recorded
-// stage-2/stage-6 outputs plus the family assembly files.
+// stage-2 output, the committed derived stage-10 page-data inputs, and the
+// family assembly files.
 function fakeRoot(name: string): string {
   const root: string = path.join(scratch, name);
   writeFile(path.join(root, REC_REL, 'stage-2', 'output', 'templates', 'service.json'), '{"template":"service"}\n');
-  writeFile(path.join(root, REC_REL, 'stage-6', 'output', 'page-data', 'services', 'plumbing.json'), '{"page":"plumbing"}\n');
-  writeFile(path.join(root, REC_REL, 'stage-6', 'output', 'page-data', 'services', 'drain-cleaning.json'), '{"page":"drain"}\n');
+  writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'page-data', 'services', 'plumbing.json'), '{"page":"plumbing"}\n');
+  writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'page-data', 'services', 'drain-cleaning.json'), '{"page":"drain"}\n');
   writeFile(path.join(root, FAMILY_REL, 'assembly', 'manifest.yaml'), 'units: []\n');
   writeFile(path.join(root, FAMILY_REL, 'assembly', '_batch-assignments.yaml'), 'batches: []\n');
   writeFile(path.join(root, FAMILY_REL, 'assembly', 'unit-specs', 'service-template.yaml'), 'unit_id: service-template\n');
@@ -54,7 +55,7 @@ function fakeRoot(name: string): string {
   return root;
 }
 
-test('stage10Inputs resolves every staged input under the worktree recordings dir', (): void => {
+test('stage10Inputs resolves every staged input under the worktree recordings dir and keeps committed page-data', (): void => {
   const root: string = fakeRoot('staging');
   const before: Set<string> = new Set(listFiles(root));
   stage10Inputs(root);
@@ -64,6 +65,8 @@ test('stage10Inputs resolves every staged input under the worktree recordings di
   for (const file of created) {
     expect(file.startsWith(inputs + path.sep), file).toBe(true);
   }
+  // The committed derived page-data inputs are staged files, never written.
+  expect(created).not.toContain(path.join(inputs, 'page-data', 'services', 'plumbing.json'));
   expect(fs.readFileSync(path.join(inputs, 'composition.json'), 'utf8')).toBe('{"template":"service"}\n');
   expect(fs.readFileSync(path.join(inputs, 'page-data', 'services', 'plumbing.json'), 'utf8')).toBe('{"page":"plumbing"}\n');
   expect(fs.readFileSync(path.join(inputs, 'page-data', 'services', 'drain-cleaning.json'), 'utf8')).toBe('{"page":"drain"}\n');
@@ -106,16 +109,6 @@ test('seedFamilyConsumer lands the family tree under the consumer fixture path',
     expect(fs.existsSync(path.join(consumer, FAMILY_REL, rel)), 'missing staged family input: ' + rel).toBe(true);
   }
   expect(fs.readFileSync(path.join(consumer, FAMILY_REL, 'assembly', 'manifest.yaml'), 'utf8')).toBe('units: []\n');
-});
-
-test('seedStage6Consumer lands the stage-2 composition beside the family tree', (): void => {
-  const root: string = fakeRoot('stage6-seed');
-  const consumer: string = path.join(scratch, 'stage6-consumer');
-  seedStage6Consumer(root, consumer);
-  expect(fs.existsSync(path.join(consumer, FAMILY_REL, 'ia', 'architecture.md'))).toBe(true);
-  expect(fs.readFileSync(
-    path.join(consumer, REC_REL, 'stage-2', 'output', 'templates', 'service.json'), 'utf8',
-  )).toBe('{"template":"service"}\n');
 });
 
 test('composition capture inputs supply stamped plans for the live and family seeds', (): void => {

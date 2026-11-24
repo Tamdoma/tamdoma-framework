@@ -9,8 +9,9 @@ type PageData = Record<string, JsonValue>;
 
 const repo: string = resolve(import.meta.dir, '../../..');
 const recordings: string = join(import.meta.dir, 'fixtures/composition-spine/recordings');
-const drain: PageData = JSON.parse(readFileSync(join(recordings, 'stage-10/inputs/page-data/services/drain-cleaning.json'), 'utf8')) as PageData;
-const plumbing: PageData = JSON.parse(readFileSync(join(recordings, 'stage-10/inputs/page-data/services/plumbing.json'), 'utf8')) as PageData;
+// Derived page data carries its consumer-keyed entries under `sections`.
+const drain: PageData = (JSON.parse(readFileSync(join(recordings, 'stage-10/inputs/page-data/services/drain-cleaning.json'), 'utf8')) as { sections: PageData }).sections;
+const plumbing: PageData = (JSON.parse(readFileSync(join(recordings, 'stage-10/inputs/page-data/services/plumbing.json'), 'utf8')) as { sections: PageData }).sections;
 const cases: Array<{ name: string; data: PageData; expectedErrors: number }> = [
   { name: 'recorded conditional absence', data: drain, expectedErrors: 0 },
   { name: 'missing required consumer', data: Object.fromEntries(Object.entries(drain).filter(([key]) => key !== 'service-body')), expectedErrors: 1 },

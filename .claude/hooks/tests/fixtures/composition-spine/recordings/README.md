@@ -26,13 +26,10 @@ write; stale session leases are cleared by the driver before launch.
   manifest), log.md, meta.json.
 - stage-10/ - one dev-assemble-batch run. inputs/ holds the exact worker
   reads: composition.json (copy of the stage-2 output the handoff pointed
-  at), page-data/services/*.json (the stage-6 recorded extraction output),
+  at), page-data/services/*.json (committed extract-template-family
+  derivation output over the stage-2 composition and family writer copy),
   manifest.yaml, _batch-assignments.yaml, service-template.spec.yaml.
   output/ holds the assembled route file and the batch log.
-- stage-6/ - one dev-extract-batch run over ../family/ plus the recorded
-  stage-2 composition. inputs/ holds the dispatch manifest; output/ holds
-  page-data/services/*.json (one file per unit, keyed by consumer ID)
-  and the batch log with per-unit frontmatter results.
 
 - landing/ - the three-stage advertising-landing-page composition walk on
   recorded copy (client-voice-spine/landing/happy, consumed as the
@@ -60,6 +57,5 @@ write; stale session leases are cleared by the driver before launch.
 ## Recapture
 
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 2
-    bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 6
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture-landing-composition.ts

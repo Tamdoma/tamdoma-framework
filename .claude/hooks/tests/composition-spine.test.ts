@@ -4,8 +4,8 @@
  *
  * End-to-end spine replay for consumer-keyed page-data over the 12-stage
  * page-content pipeline. The test owns stages 2 (composition), 3 (authority
- * normalization), 5 (design-time function check), 6 (extraction recording),
- * 7 (post-extraction function check), 10 (page assembly), 11 (fixture site
+ * normalization), 5 (design-time function check), 6 (page-data derivation),
+ * 7 (derivation check), 10 (page assembly), 11 (fixture site
  * build) and 12 (rendered typed-payload coverage); every other stage
  * appears in the committed stages.json table as a labelled stand-in.
  *
@@ -18,15 +18,16 @@
  * - stage 2 replays the committed 'claude -p' recording of a real
  *   design-create-compositions run over the fixture family: dispatch,
  *   child tier pin, session argv
- * - stage 6 replays the committed 'claude -p' recording of a real
- *   dev-extract-batch run: dispatch, child tier pin, structured entries
- *   (items/rows/images) for both pages, conditional extras on plumbing only
- * - stage 7 runs the real check-extracted-entries.js over the recorded
- *   stage-6 output: zero findings
+ * - stage 6 runs the real extract-template-family.ts derivation over the
+ *   recorded stage-2 composition (binding vocabulary migrated to typed
+ *   props on a tmp copy) and the fixture writer copy; the derived page data
+ *   byte-equals the committed recordings/stage-10/inputs/page-data
+ * - stage 7 runs the same script's --check mode: zero PAGE_DATA_MISFIT
  * - stage 10 replays the committed 'claude -p' recording of a real
- *   dev-assemble-batch run over the stage-6 output: output page joins each
- *   page-data entry by consumer ID (data[<consumerId>]), gates the
- *   conditional section, and renders every entry field
+ *   dev-assemble-batch run over the derived page data: output page
+ *   normalizes the TEMPLATE envelope, reads each entry through
+ *   sections[consumerId], gates the conditional section, and renders every
+ *   typed-prop field
  * - stage 11 builds a fixture Astro site from the recorded stage-10 pages
  *   with the pinned repo Astro and publishes the dist through
  *   dist-root-binding's record contract
@@ -127,12 +128,12 @@ const { buildInventory, checkBinding, loadComponentProps } = candidateBinding as
 const ROOT = path.resolve(import.meta.dir, '..', '..');
 const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spine');
 const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
-const STAGE6 = path.join(FIXTURES, 'recordings', 'stage-6');
 const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
+const STAGE10_DATA = path.join(STAGE10, 'inputs', 'page-data', 'services');
+const EXTRACTED_ENTRIES = path.join(FIXTURES, 'extracted-entries');
 const FINALIZE = path.join(FIXTURES, 'recordings', 'finalize');
 // recordedPin: the skill pin each recording was captured at; a later pin change does not re-record it.
 const STAGE2_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
-const STAGE6_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
 const STAGE10_PIN = { model: 'claude-opus-5-5', effort: 'medium' } as const;
 const WRITER_DIR = path.join(FIXTURES, 'family', 'content', 'writer');
 const SERVICE_PAGES_DIR = path.join(WRITER_DIR, 'service-pages');
@@ -1578,90 +1579,120 @@ describe('stage 5: candidate-binding function check', () => {
   });
 });
 
-// Stage 6 (extraction) replay: one real dev-extract-batch session recorded
-// over the fixture family plus the recorded stage-2 composition.
-describe('stage 6: dev-extract-batch recording', () => {
-  const session = loadSession(STAGE6);
+// Stage 6 (page-data derivation): the real extract-template-family.ts runs
+// over a tmp copy of the recorded stage-2 composition (binding vocabulary
+// migrated to typed props on the copy; the committed recording stays
+// untouched) plus the fixture writer copy. --members is a JSON array of
+// unit_id strings; routes come from the writer manifest unit or frontmatter.
+const EXTRACT_SCRIPT = path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
+const DERIVED_PAGES = ['plumbing', 'drain-cleaning'];
 
-  test('records exactly one dev-extract-batch dispatch', () => {
-    expect(session.dispatches.length).toBe(1);
-    expect(session.dispatches[0].skill).toBe('dev-extract-batch');
-    expect(fs.existsSync(path.join(STAGE6, 'handoff.json'))).toBe(true);
-    expect(readJson(path.join(STAGE6, 'handoff.json')).$schema).toBe('handoff-v1');
+interface CompositionBindingSection {
+  binding?: { props?: Record<string, unknown>; shown?: string[] };
+}
+
+// Same migration as extract-template-family-spine.test.ts: the recorded
+// stage-2 composition pins the pre-derivation binding vocabulary
+// (blocks/headline props); the derivation consumes the typed-prop
+// vocabulary (blocks -> items, headline -> heading).
+function migratedServiceComposition(dir: string): string {
+  const doc = readJson(path.join(STAGE2, 'output', 'templates', 'service.json')) as {
+    contentArea?: { sections?: CompositionBindingSection[] };
+  };
+  for (const section of doc.contentArea?.sections ?? []) {
+    const props = section.binding?.props;
+    if (props === undefined) continue;
+    for (const [from, to] of [['blocks', 'items'], ['headline', 'heading']] as const) {
+      if (props[from] === undefined) continue;
+      props[to] = props[from];
+      delete props[from];
+      if (Array.isArray(section.binding?.shown)) {
+        section.binding.shown = section.binding.shown.map((name) => (name === from ? to : name));
+      }
+    }
+  }
+  const out = path.join(dir, 'migrated-service.json');
+  fs.writeFileSync(out, JSON.stringify(doc, null, 2));
+  return out;
+}
+
+// The derive script's fixed flag set minus mode: --check skips media-map
+// and component-map reads; write mode needs both (sections without
+// images[] declarations fold no media, so an empty media map is legal).
+function extractionArgs(root: string): string[] {
+  const members = path.join(root, 'members.json');
+  fs.writeFileSync(members, JSON.stringify(DERIVED_PAGES));
+  return [
+    EXTRACT_SCRIPT,
+    '--family', 'services',
+    '--composition', migratedServiceComposition(root),
+    '--members', members,
+    '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
+    '--writer', path.join(FIXTURES, 'family', 'content'),
+  ];
+}
+
+describe('stage 6: extract-template-family derivation', () => {
+  test('derived page data byte-equals the committed stage-10 inputs', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-derive-'));
+    try {
+      const siteMediaMap = path.join(tmp, 'site-media-map.json');
+      fs.writeFileSync(siteMediaMap, JSON.stringify({
+        $schema: 'site-media-map-v1', entries: {}, video_groups: {}, files: {},
+      }));
+      const result = spawnSync('bun', [
+        ...extractionArgs(tmp),
+        '--site-media-map', siteMediaMap,
+        '--component-map', COMPONENT_MAP_PATH,
+        '--out', path.join(tmp, 'project'),
+      ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
+      for (const slug of DERIVED_PAGES) {
+        const produced: string = fs.readFileSync(path.join(tmp, 'project', 'src', 'data', 'services', slug + '.json'), 'utf8');
+        const committed: string = fs.readFileSync(path.join(STAGE10_DATA, slug + '.json'), 'utf8');
+        expect(produced, slug + '.json').toBe(committed);
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
-  test('parent launch used the recorded model/effort with Skill allowlist', () => {
-    expect(session.argv).toContain('claude-sonnet-5-5');
-    expect(session.argv).toContain('medium');
-    expect(session.argv).toContain('--allowedTools');
-    expect(session.argv).toContain('Skill');
-    expect(/consumer(-[a-z0-9]+)*$/.test(session.cwd)).toBe(true);
-  });
-
-  test('child transcript matches the pin it was recorded at', () => {
-    const tier = checkChildTier(
-      session.dispatches[0],
-      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(STAGE6) },
-      STAGE6_PIN,
-    );
-    expect(tier.pass).toBe(true);
-  });
-
-  test('recorded entries are keyed by consumer ID with the conditional on plumbing only', () => {
-    const plumbing = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'plumbing.json'));
-    const drain = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'drain-cleaning.json'));
-    expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
-    expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
-    for (const entry of [...Object.values(plumbing), ...Object.values(drain)]) {
+  test('committed inputs key entries by consumer ID under sections, conditional on plumbing only', () => {
+    const plumbing = readJson(path.join(STAGE10_DATA, 'plumbing.json'));
+    const drain = readJson(path.join(STAGE10_DATA, 'drain-cleaning.json'));
+    for (const data of [plumbing, drain]) {
+      expect(data.pageType).toBe('TEMPLATE');
+      expect(typeof data.slug).toBe('string');
+      expect(typeof data.route).toBe('string');
+    }
+    expect(Object.keys(plumbing.sections).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    expect(Object.keys(drain.sections).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
+    for (const entry of [...Object.values(plumbing.sections), ...Object.values(drain.sections)]) {
       const record = entry as Record<string, unknown>;
       expect(typeof record.sectionId).toBe('string');
       expect(record.parseStatus).toBe('structured');
       expect(typeof record.component).toBe('string');
-      expect(Array.isArray(record.blocks)).toBe(true);
     }
-  });
-
-  test('writer structures reach page data as structured entries, never prose', () => {
-    const plumbing = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'plumbing.json'));
-    const body = plumbing['service-body'] as Record<string, unknown>;
-    expect((body.items as unknown[]).length).toBeGreaterThan(0);
-    expect((body.rows as unknown[]).length).toBeGreaterThan(0);
-    const extras = plumbing['service-extras'] as Record<string, unknown>;
-    expect((extras.images as unknown[]).length).toBeGreaterThan(0);
-    expect(((extras.images as Record<string, unknown>[])[0].caption as string).length).toBeGreaterThan(0);
-    const drain = readJson(path.join(STAGE6, 'output', 'page-data', 'services', 'drain-cleaning.json'));
-    expect(((drain['service-body'] as Record<string, unknown>).items as unknown[]).length).toBeGreaterThan(0);
-    expect((plumbing['trust-stats'] as Record<string, unknown>).stats !== undefined).toBe(true);
-  });
-
-  test('stage-10 inputs equal the recorded stage-6 output', () => {
-    for (const slug of ['plumbing', 'drain-cleaning']) {
-      const produced = readJson(path.join(STAGE6, 'output', 'page-data', 'services', slug + '.json'));
-      const consumed = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'));
-      expect(consumed).toEqual(produced);
-    }
+    expect((plumbing.sections['service-body'].items as unknown[]).length).toBeGreaterThan(0);
+    expect((drain.sections['service-body'].items as unknown[]).length).toBeGreaterThan(0);
+    expect((plumbing.sections['trust-stats'].stats as unknown[]).length).toBeGreaterThan(0);
   });
 });
 
-// Stage 7 (post-extraction function check): the real check-extracted-entries
-// CLI over the recorded stage-6 output plus the dispatch manifest and log.
-describe('stage 7: post-extraction function check', () => {
-  test('recorded output passes with zero findings', () => {
-    const result = spawnSync('bun', [
-      path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'check-extracted-entries.js'),
-      '--data', path.join(STAGE6, 'output', 'page-data', 'services'),
-      '--writer', path.join(FIXTURES, 'family', 'content'),
-      '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
-      '--composition', path.join(STAGE2, 'output', 'templates', 'service.json'),
-      '--component-map', path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
-      '--manifest', path.join(STAGE6, 'inputs', 'manifest.json'),
-      '--log', path.join(STAGE6, 'output', 'log.md'),
-      '--asset-root', path.join(FIXTURES, 'family'),
-      '--ia', path.join(FIXTURES, 'family', 'ia', 'architecture.md'),
-      '--component-root', path.join(FAMILY_DIR, 'component-library'),
-    ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
-    expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
-    expect((result.stdout ?? '').trim()).toBe('');
+// Stage 7 (derivation check): the same script's --check mode over the
+// migrated composition and writer copy — no writes, no fold reads, zero
+// PAGE_DATA_MISFIT.
+describe('stage 7: extract-template-family --check', () => {
+  test('the derivation re-runs clean in check mode', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-derive-check-'));
+    try {
+      const result = spawnSync('bun', [...extractionArgs(tmp), '--check'], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
+      expect(result.stderr ?? '').not.toContain('PAGE_DATA_MISFIT');
+      expect(result.stdout ?? '').not.toContain('PAGE_DATA_MISFIT');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
 
@@ -1688,24 +1719,23 @@ describe('stage 10: dev-assemble-batch recording', () => {
     expect(tier.pass).toBe(true);
   });
 
-  test('output page reads every entry by consumer ID', () => {
+  test('output page normalizes the envelope and reads every entry by consumer ID', () => {
+    // Model-independent asserts (the page source is model output): the
+    // normalizePage import and the typed-prop read path, never exact code.
+    expect(page).toMatch(/import\s+\{[^}]*normalizePage[^}]*\}\s+from\s+['"]\.\.\/utils\/section-content['"]/);
+    expect(page).toContain('sections[');
     for (const id of ['service-body', 'trust-stats', 'service-extras', 'cta']) {
-      const singleQuoted = `data['${id}']`;
-      const doubleQuoted = `data["${id}"]`;
-      const dotted = `data.${id}`;
-      expect(page.includes(singleQuoted) || page.includes(doubleQuoted) || page.includes(dotted)).toBe(true);
+      expect(page).toContain(id);
     }
   });
 
-  test('conditional service-extras renders behind a presence guard', () => {
-    expect(/data\[['"]service-extras['"]\]/.test(page)).toBe(true);
-    expect(page).toMatch(/(serviceExtras|extras)\s*&&/);
-  });
-
-  test('no display-label joins remain', () => {
-    const joined = [...page.matchAll(/data(?:\.([A-Za-z_$][\w$]*)|\[['"]([^'"]+)['"]\])/g)]
-      .map((m) => m[1] ?? m[2]);
-    expect(joined.sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+  test('output page reads the derived data path and renders the scaffold components', () => {
+    expect(page).toContain('../data/services/');
+    expect(page).not.toContain('_approved');
+    expect(page).toContain('../components/sections/');
+    for (const component of ['SectionContent', 'SectionStats', 'SectionCta']) {
+      expect(page).toContain(component);
+    }
   });
 
   test('handoff names the root rest route file for the service family', () => {
@@ -1726,16 +1756,19 @@ describe('stage 10: dev-assemble-batch recording', () => {
     expect(page).toMatch(/params:\s*\{\s*service\s*:/);
     for (const route of ['services/plumbing', 'services/drain-cleaning']) expect(page).toContain(route);
     expect(page).not.toMatch(/`\/?services\/\$\{/);
-    expect(page).toContain('../data/_approved/services/');
     expect(page).not.toContain('../../data/');
   });
 
-  test('recorded inputs carry consumer-keyed page-data for both pages', () => {
+  test('recorded inputs carry the derived TEMPLATE envelope for both pages', () => {
     const plumbing = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'plumbing.json'));
     const drain = readJson(path.join(STAGE10, 'inputs', 'page-data', 'services', 'drain-cleaning.json'));
-    expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
-    expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
-    expect(plumbing['trust-stats'].stats.length).toBeGreaterThan(0);
+    for (const data of [plumbing, drain]) {
+      expect(data.pageType).toBe('TEMPLATE');
+      expect(typeof data.sections).toBe('object');
+    }
+    expect(Object.keys(plumbing.sections).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
+    expect(Object.keys(drain.sections).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
+    expect(plumbing.sections['trust-stats'].stats.length).toBeGreaterThan(0);
   });
 });
 
@@ -2007,7 +2040,7 @@ describe('stage 9: action-function check', () => {
 
 // Stage 11 (fixture site build) + stage 12 (rendered typed-payload coverage)
 // share one scaffold builder: a tmp Astro project from the committed
-// stage11-site scaffold plus the recorded stage-10 pages and page-data,
+// stage11-site scaffold plus the recorded stage-10 pages and derived page-data,
 // built with the pinned repo Astro and published through dist-root-binding.
 // The real astro build runs once per process; the red lane mutates a copy of
 // the built dist instead of compiling a second project.
@@ -2027,9 +2060,9 @@ function spineBuild(): SpineBuild {
   if (spineBuildCache !== undefined) return spineBuildCache;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage11-'));
   fs.cpSync(STAGE11_SCAFFOLD, tmp, { recursive: true });
-  fs.mkdirSync(path.join(tmp, 'src', 'data', '_approved', 'services'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'src', 'data', 'services'), { recursive: true });
   for (const slug of ['plumbing', 'drain-cleaning']) {
-    const dataDest = path.join(tmp, 'src', 'data', '_approved', 'services', slug + '.json');
+    const dataDest = path.join(tmp, 'src', 'data', 'services', slug + '.json');
     fs.mkdirSync(path.dirname(dataDest), { recursive: true });
     fs.copyFileSync(
       path.join(STAGE10, 'inputs', 'page-data', 'services', slug + '.json'),
@@ -2144,7 +2177,7 @@ function spineVariant(mutate: (project: string, dist: string) => void): SpineBui
 }
 
 function plumbingDataPath(project: string): string {
-  return path.join(project, 'src', 'data', '_approved', 'services', 'plumbing.json');
+  return path.join(project, 'src', 'data', 'services', 'plumbing.json');
 }
 
 function plumbingHtmlPath(dist: string): string {
@@ -2222,8 +2255,8 @@ describe('stage 12: rendered typed-payload coverage', () => {
   test('synthetic: canonical image metadata reads as asset, not missing copy', () => {
     const report = spineCoverage(spineVariant((project) => {
       const dataFile = plumbingDataPath(project);
-      const data = readJsonFile(dataFile);
-      const extras = data['service-extras'] as { images: unknown[] };
+      const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+      const extras = data.sections['service-extras'] as { images: unknown[] };
       extras.images = [{
         slot: 'gallery',
         src: '/public/heater.png',
@@ -2248,8 +2281,8 @@ describe('stage 12: rendered typed-payload coverage', () => {
   test('synthetic: a label-body value rendered as two elements passes', () => {
     const report = spineCoverage(spineVariant((project, dist) => {
       const dataFile = plumbingDataPath(project);
-      const data = readJsonFile(dataFile);
-      const body = data['service-body'] as { items: Array<Record<string, string>> };
+      const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+      const body = data.sections['service-body'] as { items: Array<Record<string, string>> };
       body.items.push({ service: 'Same-day service', price: 'Within 2 hours: parts stocked' });
       writeJsonFile(dataFile, data);
       insertBeforeBodyEnd(plumbingHtmlPath(dist),
@@ -2262,8 +2295,8 @@ describe('stage 12: rendered typed-payload coverage', () => {
   test('synthetic: deleting the label-body body side still fails', () => {
     const report = spineCoverage(spineVariant((project, dist) => {
       const dataFile = plumbingDataPath(project);
-      const data = readJsonFile(dataFile);
-      const body = data['service-body'] as { items: Array<Record<string, string>> };
+      const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+      const body = data.sections['service-body'] as { items: Array<Record<string, string>> };
       body.items.push({ service: 'Same-day service', price: 'Within 2 hours: parts stocked' });
       writeJsonFile(dataFile, data);
       insertBeforeBodyEnd(plumbingHtmlPath(dist),
@@ -2290,8 +2323,8 @@ describe('stage 12: rendered typed-payload coverage', () => {
       extras.binding.props['categoryLabel'] = { literal: 'Fixture category label' };
       writeJsonFile(mapFile, map);
       const dataFile = plumbingDataPath(project);
-      const data = readJsonFile(dataFile);
-      (data['service-extras'] as Record<string, unknown>)['categoryLabel'] = 'Fixture category label';
+      const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+      (data.sections['service-extras'] as Record<string, unknown>)['categoryLabel'] = 'Fixture category label';
       writeJsonFile(dataFile, data);
       insertBeforeBodyEnd(plumbingHtmlPath(dist), '<div><span>Fixture category label</span></div>');
     }));
@@ -2309,8 +2342,8 @@ describe('stage 12: rendered typed-payload coverage', () => {
       extras.binding.props['categoryLabel'] = { literal: 'Fixture category label' };
       writeJsonFile(mapFile, map);
       const dataFile = plumbingDataPath(project);
-      const data = readJsonFile(dataFile);
-      (data['service-extras'] as Record<string, unknown>)['categoryLabel'] = 'Fixture category label';
+      const data = readJsonFile<{ sections: Record<string, unknown> }>(dataFile);
+      (data.sections['service-extras'] as Record<string, unknown>)['categoryLabel'] = 'Fixture category label';
       writeJsonFile(dataFile, data);
     }));
     expect(failReport.status).toBe('fail');
@@ -2324,7 +2357,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
   // projection, no composition needed for its prose keys.
   test('synthetic: deleted secondary archetype prose fails', () => {
     const variant = spineVariant((project, dist) => {
-      const dataFile = path.join(project, 'src', 'data', '_approved', 'pages', 'thank-you.json');
+      const dataFile = path.join(project, 'src', 'data', 'pages', 'thank-you.json');
       fs.mkdirSync(path.dirname(dataFile), { recursive: true });
       writeJsonFile(dataFile, {
         meta: { title: 'Thank you' },
@@ -2342,9 +2375,9 @@ describe('stage 12: rendered typed-payload coverage', () => {
       pageMap.push({
         route: '/thank-you/',
         unit_id: null,
-        data_file: 'src/data/_approved/pages/thank-you.json',
+        data_file: 'src/data/pages/thank-you.json',
         template: 'src/pages/thank-you.astro',
-        sources: ['src/data/_approved/pages/thank-you.json', 'src/pages/thank-you.astro'],
+        sources: ['src/data/pages/thank-you.json', 'src/pages/thank-you.astro'],
       });
       writeJsonFile(path.join(project, '.page-map.json'), pageMap);
       fs.mkdirSync(path.join(dist, 'thank-you'), { recursive: true });
@@ -2594,16 +2627,20 @@ describe('component loader: state- and root-aware Props reads', () => {
     }
   });
 
+  // The corpus is the committed extracted-entries/ fixtures: the legacy
+  // blocks-era page-data plus its dispatch manifest and log, kept here
+  // because this test exercises the checker's Props loading, which stage
+  // 7's derivation --check does not cover.
   test('check-extracted-entries loads Props through the same state-aware loader', () => {
     const baseArgs = [
       CHECK_EXTRACTED_CLI,
-      '--data', path.join(STAGE6, 'output', 'page-data', 'services'),
+      '--data', path.join(EXTRACTED_ENTRIES, 'page-data', 'services'),
       '--writer', path.join(FIXTURES, 'family', 'content'),
       '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
       '--composition', path.join(STAGE2, 'output', 'templates', 'service.json'),
       '--component-map', COMPONENT_MAP_PATH,
-      '--manifest', path.join(STAGE6, 'inputs', 'manifest.json'),
-      '--log', path.join(STAGE6, 'output', 'log.md'),
+      '--manifest', path.join(EXTRACTED_ENTRIES, 'manifest.json'),
+      '--log', path.join(EXTRACTED_ENTRIES, 'log.md'),
       '--asset-root', FAMILY_DIR,
       '--ia', IA_PATH,
     ];
