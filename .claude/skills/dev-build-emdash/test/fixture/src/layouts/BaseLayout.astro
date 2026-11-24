@@ -3,15 +3,14 @@ import '../styles/app.css';
 import Header from '../components/Header.astro';
 import MobileNav from '../components/MobileNav.astro';
 import Footer from '../components/Footer.astro';
-import ActionBar from '../components/overlays/ActionBar.astro';
+import ActionBar, { type BarOffice } from '../components/overlays/ActionBar.astro';
 interface Props {
   title: string;
   description?: string;
 }
 const { title, description = '' } = Astro.props;
 const siteTitle = 'Fixture Site';
-const barPhone = '555-0100';
-const barPhoneHref = 'tel:5550100';
+const barOffice: BarOffice = { phone: '555-0100', phoneHref: 'tel:5550100' };
 const fullTitle = title + ' | ' + siteTitle;
 ---
 <!DOCTYPE html>
@@ -34,6 +33,6 @@ const fullTitle = title + ' | ' + siteTitle;
 <header><Header /><MobileNav /></header>
 <main id="main-content"><slot /></main>
 <footer><Footer /></footer>
-<ActionBar phone={barPhone} phoneHref={barPhoneHref} />
+<ActionBar phone={barOffice.phone} phoneHref={barOffice.phoneHref} />
 </body>
 </html>
