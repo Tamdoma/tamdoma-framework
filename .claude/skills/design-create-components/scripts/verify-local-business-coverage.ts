@@ -39,6 +39,7 @@ interface ExpectedFixture {
 interface FixtureResult {
   name: string;
   requiredComponentIds: string[];
+  negative: boolean;
 }
 
 const contractMarker =
@@ -161,8 +162,10 @@ function localBusinessCoverageHalt(requiredComponentIds: string[], gapTableCompo
 function runFixture(
   name:
     | "plb-plumbing-positive"
+    | "plb-pest-control-positive"
+    | "plb-no-industry-positive"
+    | "plb-cleaning-positive-gallery"
     | "plb-plumbing-negative-no-detail"
-    | "plb-cleaning-negative-industry"
     | "b2b-negative-scope",
   rows: ContractRow[],
 ): FixtureResult {
@@ -201,6 +204,7 @@ function runFixture(
   return {
     name,
     requiredComponentIds,
+    negative: expected.required_component_ids.length === 0,
   };
 }
 
@@ -223,11 +227,11 @@ const contractMarkdown = readFileSync(contractPath, "utf8");
 const rows = parseContractRows(contractMarkdown);
 
 const results: Array<CaseResult<FixtureResult | undefined>> = (
-  ["plb-plumbing-positive", "plb-plumbing-negative-no-detail", "plb-cleaning-negative-industry", "b2b-negative-scope"] as const
+  ["plb-plumbing-positive", "plb-pest-control-positive", "plb-no-industry-positive", "plb-cleaning-positive-gallery", "plb-plumbing-negative-no-detail", "b2b-negative-scope"] as const
 ).map((name) => runCase(name, () => runFixture(name, rows)));
 
 const negativeIds = results
-  .filter((entry) => entry.name !== "plb-plumbing-positive" && entry.result !== undefined)
+  .filter((entry) => entry.result !== undefined && entry.result.negative)
   .flatMap((entry) => (entry.result === undefined ? [] : entry.result.requiredComponentIds));
 
 results.push(

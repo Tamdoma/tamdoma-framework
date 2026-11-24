@@ -1,0 +1,21 @@
+{
+  "$schema": "handoff-v1",
+  "inputs": {
+    "business_scope": "PLB",
+    "industry": "pest control",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "CUSTOM",
+        "contentPath": "content/homepage.md"
+      },
+      {
+        "title": "Ant Treatment",
+        "url": "/services/ant-treatment/",
+        "pageType": "SERVICE",
+        "contentPath": "content/ant-treatment.md"
+      }
+    ]
+  }
+}
