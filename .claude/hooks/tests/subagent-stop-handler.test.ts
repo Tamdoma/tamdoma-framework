@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
 import { forkPromptEntry } from './harness/paged-prompt';
-import { convertForTest, ledgerAgentDir } from './harness/ledger-harness';
+import { convertForTest, ledgerEventsForTest } from './harness/ledger-harness';
 
 /**
  * subagent-stop-handler Test
@@ -1026,11 +1026,6 @@ function seedPositionalDispatch(sessionId: string, toolUseId: string, agentId: s
 }
 
 test('lost-stop c4: a bound worker\'s stop fact file exists before the lease-refresh skip warning with the lock held', async () => {
-  // close-lost-stop (#865) criterion 4: the refresh must wait until the
-  // stop is recorded. The proof runs in converted (file) mode so the
-  // completed write is a fact on disk: the stop event file's mtime is
-  // recorded by the filesystem at publish, the WARN's instant by the
-  // handler — today the file lands ~5 s after the warning.
   await inTempRoot(async () => {
     const run = await seedForkedRun('lease-order');
     convertForTest();
@@ -1045,11 +1040,11 @@ test('lost-stop c4: a bound worker\'s stop fact file exists before the lease-ref
     writeFile(leaseFilePath, JSON.stringify({ session_id: run.sessionId, last_seen: leaseNow() - 90_000 }));
     fs.writeFileSync(leaseFilePath + '.lock', '999999');
 
-    let warnAt: number | undefined;
+    const stopAtWarnings: boolean[] = [];
     const originalError = console.error;
     console.error = (...args: unknown[]) => {
-      if (args.some((arg) => typeof arg === 'string' && arg.includes('Skipped lease refresh: lock acquisition timed out')) && warnAt === undefined) {
-        warnAt = Date.now();
+      if (args.some((arg) => typeof arg === 'string' && arg.includes('Skipped lease refresh: lock acquisition timed out'))) {
+        stopAtWarnings.push(ledgerEventsForTest(run.sessionId, 'a1').some((event) => event.kind === 'stop'));
       }
       originalError.apply(console, args);
     };
@@ -1059,16 +1054,8 @@ test('lost-stop c4: a bound worker\'s stop fact file exists before the lease-ref
       console.error = originalError;
     }
 
-    const eventsDir = path.join(ledgerAgentDir(run.sessionId, 'a1'), 'events');
-    const stopFiles = fs.readdirSync(eventsDir).filter((name) => name.endsWith('.json'));
-    const stopFile = stopFiles
-      .map((name) => ({ name, event: JSON.parse(fs.readFileSync(path.join(eventsDir, name), 'utf8')) as { kind: string } }))
-      .filter(({ event }) => event.kind === 'stop')
-      .map(({ name }) => name)[0];
-    expect(stopFile, 'the stop reached the ledger').not.toBeUndefined();
-    expect(warnAt, 'the lock-held refresh emitted its skip warning').not.toBeUndefined();
-    const stopWrittenAt = fs.statSync(path.join(eventsDir, stopFile)).mtimeMs;
-    expect(stopWrittenAt, 'the recorded stop fact precedes the skip warning').toBeLessThanOrEqual(warnAt!);
+    expect(ledgerEventsForTest(run.sessionId, 'a1').some((event) => event.kind === 'stop')).toBe(true);
+    expect(stopAtWarnings, 'the skip warning observed a published stop').toEqual([true]);
   });
 }, { timeout: 60000 });
 
