@@ -13,26 +13,17 @@
  */
 
 import { readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
-import type { HookStateData, SkillDispatch } from '../infrastructure/hook-state-core';
+import type { SkillDispatch } from '../infrastructure/hook-state-core';
 
 function refuse(code: string, message: string, skill: string | null, session: string | null): never {
   exitBlock({ rule: 'agent-launch', code, skill, session, attempt: null, file: null, diagnostic: message }, message);
 }
 
-// The lookup modules load here, inside main, so a load failure (for example a
+// The shared lookup loads here, inside main, so a load failure (for example a
 // missing dependency) reaches the refusal in main's catch.
 async function runningDispatches(sessionId: string, agentId: string): Promise<SkillDispatch[]> {
-  const { readHookState } = await import('../infrastructure/hook-state-core');
-  const { resolveDispatchByAgent } = await import('../infrastructure/hook-state-tracking');
-  const { isInlineSkill } = await import('../infrastructure/skill-registry');
-  const state: HookStateData = readHookState(true);
-  const bound: SkillDispatch | null = resolveDispatchByAgent(sessionId, agentId, state);
-  if (bound !== null) return [bound];
-  return Object.values(state.skill_dispatches ?? {}).filter((dispatch: SkillDispatch) =>
-    dispatch.session_id === sessionId
-    && dispatch.completed_at === undefined
-    && dispatch.agent_id === undefined
-    && !isInlineSkill(dispatch.skill));
+  const { runningDispatches: lookup } = await import('../infrastructure/running-dispatches');
+  return lookup(sessionId, agentId);
 }
 
 async function main(): Promise<void> {
