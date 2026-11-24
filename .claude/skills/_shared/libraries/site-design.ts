@@ -931,12 +931,56 @@ const PHOTO_PIXEL_PROPS = ['filter', 'backdrop-filter', 'mix-blend-mode', 'backg
 const cssPropName = (prop: string): string =>
   cssUnescape(prop).toLowerCase().replace(/^-webkit-/, '');
 
-// Escapes resolve over the whole value before parsing — the browser's
-// identifier tokenization, so an escaped var() still refuses and escaped
-// allowed names still pass (check.review F1); comments carry no meaning
+// Escapes resolve outside comments before parsing — the browser
+// tokenizes comments before it resolves identifier escapes, so an
+// escaped var() still refuses, escaped allowed names still pass
+// (check.review F1) and an escape inside a comment can never decode a
+// comment delimiter (check.review F3); comment nodes carry no meaning
 // between functions (check.review F2).
+const skipCssEscape = (value: string, i: number): number => {
+  // value[i] === '\'; consume the atom cssUnescape decodes: 1-6 hex
+  // digits plus optional whitespace, a \r?\n continuation, or one char.
+  const next = value[i + 1];
+  if (next === undefined) return i + 1;
+  if (next === '\r') return value[i + 2] === '\n' ? i + 3 : i + 2;
+  if (next === '\n') return i + 2;
+  if (!/[0-9a-fA-F]/.test(next)) return i + 2;
+  let j = i + 1;
+  let digits = 0;
+  while (j < value.length && digits < 6 && /[0-9a-fA-F]/.test(value[j])) {
+    j++;
+    digits++;
+  }
+  if (j < value.length && /\s/.test(value[j])) j++;
+  return j;
+};
+
+const cssUnescapeOutsideComments = (value: string): string => {
+  let out = '';
+  let runStart = 0;
+  let i = 0;
+  while (i < value.length) {
+    if (value[i] === '\\') {
+      i = skipCssEscape(value, i);
+      continue;
+    }
+    if (value[i] === '/' && value[i + 1] === '*') {
+      out += cssUnescape(value.slice(runStart, i));
+      const close = value.indexOf('*/', i + 2);
+      const end = close === -1 ? value.length : close + 2;
+      out += value.slice(i, end);
+      i = end;
+      runStart = i;
+      continue;
+    }
+    i++;
+  }
+  out += cssUnescape(value.slice(runStart));
+  return out;
+};
+
 const photoPixelsValueOk = (prop: string, value: string): boolean => {
-  const parsed = valueParser(cssUnescape(value));
+  const parsed = valueParser(cssUnescapeOutsideComments(value));
   let hasVar = false;
   parsed.walk((node) => {
     if (node.type === 'function' && node.value.toLowerCase() === 'var') hasVar = true;
