@@ -11,218 +11,242 @@ evidence:
     place: United States
   call:
     use: sections
-    rationale: Ten usable digests with five usable page-1 results show a clear, repeated product-page pattern for sencha. Pages pair a product overview with origin, brewing, flavor, processing and caffeine content, and several add FAQs and reviews. That is enough agreement to plan sections from.
+    rationale: Ten usable digests with five usable page-1 results show consistent product-page subjects for sencha, such as what it is, where it grows, how to brew it, how it tastes and how it is processed. That gives clear direction for what the page should hold.
 required_sections:
   - section_id: hero
     source:
       kind: consensus
-      ref: united-states--sencha-green-tea#Sencha product overview
+      ref: united-states--sencha-green-tea#What sencha green tea is
     required_topics:
-      - topic: Sencha product overview
+      - topic: What sencha green tea is
         source:
           kind: consensus
-          ref: united-states--sencha-green-tea#Sencha product overview
+          ref: united-states--sencha-green-tea#What sencha green tea is
       - topic: Meaning of the name sencha
         source:
           kind: consensus
-          ref: united-states--sencha-green-tea#Sencha product overview
-      - topic: Sencha's place in Japanese tea culture
+          ref: united-states--sencha-green-tea#What sencha green tea is
+      - topic: Its place in everyday Japanese tea drinking
         source:
           kind: consensus
-          ref: united-states--sencha-green-tea#Sencha product overview
-      - topic: Leaf style and appearance
+          ref: united-states--sencha-green-tea#What sencha green tea is
+      - topic: How it differs from other green teas
         source:
           kind: consensus
-          ref: united-states--sencha-green-tea#Sencha product overview
-      - topic: When and how people usually drink it
-        source:
-          kind: consensus
-          ref: united-states--sencha-green-tea#Sencha product overview
-    resolution_brief: Tell the shopper at once that this page sells sencha and what sencha is as a tea, so they know they are in the right place.
+          ref: united-states--sencha-green-tea#What sencha green tea is
+    resolution_brief: Tells the shopper what sencha is and what sets it apart from other green teas, so they know they are in the right category.
     word_ceiling: 70
   - section_id: product-card-grid
     source:
       kind: default
       ref: product-card-grid
     required_topics: []
-    resolution_brief: Show the sencha products the shop sells, each with the name, pack size and price its product record gives.
+    resolution_brief: Shows the sencha products the shop sells so the shopper can pick one and buy. The catalog record lists one sencha product, Sencha 100 g at 14.00 USD (products/sample-products/sencha-100g.md). Show no other product or price.
     word_ceiling: null
-  - section_id: sencha-flavor
+  - section_id: flavor-profile
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Flavor profile
+      ref: united-states--sencha-green-tea#Sencha flavor profile
     required_topics:
-      - topic: Flavor profile
+      - topic: Sencha flavor profile
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Flavor profile
-      - topic: Typical tasting notes such as grassy, vegetal, umami and sweet
+          ref: united-states--sencha-green-tea#Sencha flavor profile
+      - topic: Typical tasting notes
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Flavor profile
-      - topic: Bitterness and body
+          ref: united-states--sencha-green-tea#Sencha flavor profile
+      - topic: Factors that change the flavor
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Flavor profile
-      - topic: Factors that change flavor such as region, steaming and harvest
+          ref: united-states--sencha-green-tea#Sencha flavor profile
+      - topic: Leaf appearance and liquor color
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Flavor profile
-    resolution_brief: Describe how sencha tastes and what makes one cup taste different from another.
-    word_ceiling: 40
-  - section_id: sencha-production
+          ref: united-states--sencha-green-tea#Sencha flavor profile
+    heading_directive: Phrase the heading as the taste question a buyer asks.
+    resolution_brief: Answers what sencha tastes like in general and what changes its taste, leaf look and cup color.
+    word_ceiling: 50
+  - section_id: growing-origin
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Processing and steaming level
+      ref: united-states--sencha-green-tea#Where sencha is grown
     required_topics:
-      - topic: Processing and steaming level
+      - topic: Where sencha is grown
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Processing and steaming level
-      - topic: Processing steps from steaming to drying and firing
+          ref: united-states--sencha-green-tea#Where sencha is grown
+      - topic: Main Japanese growing regions
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Processing and steaming level
-      - topic: Light, medium and deep steaming compared
+          ref: united-states--sencha-green-tea#Where sencha is grown
+      - topic: How region and climate affect the leaf
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Processing and steaming level
-      - topic: Effect of steaming on color and taste
+          ref: united-states--sencha-green-tea#Where sencha is grown
+      - topic: Tea cultivars used for sencha
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Processing and steaming level
-      - topic: Tea cultivars
+          ref: united-states--sencha-green-tea#Tea cultivars used for sencha
+      - topic: Common cultivars
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Tea cultivars
-      - topic: Common cultivars such as Yabukita
+          ref: united-states--sencha-green-tea#Tea cultivars used for sencha
+      - topic: How cultivar affects taste
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Tea cultivars
-      - topic: How cultivar affects flavor
+          ref: united-states--sencha-green-tea#Tea cultivars used for sencha
+      - topic: Sencha harvest seasons
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Tea cultivars
-      - topic: Harvest season
+          ref: united-states--sencha-green-tea#Sencha harvest seasons
+      - topic: First and later flushes
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Harvest season
-      - topic: First flush versus later flushes
+          ref: united-states--sencha-green-tea#Sencha harvest seasons
+      - topic: How harvest timing affects quality and flavor
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Harvest season
-      - topic: How harvest timing affects taste and price
+          ref: united-states--sencha-green-tea#Sencha harvest seasons
+    resolution_brief: Explains where sencha comes from in general, which tea plant cultivars are used and when it is picked, and how each of these shapes the tea. It names no origin, cultivar or harvest for the shop's own tea, since no record states one.
+    word_ceiling: 70
+  - section_id: processing-method
+    source:
+      kind: rare
+      ref: united-states--sencha-green-tea#How sencha is processed
+    required_topics:
+      - topic: How sencha is processed
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Harvest season
-    resolution_brief: Explain how sencha is made, from the plant cultivar and the harvest to steaming and drying, and how each step changes the cup.
-    word_ceiling: 130
+          ref: united-states--sencha-green-tea#How sencha is processed
+      - topic: Steaming, rolling and drying stages
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#How sencha is processed
+      - topic: Light, medium and deep steaming and their effect
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#How sencha is processed
+      - topic: Blending of leaves
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#How sencha is processed
+    resolution_brief: Explains how fresh leaves become sencha and how light, medium and deep steaming change the tea, side by side. It describes sencha making in general, not the shop's own production.
+    word_ceiling: 50
   - section_id: brewing-guide
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Brewing instructions
+      ref: united-states--sencha-green-tea#How to brew sencha
     required_topics:
-      - topic: Brewing instructions
+      - topic: How to brew sencha
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Brewing instructions
+          ref: united-states--sencha-green-tea#How to brew sencha
       - topic: Water temperature
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Brewing instructions
+          ref: united-states--sencha-green-tea#How to brew sencha
       - topic: Leaf amount per cup
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Brewing instructions
-      - topic: Steep time
+          ref: united-states--sencha-green-tea#How to brew sencha
+      - topic: Steep time and re-steeping
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Brewing instructions
-      - topic: Number of re-steeps
+          ref: united-states--sencha-green-tea#How to brew sencha
+      - topic: Whether to add milk
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Brewing instructions
+          ref: united-states--sencha-green-tea#How to brew sencha
       - topic: Cold brew and iced sencha
         source:
           kind: rare
           ref: united-states--sencha-green-tea#Cold brew and iced sencha
-      - topic: Cold brew method and time
+      - topic: Cold brew method
         source:
           kind: rare
           ref: united-states--sencha-green-tea#Cold brew and iced sencha
-      - topic: Taste difference from hot brewing
+      - topic: Taste difference from hot brew
         source:
           kind: rare
           ref: united-states--sencha-green-tea#Cold brew and iced sencha
-      - topic: Adding fruit or other ingredients
+      - topic: Adding fruit or other flavors
         source:
           kind: rare
           ref: united-states--sencha-green-tea#Cold brew and iced sencha
-    heading_directive: Use a plain brewing or steeping heading.
-    resolution_brief: Give the shopper a clear way to brew sencha hot and cold so the first cup turns out well.
+    heading_directive: Use a direct brewing heading such as steeping instructions.
+    resolution_brief: Gives the shopper clear steps to brew sencha hot and cold, with water temperature, leaf amount and steep time.
     word_ceiling: 50
-  - section_id: caffeine-and-health
+  - section_id: health-benefits
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Caffeine content
+      ref: united-states--sencha-green-tea#Health benefits of sencha
     required_topics:
-      - topic: Caffeine content
+      - topic: Health benefits of sencha
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Caffeine content
-      - topic: Caffeine per cup
+          ref: united-states--sencha-green-tea#Health benefits of sencha
+      - topic: Antioxidants and catechins
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Caffeine content
-      - topic: Comparison to coffee and other teas
+          ref: united-states--sencha-green-tea#Health benefits of sencha
+      - topic: General wellness claims kept factual
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Caffeine content
-      - topic: Health benefits
-        source:
-          kind: rare
-          ref: united-states--sencha-green-tea#Health benefits
-      - topic: Catechins and antioxidants
-        source:
-          kind: rare
-          ref: united-states--sencha-green-tea#Health benefits
-      - topic: L-theanine
-        source:
-          kind: rare
-          ref: united-states--sencha-green-tea#Health benefits
-      - topic: General wellness context without medical claims
-        source:
-          kind: rare
-          ref: united-states--sencha-green-tea#Health benefits
+          ref: united-states--sencha-green-tea#Health benefits of sencha
       - topic: These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease.
         source:
           kind: client_fact
           ref: facts/trust.yaml#disclosures
-    resolution_brief: Say how much caffeine sencha carries next to other drinks and which green tea compounds it contains, without medical claims, and show the required FDA statement.
-    word_ceiling: 40
+    resolution_brief: States the commonly cited health facts about green tea, such as catechins, without promising any medical result, and carries the required FDA disclosure next to them.
+    word_ceiling: 270
   - section_id: faq
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Common sencha questions
+      ref: united-states--sencha-green-tea#Sencha frequently asked questions
     required_topics:
-      - topic: Common sencha questions
+      - topic: Sencha frequently asked questions
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Common sencha questions
-      - topic: Whether to add milk
-        source:
-          kind: rare
-          ref: united-states--sencha-green-tea#Common sencha questions
-      - topic: Loose leaf versus sachets
-        source:
-          kind: rare
-          ref: united-states--sencha-green-tea#Common sencha questions
+          ref: united-states--sencha-green-tea#Sencha frequently asked questions
       - topic: Storage and freshness
         source:
           kind: rare
-          ref: united-states--sencha-green-tea#Common sencha questions
-    resolution_brief: Answer the short questions shoppers ask before choosing sencha.
-    word_ceiling: 50
+          ref: united-states--sencha-green-tea#Sencha frequently asked questions
+      - topic: Common buying questions
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Sencha frequently asked questions
+      - topic: Common drinking questions
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Sencha frequently asked questions
+      - topic: Sencha caffeine content
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Sencha caffeine content
+      - topic: Approximate caffeine per cup
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Sencha caffeine content
+      - topic: Comparison with coffee and other teas
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Sencha caffeine content
+      - topic: Loose leaf versus tea bags
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Loose leaf versus tea bags
+      - topic: Flavor and quality differences
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Loose leaf versus tea bags
+      - topic: Convenience trade-offs
+        source:
+          kind: rare
+          ref: united-states--sencha-green-tea#Loose leaf versus tea bags
+    resolution_brief: Answers the short questions shoppers ask before buying and drinking sencha, including storage, caffeine and loose leaf against tea bags. Buying answers use only the records - the shop sells loose-leaf tea (business/info.md), ships only within the United States with standard shipping in 3-5 business days (policies/shipping.md), and accepts returns on unopened tea within 30 days (facts/trust.yaml).
+    word_ceiling: 30
 prohibited_topics: []
 prohibited_sections: []
 locks: []

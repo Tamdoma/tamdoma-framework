@@ -1,7 +1,7 @@
 reads:
   - read: united-states--sencha-green-tea
     topics:
-      - topic: Sencha product overview
+      - topic: What sencha green tea is
         usable_page1: 5
         usable_page2: 5
         winners_with: 5
@@ -9,7 +9,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Origin and growing region
+      - topic: Where sencha is grown
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -17,23 +17,15 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Flavor profile
+      - topic: Sencha flavor profile
         usable_page1: 5
         usable_page2: 5
         winners_with: 2
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Processing and steaming level
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
         page2_with: 1
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Tea cultivars
+      - topic: Tea cultivars used for sencha
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -41,7 +33,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Harvest season
+      - topic: Sencha harvest seasons
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -49,15 +41,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Leaf grade and package contents
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Organic certification
+      - topic: How sencha is processed
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -65,7 +49,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Brewing instructions
+      - topic: How to brew sencha
         usable_page1: 5
         usable_page2: 5
         winners_with: 2
@@ -81,15 +65,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Caffeine content
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Health benefits
+      - topic: Health benefits of sencha
         usable_page1: 5
         usable_page2: 5
         winners_with: 0
@@ -97,7 +73,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Common sencha questions
+      - topic: Sencha caffeine content
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -105,7 +81,23 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Brand history and tradition
+      - topic: Organic certification of the tea
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Loose leaf versus tea bags
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Brand heritage and story
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -114,6 +106,14 @@ reads:
         inconclusive: false
         not_offered: false
       - topic: Customer reviews
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Sencha frequently asked questions
         usable_page1: 5
         usable_page2: 5
         winners_with: 0

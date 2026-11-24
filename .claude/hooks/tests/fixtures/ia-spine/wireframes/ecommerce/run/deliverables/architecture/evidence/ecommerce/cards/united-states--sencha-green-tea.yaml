@@ -1,122 +1,115 @@
 read: united-states--sencha-green-tea
 call:
   use: sections
-  rationale: Ten usable digests with five usable page-1 results show a clear, repeated product-page pattern for sencha. Pages pair a product overview with origin, brewing, flavor, processing and caffeine content, and several add FAQs and reviews. That is enough agreement to plan sections from.
+  rationale: Ten usable digests with five usable page-1 results show consistent product-page subjects for sencha, such as what it is, where it grows, how to brew it, how it tastes and how it is processed. That gives clear direction for what the page should hold.
 topics:
-  - topic: Sencha product overview
+  - topic: What sencha green tea is
     service: sencha
     heading_ids: [28b540d88fe6a39a.1, 28b540d88fe6a39a.2, 52c9bdf720979813.1, 52c9bdf720979813.2, 5eb444dc41bada4e.1, 5eb444dc41bada4e.5, 6572063ac89f8b15.1, 6572063ac89f8b15.2, 6572063ac89f8b15.4, 8fafe839d24f2912.1, 8fafe839d24f2912.3, 9e3ce2cebeba5ae8.1, 9e3ce2cebeba5ae8.2, 9f2f2aa96326e289.1, b74ecc3d73ed1b24.1, b74ecc3d73ed1b24.3, bacdd5a11c3394a2.1, e4203892efde2122.1]
-    resolution_brief: What sencha is, what the name means and why it is Japan's everyday green tea, so the buyer knows what they are getting.
+    resolution_brief: The searcher wants to know what sencha is and what makes it a distinct style of Japanese green tea.
     required_topics:
       - Meaning of the name sencha
-      - Sencha's place in Japanese tea culture
-      - Leaf style and appearance
-      - When and how people usually drink it
-  - topic: Origin and growing region
+      - Its place in everyday Japanese tea drinking
+      - How it differs from other green teas
+  - topic: Where sencha is grown
     service: sencha
     heading_ids: [28b540d88fe6a39a.3, 52c9bdf720979813.4, 5eb444dc41bada4e.2, 5eb444dc41bada4e.4, 8fafe839d24f2912.2, 9e3ce2cebeba5ae8.4]
-    heading_directive: Name the growing region directly in the heading.
-    resolution_brief: Where the tea is grown and how the region shapes the leaf.
+    resolution_brief: The searcher wants to know which regions produce sencha and how growing area shapes the tea.
     required_topics:
-      - Country and prefecture of origin
-      - Main Japanese sencha regions such as Shizuoka, Kagoshima, Uji and Miyazaki
-      - How climate and terrain affect flavor
-  - topic: Flavor profile
+      - Main Japanese growing regions
+      - How region and climate affect the leaf
+  - topic: Sencha flavor profile
     service: sencha
-    heading_ids: [9e3ce2cebeba5ae8.3, b74ecc3d73ed1b24.13]
-    resolution_brief: What sencha tastes like and what drives differences in taste.
+    heading_ids: [9e3ce2cebeba5ae8.3, b74ecc3d73ed1b24.13, 6572063ac89f8b15.3]
+    heading_directive: Phrase the heading as the taste question a buyer asks.
+    resolution_brief: The searcher wants to know what sencha tastes like and what drives its flavor.
     required_topics:
-      - Typical tasting notes such as grassy, vegetal, umami and sweet
-      - Bitterness and body
-      - Factors that change flavor such as region, steaming and harvest
-  - topic: Processing and steaming level
-    service: sencha
-    heading_ids: [52c9bdf720979813.5, 52c9bdf720979813.6, 9e3ce2cebeba5ae8.7]
-    resolution_brief: How sencha leaves are processed and how steaming time changes the tea.
-    required_topics:
-      - Processing steps from steaming to drying and firing
-      - Light, medium and deep steaming compared
-      - Effect of steaming on color and taste
-  - topic: Tea cultivars
+      - Typical tasting notes
+      - Factors that change the flavor
+      - Leaf appearance and liquor color
+  - topic: Tea cultivars used for sencha
     service: sencha
     heading_ids: [9e3ce2cebeba5ae8.5]
-    resolution_brief: Which tea plant cultivars are used for sencha and how they differ.
+    resolution_brief: The searcher wants to understand which tea plant cultivars are used for sencha and how they differ.
     required_topics:
-      - Common cultivars such as Yabukita
-      - How cultivar affects flavor
-  - topic: Harvest season
+      - Common cultivars
+      - How cultivar affects taste
+  - topic: Sencha harvest seasons
     service: sencha
     heading_ids: [9e3ce2cebeba5ae8.6]
-    resolution_brief: When sencha is harvested and how the flush affects quality.
+    resolution_brief: The searcher wants to know when sencha is harvested and how the flush changes the tea.
     required_topics:
-      - First flush versus later flushes
-      - How harvest timing affects taste and price
-  - topic: Leaf grade and package contents
+      - First and later flushes
+      - How harvest timing affects quality and flavor
+  - topic: How sencha is processed
     service: sencha
-    heading_ids: [6572063ac89f8b15.3]
-    resolution_brief: What is in the package, including leaf type, blend and weight, so the buyer knows exactly what arrives.
+    heading_ids: [52c9bdf720979813.5, 52c9bdf720979813.6, 9e3ce2cebeba5ae8.7]
+    resolution_brief: The searcher wants to understand how sencha leaves are made into tea, including steaming levels.
     required_topics:
-      - Ingredients
-      - Leaf grade or flush blend
-      - Package size and servings
-  - topic: Organic certification
+      - Steaming, rolling and drying stages
+      - Light, medium and deep steaming and their effect
+      - Blending of leaves
+  - topic: How to brew sencha
     service: sencha
-    heading_ids: [52c9bdf720979813.3, b74ecc3d73ed1b24.11]
-    resolution_brief: Whether the tea is certified organic and which body certifies it.
-    required_topics:
-      - Certification status
-      - Certifying body
-  - topic: Brewing instructions
-    service: sencha
-    heading_ids: [28b540d88fe6a39a.4, b74ecc3d73ed1b24.2, b74ecc3d73ed1b24.6, b74ecc3d73ed1b24.7, 9e3ce2cebeba5ae8.8]
-    heading_directive: Use a plain brewing or steeping heading.
-    resolution_brief: How to brew sencha hot for the best cup.
+    heading_ids: [28b540d88fe6a39a.4, b74ecc3d73ed1b24.2, b74ecc3d73ed1b24.6, b74ecc3d73ed1b24.7, b74ecc3d73ed1b24.9, 9e3ce2cebeba5ae8.8]
+    heading_directive: Use a direct brewing heading such as steeping instructions.
+    resolution_brief: The searcher wants clear hot-brew instructions for sencha.
     required_topics:
       - Water temperature
       - Leaf amount per cup
-      - Steep time
-      - Number of re-steeps
+      - Steep time and re-steeping
+      - Whether to add milk
   - topic: Cold brew and iced sencha
     service: sencha
     heading_ids: [52c9bdf720979813.7, 52c9bdf720979813.8, b74ecc3d73ed1b24.12]
-    resolution_brief: How to make cold brew or iced sencha and how it tastes compared to hot.
+    resolution_brief: The searcher wants to know how to make sencha cold or iced and how it tastes that way.
     required_topics:
-      - Cold brew method and time
-      - Taste difference from hot brewing
-      - Adding fruit or other ingredients
-  - topic: Caffeine content
-    service: sencha
-    heading_ids: [5eb444dc41bada4e.3, b74ecc3d73ed1b24.8]
-    resolution_brief: How much caffeine sencha has compared to other drinks.
-    required_topics:
-      - Caffeine per cup
-      - Comparison to coffee and other teas
-  - topic: Health benefits
+      - Cold brew method
+      - Taste difference from hot brew
+      - Adding fruit or other flavors
+  - topic: Health benefits of sencha
     service: sencha
     heading_ids: [28b540d88fe6a39a.8]
-    resolution_brief: What green tea compounds are in sencha and what the general research says about them.
+    resolution_brief: The searcher wants to know the commonly cited health benefits of drinking sencha.
     required_topics:
-      - Catechins and antioxidants
-      - L-theanine
-      - General wellness context without medical claims
-  - topic: Common sencha questions
+      - Antioxidants and catechins
+      - General wellness claims kept factual
+  - topic: Sencha caffeine content
     service: sencha
-    heading_ids: [8fafe839d24f2912.4, b74ecc3d73ed1b24.9, b74ecc3d73ed1b24.10]
-    resolution_brief: Short answers to the questions buyers ask before choosing sencha.
+    heading_ids: [5eb444dc41bada4e.3, b74ecc3d73ed1b24.8]
+    resolution_brief: The searcher wants to know how much caffeine sencha has compared with other drinks.
     required_topics:
-      - Whether to add milk
-      - Loose leaf versus sachets
-      - Storage and freshness
-  - topic: Brand history and tradition
+      - Approximate caffeine per cup
+      - Comparison with coffee and other teas
+  - topic: Organic certification of the tea
+    service: sencha
+    heading_ids: [52c9bdf720979813.3, b74ecc3d73ed1b24.11]
+    resolution_brief: The searcher wants to know whether an organic sencha option exists and what organic certification means for the tea.
+    required_topics:
+      - What organic certification covers
+      - Whether organic or decaf options exist
+  - topic: Loose leaf versus tea bags
+    service: sencha
+    heading_ids: [b74ecc3d73ed1b24.10]
+    resolution_brief: The searcher wants to know how loose leaf and bagged sencha differ so they can pick a format.
+    required_topics:
+      - Flavor and quality differences
+      - Convenience trade-offs
+  - topic: Brand heritage and story
     heading_ids: [b74ecc3d73ed1b24.4, b74ecc3d73ed1b24.5]
-    resolution_brief: Who stands behind the tea and how long they have been doing it, so the buyer can judge trust.
+    resolution_brief: The searcher wants to know who is behind the tea and why they should trust the seller.
     required_topics:
-      - Origin story
-      - Years in tea
+      - Background of the people behind the tea
   - topic: Customer reviews
-    service: sencha
     heading_ids: [28b540d88fe6a39a.5, 28b540d88fe6a39a.6, 28b540d88fe6a39a.7]
-    resolution_brief: What buyers say about the tea after drinking it.
+    resolution_brief: The searcher wants to see what other buyers say about the tea before purchasing.
     required_topics:
-      - Taste impressions from buyers
-      - Ratings
+      - Short buyer reviews on taste and experience
+  - topic: Sencha frequently asked questions
+    service: sencha
+    heading_ids: [8fafe839d24f2912.4]
+    resolution_brief: The searcher wants quick answers to common questions about buying, storing and drinking sencha.
+    required_topics:
+      - Storage and freshness
+      - Common buying questions
+      - Common drinking questions

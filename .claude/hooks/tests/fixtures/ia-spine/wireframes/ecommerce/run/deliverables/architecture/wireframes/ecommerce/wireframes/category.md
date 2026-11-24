@@ -9,8 +9,9 @@ status: final
 
 1. hero
 2. product-card-grid
-3. sencha-flavor
-4. sencha-production
-5. brewing-guide
-6. caffeine-and-health
-7. faq
+3. flavor-profile
+4. growing-origin
+5. processing-method
+6. brewing-guide
+7. health-benefits
+8. faq
