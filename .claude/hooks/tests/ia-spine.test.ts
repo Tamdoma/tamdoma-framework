@@ -6771,18 +6771,20 @@ describe('joined run (serp-wireframe-e2e)', () => {
     const changedRoutes = tagged(assembled.stdout, 'CHANGED');
     expect(newRoutes).toEqual(withheld.map((entry) => entry.route).sort());
 
-    // CHANGED is every first-round page whose carried inputs differ in the shared reader, and some page is untouched.
+    // CHANGED is every first-round page whose brief changed (kit/contracts.md), so it holds every page whose carried
+    // inputs differ in the shared reader, and some page is untouched.
     const before = readWireframes(beforeW);
     const now = readWireframes(after.wireframes);
     const parentOf = new Map(full.routes.map((entry) => [entry.route, entry.parent?.route]));
     const differs = firstRoutes.filter((route: string) => e2eCarried(before, route, parentOf.get(route)) !== e2eCarried(now, route, parentOf.get(route))).sort();
-    expect(changedRoutes).toEqual(differs);
+    const briefOf = (w: Wireframes, route: string): string => JSON.stringify(joinRoute(w, route).page_brief);
+    expect(changedRoutes).toEqual(firstRoutes.filter((route: string) => briefOf(before, route) !== briefOf(now, route)).sort());
+    expect(differs.filter((route: string) => !changedRoutes.includes(route)), 'a page whose carried inputs differ is CHANGED').toEqual([]);
     const untouched = firstRoutes.filter((route: string) => !changedRoutes.includes(route));
     expect(untouched.length, 'a first-round page the add leaves alone').toBeGreaterThan(0);
-    // Whether the rerun re-picks a topic on a first-round page is the model's choice; the recorded rerun
-    // reproduced identical picks, so no first-round page's carried inputs differ. The mechanism check stands:
-    // CHANGED equals exactly the computed differs.
-    const voided = e2eIds([...newRoutes, ...differs]);
+    // Whether the rerun re-picks or re-sources a section on a first-round page is the model's choice. A brief can
+    // change in a field the carry drops (a section's source), so CHANGED may hold pages whose carried inputs match.
+    const voided = e2eIds([...newRoutes, ...changedRoutes]);
 
     // write-content prep in rewrite mode: base specs for the added pages, the carry over added and changed pages,
     // the rewrite mark on the changed ones, and reconcile --add of the added specs.
