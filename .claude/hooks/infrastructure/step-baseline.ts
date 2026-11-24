@@ -105,6 +105,13 @@ export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
 // declaration order. Unresolved templates and unreadable declarations drop
 // out; deliverable-verification surfaces those as unknowns at completion.
 function routeWrittenPaths(handoff: ParsedHandoff): string[] {
+  // Phase resolution matches blueprint names by string identity; a
+  // non-string blueprint is malformed input this boundary drops rather
+  // than resolves — resolveStepOutputs never throws on malformed
+  // handoff shapes.
+  if (handoff.blueprint !== undefined && handoff.blueprint !== null && typeof handoff.blueprint !== 'string') {
+    return [];
+  }
   const skillName = typeof handoff.skill === 'string' ? handoff.skill : '';
   const { entries } = resolveHandoffRouteEntries(handoff as HandoffRouteCarrier, skillName);
   const inputs = handoff.inputs !== null && typeof handoff.inputs === 'object' && !Array.isArray(handoff.inputs)
