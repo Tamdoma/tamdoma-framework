@@ -1,0 +1,23 @@
+routes:
+  - route: /services/sports-injury/
+    name: Sports Injury Rehabilitation
+    type: SERVICE
+    page_type: SERVICE
+    keyword: in home sports injury physical therapy nj
+    page_role: service
+    services:
+      - sports-injury
+  - route: /service-areas/union-county/
+    name: Union County
+    type: SERVICE-AREA
+    page_type: SERVICE-AREA
+    keyword: in home physical therapy union county nj
+    page_role: geo_area
+    area: Union County
+  - route: /service-areas/morris-county/
+    name: Morris County
+    type: SERVICE-AREA
+    page_type: SERVICE-AREA
+    keyword: in home physical therapy morris county nj
+    page_role: geo_area
+    area: Morris County

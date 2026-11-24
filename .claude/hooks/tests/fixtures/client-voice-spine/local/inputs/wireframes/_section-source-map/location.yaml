@@ -8,23 +8,21 @@ sections:
     source_tier: default
     source_name: hero
     topics: []
-    resolution_brief: Name the clinic and its Summit location in the first sentence.
+    resolution_brief: Name the clinic and its location in the first sentence.
   - id: location-details
     source_tier: client_fact
-    source_name: locations/summit/info.md
-    topics:
-      - Address, parking, transit and hours
-    resolution_brief: Give the address, parking, transit and hours from the location record.
+    source_name: locations/<office>/info.md
+    topics: []
+    resolution_brief: Give the address, parking and transit from the location record and the hours from the business record.
   - id: areas-served
     source_tier: client_fact
-    source_name: locations/summit/geo-areas.md
-    topics:
-      - Nearby towns patients come from
-    resolution_brief: Name the nearby towns patients come from, using the page's assigned area facts.
-  - id: cta
-    source_tier: default
-    source_name: cta
+    source_name: locations/<office>/geo-areas.md
     topics: []
-    resolution_brief: Close with how to book a one-on-one visit.
+    resolution_brief: Name the nearby towns patients come from and give local area content about them (neighbourhoods, landmarks, community, local history), using the page's assigned area facts.
+  - id: cta
+    source_tier: client_fact
+    source_name: business/info.md
+    topics: []
+    resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
 borrowed_bans: []
 omission_waivers: []

@@ -1,0 +1,12 @@
+# FIXTURE: synthetic zero-read competition report for the client-voice-spine local rebuild. No search was run.
+kind: city
+built: '2026-11-24T00:00:00.000Z'
+planned: 0
+ok: 0
+failed: 0
+skipped: 0
+unread: 0
+stop: null
+skipped_pages: {}
+unread_pages: {}
+reads: []

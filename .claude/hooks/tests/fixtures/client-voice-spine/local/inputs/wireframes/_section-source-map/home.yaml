@@ -12,25 +12,22 @@ sections:
   - id: what-makes-us-different
     source_tier: client_fact
     source_name: business/info.md
-    topics:
-      - Same licensed therapist for the full hour
+    topics: []
     resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
   - id: services-overview
     source_tier: client_fact
     source_name: services/categories.md
-    topics:
-      - Each service the clinic offers
+    topics: []
     resolution_brief: One short paragraph per service page, each linking to it.
   - id: testimonials
     source_tier: client_fact
     source_name: customers/testimonials.md
-    topics:
-      - Sourced patient quotes
+    topics: []
     resolution_brief: Use one or two sourced patient quotes as written.
   - id: cta
-    source_tier: default
-    source_name: cta
+    source_tier: client_fact
+    source_name: business/info.md
     topics: []
-    resolution_brief: Close with how to book a one-on-one visit.
+    resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
 borrowed_bans: []
 omission_waivers: []

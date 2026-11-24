@@ -14,46 +14,47 @@ required_sections:
       ref: hero
     required_topics: []
     resolution_brief: Name the service and who it helps in the first sentence.
-    word_ceiling: 70
+    word_ceiling: null
   - section_id: service-intro
     source:
       kind: client_fact
       ref: services/categories.md
-    required_topics:
-      - topic: What the service treats
-        source:
-          kind: client_fact
-          ref: services/categories.md
-    heading_directive: Say who the service helps
-    resolution_brief: Say who the service helps and what it covers, from the service record.
-    word_ceiling: 180
+    required_topics: []
+    resolution_brief: Say who the service helps and what it covers, from the page's service record.
+    word_ceiling: null
   - section_id: what-to-expect
     source:
-      kind: default
-      ref: what-to-expect
+      kind: client_fact
+      ref: business/info.md
     required_topics: []
-    heading_directive: Show the path from evaluation to discharge
-    resolution_brief: Walk through three to five steps from evaluation to discharge.
-    word_ceiling: 150
+    resolution_brief: Walk through three to five steps from evaluation to discharge with the same therapist.
+    word_ceiling: null
   - section_id: local-context
     source:
       kind: client_fact
-      ref: facts/local.md
+      ref: locations/<office>/geo-areas.md
     required_topics: []
-    resolution_brief: Tie the service to a nearby town in one short paragraph, from the page's assigned area facts.
-    word_ceiling: 90
+    resolution_brief: Tie the service to one nearby town in one short paragraph, from the page's assigned area facts.
+    word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/<office>/geo-areas.md
+    required_topics: []
+    resolution_brief: Give local area content about the nearby towns (neighbourhoods, landmarks, community, local history) where it bears on the service, using the page's assigned area facts.
+    word_ceiling: null
   - section_id: faq
     source:
       kind: default
       ref: faq
     required_topics: []
     resolution_brief: Answer two or three questions patients ask before booking.
-    word_ceiling: 180
+    word_ceiling: null
   - section_id: cta
     source:
-      kind: default
-      ref: cta
+      kind: client_fact
+      ref: business/info.md
     required_topics: []
-    resolution_brief: Close with how to book a one-on-one visit.
-    word_ceiling: 60
+    resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
+    word_ceiling: null
 prohibited_sections: []

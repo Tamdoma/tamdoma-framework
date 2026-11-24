@@ -13,14 +13,12 @@ sections:
   - id: contact-methods
     source_tier: client_fact
     source_name: business/info.md
-    topics:
-      - Phone and email
+    topics: []
     resolution_brief: Give phone and email with one line on what happens next.
   - id: visit-info
     source_tier: client_fact
     source_name: locations/summit/info.md
-    topics:
-      - Address, parking and hours
+    topics: []
     resolution_brief: Give the address, parking and hours.
 borrowed_bans: []
 omission_waivers: []

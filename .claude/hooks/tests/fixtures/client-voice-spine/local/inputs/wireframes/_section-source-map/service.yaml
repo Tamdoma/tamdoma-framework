@@ -16,28 +16,32 @@ sections:
   - id: service-intro
     source_tier: client_fact
     source_name: services/categories.md
-    topics:
-      - What the service treats
-    resolution_brief: Say who the service helps and what it covers, from the service record.
-  - id: what-to-expect
-    source_tier: default
-    source_name: what-to-expect
     topics: []
-    resolution_brief: Walk through three to five steps from evaluation to discharge.
+    resolution_brief: Say who the service helps and what it covers, from the page's service record.
+  - id: what-to-expect
+    source_tier: client_fact
+    source_name: business/info.md
+    topics: []
+    resolution_brief: Walk through three to five steps from evaluation to discharge with the same therapist.
   - id: local-context
     source_tier: client_fact
-    source_name: facts/local.md
+    source_name: locations/<office>/geo-areas.md
     topics: []
-    resolution_brief: Tie the service to a nearby town in one short paragraph, from the page's assigned area facts.
+    resolution_brief: Tie the service to one nearby town in one short paragraph, from the page's assigned area facts.
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/<office>/geo-areas.md
+    topics: []
+    resolution_brief: Give local area content about the nearby towns (neighbourhoods, landmarks, community, local history) where it bears on the service, using the page's assigned area facts.
   - id: faq
     source_tier: default
     source_name: faq
     topics: []
     resolution_brief: Answer two or three questions patients ask before booking.
   - id: cta
-    source_tier: default
-    source_name: cta
+    source_tier: client_fact
+    source_name: business/info.md
     topics: []
-    resolution_brief: Close with how to book a one-on-one visit.
+    resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
 borrowed_bans: []
 omission_waivers: []

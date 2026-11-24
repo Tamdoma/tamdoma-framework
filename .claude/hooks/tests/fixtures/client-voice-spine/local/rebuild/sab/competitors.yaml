@@ -1,0 +1,2 @@
+# FIXTURE: synthetic marks for the zero-read rebuild. No read, so no mark.
+marks: []

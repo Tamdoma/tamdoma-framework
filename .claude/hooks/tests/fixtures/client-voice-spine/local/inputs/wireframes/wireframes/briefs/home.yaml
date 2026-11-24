@@ -10,46 +10,33 @@ required_sections:
       ref: hero
     required_topics: []
     resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
-    word_ceiling: 70
+    word_ceiling: null
   - section_id: what-makes-us-different
     source:
       kind: client_fact
       ref: business/info.md
-    required_topics:
-      - topic: Same licensed therapist for the full hour
-        source:
-          kind: client_fact
-          ref: business/info.md
-    heading_directive: Say how a visit works here
+    required_topics: []
     resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
-    word_ceiling: 160
+    word_ceiling: null
   - section_id: services-overview
     source:
       kind: client_fact
       ref: services/categories.md
-    required_topics:
-      - topic: Each service the clinic offers
-        source:
-          kind: client_fact
-          ref: services/categories.md
+    required_topics: []
     resolution_brief: One short paragraph per service page, each linking to it.
-    word_ceiling: 200
+    word_ceiling: null
   - section_id: testimonials
     source:
       kind: client_fact
       ref: customers/testimonials.md
-    required_topics:
-      - topic: Sourced patient quotes
-        source:
-          kind: client_fact
-          ref: customers/testimonials.md
+    required_topics: []
     resolution_brief: Use one or two sourced patient quotes as written.
-    word_ceiling: 120
+    word_ceiling: null
   - section_id: cta
     source:
-      kind: default
-      ref: cta
+      kind: client_fact
+      ref: business/info.md
     required_topics: []
-    resolution_brief: Close with how to book a one-on-one visit.
-    word_ceiling: 60
+    resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
+    word_ceiling: null
 prohibited_sections: []

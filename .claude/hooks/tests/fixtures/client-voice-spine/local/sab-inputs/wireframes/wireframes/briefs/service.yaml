@@ -1,0 +1,51 @@
+stem: service
+template_type: SERVICE
+routes:
+  - /services/sports-injury/
+blocks:
+  - steps
+  - faq
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the service and who it helps in the first sentence.
+    word_ceiling: null
+  - section_id: service-intro
+    source:
+      kind: client_fact
+      ref: services/sports-injury.md
+    required_topics: []
+    resolution_brief: Say who the service helps and what it covers, from the page's service record.
+    word_ceiling: null
+  - section_id: what-to-expect
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Walk through three to five steps of a home visit, from evaluation to discharge with the same therapist.
+    word_ceiling: null
+  - section_id: local-context
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Tie the service to a nearby town in one short paragraph with local area content (neighbourhoods, landmarks, community, local history), using the page's assigned area facts.
+    word_ceiling: null
+  - section_id: faq
+    source:
+      kind: default
+      ref: faq
+    required_topics: []
+    resolution_brief: Answer two or three questions patients ask before booking a home visit.
+    word_ceiling: null
+  - section_id: cta
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Close with how to book a home visit, using the phone and email from the business record.
+    word_ceiling: null
+prohibited_sections: []

@@ -3,8 +3,8 @@
 FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therapy is an invented business. Never publish it.
 
 - The business is `../website/business/`, copied into the consumer at `.spec/shared/business/`. The driver then adds one FIXTURE owner claim to the Chatham row of `locations/summit/geo-areas.md`: the borough of Chatham was incorporated in 1927 (the public record says 1897). `capture-local.ts` exports the place, subject, wrong year and true year as `CONFLICT_*`.
-- `inputs/wireframes/` is a copy of `../website/inputs/rewrite/wireframes/`: stems, stem and page briefs, section-source maps and `overrides.yaml` for the six routes. The service stem, its stem brief, all three service page briefs and the service source map add a `local-context` section after `what-to-expect`, sourced from `facts/local.md`, that ties the service to a nearby town from the page's assigned area facts. The location brief's `areas-served` section names the nearby towns using the page's assigned area facts.
-- The six-page IA, its stamped page plan, the meta mapping and `writer-objective.md` are reused by path from `../website/inputs/` (`rewrite/ia/ia.md`, `rewrite/page-plan.yaml`, `rewrite/meta-mapping.md`, `writer-objective.md`), not copied.
+- `inputs/` holds the local IA (`ia.md`, the six-route tree), its stamped `page-plan.yaml` and `wireframes/`. The three service pages are `city_service` with `office: summit`, the location page is the `gbp_landing_page` of `summit`. The wireframes are built by the real wireframe scripts from synthetic zero-read sources (see Rebuild). The service stem holds `local-context` and `local-area`, the location stem holds `areas-served`, and each of those briefs asks for local area content from the page's assigned area facts. `overrides.yaml` is the operator file.
+- The meta mapping and `writer-objective.md` are reused by path from `../website/inputs/` (`rewrite/meta-mapping.md`, `writer-objective.md`), not copied.
 - `recording/` holds one real capture: `meta.json`, one numbered folder per session (handoff, session record, child transcript, hook captures, return text), `scripts.json` (real script runs with exit status and output), `snapshots/` and `review/`. The consumer root is written as `<consumer>`.
 
 ## What each session proves
@@ -23,7 +23,7 @@ FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therap
 
 ## SAB variant
 
-`capture-local.ts --case sab` records the SAB case into `sab-recording/`. The business is `../website/business/` without `locations/`, with `sab-inputs/business/business/info.md` copied over it. That file says the business is a home-visit SAB and lists its service areas, Union County and Morris County. `sab-inputs/` also holds a three-page SAB IA (the sports-injury service page and one SERVICE-AREA page per county), its meta mapping and the SERVICE and SERVICE-AREA wireframes. Both pages have an area section.
+`capture-local.ts --case sab` records the SAB case into `sab-recording/`. The business is `../website/business/` without `locations/`, with `sab-inputs/business/business/info.md` copied over it. That file says the business is a home-visit SAB and lists its service areas, Union County and Morris County. `sab-inputs/` also holds a tree `ia.md` with three root rows (the sports-injury service page, `page_role: service`, and one SERVICE-AREA page per county, `page_role: geo_area` with its `area`), its stamped `page-plan.yaml`, its meta mapping and `wireframes/`, rebuilt the same way. The service stem holds `local-context` and the service-area stem holds `local-area`. The county pages get no page brief: `plan-units.ts` gives a page a brief only for services, locks, disclosures or an office, not for an area.
 
 | Step | Session | Proves |
 |---|---|---|
@@ -31,6 +31,31 @@ FIXTURE data for the local-area-facts replay tests. Hollow Brook Physical Therap
 | S2 | `write-content` prep create on the SAB IA | Each SERVICE-AREA page requests only its own county and gets that county's facts. The service page requests both counties. No entry is assigned twice. |
 
 `sab-recording/` has the same layout as `recording/`, with `snapshots/s1/` (business folder and research log) and `snapshots/s2/unit-specs/`.
+
+## Rebuild
+
+`rebuild/<case>/` holds the build-only sources: a zero-read competition run (`competition/report.yaml`), empty marks (`competitors.yaml`) and the evidence folder the scripts write (`architecture/evidence/<case>/`). Local reads the business at `../website/business/`. SAB reads `rebuild/sab/business/`, the two records its sidecars cite from the folder `seedSab` builds. The sidecars in `<W>/_section-source-map/` are hand-written. Everything else is script output. Run from the repo root, after editing a sidecar, the IA or the page plan:
+
+```bash
+F=.claude/hooks/tests/fixtures/client-voice-spine
+S=.claude/skills/arch-create-wireframe/scripts
+# local: I=inputs D=rebuild/local C=local B=$F/website/business
+# sab:   I=sab-inputs D=rebuild/sab C=sab B=$F/local/rebuild/sab/business
+I=inputs D=rebuild/local C=local B=$F/website/business
+P=$F/local/$I/page-plan.yaml R=$F/local/$D E=$R/architecture/evidence/$C W=$F/local/$I/wireframes
+bun .claude/skills/arch-create-ia/scripts/stamp-page-plan.ts --ia $F/local/$I/ia.md --plan $P --phrases /dev/null
+bun $S/build-parse-list.ts --plan $P --competition $R/competition --marks $R/competitors.yaml --deliverables $R --project $C
+bun $S/build-digests.ts --deliverables $R --project $C
+bun $S/check-evidence.ts --deliverables $R --project $C
+bun $S/plan-units.ts --plan $P --competition $R/competition --business $B --deliverables $R --project $C --specs "$(mktemp -d)"
+bun $S/pool-cards.ts --evidence $E
+bun $S/count-topics.ts --deliverables $R --project $C --topics $E/topic-map.yaml --business $B --route local
+bun $S/borrow-candidates.ts --evidence $E
+bun $S/assemble-wireframes.ts --evidence $E --wireframes $W --business $B
+bun $S/verify-section-traceability.ts --wireframes $W --evidence $E --business $B --json
+```
+
+With no read there is nothing to fetch, so the content-parsing step is skipped. `stamp-page-plan.ts` requires `--phrases` but does not read it.
 
 ## Recapture
 
