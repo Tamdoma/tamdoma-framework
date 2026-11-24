@@ -120,7 +120,8 @@ const installWranglerTool = (root: string): WranglerInstallResult => {
     try {
       rmSync(nm, { recursive: true, force: true });
     } catch (error) {
-      return { exitCode: 1, output: error instanceof Error ? error.message : String(error) };
+      const removal = error instanceof Error ? error.message : String(error);
+      return { exitCode: result.status ?? 1, output: (result.stdout ?? "") + (result.stderr ?? "") + removal };
     }
   }
   return { exitCode: result.status ?? 1, output: (result.stdout ?? "") + (result.stderr ?? "") };
