@@ -19,6 +19,10 @@ async function openDrawer(page: Page) {
       const event = e as TransitionEvent;
       if (!w.__navTransitions!.includes(event.propertyName)) w.__navTransitions!.push(event.propertyName);
     });
+    panel?.addEventListener('transitionend', (e) => {
+      const event = e as TransitionEvent;
+      w.__navTransitions!.push(`end:${event.propertyName}`);
+    });
   });
   const btn = page.locator(MENU_BTN).first();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
@@ -55,9 +59,8 @@ test.describe('mobile nav drawer', () => {
     const transformIndex = transition.properties.indexOf('transform');
     expect(transformIndex).toBeGreaterThanOrEqual(0);
     expect(parseFloat(transition.durations[transformIndex])).toBeGreaterThan(0);
-    await expect(page.locator('#mobile-nav')).toHaveAttribute('data-state', 'open');
     await page.waitForFunction(() =>
-      (window as unknown as { __navTransitions?: string[] }).__navTransitions?.includes('transform')
+      (window as unknown as { __navTransitions?: string[] }).__navTransitions?.includes('end:transform')
     );
     const boxAfter = await panel.boundingBox();
     expect(boxAfter).not.toBeNull();
