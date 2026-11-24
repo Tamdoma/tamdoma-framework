@@ -137,8 +137,9 @@ a { color: inherit; }
 Use a base layer instead:
 
 ```css
+/* Layered: semantic utilities win again. */
 @layer base {
-  a { text-decoration: none; }
+  a { color: inherit; }
 }
 ```
 
@@ -236,7 +237,6 @@ When custom scoped recovery is necessary, read inherited semantic variables inst
 ```css
 .my-content :global(ul) { list-style-type: disc; padding-left: 1.5em; }
 .my-content :global(ol) { list-style-type: decimal; padding-left: 1.5em; }
-.my-content :global(a) { color: var(--role-link); text-decoration: underline; }
 ```
 
 Install `@tailwindcss/typography` and register `@plugin "@tailwindcss/typography"` in v4 CSS whenever the component map uses `prose`.

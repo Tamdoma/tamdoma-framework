@@ -566,8 +566,6 @@ export const contentAreaClasses = [
   '[&>table]:w-full [&>table]:mb-4 [&_th]:border [&_th]:px-3 [&_th]:py-2 [&_th]:bg-surface-elevated [&_th]:text-role-body [&_td]:border [&_td]:px-3 [&_td]:py-2',
   // Horizontal rule
   '[&>hr]:my-6 [&>hr]:border-border',
-  // Links
-  '[&_a]:underline [&_a]:text-role-link',
   // Strong
   '[&_strong]:font-semibold',
 ].join(' ');
@@ -584,7 +582,6 @@ export const contentAreaClassesTight = [
   '[&>blockquote]:border-l-4 [&>blockquote]:border-primary/30 [&>blockquote]:pl-3 [&>blockquote]:italic [&>blockquote]:text-role-muted [&>blockquote]:mb-3',
   '[&>table]:w-full [&>table]:mb-3 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:px-2 [&_td]:py-1',
   '[&>hr]:my-4 [&>hr]:border-border',
-  '[&_a]:underline [&_a]:text-role-link',
   '[&_strong]:font-semibold',
 ].join(' ');
 ```
