@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { load as loadYaml } from 'js-yaml';
 import { createTempProjectRoot } from './harness/temp-project-root';
 
 const tempRoot = createTempProjectRoot('unit-outcomes-');
@@ -69,6 +70,7 @@ function writeManifest(dir: string, units: UnitSpec[], extra = ''): string {
 
 interface HandoffSpec {
   id: string;
+  batchId?: string;
   skill: string;
   manifestPath: string;
   assignmentsPath?: string;
@@ -91,7 +93,7 @@ function writeHandoff(dir: string, spec: HandoffSpec): string {
     },
     outputs: { log_path: dir + '/' + spec.id + '.md' },
     work: {
-      batchId: 'b1',
+      batchId: spec.batchId ?? 'b1',
       parallel_max: 4,
       items: spec.unitIds.map((unit_id) => ({
         unit_id,
@@ -234,69 +236,71 @@ describe('unit-complete-by-own-content: page evidence decides the outcome', () =
     const dir = scenarioDir('satellite-evidence');
     const page01 = writeSatellitePage(dir, 'site-a/page-01', 'Body one paragraph.\n');
     const page02 = writeSatellitePage(dir, 'site-a/page-02', 'Body two paragraph.\n');
+    const page03 = writeSatellitePage(dir, 'site-b/page-03', 'Body three paragraph.\n');
+    const page04 = writeSatellitePage(dir, 'site-b/page-04', 'Body four paragraph.\n');
     const choiceArtifact = path.join(dir, 'out', 'site-a', '04-content', 'update-choices', 'cycle-1', 'idea-1.json');
     writeFile(choiceArtifact, '{"c":1}');
     // A dilutor_choice unit's evidence_path is never read by the evaluator:
     // the file below can rot and the unit still records and stays complete.
     const choiceEvidence = path.join(dir, 'out', 'site-a', '04-content', 'evidence', 'choice-1.json');
     writeFile(choiceEvidence, '{"seed":1}');
-    const units: UnitSpec[] = [
-      { unit_id: page01.unit_id, unit_type: 'article', path: page01.path, spec_path: page01.spec_path, evidence_path: page01.evidence_path },
-      { unit_id: page02.unit_id, unit_type: 'article', path: page02.path, spec_path: page02.spec_path, evidence_path: page02.evidence_path },
+    const batchA = [
+      { ...page01, unit_type: 'article' },
+      { ...page02, unit_type: 'article' },
       { unit_id: 'site-a/choice-1', unit_type: 'dilutor_choice', path: 'site-a/04-content/update-choices/cycle-1/idea-1.json', evidence_path: choiceEvidence },
-    ];
-    const manifestA = writeManifest(dir, units);
-    const handoffA = writeHandoff(dir, {
-      id: 'sat-r1-b1', skill: 'write-satellite-batch', manifestPath: manifestA,
-      unitIds: units.map((u) => u.unit_id),
-    });
+    ] satisfies UnitSpec[];
+    const batchB = [
+      { ...page03, unit_type: 'article' },
+      { ...page04, unit_type: 'article' },
+    ] satisfies UnitSpec[];
+    const manifestPath = writeManifest(dir, [...batchA, ...batchB]);
+    const recordBatch = (batchId: string, units: (UnitSpec & { path: string })[]): UnitOutcome[] => {
+      const skill = 'write-satellite-batch';
+      const handoff = writeHandoff(dir, {
+        id: 'sat-r1-' + batchId, batchId, skill, manifestPath,
+        unitIds: units.map((unit) => unit.unit_id),
+      });
+      const log = writeLog(dir, skill, units.map((unit): LogUnit => ({
+        unit_id: unit.unit_id, result: 'done', outputs: [unit.path],
+      })), 'sat-' + batchId + '.md');
+      return evaluateAttempt(handoff, log);
+    };
+    const syncStatuses = (): Record<string, 'pending' | 'complete'> => {
+      expect(batchLaneMain(['sync', manifestPath])).toBe(0);
+      const manifest = loadYaml(fs.readFileSync(manifestPath, 'utf8')) as {
+        units: { unit_id: string; status: 'pending' | 'complete' }[];
+      };
+      return Object.fromEntries(manifest.units.map(({ unit_id, status }) => [unit_id, status]));
+    };
 
-    // Criterion 1: the placeholder overwrite lands before the batch records.
+    const otherOutcomes = recordBatch('b2', batchB);
+    expect(byId(otherOutcomes, page03.unit_id).disposition).toBe('complete');
+    expect(byId(otherOutcomes, page04.unit_id).disposition).toBe('complete');
+
+    // Criterion 1: the placeholder overwrite lands before batch A records.
     placeholderEvidence(page01.evidence_path, 'page-01');
-    const logA = writeLog(dir, 'write-satellite-batch', units.map((u) => ({
-      unit_id: u.unit_id, result: 'done' as const, outputs: [u.path as string],
-    })), 'sat-a.md');
-    const outcomes = evaluateAttempt(handoffA, logA);
-    expect(byId(outcomes, 'site-a/page-01').disposition).toBe('unresolved');
-    expect(byId(outcomes, 'site-a/page-02').disposition).toBe('complete');
+    const outcomes = recordBatch('b1', batchA);
+    expect(byId(outcomes, page01.unit_id).disposition).toBe('unresolved');
+    expect(byId(outcomes, page02.unit_id).disposition).toBe('complete');
     expect(byId(outcomes, 'site-a/choice-1').disposition).toBe('complete');
-    expect(batchLaneMain(['sync', manifestA])).toBe(0);
-    const syncedA = fs.readFileSync(manifestA, 'utf8');
-    const statusOf = (unitId: string): string =>
-      (syncedA.match(new RegExp(unitId + '[\\s\\S]*?status: (\\w+)')) ?? [])[1] as string;
-    expect(statusOf('site-a/page-01')).toBe('pending');
-    expect(statusOf('site-a/page-02')).toBe('complete');
-    expect(statusOf('site-a/choice-1')).toBe('complete');
-
-    // A second manifest (the second batch) in its own scenario dir records clean.
-    const dirB = scenarioDir('satellite-evidence-b');
-    const pageB = writeSatellitePage(dirB, 'site-b/page-01', 'Body three paragraph.\n');
-    const manifestB = writeManifest(dirB, [
-      { unit_id: pageB.unit_id, unit_type: 'article', path: pageB.path, spec_path: pageB.spec_path, evidence_path: pageB.evidence_path },
-    ]);
-    const handoffB = writeHandoff(dirB, {
-      id: 'sat-b-r1-b1', skill: 'write-satellite-batch', manifestPath: manifestB,
-      unitIds: [pageB.unit_id],
+    expect(syncStatuses()).toEqual({
+      [page01.unit_id]: 'pending',
+      [page02.unit_id]: 'complete',
+      [page03.unit_id]: 'complete',
+      [page04.unit_id]: 'complete',
+      'site-a/choice-1': 'complete',
     });
-    const logB = writeLog(dirB, 'write-satellite-batch', [
-      { unit_id: pageB.unit_id, result: 'done', outputs: [pageB.path] },
-    ], 'sat-b.md');
-    evaluateAttempt(handoffB, logB);
 
-    // Criterion 2: overwriting the recorded unit's evidence after the batch
-    // records flips it back to pending on the next sync.
-    writeSatelliteEvidence(page02.evidence_path, 'page-02', sha('placeholder-body-page-02'));
+    // Criteria 2 and 3: a post-record overwrite in batch B only voids that page.
+    placeholderEvidence(page03.evidence_path, 'page-03');
     placeholderEvidence(choiceEvidence, 'choice-1');
-    expect(batchLaneMain(['sync', manifestA])).toBe(0);
-    expect(batchLaneMain(['sync', manifestB])).toBe(0);
-    const syncedA2 = fs.readFileSync(manifestA, 'utf8');
-    const statusOfA2 = (unitId: string): string =>
-      (syncedA2.match(new RegExp(unitId + '[\\s\\S]*?status: (\\w+)')) ?? [])[1] as string;
-    expect(statusOfA2('site-a/page-02')).toBe('pending');
-    expect(statusOfA2('site-a/choice-1')).toBe('complete');
-    const syncedB = fs.readFileSync(manifestB, 'utf8');
-    expect(syncedB).toContain('status: complete');
-    expect(syncedB).not.toContain('status: pending');
+    expect(syncStatuses()).toEqual({
+      [page01.unit_id]: 'pending',
+      [page02.unit_id]: 'complete',
+      [page03.unit_id]: 'pending',
+      [page04.unit_id]: 'complete',
+      'site-a/choice-1': 'complete',
+    });
   });
 });
 
