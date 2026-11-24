@@ -1,24 +1,26 @@
 {
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-main",
-    "blocks": [],
-    "heading": "Water Heaters",
-    "subheadline": "Water Heaters handled fast and clean by licensed local plumbers.",
-    "body": "",
-    "eyebrow": "Service"
-  },
-  "body": {
-    "sectionId": "body",
-    "parseStatus": "structured",
-    "component": "comp-body-prose",
-    "blocks": [
-      {
-        "heading": "What we fix",
-        "content": "Water Heaters covers inspection, diagnosis and same-visit repair.",
-        "shape": "body-prose"
-      }
-    ]
+  "slug": "water-heaters",
+  "route": "/water-heaters",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-main",
+      "heading": "Water Heaters",
+      "subheadline": "Handled fast and clean by licensed local plumbers.",
+      "eyebrow": "Service"
+    },
+    "body": {
+      "sectionId": "body",
+      "parseStatus": "structured",
+      "component": "comp-body-prose",
+      "items": [
+        {
+          "heading": "What we fix",
+          "content": "Water Heaters covers inspection, diagnosis and same-visit repair."
+        }
+      ]
+    }
   }
 }

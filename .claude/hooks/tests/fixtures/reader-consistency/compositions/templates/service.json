@@ -9,7 +9,12 @@
     "sewer-repair",
     "water-heaters"
   ],
-  "chrome": { "header": "site-header", "footer": "site-footer", "sidebar": null, "breadcrumbs": null },
+  "chrome": {
+    "header": "site-header",
+    "footer": "site-footer",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
   "contentArea": {
     "sections": [
       {
@@ -17,19 +22,59 @@
         "component": "comp-hero-main",
         "shape": "hero",
         "content_mapping": "hero",
-        "props": { "eyebrow": "Service" }
+        "props": {
+          "eyebrow": "Service"
+        },
+        "binding": {
+          "consumer_id": "hero",
+          "sources": [
+            "hero"
+          ],
+          "component": "comp-hero-main",
+          "props": {
+            "heading": {
+              "ref": "hero"
+            },
+            "subheadline": {
+              "ref": "hero"
+            }
+          },
+          "shown": [
+            "heading",
+            "subheadline"
+          ]
+        }
       },
       {
         "order": 2,
         "component": "comp-body-prose",
         "shape": "body-prose",
-        "content_mapping": "body"
+        "content_mapping": "body",
+        "binding": {
+          "consumer_id": "body",
+          "sources": [
+            "body"
+          ],
+          "component": "comp-body-prose",
+          "props": {
+            "items": {
+              "ref": "body"
+            }
+          },
+          "shown": [
+            "items"
+          ]
+        }
       },
       {
         "order": 3,
         "component": "comp-section-cta",
         "shape": "cta",
-        "dataSource": { "kind": "canonical", "source": "navigation-spec-v1", "projection": "site-cta" }
+        "dataSource": {
+          "kind": "canonical",
+          "source": "navigation-spec-v1",
+          "projection": "site-cta"
+        }
       }
     ]
   }

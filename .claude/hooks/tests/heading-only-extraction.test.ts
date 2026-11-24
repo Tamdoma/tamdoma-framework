@@ -56,7 +56,7 @@ const COMPOSITION: Record<string, unknown> = {
           heading: { ref: 'process#how-it-works@heading' },
           steps: { ref: 'process#how-it-works' },
         },
-        shown: ['heading', 'steps'],
+        shown: ['heading'],
       },
     }],
   },
@@ -85,7 +85,11 @@ function buildFixture(root: string): ExtractionRoot {
   const componentRoot: string = path.join(root, 'components');
   fs.mkdirSync(componentRoot, { recursive: true });
   fs.writeFileSync(path.join(componentRoot, 'SectionSteps.astro'),
-    'interface Props { heading: string; steps: { step:number; title:string; description:string }[]; blocks: any[]; }');
+    'interface Props { heading: string; steps: { title:string; content:string }[]; }');
+  // Write-mode fold reads: valid stubs the fixture runner writes the same way.
+  fs.writeFileSync(path.join(root, 'site-media-map.json'), JSON.stringify({
+    $schema: 'site-media-map-v1', entries: {}, video_groups: {}, files: {},
+  }));
   fs.writeFileSync(path.join(componentRoot, '_component-map.json'), JSON.stringify({
     components: {
       'comp-section-steps': { astroComponent: 'SectionSteps.astro', status: 'matched' },
@@ -121,16 +125,18 @@ describe('process-steps extraction with a heading-only heading prop', () => {
         '--members', fixture.members,
         '--writer-manifest', path.join(fixture.writer, 'manifest.yaml'),
         '--writer', fixture.writer,
+        '--site-media-map', path.join(root, 'site-media-map.json'),
+        '--component-map', path.join(fixture.componentRoot, '_component-map.json'),
         '--out', fixture.project,
       ], { cwd: ROOT, encoding: 'utf8' });
       expect(extraction.status, extraction.stderr + extraction.stdout).toBe(0);
 
       const dataPath: string = path.join(fixture.project, 'src', 'data', 'services', 'service-a.json');
       const entry = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as {
-        process?: { heading?: string; steps?: { step: number; title: string; description: string }[] };
+        sections?: { process?: { heading?: string; steps?: { title: string; content: string }[] } };
       };
-      const steps = entry.process?.steps ?? [];
-      expect(entry.process?.heading).toBe('How It Works');
+      const steps = entry.sections?.process?.steps ?? [];
+      expect(entry.sections?.process?.heading).toBe('How It Works');
       expect(steps.map((item) => item.title)).toEqual([
         'Call the crew.', 'Clear the line.', 'Test the flow.',
       ]);
@@ -298,7 +304,7 @@ describe('entry inventory boundary', () => {
         heading: { ref: 'process#how-it-works@heading' },
         steps: { ref: 'process#how-it-works' },
       },
-      shown: ['heading', 'steps'],
+      shown: ['heading'],
     },
   };
 
@@ -306,9 +312,8 @@ describe('entry inventory boundary', () => {
     const errors = requiredSectionFieldErrors(section, {
       heading: 'How It Works',
       steps: [
-        { step: 1, title: 'Call the crew', description: 'Reach the office' },
+        { title: 'Call the crew', content: 'Reach the office' },
       ],
-      blocks: [{ heading: 'How It Works', content: '1. Call the crew' }],
     });
     expect(errors, JSON.stringify(errors)).toEqual([]);
   });

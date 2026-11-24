@@ -1,24 +1,26 @@
 {
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-main",
-    "blocks": [],
-    "heading": "Sewer Repair",
-    "subheadline": "Sewer Repair handled fast and clean by licensed local plumbers.",
-    "body": "",
-    "eyebrow": "Service"
-  },
-  "body": {
-    "sectionId": "body",
-    "parseStatus": "structured",
-    "component": "comp-body-prose",
-    "blocks": [
-      {
-        "heading": "What we fix",
-        "content": "Sewer Repair covers inspection, diagnosis and same-visit repair.",
-        "shape": "body-prose"
-      }
-    ]
+  "slug": "sewer-repair",
+  "route": "/sewer-repair",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-main",
+      "heading": "Sewer Repair",
+      "subheadline": "Handled fast and clean by licensed local plumbers.",
+      "eyebrow": "Service"
+    },
+    "body": {
+      "sectionId": "body",
+      "parseStatus": "structured",
+      "component": "comp-body-prose",
+      "items": [
+        {
+          "heading": "What we fix",
+          "content": "Sewer Repair covers inspection, diagnosis and same-visit repair."
+        }
+      ]
+    }
   }
 }

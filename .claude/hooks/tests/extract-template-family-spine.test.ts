@@ -18,7 +18,48 @@ const ROOT: string = resolve(import.meta.dir, '../../..');
 const FIXTURES: string = join(import.meta.dir, 'fixtures/composition-spine');
 const STAGE2_COMPOSITION: string = join(FIXTURES, 'recordings/stage-2/output/templates/service.json');
 const EXPECTED_DIR: string = join(FIXTURES, 'extract-script');
+const COMPONENT_MAP: string = join(FIXTURES, 'family/component-library/_component-map.json');
 const PAGES: string[] = ['drain-cleaning', 'plumbing'];
+
+interface CompositionSection {
+  binding?: { props?: Record<string, unknown>; shown?: string[] };
+}
+interface CompositionDoc {
+  contentArea?: { sections?: CompositionSection[] };
+}
+
+// The stage-2 recording pins the pre-derivation binding vocabulary
+// (blocks/headline props). The extractor consumes the typed-prop vocabulary:
+// blocks -> items (body-prose items), headline -> heading (cta heading prop).
+// The migration runs on a temp copy — the committed recording stays untouched.
+function migratedComposition(root: string): string {
+  const doc = JSON.parse(readFileSync(STAGE2_COMPOSITION, 'utf8')) as CompositionDoc;
+  for (const section of doc.contentArea?.sections ?? []) {
+    const props = section.binding?.props;
+    if (props === undefined) continue;
+    for (const [from, to] of [['blocks', 'items'], ['headline', 'heading']] as const) {
+      if (props[from] === undefined) continue;
+      props[to] = props[from];
+      delete props[from];
+      if (Array.isArray(section.binding?.shown)) {
+        section.binding.shown = section.binding.shown.map((name) => name === from ? to : name);
+      }
+    }
+  }
+  const out = join(root, 'migrated-service.json');
+  writeFileSync(out, JSON.stringify(doc, null, 2));
+  return out;
+}
+
+// Write mode requires --site-media-map and --component-map; sections without
+// images[] declarations fold no media, so an empty media map is a legal stub.
+function mediaAndComponentFlags(root: string): string[] {
+  const siteMediaMap: string = join(root, 'site-media-map.json');
+  writeFileSync(siteMediaMap, JSON.stringify({
+    $schema: 'site-media-map-v1', entries: {}, video_groups: {}, files: {},
+  }));
+  return ['--site-media-map', siteMediaMap, '--component-map', COMPONENT_MAP];
+}
 
 function runExtraction(root: string): SpawnSyncReturns<string> {
   const members: string = join(root, 'members.json');
@@ -26,10 +67,11 @@ function runExtraction(root: string): SpawnSyncReturns<string> {
   return spawnSync('bun', [
     join(ROOT, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts'),
     '--family', 'services',
-    '--composition', STAGE2_COMPOSITION,
+    '--composition', migratedComposition(root),
     '--members', members,
     '--writer-manifest', join(FIXTURES, 'family/content/manifest.yaml'),
     '--writer', join(FIXTURES, 'family/content'),
+    ...mediaAndComponentFlags(root),
     '--out', join(root, 'project'),
   ], { cwd: ROOT, encoding: 'utf8' });
 }
@@ -47,7 +89,7 @@ test('extracted data matches the recorded goldens and passes render coverage', (
     }
     const mapsRoot: string = join(root, 'compositions');
     mkdirSync(join(mapsRoot, 'templates'), { recursive: true });
-    cpSync(STAGE2_COMPOSITION, join(mapsRoot, 'templates', 'service.json'));
+    cpSync(migratedComposition(root), join(mapsRoot, 'templates', 'service.json'));
     // Membership is declared through .page-map.json (composition-page-map):
     // each pages[] member binds its extracted data file by unit_id.
     writeFileSync(join(root, 'project', '.page-map.json'), JSON.stringify(PAGES.map((slug) => ({
@@ -88,14 +130,25 @@ test('by_page members extract their own alt and manifest image', () => {
         sections: [{
           order: 1,
           component: 'comp-hero',
+          shape: 'hero',
           variant: 'image',
           content_mapping: 'hero',
+          binding: {
+            consumer_id: 'hero',
+            sources: ['hero'],
+            component: 'comp-hero',
+            props: {
+              heading: { ref: 'hero' },
+              content: { ref: 'hero' },
+            },
+            shown: ['content'],
+          },
           images: [{
             slot: 'shot',
             alt: 'SHARED ALT MUST NOT WIN',
             by_page: {
-              alpha: { media_path: '/.spec/shared/business/media/photos/shot-a.png', alt: 'alpha shot' },
-              beta: { media_path: '/.spec/shared/business/media/photos/shot-b.png', alt: 'beta shot' },
+              alpha: { media_path: '.spec/shared/business/media/photos/shot-a.png', alt: 'alpha shot' },
+              beta: { media_path: '.spec/shared/business/media/photos/shot-b.png', alt: 'beta shot' },
             },
           }],
         }],
@@ -109,9 +162,18 @@ test('by_page members extract their own alt and manifest image', () => {
       revision: 'r',
       pool_revision: 'reviewed',
       slots: [
-        { page: 'alpha', section: 'hero', slot: 'shot', assigned: { source_identity: '/.spec/shared/business/media/photos/shot-a.png', derivative_hash: 'h-a', pool_revision: 'reviewed' } },
-        { page: 'beta', section: 'hero', slot: 'shot', assigned: { source_identity: '/.spec/shared/business/media/photos/shot-b.png', derivative_hash: 'h-b', pool_revision: 'reviewed' } },
+        { page: 'alpha', section: 'hero', slot: 'shot', assigned: { source_identity: '.spec/shared/business/media/photos/shot-a.png', derivative_hash: 'h-a', pool_revision: 'reviewed' } },
+        { page: 'beta', section: 'hero', slot: 'shot', assigned: { source_identity: '.spec/shared/business/media/photos/shot-b.png', derivative_hash: 'h-b', pool_revision: 'reviewed' } },
       ],
+    }));
+    writeFileSync(join(root, 'site-media-map.json'), JSON.stringify({
+      $schema: 'site-media-map-v1',
+      entries: {
+        '.spec/shared/business/media/photos/shot-a.png': { url: '/media/photos/shot-a.png', kind: 'photo' },
+        '.spec/shared/business/media/photos/shot-b.png': { url: '/media/photos/shot-b.png', kind: 'photo' },
+      },
+      video_groups: {},
+      files: {},
     }));
 
     const writer: string = join(root, 'content');
@@ -138,18 +200,21 @@ test('by_page members extract their own alt and manifest image', () => {
       '--members', join(root, 'members.json'),
       '--writer-manifest', join(writer, 'manifest.yaml'),
       '--writer', writer,
+      '--site-media-map', join(root, 'site-media-map.json'),
+      '--component-map', COMPONENT_MAP,
       '--out', join(root, 'project'),
     ], { cwd: ROOT, encoding: 'utf8' });
     expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
 
     const dataDir: string = join(root, 'project', 'src', 'data', 'services');
-    const expected: Record<string, { slot: string; alt: string; media_path: string }> = {
-      alpha: { slot: 'shot', alt: 'alpha shot', media_path: '/.spec/shared/business/media/photos/shot-a.png' },
-      beta: { slot: 'shot', alt: 'beta shot', media_path: '/.spec/shared/business/media/photos/shot-b.png' },
+    const expected: Record<string, { slot: string; alt: string; src: string; source: string }> = {
+      alpha: { slot: 'shot', alt: 'alpha shot', src: '/media/photos/shot-a.png', source: 'composition' },
+      beta: { slot: 'shot', alt: 'beta shot', src: '/media/photos/shot-b.png', source: 'composition' },
     };
     for (const member of ['alpha', 'beta']) {
-      const data = JSON.parse(readFileSync(join(dataDir, member + '.json'), 'utf8')) as Record<string, { images?: unknown[] }>;
-      expect(data.hero?.images).toEqual([expected[member]]);
+      const data = JSON.parse(readFileSync(join(dataDir, member + '.json'), 'utf8')) as { sections?: Record<string, { images?: unknown[]; image?: unknown }> };
+      expect(data.sections?.['hero']?.images).toEqual([expected[member]]);
+      expect(data.sections?.['hero']?.image).toEqual(expected[member]);
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -167,7 +232,22 @@ test('a child-links table extracts as child-listing items', () => {
       pageCount: 1,
       pages: ['buffalo-ny'],
       contentArea: {
-        sections: [{ order: 1, component: 'comp-child-listing', content_mapping: 'child-links', shape: 'child-listing' }],
+        sections: [{
+          order: 1,
+          component: 'comp-child-listing',
+          content_mapping: 'child-links',
+          shape: 'child-listing',
+          binding: {
+            consumer_id: 'child-links',
+            sources: ['child-links'],
+            component: 'comp-child-listing',
+            props: {
+              heading: { ref: 'child-links' },
+              items: { ref: 'child-links' },
+            },
+            shown: ['heading', 'items'],
+          },
+        }],
       },
     };
     const compPath: string = join(root, 'compositions', 'templates', 'location.json');
@@ -206,14 +286,15 @@ test('a child-links table extracts as child-listing items', () => {
       '--members', join(root, 'members.json'),
       '--writer-manifest', join(writer, 'manifest.yaml'),
       '--writer', writer,
+      ...mediaAndComponentFlags(root),
       '--out', join(root, 'project'),
     ], { cwd: ROOT, encoding: 'utf8' });
     expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
 
-    const data = JSON.parse(readFileSync(join(root, 'project', 'src', 'data', 'locations', 'buffalo-ny.json'), 'utf8')) as Record<string, { items?: unknown[] }>;
-    expect(data['child-links']?.items).toEqual([
-      { title: 'Amherst', href: '/locations/buffalo-ny/amherst', description: 'Inspections and treatment for Amherst homes.' },
-      { title: 'Alden', href: '/locations/buffalo-ny/alden', description: 'Same-week visits across Alden.' },
+    const data = JSON.parse(readFileSync(join(root, 'project', 'src', 'data', 'locations', 'buffalo-ny.json'), 'utf8')) as { sections?: Record<string, { items?: unknown[] }> };
+    expect(data.sections?.['child-links']?.items).toEqual([
+      { title: 'Amherst', href: '/locations/buffalo-ny/amherst', content: 'Inspections and treatment for Amherst homes.' },
+      { title: 'Alden', href: '/locations/buffalo-ny/alden', content: 'Same-week visits across Alden.' },
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });

@@ -460,6 +460,17 @@ describe('media intake spine', () => {
             component: 'comp-hero',
             variant: 'image',
             content_mapping: 'hero',
+            shape: 'hero',
+            binding: {
+              consumer_id: 'hero',
+              sources: ['hero'],
+              component: 'comp-hero',
+              props: {
+                heading: { ref: 'hero' },
+                content: { ref: 'hero' },
+              },
+              shown: ['content'],
+            },
             images: [{
               slot: 'shot',
               by_page: {
@@ -515,17 +526,20 @@ describe('media intake spine', () => {
       const extracted = runExtract({
         family: 'services', composition: servicePath, membersFile,
         writerManifest: path.join(writerDir, 'manifest.yaml'), writer: writerDir, out: project,
+        siteMediaMap: writeMediaMapStub(tmp, { [shotA]: { url: '/media/shared-shot.webp' } }),
+        componentMap: PACK_COMPONENT_MAP,
       });
       expect(extracted.code, extracted.output).toBe(0);
-      const expectedImages: Record<string, { slot: string; alt: string; media_path: string }[]> = {
-        alpha: [{ slot: 'shot', alt: 'alpha shot', media_path: shotA }],
-        beta: [{ slot: 'shot', alt: 'beta shot', media_path: shotA }],
+      const expectedImages: Record<string, { slot: string; alt: string; src: string; source: string }[]> = {
+        alpha: [{ slot: 'shot', alt: 'alpha shot', src: '/media/shared-shot.webp', source: 'composition' }],
+        beta: [{ slot: 'shot', alt: 'beta shot', src: '/media/shared-shot.webp', source: 'composition' }],
       };
       for (const member of ['alpha', 'beta']) {
-        const data = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), 'utf8')) as Record<string, { images?: unknown[] }>;
-        expect(data.hero?.images).toEqual(expectedImages[member]);
+        const data = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), 'utf8')) as
+          { sections: Record<string, { images?: { slot: string; alt: string; src: string; source: string }[] }> };
+        expect(data.sections.hero?.images).toEqual(expectedImages[member]);
         // Emulate wiring: the shared image resolves to one published URL on both members.
-        data.hero!.images = expectedImages[member]!.map((im) => ({ slot: im.slot, src: '/media/shared-shot.webp', alt: im.alt, source: 'composition' }));
+        data.sections.hero!.images = expectedImages[member]!.map((im) => ({ slot: im.slot, src: '/media/shared-shot.webp', alt: im.alt, source: 'composition' }));
         fs.writeFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), JSON.stringify(data, null, 2));
       }
 
@@ -549,15 +563,27 @@ const ISA_EXTRACT = path.join(REPO_ROOT, '.claude', 'skills', 'dev-build-astro',
 const runExtract = (args: {
   family: string; composition: string; membersFile: string;
   writerManifest: string; writer: string; out: string;
+  siteMediaMap: string; componentMap: string;
 }): { code: number; output: string } => {
   const proc = Bun.spawnSync(
     ['bun', ISA_EXTRACT, '--family', args.family, '--composition', args.composition,
       '--members', args.membersFile, '--writer-manifest', args.writerManifest,
-      '--writer', args.writer, '--out', args.out],
+      '--writer', args.writer, '--site-media-map', args.siteMediaMap,
+      '--component-map', args.componentMap, '--out', args.out],
     { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
   );
   return { code: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
 };
+
+// The fold resolves assigned identities through a site media map entry.
+const writeMediaMapStub = (dir: string, entries: Record<string, { url: string }>): string => {
+  const file = path.join(dir, 'site-media-map.json');
+  fs.writeFileSync(file, JSON.stringify({
+    $schema: 'site-media-map-v1', entries, video_groups: {}, files: {},
+  }));
+  return file;
+};
+const PACK_COMPONENT_MAP = path.join(ISA_DIR, 'pack', 'component-library', '_component-map.json');
 
 // Emulates the image-prop-wiring translation (media_path -> public src) so the
 // extracted member data reaches the wired shape the pre-assembly check audits.
@@ -567,12 +593,13 @@ const wireExtractedImages = (project: string, family: string, page: string,
   fs.mkdirSync(path.dirname(asset), { recursive: true });
   fs.copyFileSync(mediaPath, asset);
   const dataPath = path.join(project, 'src', 'data', family, page + '.json');
-  const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images?: { slot: string; media_path?: string; src: string; alt: string; source: string }[]; component?: string; image?: { slot: string; src: string; alt: string; source: string } }>;
-  const images = data[sectionId]!.images!.map((im) => ({
+  const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as
+    { sections: Record<string, { images?: { slot: string; media_path?: string; src: string; alt: string; source: string }[]; component?: string; image?: { slot: string; src: string; alt: string; source: string } }> };
+  const images = data.sections[sectionId]!.images!.map((im) => ({
     slot: im.slot, src: '/images/' + page + '.jpg', alt: 'Assigned service photo', source: 'composition',
   }));
-  data[sectionId]!.images = images;
-  data[sectionId]!.image = images[0];
+  data.sections[sectionId]!.images = images;
+  data.sections[sectionId]!.image = images[0];
   fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
   return { image: images[0]!, asset };
 };
@@ -613,10 +640,13 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
     const extracted = runExtract({
       family: 'services', composition: path.join(compositions, 'templates', 'service.json'),
       membersFile, writerManifest, writer: writerDir, out: project,
+      siteMediaMap: writeMediaMapStub(tmp, { [assigned.assigned.source_identity]: { url: '/images/' + page + '.jpg' } }),
+      componentMap: path.join(rec, 'inputs', 'component-map.json'),
     });
     expect(extracted.code, extracted.output).toBe(0);
-    const memberData = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', page + '.json'), 'utf8')) as Record<string, { images?: { slot: string; media_path?: string }[] }>;
-    expect(memberData[section.consumer]!.images).toEqual([{ slot: assigned.slot, media_path: assigned.assigned.source_identity }]);
+    const memberData = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', page + '.json'), 'utf8')) as
+      { sections: Record<string, { images?: { slot: string; src: string; alt: string; source: string }[] }> };
+    expect(memberData.sections[section.consumer]!.images).toEqual([{ slot: assigned.slot, src: '/images/' + page + '.jpg', alt: 'Assigned service photo', source: 'composition' }]);
     const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#112233' } }).jpeg().toBuffer();
     const source = path.join(tmp, assigned.assigned.source_identity);
     fs.mkdirSync(path.dirname(source), { recursive: true });
@@ -668,7 +698,7 @@ test('two-member template family binds distinct fills through assignment, extrac
     const heroImages = template.contentArea.sections[0]!.images!;
     heroImages[0]!.by_page = {
       ...heroImages[0]!.by_page,
-      heating: { media_path: '/.spec/shared/business/media/photos/heating-team.jpg' },
+      heating: { media_path: '/.spec/shared/business/media/photos/heating-team.jpg', alt: 'Heating crew photo' },
     };
     fs.writeFileSync(service, JSON.stringify(template, null, 2));
     const heatingBytes = path.join(compositions, '.spec', 'shared', 'business', 'media', 'photos', 'heating-team.jpg');
@@ -727,15 +757,21 @@ test('two-member template family binds distinct fills through assignment, extrac
     const project = path.join(tmp, 'project');
     const membersFile = path.join(writerDir, 'members.json');
     fs.writeFileSync(membersFile, JSON.stringify(['heating', 'plumbing']));
+    const memberSrc = (member: string): string => '/images/' + member + '.jpg';
     const extracted = runExtract({
       family: 'services', composition: service, membersFile,
       writerManifest: path.join(writerDir, 'manifest.yaml'), writer: writerDir, out: project,
+      siteMediaMap: writeMediaMapStub(tmp, Object.fromEntries(
+        entitySlots.map((s) => [s.assigned.source_identity, { url: memberSrc(s.page) }]))),
+      componentMap: PACK_COMPONENT_MAP,
     });
     expect(extracted.code, extracted.output).toBe(0);
+    const memberAlt: Record<string, string> = { plumbing: 'Plumbing crew photo', heating: 'Heating crew photo' };
     for (const member of ['plumbing', 'heating']) {
       const slot = entitySlots.find((s) => s.page === member)!;
-      const data = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), 'utf8')) as Record<string, { images?: { slot: string; media_path?: string }[] }>;
-      expect(data[slot.section]!.images).toEqual([{ slot: slot.slot, media_path: slot.assigned.source_identity }]);
+      const data = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', member + '.json'), 'utf8')) as
+        { sections: Record<string, { images?: { slot: string; src: string; alt: string; source: string }[] }> };
+      expect(data.sections[slot.section]!.images).toEqual([{ slot: slot.slot, src: memberSrc(member), alt: memberAlt[member], source: 'composition' }]);
     }
     // Wired shape reaches the pre-assembly check clean and distinct.
     for (const member of ['plumbing', 'heating']) {
@@ -744,9 +780,10 @@ test('two-member template family binds distinct fills through assignment, extrac
       fs.mkdirSync(path.dirname(asset), { recursive: true });
       fs.writeFileSync(asset, 'bytes-' + member);
       const dataPath = path.join(project, 'src', 'data', 'services', member + '.json');
-      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images: { slot: string; media_path?: string; src: string; alt: string; source: string }[]; image?: { slot: string; src: string; alt: string; source: string } }>;
-      data[slot.section]!.images = [{ slot: slot.slot, src: '/images/' + member + '.jpg', alt: member, source: 'composition' }];
-      data[slot.section]!.image = data[slot.section]!.images[0];
+      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as
+        { sections: Record<string, { images: { slot: string; media_path?: string; src: string; alt: string; source: string }[]; image?: { slot: string; src: string; alt: string; source: string } }> };
+      data.sections[slot.section]!.images = [{ slot: slot.slot, src: '/images/' + member + '.jpg', alt: member, source: 'composition' }];
+      data.sections[slot.section]!.image = data.sections[slot.section]!.images[0];
       fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
     }
     const recheck = Bun.spawnSync(

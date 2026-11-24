@@ -225,7 +225,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
     }
     flushQuote();
     flushTable();
-    paragraph.push({ raw, number });
+    paragraph.push({ raw: trimmed, number });
   }
   flushAll();
   return units;

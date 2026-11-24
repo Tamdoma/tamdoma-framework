@@ -1,24 +1,26 @@
 {
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-main",
-    "blocks": [],
-    "heading": "Leak Detection",
-    "subheadline": "Leak Detection handled fast and clean by licensed local plumbers.",
-    "body": "",
-    "eyebrow": "Service"
-  },
-  "body": {
-    "sectionId": "body",
-    "parseStatus": "structured",
-    "component": "comp-body-prose",
-    "blocks": [
-      {
-        "heading": "What we fix",
-        "content": "Leak Detection covers inspection, diagnosis and same-visit repair.",
-        "shape": "body-prose"
-      }
-    ]
+  "slug": "leak-detection",
+  "route": "/leak-detection",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-main",
+      "heading": "Leak Detection",
+      "subheadline": "Handled fast and clean by licensed local plumbers.",
+      "eyebrow": "Service"
+    },
+    "body": {
+      "sectionId": "body",
+      "parseStatus": "structured",
+      "component": "comp-body-prose",
+      "items": [
+        {
+          "heading": "What we fix",
+          "content": "Leak Detection covers inspection, diagnosis and same-visit repair."
+        }
+      ]
+    }
   }
 }
