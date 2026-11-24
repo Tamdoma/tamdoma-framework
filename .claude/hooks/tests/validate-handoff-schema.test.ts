@@ -7067,3 +7067,139 @@ describe('handoff-inputs-checked', () => {
     ).toBe(true);
   });
 });
+
+describe('edit-evidence source_files (page-data-build-entry)', () => {
+  /**
+   * Targeted apply rounds (dev-build-astro routes apply-change and
+   * apply-site-annotations) carry edit_evidence in outputs, and every entry's
+   * `source_files` array names the input source files (writer pages,
+   * composition files) the round's edits derive from, as repo-relative
+   * forward-slash paths. The handoff validator rejects malformed shapes so a
+   * round cannot close with untraceable provenance.
+   *
+   * These tests are RED before implementation: the validator has no
+   * edit_evidence awareness at all (page-data-build-entry adds it).
+   */
+
+  const handoffValidator = require('../validation/validate-handoff-schema') as {
+    validateHandoffSchema: (
+      handoff: unknown,
+      invokedSkill?: string,
+      context?: unknown
+    ) => { valid: boolean; errors: string[]; warnings: string[] };
+  };
+
+  const ROOT_STATE = rootSpecPath('orchestrator', 'state.md');
+  const ROOT_STATE_BAK = rootSpecPath('orchestrator', 'state.md.evidence-backup');
+  let rootStateBackupHandle: BackupHandle | null = null;
+
+  beforeAll(() => {
+    rootStateBackupHandle = backupFile(ROOT_STATE, ROOT_STATE_BAK);
+    writeActiveWorkspaceState(ROOT_STATE, 'website');
+  });
+
+  afterAll(() => {
+    if (rootStateBackupHandle) {
+      restoreFile(rootStateBackupHandle);
+      rootStateBackupHandle = null;
+      resetWorkspaceCache();
+    }
+  });
+
+  function makeApplyHandoff(editEvidence: unknown): Record<string, unknown> {
+    return {
+      $schema: 'handoff-v1',
+      id: 'apply-change-evidence-fixture',
+      skill: 'dev-build-astro',
+      mode: 'direct',
+      route: 'apply-change',
+      objective: 'Repair the hero heading binding.',
+      inputs: {
+        output_path: 'website/test-project',
+        project_name: 'site',
+        writer_content_path: '.spec/writing/deliverables/site-content/',
+        composition_maps_path: '.spec/architecture/deliverables/site-compositions/'
+      },
+      outputs: {
+        log_path: '.spec/artifacts/site/apply-change.log.md',
+        edit_evidence: editEvidence
+      },
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  const validEntry: Record<string, unknown> = {
+    paths: ['src/components/Hero.astro'],
+    present: ['Plumbing Services in Harrison'],
+    absent: ['Plumbing Services in Amherst'],
+    source_files: ['content/service-pages/plumbing.md', 'compositions/templates/service.json']
+  };
+
+  function validate(evidence: unknown): { valid: boolean; errors: string[] } {
+    return handoffValidator.validateHandoffSchema(makeApplyHandoff(evidence), 'dev-build-astro');
+  }
+
+  function expectSourceFilesError(errors: string[]): void {
+    const found: boolean = errors.some((line) => line.includes('source_files'));
+    if (!found) throw new Error('expected an error naming source_files, got: ' + JSON.stringify(errors));
+  }
+
+  function expectNoFixtureError(result: { valid: boolean; errors: string[] }): void {
+    const fixtureErrors: string[] = result.errors.filter((line) => !line.includes('source_files') && !line.includes('edit_evidence'));
+    if (fixtureErrors.length > 0) throw new Error('fixture errors unrelated to edit evidence: ' + JSON.stringify(fixtureErrors));
+  }
+
+  test('a well-formed edit_evidence entry with source_files passes', () => {
+    const result = validate([validEntry]);
+    expectNoFixtureError(result);
+    expect(result.valid, 'valid entry rejected: ' + JSON.stringify(result.errors)).toBe(true);
+  });
+
+  test('a single object (not array) edit_evidence with valid source_files passes', () => {
+    const result = validate(validEntry);
+    expectNoFixtureError(result);
+    expect(result.valid, 'valid entry rejected: ' + JSON.stringify(result.errors)).toBe(true);
+  });
+
+  test('source_files as a bare string is rejected', () => {
+    const result = validate([{ ...validEntry, source_files: 'content/service-pages/plumbing.md' }]);
+    expectNoFixtureError(result);
+    expect(result.valid).toBe(false);
+    expectSourceFilesError(result.errors);
+  });
+
+  test('source_files entries reject parent traversal', () => {
+    const result = validate([{ ...validEntry, source_files: ['../outside.md'] }]);
+    expectNoFixtureError(result);
+    expect(result.valid).toBe(false);
+    expectSourceFilesError(result.errors);
+  });
+
+  test('source_files entries reject leading slashes', () => {
+    const result = validate([{ ...validEntry, source_files: ['/abs/path.md'] }]);
+    expectNoFixtureError(result);
+    expect(result.valid).toBe(false);
+    expectSourceFilesError(result.errors);
+  });
+
+  test('source_files entries reject backslashes', () => {
+    const result = validate([{ ...validEntry, source_files: ['content\\service-pages\\plumbing.md'] }]);
+    expectNoFixtureError(result);
+    expect(result.valid).toBe(false);
+    expectSourceFilesError(result.errors);
+  });
+
+  test('source_files entries reject empty strings', () => {
+    const result = validate([{ ...validEntry, source_files: [''] }]);
+    expectNoFixtureError(result);
+    expect(result.valid).toBe(false);
+    expectSourceFilesError(result.errors);
+  });
+
+  test('source_files entries reject non-strings', () => {
+    const result = validate([{ ...validEntry, source_files: [42] }]);
+    expectNoFixtureError(result);
+    expect(result.valid).toBe(false);
+    expectSourceFilesError(result.errors);
+  });
+});
