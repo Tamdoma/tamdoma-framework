@@ -19,6 +19,9 @@ const contentAuthorityPath = path.join(
 );
 const { normalizeContentAuthority } = require(contentAuthorityPath);
 const { propsOnlyFieldErrors } = require(path.join(path.dirname(contentAuthorityPath), 'section-contract.js'));
+const { componentRequiresShape } = require(
+  path.join(repoRoot, '.claude', 'skills', '_shared', 'schemas', 'section-shape-contract.ts'),
+);
 
 function assert(condition, message) {
   if (!condition) {
@@ -226,6 +229,48 @@ function validateCompositionRules(fixture) {
   const backgroundHalt = validateBackgrounds(fixture);
   if (backgroundHalt) return backgroundHalt;
 
+  const shapeHalt = validateShapeMembership(fixture);
+  if (shapeHalt) return shapeHalt;
+
+  return null;
+}
+
+function sectionLabel(section) {
+  return section.consumer || section.content_mapping || section.content_source || `order:${section.order}`;
+}
+
+function validateShapeMembership(fixture) {
+  // No component map in the fixture: membership cannot be resolved. In the live
+  // gate the website lane always passes --component-library, and an unknown
+  // component inside a resolved map is the bindings check's refusal, not this
+  // one's.
+  const componentMap = fixture.componentMap;
+  if (!componentMap) return null;
+  const components = componentMap.components || {};
+  for (const [componentId, entry] of Object.entries(components)) {
+    if (componentRequiresShape(componentId, entry)) {
+      const declared = Array.isArray(entry.consumes_shape) ? entry.consumes_shape : [];
+      if (declared.length === 0) {
+        return `COMPONENT_SHAPE_UNDECLARED: ${componentId}`;
+      }
+    }
+  }
+  for (const composition of Object.values(fixture.compositions)) {
+    for (const section of sectionsOf(composition)) {
+      const roles = declaredRoles(section);
+      if (roles.length === 0 || !section.component) continue;
+      const entry = components[section.component];
+      if (!entry) continue;
+      const declared = Array.isArray(entry.consumes_shape) ? entry.consumes_shape : [];
+      if (declared.length === 0) {
+        return `COMPONENT_SHAPE_UNDECLARED: ${pageLabel(composition)}/${sectionLabel(section)} shape=${roles.join(',')} component=${section.component}`;
+      }
+      const missing = roles.filter((role) => !declared.includes(role));
+      if (missing.length > 0) {
+        return `COMPONENT_SHAPE_MISMATCH: ${pageLabel(composition)}/${sectionLabel(section)} shape=${missing.join(',')} component=${section.component}`;
+      }
+    }
+  }
   return null;
 }
 
@@ -257,6 +302,8 @@ for (const code of [
   'BACKGROUND_UNDECLARED',
   'CONTENT_AUTHORITY_AMBIGUOUS',
   'CONTENT_SOURCE_UNKNOWN',
+  'COMPONENT_SHAPE_UNDECLARED',
+  'COMPONENT_SHAPE_MISMATCH',
 ]) {
   if (collectCase(`docs: ${code} documented`, () =>
     assert(
@@ -313,6 +360,9 @@ for (const name of [
   'props-only-item-field-negative',
   'pages-required-negative',
   'shown-unbound-negative',
+  'shape-membership-negative',
+  'shape-membership-undeclared-negative',
+  'shape-membership-positive',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }

@@ -1,0 +1,66 @@
+{
+  "name": "shape-membership-positive",
+  "expectedHalt": null,
+  "compositions": {
+    "custom/home.json": {
+      "$schema": "composition-v1",
+      "page": "/",
+      "pageType": "CUSTOM",
+      "title": "Home",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero",
+          "variant": "base",
+          "shape": "hero",
+          "content_source": "hero",
+          "background": "base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-text-units",
+          "variant": "base",
+          "shape": "body-prose",
+          "content_source": "story",
+          "background": "card"
+        },
+        {
+          "order": 3,
+          "component": "comp-section-note",
+          "variant": "base",
+          "shape": "section-intro",
+          "content_source": "note",
+          "background": "base"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "home": ["hero", "story", "note"]
+  },
+  "componentMap": {
+    "components": {
+      "comp-hero": {
+        "status": "matched",
+        "astroComponent": "Hero.astro",
+        "source": "content",
+        "category": "heroes-banners",
+        "consumes_shape": ["hero"]
+      },
+      "comp-section-text-units": {
+        "status": "matched",
+        "astroComponent": "TextUnits.astro",
+        "source": "content",
+        "category": "content-blocks",
+        "consumes_shape": ["body-prose"]
+      },
+      "comp-section-note": {
+        "status": "matched",
+        "astroComponent": "SectionNote.astro",
+        "source": "content",
+        "category": "content-blocks",
+        "consumes_shape": ["section-intro"]
+      }
+    }
+  }
+}

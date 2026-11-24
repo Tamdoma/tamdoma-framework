@@ -68,7 +68,7 @@
     "test:markdown-field-coverage": "bun .claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts",
     "test:section-root-band": "bun test --isolate ./.claude/skills/design-create-components/test/section-root-band.test.ts",
     "test:canonical-section-coherence": "node .claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js && bun test --isolate ./.claude/skills/design-create-compositions/test/aggregation.test.ts",
-    "test:composition-rules": "node .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js",
+    "test:composition-rules": "bun .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js",
     "test:candidate-props-forms": "bun test --isolate ./.claude/skills/design-create-compositions/test/props-forms.test.ts",
     "test:path-like-copy": "bun test --isolate ./.claude/skills/design-create-compositions/test/path-like-copy.test.ts",
     "test:hero-check": "node .claude/skills/design-create-compositions/test/verify-hero-check-fixtures.js",
