@@ -64,14 +64,15 @@ The layout-level motion mount remains governed by `.claude/skills/dev-build-astr
 
 A footer `columns[].links[]` entry with a route `href` renders as an anchor. An entry with `href: null` and a listed `action` renders `<button type="button" data-consent-open>` carrying the entry `label`; the consent wiring in `subroutines/analytics/consent-lifecycle.md` owns its behavior.
 
-## Slot Recipe
+## Layout Mount Recipe
 
-`typed-header-template.astro` renders the nav slot content only. It does not render an outer `<header>` because `.claude/skills/dev-build-astro/kit/pattern-layout-template.astro` already owns:
+`typed-header-template.astro` renders the desktop navigation inside the generated `Header.astro`. The base layout pattern owns the wrappers and mounts both navigation components:
 
 ```astro
 <header class="site-header">
   <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <slot name="nav" />
+    <Header />
+    <MobileNav />
   </nav>
 </header>
 ```
@@ -93,8 +94,6 @@ const components = {
 
 <TypedHeader nav={navigation} components={components} />
 ```
-
-Pages mount it in the base layout's `<header>` through the generated header component, preserving the layout-owned header wrapper.
 
 ## Manual Smoke Recipe
 
