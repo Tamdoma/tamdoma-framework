@@ -6252,6 +6252,64 @@ describe('stage 7: SEO planning', () => {
     }
   });
 
+  // seo-targets-ia-keyword criterion 1: the keyword check reads the stamped plan's keyword per route.
+  test('[seo-c8] the planning check holds primary_keyword and the title tag to the stamped plan keyword', () => {
+    const root = tempDir('seo-keyword');
+    const wireframes = path.join(root, 'w');
+    const business = path.join(root, 'business');
+    const deliverables = path.join(root, 'deliverables');
+    for (const dir of [path.join(wireframes, 'wireframes'), business, deliverables]) fs.mkdirSync(dir, { recursive: true });
+    type Row = { route: string; keyword: string; primary: string; title: string };
+    const rows: Row[] = [
+      { route: '/bed-bugs/lockport-ny', keyword: 'bed bug exterminator lockport', primary: 'Bed Bug Exterminator, Lockport', title: 'BED-BUG Exterminator - Lockport, NY - Call Us Today!' },
+      { route: '/bed-bugs/amherst-ny', keyword: 'bed bug exterminator amherst', primary: 'bed bug exterminator amherst', title: 'Bed Bug Exterminator - Lockport, NY - Call Us Today!' },
+      { route: '/bed-bugs/clarence-ny', keyword: 'bed bug exterminator clarence', primary: 'bed bug exterminator near me', title: 'Bed Bug Exterminator - Clarence, NY - Call Us Today!' },
+      { route: '/privacy', keyword: '-', primary: 'privacy policy', title: 'Privacy - Buffalo Exterminators' }
+    ];
+    const entry = (row: Row): Record<string, string> => ({ route: row.route, name: row.route, type: 'SERVICE', page_type: 'SERVICE', keyword: row.keyword });
+    const plan = path.join(root, 'page-plan.yaml');
+    fs.writeFileSync(plan, dump({ routes: rows.map(entry) }));
+    const cell = (value: string): string => value.replace(/\|/g, '\\|');
+    fs.writeFileSync(
+      path.join(deliverables, SEO_FILES.meta),
+      [
+        '## Quick Reference Table',
+        '',
+        '| Page URL | Title Tag | Meta Description | H1 |',
+        '|----------|-----------|------------------|----|',
+        ...rows.map((row: Row) => `| ${row.route} | ${cell(row.title)} | Description of ${row.route}. | Heading for ${row.route} |`),
+        '',
+        ...rows.flatMap((row: Row) => ['', `### ${row.route}`, '', '| Field | Value | Source |', '|-------|-------|--------|', `| **URL** | ${row.route} | - |`, `| **Target Keyword** | ${row.primary} | - |`])
+      ].join('\n')
+    );
+    const block = (marker: string, value: object): string => `<!-- ${marker} -->\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\`\n`;
+    fs.writeFileSync(
+      path.join(deliverables, SEO_FILES.schema),
+      [
+        block('schema-plan:v1', { plan_format: 'schema-plan/v1', scope: 'local', producer_revision: 'seo-c8@1', tokens: [], templates: {}, routes: {} }),
+        block('schema-sources:v1', { routes: {} })
+      ].join('\n')
+    );
+    const checkWith = (planFile: string): Run => run(SEO_CHECK, ['--plan', planFile, '--wireframes', wireframes, '--business', business, '--deliverables', deliverables]);
+
+    const result = checkWith(plan);
+    const output = `${result.stdout}\n${result.stderr}`;
+    expect(result.status, output).toBe(1);
+    const faults = result.stdout.split('\n').filter((line: string) => line.trim() !== '');
+    expect(faults.every((line: string) => line.startsWith('SEO_PLAN_KEYWORD ')), output).toBe(true);
+    const faulted = (route: string): boolean => faults.some((line: string) => line.split(' ')[1] === route);
+    expect(faulted('/bed-bugs/amherst-ny'), `wrong-place title tag faults:\n${output}`).toBe(true);
+    expect(faulted('/bed-bugs/clarence-ny'), `read-query primary_keyword faults:\n${output}`).toBe(true);
+    expect(faulted('/bed-bugs/lockport-ny'), `case and punctuation are ignored:\n${output}`).toBe(false);
+    expect(faulted('/privacy'), `a - plan keyword is skipped:\n${output}`).toBe(false);
+
+    const unstamped = path.join(root, 'unstamped.yaml');
+    fs.writeFileSync(unstamped, dump({ routes: rows.map((row: Row) => { const { keyword: _dropped, ...rest } = entry(row); return rest; }) }));
+    const refused = checkWith(unstamped);
+    expect(refused.status, `${refused.stdout}\n${refused.stderr}`).toBe(2);
+    expect(refused.stderr).toContain('stamp-page-plan.ts');
+  });
+
   test('[seo-c6] stages.json lists SEO planning as stage 7 and every case is recorded', () => {
     const table = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'stages.json'), 'utf8')) as { stages: { n: number; name: string; mode: string }[] };
     expect(table.stages.find((stage) => stage.n === 7)).toMatchObject({ n: 7, name: 'SEO planning', mode: 'real' });
