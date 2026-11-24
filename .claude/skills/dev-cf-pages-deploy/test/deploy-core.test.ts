@@ -1856,8 +1856,13 @@ test("install on a missing wrangler runs the installer then halts WRANGLER_NOT_I
     const halt = error as DeployHalt;
     expect(calls).toEqual([toolDir]);
     expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
+    // Criterion 2: the one halt carries the expected pin and that the second
+    // probe reported no version, not just the install output.
+    expect(halt.context.expected).toBe("4.54.0");
+    expect(halt.context.actual).toBeNull();
     expect(halt.message).toContain("install exploded");
     expect(halt.message).toContain(path.join(fixture.binDir, "wrangler"));
+    expect(halt.message).toContain("no version reported");
     expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
   }
 });
@@ -1896,9 +1901,38 @@ test("install on a crashed wrangler runs the installer then halts WRANGLER_VERSI
     expect(calls).toEqual([toolDir]);
     expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
     expect(halt.context.exit_code).toBe(3);
+    expect(halt.context.expected).toBe("4.54.0");
+    expect(halt.context.actual).toBeNull();
     expect(halt.message).toContain("wrangler exploded");
     expect(halt.message).toContain("install exploded");
+    expect(halt.message).toContain("no version reported");
     expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
+  }
+});
+
+// B's F2 repair evidence: a read-only tool node_modules makes the installer's
+// rmSync throw a raw EACCES today (check-review-b-real-cleanup-failure). The
+// run must end in the typed halt carrying the removal error, not an untyped
+// Error that skips the per-site failure recording.
+test("a removal failure during self-install ends in the deploy halt carrying the error", async () => {
+  const fixture = await createFixture("self-install-removal-eacces", { wrangler: { kind: "none" } });
+  const toolDir = await writeToolManifest(fixture);
+  const nm = path.join(toolDir, "node_modules");
+  await chmod(nm, 0o555);
+  try {
+    await withFixtureWranglerRoot(fixture, () => assertWranglerVersion("4.54.0"));
+    throw new Error("expected DeployHalt");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    const halt = error as DeployHalt;
+    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
+    expect(halt.context.expected).toBe("4.54.0");
+    expect(halt.context.actual).toBeNull();
+    expect(halt.message).toContain("no version reported");
+    expect(halt.message).toContain("node_modules");
+    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
+  } finally {
+    await chmod(nm, 0o755);
   }
 });
 
