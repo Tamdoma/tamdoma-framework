@@ -206,8 +206,7 @@ export function headingItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramm
   }
   if (ctx.spec?.kind === 'ordered-steps' || role === 'process-steps') {
     const item: Record<string, unknown> = { title: stripOrdinalText(headingText) };
-    if (content !== '') item.content = content;
-    return item;
+    return content === '' ? item : linkBody(content, item, ctx, unit);
   }
   if (ctx.spec?.kind === 'gallery' || role === 'client-gallery') {
     const item: Record<string, unknown> = { heading: headingText };
@@ -215,8 +214,7 @@ export function headingItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramm
     return item;
   }
   const item: Record<string, unknown> = { heading: headingText };
-  if (content !== '') item.content = content;
-  return item;
+  return content === '' ? item : linkBody(content, item, ctx, unit);
 }
 
 // Table row -> item: two columns only (a wider table is TABLE_COLUMNS,

@@ -69,7 +69,7 @@ export interface Misfit {
   detail?: string;
 }
 
-interface DeriveContext {
+export interface DeriveContext {
   page: string;
   file: string;
   role: string;
@@ -77,6 +77,7 @@ interface DeriveContext {
   sectionById: Map<string, WriterSection>;
   misfits: Misfit[];
   reported: Set<string>;
+  itemUnits?: Map<Item, WriterUnit>;
 }
 
 const LONE_LINK = /^\[[^\]]+\]\([^)\s]+\)\s*$/;
@@ -239,6 +240,10 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     report: (m) => report(ctx, m.code, unitAt(all, m.line), m.detail),
   };
   const items: Item[] = [];
+  const pushItem = (item: Item, unit: WriterUnit): void => {
+    noteItem(ctx, item, unit);
+    items.push(item);
+  };
   const quoteConsumed = new Set<string>();
   const indexOf = new Map(all.map((unit, index) => [unit.id, index]));
   // Mixed-unit rule (D4): bare item lines before the FIRST heading item
@@ -252,14 +257,14 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
     if (isRowRun(texts)) {
       for (const [index, text] of texts.entries()) {
         const row = labelValueParts(text);
-        if (row !== null) items.push({ label: row.label, value: row.value });
-        void index;
+        const unit = pendingListRun[index];
+        if (row !== null && unit !== undefined) pushItem({ label: row.label, value: row.value }, unit);
       }
     } else {
       for (const unit of pendingListRun) {
         const item = lineItem(unit.text, gctx, unit, false);
         checkItemFields(item, spec, gctx, unit);
-        items.push(item);
+        pushItem(item, unit);
       }
     }
     pendingListRun = [];
@@ -286,7 +291,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
         : tableRowItem(unit, gctx);
       if (item !== null) {
         checkItemFields(item, spec, gctx, unit);
-        items.push(item);
+        pushItem(item, unit);
       }
       continue;
     }
@@ -300,7 +305,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
         quoteConsumed.add(next.id);
         consume(next);
       }
-      items.push(item);
+      pushItem(item, unit);
       continue;
     }
     if (unit.kind === 'heading') {
@@ -311,7 +316,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
         ? officeItem(unit, kids, gctx)
         : headingItem(unit, kids, gctx);
       checkItemFields(item, spec, gctx, unit);
-      items.push(item);
+      pushItem(item, unit);
       continue;
     }
     if (unit.kind === 'group-label') {
@@ -319,7 +324,7 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
       sawHeadingItem = true;
       sawBareLine = false;
       const kids = itemChildren(unit, all);
-      items.push(headingItem({ ...unit, text: unit.text.replace(BOLD_STRIP, '') }, kids, gctx));
+      pushItem(headingItem({ ...unit, text: unit.text.replace(BOLD_STRIP, '') }, kids, gctx), unit);
       continue;
     }
     if (unit.kind === 'paragraph') {
@@ -329,14 +334,14 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
       if (isRowRun(lines)) {
         for (const line of lines) {
           const row = labelValueParts(line);
-          if (row !== null) items.push({ label: row.label, value: row.value });
+          if (row !== null) pushItem({ label: row.label, value: row.value }, unit);
         }
       } else if (lines.length === 1) {
         const item = lineItem(lines[0], gctx, unit, false);
         checkItemFields(item, spec, gctx, unit);
-        items.push(item);
+        pushItem(item, unit);
       } else {
-        items.push(lines.join('\n'));
+        pushItem(lines.join('\n'), unit);
       }
       continue;
     }
@@ -359,18 +364,29 @@ function produceGroups(groups: GroupStructure[], all: WriterUnit[], ctx: DeriveC
     groupsBound: true,
     report: (m) => report(ctx, m.code, unitAt(all, m.line), m.detail),
   };
-  return groups.map((group) => ({
-    heading: group.label.text.replace(BOLD_STRIP, '').trim(),
-    items: group.children.map((child) => {
-      const item = lineItem(child.text, gctx, child, false);
-      checkItemFields(item, nested, gctx, child);
-      return item;
-    }),
-  }));
+  return groups.map((group) => {
+    const record = {
+      heading: group.label.text.replace(BOLD_STRIP, '').trim(),
+      items: group.children.map((child) => {
+        const item = lineItem(child.text, gctx, child, false);
+        checkItemFields(item, nested, gctx, child);
+        noteItem(ctx, item, child);
+        return item;
+      }),
+    };
+    noteItem(ctx, record, group.label);
+    return record;
+  });
 }
 
 const unitAt = (units: WriterUnit[], line: number): WriterUnit | undefined =>
   units.find((unit) => unit.line === line);
+
+// The stability gate reports the writer unit an item was produced from.
+const noteItem = (ctx: DeriveContext, item: Item, unit: WriterUnit): void => {
+  if (ctx.itemUnits === undefined) ctx.itemUnits = new Map<Item, WriterUnit>();
+  ctx.itemUnits.set(item, unit);
+};
 
 interface ClaimOutcome {
   values: Record<string, unknown>;
@@ -607,7 +623,7 @@ export function deriveBoundEntry(
     for (const unit of claimed) {
       const lines = (unit.lines ?? [unit.text]).filter((line) => line.trim() !== '');
       if (attributionBound && lines.length >= 2) {
-        values.attribution = lines[lines.length - 1].replace(/^[-—–]s*/, '').replace(BOLD_STRIP, '').trim();
+        values.attribution = lines[lines.length - 1].replace(/^[-—–]\s*/, '').replace(BOLD_STRIP, '').trim();
         texts.push(lines.slice(0, -1).join(' '));
       } else {
         texts.push(lines.join(' '));
@@ -639,7 +655,7 @@ export function deriveBoundEntry(
   for (const prop of bound) {
     if (prop.spec !== 'heading' || prop.excluded) continue;
     for (const unit of candidatesOf.get(prop.name)?.units ?? []) {
-      if (claimedIds.has(unit.id) || unit.kind === 'heading' || !foldsIntoHeading(unit)) continue;
+      if (claimedIds.has(unit.id) || unit.kind !== 'heading' || !foldsIntoHeading(unit)) continue;
       claimedIds.add(unit.id);
       claims.set(prop.name, [...(claims.get(prop.name) ?? []), unit]);
       values[prop.name] = String(values[prop.name] ?? '') + '\n\n' + unit.text;
@@ -937,6 +953,23 @@ export function deriveBoundEntry(
     if (!changed) break;
   }
 
+  // D5 stability gate: every item the derivation wrote must read back
+  // identical under normalizeItem; an unstable item reports
+  // ITEM_NOT_NORMALIZED at the writer unit that produced it.
+  const assertStable = (item: Item): void => {
+    try {
+      assertItemStable(item);
+    } catch {
+      report(ctx, 'ITEM_NOT_NORMALIZED', ctx.itemUnits?.get(item), undefined);
+    }
+    if (item !== null && typeof item === 'object' && !Array.isArray(item) && 'items' in item && Array.isArray(item.items)) {
+      for (const nested of item.items as Item[]) assertStable(nested);
+    }
+  };
+  for (const value of Object.values(values)) {
+    if (Array.isArray(value)) for (const item of value as Item[]) assertStable(item);
+  }
+
   // Literal binding props write verbatim.
   for (const prop of bound) {
     if (prop.excluded || prop.literal === undefined) continue;
@@ -967,10 +1000,21 @@ export function shownErrors(
   claims: Map<string, WriterUnit[]>,
   inventory: { units: WriterUnit[] },
   ctx: DeriveContext
-): Array<{ role: string; field: string }> {
+): Misfit[] {
   const binding = section.binding ?? {};
   const shown = Array.isArray(binding.shown) ? binding.shown : [];
   if (shown.length === 0) return [];
+  const sectionStart = (binding.sources ?? [])
+    .map((source) => ctx.sectionById.get(source)?.markerLine)
+    .find((line): line is number => line !== undefined) ?? inventory.units[0]?.line ?? 1;
+  const bindingLine = (field: string): number => {
+    const parsed = propBinding(props[field]);
+    if (parsed.kind !== 'ref') return sectionStart;
+    const lines = parsed.refs
+      .flatMap((ref) => resolveRefTargets(ref, inventory).units)
+      .map((unit) => unit.line);
+    return lines.length > 0 ? Math.min(...lines) : sectionStart;
+  };
   const outside = binding.outside !== null && typeof binding.outside === 'object' && !Array.isArray(binding.outside)
     ? new Set(Object.keys(binding.outside))
     : new Set<string>();
@@ -981,17 +1025,19 @@ export function shownErrors(
   const props = bindingPropsOf(binding);
   const render: Record<string, WriterUnit[]> = {};
   for (const [prop, units] of claims) render[prop] = units;
-  const errors: Array<{ role: string; field: string }> = [];
+  const errors: Misfit[] = [];
   for (const field of shown) {
     if (outside.has(field) || !known.has(field)) continue;
     if (!valueBlank(values[field])) continue;
     if (field === 'items' && !valueBlank(values.groups)) continue;
     if (propBinding(props[field]).kind !== 'ref') {
-      if (valueBlank(values[field])) errors.push({ role: 'shown', field });
+      if (valueBlank(values[field])) {
+        errors.push({ code: 'SECTION_FIELD_EMPTY', file: ctx.file, line: bindingLine(field), section: ctx.cid, detail: `shown:${field}` });
+      }
       continue;
     }
     if (!blankShownCovered(field, { props, render, units: inventory })) {
-      errors.push({ role: 'shown', field });
+      errors.push({ code: 'SECTION_FIELD_EMPTY', file: ctx.file, line: bindingLine(field), section: ctx.cid, detail: `shown:${field}` });
     }
   }
   return errors;

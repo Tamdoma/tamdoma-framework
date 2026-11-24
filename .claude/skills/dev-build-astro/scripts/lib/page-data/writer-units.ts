@@ -180,7 +180,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         slug,
         kind: 'heading',
         level,
-        text: stripOrdinal(text),
+        text,
         line: number,
       });
       // A heading deeper than the open one becomes the new innermost
@@ -205,7 +205,7 @@ function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
         source_ref: sourceId,
         localId: 'u-' + number,
         kind: 'list-line',
-        text: stripOrdinal(list[2].trim()),
+        text: list[2].trim(),
         ordered,
         line: number,
         ...(containerId() !== null ? { container: containerId()! } : {}),
