@@ -11,7 +11,9 @@ import { assertBodyBindings } from '../../../workspaces/seo/satellite-network/li
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { setGateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
+import { DomainPurchaseHalt, assertPurchaseTotalsWithinCaps, purchaseTotalMatrices, sumPriorSpend, type PriorSpend, type PurchaseTotalSelection } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
+import { checkEarlyDomains, earlyCheckProblemLines, liveLogSiteIds, type EarlyCheckInput, type EarlyCheckResult } from '../../dev-cf-domain-purchase/libraries/early-check';
+import { assignedHostingAccounts, purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
 import { BuildRecordHalt, buildFreshness, buildRecordFileHash, type BuildRecord, SITE_RENDER_PHASE } from '../../_shared/libraries/build-record';
 import { parseReviewEnvelope, reviewFreshness, ReviewRecordHalt, type PairCoverage, type RenderedReviewEnvelope, type ReviewResult } from '../../_shared/libraries/satellite-review-records';
 import { readSitemap } from '../../_shared/libraries/satellite-site-capture';
@@ -163,7 +165,20 @@ const capsValid = (caps: SpendCaps): boolean =>
   Number.isFinite(caps.max_network_spend) && caps.max_network_spend > 0
   && Number.isFinite(caps.max_account_spend) && caps.max_account_spend > 0;
 
-export async function approveSatelliteGate(networkId: string, nowIso: string, caps: SpendCaps | undefined, proof: GateApprovalProof): Promise<void> {
+// renewal-at-approval D1: the injected quote read, the same seam shape
+// init.ts carries. Tests inject it; production binds checkEarlyDomains.
+export interface ApproveGateDeps {
+  earlyCheck?: (input: EarlyCheckInput) => Promise<EarlyCheckResult>;
+}
+
+// The one pending-'new' derivation the gate and the intent path share
+// (design: one local function returns the ids for both).
+const pendingNewSiteIds = (ledger: NetworkLedger, config: SatelliteNetworkConfig): string[] =>
+  sitesNeedingPurchase(ledger, config)
+    .filter((site) => !siteDomainReady(site) && site.domain.mode === 'new')
+    .map((site) => site.site_id);
+
+export async function approveSatelliteGate(networkId: string, nowIso: string, caps: SpendCaps | undefined, proof: GateApprovalProof, deps?: ApproveGateDeps): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   if (ledger._schema_version === '0.3.0') {
     throw new Error(`SATELLITE_APPROVAL_REFUSED: network_id=${networkId} frozen 0.3.0 ledgers take no approval; only shutdown acts on them`);
@@ -191,12 +206,53 @@ export async function approveSatelliteGate(networkId: string, nowIso: string, ca
   }
 
   // Purchase approval is renderer-contract only; frozen 0.3.0 ledgers are
-  // refused above before this point (Q12), matrix handled at purchase time.
+  // refused above before this point (Q12). When a pending site is new the
+  // gate first re-quotes today's registry figures and prints them — the
+  // operator reads the yearly renewal before caps are typed — then caps,
+  // when supplied, bind the registration total (prior spend included) and
+  // the yearly renewal total through the unchanged cap helper.
   const pendingDomainSites = sitesNeedingPurchase(ledger, config).filter((site) => !siteDomainReady(site)).map((site) => site.site_id);
-  const approval = pendingDomainSites.length === 0 ? null : (() => {
-    const capsRequired = pendingDomainSites.some((siteId) => ledger.sites.find((entry) => entry.site_id === siteId)?.domain?.mode === 'new');
-    if ((capsRequired && caps === undefined) || (caps !== undefined && !capsValid(caps))) {
+  const approval = pendingDomainSites.length === 0 ? null : await (async () => {
+    if (caps !== undefined && !capsValid(caps)) {
       throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} sites=${pendingDomainSites.join(',')} need --max-network-spend and --max-account-spend as finite positive numbers`);
+    }
+    const pendingNewIds = pendingNewSiteIds(ledger, config);
+    if (pendingNewIds.length > 0) {
+      const earlyCheck = deps?.earlyCheck ?? ((input: EarlyCheckInput) => checkEarlyDomains(input));
+      const early = await earlyCheck({ ledger, config, liveLogSiteIds: liveLogSiteIds(networkArtifactRoot(networkId), ledger, config) });
+      if (!early.ok) {
+        throw new Error('HALT: EARLY_CHECK_FAILED: ' + earlyCheckProblemLines(early.problems, 'manual').join(' '));
+      }
+      const networkRoot = networkArtifactRoot(networkId);
+      const assignments = assignedHostingAccounts(config, ledger, pendingNewIds);
+      const selections: PurchaseTotalSelection[] = early.verified.flatMap((row) =>
+        row.site_ids.map((siteId) => {
+          const account = assignments.get(siteId);
+          if (account === undefined) {
+            throw new DomainPurchaseHalt('PURCHASE_ACCOUNT_UNASSIGNED', 'No Cloudflare hosting pool entry can serve this verified site.', { site_id: siteId, network_id: networkId });
+          }
+          return { site_id: siteId, account_id: account.account_id, registration_cost: row.registration_cost, renewal_cost: row.renewal_cost, currency: row.currency };
+        }));
+      const prior: PriorSpend = sumPriorSpend(networkRoot, ledger.sites.map((site) => site.site_id), 'USD');
+      const matrices = purchaseTotalMatrices(selections, prior);
+      for (const row of early.verified) {
+        for (const siteId of row.site_ids) {
+          const account = assignments.get(siteId);
+          process.stdout.write(`quote: site_id=${siteId} name=${row.name} account=${account?.cf_hosting_label ?? ''}/${account?.account_id ?? ''} registration ${row.registration_cost} renewal ${row.renewal_cost} ${row.currency}\n`);
+        }
+      }
+      process.stdout.write(`prior registration spend: ${prior.total_cost} USD\n`);
+      process.stdout.write(`registration total (prior spend included): ${matrices.registration.total_cost} ${matrices.registration.currency}\n`);
+      process.stdout.write(`yearly renewal total: ${matrices.renewal.total_cost} ${matrices.renewal.currency}\n`);
+      for (const [accountId, cost] of Object.entries(matrices.registration.per_account_cost)) {
+        process.stdout.write(`account ${accountId}: registration ${cost} ${matrices.registration.currency}, yearly renewal ${matrices.renewal.per_account_cost[accountId] ?? 0} ${matrices.renewal.currency}\n`);
+      }
+      process.stdout.write('every domain is registered with auto-renew on; every figure is today\'s registry quote\n');
+      if (caps === undefined) {
+        throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} sites=${pendingDomainSites.join(',')} need --max-network-spend and --max-account-spend as finite positive numbers`);
+      }
+      const totals = assertPurchaseTotalsWithinCaps(selections, prior, caps);
+      if (!totals.ok) throw totals.error;
     }
     return purchaseApprovalFor(ledger, config, gateHandoffId ?? gate.phase, caps);
   })();
@@ -249,7 +305,7 @@ const hookStatePath = (): string => specPath('orchestrator', '.hook-state.json')
 // while a gate is pending; step 2 (consume) runs only while the last cycle
 // still carries gate_intent. Each step is a no-op once done, so crash reruns
 // are safe in either order of prior completion.
-export async function approveSatelliteGateFromIntent(networkId: string, nowIso: string = new Date().toISOString()): Promise<void> {
+export async function approveSatelliteGateFromIntent(networkId: string, nowIso: string = new Date().toISOString(), deps?: ApproveGateDeps): Promise<void> {
   const ledgerPath = networkLedgerPath(networkId);
   const gate = getCheckpointGate();
   if (isCheckpointPending(gate)) {
@@ -274,7 +330,15 @@ export async function approveSatelliteGateFromIntent(networkId: string, nowIso: 
           'site_id=' + recorded.site_id + ' build_record_hash ' + recordHash + ' vs intent ' + recorded.build_record_hash + ' dist_tree_hash ' + distHash + ' vs intent ' + recorded.dist_tree_hash);
       }
     }
-    await approveSatelliteGate(networkId, nowIso, undefined, { kind: 'recorded_intent', recordedAt: intent.recorded_at });
+    // A pending 'new' site means a purchase POST waits on typed caps: the
+    // intent path never makes the quote read or supplies caps, so it halts
+    // here naming the normal run before approveSatelliteGate runs at all.
+    const config = await readSatelliteConfig(networkId);
+    const pendingNewIds = pendingNewSiteIds(ledger, config);
+    if (pendingNewIds.length > 0) {
+      haltIntent('PURCHASE_CAPS_MISSING', networkId, ledgerPath, 'sites=' + pendingNewIds.join(',') + ' carry pending new domains; approve through the normal run of scripts/resolve-gate.ts, which prints the registry quotes and takes --max-network-spend/--max-account-spend');
+    }
+    await approveSatelliteGate(networkId, nowIso, undefined, { kind: 'recorded_intent', recordedAt: intent.recorded_at }, deps);
   }
 
   // Step 2: consume the intent only once the gate is gone and the run moved
