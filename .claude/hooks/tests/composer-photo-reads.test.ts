@@ -96,8 +96,12 @@ describe('P2: planner, batch reads and audit contracts name the photo inputs', (
     for (const key of ['photo_map_path', 'photo_notes_path', 'source_paths']) {
       expect(text.includes(key), audit + ' names ' + key).toBe(true);
     }
-    // The repair derivation no longer attaches the assignment manifest.
-    const derivation = text.slice(text.indexOf('## Unit Derivation'));
+    // The repair derivation no longer attaches the assignment manifest —
+    // bound between '## Unit Derivation' and the next section, since the
+    // audit's own assign step legitimately names the manifest later.
+    const start = text.indexOf('## Unit Derivation');
+    const end = text.indexOf('## ', start + 10);
+    const derivation = text.slice(start, end);
     expect(derivation).not.toContain('assignment_manifest_path');
   });
 });
