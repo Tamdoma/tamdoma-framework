@@ -14,6 +14,8 @@ import { execFileSync } from 'child_process';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact } from './paths';
 import type { ParsedHandoff } from '../types';
 import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry, TerminalOutputSnapshot } from './hook-state-core';
+import { resolveHandoffRouteEntries, type HandoffRouteCarrier } from './handoff-route';
+import { loadSubroutineOutputsWrittenResult, substituteTemplateSegments } from './subroutine-registry';
 
 const GIT_TIMEOUT_MS = 2_000;
 
@@ -56,34 +58,75 @@ export function normalizeDeclared(paths: string[]): string[] {
 
 /**
  * Declared outputs of a handoff: work.items[].output_path || path when the
- * array is non-empty, else outputs.deliverable_dir, else []. log_path is
- * never included. Returned paths are normalized and blocklist-filtered, so a
- * handoff rooted under .spec/ or .temp/ resolves to []. Never throws on
- * malformed handoff shapes.
+ * array is non-empty, else outputs.deliverable_dir, plus the route's
+ * outputs_written declarations. log_path is never included. Returned paths
+ * are normalized and blocklist-filtered, so a handoff rooted under .spec/
+ * or .temp/ resolves to []. Never throws on malformed handoff shapes.
  */
 export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
   if (handoff === null || typeof handoff !== 'object') {
     return [];
   }
+  const declared: string[] = [];
   const work = handoff.work;
   if (typeof work === 'object' && work !== null) {
     const items = (work as { items?: unknown }).items;
     if (Array.isArray(items) && items.length > 0) {
-      const paths = items.map((item: unknown) => {
+      for (const item of items) {
         if (typeof item !== 'object' || item === null) {
-          return undefined;
+          continue;
         }
         const entry = item as { output_path?: unknown; path?: unknown };
         const value = typeof entry.output_path === 'string' && entry.output_path !== ''
           ? entry.output_path
           : entry.path;
-        return typeof value === 'string' && value !== '' ? value : undefined;
-      }).filter((p): p is string => p !== undefined);
-      return normalizeDeclared(paths);
+        if (typeof value === 'string' && value !== '') {
+          declared.push(value);
+        }
+      }
     }
   }
-  const dir = handoff.outputs?.deliverable_dir;
-  return normalizeDeclared(typeof dir === 'string' && dir !== '' ? [dir] : []);
+  if (declared.length === 0) {
+    const dir = handoff.outputs?.deliverable_dir;
+    if (typeof dir === 'string' && dir !== '') {
+      declared.push(dir);
+    }
+  }
+  // Route-declared written paths join the same roots: the admission
+  // baseline records their pre-phase state so the freeze diff commits only
+  // what this dispatch changed since admission. A conditional declaration
+  // left alone (a project-authored robots override) stays unmoved and
+  // unclaimed.
+  declared.push(...routeWrittenPaths(handoff));
+  return normalizeDeclared(declared);
+}
+
+// Substituted outputs_written paths for the handoff's resolved route, in
+// declaration order. Unresolved templates and unreadable declarations drop
+// out; deliverable-verification surfaces those as unknowns at completion.
+function routeWrittenPaths(handoff: ParsedHandoff): string[] {
+  const skillName = typeof handoff.skill === 'string' ? handoff.skill : '';
+  const { entries } = resolveHandoffRouteEntries(handoff as HandoffRouteCarrier, skillName);
+  const inputs = handoff.inputs !== null && typeof handoff.inputs === 'object' && !Array.isArray(handoff.inputs)
+    ? handoff.inputs as Record<string, unknown>
+    : null;
+  const paths: string[] = [];
+  for (const entry of entries) {
+    const result = loadSubroutineOutputsWrittenResult(skillName, entry);
+    if (result.status !== 'present') {
+      continue;
+    }
+    for (const declared of result.entries) {
+      if (typeof declared.path !== 'string' || declared.path.trim() === '') {
+        continue;
+      }
+      const substituted = substituteTemplateSegments(declared.path, inputs);
+      if (!/\[[^\]]+\]/.test(substituted)) {
+        paths.push(substituted);
+      }
+    }
+  }
+  return paths;
 }
 
 // ============================================================================

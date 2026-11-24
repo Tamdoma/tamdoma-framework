@@ -209,21 +209,6 @@ function collectLogFactsObligations(
  * and shared promotion share this collector; unknowns surface unresolved or
  * unreadable obligation sources.
  */
-/**
- * Substituted route outputs_written paths for one handoff. The phase-close
- * sweep extends its declared roots with these so outputs a route writes
- * under a committable root (the workspace artifact root) commit at the
- * writing phase's close, which deliverable_dir never covers. Unresolved
- * templates and unreadable declarations contribute nothing here; the
- * deliverable verifier surfaces them as unknowns.
- */
-export function collectRouteWrittenRoots(
-  handoff: Record<string, unknown> | null | undefined,
-  skillName: string
-): string[] {
-  return collectRouteObligations(handoff, skillName).obligations.map((obligation) => obligation.path);
-}
-
 export function collectObligations(
   logPath: string | null,
   handoff: Record<string, unknown> | null | undefined,
