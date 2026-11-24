@@ -26,15 +26,13 @@
       "astroComponent": "chrome/HeaderMain.astro",
       "status": "matched",
       "source": "chrome",
-      "category": "chrome",
-      "mount": "layout"
+      "category": "chrome"
     },
     "comp-footer-main": {
       "astroComponent": "chrome/FooterMain.astro",
       "status": "matched",
       "source": "chrome",
-      "category": "chrome",
-      "mount": "layout"
+      "category": "chrome"
     }
   }
 }
