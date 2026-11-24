@@ -5,16 +5,5 @@
   "phase": "content-writing-verify",
   "scope": "writing",
   "artifact_revision": null,
-  "repairs": [
-    {
-      "unit_id": "sports-injury",
-      "kind": "missing_sections",
-      "items": [
-        "testimonials: section carries a front-desk contact line and no patient quote; use one quote as written from /.spec/shared/business/customers/testimonials.md (3 sourced quotes exist, lines 5-7)",
-        "location: section omits parking and distance from the train station; both are in /.spec/shared/business/locations/summit/info.md lines 4-5"
-      ],
-      "path": "service-pages/sports-injury.md",
-      "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml"
-    }
-  ]
+  "repairs": []
 }

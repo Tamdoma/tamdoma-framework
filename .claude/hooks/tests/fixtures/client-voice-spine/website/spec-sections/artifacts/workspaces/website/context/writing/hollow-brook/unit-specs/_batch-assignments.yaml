@@ -3,6 +3,7 @@ config:
   units_per_agent_per_round: 8
   total_units: 3
   total_batches: 1
+
 batches:
   - batch_id: 1
     unit_ids:

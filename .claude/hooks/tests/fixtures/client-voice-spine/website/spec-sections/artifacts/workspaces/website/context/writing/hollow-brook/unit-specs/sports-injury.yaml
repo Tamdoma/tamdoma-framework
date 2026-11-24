@@ -29,19 +29,19 @@ inputs:
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
         affiliations: []
-        role: Owner. Orthopaedics and sports.
+        role: Owner. Orthopaedics and sports
       - display_name: Maya Ortiz
         aliases: []
         credentials:
           - PT
           - DPT
         affiliations: []
-        role: Pelvic floor and vestibular.
+        role: Pelvic floor and vestibular
       - display_name: Sam Whitfield
         aliases: []
         credentials: []
         affiliations: []
-        role: Front desk and insurance.
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -49,10 +49,8 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  content_research: null
-  internal_links: []
   primary_service: Sports Injury Rehabilitation
-  target_word_count: null
+  primary_location: Summit, NJ
   location_details:
     address: 41 Maple Street, Suite 2, Summit, NJ 07901
     phone: (908) 555-0142
@@ -62,6 +60,9 @@ inputs:
       - Sports injury rehabilitation
       - Pelvic floor therapy
       - Vestibular and balance therapy
+  internal_links:
+    - to_route: /
+      anchor_text: Hollow Brook Physical Therapy
   sections:
     - hero-centered
     - common-injuries
@@ -81,12 +82,17 @@ inputs:
     - faq
     - related-services
     - cta-banner
+  target_word_count: null
   page_brief:
     stem: service
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
-  reviews: []
+  reviews:
+    - reviewer: J.T.
+      stars: 5
+      quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
+      source: Google review, Chatham
 source:
   path: /.temp/website-inputs/spec-sections/ia/ia.md
   section: 'Page Hierarchy: Sports Injury Rehabilitation'
@@ -219,7 +225,7 @@ sections:
         - topic: Sourced patient quotes
           source:
             kind: client_fact
-            ref: customers/testimonials.md
+            ref: customers/google-reviews-by-page.md
       resolution_brief: Use one sourced patient quote as written.
       word_ceiling: 120
   location:
@@ -229,15 +235,11 @@ sections:
           source:
             kind: client_fact
             ref: locations/summit/info.md
-        - topic: Parking
+        - topic: Phone
           source:
             kind: client_fact
             ref: locations/summit/info.md
-        - topic: Distance from the train station
-          source:
-            kind: client_fact
-            ref: locations/summit/info.md
-      resolution_brief: Give the clinic address, parking and how to get there.
+      resolution_brief: Give the clinic address and phone number.
       word_ceiling: 100
   hours:
     brief:

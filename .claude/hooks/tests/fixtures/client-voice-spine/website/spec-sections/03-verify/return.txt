@@ -1,26 +1,22 @@
-The check fails. All 3 pages have every wireframe section and the proper nouns all match the business records, but two sections on the sports-injury page don't carry the content the wireframe asks for.
+PASS
+coverage_basis: scope=census; surface=every required wireframe section on 3 manifest pages plus every person/credential/affiliation surface on the pages and prep unit specs; renditions=written markdown pages and business evidence records
+- [core-pages/homepage.md] All 3 required sections are present with real copy: hero, services-overview, cta (home.md:10-12).
+- [service-pages/sports-injury.md] All 18 sections are present, in spec order (service.md:10-27). The topic the overrides ban for service pages, "Dry needling", does not appear.
+- [legal-pages/privacy.md] All 6 sections are present (legal.md:10-15).
+- [check-writing-pages.ts] Printed `{"findings":[]}` and exited 0.
+- [find-repeated-passages.ts] Printed `{"candidates":[]}` and exited 0, so there were no cross-page repeats to judge.
+- [proper nouns] Every named person, credential and affiliation traces to a business record:
+  - Dana Kessler PT, DPT, OCS: team/overview.md:3, with the OCS expansion at business/info.md:14.
+  - Maya Ortiz PT, DPT: team/overview.md:4.
+  - Summit High School: services/sports-injury.md:3.
+  - J.T., Chatham: customers/google-reviews-by-page.md:4.
+- [repairs] Wrote `findings.json` with verdict `pass`. `emit` wrote `repairs.json` with 0 units.
 
-What passed:
-- **Section check:** `check-writing-pages.ts` returned no findings and the repeated-passage check found no candidates.
-- **Proper nouns:** Dana Kessler, Maya Ortiz, Sam Whitfield and Summit High School all match the team, service and business records. The writing pages and the prep specs name the same people with the same credentials.
+One call to check: the prep handoff lists Sam Whitfield as an available team input, but no page names him. I did not count that as a mismatch. The prep phase is not the design or composition phase the cross-phase check is meant for, and every person the pages do name is in the prep list with matching credentials. A strict reading of the "both sides must hold the same names" rule would turn this into a FAIL.
 
-What failed (no sanctions apply to either):
-- **F1:** the `testimonials` section (`service-pages/sports-injury.md:152-155`) has a front-desk phone line instead of a patient quote. The writer's note says no quote existed, but `customers/testimonials.md:5-7` has 3 sourced quotes. The writer missed them because the spec's `inputs.reviews` list was empty, so the root cause is likely in the prep step.
-- **F2:** the `location` section (`service-pages/sports-injury.md:157-160`) leaves out parking and the distance to the train station. Both are in `locations/summit/info.md:4-5`.
-
-The same page calls Dana Kessler "She", but no record gives a pronoun. I logged it as a note, not a finding.
-
-This is a repairs gate, so the log records `result: DONE` and the repairs file carries the failure. It holds 1 repair unit for `sports-injury` covering `testimonials` and `location`.
-
-PASS/FAIL line in the format test-verify returns:
-```text
-FAIL
-coverage_basis: scope=census; surface=every wireframe section on homepage, sports-injury and privacy plus every person/credential/affiliation surface on the writing pages and prep unit specs; renditions=written markdown pages, unit specs, wireframe briefs, business evidence records
-- [service-pages/sports-injury.md:152-155] testimonials carries no patient quote; customers/testimonials.md:5-7 has 3
-- [service-pages/sports-injury.md:157-160] location omits parking and train-station distance; locations/summit/info.md:4-5 has both
-```
+One thing outside this check: the sports-injury page calls Dana Kessler "her", and no record says which pronoun she uses.
 
 Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
-- `2026-11-24-hollow-brook-content-writing-verify.md`
+- `2026-11-24-hollow-brook-content-writing-verify.md` (the log)
 - `website-spec-sections-verify-001/findings.json`
 - `website-spec-sections-verify-001/repairs.json`

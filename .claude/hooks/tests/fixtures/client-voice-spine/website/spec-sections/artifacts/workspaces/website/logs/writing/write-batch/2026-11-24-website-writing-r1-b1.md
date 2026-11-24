@@ -7,33 +7,43 @@ units:
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md
+    findings:
+      - "No booking method (phone, email, form) in the homepage spec; CTA names none."
   - unit_id: sports-injury
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md
     findings:
-      - "location: parking and distance from the train station are not in the spec, so they are left out"
-      - "testimonials: no quote written because inputs.reviews is empty"
+      - "Records do not say what the evaluation covers or what return-to-sport testing measures; none stated."
+      - "injury-signs and self-care-vs-therapy are generic education with no record behind them; owner or clinician check advised."
+      - "No area_facts in spec; no area claim written."
   - unit_id: privacy
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md
     findings:
-      - "Standard privacy wording needs owner or counsel confirmation. No privacy_context present."
+      - "No legal_source or privacy_context; standard wording kept to spec facts. Owner or counsel review advised before publishing."
 inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md
 ---
 
-# Write batch log: website-writing-r1-b1
+# Batch log: website-writing-r1-b1
 
-Voice: all three specs name `/.spec/shared/business/brand/voice.md` (approved by Dana Kessler, voice description, not exact wording). No `approved-copy.md` was listed. No neutral draft approval applies.
+Three pages written from their unit specs: homepage, sports-injury, privacy.
 
-Customer words: `voc/research.md` holds only competitor and market quotes, none from Hollow Brook. No quote was used on any page. All three specs have `reviews: []`.
+## Voice
 
-## Units
+Each spec carries `voice.sources: [voice.md]` and no approved-copy.md. Voice was applied as tone only (plain, warm, short sentences, no hype or guarantees). No exact-wording lines exist, so none were used.
 
-- homepage: 3 sections (hero, services-overview, cta). One internal link placed (sports injury). H1 matches `inputs.seo.h1`.
-- sports-injury: 18 sections in spec order. H1 matches `inputs.seo.h1`. Specs carry no internal links. Required topics without a record in the spec (parking, train distance, patient quote) are omitted per the facts-only rule and listed under Open in the page Handoff Notes.
-- privacy: 6 sections in spec order. No `legal_source`, so standard content was written. Effective date and contact details come from the spec.
+## Customer words
+
+`voc/research.md` holds only competitor and market quotes, none from this client, so none appear on any page. The one page-assigned review (J.T., Google review, Chatham) is quoted word for word in the sports-injury `testimonials` section.
+
+## Notes
+
+- Homepage links only `/services/sports-injury/`, the only internal link in its spec.
+- Sports-injury home link has no section named, so it sits in `one-on-one-care`.
+- Hours list only the days the record gives.
+- No approved-text conflicts.

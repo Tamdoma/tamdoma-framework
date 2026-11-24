@@ -28,19 +28,19 @@ inputs:
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
         affiliations: []
-        role: Owner. Orthopaedics and sports.
+        role: Owner. Orthopaedics and sports
       - display_name: Maya Ortiz
         aliases: []
         credentials:
           - PT
           - DPT
         affiliations: []
-        role: Pelvic floor and vestibular.
+        role: Pelvic floor and vestibular
       - display_name: Sam Whitfield
         aliases: []
         credentials: []
         affiliations: []
-        role: Front desk and insurance.
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -53,7 +53,6 @@ inputs:
   contact_phone: (908) 555-0142
   effective_date: '2026-11-01'
   internal_links: []
-  target_word_count: null
   sections:
     - hero-minimal
     - information-we-collect
@@ -61,6 +60,7 @@ inputs:
     - sharing
     - your-choices
     - contact-us
+  target_word_count: null
   page_brief:
     stem: legal
     blocks: []

@@ -12,38 +12,42 @@
           "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "5d8cfd04f06fc27acf5150c02864af82c9aec12796e4255f18845dfeb23f3c94"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ea3112285824659255f426651167eebb0b71e946a274d870777b537db1aac828"
           },
-          "input_revision": "sha256:3be44b99d39b31a3ab405c0be6fc595eb8c317e434a20f5b26bbebae6b873b3e",
+          "input_revision": "sha256:980c2bb2a9ce8e2169f9868d9bdf2c90ce187a376b9abe4d96961a7e4f028f78",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
             "result": "done",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
-            "findings": []
+            "findings": [
+              "No booking method (phone, email, form) in the homepage spec; CTA names none."
+            ]
           },
-          "recorded_at": "2026-11-24T18:03:31.783Z",
-          "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae",
+          "recorded_at": "2026-11-24T23:13:25.721Z",
+          "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "5d8cfd04f06fc27acf5150c02864af82c9aec12796e4255f18845dfeb23f3c94"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ea3112285824659255f426651167eebb0b71e946a274d870777b537db1aac828"
               },
-              "input_revision": "sha256:3be44b99d39b31a3ab405c0be6fc595eb8c317e434a20f5b26bbebae6b873b3e",
+              "input_revision": "sha256:980c2bb2a9ce8e2169f9868d9bdf2c90ce187a376b9abe4d96961a7e4f028f78",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
-                "findings": []
+                "findings": [
+                  "No booking method (phone, email, form) in the homepage spec; CTA names none."
+                ]
               },
-              "recorded_at": "2026-11-24T18:03:31.783Z",
-              "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae"
+              "recorded_at": "2026-11-24T23:13:25.721Z",
+              "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3"
             }
           ]
         },
@@ -54,9 +58,9 @@
           "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "ed49f92c1e27bc803789f2f686bbaa6f49bc6379f4f3bc2a2fb75be4a87bbfb0"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "905442eb38c05125610daf30f3b5a737cb1cef069fb24cdd72b3e74731dc8e16"
           },
-          "input_revision": "sha256:723656650d0563fa5ec05f920460291f2f15c1dd25f6e80a5d3ebd92587f9e97",
+          "input_revision": "sha256:392e923b5b5942fc71c2e28d108a48b54e010f380c98330ce41b55c1f55bae44",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
             "result": "done",
@@ -64,21 +68,22 @@
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
             ],
             "findings": [
-              "location: parking and distance from the train station are not in the spec, so they are left out",
-              "testimonials: no quote written because inputs.reviews is empty"
+              "Records do not say what the evaluation covers or what return-to-sport testing measures; none stated.",
+              "injury-signs and self-care-vs-therapy are generic education with no record behind them; owner or clinician check advised.",
+              "No area_facts in spec; no area claim written."
             ]
           },
-          "recorded_at": "2026-11-24T18:03:31.783Z",
-          "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae",
+          "recorded_at": "2026-11-24T23:13:25.721Z",
+          "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "ed49f92c1e27bc803789f2f686bbaa6f49bc6379f4f3bc2a2fb75be4a87bbfb0"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "905442eb38c05125610daf30f3b5a737cb1cef069fb24cdd72b3e74731dc8e16"
               },
-              "input_revision": "sha256:723656650d0563fa5ec05f920460291f2f15c1dd25f6e80a5d3ebd92587f9e97",
+              "input_revision": "sha256:392e923b5b5942fc71c2e28d108a48b54e010f380c98330ce41b55c1f55bae44",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
                 "result": "done",
@@ -86,12 +91,13 @@
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
                 ],
                 "findings": [
-                  "location: parking and distance from the train station are not in the spec, so they are left out",
-                  "testimonials: no quote written because inputs.reviews is empty"
+                  "Records do not say what the evaluation covers or what return-to-sport testing measures; none stated.",
+                  "injury-signs and self-care-vs-therapy are generic education with no record behind them; owner or clinician check advised.",
+                  "No area_facts in spec; no area claim written."
                 ]
               },
-              "recorded_at": "2026-11-24T18:03:31.783Z",
-              "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae"
+              "recorded_at": "2026-11-24T23:13:25.721Z",
+              "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3"
             }
           ]
         },
@@ -102,9 +108,9 @@
           "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
           "attempt_id": "website-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "c6ebd853be7ae0a532f3f1487650b1d3814686ad08fb353bb9137d28c43e6fb5"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "715a19e22cb2eae343fc5e6ee53ee09ff4a3cf19dfd4ee1f4ec800f88ceb2efe"
           },
-          "input_revision": "sha256:17e4f568a8d19f53d33d68385c1096ca724a50e15cad2617fcbdf9b7fbb7095d",
+          "input_revision": "sha256:4af48258627a10c961a692c9dc4ab98e802331781236e95857b58c285a48f417",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
             "result": "done",
@@ -112,20 +118,20 @@
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md"
             ],
             "findings": [
-              "Standard privacy wording needs owner or counsel confirmation. No privacy_context present."
+              "No legal_source or privacy_context; standard wording kept to spec facts. Owner or counsel review advised before publishing."
             ]
           },
-          "recorded_at": "2026-11-24T18:03:31.783Z",
-          "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae",
+          "recorded_at": "2026-11-24T23:13:25.721Z",
+          "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "c6ebd853be7ae0a532f3f1487650b1d3814686ad08fb353bb9137d28c43e6fb5"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "715a19e22cb2eae343fc5e6ee53ee09ff4a3cf19dfd4ee1f4ec800f88ceb2efe"
               },
-              "input_revision": "sha256:17e4f568a8d19f53d33d68385c1096ca724a50e15cad2617fcbdf9b7fbb7095d",
+              "input_revision": "sha256:4af48258627a10c961a692c9dc4ab98e802331781236e95857b58c285a48f417",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
                 "result": "done",
@@ -133,11 +139,11 @@
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md"
                 ],
                 "findings": [
-                  "Standard privacy wording needs owner or counsel confirmation. No privacy_context present."
+                  "No legal_source or privacy_context; standard wording kept to spec facts. Owner or counsel review advised before publishing."
                 ]
               },
-              "recorded_at": "2026-11-24T18:03:31.783Z",
-              "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae"
+              "recorded_at": "2026-11-24T23:13:25.721Z",
+              "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3"
             }
           ]
         }

@@ -1,15 +1,19 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-spec-sections-prep.md
 
-I ran the prep route: `extract-unit-specs`, then `init-manifest`. It produced 3 unit specs, 1 batch and a manifest with all units pending. `batch-lane.ts fit` passed, so I published `_batch-assignments.yaml`.
+**What ran:** `extract-unit-specs`, then `init-manifest`. `batch-lane.ts fit` passed (1 batch, 3 pages). The candidate is published as `_batch-assignments.yaml`. The log's frontmatter parses.
 
-- **Units:** `homepage` (core-homepage), `sports-injury` (service-page) and `privacy` (legal-page). Specs and `internal-links.yaml` are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`.
-- **Manifest:** `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
-- **Voice and customer words:** `voice.md` is the only voice source, and there is no `approved-copy.md`. `voc/research.md` checked as usable.
+**Outputs, under the consumer repo root:**
+- `.spec/workspaces/website/context/writing/hollow-brook/unit-specs/` has these files:
+  - `homepage.yaml`
+  - `sports-injury.yaml`
+  - `privacy.yaml`
+  - `internal-links.yaml`
+  - `_batch-assignments.yaml`
+- `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml` lists 3 pending units and `parallel_max: 5`.
 
-Open items, all recorded in the log:
-- **F2, upstream gap:** `wireframes/overrides.yaml` bans "Dry needling" on service pages, but the `/services/sports-injury/` page brief comes back null. So `prohibited_topics` is empty on `sports-injury`. I did not hand-add it, because prep doesn't edit wireframe data. The wireframe step needs to carry the override into the page brief, then step 5c reruns. No business record mentions dry needling, so a writer has nothing to draw on.
-- **F3:** The `testimonials` section on `sports-injury` has no quote source. `inputs.reviews` is empty because `google-reviews-by-page.md` is absent, and the spec contract has no field for `customers/testimonials.md`.
-- **F1:** `facts/local.md` is missing, so no area facts were allocated. No section brief asks for local area content anyway.
-- **F5:** I did not emit `client-gallery` framing. No wireframe has that section, and the writer brief forbids sections outside the wireframe list.
-- **F6:** The `privacy` spec carries a `contact_phone` field. The `contact-us` brief needs phone and email, and the writer can't read the business info record.
+**Open items (details in the log):**
+- **O1:** `wireframes/overrides.yaml` says "Dry needling" is prohibited for the service stem. It never reached the briefs, so `sports-injury` has `prohibited_topics: []`. The business records don't mention dry needling, so the risk is low. Re-run wireframe assembly, then rewrite-mode prep for that unit.
+- **O2:** The spec contract has no field for service facts, hours or phone, and writers can't read the business folder. I used `inputs.services` on the homepage and `location_details` on the service page. I also added `inputs.contact_phone` on the privacy spec, because its `contact-us` brief needs a phone number. `contact_phone` is not in the contract's legal-page field list.
+- **O3:** I did not emit `client-gallery` framing. No wireframe has that section, and a key outside `inputs.sections` would add a section the writer brief forbids.
+- **O4:** The IA has no linking map, so links are minimal: home to the sports injury page, and the sports injury page back to home. The other three services have no IA page, so they are named without links.
