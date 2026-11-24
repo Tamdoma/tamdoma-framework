@@ -39,6 +39,8 @@ const BLUEPRINT = 'test-pcc-bp';
 const NEXT_BLUEPRINT = 'test-pcc-next';
 const PAR_BLUEPRINT = 'test-pcc-par';
 const DERIVE_BLUEPRINT = 'test-pcc-derive-bp';
+const FINALIZE_SKILL = 'test-pcc-finalize';
+const FINALIZE_BLUEPRINT = 'test-pcc-finalize-bp';
 
 let project: TempProjectRoot;
 let previousCwd = '';
@@ -113,6 +115,26 @@ beforeAll(() => {
     path.join(pkgDir, 'blueprints', DERIVE_BLUEPRINT + '.md'),
     blueprintFrontmatter(DERIVE_BLUEPRINT,
       '  - name: prep-phase\n    skill: ' + DERIVE_SKILL + '\n    route: data-extraction-prep\n' +
+      '  - name: next-phase\n    skill: ' + SKILL + '\n')
+  );
+
+  // The finalize fixture: mirrors dev-build-astro page-assembly-finalize,
+  // whose outputs_written declares a conditionally-written file —
+  // robots.txt stays untouched when a project-authored override exists.
+  const finalizeSkillDir = path.join(project.root, '.claude', 'skills', FINALIZE_SKILL);
+  fs.mkdirSync(path.join(finalizeSkillDir, 'subroutines', 'finalize'), { recursive: true });
+  fs.writeFileSync(
+    path.join(finalizeSkillDir, 'SKILL.md'),
+    '---\nname: ' + FINALIZE_SKILL + '\nversion: "1.0.0"\ndescription: "Fixture routed skill"\nargument-kind: handoff\noutput-type: log\nroutes:\n  page-assembly-finalize:\n    - finalize/assembly\n---\n\n# ' + FINALIZE_SKILL + '\n'
+  );
+  fs.writeFileSync(
+    path.join(finalizeSkillDir, 'subroutines', 'finalize', 'assembly.md'),
+    '---\nname: finalize/assembly\noutputs_written:\n  - path: "[output_path]/src/pages/404.astro"\n    description: "404 page written when none exists"\n  - path: "[output_path]/public/robots.txt"\n    description: "Static robots.txt written only when no project-authored override exists"\n---\n\n# assembly finalize\n'
+  );
+  fs.writeFileSync(
+    path.join(pkgDir, 'blueprints', FINALIZE_BLUEPRINT + '.md'),
+    blueprintFrontmatter(FINALIZE_BLUEPRINT,
+      '  - name: finalize-phase\n    skill: ' + FINALIZE_SKILL + '\n    route: page-assembly-finalize\n' +
       '  - name: next-phase\n    skill: ' + SKILL + '\n')
   );
 });
@@ -498,6 +520,40 @@ test('P7: a routed prep phase close commits the route-declared outputs_written r
   expect(readStatePhase(), 'prep phase advanced').toBe('next-phase');
   expect(gitStatus('test-pcc-site'), 'route-declared root clean after the prep close').toBe('');
   expect(git(['show', 'HEAD:test-pcc-site/src/data/services/plumbing.json']), 'derived page data committed at the writing phase close').toBe('{"slug":"plumbing"}');
+});
+
+// ============================================================================
+// P8 (criterion 5 route-declared boundaries): outputs_written paths commit
+// only what the phase authored since admission. A project-authored robots
+// override edited before the phase stays uncommitted — the declaration is
+// conditional, not commit ownership — while the file the phase did write
+// commits at the same close.
+// ============================================================================
+
+test('P8: a route-declared file the phase did not write stays uncommitted at close', () => {
+  writeBlueprintState(FINALIZE_BLUEPRINT, 'finalize-phase', 0);
+
+  write('test-pcc-site2/public/robots.txt', 'User-agent: *\nDisallow: /private\n');
+  git(['add', 'test-pcc-site2/public/robots.txt']);
+  git(['commit', '-m', 'seed robots override']);
+  write('test-pcc-site2/public/robots.txt', 'User-agent: *\nDisallow: /admin\n');
+
+  const a = makeHandoff('p8', {
+    blueprint: FINALIZE_BLUEPRINT,
+    phase: 'finalize-phase',
+    skill: FINALIZE_SKILL,
+    route: 'page-assembly-finalize',
+    inputs: { output_path: '/test-pcc-site2' }
+  });
+  admit(a.rel, a.handoff);
+  write('test-pcc-site2/src/pages/404.astro', '---\ntitle: Not found\n---\n');
+  writeLog(a.handoff.outputs.log_path, FINALIZE_SKILL);
+  completeDispatch(dispatchRecord(a.rel), { skillName: FINALIZE_SKILL, argsPath: a.rel, handoff: a.handoff });
+
+  expect(readStatePhase(), 'finalize phase advanced').toBe('next-phase');
+  expect(git(['show', 'HEAD:test-pcc-site2/src/pages/404.astro']), 'phase-authored declared file committed at close').toBe('---\ntitle: Not found\n---');
+  expect(git(['show', 'HEAD:test-pcc-site2/public/robots.txt']), 'pre-existing robots edit not claimed by the close').toBe('User-agent: *\nDisallow: /private');
+  expect(gitStatus('test-pcc-site2/public'), 'operator robots edit still uncommitted').toContain('M test-pcc-site2/public/robots.txt');
 });
 
 // ============================================================================
