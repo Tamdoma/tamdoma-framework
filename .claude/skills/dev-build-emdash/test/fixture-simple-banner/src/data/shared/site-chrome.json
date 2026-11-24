@@ -36,10 +36,7 @@
           }
         ]
       }
-    ],
-    "contact": {
-      "email": "info@fixture-banner.test"
-    }
+    ]
   },
   "logo": {
     "src": "/images/brand/logo.svg",
@@ -49,6 +46,15 @@
     "email": "info@fixture-banner.test",
     "phone": "+385 1 2345 678",
     "address": "Ilica 1, Zagreb",
-    "hours": "Mon-Fri 9-17"
+    "hours": "Mon-Fri 9-17",
+    "offices": [
+      {
+        "id": "north-town",
+        "name": "North Town",
+        "address": "Ilica 1, Zagreb",
+        "phone": "+385 1 2345 678",
+        "phoneHref": "tel:+38512345678"
+      }
+    ]
   }
 }

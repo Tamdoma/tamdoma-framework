@@ -1,0 +1,59 @@
+import { describe, expect, test } from 'bun:test';
+import { mkdtempSync, cpSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const REPO = join(import.meta.dir, '../../../..');
+const ARCH = join(REPO, '.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js');
+const FIXTURES = join(import.meta.dir, 'fixtures', 'footer-offices');
+
+// Each fixture case holds `project/` beside `business/`; materialize renames
+// the business lane to `.spec/shared/business/` (`.spec/` is gitignored at the
+// repo root), so the check's lane resolution walks the same ancestor layout a
+// live consumer repo presents.
+function materialize(name: string): { lane: string; project: string } {
+	const lane = mkdtempSync(join(tmpdir(), `footer-offices-${name}-`));
+	cpSync(join(FIXTURES, name), lane, { recursive: true });
+	const business = join(lane, 'business');
+	if (existsSync(business)) cpSync(business, join(lane, '.spec', 'shared', 'business'), { recursive: true });
+	return { lane, project: join(lane, 'project') };
+}
+
+function run(project: string): { status: number; output: string; block: string } {
+	const result = spawnSync('node', [
+		ARCH, project,
+		'--dist-root', join(project, 'dist'),
+	], { encoding: 'utf8' });
+	const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+	const start = output.indexOf('--- Check 31');
+	const end = start < 0 ? -1 : output.indexOf('--- ', start + 4);
+	const block = start < 0
+		? output
+		: output.slice(start, end < 0 ? output.indexOf('PASSED', start) : end);
+	return { status: result.status ?? -1, output, block };
+}
+
+describe('footer offices in built HTML', () => {
+	test('recorded office addresses inside <footer> pass', () => {
+		const { project } = materialize('with-business');
+		const result = run(project);
+		expect(result.block).toContain('--- Check 31');
+		expect(result.block).toContain('[PASS]');
+		expect(result.block).not.toContain('[FAIL]');
+	});
+
+	test('a recorded address missing from every footer fails and names the office', () => {
+		const { project } = materialize('missing-address');
+		const result = run(project);
+		expect(result.status).toBe(1);
+		expect(result.block).toContain('[FAIL]');
+		expect(result.block).toContain('niagara-falls-ny');
+	});
+
+	test('no business lane resolves to a counted skip', () => {
+		const { project } = materialize('no-lane');
+		const result = run(project);
+		expect(result.block).toContain('[SKIP]');
+	});
+});
