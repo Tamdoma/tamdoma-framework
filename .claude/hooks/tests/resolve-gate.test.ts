@@ -821,8 +821,9 @@ test('an early-check problem halts EARLY_CHECK_FAILED with no totals printed', a
       thrown = error as Error;
     }
   });
-  expect(thrown !== null && (thrown as Error).message.includes('EARLY_CHECK_FAILED'), 'expected EARLY_CHECK_FAILED, got: ' + String(thrown)).toBe(true);
-  expect((thrown as Error).message.includes('CF_PAGES_A_API_TOKEN'), 'the problem lines ride the halt').toBe(true);
+  const halt = thrown as { message?: string } | null;
+  expect(halt !== null && String(halt.message).includes('EARLY_CHECK_FAILED'), 'expected EARLY_CHECK_FAILED, got: ' + String(thrown)).toBe(true);
+  expect(String(halt!.message).includes('CF_PAGES_A_API_TOKEN'), 'the problem lines ride the halt').toBe(true);
   expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
   expect(!text.includes('registration') && !text.includes('renewal'), 'no totals print after an early-check problem, got: ' + text).toBe(true);
 });
@@ -923,8 +924,9 @@ test('intent approval of a cycle with a pending new site halts PURCHASE_CAPS_MIS
       thrown = error as Error;
     }
   });
-  expect(thrown !== null && (thrown as Error).message.includes('PURCHASE_CAPS_MISSING'), 'expected PURCHASE_CAPS_MISSING, got: ' + String(thrown)).toBe(true);
-  expect((thrown as Error).message.includes('normal run'), 'the halt names the normal run').toBe(true);
+  const halt = thrown as { message?: string } | null;
+  expect(halt !== null && String(halt.message).includes('PURCHASE_CAPS_MISSING'), 'expected PURCHASE_CAPS_MISSING, got: ' + String(thrown)).toBe(true);
+  expect(String(halt!.message).includes('normal run'), 'the halt names the normal run').toBe(true);
   expect(stub.calls.length, 'the early check is never called on the intent path').toBe(0);
   expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
 });

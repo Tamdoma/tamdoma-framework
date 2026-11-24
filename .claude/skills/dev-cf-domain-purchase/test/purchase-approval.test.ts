@@ -201,9 +201,9 @@ test('purchaseTotalMatrices sums integer cents once: equal caps pass, a per-acco
   ];
   const prior = { total_cost: 10.30, per_account_cost: { 'acct-a': 10.30 } };
   const { registration, renewal } = purchaseTotalMatrices(selections, prior);
-  // 10.10 + 10.20 + 10.30 = 40.6 exactly in cents; a dollar sum drifts
-  // (40.59999...) and an equal cap of 40.6 reads as exceeded.
-  expect(registration.total_cost).toBe(40.6);
+  // 10.10 + 10.20 + 10.30 = 30.6 exactly in cents; a dollar sum drifts
+  // (30.59999...) and an equal cap of 30.6 reads as exceeded.
+  expect(registration.total_cost).toBe(30.6);
   expect(registration.per_account_cost['acct-a']).toBe(20.4);
   expect(registration.per_account_cost['acct-b']).toBe(10.2);
   expect(renewal.total_cost).toBe(40.3);
