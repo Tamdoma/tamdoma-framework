@@ -1,69 +1,86 @@
 {
+  "slug": "harrison",
+  "route": "/locations/harrison",
+  "pageType": "TEMPLATE",
   "meta": {
     "title": "Acme in Harrison | Home Services",
     "description": "Home services for Harrison homeowners since 2009."
   },
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-location",
-    "blocks": [],
-    "heading": "Acme Home Services in Harrison",
-    "subheadline": "Serving Harrison homeowners since 2009.",
-    "body": "",
-    "eyebrow": "Acme Home Services"
-  },
-  "stats": {
-    "sectionId": "stats",
-    "parseStatus": "structured",
-    "component": "comp-section-stats",
-    "blocks": [
-      {
-        "heading": "Harrison by the Numbers",
-        "content": "| Value | Metric |\n| --- | --- |\n| 1,200 | Jobs Completed |\n| 15 | Years in Business |\n| 4.9 | Average Rating |",
-        "shape": "card-grid"
-      }
-    ],
-    "stats": [
-      {
-        "value": "1,200",
-        "label": "Jobs Completed"
-      },
-      {
-        "value": "15",
-        "label": "Years in Business"
-      },
-      {
-        "value": "4.9",
-        "label": "Average Rating"
-      }
-    ]
-  },
-  "gallery": {
-    "sectionId": "gallery",
-    "parseStatus": "structured",
-    "component": "comp-section-gallery",
-    "blocks": [
-      {
-        "heading": "Kitchen Repipe",
-        "content": "[View project](/work/kitchen-repipe/)",
-        "shape": "cards"
-      },
-      {
-        "heading": "Bathroom Remodel",
-        "content": "[View project](/work/bathroom-remodel/)",
-        "shape": "cards"
-      }
-    ],
-    "images": [
-      {
-        "slot": "card-1",
-        "media_path": ".spec/shared/business/media/photos/harrison-card-a.jpg"
-      },
-      {
-        "slot": "card-2",
-        "media_path": ".spec/shared/business/media/photos/harrison-card-b.jpg"
-      }
-    ]
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-location",
+      "heading": "Acme Home Services in Harrison",
+      "content": "Serving Harrison homeowners since 2009.",
+      "eyebrow": "Acme Home Services"
+    },
+    "stats": {
+      "sectionId": "stats",
+      "parseStatus": "structured",
+      "component": "comp-section-stats",
+      "stats": [
+        {
+          "title": "1,200",
+          "content": "Jobs Completed"
+        },
+        {
+          "title": "15",
+          "content": "Years in Business"
+        },
+        {
+          "title": "4.9",
+          "content": "Average Rating"
+        }
+      ]
+    },
+    "gallery": {
+      "sectionId": "gallery",
+      "parseStatus": "structured",
+      "component": "comp-section-gallery",
+      "headline": "Recent Work in Harrison",
+      "photos": [
+        {
+          "heading": "Kitchen Repipe",
+          "caption": "Full repipe of a Harrison kitchen."
+        },
+        {
+          "heading": "Bathroom Remodel",
+          "caption": "Bathroom remodel finished on schedule."
+        }
+      ],
+      "images": [
+        {
+          "slot": "card-1",
+          "src": "/media/photos/harrison-card-a.jpg",
+          "alt": "Kitchen repipe project in Harrison",
+          "width": 1200,
+          "height": 800,
+          "treatment": {
+            "objectFit": "cover",
+            "overlay": "none",
+            "filter": "none",
+            "aspectRatio": "4/3",
+            "cropGravity": "center"
+          },
+          "source": "composition"
+        },
+        {
+          "slot": "card-2",
+          "src": "/media/photos/harrison-card-b.jpg",
+          "alt": "Bathroom remodel in Harrison",
+          "width": 1200,
+          "height": 800,
+          "treatment": {
+            "objectFit": "cover",
+            "overlay": "none",
+            "filter": "none",
+            "aspectRatio": "4/3",
+            "cropGravity": "center"
+          },
+          "source": "composition"
+        }
+      ]
+    }
   }
 }

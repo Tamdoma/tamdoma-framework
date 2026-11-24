@@ -1,0 +1,2726 @@
+{
+  "$schema": "component-map-v1",
+  "variant": "final.html (variant-01-lakeshore-modern)",
+  "ecommerce_page_types": [],
+  "components": {
+    "comp-button": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "notes": ".btn + .btn-red | .btn-ghost (dark surfaces) | .btn-outline | .btn-lg | .submit from variant.css.",
+      "imageEligible": false,
+      "astroComponent": "atoms/Button.astro"
+    },
+    "comp-rating-pill": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "notes": ".pill, dark surfaces only.",
+      "imageEligible": false,
+      "astroComponent": "atoms/RatingPill.astro"
+    },
+    "comp-icon-tile": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "notes": ".tile + .ico sprite symbol; 56px soft blue.",
+      "imageEligible": false,
+      "astroComponent": "atoms/IconTile.astro"
+    },
+    "comp-round-button": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "notes": ".round-btn; carousel arrows and FAQ chevron.",
+      "imageEligible": false,
+      "astroComponent": "atoms/RoundButton.astro"
+    },
+    "comp-text-link": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "notes": ".link reads --role-link from the enclosing bg-surface-* class. Links in running text outside .prose (section intros, note bodies, card bodies) take runningTextLinkClasses on the text wrapper, never per-link classes.",
+      "imageEligible": false,
+      "astroComponent": "atoms/TextLink.astro",
+      "runningTextLinkClasses": "[&_a]:font-bold [&_a]:text-role-link [&_a]:underline [&_a]:decoration-[1.5px] [&_a]:underline-offset-[3px] [&_a:hover]:decoration-2"
+    },
+    "comp-star-rating": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "imageEligible": false,
+      "astroComponent": "atoms/StarRating.astro"
+    },
+    "comp-stat-number": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "notes": ".num inline emphasis for counts inside prose.",
+      "imageEligible": false,
+      "astroComponent": "atoms/StatNumber.astro"
+    },
+    "comp-skip-link": {
+      "status": "matched",
+      "source": "variant",
+      "category": "atoms",
+      "imageEligible": false,
+      "astroComponent": "atoms/SkipLink.astro"
+    },
+    "comp-block-section-head": {
+      "status": "matched",
+      "source": "variant",
+      "category": "content-blocks",
+      "consumes_shape": [
+        "section-intro"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": ".head-center: h2.h2 + optional intro p. Used at the top of most bands.",
+      "imageEligible": false,
+      "astroComponent": "content-blocks/BlockSectionHead.astro"
+    },
+    "comp-block-stat-rail": {
+      "status": "matched",
+      "source": "variant",
+      "category": "content-blocks",
+      "consumes_shape": [
+        "stats"
+      ],
+      "markdownFields": [
+        "label"
+      ],
+      "notes": "Built in the variant type language (Lato 900 numerals, divider rules) to give no-image base variants their visual weight.",
+      "imageEligible": false,
+      "astroComponent": "content-blocks/BlockStatRail.astro"
+    },
+    "comp-block-inspection-form": {
+      "status": "matched",
+      "source": "variant",
+      "category": "form-elements",
+      "consumes_shape": [
+        "cta"
+      ],
+      "notes": "Variant .form-card. Exactly one instance per page owns id=\"inspection-form\" (page.js and every #inspection-form anchor target it).",
+      "imageEligible": false,
+      "astroComponent": "form-elements/BlockInspectionForm.astro"
+    },
+    "comp-form-field": {
+      "status": "matched",
+      "source": "variant",
+      "category": "form-elements",
+      "notes": ".field input/textarea with hover, focus-visible and :user-invalid states; sr-only labels.",
+      "imageEligible": false,
+      "astroComponent": "form-elements/FormField.astro"
+    },
+    "comp-block-trust-card": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "list-items"
+      ],
+      "markdownFields": [
+        "text"
+      ],
+      "imageEligible": false,
+      "astroComponent": "cards/BlockTrustCard.astro"
+    },
+    "comp-block-pest-card": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "child-listing",
+        "related-links"
+      ],
+      "markdownFields": [
+        "description"
+      ],
+      "notes": "Stretched title link (.pest-title a::after). is-wide-lg for the long Bed Bugs card.",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockPestCard.astro"
+    },
+    "comp-block-commercial-panel": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "callout"
+      ],
+      "markdownFields": [
+        "body"
+      ],
+      "notes": "Spans the whole pest-grid row (li.is-wide). Whole-card link: the h3 link to /commercial-pest-control stretches over the card (after:absolute inset-0); the body p sits above it (relative z-[1]) so its inline link still works. Hover lifts the border and title colour.",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockCommercialPanel.astro"
+    },
+    "comp-block-review-card": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "list-items"
+      ],
+      "markdownFields": [
+        "quote"
+      ],
+      "imageEligible": false,
+      "astroComponent": "cards/BlockReviewCard.astro"
+    },
+    "comp-block-season-card": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "list-items"
+      ],
+      "markdownFields": [
+        "body"
+      ],
+      "imageEligible": false,
+      "astroComponent": "cards/BlockSeasonCard.astro"
+    },
+    "comp-block-faq-item": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "faq"
+      ],
+      "markdownFields": [
+        "answer"
+      ],
+      "notes": "Native details/summary; chevron rotates on [open].",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockFaqItem.astro"
+    },
+    "comp-block-link-tile": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "related-links",
+        "child-listing"
+      ],
+      "notes": ".towns a; optional one-line description under the label (service-area-map tables).",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockLinkTile.astro"
+    },
+    "comp-block-feature-card": {
+      "status": "matched",
+      "source": "content",
+      "category": "cards",
+      "consumes_shape": [
+        "body-prose",
+        "list-items"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "One card per H3 block: H3 heading + markdown body (lists with bold leads allowed).",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockFeatureCard.astro"
+    },
+    "comp-block-process-step": {
+      "status": "matched",
+      "source": "content",
+      "category": "cards",
+      "consumes_shape": [
+        "process-steps"
+      ],
+      "markdownFields": [
+        "description"
+      ],
+      "notes": "Numbered marker + bold title + description.",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockProcessStep.astro"
+    },
+    "comp-block-office-card": {
+      "status": "matched",
+      "source": "variant",
+      "category": "cards",
+      "consumes_shape": [
+        "list-items"
+      ],
+      "notes": "Variant .card.office facts list. Title link goes to the office page; phone link stays a separate destination.",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockOfficeCard.astro"
+    },
+    "comp-block-tv-appearance": {
+      "status": "matched",
+      "source": "content",
+      "category": "cards",
+      "consumes_shape": [
+        "related-links"
+      ],
+      "notes": "Stretched title link to the YouTube video.",
+      "imageEligible": false,
+      "astroComponent": "cards/BlockTvAppearance.astro"
+    },
+    "comp-section-hero": {
+      "status": "matched",
+      "source": "variant",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "section-intro",
+        "body-prose",
+        "cta",
+        "stats"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Base hero: deep surface, copy + stat rail + form card. Top padding clears the transparent header.",
+      "imageEligible": true,
+      "imageVariant": "comp-section-hero-image",
+      "astroComponent": "heroes-banners/SectionHero.astro"
+    },
+    "comp-section-hero-image": {
+      "status": "matched",
+      "source": "variant",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "section-intro",
+        "body-prose",
+        "cta"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Variant verbatim. Sticky full-bleed photo (.hero-bg) with the page .sheet sliding over it. Holds the page-level #inspection-form. Confirmed for the form hero: this variant (photo) and comp-section-hero (deep surface, no photo) both carry the form. Photo must be landscape and at least about 1536px wide; generated 1536x1024 heroes fit. Client -wide crops (about 3:1) crop badly at 100svh, use the -original files.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-hero",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "linear-gradient(to bottom, rgb(0 13 35/.68) 0%, rgb(0 13 35/.52) 42%, rgb(0 13 35/.76) 100%)",
+        "filter": "none",
+        "aspectRatio": "100svh full-bleed",
+        "cropGravity": "0% 40% mobile, 50% 40% desktop"
+      },
+      "astroComponent": "heroes-banners/SectionHeroImage.astro"
+    },
+    "comp-section-hero-centered": {
+      "status": "matched",
+      "source": "content",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "section-intro",
+        "body-prose",
+        "cta"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Hub page hero on the brand surface.",
+      "imageEligible": true,
+      "imageVariant": "comp-section-hero-centered-image",
+      "astroComponent": "heroes-banners/SectionHeroCentered.astro"
+    },
+    "comp-section-hero-centered-image": {
+      "status": "matched",
+      "source": "content",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "section-intro",
+        "body-prose",
+        "cta"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Photo under the variant overlay; not sticky.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-hero-centered",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "variant hero gradient",
+        "filter": "none",
+        "aspectRatio": "auto",
+        "cropGravity": "50% 40%"
+      },
+      "astroComponent": "heroes-banners/SectionHeroCenteredImage.astro"
+    },
+    "comp-section-hero-minimal": {
+      "status": "matched",
+      "source": "content",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "section-intro",
+        "body-prose",
+        "cta"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Utility hero (contact, about, thank-you, form-error, legal). Not image-eligible: these pages lead with an action, a photo would push it down.",
+      "imageEligible": false,
+      "astroComponent": "heroes-banners/SectionHeroMinimal.astro"
+    },
+    "comp-section-cta-banner": {
+      "status": "matched",
+      "source": "variant",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "cta"
+      ],
+      "markdownFields": [
+        "body"
+      ],
+      "notes": "Variant verbatim.",
+      "imageEligible": true,
+      "imageVariant": "comp-section-cta-banner-image",
+      "astroComponent": "heroes-banners/SectionCtaBanner.astro"
+    },
+    "comp-section-cta-banner-image": {
+      "status": "matched",
+      "source": "variant",
+      "category": "heroes-banners",
+      "consumes_shape": [
+        "cta"
+      ],
+      "markdownFields": [
+        "body"
+      ],
+      "notes": "Left-aligned copy over a photo with a left-weighted dark gradient.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-cta-banner",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "linear-gradient(90deg, rgb(0 13 35/.86), rgb(0 13 35/.7) 55%, rgb(0 13 35/.45))",
+        "filter": "none",
+        "aspectRatio": "auto",
+        "cropGravity": "center"
+      },
+      "astroComponent": "heroes-banners/SectionCtaBannerImage.astro"
+    },
+    "comp-site-header": {
+      "status": "matched",
+      "source": "variant",
+      "category": "navigation",
+      "notes": "Variant verbatim. Transparent with white text at the top, fixed white once scrolled (page.js). Needs a dark hero or dark top band under it.",
+      "imageEligible": false,
+      "astroComponent": "navigation/SiteHeader.astro"
+    },
+    "comp-dropdown-services": {
+      "status": "matched",
+      "source": "ia",
+      "category": "navigation",
+      "notes": "IA Services dropdown: 12 pests in two columns + Commercial Pest Control full-width row.",
+      "imageEligible": false,
+      "astroComponent": "navigation/DropdownServices.astro"
+    },
+    "comp-mega-menu-service-areas": {
+      "status": "matched",
+      "source": "ia",
+      "category": "navigation",
+      "notes": "IA Service Areas: three office columns (Buffalo NY two-column town list, Niagara Falls NY, Sanborn NY).",
+      "imageEligible": false,
+      "astroComponent": "navigation/MegaMenuServiceAreas.astro"
+    },
+    "comp-mobile-nav": {
+      "status": "matched",
+      "source": "ia",
+      "category": "navigation",
+      "notes": "Right-side drawer after Yale MobileNav.astro, below 1024px. #mobile-nav (data-state open|closed) holds a fading backdrop [data-nav-backdrop] and a sliding panel #mobile-nav-panel (role=dialog, aria-modal). The header .menu-btn sets aria-expanded. Close button, backdrop, a link or Escape close it; focus moves to the close button, Tab stays in the panel, focus returns to the menu button; body scroll locks while open. motion-reduce removes the slide and fade. Accordion groups (details.m-group) keep data-nav-panel-type and data-nav-panel-label. Mounted once in the layout.",
+      "imageEligible": false,
+      "astroComponent": "navigation/MobileNav.astro"
+    },
+    "comp-site-footer": {
+      "status": "matched",
+      "source": "variant",
+      "category": "navigation",
+      "notes": "Logo row, then three office cards (Buffalo, Niagara Falls, Sanborn), each with a lazy-loaded Google Maps embed (iframe loading=lazy, referrerpolicy=no-referrer-when-downgrade, aspect 16/10), the address in short form and the office phone (Niagara Falls 716-247-4090, others 716-800-2847). Then Locations / Services / Company columns and the brand bar. The build must add https://www.google.com to frame-src in website/public/_headers.",
+      "imageEligible": false,
+      "astroComponent": "navigation/SiteFooter.astro"
+    },
+    "comp-section-process-steps": {
+      "status": "matched",
+      "source": "content",
+      "category": "data-display",
+      "consumes_shape": [
+        "process-steps",
+        "body-prose"
+      ],
+      "markdownFields": [
+        "intro",
+        "content"
+      ],
+      "notes": "Head and intro paragraph above the numbered steps. H3 units after the steps render inside one card as comp-block-text-unit rows, never as one prose box.",
+      "imageEligible": false,
+      "astroComponent": "data-display/SectionProcessSteps.astro"
+    },
+    "comp-credential-logos": {
+      "status": "matched",
+      "source": "variant",
+      "category": "data-display",
+      "imageEligible": false,
+      "astroComponent": "data-display/CredentialLogos.astro"
+    },
+    "comp-county-map": {
+      "status": "matched",
+      "source": "variant",
+      "category": "data-display",
+      "notes": "Inline SVG of Erie and Niagara Counties.",
+      "imageEligible": false,
+      "astroComponent": "data-display/CountyMap.astro"
+    },
+    "comp-sheet": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "notes": "Wrapper for every section after comp-section-hero-image. Not used on pages without the sticky photo hero.",
+      "imageEligible": false,
+      "astroComponent": "layout/Sheet.astro"
+    },
+    "comp-section-about-story": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose",
+        "stats"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Base: heading column + prose column + stat rail.",
+      "imageEligible": true,
+      "imageVariant": "comp-section-about-story-image",
+      "contentArea": {
+        "proseClasses": "prose max-w-none text-role-body prose-headings:text-role-heading prose-a:text-role-link prose-strong:text-role-heading prose-li:marker:text-primary-500 text-[1.125rem]"
+      },
+      "astroComponent": "layout/SectionAboutStory.astro"
+    },
+    "comp-section-about-story-image": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Variant verbatim owner photo + prose.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-about-story",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "4/5",
+        "cropGravity": "top"
+      },
+      "astroComponent": "layout/SectionAboutStory.astro"
+    },
+    "comp-section-trust-signals": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "list-items",
+        "section-intro"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": "Head + trust cards + credential logos. Not image-eligible: the logo row already carries the visual weight.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionTrustSignals.astro"
+    },
+    "comp-section-services-grid": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "child-listing",
+        "related-links",
+        "section-intro"
+      ],
+      "markdownFields": [
+        "intro",
+        "outro"
+      ],
+      "notes": "Pest cards mode (homepage, office landing) or grouped link-tile mode (services hub groups, commercial facility list). Not image-eligible: 12+ items, icons already do the work.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionServicesGrid.astro"
+    },
+    "comp-section-prevention-plans": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Base: one equal-height card (h-full) per H3 unit under a centered head; the card holds the H3 and its paragraphs or list. Never one prose box for all units. Copy with no H3 unit has zero units and renders as comp-section-note.",
+      "imageEligible": true,
+      "imageVariant": "comp-section-prevention-plans-image",
+      "astroComponent": "layout/SectionPreventionPlans.astro"
+    },
+    "comp-section-prevention-plans-image": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Variant verbatim split.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-prevention-plans",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "4/3",
+        "cropGravity": "center"
+      },
+      "astroComponent": "layout/SectionPreventionPlans.astro"
+    },
+    "comp-section-testimonials": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "list-items",
+        "section-intro"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": "Scroll-snap carousel #quotes with data-car buttons (page.js). One per page.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionTestimonials.astro"
+    },
+    "comp-section-local-pests": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose",
+        "list-items"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": "Base: centered head + three season cards in a row.",
+      "imageEligible": true,
+      "imageVariant": "comp-section-local-pests-image",
+      "astroComponent": "layout/SectionLocalPests.astro"
+    },
+    "comp-section-local-pests-image": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose",
+        "list-items"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Variant verbatim.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-local-pests",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "4/5",
+        "cropGravity": "center"
+      },
+      "astroComponent": "layout/SectionLocalPests.astro"
+    },
+    "comp-section-faq": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "faq"
+      ],
+      "markdownFields": [
+        "outro"
+      ],
+      "notes": "Not image-eligible: Q&A list.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionFaq.astro"
+    },
+    "comp-section-local-area": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Prose + county map tile. On the homepage it shares one mist band and .area-grid with location-details.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionLocalArea.astro"
+    },
+    "comp-section-location-details": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "list-items"
+      ],
+      "notes": "One office card; town pages add an Office fact.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionLocationDetails.astro"
+    },
+    "comp-section-service-area-map": {
+      "status": "matched",
+      "source": "variant",
+      "category": "layout",
+      "consumes_shape": [
+        "related-links",
+        "child-listing"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": "Town tiles; optional office groups (locations hub) and per-link descriptions (service-page tables). Canonical service-area-grid not required: local-business coverage does not trigger for pest control.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionServiceAreaMap.astro"
+    },
+    "comp-section-split-prose": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Heading column + prose column for single-narrative sections.",
+      "imageEligible": true,
+      "imageVariant": "comp-section-split-prose-image",
+      "contentArea": {
+        "proseClasses": "prose max-w-none text-role-body prose-headings:text-role-heading prose-a:text-role-link prose-strong:text-role-heading prose-li:marker:text-primary-500 text-[1.125rem]",
+        "maxParagraphs": 6,
+        "overflowStrategies": [
+          "subsection"
+        ],
+        "overflow": {
+          "wrapperClasses": "bg-surface-mist text-role-body py-16",
+          "containerClasses": "wrap",
+          "contentClasses": "prose max-w-none text-role-body prose-headings:text-role-heading prose-a:text-role-link prose-strong:text-role-heading prose-li:marker:text-primary-500 max-w-[65ch]"
+        }
+      },
+      "astroComponent": "layout/SectionSplitProse.astro"
+    },
+    "comp-section-split-prose-image": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Variant .split photo + prose.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-split-prose",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "4/3",
+        "cropGravity": "center"
+      },
+      "contentArea": {
+        "proseClasses": "prose max-w-none text-role-body prose-headings:text-role-heading prose-a:text-role-link prose-strong:text-role-heading prose-li:marker:text-primary-500 text-[1.125rem]",
+        "maxParagraphs": 5
+      },
+      "astroComponent": "layout/SectionSplitProse.astro"
+    },
+    "comp-section-feature-blocks": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "list-items",
+        "section-intro"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": "Container of comp-block-feature-card. H3 prose units render as cards. An H3 whose children are bold-lead lines renders as a group: sub-heading row (h3 + rule) over bold-lead cards. An H3 whose children are plain list lines renders as a group over comp-block-checklist, never as title-only cards. Not image-eligible: repeated text blocks.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionFeatureBlocks.astro"
+    },
+    "comp-section-cta-contact-form": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "cta",
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Contact page: prose beside the form card (that card owns id=\"inspection-form\" on the contact page).",
+      "imageEligible": false,
+      "contentArea": {
+        "proseClasses": "prose max-w-none text-role-body prose-headings:text-role-heading prose-a:text-role-link prose-strong:text-role-heading prose-li:marker:text-primary-500 text-[1.125rem]"
+      },
+      "astroComponent": "layout/SectionCtaContactForm.astro"
+    },
+    "comp-section-legal-body": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "Template prose page.",
+      "imageEligible": false,
+      "contentArea": {
+        "proseClasses": "prose prose-lg max-w-[72ch] mx-auto text-role-body prose-headings:text-role-heading prose-headings:font-bold prose-a:text-role-link prose-strong:text-role-heading"
+      },
+      "astroComponent": "layout/SectionLegalBody.astro"
+    },
+    "comp-section-tv-appearances": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "related-links"
+      ],
+      "notes": "About page video list (12 items).",
+      "imageEligible": true,
+      "imageVariant": "comp-section-tv-appearances-image",
+      "astroComponent": "layout/SectionTvAppearances.astro"
+    },
+    "comp-section-tv-appearances-image": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "related-links"
+      ],
+      "notes": "Still-frame cards from photos/tv/. Only 7 stills exist for 12 videos; compositions use the base or mix only when every card has a still.",
+      "imageEligible": true,
+      "imageVariantOf": "comp-section-tv-appearances",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "16/9",
+        "cropGravity": "center"
+      },
+      "astroComponent": "layout/SectionTvAppearances.astro"
+    },
+    "comp-section-office-directory": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "list-items",
+        "section-intro"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": "Three office cards (contact, locations hub).",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionOfficeDirectory.astro"
+    },
+    "comp-section-call-options": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "list-items"
+      ],
+      "notes": "Large phone rows (thank-you, form-error).",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionCallOptions.astro"
+    },
+    "comp-action-bar": {
+      "status": "matched",
+      "source": "variant",
+      "category": "overlays",
+      "notes": "Site-wide, mounted once in the layout. Below 1024px a fixed bottom bar: Call (per-office phone: Niagara Falls pages 716-247-4090, all others 716-800-2847) and Request an inspection ([data-contact-open]). Body carries max-lg bottom padding to match. A red chat bubble (fixed bottom-right, above the bar below 1024px, motion-safe ping ring) also opens comp-contact-popup. Replaces the per-page bar and its #inspection-form observer.",
+      "imageEligible": false,
+      "astroComponent": "overlays/ActionBar.astro"
+    },
+    "comp-block-checklist": {
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "consumes_shape": [
+        "list-items"
+      ],
+      "markdownFields": [
+        "items"
+      ],
+      "notes": "One card panel of check-badge rows, two columns from 768px. Renders plain list lines (no bold lead) inside card grids and groups.",
+      "imageEligible": false,
+      "astroComponent": "content-blocks/BlockChecklist.astro"
+    },
+    "comp-block-text-unit": {
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "consumes_shape": [
+        "body-prose"
+      ],
+      "markdownFields": [
+        "content"
+      ],
+      "notes": "One H3 unit: H3 with a short primary rule above it, paragraphs or list as prose beside it from 768px. Used by comp-section-text-units and comp-section-process-steps.",
+      "imageEligible": false,
+      "astroComponent": "content-blocks/BlockTextUnit.astro"
+    },
+    "comp-block-gallery-item": {
+      "status": "matched",
+      "source": "content",
+      "category": "cards",
+      "consumes_shape": [
+        "client-gallery"
+      ],
+      "notes": "Figure with a rounded photo well (object-cover, loading=lazy, meaningful alt) and the caption below. After Yale BlockGalleryItem.astro.",
+      "imageEligible": true,
+      "requiresImage": true,
+      "astroComponent": "cards/BlockGalleryItem.astro"
+    },
+    "comp-section-text-units": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "section-intro",
+        "body-prose"
+      ],
+      "markdownFields": [
+        "intro",
+        "content"
+      ],
+      "notes": "Sections made of H3 + paragraphs/list units that were plain prose dumps. Head and intro in a sticky left column (desktop), comp-block-text-unit rows stacked in the wide column.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionTextUnits.astro"
+    },
+    "comp-section-note": {
+      "status": "matched",
+      "source": "content",
+      "category": "layout",
+      "consumes_shape": [
+        "section-intro"
+      ],
+      "markdownFields": [
+        "body"
+      ],
+      "notes": "Compact tinted card: H2 left, one or two sentences right with runningTextLinkClasses. Replaces every section whose card list is empty (census checks.zero_card_grid: 378 sections on 113 pages from feature-blocks, services-grid, testimonials, local-pests). Selection rule: a collection section (cards, steps, tiles, quotes, FAQ items) with 0 or 1 item renders as this, whatever its stem, except one FAQ question, which renders as a heading plus the answer, and trust-signals, which keeps its intro and credential logo row. Consecutive notes drop their top padding into one stack.",
+      "imageEligible": false,
+      "astroComponent": "layout/SectionNote.astro"
+    },
+    "comp-section-client-gallery": {
+      "status": "matched",
+      "source": "content",
+      "category": "data-display",
+      "consumes_shape": [
+        "client-gallery"
+      ],
+      "markdownFields": [
+        "intro"
+      ],
+      "notes": "Canonical client-gallery section, after Yale SectionGallery.astro. Head + subhead, then comp-block-gallery-item tiles: one column on mobile, two on tablet, three on desktop, first tile featured 2x2. Photos come from the client media manifest only (real client photos, never generated).",
+      "imageEligible": true,
+      "requiresImage": true,
+      "astroComponent": "data-display/SectionClientGallery.astro"
+    },
+    "comp-contact-popup": {
+      "status": "matched",
+      "source": "variant",
+      "category": "overlays",
+      "notes": "Native <dialog id=contact-popup> opened with showModal by any [data-contact-open]; Escape, focus trap and inert page come from the dialog. Rises in over a dark backdrop; close button or backdrop click closes it. Same fields as the inspection form. Params formId and idPrefix keep ids unique next to the page form; the form needs its own forms-file declaration and posts the same form= value on the thank-you redirect (R35). Title keeps the form title text with class `form-title !mt-0 !max-w-none pt-9 md:px-8 md:pt-0`: two lines at 390 and 1440, under the close button below md. After Yale ContactPopup.astro.",
+      "imageEligible": false,
+      "astroComponent": "overlays/ContactPopup.astro"
+    }
+  },
+  "pageComposition": {
+    "about": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "about-us"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-minimal",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-minimal",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-tv-appearances",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-about-story",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "town-service": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "alden-ny"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-process-steps",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-prevention-plans",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-testimonials",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-area",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-faq",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "location-town": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "alden"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-about-story",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-services-grid",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-pests",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-prevention-plans",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-testimonials",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-area",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-location-details",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-faq",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "city-service": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "bed-bugs-niagara-falls-ny"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-process-steps",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-prevention-plans",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-testimonials",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-area",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-faq",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "service-hub": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "bed-bugs"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-process-steps",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-prevention-plans",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-testimonials",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-area",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-faq",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "pest-in-town": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "cockroaches-alden-ny"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-process-steps",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-prevention-plans",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-testimonials",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-area",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-services-grid",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-faq",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "commercial-hub": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "commercial-pest-control"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-centered",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-centered",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-process-steps",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-services-grid",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "contact": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "contact"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-minimal",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-minimal",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-contact-form",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-office-directory",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "utility": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "form-error",
+        "thank-you"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-minimal",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-minimal",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-call-options",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "homepage": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "homepage"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-image",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-about-story-image",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-services-grid",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-prevention-plans-image",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-testimonials",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-local-pests-image",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-faq",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-local-area",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": "sheet > area-grid"
+        },
+        {
+          "component": "comp-section-location-details",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": "sheet > area-grid"
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": "sheet"
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "office-landing": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "locations-niagara-falls-ny"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-about-story",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-services-grid",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-pests",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-process-steps",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-prevention-plans",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-testimonials",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-local-area",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-location-details",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-faq",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "locations-hub": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "locations"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-centered",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-centered",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-office-directory",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-service-area-map",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "legal": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "privacy"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-minimal",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-minimal",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-legal-body",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "facility": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "restaurants-hospitality"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-centered",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-centered",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-feature-blocks",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-process-steps",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-split-prose",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    },
+    "services-hub": {
+      "bodyBackground": "canvas",
+      "svgSymbols": [
+        "i-phone",
+        "i-chevron",
+        "i-menu",
+        "i-close",
+        "i-check",
+        "i-star",
+        "i-pin",
+        "i-clock",
+        "i-building",
+        "i-arrow",
+        "i-arrow-left",
+        "i-shield",
+        "i-doc",
+        "i-award",
+        "i-tv",
+        "i-sprout",
+        "i-sun",
+        "i-snow",
+        "i-ant",
+        "i-bedbug",
+        "i-bee",
+        "i-roach",
+        "i-flea",
+        "i-fly",
+        "i-mouse",
+        "i-rat",
+        "i-rodent",
+        "i-mosquito",
+        "i-tick",
+        "i-wasp"
+      ],
+      "globalDecorations": [],
+      "pages": [
+        "services"
+      ],
+      "sections": [
+        {
+          "component": "comp-site-header",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-hero-centered",
+          "background": {
+            "component_owned": {
+              "component": "comp-section-hero-centered",
+              "variant": "base"
+            }
+          },
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-trust-signals",
+          "background": "canvas",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-cta-banner",
+          "background": "deep",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-section-services-grid",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-site-footer",
+          "background": "mist",
+          "decorations": [],
+          "wrapper": null
+        },
+        {
+          "component": "comp-action-bar",
+          "background": "",
+          "decorations": [],
+          "wrapper": null
+        }
+      ]
+    }
+  }
+}

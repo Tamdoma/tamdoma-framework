@@ -4,7 +4,7 @@
   "slug": "plumbing",
   "expectStatus": "fail",
   "expectIncludes": [
-    "SECTION_DISCLAIMER_IN_NARRATIVE:service/plumbing/listing:child-listing:items[].description"
+    "SECTION_DISCLAIMER_IN_NARRATIVE:service/plumbing/listing:child-listing:items[].content"
   ],
   "composition": {
     "$schema": "template-composition-v1",
@@ -35,10 +35,9 @@
         {
           "title": "Drain Repair",
           "href": "/services/plumbing/drain-repair/",
-          "description": "Contact us in writing to opt out of project photography."
+          "content": "Contact us in writing to opt out of project photography."
         }
-      ],
-      "blocks": []
+      ]
     }
   }
 }

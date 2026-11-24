@@ -4,8 +4,38 @@
   "templateType": "service",
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-section-intro", "content_mapping": "intro" },
-      { "order": 2, "component": "comp-section-content", "content_mapping": ["missing-a", "missing-b"], "consumer": "combined", "conditional": true }
+      {
+        "order": 1,
+        "component": "comp-section-intro",
+        "shape": "section-intro",
+        "content_mapping": "intro",
+        "binding": {
+          "consumer_id": "intro",
+          "sources": ["intro"],
+          "component": "comp-section-intro",
+          "props": {
+            "heading": { "ref": "intro" },
+            "body": { "ref": "intro" }
+          },
+          "shown": ["heading", "body"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-content",
+        "shape": "body-prose",
+        "content_mapping": ["missing-a", "missing-b"],
+        "consumer": "combined",
+        "conditional": true,
+        "binding": {
+          "consumer_id": "combined",
+          "sources": ["missing-a", "missing-b"],
+          "component": "comp-section-content",
+          "props": {
+            "content": { "ref": ["missing-a", "missing-b"] }
+          }
+        }
+      }
     ]
   }
 }

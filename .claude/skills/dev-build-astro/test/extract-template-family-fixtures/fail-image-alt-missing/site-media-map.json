@@ -1,0 +1,15 @@
+{
+  "$schema": "site-media-map-v1",
+  "revision": "fixture",
+  "favicon_url": "",
+  "entries": {
+    ".spec/shared/business/media/photos/hero-plumbing.jpg": {
+      "url": "/media/photos/hero-plumbing.jpg",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024
+    }
+  },
+  "video_groups": {},
+  "files": {}
+}

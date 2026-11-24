@@ -3,12 +3,12 @@ slug: sewer-repair
 page_type: service
 route: /sewer-repair/
 ---
-# Sewer Repair
-
 <!-- section: hero -->
-Sewer Repair handled fast and clean by licensed local plumbers.
+# Sewer Repair
+Handled fast and clean by licensed local plumbers.
 
 <!-- /section -->
+
 <!-- section: body -->
 ### What we fix
 

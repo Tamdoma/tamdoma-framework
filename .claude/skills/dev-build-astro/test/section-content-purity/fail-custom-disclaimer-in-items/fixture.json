@@ -3,7 +3,7 @@
   "slug": "homepage",
   "expectStatus": "fail",
   "expectIncludes": [
-    "SECTION_DISCLAIMER_IN_NARRATIVE:homepage/child-listing:child-listing:items[].description"
+    "SECTION_DISCLAIMER_IN_NARRATIVE:homepage/child-listing:child-listing:items[].content"
   ],
   "composition": {
     "$schema": "composition-v1",
@@ -31,10 +31,9 @@
           {
             "title": "Office Cleaning",
             "href": "/services/office-cleaning/",
-            "description": "We follow our privacy policy for every client engagement."
+            "content": "We follow our privacy policy for every client engagement."
           }
-        ],
-        "blocks": []
+        ]
       }
     }
   }

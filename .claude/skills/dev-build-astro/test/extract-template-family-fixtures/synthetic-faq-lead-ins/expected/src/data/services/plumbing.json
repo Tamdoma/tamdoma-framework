@@ -1,56 +1,37 @@
 {
-  "faq": {
-    "sectionId": "faq",
-    "parseStatus": "structured",
-    "component": "comp-section-faq",
-    "blocks": [
-      {
-        "heading": "Do you offer same-day service?",
-        "content": "Yes, a licensed plumber arrives the same day you call.",
-        "shape": "faq-list"
-      },
-      {
-        "heading": "Are estimates free?",
-        "content": "Every written estimate is free and itemized.",
-        "shape": "faq-list"
-      }
-    ],
-    "heading": "Plumbing FAQs",
-    "items": [
-      {
-        "question": "Do you offer same-day service?",
-        "answer": "Yes, a licensed plumber arrives the same day you call."
-      },
-      {
-        "question": "Are estimates free?",
-        "answer": "Every written estimate is free and itemized."
-      }
-    ]
-  },
-  "checklist": {
-    "sectionId": "checklist",
-    "parseStatus": "structured",
-    "component": "comp-section-checklist",
-    "blocks": [
-      {
-        "heading": "What Every Visit Includes",
-        "content": "- **Drain clearing.** Clogs removed same visit.\n- Upfront pricing: every visit priced before work starts.\n- Written service record.",
-        "shape": "bullets"
-      }
-    ],
-    "items": [
-      {
-        "title": "Drain clearing.",
-        "description": "Clogs removed same visit."
-      },
-      {
-        "title": "Upfront pricing",
-        "description": "every visit priced before work starts."
-      },
-      {
-        "title": "Written service record.",
-        "description": ""
-      }
-    ]
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "faq": {
+      "sectionId": "faq",
+      "parseStatus": "structured",
+      "component": "comp-section-faq",
+      "heading": "Plumbing FAQs",
+      "items": [
+        {
+          "question": "Do you offer same-day service?",
+          "answer": "Yes, a licensed plumber arrives the same day you call."
+        },
+        {
+          "question": "Are estimates free?",
+          "answer": "Every written estimate is free and itemized."
+        }
+      ]
+    },
+    "checklist": {
+      "sectionId": "checklist",
+      "parseStatus": "structured",
+      "component": "comp-section-checklist",
+      "heading": "What Every Visit Includes",
+      "items": [
+        {
+          "title": "Drain clearing.",
+          "content": "Clogs removed same visit."
+        },
+        "Upfront pricing: every visit priced before work starts.",
+        "Written service record."
+      ]
+    }
   }
 }

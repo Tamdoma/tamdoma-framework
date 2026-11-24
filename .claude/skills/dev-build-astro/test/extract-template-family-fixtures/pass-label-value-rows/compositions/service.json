@@ -1,0 +1,41 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-facts",
+        "shape": "list-items",
+        "content_mapping": "facts",
+        "binding": {
+          "consumer_id": "facts",
+          "sources": ["facts"],
+          "component": "comp-section-facts",
+          "props": {
+            "heading": { "ref": "facts" },
+            "items": { "ref": "facts" }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-coverage",
+        "shape": "list-items",
+        "content_mapping": "coverage",
+        "binding": {
+          "consumer_id": "coverage",
+          "sources": ["coverage"],
+          "component": "comp-section-coverage",
+          "props": {
+            "heading": { "ref": "coverage" },
+            "items": { "ref": "coverage" }
+          },
+          "shown": ["heading", "items"]
+        }
+      }
+    ]
+  }
+}

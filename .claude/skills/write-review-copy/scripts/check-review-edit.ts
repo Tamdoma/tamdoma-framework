@@ -10,9 +10,18 @@
 // Targets: website the pages dir, landing the project copy dir, pitch the
 // pitch-copy.json path, satellite the network_root (scans */04-content).
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
 import { load } from 'js-yaml';
+import {
+  loadCompositions,
+  loadSecondary,
+  loadWriterManifest,
+  resolveFamilies,
+  type WriterManifest,
+} from '../../_shared/scripts/family-membership.ts';
 import {
   BODY_LINK_SENTINEL,
   bodyLinks,
@@ -26,7 +35,7 @@ import { repoRelativePath, resolveRepoPathField, setRepoRootOverride } from '../
 export type ReviewLane = 'website' | 'landing' | 'pitch' | 'satellite';
 export type EditFinding = { kind: string; page: string; detail: string };
 
-type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; blank_sections: string[]; metadata_delimiters: number; approved_spans: string[] };
+type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; section_marker_lines: number[]; blank_sections: string[]; metadata_delimiters: number; approved_spans: string[] };
 type LandingPage = { kind: 'landing'; headings: string[]; page_titles: string[] };
 type PitchPage = { kind: 'pitch'; structure: JsonValue; empty_prose: string[] };
 type SatelliteBody = { kind: 'satellite-body'; sentinel_count: number; link_targets: string[] };
@@ -61,6 +70,7 @@ const websitePage = (text: string): WebsitePage => {
     sha256: createHash('sha256').update(text).digest('hex'),
     frontmatter: text.match(FRONTMATTER)?.[0] ?? '',
     section_ids: lines.flatMap((line) => line.match(SECTION_START)?.slice(1, 2) ?? []),
+    section_marker_lines: lines.flatMap((line, index) => (SECTION_START.test(line) ? [index + 1] : [])),
     blank_sections: splitSections(text).filter((section) => !hasSectionBody(section.body)).map((section) => section.id),
     metadata_delimiters: lines.filter((line) => line === METADATA_DELIMITER).length,
     approved_spans: text.match(APPROVED_SPAN) ?? [],
@@ -208,6 +218,15 @@ export function recordLane(lane: ReviewLane, target: string, selection?: Readonl
     : { lane, pages: Object.fromEntries(pages) };
 }
 
+// The marker line a section_markers_changed finding cites: the first
+// marker whose id moved (renames included), else the last marker in the
+// current page (line 1 when unmarked).
+const changedMarkerLine = (before: WebsitePage, after: WebsitePage): number => {
+  const at = after.section_ids.findIndex((id, index) => id !== before.section_ids[index]);
+  const index = at === -1 ? after.section_marker_lines.length - 1 : at;
+  return after.section_marker_lines[index] ?? 1;
+};
+
 const differ = (kind: string, page: string, before: unknown, after: unknown): EditFinding[] => {
   const b: string = JSON.stringify(before);
   const a: string = JSON.stringify(after);
@@ -230,7 +249,9 @@ const comparePage = (page: string, before: PageInvariants, after: PageInvariants
       const a = after as WebsitePage;
       return [
         ...differ('frontmatter_changed', page, before.frontmatter, a.frontmatter),
-        ...differ('section_markers_changed', page, before.section_ids, a.section_ids),
+        ...(JSON.stringify(before.section_ids) === JSON.stringify(a.section_ids)
+          ? []
+          : [{ kind: 'section_markers_changed', page: `${page}:${changedMarkerLine(before, a)}`, detail: `before=${JSON.stringify(before.section_ids)} after=${JSON.stringify(a.section_ids)}` }]),
         ...(a.metadata_delimiters === 1 ? [] : [{ kind: 'metadata_delimiter', page, detail: `count=${a.metadata_delimiters} expected=1` }]),
         ...differ('approved_text_changed', page, before.approved_spans, a.approved_spans),
         ...a.blank_sections.map((id) => ({ kind: 'section_blank', page, detail: id })),
@@ -302,6 +323,174 @@ const resolveSelection = (target: string, ids: string[]): ReadonlySet<string> =>
   );
 };
 
+// Composition-binding derivation (plan D12): check website additionally
+// resolves the sibling compositions tree
+// <workspace>/deliverables/design/compositions/<project>/ (<project> = the
+// pages dir basename), runs the page-data extractor --check over each family
+// holding a reviewed member, and folds reported misfits into findings:
+// copy_shape names defects the writer fixes, binding_drift the ones the
+// composer fixes. No templates/*.json under that dir means no binding lane.
+const EXTRACTOR: string = join(import.meta.dir, '..', '..', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
+const COPY_SHAPE_CODES: ReadonlySet<string> = new Set([
+  'ITEM_FIELD_MISSING',
+  'LINK_LED_BODY',
+  'TABLE_COLUMNS',
+  'COLLECTION_MIXED_UNITS',
+  'OFFICE_ROWS_UNLABELED',
+  'ITEM_NOT_NORMALIZED',
+  'GROUP_WITHOUT_PROP',
+  'LINK_TARGET_DROPPED',
+]);
+const PAGE_DATA_MISFIT: RegExp = /^PAGE_DATA_MISFIT (\S+) (\S+) (\S+):(\d+) ?(.*)$/;
+const SECTION_FIELD_EMPTY: RegExp = /^SECTION_FIELD_EMPTY: (\S+)\/(\S+):(\S+):(\S+)$/;
+const DERIVED_MEMBER: RegExp = /^DERIVED \S+\/(\S+)$/;
+// Residual member-scoped halts (the extractor now emits member failures as
+// PAGE_DATA_MISFIT lines, but a HALT naming a member can still arrive) carry
+// "<member-slug> <writer-file>:<line>" at the start of the detail. A HALT
+// line without that prefix is family-wide.
+const MEMBER_HALT: RegExp = /^HALT: \S+: (\S+) (\S+:\d+)/;
+
+const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | undefined): EditFinding[] => {
+  const workspace: string | undefined = workspaceRootFromTarget(target);
+  if (workspace === undefined) return [];
+  const compositionsDir: string = join(workspace, 'deliverables', 'design', 'compositions', basename(resolve(target)));
+  const templatesDir: string = join(compositionsDir, 'templates');
+  if (!existsSync(templatesDir) || readdirSync(templatesDir).filter((file) => file.endsWith('.json')).length === 0) return [];
+  const manifest: WriterManifest = loadWriterManifest(join(target, 'manifest.yaml'));
+  const compositions = loadCompositions(compositionsDir);
+  const secondaryPath: string = join(compositionsDir, '_secondary-units.txt');
+  const resolved = resolveFamilies({
+    compositions,
+    writerManifest: manifest,
+    secondaryUnitIds: existsSync(secondaryPath) ? loadSecondary(secondaryPath) : [],
+  });
+  const pathOf = new Map<string, string>(
+    manifest.units.flatMap((unit): [string, string][] => (unit.path === null ? [] : [[unit.unit_id, unit.path]])),
+  );
+  const fileExists = (unitId: string): boolean => {
+    const path: string | undefined = pathOf.get(unitId);
+    return path !== undefined && existsSync(join(manifest.dir, path));
+  };
+  // Resolution errors fall back to snapshot membership: the template's
+  // pages[] crossed with census units whose writer file exists.
+  const families: Record<string, string[]> =
+    resolved.ok === true
+      ? resolved.families
+      : Object.fromEntries(
+          compositions.templates.map((template): [string, string[]] => [
+            template.key,
+            template.pages.filter((page) => fileExists(page)),
+          ]),
+        );
+  const reviewed = (unitId: string): boolean => {
+    const path: string | undefined = pathOf.get(unitId);
+    return selection === undefined || (path !== undefined && selection.has(path));
+  };
+  const findings: EditFinding[] = [];
+  const tempDir: string = mkdtempSync(join(tmpdir(), 'check-review-edit-'));
+  try {
+    for (const template of compositions.templates) {
+      const members: string[] = (families[template.key] ?? []).filter((member) => fileExists(member));
+      if (!members.some(reviewed)) continue;
+      const membersFile: string = join(tempDir, template.key + '.members.json');
+      writeFileSync(membersFile, JSON.stringify(members));
+      const run = spawnSync(
+        'bun',
+        [
+          EXTRACTOR,
+          '--family', template.key,
+          '--composition', join(templatesDir, template.key + '.json'),
+          '--members', membersFile,
+          '--writer-manifest', join(resolve(target), 'manifest.yaml'),
+          '--writer', resolve(target),
+          '--check',
+        ],
+        { encoding: 'utf8' },
+      );
+      // Per-member accounting: every misfit line is attributed to the member
+      // page it names, and only a reviewed member's lines become findings. A
+      // member's misfits never mask another member's outcome.
+      const stderr: string = run.stderr ?? '';
+      const derivedMembers = new Set<string>();
+      for (const line of (run.stdout ?? '').split('\n')) {
+        const derived: RegExpMatchArray | null = line.match(DERIVED_MEMBER);
+        if (derived !== null) derivedMembers.add(derived[1] ?? '');
+      }
+      const misfitsByMember = new Map<string, EditFinding[]>();
+      let misfitLines = 0;
+      for (const line of stderr.split('\n')) {
+        const misfit: RegExpMatchArray | null = line.match(PAGE_DATA_MISFIT);
+        if (misfit !== null) {
+          misfitLines += 1;
+          const code: string = misfit[1] ?? '';
+          const page: string = misfit[2] ?? '';
+          if (!reviewed(page)) continue;
+          const memberFindings: EditFinding[] = misfitsByMember.get(page) ?? [];
+          memberFindings.push({
+            kind: COPY_SHAPE_CODES.has(code) ? 'copy_shape' : 'binding_drift',
+            page,
+            detail: `${code} ${misfit[3] ?? ''}:${misfit[4] ?? ''}${misfit[5] === undefined || misfit[5] === '' ? '' : ' ' + misfit[5]}`,
+          });
+          misfitsByMember.set(page, memberFindings);
+          continue;
+        }
+        const fieldEmpty: RegExpMatchArray | null = line.match(SECTION_FIELD_EMPTY);
+        if (fieldEmpty !== null) {
+          misfitLines += 1;
+          const page: string = fieldEmpty[1] ?? '';
+          if (!reviewed(page)) continue;
+          const memberFindings: EditFinding[] = misfitsByMember.get(page) ?? [];
+          memberFindings.push({
+            kind: 'binding_drift',
+            page,
+            detail: `SECTION_FIELD_EMPTY ${fieldEmpty[2] ?? ''}:${fieldEmpty[3] ?? ''}:${fieldEmpty[4] ?? ''}`,
+          });
+          misfitsByMember.set(page, memberFindings);
+        }
+      }
+      for (const memberFindings of misfitsByMember.values()) findings.push(...memberFindings);
+      // A member-scoped halt (HALT: CODE: <slug> <file>:<line> ...) becomes a
+      // binding_drift finding on the named member only when that member is
+      // reviewed; a halt on an unreviewed member adds nothing. Any other HALT
+      // line — or a non-zero run with zero parseable misfit lines at all — is
+      // family-wide: stderr passes through verbatim and the run lands as one
+      // binding_drift finding naming the family and its first HALT line.
+      const haltedMember: string | undefined = stderr.split('\n')
+        .find((line) => line.startsWith('HALT:'))
+        ?.match(MEMBER_HALT)?.[1];
+      const haltLine: string | undefined = stderr.split('\n').find((line) => line.startsWith('HALT:'));
+      if (haltedMember !== undefined && haltLine !== undefined) {
+        if (reviewed(haltedMember)) {
+          findings.push({ kind: 'binding_drift', page: haltedMember, detail: haltLine });
+          misfitsByMember.set(haltedMember, []);
+        }
+      } else if (haltLine !== undefined || ((run.status ?? -1) !== 0 && misfitLines === 0)) {
+        process.stderr.write(stderr);
+        findings.push({ kind: 'binding_drift', page: template.key, detail: haltLine ?? `extractor exited ${run.status ?? 'spawn failure'}` });
+      }
+      // A reviewed member only passes on evidence: when the run ended
+      // abnormally, a member that produced neither a misfit nor a DERIVED
+      // outcome never reached its own derivation — finding at its writer
+      // file's first section marker.
+      if ((run.status ?? -1) !== 0) {
+        for (const member of members) {
+          if (!reviewed(member) || misfitsByMember.has(member) || derivedMembers.has(member)) continue;
+          const relPath: string = pathOf.get(member) ?? '';
+          const anchor: number = websitePage(read(manifest.dir, relPath)).section_marker_lines[0] ?? 1;
+          findings.push({
+            kind: 'binding_drift',
+            page: member,
+            detail: `MEMBER_UNCHECKED ${relPath}:${anchor} the run ended before this member produced an outcome`,
+          });
+        }
+      }
+    }
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+  return findings;
+};
+
 if (import.meta.main) {
   const [command, lane, target, recordPath, ...rest] = process.argv.slice(2);
   const usage = 'usage: check-review-edit.ts record|check <website|landing|pitch|satellite> <target> <record.json> [--units <id>[,<id>...]]';
@@ -328,7 +517,10 @@ if (import.meta.main) {
     writeFileSync(recordPath, `${JSON.stringify(current, null, 2)}\n`);
     process.exit(0);
   }
-  const findings: EditFinding[] = compareLane(JSON.parse(readFileSync(recordPath, 'utf8')) as LaneRecord, current);
+  const findings: EditFinding[] = [
+    ...compareLane(JSON.parse(readFileSync(recordPath, 'utf8')) as LaneRecord, current),
+    ...(lane === 'website' ? deriveWebsiteFindings(target, selection) : []),
+  ];
   for (const finding of findings) console.log(`REVIEW_EDIT_FINDING ${finding.kind} ${finding.page} ${finding.detail}`);
   process.exit(findings.length === 0 ? 0 : 1);
 }

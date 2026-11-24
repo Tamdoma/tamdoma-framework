@@ -85,7 +85,11 @@ function buildFixture(root: string): ExtractionRoot {
   const componentRoot: string = path.join(root, 'components');
   fs.mkdirSync(componentRoot, { recursive: true });
   fs.writeFileSync(path.join(componentRoot, 'SectionSteps.astro'),
-    'interface Props { heading: string; steps: { step:number; title:string; description:string }[]; blocks: any[]; }');
+    'interface Props { heading: string; steps: { title:string; content:string }[]; }');
+  // Write-mode fold reads: valid stubs the fixture runner writes the same way.
+  fs.writeFileSync(path.join(root, 'site-media-map.json'), JSON.stringify({
+    $schema: 'site-media-map-v1', entries: {}, video_groups: {}, files: {},
+  }));
   fs.writeFileSync(path.join(componentRoot, '_component-map.json'), JSON.stringify({
     components: {
       'comp-section-steps': { astroComponent: 'SectionSteps.astro', status: 'matched' },
@@ -121,16 +125,18 @@ describe('process-steps extraction with a heading-only heading prop', () => {
         '--members', fixture.members,
         '--writer-manifest', path.join(fixture.writer, 'manifest.yaml'),
         '--writer', fixture.writer,
+        '--site-media-map', path.join(root, 'site-media-map.json'),
+        '--component-map', path.join(fixture.componentRoot, '_component-map.json'),
         '--out', fixture.project,
       ], { cwd: ROOT, encoding: 'utf8' });
       expect(extraction.status, extraction.stderr + extraction.stdout).toBe(0);
 
       const dataPath: string = path.join(fixture.project, 'src', 'data', 'services', 'service-a.json');
       const entry = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as {
-        process?: { heading?: string; steps?: { step: number; title: string; description: string }[] };
+        sections?: { process?: { heading?: string; steps?: { title: string; content: string }[] } };
       };
-      const steps = entry.process?.steps ?? [];
-      expect(entry.process?.heading).toBe('How It Works');
+      const steps = entry.sections?.process?.steps ?? [];
+      expect(entry.sections?.process?.heading).toBe('How It Works');
       expect(steps.map((item) => item.title)).toEqual([
         'Call the crew.', 'Clear the line.', 'Test the flow.',
       ]);
@@ -162,6 +168,52 @@ describe('process-steps extraction with a heading-only heading prop', () => {
         '--log', fixture.log,
       ], { cwd: ROOT, encoding: 'utf8' });
       expect(check.status, check.stderr + check.stdout).toBe(0);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('extracted page data fails coverage when the composition drops binding.props.steps', () => {
+    const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'heading-only-unbound-shown-'));
+    try {
+      const fixture: ExtractionRoot = buildFixture(root);
+      const extraction = spawnSync('bun', [
+        path.join(ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts'),
+        '--family', 'services',
+        '--composition', fixture.composition,
+        '--members', fixture.members,
+        '--writer-manifest', path.join(fixture.writer, 'manifest.yaml'),
+        '--writer', fixture.writer,
+        '--site-media-map', path.join(root, 'site-media-map.json'),
+        '--component-map', path.join(fixture.componentRoot, '_component-map.json'),
+        '--out', fixture.project,
+      ], { cwd: ROOT, encoding: 'utf8' });
+      expect(extraction.status, extraction.stderr + extraction.stdout).toBe(0);
+
+      fs.writeFileSync(path.join(fixture.project, '.page-map.json'), JSON.stringify([{
+        route: '/service-a/',
+        unit_id: 'service-a',
+        data_file: 'src/data/services/service-a.json',
+        template: 'service',
+        sources: [],
+      }]));
+
+      // Stale page data: entry.sections.process.steps stays populated while the
+      // composition drops the steps binding. shown still requires it.
+      const composition = JSON.parse(fs.readFileSync(fixture.composition, 'utf8')) as {
+        contentArea: { sections: { binding: { props: Record<string, unknown> } }[] };
+      };
+      delete composition.contentArea.sections[0].binding.props.steps;
+      fs.writeFileSync(fixture.composition, JSON.stringify(composition, null, 2));
+
+      const coverage = spawnSync('bun', [
+        path.join(ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'verify-composition-coverage.js'),
+        '--project-path', fixture.project,
+        '--composition-maps-path', path.join(path.dirname(fixture.composition), '..'),
+      ], { cwd: ROOT, encoding: 'utf8' });
+      expect(coverage.status, coverage.stderr + coverage.stdout).toBe(1);
+      expect(coverage.stdout).toContain('SECTION_FIELD_EMPTY');
+      expect(coverage.stdout).toContain('shown:steps');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -306,11 +358,52 @@ describe('entry inventory boundary', () => {
     const errors = requiredSectionFieldErrors(section, {
       heading: 'How It Works',
       steps: [
-        { step: 1, title: 'Call the crew', description: 'Reach the office' },
+        { title: 'Call the crew', content: 'Reach the office' },
       ],
-      blocks: [{ heading: 'How It Works', content: '1. Call the crew' }],
     });
     expect(errors, JSON.stringify(errors)).toEqual([]);
+  });
+
+  test('a populated typed steps array satisfies its shown prop without block units', () => {
+    const errors = requiredSectionFieldErrors(section, {
+      heading: 'How It Works',
+      steps: [
+        { title: 'Call the crew', content: 'Reach the office' },
+        { title: 'Clear the line', content: 'Remove the blockage' },
+      ],
+      blocks: [],
+    });
+    expect(errors, JSON.stringify(errors)).toEqual([]);
+  });
+
+  test('a populated typed steps array still reports shown:steps when the prop is unbound', () => {
+    const unbound = {
+      shape: 'process-steps',
+      binding: {
+        sources: ['process'],
+        props: {
+          heading: { ref: 'process#how-it-works@heading' },
+        },
+        shown: ['heading', 'steps'],
+      },
+    };
+    const errors = requiredSectionFieldErrors(unbound, {
+      heading: 'How It Works',
+      steps: [
+        { title: 'Call the crew', content: 'Reach the office' },
+      ],
+      blocks: [],
+    });
+    expect(errors.some((error) => error.field === 'steps')).toBe(true);
+  });
+
+  test('an empty typed steps array still reports shown:steps', () => {
+    const errors = requiredSectionFieldErrors(section, {
+      heading: 'How It Works',
+      steps: [],
+      blocks: [],
+    });
+    expect(errors.some((error) => error.field === 'steps')).toBe(true);
   });
 
   test('a non-heading field never satisfies a heading-only ref', () => {

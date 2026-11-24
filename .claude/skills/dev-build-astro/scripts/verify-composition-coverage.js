@@ -341,7 +341,13 @@ function main() {
       const resolved = { normalized: null, consumer: null, error: null };
       try {
         resolved.normalized = normalizeContentAuthority(section);
-        resolved.consumer = consumerId(section, resolved.normalized);
+        // binding.consumer_id is the emitted data key when the extractor
+        // records one; it wins over consumer/content_mapping derivation.
+        const bindingCid = section && typeof section === 'object' && section.binding && typeof section.binding === 'object'
+          ? section.binding.consumer_id : undefined;
+        resolved.consumer = typeof bindingCid === 'string' && bindingCid !== ''
+          ? bindingCid
+          : consumerId(section, resolved.normalized);
       } catch (error) {
         resolved.error = error;
         if (!(error.code === 'CONTENT_AUTHORITY_MISSING' && section.conditional)) {
@@ -857,14 +863,22 @@ function main() {
               const fileData = JSON.parse(fs.readFileSync(df, 'utf8'));
               const fname = path.basename(df);
               const beforeImageStats = { ...imagePropWiring };
-              if (fileData.sections && typeof fileData.sections === 'object') {
+              // Script-derived template data (pageType TEMPLATE, plan D9) wraps
+              // entries in a sections envelope with typed props; pre-derivation
+              // files keep flat keys. The entry map is whichever form the file
+              // declares — every check below reads entryData/fileDataKeys.
+              const templateEnvelope = fileData.pageType === 'TEMPLATE'
+                && fileData.sections !== null && typeof fileData.sections === 'object'
+                && !Array.isArray(fileData.sections);
+              const entryData = templateEnvelope ? fileData.sections : fileData;
+              if (fileData.sections && typeof fileData.sections === 'object' && !templateEnvelope) {
                 const msg = `template/${templateType}: Data file ${fname} uses nested 'sections' wrapper — template pages should use flat keys`;
                 if (strict) violations.push(msg);
                 else warnings.push(msg);
               }
 
               // Template key-resolution: verify expected composition keys exist in data file
-              const fileDataKeys = new Set(Object.keys(fileData));
+              const fileDataKeys = new Set(Object.keys(entryData));
               for (const expected of expectedTemplateKeys) {
                 if (!fileDataKeys.has(expected.key) && !expected.conditional) {
                   const msg = `template/${templateType}: Data file ${fname} missing expected key "${expected.key}" (from composition section order=${expected.order})`;
@@ -877,7 +891,7 @@ function main() {
               const expectedByKey = new Map(expectedTemplateKeys.map((x) => [x.key, x]));
               for (const expected of expectedTemplateKeys) {
                 if (!fileDataKeys.has(expected.key)) continue;
-                const entry = fileData[expected.key];
+                const entry = entryData[expected.key];
                 if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
                   const msg = `template/${templateType}: Data file ${fname} key "${expected.key}" is not an object entry with section metadata`;
                   if (strict) violations.push(msg);
@@ -939,11 +953,6 @@ function main() {
                   violations,
                   warnings
                 });
-                if (!Array.isArray(entry.blocks)) {
-                  const msg = `template/${templateType}: Data file ${fname} structured entry "${expected.key}" missing required blocks[] array`;
-                  if (strict) violations.push(msg);
-                  else warnings.push(msg);
-                }
                 validateImagePropWiring({
                   scope: `template/${templateType}: Data file ${fname} key "${expected.key}"`,
                   entry,
@@ -958,7 +967,7 @@ function main() {
 
               // TEMPLATE orphan-key check: data keys not expected by any composition section.
               // Complements the forward check (composition → data) with the reverse (data → composition).
-              for (const key of Object.keys(fileData)) {
+              for (const key of Object.keys(entryData)) {
                 if (META_KEYS.has(key)) continue;
                 if (expectedByKey.has(key)) continue;
                 const msg = `template/${templateType}: Data file ${fname}: Orphan key "${key}" not expected by any composition section`;

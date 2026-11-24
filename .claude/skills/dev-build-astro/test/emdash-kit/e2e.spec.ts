@@ -330,6 +330,18 @@ if (!underBun) {
       expect(attr(hero!, "loading")).toBe("eager");
       for (const tag of gallery) expect(attr(tag, "loading")).toBe("lazy");
 
+      // Every gallery image actually delivers: the /_image URL and the
+      // internal media-file route it wraps both respond 200.
+      for (const tag of gallery) {
+        const galleryUrl = new URL(attr(tag, "src")!.replace(/&amp;/g, "&"), originOf());
+        const galleryMedia = galleryUrl.searchParams.get("href");
+        expect(galleryMedia).toBeTruthy();
+        for (const url of [galleryUrl, new URL(galleryMedia!)]) {
+          const res = await request.get(url.toString());
+          expect(res.status(), `${url.toString()} must serve image bytes`).toBe(200);
+        }
+      }
+
       // Media responses carry the fixed cache header and no SWR, on both the
       // resized /_image URL and the internal media-file route it wraps.
       const imageUrl = new URL(attr(hero!, "src")!.replace(/&amp;/g, "&"), originOf());
@@ -454,11 +466,12 @@ if (!underBun) {
       // client_gallery images repeater: both stored media rows render.
       expect(html).toContain('alt="Fixture dice"');
       expect(html).toContain('alt="Fixture dice two"');
-      // Nested body_prose blocks and gallery items/blocks repeaters render.
+      // Nested body_prose blocks and gallery headline/subhead/photos render.
       expect(html).toContain("Fixture prose content.");
       expect(html).toContain("Fixture client logos.");
       expect(html).toContain("Fixture client gallery content.");
-      expect(html).toContain("Fixture disclaimer.");
+      expect(html).toContain("Fixture client logo");
+      expect(html).toContain("Fixture client card");
     });
 
     test("publish into the empty collection lands in the sitemap", async () => {

@@ -1,0 +1,18 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-section-gallery": {
+      "astroComponent": "data-display/SectionClientGallery.astro",
+      "status": "matched",
+      "source": "library",
+      "category": "data-display",
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "4/3",
+        "cropGravity": "center"
+      }
+    }
+  }
+}

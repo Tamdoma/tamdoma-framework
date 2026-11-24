@@ -1,14 +1,14 @@
 {
-  "intro": {
-    "sectionId": "intro",
-    "parseStatus": "structured",
-    "component": "comp-section-intro",
-    "blocks": [
-      {
-        "heading": "Welcome",
-        "content": "Intro paragraph.",
-        "shape": "body-prose"
-      }
-    ]
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-intro",
+      "heading": "Welcome",
+      "body": "Intro paragraph."
+    }
   }
 }

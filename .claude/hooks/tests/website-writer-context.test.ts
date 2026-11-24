@@ -176,10 +176,34 @@ describe('approved marker leaves extraction unchanged', () => {
         pageCount: 1,
         pages: [unitId],
         chrome: { header: 'site-header', footer: 'site-footer', sidebar: null, breadcrumbs: null },
-        contentArea: { sections: [{ order: 1, component: 'comp-hero-main', shape: 'hero', content_mapping: 'hero' }] },
+        contentArea: {
+          sections: [{
+            order: 1,
+            component: 'comp-hero-main',
+            shape: 'hero',
+            content_mapping: 'hero',
+            binding: {
+              consumer_id: 'hero',
+              sources: ['hero'],
+              component: 'comp-hero-main',
+              props: {
+                heading: { ref: 'hero' },
+                content: { ref: 'hero' },
+              },
+              shown: ['content'],
+            },
+          }],
+        },
       }),
     );
     fs.writeFileSync(path.join(dir, 'members.json'), JSON.stringify([unitId]));
+    // Write-mode fold reads: valid stubs the real pack supplies.
+    fs.writeFileSync(path.join(dir, 'site-media-map.json'), JSON.stringify({
+      $schema: 'site-media-map-v1', entries: {}, video_groups: {}, files: {},
+    }));
+    fs.writeFileSync(path.join(dir, '_component-map.json'), JSON.stringify({
+      $schema: 'component-map-v1', components: {},
+    }));
     const proc = Bun.spawnSync(
       ['bun', path.join(repoRoot, '.claude/skills/dev-build-astro/scripts/extract-template-family.ts'),
         '--family', 'service',
@@ -187,6 +211,8 @@ describe('approved marker leaves extraction unchanged', () => {
         '--members', path.join(dir, 'members.json'),
         '--writer-manifest', path.join(dir, 'manifest.yaml'),
         '--writer', dir,
+        '--site-media-map', path.join(dir, 'site-media-map.json'),
+        '--component-map', path.join(dir, '_component-map.json'),
         '--out', path.join(dir, 'out')],
       { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' },
     );

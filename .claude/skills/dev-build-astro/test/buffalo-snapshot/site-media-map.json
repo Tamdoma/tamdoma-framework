@@ -1,0 +1,2006 @@
+{
+  "$schema": "site-media-map-v1",
+  "revision": "b693a260d016f8172a7e6ef5c6e6906824270eb1a1c9d0c6b07665923ac9dd04",
+  "favicon_url": null,
+  "entries": {
+    ".spec/shared/business/brand/assets/BE_logo.png": {
+      "source_hash": "12f43e2db26d3527c95e4e11d7b35976594e399563213d996be93e7fc2a133d9",
+      "revision": "reviewed",
+      "url": "/media/brand/BE_logo.webp",
+      "kind": "brand"
+    },
+    ".spec/shared/business/brand/assets/BE_logo.svg": {
+      "source_hash": "58ffb04dfbb6be392d73a5f41a48227d325f162d738eba51a9d37359617c49ab",
+      "revision": "reviewed",
+      "url": "/media/brand/BE_logo.svg",
+      "kind": "brand"
+    },
+    "/.spec/shared/business/media/web/photos/company/branded-car-47644815.webp": {
+      "source_hash": "8cfc56f03741ca4e5b4199d361f13c3132ddcea1f9f94de38516839930df16fd",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/company/branded-car-47644815.webp",
+      "kind": "photo",
+      "width": 800,
+      "height": 600,
+      "candidates": [
+        {
+          "url": "/media/photos/company/branded-car-47644815-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/branded-car-47644815.webp",
+          "width": 800
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp": {
+      "source_hash": "3750928bf9cd3d75a79137be62460262d4379f54425b8e0369fa441f8aa37e7d",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/company/technician-basement-treatment-80f7ab09.webp",
+      "kind": "photo",
+      "width": 660,
+      "height": 689,
+      "candidates": [
+        {
+          "url": "/media/photos/company/technician-basement-treatment-80f7ab09-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/technician-basement-treatment-80f7ab09.webp",
+          "width": 660
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp": {
+      "source_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/company/technician-exterior-treatment-66454bbc.webp",
+      "kind": "photo",
+      "width": 660,
+      "height": 828,
+      "candidates": [
+        {
+          "url": "/media/photos/company/technician-exterior-treatment-66454bbc-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/technician-exterior-treatment-66454bbc.webp",
+          "width": 660
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/company/technician-protective-suit-5a0274c7.webp": {
+      "source_hash": "e26089fb461160585ace8dd58acdd1cf860ee4ba66a32edcd8cd83c2342e0cb8",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/company/technician-protective-suit-5a0274c7.webp",
+      "kind": "photo",
+      "width": 660,
+      "height": 711,
+      "candidates": [
+        {
+          "url": "/media/photos/company/technician-protective-suit-5a0274c7-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/technician-protective-suit-5a0274c7.webp",
+          "width": 660
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-about-team-49a39469.webp": {
+      "source_hash": "a3c6f759d7a7c64d9dd5b24499a90f206181bd3f4d26e9353c1125afbac867aa",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/hero-about-team-49a39469.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-about-team-49a39469-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-about-team-49a39469-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-about-team-49a39469.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp": {
+      "source_hash": "4f9be5c8ea27d927ef337bf2c745e916b5bb3ad5c0ee06536ad658a43374d545",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-commercial-2121cdc6-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-commercial-2121cdc6-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp": {
+      "source_hash": "cc75f6c607ceca3608b4d1090c7fdc1a0a2dec265e72768c5d240aefb7ffe7ef",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp": {
+      "source_hash": "0ef54f2794f8e702d962bea22550c2f2b5cea2a2e3d778799c39b66510898b0b",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-healthcare-2e960ad1-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-healthcare-2e960ad1-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp": {
+      "source_hash": "7301a9b61810ed32e649aec5476aed287211c11bba1663ce1ab019fb73d75ac6",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-industrial-932dc3b5-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-industrial-932dc3b5-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp": {
+      "source_hash": "f01643f5e9d446f85c98c65f7b44c73e2abbc4490e7f20565ac3980564ef3dab",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp": {
+      "source_hash": "a570f66a61acd2e296abd0b344c085ef6ebda6ef690e4988ecc79ce79bb20916",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-retail-offices-d5a24184-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-retail-offices-d5a24184-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp": {
+      "source_hash": "f316b937a58c6794b302701ad87d637256a5fa8341fa124acc8c854105e1f63c",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/institutional-school-dccfc0a6-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/institutional-school-dccfc0a6-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp": {
+      "source_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/truck-at-house-9b25e604-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/truck-at-house-9b25e604-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp": {
+      "source_hash": "a58817ef28d6a325233ef75e62c228bec136cf694959f8862df17f695b2f4c14",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp": {
+      "source_hash": "40db2450bc009895a87c8358706811071196ec15e0ab5f027de68d087ad91f25",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp": {
+      "source_hash": "99a991da513cb2431b67b42538bb9ec1cf67641447bc9802342502cdca164b15",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp": {
+      "source_hash": "ae291b27656322066f505c10897a2607278f187acdc54019be239ee166254877",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/ants/ants-perimeter-spray-bfbced3c-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/ants/ants-perimeter-spray-bfbced3c-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp": {
+      "source_hash": "cb073c038765625f655eb2a0a637cbe6c55ed005dc4df8eb03254af5b0cef69e",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/ants/hero-ants-8969cf18.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/ants/hero-ants-8969cf18-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/ants/hero-ants-8969cf18-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/ants/hero-ants-8969cf18.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp": {
+      "source_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp": {
+      "source_hash": "ae66575f0b9fe4b90b284e6843029308153b6ebf92303151884e1ed98086d746",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/bees/bees-relocation-36a3436b-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/bees/bees-relocation-36a3436b-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp": {
+      "source_hash": "89fe11722b70f1133a085116b3714e0f3ab1cb4ed2727666d8d05311e0e189ea",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/bees/hero-bees-2534e4bb-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/bees/hero-bees-2534e4bb-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp": {
+      "source_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp": {
+      "source_hash": "11a7003605c7c2bcc7e58f828947eed45e60866cc2cef78a077909cb80b82f04",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/fleas/hero-fleas-fb56f488-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/fleas/hero-fleas-fb56f488-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp": {
+      "source_hash": "90f950e0bf9214c7f1fdc0fbd0eb86aabe5fbbe89c1a793ffa7c07727e081667",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/flies/flies-commercial-light-245253f8-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/flies/flies-commercial-light-245253f8-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp": {
+      "source_hash": "74fa0e8029477c79780de27baf95c6243a329872676363bd5a575cb91069e6b3",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/flies/hero-flies-2438736f.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/flies/hero-flies-2438736f-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/flies/hero-flies-2438736f-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/flies/hero-flies-2438736f.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp": {
+      "source_hash": "7b049a1a2430d063e04a1541cfd7af00a56a8b5e126b5927fb32fd225f00fe1a",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/mice/hero-mice-1d297b9e-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/mice/hero-mice-1d297b9e-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp": {
+      "source_hash": "25e1be7c647ad8f8b0861018b0eefe2fa61cf2241234c16d075ce7f70ed84719",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp": {
+      "source_hash": "9e6eac442ca3bd68c31f66d735a6ecfcc0925012759cb35e908c8952a0fb4030",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/rats/hero-rats-1b5c1824-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/rats/hero-rats-1b5c1824-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp": {
+      "source_hash": "539d670275430b932901475bc6e62b1261d1d0da7e197a166c350970f66a2c4d",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/rodents/hero-rodents-053ad984-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/rodents/hero-rodents-053ad984-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp": {
+      "source_hash": "2715be44a4200ea2e3d6ed68ae9d960b9a9826a84c41c1355481789a2b1bc16a",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/ticks/hero-ticks-899bf768-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/ticks/hero-ticks-899bf768-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp": {
+      "source_hash": "abe758afc7c117cf861599d5febed3b820e4f603662855384d223647cec0bea5",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp": {
+      "source_hash": "602abf42e1e3045ccf89a35650a4d619963e6004b112c5cd87e1acd6ba398424",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+      "kind": "photo",
+      "width": 1536,
+      "height": 1024,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/wasps/hero-wasps-4a584228-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/wasps/hero-wasps-4a584228-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+          "width": 1536
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp": {
+      "source_hash": "0848b73ff9143c6365fb75e32223ee5c8932cf3b5f69d160642fd351e246fdfc",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+      "kind": "photo",
+      "width": 1024,
+      "height": 1536,
+      "candidates": [
+        {
+          "url": "/media/photos/generated/services/wasps/wasps-nest-removal-e32f09a6-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+          "width": 1024
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp": {
+      "source_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 598,
+      "candidates": [
+        {
+          "url": "/media/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp": {
+      "source_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 988,
+      "candidates": [
+        {
+          "url": "/media/photos/services/cockroaches/cockroach-crumbs-original-3f431e98-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/cockroaches/cockroach-crumbs-original-3f431e98-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp": {
+      "source_hash": "0eb20f68ac900b44dc432f6fe6d1f88569dc616e8ecf5a8e3e03a3e21292bf4d",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 655,
+      "candidates": [
+        {
+          "url": "/media/photos/services/fleas/flea-on-skin-wide-75298822-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/fleas/flea-on-skin-wide-75298822-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp": {
+      "source_hash": "2af83c9bedde551012b7c1953774535afa682fff400d1a19626d89ab53da604a",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 1346,
+      "candidates": [
+        {
+          "url": "/media/photos/services/mice/mouse-kitchen-original-dade4297-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/mice/mouse-kitchen-original-dade4297-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp": {
+      "source_hash": "83eff6db82e76c4aa32de94e4216535a17f20bdfe232fc6d091bc110ec14448f",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 605,
+      "candidates": [
+        {
+          "url": "/media/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/rats/rat-grain-original-1d8e126f.webp": {
+      "source_hash": "306a032ee62543a42320937764812edd2f5a1c8f62cefd093b447add8cbd3b67",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/rats/rat-grain-original-1d8e126f.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 1280,
+      "candidates": [
+        {
+          "url": "/media/photos/services/rats/rat-grain-original-1d8e126f-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/rats/rat-grain-original-1d8e126f-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/rats/rat-grain-original-1d8e126f.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp": {
+      "source_hash": "5cebb0fa03f64491591a81226086e34e674f0cf3a13698f24504f71e54bceffb",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/rats/rat-sack-original-ee5ad635.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 1280,
+      "candidates": [
+        {
+          "url": "/media/photos/services/rats/rat-sack-original-ee5ad635-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/rats/rat-sack-original-ee5ad635-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/rats/rat-sack-original-ee5ad635.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp": {
+      "source_hash": "2a23627db705441f696005fd623f69ac82fe705b19856ec2453d36e09db7c42a",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 1280,
+      "candidates": [
+        {
+          "url": "/media/photos/services/rodents/mouse-cable-original-a3138ec3-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/services/rodents/mouse-cable-original-a3138ec3-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp": {
+      "source_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+      "kind": "photo",
+      "width": 320,
+      "height": 400
+    },
+    "/.spec/shared/business/media/web/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8.webp": {
+      "source_hash": "f36339ce333e9198b9fdc735efab1696cedab3469ea0a1564d0b46003695cda9",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8.webp",
+      "kind": "photo",
+      "width": 798,
+      "height": 449,
+      "candidates": [
+        {
+          "url": "/media/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8.webp",
+          "width": 798
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/tv/news-4-daytime-buffalo-banner-77d1b881.webp": {
+      "source_hash": "a9264a9f79371e478f227031a4dbd00cffb04911b54f8734a06a5eca26b50e18",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/tv/news-4-daytime-buffalo-banner-77d1b881.webp",
+      "kind": "photo",
+      "width": 780,
+      "height": 207,
+      "candidates": [
+        {
+          "url": "/media/photos/tv/news-4-daytime-buffalo-banner-77d1b881-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/tv/news-4-daytime-buffalo-banner-77d1b881.webp",
+          "width": 780
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp": {
+      "source_hash": "d3379dcbb2c6f0489c6a6285e7b9dbda69368a69cb52c430f360c3e0957b3b93",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp",
+      "kind": "photo",
+      "width": 1239,
+      "height": 650,
+      "candidates": [
+        {
+          "url": "/media/photos/tv/wkbw-rat-problem-lasalle-1-e2308578-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/tv/wkbw-rat-problem-lasalle-1-e2308578-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp",
+          "width": 1239
+        }
+      ]
+    },
+    "/.spec/shared/business/media/web/photos/tv/wny-living-channel-2-studio-68b60f5e.webp": {
+      "source_hash": "65d99b2dbc3846e2a55f9667250fc0ed48724c6644c436a490c2aacce072992e",
+      "revision": "abb13363e7f7024b",
+      "url": "/media/photos/tv/wny-living-channel-2-studio-68b60f5e.webp",
+      "kind": "photo",
+      "width": 1321,
+      "height": 706,
+      "candidates": [
+        {
+          "url": "/media/photos/tv/wny-living-channel-2-studio-68b60f5e-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/tv/wny-living-channel-2-studio-68b60f5e-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/tv/wny-living-channel-2-studio-68b60f5e.webp",
+          "width": 1321
+        }
+      ]
+    },
+    "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/company/branded-car-47644815.webp": {
+      "source_hash": "8cfc56f03741ca4e5b4199d361f13c3132ddcea1f9f94de38516839930df16fd",
+      "revision": "reviewed",
+      "url": "/media/photos/company/branded-car-47644815.webp",
+      "kind": "photo",
+      "width": 800,
+      "height": 600,
+      "candidates": [
+        {
+          "url": "/media/photos/company/branded-car-47644815-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/branded-car-47644815.webp",
+          "width": 800
+        }
+      ]
+    },
+    "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/company/technician-exterior-treatment-66454bbc.webp": {
+      "source_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+      "revision": "reviewed",
+      "url": "/media/photos/company/technician-exterior-treatment-66454bbc.webp",
+      "kind": "photo",
+      "width": 660,
+      "height": 828,
+      "candidates": [
+        {
+          "url": "/media/photos/company/technician-exterior-treatment-66454bbc-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/technician-exterior-treatment-66454bbc.webp",
+          "width": 660
+        }
+      ]
+    },
+    "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp": {
+      "source_hash": "098d03d2427005617778141f29e7b1fb18470f718c3c538a559eb2547f431b42",
+      "revision": "reviewed",
+      "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 1177,
+      "candidates": [
+        {
+          "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/team/robert-mettal-headshot-66d9f7f1.webp": {
+      "source_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+      "revision": "reviewed",
+      "url": "/media/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+      "kind": "photo",
+      "width": 320,
+      "height": 400
+    },
+    "assets/BE_logo.svg": {
+      "source_hash": "58ffb04dfbb6be392d73a5f41a48227d325f162d738eba51a9d37359617c49ab",
+      "revision": "reviewed",
+      "url": "/media/brand/BE_logo.svg",
+      "kind": "brand"
+    },
+    "assets/photos/company/branded-car-47644815.webp": {
+      "source_hash": "8cfc56f03741ca4e5b4199d361f13c3132ddcea1f9f94de38516839930df16fd",
+      "revision": "reviewed",
+      "url": "/media/photos/company/branded-car-47644815.webp",
+      "kind": "photo",
+      "width": 800,
+      "height": 600,
+      "candidates": [
+        {
+          "url": "/media/photos/company/branded-car-47644815-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/branded-car-47644815.webp",
+          "width": 800
+        }
+      ]
+    },
+    "assets/photos/company/technician-exterior-treatment-66454bbc.webp": {
+      "source_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+      "revision": "reviewed",
+      "url": "/media/photos/company/technician-exterior-treatment-66454bbc.webp",
+      "kind": "photo",
+      "width": 660,
+      "height": 828,
+      "candidates": [
+        {
+          "url": "/media/photos/company/technician-exterior-treatment-66454bbc-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/company/technician-exterior-treatment-66454bbc.webp",
+          "width": 660
+        }
+      ]
+    },
+    "assets/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp": {
+      "source_hash": "098d03d2427005617778141f29e7b1fb18470f718c3c538a559eb2547f431b42",
+      "revision": "reviewed",
+      "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+      "kind": "photo",
+      "width": 1920,
+      "height": 1177,
+      "candidates": [
+        {
+          "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9-640w.webp",
+          "width": 640
+        },
+        {
+          "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9-1024w.webp",
+          "width": 1024
+        },
+        {
+          "url": "/media/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+          "width": 1920
+        }
+      ]
+    },
+    "assets/photos/logos/bbb-accredited-business-53b2e68a.png": {
+      "source_hash": "da61538abfe3c43b75bd0d7b71e7c51fe14b62d0402d3bb5895b63ad22caff00",
+      "revision": "reviewed",
+      "url": "/media/photos/logos/bbb-accredited-business-53b2e68a.png",
+      "kind": "asset"
+    },
+    "assets/photos/logos/npma-69f5dd67.png": {
+      "source_hash": "f9f84f8c866a337695ffdaf9afd8295d2817601f46a0544253833d2e2031a618",
+      "revision": "reviewed",
+      "url": "/media/photos/logos/npma-69f5dd67.png",
+      "kind": "asset"
+    },
+    "assets/photos/logos/nypma-972298df.png": {
+      "source_hash": "f1ba005eb1209002438927c7bc091b99fb709fcc792dd256e48d1bbbab23ead8",
+      "revision": "reviewed",
+      "url": "/media/photos/logos/nypma-972298df.png",
+      "kind": "asset"
+    },
+    "assets/photos/logos/tv-channel-2-wgrz-d694718e.webp": {
+      "source_hash": "26e9a7aa647ec6a14a7e482e65786f88316f5f4a2d8156dbb95298dc2cad63e4",
+      "revision": "reviewed",
+      "url": "/media/photos/logos/tv-channel-2-wgrz-d694718e.webp",
+      "kind": "asset"
+    },
+    "assets/photos/logos/tv-channel-7-wkbw-9a3eadea.png": {
+      "source_hash": "b9b0bec419781df46174b684509002677c7b92de567227224c28ab5282589d4e",
+      "revision": "reviewed",
+      "url": "/media/photos/logos/tv-channel-7-wkbw-9a3eadea.png",
+      "kind": "asset"
+    },
+    "assets/photos/logos/tv-news-4-wivb-a6fd4cc4.png": {
+      "source_hash": "2df7c537db88aea0e7ecebcf6b3eca903c11f55abc59e7c94ba4105d545e7263",
+      "revision": "reviewed",
+      "url": "/media/photos/logos/tv-news-4-wivb-a6fd4cc4.png",
+      "kind": "asset"
+    },
+    "assets/photos/team/robert-mettal-headshot-66d9f7f1.webp": {
+      "source_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+      "revision": "reviewed",
+      "url": "/media/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+      "kind": "photo",
+      "width": 320,
+      "height": 400
+    }
+  },
+  "video_groups": {},
+  "files": [
+    {
+      "url_path": "media/brand/BE_logo.svg",
+      "identity": "assets/BE_logo.svg",
+      "hash": "58ffb04dfbb6be392d73a5f41a48227d325f162d738eba51a9d37359617c49ab",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/brand/BE_logo.webp",
+      "identity": ".spec/shared/business/brand/assets/BE_logo.png",
+      "hash": "274789f6097129b4cdc90a5d5cde1811b07bc6bdcaaf7111b06de02f1b5e494c",
+      "source": "brand"
+    },
+    {
+      "url_path": "media/photos/company/branded-car-47644815-640w.webp",
+      "identity": "assets/photos/company/branded-car-47644815.webp#640w",
+      "hash": "2f20d9f97d171bcbe84d383043f69172763b1ab23337f80bf9d08621bbbdb987",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/company/branded-car-47644815.webp",
+      "identity": "assets/photos/company/branded-car-47644815.webp",
+      "hash": "8cfc56f03741ca4e5b4199d361f13c3132ddcea1f9f94de38516839930df16fd",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/company/technician-basement-treatment-80f7ab09-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp#640w",
+      "hash": "a45988618b5877b678262b95896bbf5ce3507437766f0246d7799c0a444adb27",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/company/technician-basement-treatment-80f7ab09.webp",
+      "identity": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp",
+      "hash": "3750928bf9cd3d75a79137be62460262d4379f54425b8e0369fa441f8aa37e7d",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/company/technician-exterior-treatment-66454bbc-640w.webp",
+      "identity": "assets/photos/company/technician-exterior-treatment-66454bbc.webp#640w",
+      "hash": "0b8a5742e702490e75566fce62bd349f35e6cc9c3000a378c4d1b33a8c5c25fb",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/company/technician-exterior-treatment-66454bbc.webp",
+      "identity": "assets/photos/company/technician-exterior-treatment-66454bbc.webp",
+      "hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/company/technician-protective-suit-5a0274c7-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/company/technician-protective-suit-5a0274c7.webp#640w",
+      "hash": "d043128ff8b1a46d56e6b20192143dac0ebad0e1338078d4c61f69fb3f563a4c",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/company/technician-protective-suit-5a0274c7.webp",
+      "identity": "/.spec/shared/business/media/web/photos/company/technician-protective-suit-5a0274c7.webp",
+      "hash": "e26089fb461160585ace8dd58acdd1cf860ee4ba66a32edcd8cd83c2342e0cb8",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-about-team-49a39469-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-about-team-49a39469.webp#1024w",
+      "hash": "91288a2fd4a54db6bcfbc1f9bafb5014373c8e5864bdb260c1785d478d15c735",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-about-team-49a39469-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-about-team-49a39469.webp#640w",
+      "hash": "ab5705a1385ed799478a9843a9e44f937fd19dd67b3b60b531d76a6a254362f9",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-about-team-49a39469.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-about-team-49a39469.webp",
+      "hash": "a3c6f759d7a7c64d9dd5b24499a90f206181bd3f4d26e9353c1125afbac867aa",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-commercial-2121cdc6-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp#1024w",
+      "hash": "62a8fc65f413bc728d9a9fa878e30f422ae5cecee0d2e019eeab74d44fbbef90",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-commercial-2121cdc6-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp#640w",
+      "hash": "d49eae9de25378df656f488034c1a8a37b79f2c8daa34a9515f54a79beaa4cd4",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+      "hash": "4f9be5c8ea27d927ef337bf2c745e916b5bb3ad5c0ee06536ad658a43374d545",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp#1024w",
+      "hash": "641feb76ce4a511af5714f1e9294ac5b820e0b28954fab50774effae8b298c6b",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp#640w",
+      "hash": "f05e3242dae99382a2dbe0a39b1eaf365e147eb7ca991c6795b8d79c692f1206",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp",
+      "hash": "cc75f6c607ceca3608b4d1090c7fdc1a0a2dec265e72768c5d240aefb7ffe7ef",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-healthcare-2e960ad1-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp#1024w",
+      "hash": "2fb4576fc079e74a280d2e67983407ac067d722332b790ab8d4e03fe8a2c3d0c",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-healthcare-2e960ad1-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp#640w",
+      "hash": "855a49ff257728644e87badbbd5687561eff0c5df340c09e42464b3f943c619d",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp",
+      "hash": "0ef54f2794f8e702d962bea22550c2f2b5cea2a2e3d778799c39b66510898b0b",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-industrial-932dc3b5-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp#1024w",
+      "hash": "c037f50208de1a222dc0adc62957885d3594b351c453b6b278dc3f8b00e3343e",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-industrial-932dc3b5-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp#640w",
+      "hash": "1e3355c4f45af66db0e0af9e9bb88e0496e2ed56a368fc8f96d9e77a4df0478a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp",
+      "hash": "7301a9b61810ed32e649aec5476aed287211c11bba1663ce1ab019fb73d75ac6",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp#1024w",
+      "hash": "d1a964e4eb60c724712b1b06e853f3a2ef7f7ba16c2f600360c329bcbd5b9905",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp#640w",
+      "hash": "e9db213d2827fa4c2df77b39a1b1e211a79c59436de8979b44cc67625763d443",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp",
+      "hash": "f01643f5e9d446f85c98c65f7b44c73e2abbc4490e7f20565ac3980564ef3dab",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-retail-offices-d5a24184-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp#1024w",
+      "hash": "7492fd2576591d8700130f1aee50190ea11ca98fa435cb30ac629abd40474ab2",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-retail-offices-d5a24184-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp#640w",
+      "hash": "7b46c8290d7c6d5a58e925db3a204cf7859f909bf6d1258ce49e9764081cbb16",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp",
+      "hash": "a570f66a61acd2e296abd0b344c085ef6ebda6ef690e4988ecc79ce79bb20916",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/institutional-school-dccfc0a6-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp#1024w",
+      "hash": "8eb61490d6905546ff6439acf698fbbcf769593291c30955d773b0f3e47f1128",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/institutional-school-dccfc0a6-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp#640w",
+      "hash": "51962a5cd648612a48a43f8e73e57b6061c95564bdb7a67e67de00963ce7c838",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp",
+      "hash": "f316b937a58c6794b302701ad87d637256a5fa8341fa124acc8c854105e1f63c",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/truck-at-house-9b25e604-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp#1024w",
+      "hash": "21753e3eebcf6adae632be2f52e667535cf148f626f7dcde8f465cdcc6cc56d2",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/truck-at-house-9b25e604-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp#640w",
+      "hash": "5c3d9f374a0ec2f3979d501e486a6eb9efada06a9699a3086e1dcce475a8eb4e",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+      "hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp#1024w",
+      "hash": "e3795373530831168663f04483e33023dff2e73cad248136f346ed45d570cbb3",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp#640w",
+      "hash": "c408737b2c69cbcee8c08a05a9bcd139fe5221f3e3847b12022a6d8c93f3679a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp",
+      "hash": "a58817ef28d6a325233ef75e62c228bec136cf694959f8862df17f695b2f4c14",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp#1024w",
+      "hash": "08bb3099899e398ebaae3df8c5793e71aa1842ebe508bf48db002709c37ee33e",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp#640w",
+      "hash": "da5ea6cf6132899a8e2a78635e0892c787070b7e77a438339cb550eca5b2556c",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp",
+      "hash": "40db2450bc009895a87c8358706811071196ec15e0ab5f027de68d087ad91f25",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp#1024w",
+      "hash": "79091a84fb701d5c528a2b118acabd26cecd95f6f4c852661d81047c1b868329",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp#640w",
+      "hash": "8a0e807e3ffc489f536cda7a8b54429033df11b4240518cd4430420cde51e02c",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp",
+      "hash": "99a991da513cb2431b67b42538bb9ec1cf67641447bc9802342502cdca164b15",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ants/ants-perimeter-spray-bfbced3c-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp#1024w",
+      "hash": "db0d2be8adfc9a3fef81164a1642ed1816296720a24efa5e8a14e90626f16722",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ants/ants-perimeter-spray-bfbced3c-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp#640w",
+      "hash": "f8f71515c3afb3c43ff0a6398c9178c9d204889243c99e7d9857f4e427c7d757",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+      "hash": "ae291b27656322066f505c10897a2607278f187acdc54019be239ee166254877",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ants/hero-ants-8969cf18-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp#1024w",
+      "hash": "91233c19fb17cbe70ff473b99dd35028316b3ed5f42a2e8a2b139758c5ae4d98",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ants/hero-ants-8969cf18-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp#640w",
+      "hash": "80b2b1d013da4f3514a31c62f83b5f5e3b842ca40f417f4f5dbadb31864bf3ae",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ants/hero-ants-8969cf18.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp",
+      "hash": "cb073c038765625f655eb2a0a637cbe6c55ed005dc4df8eb03254af5b0cef69e",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp#1024w",
+      "hash": "20a27c1dbf5de16f24d202d5ac707e2cc9b7329ef402ddfb539be724881b4c7d",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp#640w",
+      "hash": "d8caa479308a4a12e9a32b64b26079cd8f5152c250e2f3b2b4008f278981984b",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+      "hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bees/bees-relocation-36a3436b-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp#1024w",
+      "hash": "f2b67ccb8aa8d192656ffea4c4b596d0826f2a975082a1da9324f03ac3b12b28",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bees/bees-relocation-36a3436b-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp#640w",
+      "hash": "5b790147222ecfca7d4461d87caa8658a4eb9b85d2486c11c419b07dae9ea705",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+      "hash": "ae66575f0b9fe4b90b284e6843029308153b6ebf92303151884e1ed98086d746",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bees/hero-bees-2534e4bb-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp#1024w",
+      "hash": "01b174225fd37fc7cacaef3ce7036303e8b9d1c526727ee4c625d0aec1315bc5",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bees/hero-bees-2534e4bb-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp#640w",
+      "hash": "dc090c9a651fe933f20a4dfe36c85b7b6dbd9d4a72284b1d251d0dfbd142fda5",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+      "hash": "89fe11722b70f1133a085116b3714e0f3ab1cb4ed2727666d8d05311e0e189ea",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp#1024w",
+      "hash": "940711804211c5c5f8a74c91c949d9710f917bd0575fa45d57a4666ec5b9368b",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp#640w",
+      "hash": "245eee8cc4954b438e54bc4ceea716701e9587853a69ca9e0cd1aacb6ffbddea",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+      "hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/fleas/hero-fleas-fb56f488-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp#1024w",
+      "hash": "cdbb081e312ae9f9586d569dc6e28804461bbba76324654df9159d163edd8610",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/fleas/hero-fleas-fb56f488-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp#640w",
+      "hash": "4b3edf874ad44918bf366a79ef5d04b7446d979fdba2d5c46623e7a1009e2ce5",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+      "hash": "11a7003605c7c2bcc7e58f828947eed45e60866cc2cef78a077909cb80b82f04",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/flies/flies-commercial-light-245253f8-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp#1024w",
+      "hash": "a231b15890f729a9d4d03de17d8d85dd94f481115c92756b5158014ac02a0693",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/flies/flies-commercial-light-245253f8-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp#640w",
+      "hash": "49565acc25ff63f9b5ccaa7e56d936bb49ffef0ac7658316113fabb3142df3cf",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+      "hash": "90f950e0bf9214c7f1fdc0fbd0eb86aabe5fbbe89c1a793ffa7c07727e081667",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/flies/hero-flies-2438736f-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp#1024w",
+      "hash": "7d2e4e0d0ac2d8d2128bc8bc51338b3b10eeeb575e32a9ef2fc09497c5e9ae3c",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/flies/hero-flies-2438736f-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp#640w",
+      "hash": "995c3fa26d4ca8efe858fd85dd5fda26ce51d6401a28234c0737f58eb334f24a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/flies/hero-flies-2438736f.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp",
+      "hash": "74fa0e8029477c79780de27baf95c6243a329872676363bd5a575cb91069e6b3",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/mice/hero-mice-1d297b9e-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp#1024w",
+      "hash": "d0e831458ce508fcf6a7ef5d78a897e20b4541510c38431929d2dcdca052cf24",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/mice/hero-mice-1d297b9e-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp#640w",
+      "hash": "e637864139b3650d483810c3d6abb4e894fddbeb6abf8af419b3304bf4b743c6",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+      "hash": "7b049a1a2430d063e04a1541cfd7af00a56a8b5e126b5927fb32fd225f00fe1a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp#1024w",
+      "hash": "ac726b1eb4433342439998ed3e218e7e5f22671ec35985aa1bce1b2a58e62cc2",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp#640w",
+      "hash": "99b9a761c50c95cfa461ce3fc29e3524a9f2a21d73576b1cf8dcf469605581d4",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+      "hash": "25e1be7c647ad8f8b0861018b0eefe2fa61cf2241234c16d075ce7f70ed84719",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/rats/hero-rats-1b5c1824-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp#1024w",
+      "hash": "845df107a63a4ad0db5ff3e5c7a9f24838aed1ea11997e92213674b525891b13",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/rats/hero-rats-1b5c1824-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp#640w",
+      "hash": "9faa00dfe6c901f8ab81fbaa335aebd41b438c6bb3d7da0f3d2c538e235e8f08",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+      "hash": "9e6eac442ca3bd68c31f66d735a6ecfcc0925012759cb35e908c8952a0fb4030",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/rodents/hero-rodents-053ad984-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp#1024w",
+      "hash": "7786a1abeeaace76648174b3ce068b109da7930bfd3799886c0313126569768f",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/rodents/hero-rodents-053ad984-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp#640w",
+      "hash": "340161a4153f3aec7de47d6c5aebca8c1fb82efee6651ad8eaf444ed315f67b4",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+      "hash": "539d670275430b932901475bc6e62b1261d1d0da7e197a166c350970f66a2c4d",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ticks/hero-ticks-899bf768-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp#1024w",
+      "hash": "cdc2540d8e8dd339ba1ee391e97de4c4c0314becba80d32a84f6a0d8cc8b97d9",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ticks/hero-ticks-899bf768-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp#640w",
+      "hash": "1d113e48c8e65a468654d56ae3ac7d6d7a61e5c91af871243aa57e4188bcc87a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+      "hash": "2715be44a4200ea2e3d6ed68ae9d960b9a9826a84c41c1355481789a2b1bc16a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp#1024w",
+      "hash": "c3b8ca35a1152e46d622743b1cf85cb3fe433d71d48cb5442b10a236ede1c59a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp#640w",
+      "hash": "9fa8659c6717a26614c3402b014d4775c15367716aeefb1189666d181f887469",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+      "hash": "abe758afc7c117cf861599d5febed3b820e4f603662855384d223647cec0bea5",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/wasps/hero-wasps-4a584228-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp#1024w",
+      "hash": "8588d9d096398fa64e16068675e758c6b60da0ac88e03cf2f1dff7550bbc4326",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/wasps/hero-wasps-4a584228-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp#640w",
+      "hash": "664479d500eddf5dbc5c95063e4b22df8b46650a76889fd2caba384e1dce02e1",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+      "hash": "602abf42e1e3045ccf89a35650a4d619963e6004b112c5cd87e1acd6ba398424",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/wasps/wasps-nest-removal-e32f09a6-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp#640w",
+      "hash": "796ff4e5e24870ca21cd012cfc9109ec33cd8b887c1f98e559505beca52f4024",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+      "identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+      "hash": "0848b73ff9143c6365fb75e32223ee5c8932cf3b5f69d160642fd351e246fdfc",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/hero/home-hero-buffalo-skyline-8b7d94f9-1024w.webp",
+      "identity": "assets/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp#1024w",
+      "hash": "0f24b91d92fe3a3bcd8c409ef77fed88e86c81dea4748b29ba3dd5af230d80c2",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/hero/home-hero-buffalo-skyline-8b7d94f9-640w.webp",
+      "identity": "assets/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp#640w",
+      "hash": "f8f577ee61214189e0c996b26ff64d68a7420cb5bd6b61045848778f0d3a06a4",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+      "identity": "assets/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+      "hash": "098d03d2427005617778141f29e7b1fb18470f718c3c538a559eb2547f431b42",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/logos/bbb-accredited-business-53b2e68a.png",
+      "identity": "assets/photos/logos/bbb-accredited-business-53b2e68a.png",
+      "hash": "da61538abfe3c43b75bd0d7b71e7c51fe14b62d0402d3bb5895b63ad22caff00",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/logos/npma-69f5dd67.png",
+      "identity": "assets/photos/logos/npma-69f5dd67.png",
+      "hash": "f9f84f8c866a337695ffdaf9afd8295d2817601f46a0544253833d2e2031a618",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/logos/nypma-972298df.png",
+      "identity": "assets/photos/logos/nypma-972298df.png",
+      "hash": "f1ba005eb1209002438927c7bc091b99fb709fcc792dd256e48d1bbbab23ead8",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/logos/tv-channel-2-wgrz-d694718e.webp",
+      "identity": "assets/photos/logos/tv-channel-2-wgrz-d694718e.webp",
+      "hash": "26e9a7aa647ec6a14a7e482e65786f88316f5f4a2d8156dbb95298dc2cad63e4",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/logos/tv-channel-7-wkbw-9a3eadea.png",
+      "identity": "assets/photos/logos/tv-channel-7-wkbw-9a3eadea.png",
+      "hash": "b9b0bec419781df46174b684509002677c7b92de567227224c28ab5282589d4e",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/logos/tv-news-4-wivb-a6fd4cc4.png",
+      "identity": "assets/photos/logos/tv-news-4-wivb-a6fd4cc4.png",
+      "hash": "2df7c537db88aea0e7ecebcf6b3eca903c11f55abc59e7c94ba4105d545e7263",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp#1024w",
+      "hash": "2f7be8aa05cb816b22e7f582f9a3bb1e8eba52ca1971b18f5d41be23c842cac1",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp#640w",
+      "hash": "f9a757ecb31823069f30d1cbf389223115da5813e3d93e118761734c248094cb",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+      "hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/cockroaches/cockroach-crumbs-original-3f431e98-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp#1024w",
+      "hash": "8d8dd87611cadf66c79e888a0e476fdd9338b4d1aa96d89445d0b47f8dbc7eb6",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/cockroaches/cockroach-crumbs-original-3f431e98-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp#640w",
+      "hash": "dbca365d17446be2a4a76823032e47ff130099c28f9830d81f25ce2a633ca0fc",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+      "hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/fleas/flea-on-skin-wide-75298822-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp#1024w",
+      "hash": "4ab75b974bd1300a8d3619be2827ac7901d984076b6e68f04b166810e42fa428",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/fleas/flea-on-skin-wide-75298822-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp#640w",
+      "hash": "5a3f0493a313f9cd635faa0feaeed33efd32fe1765b41d99f6ab7d0df15b1cbd",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+      "hash": "0eb20f68ac900b44dc432f6fe6d1f88569dc616e8ecf5a8e3e03a3e21292bf4d",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/mice/mouse-kitchen-original-dade4297-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp#1024w",
+      "hash": "102547603acc58f76e6cb0d608c124f6681dbbcf47baa9b0a6faba8ca6f4f3ba",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/mice/mouse-kitchen-original-dade4297-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp#640w",
+      "hash": "26a6938c6f793b2ba6f93c780ec5df8183d46d33fe77ae51ec2d1f29a29384a2",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+      "hash": "2af83c9bedde551012b7c1953774535afa682fff400d1a19626d89ab53da604a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp#1024w",
+      "hash": "fb9168ba0f6ab0688209757876d5c82e679ab0f59c5aac6444bfcf9c45a9631a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp#640w",
+      "hash": "c1dd9d9cf7435aa3a1068f256aa5da5348c80e87e15d4ef7380106cf67900eb7",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+      "hash": "83eff6db82e76c4aa32de94e4216535a17f20bdfe232fc6d091bc110ec14448f",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rats/rat-grain-original-1d8e126f-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rats/rat-grain-original-1d8e126f.webp#1024w",
+      "hash": "61601c9373c52808bfce2dc5c3a28c447e529642b510301b690709ed33b637de",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rats/rat-grain-original-1d8e126f-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rats/rat-grain-original-1d8e126f.webp#640w",
+      "hash": "80c8ea700cc584b7225b42fa7f346c501c2a10b38e61858cfaedf218a302dd78",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rats/rat-grain-original-1d8e126f.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rats/rat-grain-original-1d8e126f.webp",
+      "hash": "306a032ee62543a42320937764812edd2f5a1c8f62cefd093b447add8cbd3b67",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rats/rat-sack-original-ee5ad635-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp#1024w",
+      "hash": "dbd3907416e3d80f4bcf2ae20d93b27bbd5e0ebe9dee4b6ba2049e60e9f1ff05",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rats/rat-sack-original-ee5ad635-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp#640w",
+      "hash": "f2c3d191d2fe766f5a2f40498fe48c4f0979a649af962ba004b931a0ae41e193",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rats/rat-sack-original-ee5ad635.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp",
+      "hash": "5cebb0fa03f64491591a81226086e34e674f0cf3a13698f24504f71e54bceffb",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rodents/mouse-cable-original-a3138ec3-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp#1024w",
+      "hash": "0288c5c8c79d2cc7dda753f754cbb329c7b8bc455b52b98a2989d1b47f005dd8",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rodents/mouse-cable-original-a3138ec3-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp#640w",
+      "hash": "d6e0734e3fdb9dc5f94b3db85c1b284887b127625102da4fc0c6aeb8f3b64682",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+      "identity": "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+      "hash": "2a23627db705441f696005fd623f69ac82fe705b19856ec2453d36e09db7c42a",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+      "identity": "assets/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+      "hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+      "source": "bundle"
+    },
+    {
+      "url_path": "media/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8.webp#640w",
+      "hash": "e08f242043283b741b926605894c3f6bb59a8782ab5c35e1899d8fd5b5d25be9",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8.webp",
+      "hash": "f36339ce333e9198b9fdc735efab1696cedab3469ea0a1564d0b46003695cda9",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/news-4-daytime-buffalo-banner-77d1b881-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/news-4-daytime-buffalo-banner-77d1b881.webp#640w",
+      "hash": "b56df673cad7bc17900c2a74878fcb817f03119a4d3c3b5921d413a04964129b",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/news-4-daytime-buffalo-banner-77d1b881.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/news-4-daytime-buffalo-banner-77d1b881.webp",
+      "hash": "a9264a9f79371e478f227031a4dbd00cffb04911b54f8734a06a5eca26b50e18",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/wkbw-rat-problem-lasalle-1-e2308578-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp#1024w",
+      "hash": "a01b492c2e21d45f28702416723f6e6efb0b1af133d49fff21d10b708a1ad7a1",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/wkbw-rat-problem-lasalle-1-e2308578-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp#640w",
+      "hash": "f5866a9be719fb3e1d9df80bdd18cde25da13be5f710df1d9a259f8310c6b5d6",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp",
+      "hash": "d3379dcbb2c6f0489c6a6285e7b9dbda69368a69cb52c430f360c3e0957b3b93",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/wny-living-channel-2-studio-68b60f5e-1024w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/wny-living-channel-2-studio-68b60f5e.webp#1024w",
+      "hash": "35f47552d39ae473733d4acb1823dc4e55565f5acc56df6425f3e4aae8c7d573",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/wny-living-channel-2-studio-68b60f5e-640w.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/wny-living-channel-2-studio-68b60f5e.webp#640w",
+      "hash": "9f3393ae4b4936cea42649a323097b6ee5aeb425dfbd15641e4e4ab11eac6aba",
+      "source": "pool"
+    },
+    {
+      "url_path": "media/photos/tv/wny-living-channel-2-studio-68b60f5e.webp",
+      "identity": "/.spec/shared/business/media/web/photos/tv/wny-living-channel-2-studio-68b60f5e.webp",
+      "hash": "65d99b2dbc3846e2a55f9667250fc0ed48724c6644c436a490c2aacce072992e",
+      "source": "pool"
+    }
+  ]
+}

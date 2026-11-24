@@ -92,21 +92,21 @@ test('secondary pages require the metadata consumed by their prose layout', () =
 test('required gallery images cannot have blank media targets', () => {
   withLandingFixture((root: string): void => {
     const file: string = join(root, 'data/landing.json');
-    const page: { sections: { gallery: { images: { url: string }[] } } } =
+    const page: { sections: { gallery: { images: { src: string }[] } } } =
       JSON.parse(readFileSync(file, 'utf8'));
     writeFileSync(file, JSON.stringify({
       ...page,
       sections: {
         ...page.sections,
         gallery: { ...page.sections.gallery, images: page.sections.gallery.images.map(
-          (image: { url: string }): { url: string } => ({ ...image, url: '' })),
+          (image: { src: string }): { src: string } => ({ ...image, src: '' })),
         },
       },
     }));
     const result: SpawnSyncReturns<string> = checkLanding(root);
     expect(result.stderr).toBe('');
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('gallery unresolved-ref images[0].url=');
+    expect(result.stdout).toContain('gallery unresolved-ref images[0].src=');
   });
 });
 

@@ -29,14 +29,33 @@
             "slot": "image",
             "by_page": {
               "plumbing": {
-                "media_path": "/.spec/shared/business/media/photos/plumbing-team.jpg"
+                "media_path": "/.spec/shared/business/media/photos/plumbing-team.jpg",
+                "alt": "Plumbing crew photo"
               }
             }
           }
         ],
         "background": "",
         "decorations": [],
-        "wrapper": null
+        "wrapper": null,
+        "binding": {
+          "consumer_id": "hero",
+          "sources": [
+            "hero"
+          ],
+          "component": "comp-hero-service",
+          "props": {
+            "heading": {
+              "ref": "hero"
+            },
+            "content": {
+              "ref": "hero"
+            }
+          },
+          "shown": [
+            "content"
+          ]
+        }
       }
     ]
   }

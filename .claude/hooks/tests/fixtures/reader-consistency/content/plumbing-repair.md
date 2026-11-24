@@ -3,12 +3,12 @@ slug: plumbing-repair
 page_type: service
 route: /plumbing-repair/
 ---
-# Plumbing Repair
-
 <!-- section: hero -->
-Plumbing Repair handled fast and clean by licensed local plumbers.
+# Plumbing Repair
+Handled fast and clean by licensed local plumbers.
 
 <!-- /section -->
+
 <!-- section: body -->
 ### What we fix
 

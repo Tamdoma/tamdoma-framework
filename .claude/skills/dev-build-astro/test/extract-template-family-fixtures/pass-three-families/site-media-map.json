@@ -1,0 +1,21 @@
+{
+  "$schema": "site-media-map-v1",
+  "revision": "fixture",
+  "favicon_url": "",
+  "entries": {
+    ".spec/shared/business/media/photos/harrison-card-a.jpg": {
+      "url": "/media/photos/harrison-card-a.jpg",
+      "kind": "photo",
+      "width": 1200,
+      "height": 800
+    },
+    ".spec/shared/business/media/photos/harrison-card-b.jpg": {
+      "url": "/media/photos/harrison-card-b.jpg",
+      "kind": "photo",
+      "width": 1200,
+      "height": 800
+    }
+  },
+  "video_groups": {},
+  "files": {}
+}

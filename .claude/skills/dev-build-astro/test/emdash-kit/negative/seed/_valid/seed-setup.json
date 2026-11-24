@@ -38,7 +38,7 @@
       "label": "Body prose",
       "currentVersion": 1,
       "versions": [
-        { "version": 1, "fields": [{ "slug": "body", "label": "Body", "type": "text" }] }
+        { "version": 1, "fields": [{ "slug": "content", "label": "Content", "type": "text" }] }
       ]
     },
     {

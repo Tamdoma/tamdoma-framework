@@ -1,0 +1,53 @@
+{
+  "slug": "harrison",
+  "route": "/locations/harrison",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "services-grid": {
+      "sectionId": "services-grid",
+      "parseStatus": "structured",
+      "component": "comp-section-services-grid",
+      "heading": "Pests We Treat in Harrison",
+      "items": [
+        {
+          "title": "Mice",
+          "href": "/mice"
+        },
+        {
+          "title": "Rats",
+          "href": "/rats"
+        }
+      ],
+      "groups": [
+        {
+          "heading": "Insects",
+          "items": [
+            {
+              "title": "Ants",
+              "href": "/ants",
+              "content": "Ants follow food into kitchens."
+            },
+            {
+              "title": "Fleas",
+              "href": "/fleas"
+            }
+          ]
+        },
+        {
+          "heading": "Wasps and bees",
+          "items": [
+            {
+              "title": "Wasps",
+              "href": "/wasps"
+            },
+            {
+              "title": "Bees",
+              "href": "/bees"
+            }
+          ]
+        }
+      ],
+      "outro": "Every treatment starts with an inspection."
+    }
+  }
+}

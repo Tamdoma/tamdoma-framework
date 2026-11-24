@@ -1,0 +1,54 @@
+{
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "Plumbing Services in Harrison",
+      "content": "Fast, licensed plumbing for Harrison homes and businesses.",
+      "images": [
+        {
+          "slot": "image",
+          "src": "/media/photos/hero-plumbing.jpg",
+          "alt": "Licensed plumber repairing a pipe under a Harrison sink",
+          "width": 1536,
+          "height": 1024,
+          "candidates": [
+            { "url": "/media/photos/hero-plumbing-640w.jpg", "width": 640 },
+            { "url": "/media/photos/hero-plumbing.jpg", "width": 1536 }
+          ],
+          "treatment": {
+            "objectFit": "cover",
+            "overlay": "linear-gradient(to bottom, rgb(0 13 35/.68) 0%, rgb(0 13 35/.76) 100%)",
+            "filter": "none",
+            "aspectRatio": "100svh full-bleed",
+            "cropGravity": "50% 40%"
+          },
+          "source": "composition"
+        }
+      ],
+      "image": {
+        "slot": "image",
+        "src": "/media/photos/hero-plumbing.jpg",
+        "alt": "Licensed plumber repairing a pipe under a Harrison sink",
+        "width": 1536,
+        "height": 1024,
+        "candidates": [
+          { "url": "/media/photos/hero-plumbing-640w.jpg", "width": 640 },
+          { "url": "/media/photos/hero-plumbing.jpg", "width": 1536 }
+        ],
+        "treatment": {
+          "objectFit": "cover",
+          "overlay": "linear-gradient(to bottom, rgb(0 13 35/.68) 0%, rgb(0 13 35/.76) 100%)",
+          "filter": "none",
+          "aspectRatio": "100svh full-bleed",
+          "cropGravity": "50% 40%"
+        },
+        "source": "composition"
+      }
+    }
+  }
+}

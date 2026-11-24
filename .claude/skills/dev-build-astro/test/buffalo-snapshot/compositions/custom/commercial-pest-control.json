@@ -1,0 +1,276 @@
+{
+  "$schema": "composition-v1",
+  "page": "/commercial-pest-control",
+  "pageType": "CUSTOM",
+  "title": "Commercial Pest Control for Buffalo Businesses and Public Facilities",
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-hero-centered",
+      "variant": "image",
+      "rationale": "Hub hero on the brand surface, matching the library evidence built from this page. Missing target: the writer CTA 'Request an Inspection' has no link, and the library's #inspection-form has no owner on this page because no form component is mounted. The target is set to /contact, where the form lives. Flagged for review. Image variant with its existing scene photo.",
+      "content_source": "hero-centered",
+      "shape": "hero",
+      "binding": {
+        "consumer_id": "hero-centered",
+        "sources": [
+          "hero-centered"
+        ],
+        "component": "comp-section-hero-centered",
+        "props": {
+          "heading": {
+            "ref": "hero-centered"
+          },
+          "content": {
+            "ref": "hero-centered"
+          },
+          "ctaText": {
+            "ref": "hero-centered"
+          },
+          "ctaHref": {
+            "literal": "/contact"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "ctaText",
+          "ctaHref",
+          "image"
+        ]
+      },
+      "background": {
+        "component_owned": {
+          "component": "comp-section-hero-centered",
+          "variant": "image"
+        }
+      },
+      "decorations": [],
+      "wrapper": null,
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+          "alt": "Technician checking under a commercial kitchen counter with a flashlight"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "component": "comp-section-split-prose",
+      "variant": "base",
+      "rationale": "Single narrative section (scope, inspection-first process, customer quote) fits the heading column plus prose column. No photo is assigned in batch mode, so the base variant is used.",
+      "content_source": "service-intro",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "service-intro",
+        "sources": [
+          "service-intro"
+        ],
+        "component": "comp-section-split-prose",
+        "props": {
+          "heading": {
+            "ref": "service-intro"
+          },
+          "content": {
+            "ref": "service-intro"
+          }
+        },
+        "shown": [
+          "heading",
+          "content"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-section-process-steps",
+      "variant": "base",
+      "rationale": "Five numbered steps with bold leads map to the numbered step blocks. No H3 detail prose follows, so the content prop is not shown.",
+      "content_source": "process-steps",
+      "shape": "process-steps",
+      "binding": {
+        "consumer_id": "process-steps",
+        "sources": [
+          "process-steps"
+        ],
+        "component": "comp-section-process-steps",
+        "props": {
+          "heading": {
+            "ref": "process-steps#from-the-first-call-to-follow-up@heading"
+          },
+          "steps": {
+            "ref": "process-steps"
+          }
+        },
+        "shown": [
+          "heading",
+          "steps"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 4,
+      "component": "comp-section-split-prose",
+      "variant": "base",
+      "rationale": "Credentials are three prose paragraphs, not bullets, so split prose fits better than trust cards.",
+      "content_source": "credentials",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "credentials",
+        "sources": [
+          "credentials"
+        ],
+        "component": "comp-section-split-prose",
+        "props": {
+          "heading": {
+            "ref": "credentials"
+          },
+          "content": {
+            "ref": "credentials"
+          }
+        },
+        "shown": [
+          "heading",
+          "content"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 5,
+      "component": "comp-section-cta-banner",
+      "variant": "base",
+      "rationale": "Deep centered banner from the approved design. Conflict: the writer copy describes an on-page form (fields and SUBMIT INFORMATION), but the planned component for this page has no form card. The body renders that copy as prose and the 'Request an inspection' button targets /contact. Flagged for review.",
+      "content_source": "cta-banner",
+      "shape": "cta",
+      "props": {
+        "ctaText": "Call 716-800-2847",
+        "ctaHref": "tel:+17168002847",
+        "secondaryCtaText": "Request an inspection",
+        "secondaryCtaHref": "/contact"
+      },
+      "binding": {
+        "consumer_id": "cta-banner",
+        "sources": [
+          "cta-banner"
+        ],
+        "component": "comp-section-cta-banner",
+        "props": {
+          "heading": {
+            "ref": "cta-banner"
+          },
+          "body": {
+            "ref": "cta-banner"
+          },
+          "ctaText": {
+            "literal": "Call 716-800-2847"
+          },
+          "ctaHref": {
+            "literal": "tel:+17168002847"
+          },
+          "secondaryCtaText": {
+            "literal": "Request an inspection"
+          },
+          "secondaryCtaHref": {
+            "literal": "/contact"
+          }
+        },
+        "shown": [
+          "heading",
+          "body",
+          "ctaText",
+          "ctaHref",
+          "secondaryCtaText",
+          "secondaryCtaHref"
+        ]
+      },
+      "background": "deep",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 6,
+      "component": "comp-section-services-grid",
+      "variant": "base",
+      "rationale": "Link-tile mode for the eight facility pages (map note: commercial facility list), with the intro line and the closing Services line as the outro.",
+      "content_source": "services-grid",
+      "shape": "child-listing",
+      "binding": {
+        "consumer_id": "services-grid",
+        "sources": [
+          "services-grid"
+        ],
+        "component": "comp-section-services-grid",
+        "props": {
+          "heading": {
+            "ref": "services-grid"
+          },
+          "intro": {
+            "ref": "services-grid"
+          },
+          "items": {
+            "ref": "services-grid"
+          },
+          "outro": {
+            "ref": "services-grid"
+          }
+        },
+        "shown": [
+          "heading",
+          "intro",
+          "items",
+          "outro"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

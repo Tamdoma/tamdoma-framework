@@ -1,0 +1,25 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-features",
+        "shape": "list-items",
+        "content_mapping": "features",
+        "binding": {
+          "consumer_id": "features",
+          "sources": ["features"],
+          "component": "comp-section-features",
+          "props": {
+            "heading": { "ref": "features" },
+            "items": { "ref": "features" }
+          },
+          "shown": ["items"]
+        }
+      }
+    ]
+  }
+}

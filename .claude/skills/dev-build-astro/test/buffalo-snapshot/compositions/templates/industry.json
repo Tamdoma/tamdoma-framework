@@ -1,0 +1,243 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "INDUSTRY",
+  "pageCount": 8,
+  "bodyBackground": "canvas",
+  "svgSymbols": ["i-phone", "i-chevron", "i-menu", "i-close", "i-check", "i-star", "i-pin", "i-clock", "i-building", "i-arrow", "i-arrow-left", "i-shield", "i-doc", "i-award", "i-tv", "i-sprout", "i-sun", "i-snow", "i-ant", "i-bedbug", "i-bee", "i-roach", "i-flea", "i-fly", "i-mouse", "i-rat", "i-rodent", "i-mosquito", "i-tick", "i-wasp"],
+  "globalDecorations": [],
+  "pages": ["restaurants-hospitality", "healthcare-assisted-living", "industrial-manufacturing", "warehouses-distribution", "retail-offices", "schools-public-facilities", "government-buildings", "multifamily-housing"],
+  "chrome": {
+    "header": "comp-site-header",
+    "footer": "comp-site-footer",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero-centered",
+        "variant": "image",
+        "content_mapping": "hero-centered",
+        "shape": "hero",
+        "rationale": "Facility pages follow the approved facility composition: centered brand hero. Every member's CTA line is a tel link, bound by ref. Image variant: each member shows its industry scene (by_page, reviewed).",
+        "background": {
+          "component_owned": {
+            "component": "comp-section-hero-centered",
+            "variant": "image"
+          }
+        },
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "hero-centered",
+          "sources": ["hero-centered"],
+          "component": "comp-section-hero-centered",
+          "props": {
+            "heading": {
+              "ref": "hero-centered"
+            },
+            "content": {
+              "ref": "hero-centered"
+            },
+            "cta": {
+              "ref": "hero-centered"
+            }
+          },
+          "shown": ["heading", "content", "cta"]
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "restaurants-hospitality": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+                "alt": "Technician checking under a commercial kitchen counter with a flashlight"
+              },
+              "healthcare-assisted-living": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp",
+                "alt": "Technician inspecting a baseboard in a clinic hallway"
+              },
+              "industrial-manufacturing": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp",
+                "alt": "Technician checking a bait station by a loading dock"
+              },
+              "warehouses-distribution": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp",
+                "alt": "Technician checking a monitoring station in a warehouse"
+              },
+              "retail-offices": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp",
+                "alt": "Technician placing a monitor under an office reception desk"
+              },
+              "schools-public-facilities": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp",
+                "alt": "Technician checking a monitor along a school cafeteria wall"
+              },
+              "government-buildings": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp",
+                "alt": "Technician walking toward a civic building with a service case"
+              },
+              "multifamily-housing": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp",
+                "alt": "Technician with a clipboard at an apartment door"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "component": "comp-section-text-units",
+        "variant": "base",
+        "content_mapping": "service-intro",
+        "shape": "body-prose",
+        "rationale": "Intro plus H3 prose units on every member: sub-headed text units with the intro in the sticky head column.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-intro",
+          "sources": ["service-intro"],
+          "component": "comp-section-text-units",
+          "props": {
+            "heading": {
+              "ref": "service-intro"
+            },
+            "intro": {
+              "ref": "service-intro"
+            },
+            "items": {
+              "ref": "service-intro"
+            }
+          },
+          "shown": ["heading", "intro", "items"]
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-feature-blocks",
+        "variant": "base",
+        "content_mapping": "service-benefits",
+        "shape": "list-items",
+        "rationale": "Benefits as H3 blocks on the alternate surface.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-benefits",
+          "sources": ["service-benefits"],
+          "component": "comp-section-feature-blocks",
+          "props": {
+            "heading": {
+              "ref": "service-benefits"
+            },
+            "intro": {
+              "ref": "service-benefits"
+            },
+            "items": {
+              "ref": "service-benefits"
+            }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 4,
+        "component": "comp-section-process-steps",
+        "variant": "base",
+        "content_mapping": "process-steps",
+        "shape": "process-steps",
+        "rationale": "Numbered steps written as H3 steps (four members) or a numbered list (retail-offices, schools-public-facilities, government-buildings, multifamily-housing); both map to step cards.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "process-steps",
+          "sources": ["process-steps"],
+          "component": "comp-section-process-steps",
+          "props": {
+            "heading": {
+              "ref": "process-steps"
+            },
+            "steps": {
+              "ref": "process-steps"
+            },
+            "content": {
+              "ref": "process-steps"
+            }
+          },
+          "shown": ["heading", "steps"]
+        }
+      },
+      {
+        "order": 5,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "credentials",
+        "shape": "body-prose",
+        "rationale": "Credential bullets plus prose in the split layout, per the facility preset.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "credentials",
+          "sources": ["credentials"],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "credentials"
+            },
+            "content": {
+              "ref": "credentials"
+            }
+          },
+          "shown": ["heading", "content"]
+        }
+      },
+      {
+        "order": 6,
+        "component": "comp-section-cta-banner",
+        "variant": "base",
+        "content_mapping": "cta-banner",
+        "shape": "cta",
+        "rationale": "Writer's closing booking section on the deep band. Approved action pair like the other cta-banners: call the Buffalo office, and request an inspection. This template has no form card, so the inspection button targets the inspection form page /contact, the same target the custom cta-banners use, which the writer's body line also links.",
+        "background": "deep",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cta-banner",
+          "sources": ["cta-banner"],
+          "component": "comp-section-cta-banner",
+          "props": {
+            "heading": {
+              "ref": "cta-banner"
+            },
+            "body": {
+              "ref": "cta-banner"
+            },
+            "ctaText": {
+              "literal": "Call 716-800-2847"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "Request an inspection"
+            },
+            "secondaryCtaHref": {
+              "literal": "/contact"
+            }
+          },
+          "shown": ["heading", "body", "ctaText", "ctaHref", "secondaryCtaText", "secondaryCtaHref"]
+        }
+      }
+    ]
+  }
+}

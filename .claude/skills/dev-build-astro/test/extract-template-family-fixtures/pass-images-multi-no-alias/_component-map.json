@@ -1,0 +1,27 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-hero-service": {
+      "astroComponent": "heroes-banners/SectionHero.astro",
+      "status": "matched",
+      "source": "variant",
+      "category": "heroes-banners",
+      "imageVariant": "comp-hero-service-image"
+    },
+    "comp-hero-service-image": {
+      "astroComponent": "heroes-banners/SectionHeroImage.astro",
+      "status": "matched",
+      "source": "variant",
+      "category": "heroes-banners",
+      "imageVariantOf": "comp-hero-service",
+      "requiresImage": true,
+      "imageTreatment": {
+        "objectFit": "cover",
+        "overlay": "none",
+        "filter": "none",
+        "aspectRatio": "100svh full-bleed",
+        "cropGravity": "center"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "Plumbing Services in Harrison",
+      "content": "Fast, licensed plumbing for Harrison homes and businesses."
+    }
+  }
+}

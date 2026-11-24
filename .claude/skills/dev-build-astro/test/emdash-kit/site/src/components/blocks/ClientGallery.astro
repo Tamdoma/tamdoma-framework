@@ -1,56 +1,55 @@
 ---
 /**
- * Fixture client-gallery renderer (block-map fields: the images repeater
- * [{slot, media_path, media_path_alt}], the items repeater
- * [{title, description}], the blocks repeater [{content, shape}] and the
- * disclaimer scalar). The adapter folds each row's media_path_alt into
- * mediaPath.alt and camelizes keys. Markdown fields render through md().
+ * Fixture client-gallery renderer (block-map fields: the headline and
+ * subhead scalars, and the photos repeater [{heading, caption, src, alt,
+ * width, height, candidates}]). src/alt feed the image; width and height
+ * size it when present.
  */
 
 import type { ImageValue } from "emdash";
 import EmDashImage from "../EmDashImage.astro";
-import { md } from "../../utils/markdown";
 
-interface GalleryImage {
-  slot?: string;
-  mediaPath?: (ImageValue & { alt?: string }) | { src: string; alt?: string } | null;
+interface GalleryPhoto {
+  heading?: string;
+  caption?: string;
+  /** Stored media value ($media-resolved) or a file-route string. */
+  src?: ImageValue | string;
+  alt?: string;
+  width?: string;
+  height?: string;
+  candidates?: string;
 }
 
 interface Props {
-  images?: GalleryImage[];
-  items?: { title?: string; description?: string }[];
-  blocks?: { content?: string; shape?: string }[];
-  disclaimer?: string;
+  headline?: string;
+  subhead?: string;
+  photos?: GalleryPhoto[];
   [key: string]: unknown;
 }
 
-const { images = [], items = [], blocks = [], disclaimer } = Astro.props;
+const { headline, subhead, photos = [] } = Astro.props;
 ---
 
 <section class="client-gallery py-8 px-4" data-animate>
   <div class="max-w-[1200px] mx-auto">
-    {items.map((item) => (
-      <div class="gallery-item">
-        {item.title && <h2>{item.title}</h2>}
-        {item.description && <div set:html={md(item.description)} />}
-      </div>
-    ))}
-    {images.map(
-      (image) =>
-        image.mediaPath && (
+    {headline && <h2>{headline}</h2>}
+    {subhead && <p class="subhead">{subhead}</p>}
+    {photos.map((photo) => (
+      <figure class="gallery-photo">
+        {photo.src && (
           <EmDashImage
-            image={image.mediaPath as ImageValue}
-            alt={typeof image.mediaPath.alt === "string" ? image.mediaPath.alt : ""}
-            size={{ width: 640, height: 360 }}
+            image={(typeof photo.src === "string" ? { src: photo.src } : photo.src) as ImageValue}
+            alt={photo.alt ?? ""}
+            size={{
+              width: Number(photo.width) || 640,
+              height: Number(photo.height) || 360,
+            }}
             sizes="(min-width: 640px) 640px, 100vw"
           />
-        ),
-    )}
-    {blocks.map((block) => (
-      <div class="gallery-block" data-shape={block.shape}>
-        {block.content && <div set:html={md(block.content)} />}
-      </div>
+        )}
+        {photo.heading && <h3>{photo.heading}</h3>}
+        {photo.caption && <figcaption>{photo.caption}</figcaption>}
+      </figure>
     ))}
-    {disclaimer && <p class="disclaimer">{disclaimer}</p>}
   </div>
 </section>

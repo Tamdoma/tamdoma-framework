@@ -1,0 +1,1593 @@
+blueprint: local-business-website
+project: buffalo-exterminators
+created: '2026-11-19'
+updated: '2026-11-19T09:04:39Z'
+skill: write-content
+status: in_progress
+total_units: 133
+batching:
+  parallel_max: 5
+  total_batches: 30
+units:
+  - unit_id: homepage
+    unit_type: core-homepage
+    path: core-pages/homepage.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/homepage.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /
+    title: Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 1
+    batch_sequence: 0
+  - unit_id: alden
+    unit_type: location-page
+    path: location-pages/alden.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/alden.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/alden
+    title: Pest Control - Alden, NY - Call us TODAY!
+    status: complete
+    batch_id: 1
+    batch_sequence: 1
+  - unit_id: amherst
+    unit_type: location-page
+    path: location-pages/amherst.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/amherst.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/amherst
+    title: Pest Control - Amherst, NY - Call us TODAY!
+    status: complete
+    batch_id: 1
+    batch_sequence: 2
+  - unit_id: cheektowaga
+    unit_type: location-page
+    path: location-pages/cheektowaga.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cheektowaga.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/cheektowaga
+    title: Pest Control - Cheektowaga, NY - Call us TODAY!
+    status: complete
+    batch_id: 1
+    batch_sequence: 3
+  - unit_id: clarence
+    unit_type: location-page
+    path: location-pages/clarence.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/clarence.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/clarence
+    title: Pest Control - Clarence, NY - Call us TODAY!
+    status: complete
+    batch_id: 1
+    batch_sequence: 4
+  - unit_id: depew
+    unit_type: location-page
+    path: location-pages/depew.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/depew.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/depew
+    title: Pest Control - Depew, NY - Call us TODAY!
+    status: complete
+    batch_id: 2
+    batch_sequence: 0
+  - unit_id: east-aurora
+    unit_type: location-page
+    path: location-pages/east-aurora.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/east-aurora.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/east-aurora
+    title: Pest Control - East Aurora, NY - Call us TODAY!
+    status: complete
+    batch_id: 2
+    batch_sequence: 1
+  - unit_id: eden
+    unit_type: location-page
+    path: location-pages/eden.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/eden.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/eden
+    title: Pest Control - Eden, NY - Call us TODAY!
+    status: complete
+    batch_id: 2
+    batch_sequence: 2
+  - unit_id: hamburg
+    unit_type: location-page
+    path: location-pages/hamburg.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/hamburg.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/hamburg
+    title: Pest Control - Hamburg, NY - Call us TODAY!
+    status: complete
+    batch_id: 2
+    batch_sequence: 3
+  - unit_id: kaisertown
+    unit_type: location-page
+    path: location-pages/kaisertown.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/kaisertown.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/kaisertown
+    title: Pest Control - Kaisertown, NY - Call us TODAY!
+    status: complete
+    batch_id: 2
+    batch_sequence: 4
+  - unit_id: kenmore
+    unit_type: location-page
+    path: location-pages/kenmore.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/kenmore.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/kenmore
+    title: Pest Control - Kenmore, NY - Call us TODAY!
+    status: complete
+    batch_id: 3
+    batch_sequence: 0
+  - unit_id: lackawanna
+    unit_type: location-page
+    path: location-pages/lackawanna.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lackawanna.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/lackawanna
+    title: Pest Control - Lackawanna, NY - Call us TODAY!
+    status: complete
+    batch_id: 3
+    batch_sequence: 1
+  - unit_id: lancaster
+    unit_type: location-page
+    path: location-pages/lancaster.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lancaster.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/lancaster
+    title: Pest Control - Lancaster, NY - Call us TODAY!
+    status: complete
+    batch_id: 3
+    batch_sequence: 2
+  - unit_id: north-buffalo
+    unit_type: location-page
+    path: location-pages/north-buffalo.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/north-buffalo.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/north-buffalo
+    title: Pest Control - North Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 3
+    batch_sequence: 3
+  - unit_id: orchard-park
+    unit_type: location-page
+    path: location-pages/orchard-park.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/orchard-park.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/orchard-park
+    title: Pest Control - Orchard Park, NY - Call us TODAY!
+    status: complete
+    batch_id: 3
+    batch_sequence: 4
+  - unit_id: west-seneca
+    unit_type: location-page
+    path: location-pages/west-seneca.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/west-seneca.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/west-seneca
+    title: Pest Control - West Seneca, NY - Call us TODAY!
+    status: complete
+    batch_id: 4
+    batch_sequence: 0
+  - unit_id: williamsville
+    unit_type: location-page
+    path: location-pages/williamsville.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/williamsville.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/buffalo-ny/williamsville
+    title: Pest Control - Williamsville, NY - Call us TODAY!
+    status: complete
+    batch_id: 4
+    batch_sequence: 1
+  - unit_id: locations
+    unit_type: custom-page
+    path: custom-pages/locations.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/locations.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations
+    title: Pest Control Service Areas & Offices - Buffalo Exterminators
+    status: complete
+    batch_id: 4
+    batch_sequence: 2
+  - unit_id: locations-niagara-falls-ny
+    unit_type: location-page
+    path: location-pages/locations-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/locations-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/niagara-falls-ny
+    title: Pest Control - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 4
+    batch_sequence: 3
+  - unit_id: grand-island
+    unit_type: location-page
+    path: location-pages/grand-island.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/grand-island.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/niagara-falls-ny/grand-island
+    title: Pest Control - Grand Island, NY - Call us TODAY!
+    status: complete
+    batch_id: 4
+    batch_sequence: 4
+  - unit_id: lewiston
+    unit_type: location-page
+    path: location-pages/lewiston.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lewiston.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/niagara-falls-ny/lewiston
+    title: Pest Control - Lewiston, NY - Call us TODAY!
+    status: complete
+    batch_id: 5
+    batch_sequence: 0
+  - unit_id: tonawanda
+    unit_type: location-page
+    path: location-pages/tonawanda.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/tonawanda.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/niagara-falls-ny/tonawanda
+    title: Pest Control - Tonawanda, NY - Call us TODAY!
+    status: complete
+    batch_id: 5
+    batch_sequence: 1
+  - unit_id: youngstown
+    unit_type: location-page
+    path: location-pages/youngstown.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/youngstown.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/niagara-falls-ny/youngstown
+    title: Pest Control - Youngstown, NY - Call us TODAY!
+    status: complete
+    batch_id: 5
+    batch_sequence: 2
+  - unit_id: locations-sanborn-ny
+    unit_type: location-page
+    path: location-pages/locations-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/locations-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/sanborn-ny
+    title: Pest Control - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 5
+    batch_sequence: 3
+  - unit_id: east-amherst
+    unit_type: location-page
+    path: location-pages/east-amherst.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/east-amherst.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/sanborn-ny/east-amherst
+    title: Pest Control - East Amherst, NY - Call us TODAY!
+    status: complete
+    batch_id: 5
+    batch_sequence: 4
+  - unit_id: gasport
+    unit_type: location-page
+    path: location-pages/gasport.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/gasport.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/sanborn-ny/gasport
+    title: Pest Control - Gasport, NY - Call us TODAY!
+    status: complete
+    batch_id: 6
+    batch_sequence: 0
+  - unit_id: getzville
+    unit_type: location-page
+    path: location-pages/getzville.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/getzville.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/sanborn-ny/getzville
+    title: Pest Control - Getzville, NY - Call us TODAY!
+    status: complete
+    batch_id: 6
+    batch_sequence: 1
+  - unit_id: lockport
+    unit_type: location-page
+    path: location-pages/lockport.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lockport.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/sanborn-ny/lockport
+    title: Pest Control - Lockport, NY - Call us TODAY!
+    status: complete
+    batch_id: 6
+    batch_sequence: 2
+  - unit_id: wheatfield
+    unit_type: location-page
+    path: location-pages/wheatfield.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/wheatfield.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /locations/sanborn-ny/wheatfield
+    title: Pest Control - Wheatfield, NY - Call us TODAY!
+    status: complete
+    batch_id: 6
+    batch_sequence: 3
+  - unit_id: services
+    unit_type: custom-page
+    path: custom-pages/services.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/services.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /services
+    title: Pest Control Services - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 6
+    batch_sequence: 4
+  - unit_id: bed-bugs
+    unit_type: service-page
+    path: service-pages/bed-bugs.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/bed-bugs.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs
+    title: Bed Bug Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 7
+    batch_sequence: 0
+  - unit_id: bed-bugs-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/bed-bugs-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/bed-bugs-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/niagara-falls-ny
+    title: Bed Bug Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 7
+    batch_sequence: 1
+  - unit_id: bed-bugs-sanborn-ny
+    unit_type: service-page
+    path: service-pages/bed-bugs-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/bed-bugs-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/sanborn-ny
+    title: Bed Bug Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 7
+    batch_sequence: 2
+  - unit_id: alden-ny
+    unit_type: service-page
+    path: service-pages/alden-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/alden-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/alden-ny
+    title: Bed Bug Exterminator - Alden, NY - Call us TODAY!
+    status: complete
+    batch_id: 7
+    batch_sequence: 3
+  - unit_id: amherst-ny
+    unit_type: service-page
+    path: service-pages/amherst-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/amherst-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/amherst-ny
+    title: Bed Bug Exterminator - Amherst, NY - Call us TODAY!
+    status: complete
+    batch_id: 7
+    batch_sequence: 4
+  - unit_id: cheektowaga-ny
+    unit_type: service-page
+    path: service-pages/cheektowaga-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cheektowaga-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/cheektowaga-ny
+    title: Bed Bug Exterminator - Cheektowaga, NY - Call us TODAY!
+    status: complete
+    batch_id: 8
+    batch_sequence: 0
+  - unit_id: clarence-ny
+    unit_type: service-page
+    path: service-pages/clarence-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/clarence-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/clarence-ny
+    title: Bed Bug Exterminator - Clarence, NY - Call us TODAY!
+    status: complete
+    batch_id: 8
+    batch_sequence: 1
+  - unit_id: depew-ny
+    unit_type: service-page
+    path: service-pages/depew-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/depew-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/depew-ny
+    title: Bed Bug Exterminator - Depew, NY - Call us TODAY!
+    status: complete
+    batch_id: 8
+    batch_sequence: 2
+  - unit_id: east-aurora-ny
+    unit_type: service-page
+    path: service-pages/east-aurora-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/east-aurora-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/east-aurora-ny
+    title: Bed Bug Exterminator - East Aurora, NY - Call us TODAY!
+    status: complete
+    batch_id: 8
+    batch_sequence: 3
+  - unit_id: eden-ny
+    unit_type: service-page
+    path: service-pages/eden-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/eden-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/eden-ny
+    title: Bed Bug Exterminator - Eden, NY - Call us TODAY!
+    status: complete
+    batch_id: 8
+    batch_sequence: 4
+  - unit_id: hamburg-ny
+    unit_type: service-page
+    path: service-pages/hamburg-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/hamburg-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/hamburg-ny
+    title: Bed Bug Exterminator - Hamburg, NY - Call us TODAY!
+    status: complete
+    batch_id: 9
+    batch_sequence: 0
+  - unit_id: kaisertown-ny
+    unit_type: service-page
+    path: service-pages/kaisertown-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/kaisertown-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/kaisertown-ny
+    title: Bed Bug Exterminator - Kaisertown, NY - Call us TODAY!
+    status: complete
+    batch_id: 9
+    batch_sequence: 1
+  - unit_id: kenmore-ny
+    unit_type: service-page
+    path: service-pages/kenmore-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/kenmore-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/kenmore-ny
+    title: Bed Bug Exterminator - Kenmore, NY - Call us TODAY!
+    status: complete
+    batch_id: 9
+    batch_sequence: 2
+  - unit_id: lackawanna-ny
+    unit_type: service-page
+    path: service-pages/lackawanna-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lackawanna-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/lackawanna-ny
+    title: Bed Bug Exterminator - Lackawanna, NY - Call us TODAY!
+    status: complete
+    batch_id: 9
+    batch_sequence: 3
+  - unit_id: lancaster-ny
+    unit_type: service-page
+    path: service-pages/lancaster-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lancaster-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/lancaster-ny
+    title: Bed Bug Exterminator - Lancaster, NY - Call us TODAY!
+    status: complete
+    batch_id: 9
+    batch_sequence: 4
+  - unit_id: bed-bugs-north-buffalo-ny
+    unit_type: service-page
+    path: service-pages/bed-bugs-north-buffalo-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/bed-bugs-north-buffalo-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/north-buffalo-ny
+    title: Bed Bug Exterminator - North Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 10
+    batch_sequence: 0
+  - unit_id: orchard-park-ny
+    unit_type: service-page
+    path: service-pages/orchard-park-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/orchard-park-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/orchard-park-ny
+    title: Bed Bug Exterminator - Orchard Park, NY - Call us TODAY!
+    status: complete
+    batch_id: 10
+    batch_sequence: 1
+  - unit_id: west-seneca-ny
+    unit_type: service-page
+    path: service-pages/west-seneca-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/west-seneca-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/west-seneca-ny
+    title: Bed Bug Exterminator - West Seneca, NY - Call us TODAY!
+    status: complete
+    batch_id: 10
+    batch_sequence: 2
+  - unit_id: williamsville-ny
+    unit_type: service-page
+    path: service-pages/williamsville-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/williamsville-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/williamsville-ny
+    title: Bed Bug Exterminator - Williamsville, NY - Call us TODAY!
+    status: complete
+    batch_id: 10
+    batch_sequence: 3
+  - unit_id: grand-island-ny
+    unit_type: service-page
+    path: service-pages/grand-island-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/grand-island-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/grand-island-ny
+    title: Bed Bug Exterminator - Grand Island, NY - Call us TODAY!
+    status: complete
+    batch_id: 10
+    batch_sequence: 4
+  - unit_id: lewiston-ny
+    unit_type: service-page
+    path: service-pages/lewiston-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lewiston-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/lewiston-ny
+    title: Bed Bug Exterminator - Lewiston, NY - Call us TODAY!
+    status: complete
+    batch_id: 11
+    batch_sequence: 0
+  - unit_id: tonawanda-ny
+    unit_type: service-page
+    path: service-pages/tonawanda-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/tonawanda-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/tonawanda-ny
+    title: Bed Bug Exterminator - Tonawanda, NY - Call us TODAY!
+    status: complete
+    batch_id: 11
+    batch_sequence: 1
+  - unit_id: youngstown-ny
+    unit_type: service-page
+    path: service-pages/youngstown-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/youngstown-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/youngstown-ny
+    title: Bed Bug Exterminator - Youngstown, NY - Call us TODAY!
+    status: complete
+    batch_id: 11
+    batch_sequence: 2
+  - unit_id: east-amherst-ny
+    unit_type: service-page
+    path: service-pages/east-amherst-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/east-amherst-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/east-amherst-ny
+    title: Bed Bug Exterminator - East Amherst, NY - Call us TODAY!
+    status: complete
+    batch_id: 11
+    batch_sequence: 3
+  - unit_id: gasport-ny
+    unit_type: service-page
+    path: service-pages/gasport-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/gasport-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/gasport-ny
+    title: Bed Bug Exterminator - Gasport, NY - Call us TODAY!
+    status: complete
+    batch_id: 11
+    batch_sequence: 4
+  - unit_id: getzville-ny
+    unit_type: service-page
+    path: service-pages/getzville-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/getzville-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/getzville-ny
+    title: Bed Bug Exterminator - Getzville, NY - Call us TODAY!
+    status: complete
+    batch_id: 12
+    batch_sequence: 0
+  - unit_id: lockport-ny
+    unit_type: service-page
+    path: service-pages/lockport-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/lockport-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/lockport-ny
+    title: Bed Bug Exterminator - Lockport, NY - Call us TODAY!
+    status: complete
+    batch_id: 12
+    batch_sequence: 1
+  - unit_id: wheatfield-ny
+    unit_type: service-page
+    path: service-pages/wheatfield-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/wheatfield-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bed-bugs/wheatfield-ny
+    title: Bed Bug Exterminator - Wheatfield, NY - Call us TODAY!
+    status: complete
+    batch_id: 12
+    batch_sequence: 2
+  - unit_id: rodents
+    unit_type: service-page
+    path: service-pages/rodents.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/rodents.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /rodents
+    title: Rodent Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 12
+    batch_sequence: 3
+  - unit_id: rodents-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/rodents-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/rodents-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /rodents/niagara-falls-ny
+    title: Rodent Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 13
+    batch_sequence: 0
+  - unit_id: rodents-sanborn-ny
+    unit_type: service-page
+    path: service-pages/rodents-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/rodents-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /rodents/sanborn-ny
+    title: Rodent Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 13
+    batch_sequence: 1
+  - unit_id: ants
+    unit_type: service-page
+    path: service-pages/ants.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/ants.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /ants
+    title: Ant Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 13
+    batch_sequence: 2
+  - unit_id: niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /ants/niagara-falls-ny
+    title: Ant Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 13
+    batch_sequence: 3
+  - unit_id: sanborn-ny
+    unit_type: service-page
+    path: service-pages/sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /ants/sanborn-ny
+    title: Ant Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 14
+    batch_sequence: 0
+  - unit_id: bees
+    unit_type: service-page
+    path: service-pages/bees.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/bees.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bees
+    title: Bee Removal - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 14
+    batch_sequence: 1
+  - unit_id: bees-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/bees-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/bees-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bees/niagara-falls-ny
+    title: Bee Removal - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 14
+    batch_sequence: 2
+  - unit_id: bees-sanborn-ny
+    unit_type: service-page
+    path: service-pages/bees-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/bees-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /bees/sanborn-ny
+    title: Bee Removal - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 14
+    batch_sequence: 3
+  - unit_id: cockroaches
+    unit_type: service-page
+    path: service-pages/cockroaches.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches
+    title: Cockroach Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 15
+    batch_sequence: 0
+  - unit_id: cockroaches-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/niagara-falls-ny
+    title: Cockroach Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 15
+    batch_sequence: 1
+  - unit_id: cockroaches-sanborn-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/sanborn-ny
+    title: Cockroach Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 15
+    batch_sequence: 2
+  - unit_id: cockroaches-alden-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-alden-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-alden-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/alden-ny
+    title: Cockroach Exterminator - Alden, NY - Call us TODAY!
+    status: complete
+    batch_id: 15
+    batch_sequence: 3
+  - unit_id: cockroaches-amherst-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-amherst-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-amherst-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/amherst-ny
+    title: Cockroach Exterminator - Amherst, NY - Call us TODAY!
+    status: complete
+    batch_id: 16
+    batch_sequence: 0
+  - unit_id: cockroaches-cheektowaga-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-cheektowaga-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-cheektowaga-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/cheektowaga-ny
+    title: Cockroach Exterminator - Cheektowaga, NY - Call us TODAY!
+    status: complete
+    batch_id: 16
+    batch_sequence: 1
+  - unit_id: cockroaches-clarence-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-clarence-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-clarence-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/clarence-ny
+    title: Cockroach Exterminator - Clarence, NY - Call us TODAY!
+    status: complete
+    batch_id: 16
+    batch_sequence: 2
+  - unit_id: cockroaches-depew-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-depew-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-depew-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/depew-ny
+    title: Cockroach Exterminator - Depew, NY - Call us TODAY!
+    status: complete
+    batch_id: 16
+    batch_sequence: 3
+  - unit_id: cockroaches-east-aurora-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-east-aurora-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-east-aurora-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/east-aurora-ny
+    title: Cockroach Exterminator - East Aurora, NY - Call us TODAY!
+    status: complete
+    batch_id: 17
+    batch_sequence: 0
+  - unit_id: cockroaches-eden-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-eden-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-eden-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/eden-ny
+    title: Cockroach Exterminator - Eden, NY - Call us TODAY!
+    status: complete
+    batch_id: 17
+    batch_sequence: 1
+  - unit_id: cockroaches-hamburg-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-hamburg-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-hamburg-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/hamburg-ny
+    title: Cockroach Exterminator - Hamburg, NY - Call us TODAY!
+    status: complete
+    batch_id: 17
+    batch_sequence: 2
+  - unit_id: cockroaches-kaisertown-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-kaisertown-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-kaisertown-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/kaisertown-ny
+    title: Cockroach Exterminator - Kaisertown, NY - Call us TODAY!
+    status: complete
+    batch_id: 17
+    batch_sequence: 3
+  - unit_id: cockroaches-kenmore-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-kenmore-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-kenmore-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/kenmore-ny
+    title: Cockroach Exterminator - Kenmore, NY - Call us TODAY!
+    status: complete
+    batch_id: 18
+    batch_sequence: 0
+  - unit_id: cockroaches-lackawanna-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-lackawanna-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-lackawanna-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/lackawanna-ny
+    title: Cockroach Exterminator - Lackawanna, NY - Call us TODAY!
+    status: complete
+    batch_id: 18
+    batch_sequence: 1
+  - unit_id: cockroaches-lancaster-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-lancaster-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-lancaster-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/lancaster-ny
+    title: Cockroach Exterminator - Lancaster, NY - Call us TODAY!
+    status: complete
+    batch_id: 18
+    batch_sequence: 2
+  - unit_id: cockroaches-north-buffalo-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-north-buffalo-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-north-buffalo-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/north-buffalo-ny
+    title: Cockroach Exterminator - North Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 18
+    batch_sequence: 3
+  - unit_id: cockroaches-orchard-park-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-orchard-park-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-orchard-park-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/orchard-park-ny
+    title: Cockroach Exterminator - Orchard Park, NY - Call us TODAY!
+    status: complete
+    batch_id: 19
+    batch_sequence: 0
+  - unit_id: cockroaches-west-seneca-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-west-seneca-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-west-seneca-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/west-seneca-ny
+    title: Cockroach Exterminator - West Seneca, NY - Call us TODAY!
+    status: complete
+    batch_id: 19
+    batch_sequence: 1
+  - unit_id: cockroaches-williamsville-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-williamsville-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-williamsville-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/williamsville-ny
+    title: Cockroach Exterminator - Williamsville, NY - Call us TODAY!
+    status: complete
+    batch_id: 19
+    batch_sequence: 2
+  - unit_id: cockroaches-grand-island-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-grand-island-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-grand-island-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/grand-island-ny
+    title: Cockroach Exterminator - Grand Island, NY - Call us TODAY!
+    status: complete
+    batch_id: 19
+    batch_sequence: 3
+  - unit_id: cockroaches-lewiston-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-lewiston-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-lewiston-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/lewiston-ny
+    title: Cockroach Exterminator - Lewiston, NY - Call us TODAY!
+    status: complete
+    batch_id: 20
+    batch_sequence: 0
+  - unit_id: cockroaches-tonawanda-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-tonawanda-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-tonawanda-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/tonawanda-ny
+    title: Cockroach Exterminator - Tonawanda, NY - Call us TODAY!
+    status: complete
+    batch_id: 20
+    batch_sequence: 1
+  - unit_id: cockroaches-youngstown-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-youngstown-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-youngstown-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/youngstown-ny
+    title: Cockroach Exterminator - Youngstown, NY - Call us TODAY!
+    status: complete
+    batch_id: 20
+    batch_sequence: 2
+  - unit_id: cockroaches-east-amherst-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-east-amherst-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-east-amherst-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/east-amherst-ny
+    title: Cockroach Exterminator - East Amherst, NY - Call us TODAY!
+    status: complete
+    batch_id: 20
+    batch_sequence: 3
+  - unit_id: cockroaches-gasport-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-gasport-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-gasport-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/gasport-ny
+    title: Cockroach Exterminator - Gasport, NY - Call us TODAY!
+    status: complete
+    batch_id: 21
+    batch_sequence: 0
+  - unit_id: cockroaches-getzville-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-getzville-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-getzville-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/getzville-ny
+    title: Cockroach Exterminator - Getzville, NY - Call us TODAY!
+    status: complete
+    batch_id: 21
+    batch_sequence: 1
+  - unit_id: cockroaches-lockport-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-lockport-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-lockport-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/lockport-ny
+    title: Cockroach Exterminator - Lockport, NY - Call us TODAY!
+    status: complete
+    batch_id: 21
+    batch_sequence: 2
+  - unit_id: cockroaches-wheatfield-ny
+    unit_type: service-page
+    path: service-pages/cockroaches-wheatfield-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/cockroaches-wheatfield-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /cockroaches/wheatfield-ny
+    title: Cockroach Exterminator - Wheatfield, NY - Call us TODAY!
+    status: complete
+    batch_id: 21
+    batch_sequence: 3
+  - unit_id: wasps
+    unit_type: service-page
+    path: service-pages/wasps.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/wasps.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /wasps
+    title: Wasp Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 22
+    batch_sequence: 0
+  - unit_id: wasps-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/wasps-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/wasps-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /wasps/niagara-falls-ny
+    title: Wasp Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 22
+    batch_sequence: 1
+  - unit_id: wasps-sanborn-ny
+    unit_type: service-page
+    path: service-pages/wasps-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/wasps-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /wasps/sanborn-ny
+    title: Wasp Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 22
+    batch_sequence: 2
+  - unit_id: mice
+    unit_type: service-page
+    path: service-pages/mice.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/mice.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /mice
+    title: Mouse Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 22
+    batch_sequence: 3
+  - unit_id: mice-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/mice-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/mice-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /mice/niagara-falls-ny
+    title: Mouse Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 23
+    batch_sequence: 0
+  - unit_id: mice-sanborn-ny
+    unit_type: service-page
+    path: service-pages/mice-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/mice-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /mice/sanborn-ny
+    title: Mouse Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 23
+    batch_sequence: 1
+  - unit_id: mosquitoes
+    unit_type: service-page
+    path: service-pages/mosquitoes.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/mosquitoes.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /mosquitoes
+    title: Mosquito Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 23
+    batch_sequence: 2
+  - unit_id: mosquitoes-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/mosquitoes-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/mosquitoes-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /mosquitoes/niagara-falls-ny
+    title: Mosquito Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 23
+    batch_sequence: 3
+  - unit_id: mosquitoes-sanborn-ny
+    unit_type: service-page
+    path: service-pages/mosquitoes-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/mosquitoes-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /mosquitoes/sanborn-ny
+    title: Mosquito Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 24
+    batch_sequence: 0
+  - unit_id: mosquitoes-amherst-ny
+    unit_type: service-page
+    path: service-pages/mosquitoes-amherst-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/mosquitoes-amherst-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /mosquitoes/amherst-ny
+    title: Mosquito Exterminator - Amherst, NY - Call us TODAY!
+    status: complete
+    batch_id: 24
+    batch_sequence: 1
+  - unit_id: rats
+    unit_type: service-page
+    path: service-pages/rats.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/rats.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /rats
+    title: Rat Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 24
+    batch_sequence: 2
+  - unit_id: rats-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/rats-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/rats-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /rats/niagara-falls-ny
+    title: Rat Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 24
+    batch_sequence: 3
+  - unit_id: rats-sanborn-ny
+    unit_type: service-page
+    path: service-pages/rats-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/rats-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /rats/sanborn-ny
+    title: Rat Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 25
+    batch_sequence: 0
+  - unit_id: north-buffalo-ny
+    unit_type: service-page
+    path: service-pages/north-buffalo-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/north-buffalo-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /rats/north-buffalo-ny
+    title: Rat Exterminator - North Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 25
+    batch_sequence: 1
+  - unit_id: fleas
+    unit_type: service-page
+    path: service-pages/fleas.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/fleas.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /fleas
+    title: Flea Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 25
+    batch_sequence: 2
+  - unit_id: fleas-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/fleas-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/fleas-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /fleas/niagara-falls-ny
+    title: Flea Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 25
+    batch_sequence: 3
+  - unit_id: fleas-sanborn-ny
+    unit_type: service-page
+    path: service-pages/fleas-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/fleas-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /fleas/sanborn-ny
+    title: Flea Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 26
+    batch_sequence: 0
+  - unit_id: flies
+    unit_type: service-page
+    path: service-pages/flies.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/flies.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /flies
+    title: Fly Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 26
+    batch_sequence: 1
+  - unit_id: flies-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/flies-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/flies-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /flies/niagara-falls-ny
+    title: Fly Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 26
+    batch_sequence: 2
+  - unit_id: flies-sanborn-ny
+    unit_type: service-page
+    path: service-pages/flies-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/flies-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /flies/sanborn-ny
+    title: Fly Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 26
+    batch_sequence: 3
+  - unit_id: ticks
+    unit_type: service-page
+    path: service-pages/ticks.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/ticks.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /ticks
+    title: Tick Exterminator - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 27
+    batch_sequence: 0
+  - unit_id: ticks-niagara-falls-ny
+    unit_type: service-page
+    path: service-pages/ticks-niagara-falls-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/ticks-niagara-falls-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /ticks/niagara-falls-ny
+    title: Tick Exterminator - Niagara Falls, NY - Call us TODAY!
+    status: complete
+    batch_id: 27
+    batch_sequence: 1
+  - unit_id: ticks-sanborn-ny
+    unit_type: service-page
+    path: service-pages/ticks-sanborn-ny.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/ticks-sanborn-ny.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /ticks/sanborn-ny
+    title: Tick Exterminator - Sanborn, NY - Call us TODAY!
+    status: complete
+    batch_id: 27
+    batch_sequence: 2
+  - unit_id: commercial-pest-control
+    unit_type: custom-page
+    path: custom-pages/commercial-pest-control.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/commercial-pest-control.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control
+    title: Commercial Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 27
+    batch_sequence: 3
+  - unit_id: restaurants-hospitality
+    unit_type: service-page
+    path: service-pages/restaurants-hospitality.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/restaurants-hospitality.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/restaurants-hospitality
+    title: Restaurant Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 28
+    batch_sequence: 0
+  - unit_id: healthcare-assisted-living
+    unit_type: service-page
+    path: service-pages/healthcare-assisted-living.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/healthcare-assisted-living.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/healthcare-assisted-living
+    title: Healthcare Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 28
+    batch_sequence: 1
+  - unit_id: industrial-manufacturing
+    unit_type: service-page
+    path: service-pages/industrial-manufacturing.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/industrial-manufacturing.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/industrial-manufacturing
+    title: Industrial Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 28
+    batch_sequence: 2
+  - unit_id: warehouses-distribution
+    unit_type: service-page
+    path: service-pages/warehouses-distribution.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/warehouses-distribution.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/warehouses-distribution
+    title: Warehouse Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 28
+    batch_sequence: 3
+  - unit_id: retail-offices
+    unit_type: service-page
+    path: service-pages/retail-offices.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/retail-offices.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/retail-offices
+    title: Office Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 29
+    batch_sequence: 0
+  - unit_id: schools-public-facilities
+    unit_type: service-page
+    path: service-pages/schools-public-facilities.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/schools-public-facilities.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/schools-public-facilities
+    title: School Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 29
+    batch_sequence: 1
+  - unit_id: government-buildings
+    unit_type: service-page
+    path: service-pages/government-buildings.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/government-buildings.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/government-buildings
+    title: Government Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 29
+    batch_sequence: 2
+  - unit_id: multifamily-housing
+    unit_type: service-page
+    path: service-pages/multifamily-housing.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/multifamily-housing.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /commercial-pest-control/multifamily-housing
+    title: Apartment Pest Control - Buffalo, NY - Call us TODAY!
+    status: complete
+    batch_id: 29
+    batch_sequence: 3
+  - unit_id: about-us
+    unit_type: custom-page
+    path: custom-pages/about-us.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/about-us.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /about-us
+    title: On TV & In Community - Buffalo Exterminators
+    status: complete
+    batch_id: 30
+    batch_sequence: 0
+  - unit_id: contact
+    unit_type: core-contact
+    path: core-pages/contact.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/contact.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /contact
+    title: Contact Us, Call 716-800-2847 - Buffalo Exterminators
+    status: complete
+    batch_id: 30
+    batch_sequence: 1
+  - unit_id: privacy
+    unit_type: legal-page
+    path: legal-pages/privacy.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/privacy.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /privacy
+    title: Privacy Policy - Buffalo Exterminators
+    status: complete
+    batch_id: 30
+    batch_sequence: 2
+  - unit_id: terms
+    unit_type: legal-page
+    path: legal-pages/terms.md
+    spec_path: /.spec/workspaces/website/context/writing/buffalo-exterminators/unit-specs/terms.yaml
+    source_paths:
+      - /.spec/shared/business/brand/voice.md
+      - /.spec/shared/business/voc/research.md
+    route: /terms
+    title: Terms of Service - Buffalo Exterminators
+    status: complete
+    batch_id: 30
+    batch_sequence: 3
+  - unit_id: thank-you
+    unit_type: status
+    path: custom-pages/thank-you.md
+    route: /thank-you
+    status: complete
+  - unit_id: form-error
+    unit_type: status
+    path: custom-pages/form-error.md
+    route: /form-error
+    status: complete

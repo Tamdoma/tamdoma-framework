@@ -1,0 +1,137 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-features",
+        "shape": "list-items",
+        "content_mapping": "features",
+        "binding": {
+          "consumer_id": "features",
+          "sources": ["features"],
+          "component": "comp-section-features",
+          "props": {
+            "heading": { "ref": "features" },
+            "items": { "ref": "features" }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-links",
+        "shape": "related-links",
+        "content_mapping": "related",
+        "binding": {
+          "consumer_id": "related",
+          "sources": ["related"],
+          "component": "comp-section-links",
+          "props": {
+            "heading": { "ref": "related" },
+            "items": { "ref": "related" }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-rates",
+        "shape": "list-items",
+        "content_mapping": "rates",
+        "binding": {
+          "consumer_id": "rates",
+          "sources": ["rates"],
+          "component": "comp-section-rates",
+          "props": {
+            "heading": { "ref": "rates" },
+            "items": { "ref": "rates" }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 4,
+        "component": "comp-section-towns",
+        "shape": "child-listing",
+        "content_mapping": "towns",
+        "binding": {
+          "consumer_id": "towns",
+          "sources": ["towns"],
+          "component": "comp-section-towns",
+          "props": {
+            "heading": { "ref": "towns" },
+            "items": { "ref": "towns" }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 5,
+        "component": "comp-section-details",
+        "shape": "body-prose",
+        "content_mapping": "details",
+        "binding": {
+          "consumer_id": "details",
+          "sources": ["details"],
+          "component": "comp-section-details",
+          "props": {
+            "heading": { "ref": "details" },
+            "items": { "ref": "details" }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 6,
+        "component": "comp-section-process",
+        "shape": "process-steps",
+        "content_mapping": "process",
+        "binding": {
+          "consumer_id": "process",
+          "sources": ["process"],
+          "component": "comp-section-process",
+          "props": {
+            "heading": { "ref": "process" },
+            "steps": { "ref": "process" }
+          },
+          "shown": ["heading", "steps"]
+        }
+      },
+      {
+        "order": 7,
+        "component": "comp-section-faq",
+        "shape": "faq",
+        "content_mapping": "faq",
+        "binding": {
+          "consumer_id": "faq",
+          "sources": ["faq"],
+          "component": "comp-section-faq",
+          "props": {
+            "heading": { "ref": "faq" },
+            "items": { "ref": "faq" }
+          },
+          "shown": ["heading", "items"]
+        }
+      },
+      {
+        "order": 8,
+        "component": "comp-section-testimonials",
+        "shape": "testimonials",
+        "content_mapping": "reviews",
+        "binding": {
+          "consumer_id": "reviews",
+          "sources": ["reviews"],
+          "component": "comp-section-testimonials",
+          "props": {
+            "heading": { "ref": "reviews" },
+            "items": { "ref": "reviews" }
+          },
+          "shown": ["heading", "items"]
+        }
+      }
+    ]
+  }
+}

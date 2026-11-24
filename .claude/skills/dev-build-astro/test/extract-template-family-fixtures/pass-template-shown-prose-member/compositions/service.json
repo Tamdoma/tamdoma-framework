@@ -9,7 +9,7 @@
       {
         "order": 1,
         "component": "comp-features",
-        "shape": "section-intro",
+        "shape": "list-items",
         "content_mapping": "types",
         "binding": {
           "consumer_id": "types",
@@ -21,7 +21,7 @@
             "heading": {
               "ref": "types"
             },
-            "body": {
+            "intro": {
               "ref": "types"
             },
             "items": {
@@ -30,12 +30,9 @@
           },
           "shown": [
             "heading",
-            "body",
+            "intro",
             "items"
           ]
-        },
-        "props": {
-          "items": []
         }
       }
     ]

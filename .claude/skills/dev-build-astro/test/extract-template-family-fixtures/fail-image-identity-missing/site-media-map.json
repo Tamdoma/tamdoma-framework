@@ -1,0 +1,15 @@
+{
+  "$schema": "site-media-map-v1",
+  "revision": "fixture",
+  "favicon_url": "",
+  "entries": {
+    ".spec/shared/business/media/photos/unrelated.jpg": {
+      "url": "/media/photos/unrelated.jpg",
+      "kind": "photo",
+      "width": 800,
+      "height": 600
+    }
+  },
+  "video_groups": {},
+  "files": {}
+}

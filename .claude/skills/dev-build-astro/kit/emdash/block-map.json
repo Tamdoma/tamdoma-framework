@@ -1,7 +1,82 @@
 [
   {
-    "role": "body-prose",
-    "blockType": "body-prose",
+    "role": "hero",
+    "blockType": null,
+    "pageFields": [
+      "heading",
+      "content",
+      "cta",
+      "ctaText",
+      "ctaHref",
+      "subheadline",
+      "eyebrow",
+      "formTitle",
+      "submitLabel"
+    ],
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "content",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "cta",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "text",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "name": "ctaText",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "ctaHref",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "subheadline",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "eyebrow",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "formTitle",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "submitLabel",
+        "type": "string",
+        "required": false
+      }
+    ]
+  },
+  {
+    "role": "cta",
+    "blockType": "cta",
     "pageFields": null,
     "fields": [
       {
@@ -16,7 +91,52 @@
         "markdown": true
       },
       {
-        "name": "blocks",
+        "name": "content",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "ctaText",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "ctaHref",
+        "type": "string",
+        "required": false
+      }
+    ]
+  },
+  {
+    "role": "body-prose",
+    "blockType": "body-prose",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "content",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "intro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "eyebrow",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "items",
         "type": "repeater",
         "required": false,
         "items": [
@@ -30,55 +150,8 @@
             "type": "text",
             "required": false,
             "markdown": true
-          },
-          {
-            "name": "shape",
-            "type": "string",
-            "required": false
           }
         ]
-      }
-    ]
-  },
-  {
-    "role": "list-items",
-    "blockType": "list-items",
-    "pageFields": null,
-    "fields": [
-      {
-        "name": "items",
-        "type": "repeater",
-        "required": false,
-        "items": [
-          {
-            "name": "title",
-            "type": "string",
-            "required": false
-          },
-          {
-            "name": "description",
-            "type": "text",
-            "required": false,
-            "markdown": true
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "role": "callout",
-    "blockType": "callout",
-    "pageFields": null,
-    "fields": [
-      {
-        "name": "quote",
-        "type": "string",
-        "required": false
-      },
-      {
-        "name": "attribution",
-        "type": "string",
-        "required": false
       }
     ]
   },
@@ -97,9 +170,84 @@
         "type": "text",
         "required": false,
         "markdown": true
+      }
+    ]
+  },
+  {
+    "role": "list-items",
+    "blockType": "list-items",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
       },
       {
-        "name": "blocks",
+        "name": "intro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "content",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "items",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "role": "testimonials",
+    "blockType": "testimonials",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "intro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "items",
         "type": "repeater",
         "required": false,
         "items": [
@@ -110,7 +258,133 @@
             "markdown": true
           },
           {
-            "name": "shape",
+            "name": "attribution",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "author",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "detail",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "rating",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "role": "office-directory",
+    "blockType": "office-directory",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "intro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "items",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "address",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "phone",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "phoneHref",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "hours",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "rating",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "name": "outro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      }
+    ]
+  },
+  {
+    "role": "tv-appearances",
+    "blockType": "tv-appearances",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "intro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "items",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "heading",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "linkText",
             "type": "string",
             "required": false
           }
@@ -145,6 +419,171 @@
             "markdown": true
           }
         ]
+      },
+      {
+        "name": "outro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      }
+    ]
+  },
+  {
+    "role": "process-steps",
+    "blockType": "process-steps",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "content",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "steps",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "content",
+            "type": "text",
+            "required": false,
+            "markdown": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "role": "related-links",
+    "blockType": "related-links",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "intro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "content",
+        "type": "text",
+        "required": true,
+        "markdown": true
+      }
+    ]
+  },
+  {
+    "role": "child-listing",
+    "blockType": "child-listing",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "heading",
+        "type": "text",
+        "required": false
+      },
+      {
+        "name": "intro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "content",
+        "type": "text",
+        "required": true,
+        "markdown": true
+      },
+      {
+        "name": "outro",
+        "type": "text",
+        "required": false,
+        "markdown": true
+      }
+    ]
+  },
+  {
+    "role": "client-gallery",
+    "blockType": "client-gallery",
+    "pageFields": null,
+    "fields": [
+      {
+        "name": "headline",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "subhead",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "photos",
+        "type": "repeater",
+        "required": false,
+        "items": [
+          {
+            "name": "heading",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "caption",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "src",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "alt",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "width",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "height",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "candidates",
+            "type": "string",
+            "required": false
+          }
+        ]
       }
     ]
   },
@@ -173,164 +612,18 @@
     ]
   },
   {
-    "role": "process-steps",
-    "blockType": "process-steps",
+    "role": "callout",
+    "blockType": "callout",
     "pageFields": null,
     "fields": [
       {
-        "name": "steps",
-        "type": "repeater",
-        "required": false,
-        "items": [
-          {
-            "name": "step",
-            "type": "string",
-            "required": false
-          },
-          {
-            "name": "title",
-            "type": "string",
-            "required": false
-          },
-          {
-            "name": "description",
-            "type": "text",
-            "required": false,
-            "markdown": true
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "role": "cta",
-    "blockType": "cta",
-    "pageFields": null,
-    "fields": [
-      {
-        "name": "headline",
+        "name": "quote",
         "type": "string",
         "required": false
       },
       {
-        "name": "body",
-        "type": "text",
-        "required": false,
-        "markdown": true
-      },
-      {
-        "name": "ctaText",
+        "name": "attribution",
         "type": "string",
-        "required": false
-      },
-      {
-        "name": "ctaHref",
-        "type": "string",
-        "required": false
-      }
-    ]
-  },
-  {
-    "role": "related-links",
-    "blockType": "related-links",
-    "pageFields": null,
-    "fields": [
-      {
-        "name": "label",
-        "type": "string",
-        "required": true
-      }
-    ]
-  },
-  {
-    "role": "child-listing",
-    "blockType": "child-listing",
-    "pageFields": null,
-    "fields": [
-      {
-        "name": "title",
-        "type": "string",
-        "required": true
-      },
-      {
-        "name": "description",
-        "type": "text",
-        "required": true,
-        "markdown": true
-      },
-      {
-        "name": "disclaimer",
-        "type": "text",
-        "required": false
-      }
-    ]
-  },
-  {
-    "role": "client-gallery",
-    "blockType": "client-gallery",
-    "pageFields": null,
-    "fields": [
-      {
-        "name": "images",
-        "type": "repeater",
-        "required": false,
-        "items": [
-          {
-            "name": "slot",
-            "type": "string",
-            "required": false
-          },
-          {
-            "name": "media_path",
-            "type": "image",
-            "required": false
-          },
-          {
-            "name": "media_path_alt",
-            "type": "string",
-            "required": false
-          }
-        ]
-      },
-      {
-        "name": "items",
-        "type": "repeater",
-        "required": false,
-        "items": [
-          {
-            "name": "title",
-            "type": "string",
-            "required": false
-          },
-          {
-            "name": "description",
-            "type": "text",
-            "required": false,
-            "markdown": true
-          }
-        ]
-      },
-      {
-        "name": "blocks",
-        "type": "repeater",
-        "required": false,
-        "items": [
-          {
-            "name": "content",
-            "type": "text",
-            "required": false,
-            "markdown": true
-          },
-          {
-            "name": "shape",
-            "type": "string",
-            "required": false
-          }
-        ]
-      },
-      {
-        "name": "disclaimer",
-        "type": "text",
         "required": false
       }
     ]
@@ -341,52 +634,22 @@
     "pageFields": null,
     "fields": [
       {
-        "name": "county",
-        "type": "string",
-        "required": false
-      }
-    ]
-  },
-  {
-    "role": "hero",
-    "blockType": null,
-    "pageFields": [
-      "eyebrow",
-      "heading",
-      "subheadline",
-      "body",
-      "ctaText",
-      "ctaHref"
-    ],
-    "fields": [
-      {
         "name": "eyebrow",
         "type": "text",
         "required": false
       },
       {
-        "name": "heading",
-        "type": "text",
-        "required": true
-      },
-      {
-        "name": "subheadline",
-        "type": "text",
-        "required": false
-      },
-      {
-        "name": "body",
-        "type": "text",
-        "required": false,
-        "markdown": true
-      },
-      {
-        "name": "ctaText",
+        "name": "headline",
         "type": "string",
         "required": false
       },
       {
-        "name": "ctaHref",
+        "name": "subhead",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "county",
         "type": "string",
         "required": false
       }

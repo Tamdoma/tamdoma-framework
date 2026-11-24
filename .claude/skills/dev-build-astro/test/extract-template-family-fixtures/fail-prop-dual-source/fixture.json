@@ -1,0 +1,11 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["PAGE_DATA_MISFIT PROP_DUAL_SOURCE plumbing service-pages/plumbing.md:8 hero ctaText"],
+      "expectMisfitCounts": { "PROP_DUAL_SOURCE": 1 }
+    }
+  ]
+}

@@ -4,7 +4,23 @@
   "pages": ["plumbing"],
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-hero-service", "shape": "hero", "content_mapping": "hero", "props": { "eyebrow": "Acme Home Services" } }
+      {
+        "order": 1,
+        "component": "comp-hero-service",
+        "shape": "hero",
+        "content_mapping": "hero",
+        "props": { "eyebrow": "Acme Home Services" },
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-service",
+          "props": {
+            "heading": { "ref": "hero" },
+            "content": { "ref": "hero" }
+          },
+          "shown": ["heading", "content"]
+        }
+      }
     ]
   }
 }

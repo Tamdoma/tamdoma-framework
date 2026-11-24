@@ -8,7 +8,7 @@
  * src\/emdash\/block-registry.ts when present. Select display uses
  * humanizeLabel, the same readable transform conversion uses for fallbacks.
  * Missing seed or pages\/kind fails fast; missing optional fields
- * (body\/blocks\/cta_text) are skipped for smaller schemas.
+ * (content\/blocks\/cta_text) are skipped for smaller schemas.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -174,7 +174,7 @@ export function deriveExpectedLabels(projectRoot: string): ExpectedLabels {
   const bySlug = new Map<string, SeedField>();
   for (const field of fields) bySlug.set(field.slug, field);
 
-  const fieldSlugs: string[] = ["title", "kind", "body", "blocks", "cta_text"];
+  const fieldSlugs: string[] = ["title", "kind", "content", "blocks", "cta_text"];
   const fieldLabels: string[] = [];
   for (const slug of fieldSlugs) {
     const field: SeedField | undefined = bySlug.get(slug);

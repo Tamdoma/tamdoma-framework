@@ -1,0 +1,10 @@
+{
+  "families": [
+    {
+      "family": "locations",
+      "composition": "location.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["TABLE_COLUMNS", "harrison.md"]
+    }
+  ]
+}

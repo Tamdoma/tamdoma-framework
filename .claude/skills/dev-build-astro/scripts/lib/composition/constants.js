@@ -10,7 +10,7 @@ const COMPONENT_ID_REGEX = /^comp-[a-z0-9]+(-[a-z0-9]+)*$/;
 // Defining props owned by the canonical dataSource pipeline per declared role.
 // Composition props must never supply these — writer-bound and dataSource-bound alike.
 const DATASOURCE_OWNED_DEFINING_PROPS = {
-  'related-links': ['links']
+  'related-links': ['items']
 };
 // Projections that are per-consuming-page by contract: an explicit variant is mandatory.
 const VARIANT_MANDATORY_PROJECTIONS = new Set(['related-page-routes']);

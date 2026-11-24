@@ -169,6 +169,12 @@ test('batching boundary: resolver families -> _content-batch-assignments.yaml sc
   const membersFile = path.join(tmp, 'members.json');
   fs.writeFileSync(membersFile, JSON.stringify(published.script_families.service));
   const outDir = path.join(tmp, 'extracted');
+  // extract-template-family requires the media/component maps; the fixture has
+  // no media wiring, so an empty-map stub satisfies the required flag.
+  const siteMediaMap = path.join(tmp, 'site-media-map.json');
+  fs.writeFileSync(siteMediaMap, JSON.stringify({
+    $schema: 'site-media-map-v1', entries: {}, video_groups: {}, files: {},
+  }));
 
   const r = run(['bun', extractorScript,
     '--family', 'service',
@@ -176,6 +182,8 @@ test('batching boundary: resolver families -> _content-batch-assignments.yaml sc
     '--members', membersFile,
     '--writer-manifest', path.join(fixtureRoot, 'writer-manifest.yaml'),
     '--writer', fixtureRoot,
+    '--site-media-map', siteMediaMap,
+    '--component-map', path.join(fixtureRoot, 'project/component-library/_component-map.json'),
     '--out', outDir]);
   expect(r.code === 0, 'extractor exited ' + r.code + ': ' + r.stdout + r.stderr).toBe(true);
 

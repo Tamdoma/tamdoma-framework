@@ -1,63 +1,51 @@
 {
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-industry",
-    "blocks": [],
-    "heading": "Cleaning Services for Restaurants",
-    "subheadline": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
-    "body": "",
-    "eyebrow": "Acme Home Services"
-  },
-  "process": {
-    "sectionId": "process",
-    "parseStatus": "structured",
-    "component": "comp-section-process",
-    "blocks": [
-      {
-        "heading": "Our Restaurant Process",
-        "content": "1. Assessment: We walk your kitchen and document problem areas.\n2. Deep Clean: Degreasing, sanitizing, and floor work after hours.\n3. Maintenance: Scheduled recurring service with inspection reports.",
-        "shape": "process-steps"
-      }
-    ],
-    "steps": [
-      {
-        "step": 1,
-        "title": "Assessment",
-        "description": "We walk your kitchen and document problem areas."
-      },
-      {
-        "step": 2,
-        "title": "Deep Clean",
-        "description": "Degreasing, sanitizing, and floor work after hours."
-      },
-      {
-        "step": 3,
-        "title": "Maintenance",
-        "description": "Scheduled recurring service with inspection reports."
-      }
-    ]
-  },
-  "related": {
-    "sectionId": "related",
-    "parseStatus": "structured",
-    "component": "comp-section-links",
-    "blocks": [
-      {
-        "heading": "Related Pages",
-        "content": "- [Restaurant Kitchen Cleaning](/services/kitchen-cleaning/)\n- [Health Inspection Prep](/services/inspection-prep/)",
-        "shape": "bullets"
-      }
-    ],
-    "links": [
-      {
-        "label": "Restaurant Kitchen Cleaning",
-        "href": "/services/kitchen-cleaning/"
-      },
-      {
-        "label": "Health Inspection Prep",
-        "href": "/services/inspection-prep/"
-      }
-    ]
+  "slug": "restaurants",
+  "route": "/industries/restaurants",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-industry",
+      "heading": "Cleaning Services for Restaurants",
+      "content": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
+      "eyebrow": "Acme Home Services"
+    },
+    "process": {
+      "sectionId": "process",
+      "parseStatus": "structured",
+      "component": "comp-section-process",
+      "heading": "Our Restaurant Process",
+      "steps": [
+        {
+          "title": "Assessment",
+          "content": "We walk your kitchen and document problem areas."
+        },
+        {
+          "title": "Deep Clean",
+          "content": "Degreasing, sanitizing, and floor work after hours."
+        },
+        {
+          "title": "Maintenance",
+          "content": "Scheduled recurring service with inspection reports."
+        }
+      ]
+    },
+    "related": {
+      "sectionId": "related",
+      "parseStatus": "structured",
+      "component": "comp-section-links",
+      "heading": "Related Pages",
+      "items": [
+        {
+          "title": "Restaurant Kitchen Cleaning",
+          "href": "/services/kitchen-cleaning/"
+        },
+        {
+          "title": "Health Inspection Prep",
+          "href": "/services/inspection-prep/"
+        }
+      ]
+    }
   }
 }

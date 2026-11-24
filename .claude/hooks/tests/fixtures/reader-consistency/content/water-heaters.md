@@ -3,12 +3,12 @@ slug: water-heaters
 page_type: service
 route: /water-heaters/
 ---
-# Water Heaters
-
 <!-- section: hero -->
-Water Heaters handled fast and clean by licensed local plumbers.
+# Water Heaters
+Handled fast and clean by licensed local plumbers.
 
 <!-- /section -->
+
 <!-- section: body -->
 ### What we fix
 

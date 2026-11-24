@@ -8,40 +8,41 @@
  *   bun generate-emdash-block-map.ts --check  exit 0 iff the committed map
  *                                             equals regenerated output
  *
- * Field mapping: walk each contract `fields` path in order. A path
- * `X[].<leaf>` on a non-text-only role groups into a repeater field
- * `{ name: X, type: "repeater", required, items: [...] }` (EmDash repeaters
- * forbid nesting, so items hold one level of leaf fields). `blocks[].shape`
- * is preserved as a `shape` string sub-field inside the `blocks` repeater;
- * a group whose sub-fields would be shape-only is omitted (hero, and every
- * role whose only `blocks[]` path is the shape). Image leaves gain a
- * `<leaf>_alt` string sibling, inside repeaters too. Leaves in
- * `{ body, content, answer, description, text }` get `markdown: true`;
- * short scalar leaves (`label`, `title`, `headline`, `ctaText`,
- * `ctaHref`, `quote`, `attribution`, `question`, `step`, `slot`,
- * `county`, `value`, `shape`) are `{ type: "string" }`; other scalar
- * leaves are `{ type: "text" }`. A field or item is `required` iff its
- * path's top segment (before `.` or `[`) is in the role's
- * `required_fields`.
+ * Field mapping: walk each role's component_props in order. A scalar prop
+ * (bare kind string) emits one leaf field. A collection prop (object spec
+ * with item_fields) emits one repeater field whose items are the item_fields
+ * leaves; EmDash repeaters forbid nesting, so a nested spec (groups.items)
+ * flattens its member leaves into the same repeater. A field or sub-field is
+ * required iff the prop's top-level name is in the role's required_fields or
+ * the leaf is named in the collection spec's required list.
+ *
+ * Leaf typing: leaves in { body, content, intro, outro, answer } are
+ * { type: "text", markdown: true }; short scalar leaves ({ label, title,
+ * headline, text, ctaText, ctaHref, href, phoneHref, quote, attribution,
+ * question, county, value, links, src, alt, width, height, candidates, name,
+ * address, phone, hours, rating, author, source, detail, linkText,
+ * formTitle, submitLabel, subhead }) are { type: "string" }; every
+ * other leaf is { type: "text" } (heading, eyebrow, caption).
  *
  * Carve-out (locked text-only scope): `related-links`, `child-listing` and
- * `service-area-grid` keep the pre-repeater scalar mapping verbatim — leaf
- * names as flat `text`/`string` fields, `blocks[].shape` dropped, and
- * their list data arrives from menus, collections or code (`related-links`
- * drops `*href`, `child-listing` drops `*href`, `service-area-grid`
- * drops `*links`).
+ * `service-area-grid` flatten each collection prop's item leaves into the
+ * same flat text/string field list as scalar props — no repeater fields —
+ * because their list data arrives from menus, collections or code
+ * (`related-links` drops `*href`, `child-listing` drops `*href`,
+ * `service-area-grid` drops `*links`).
  *
  * Notes: drop patterns match the leaf name by suffix (`*href` = leaf ends
- * with `href`, case-insensitive). `hero` gets `blockType: null`,
- * `pageFields` as the string name list, and the full field defs in
- * `fields`; every other role keeps the plain role string as `blockType`
- * (N1) with `pageFields: null`. No slug derivation here — collection slugs
- * come from toSchemaSlug.
+ * with `href`, case-insensitive); first field under a given leaf name wins.
+ * hero gets blockType: null, pageFields as the string name list, and
+ * the full field defs in fields; every other role keeps the plain role
+ * string as blockType (N1) with pageFields: null. No slug derivation here —
+ * collection slugs come from toSchemaSlug.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   SECTION_SHAPE_VOCABULARY,
+  type CollectionSpec,
   type SectionShapeEntry,
 } from '../../_shared/schemas/section-shape-contract';
 
@@ -68,23 +69,51 @@ export interface BlockMapRow {
 }
 
 const OUTPUT_PATH = join(import.meta.dir, '..', 'kit', 'emdash', 'block-map.json');
-const DROP_PATH = 'blocks[].shape';
-const MARKDOWN_LEAVES = new Set(['body', 'content', 'answer', 'description', 'text']);
+const MARKDOWN_LEAVES = new Set(['body', 'content', 'intro', 'outro', 'answer']);
 const SHORT_LEAVES = new Set([
   'label',
   'title',
   'headline',
+  'text',
   'ctaText',
   'ctaHref',
+  'href',
+  'phoneHref',
   'quote',
   'attribution',
   'question',
-  'step',
-  'slot',
   'county',
   'value',
-  'shape',
+  'links',
+  'src',
+  'alt',
+  'width',
+  'height',
+  'candidates',
+  'name',
+  'address',
+  'phone',
+  'hours',
+  'rating',
+  'author',
+  'source',
+  'detail',
+  'linkText',
+  'formTitle',
+  'submitLabel',
+  'subhead',
 ]);
+
+const toField = (leaf: string, required: boolean): BlockMapSubField => {
+  if (SHORT_LEAVES.has(leaf)) return { name: leaf, type: 'string', required };
+  const field: BlockMapSubField = { name: leaf, type: 'text', required };
+  if (MARKDOWN_LEAVES.has(leaf)) field.markdown = true;
+  return field;
+};
+
+const leafRequired = (propRequired: boolean, spec: CollectionSpec, leaf: string): boolean =>
+  propRequired || (spec.required ?? []).includes(leaf);
+
 const TEXT_ONLY_ROLES = new Set(['related-links', 'child-listing', 'service-area-grid']);
 const ROLE_LEAF_DROPS: Record<string, readonly string[]> = {
   'related-links': ['*href'],
@@ -92,76 +121,44 @@ const ROLE_LEAF_DROPS: Record<string, readonly string[]> = {
   'service-area-grid': ['*links'],
 };
 
-const leafOf = (path: string): string => path.split('.').pop()!.replace(/\[\]$/, '');
-const topOf = (path: string): string => path.split(/[.\[]/, 1)[0];
 const dropsLeaf = (role: string, leaf: string): boolean =>
   (ROLE_LEAF_DROPS[role] ?? []).some((pattern) =>
     leaf.toLowerCase().endsWith(pattern.slice(1).toLowerCase())
   );
 
-const toField = (leaf: string, required: boolean): BlockMapSubField => {
-  if (leaf === 'media_path') return { name: leaf, type: 'image', required };
-  if (SHORT_LEAVES.has(leaf)) return { name: leaf, type: 'string', required };
-  const field: BlockMapSubField = { name: leaf, type: 'text', required };
-  if (MARKDOWN_LEAVES.has(leaf)) field.markdown = true;
-  return field;
-};
-
-/** Appends a leaf field plus its _alt image sibling when image-typed. */
-const pushLeaf = (
-  list: BlockMapField[] | BlockMapSubField[],
-  leaf: string,
-  required: boolean,
-): void => {
-  if (list.some((field) => field.name === leaf || field.name === `${leaf}_alt`)) return;
-  const field = toField(leaf, required);
-  list.push(field);
-  if (field.type === 'image') {
-    list.push({ name: `${leaf}_alt`, type: 'string', required: field.required });
-  }
-};
-
-/** Finds or creates the repeater group for `top` and returns its items. */
-const repeaterItems = (
-  fields: BlockMapField[],
-  top: string,
-  required: boolean,
-): BlockMapSubField[] => {
-  const existing = fields.find((field) => field.name === top && field.type === 'repeater');
-  if (existing !== undefined && existing.items !== undefined) return existing.items;
-  const items: BlockMapSubField[] = [];
-  fields.push({ name: top, type: 'repeater', required, items });
-  return items;
-};
+/** Emits the repeater items for a collection spec: its own item_fields plus
+ * any nested spec's items flattened into the same one-level list. */
+const collectionItems = (spec: CollectionSpec, propRequired: boolean): BlockMapSubField[] => [
+  ...spec.item_fields.map((leaf) => toField(leaf, leafRequired(propRequired, spec, leaf))),
+  ...Object.values(spec.nested ?? {}).flatMap((nested) => collectionItems(nested, propRequired)),
+];
 
 const roleFields = (entry: SectionShapeEntry): BlockMapField[] => {
   const required = entry.required_fields as readonly string[];
   const fields: BlockMapField[] = [];
   const textOnly = TEXT_ONLY_ROLES.has(entry.role);
-  for (const path of entry.fields) {
-    const top = topOf(path);
-    const leaf = leafOf(path);
-    const fieldRequired = required.includes(top);
+  for (const [prop, spec] of Object.entries(entry.component_props)) {
+    const propRequired = required.includes(prop);
+    if (typeof spec === 'string') {
+      if (fields.every((field) => field.name !== prop)) fields.push(toField(prop, propRequired));
+      continue;
+    }
     if (textOnly) {
-      if (path === DROP_PATH) continue;
-      if (dropsLeaf(entry.role, leaf)) continue;
-      pushLeaf(fields, leaf, fieldRequired);
+      for (const leaf of collectionItems(spec, propRequired)) {
+        if (dropsLeaf(entry.role, leaf.name)) continue;
+        if (fields.some((field) => field.name === leaf.name)) continue;
+        fields.push(leaf);
+      }
       continue;
     }
-    if (path.includes('[')) {
-      pushLeaf(repeaterItems(fields, top, fieldRequired), leaf, fieldRequired);
-      continue;
-    }
-    pushLeaf(fields, leaf, fieldRequired);
+    fields.push({
+      name: prop,
+      type: 'repeater',
+      required: propRequired,
+      items: collectionItems(spec, propRequired),
+    });
   }
-  // A repeater group that ends up with only the shape sub-field carries no
-  // editable content: drop it.
-  return fields.filter(
-    (field) =>
-      field.type !== 'repeater' ||
-      field.items === undefined ||
-      field.items.some((item) => item.name !== 'shape'),
-  );
+  return fields;
 };
 
 export function buildBlockMap(): BlockMapRow[] {
@@ -176,7 +173,8 @@ export function buildBlockMap(): BlockMapRow[] {
   });
 }
 
-const render = (): string => `${JSON.stringify(buildBlockMap(), null, 2)}\n`;
+const render = (): string => `${JSON.stringify(buildBlockMap(), null, 2)}
+`;
 
 if (import.meta.main) {
   const args = process.argv.slice(2);

@@ -1,12 +1,15 @@
 {
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-service",
-    "blocks": [],
-    "heading": "Plumbing Services in Harrison",
-    "subheadline": "Fast, licensed plumbing for Harrison homes and businesses.",
-    "body": "",
-    "eyebrow": "Acme Home Services"
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "Plumbing Services in Harrison",
+      "content": "Fast, licensed plumbing for Harrison homes and businesses.",
+      "eyebrow": "Acme Home Services"
+    }
   }
 }

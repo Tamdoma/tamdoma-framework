@@ -4,7 +4,22 @@
   "templateType": "service",
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-section-content", "content_mapping": ["detail", "intro"], "consumer": "service-body" }
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "shape": "body-prose",
+        "content_mapping": ["detail", "intro"],
+        "consumer": "service-body",
+        "binding": {
+          "consumer_id": "service-body",
+          "sources": ["detail", "intro"],
+          "component": "comp-section-content",
+          "props": {
+            "items": { "ref": ["detail", "intro"] }
+          },
+          "shown": ["items"]
+        }
+      }
     ]
   }
 }

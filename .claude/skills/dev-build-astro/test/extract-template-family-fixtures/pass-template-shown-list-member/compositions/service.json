@@ -11,10 +11,6 @@
         "component": "comp-features",
         "shape": "list-items",
         "content_mapping": "types",
-        "props": {
-          "heading": "Property Types",
-          "body": ""
-        },
         "binding": {
           "consumer_id": "types",
           "sources": [
@@ -25,7 +21,7 @@
             "heading": {
               "ref": "types"
             },
-            "body": {
+            "intro": {
               "ref": "types"
             },
             "items": {
@@ -34,7 +30,7 @@
           },
           "shown": [
             "heading",
-            "body",
+            "intro",
             "items"
           ]
         }

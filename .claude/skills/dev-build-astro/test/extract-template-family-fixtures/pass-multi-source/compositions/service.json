@@ -1,0 +1,27 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "shape": "body-prose",
+        "content_mapping": ["intro", "detail"],
+        "consumer": "service-body",
+        "binding": {
+          "consumer_id": "service-body",
+          "sources": ["intro", "detail"],
+          "component": "comp-section-content",
+          "props": {
+            "heading": { "ref": "intro" },
+            "content": { "ref": "intro" },
+            "items": { "ref": "detail" }
+          },
+          "shown": ["heading", "content", "items"]
+        }
+      }
+    ]
+  }
+}

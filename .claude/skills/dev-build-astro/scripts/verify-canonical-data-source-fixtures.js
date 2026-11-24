@@ -161,7 +161,7 @@ record('fail-empty-dataset', () => {
 record('fail-props-owned-links', () => {
   const propsOwnedLinks = runVerifier('fail-props-owned-links');
   assert(propsOwnedLinks.status !== 0, `fail-props-owned-links should fail\n${propsOwnedLinks.output}`);
-  assert(propsOwnedLinks.output.includes('dataSource-owned defining prop "links"'), `fail-props-owned-links should report the dataSource-owned defining prop violation\n${propsOwnedLinks.output}`);
+  assert(propsOwnedLinks.output.includes('dataSource-owned defining prop "items"'), `fail-props-owned-links should report the dataSource-owned defining prop violation\n${propsOwnedLinks.output}`);
 });
 
 record('variant-mandatory-negative', () => {

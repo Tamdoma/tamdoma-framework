@@ -10,15 +10,37 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
   SECTION_SHAPE_VOCABULARY,
-  type SectionRole,
 } from '../../skills/_shared/schemas/section-shape-contract';
 
 const require = createRequire(import.meta.url);
 const sectionContract = require(
   path.resolve(__dirname, '../../skills/dev-build-astro/scripts/lib/composition/section-contract.js'),
-) as { FIELD_ROLES_BY_ROLE?: Map<string, Map<string, string>> };
+) as {
+  FIELD_ROLES_BY_ROLE?: Map<string, Map<string, string>>;
+  NARRATIVE_FIELD_PATHS_BY_ROLE?: Record<string, string[]>;
+};
 
 const VALID_ROLES = new Set(['copy', 'link', 'asset', 'structure']);
+
+// D3 role table: the props each role's component_props map declares.
+const COMPONENT_PROPS_BY_ROLE: Record<string, string[]> = {
+  hero: ['heading', 'content', 'cta', 'ctaText', 'ctaHref', 'subheadline', 'eyebrow', 'formTitle', 'submitLabel'],
+  cta: ['heading', 'body', 'content', 'ctaText', 'ctaHref'],
+  'body-prose': ['heading', 'content', 'intro', 'eyebrow', 'items'],
+  'section-intro': ['heading', 'body'],
+  'list-items': ['heading', 'intro', 'content', 'items'],
+  testimonials: ['heading', 'intro', 'items'],
+  'office-directory': ['heading', 'intro', 'items', 'outro'],
+  'tv-appearances': ['heading', 'intro', 'items'],
+  faq: ['heading', 'items', 'outro'],
+  'process-steps': ['heading', 'content', 'steps'],
+  'related-links': ['heading', 'intro', 'items'],
+  'child-listing': ['heading', 'intro', 'items', 'outro', 'groups'],
+  'client-gallery': ['headline', 'subhead', 'photos'],
+  stats: ['stats'],
+  callout: ['quote', 'attribution'],
+  'service-area-grid': ['eyebrow', 'headline', 'subhead', 'items'],
+};
 
 describe('section vocabulary field roles', () => {
   test('every vocabulary entry declares field_roles keyed exactly by fields', () => {
@@ -31,6 +53,26 @@ describe('section vocabulary field roles', () => {
     }
   });
 
+  test('no entry carries extractor_projection or blocks paths', () => {
+    for (const entry of SECTION_SHAPE_VOCABULARY) {
+      expect('extractor_projection' in entry, `${entry.role} carries extractor_projection`).toBe(false);
+      for (const fieldPath of entry.fields) {
+        expect(fieldPath.startsWith('blocks'), `${entry.role}:${fieldPath} is a blocks path`).toBe(false);
+      }
+    }
+  });
+
+  test('component_props keys match the D3 role table per role', () => {
+    for (const entry of SECTION_SHAPE_VOCABULARY) {
+      const expected = COMPONENT_PROPS_BY_ROLE[entry.role];
+      expect(expected, `${entry.role} missing from expected prop table`).not.toBeUndefined();
+      expect(
+        Object.keys(entry.component_props).sort(),
+        `${entry.role} component_props keys`,
+      ).toEqual([...expected].sort());
+    }
+  });
+
   test('every field path carries exactly one valid role', () => {
     for (const entry of SECTION_SHAPE_VOCABULARY) {
       const roles = (entry as { field_roles: Record<string, string> }).field_roles;
@@ -40,18 +82,21 @@ describe('section vocabulary field roles', () => {
     }
   });
 
-  test('link, asset and structure paths are classed as declared', () => {
-    const byRole = new Map(SECTION_SHAPE_VOCABULARY.map((entry) => [entry.role, entry]));
-    const roleOf = (role: SectionRole, fieldPath: string): string =>
+  test('link, asset and copy paths are classed as declared', () => {
+    const byRole = new Map<string, (typeof SECTION_SHAPE_VOCABULARY)[number]>(SECTION_SHAPE_VOCABULARY.map((entry) => [entry.role, entry]));
+    const roleOf = (role: string, fieldPath: string): string =>
       (byRole.get(role) as { field_roles: Record<string, string> }).field_roles[fieldPath];
     expect(roleOf('cta', 'ctaHref')).toBe('link');
-    expect(roleOf('related-links', 'links[].href')).toBe('link');
+    expect(roleOf('related-links', 'items[].href')).toBe('link');
     expect(roleOf('child-listing', 'items[].href')).toBe('link');
+    expect(roleOf('child-listing', 'groups[].items[].href')).toBe('link');
     expect(roleOf('service-area-grid', 'items[].links')).toBe('link');
-    expect(roleOf('client-gallery', 'images[].slot')).toBe('asset');
-    expect(roleOf('client-gallery', 'images[].media_path')).toBe('asset');
-    expect(roleOf('body-prose', 'blocks[].shape')).toBe('structure');
-    expect(roleOf('body-prose', 'blocks[].content')).toBe('copy');
+    expect(roleOf('office-directory', 'items[].phoneHref')).toBe('link');
+    expect(roleOf('tv-appearances', 'items[].href')).toBe('link');
+    expect(roleOf('client-gallery', 'photos[].src')).toBe('asset');
+    expect(roleOf('client-gallery', 'photos[].alt')).toBe('asset');
+    expect(roleOf('testimonials', 'items[].content')).toBe('copy');
+    expect(roleOf('office-directory', 'items[].address')).toBe('copy');
     expect(roleOf('cta', 'ctaText')).toBe('copy');
   });
 
@@ -59,7 +104,19 @@ describe('section vocabulary field roles', () => {
     const roles = sectionContract.FIELD_ROLES_BY_ROLE;
     expect(roles, 'section-contract.js exposes FIELD_ROLES_BY_ROLE').not.toBeUndefined();
     expect(roles!.get('cta')!.get('ctaHref')).toBe('link');
-    expect(roles!.get('client-gallery')!.get('images[].media_path')).toBe('asset');
-    expect(roles!.get('body-prose')!.get('blocks[].content')).toBe('copy');
+    expect(roles!.get('client-gallery')!.get('photos[].src')).toBe('asset');
+    expect(roles!.get('related-links')!.get('items[].href')).toBe('link');
+  });
+
+  test('every narrative path is classed copy through FIELD_ROLES_BY_ROLE', () => {
+    const narrative = sectionContract.NARRATIVE_FIELD_PATHS_BY_ROLE;
+    const roles = sectionContract.FIELD_ROLES_BY_ROLE;
+    expect(narrative, 'section-contract.js exposes NARRATIVE_FIELD_PATHS_BY_ROLE').not.toBeUndefined();
+    expect(roles, 'section-contract.js exposes FIELD_ROLES_BY_ROLE').not.toBeUndefined();
+    for (const [role, paths] of Object.entries(narrative!)) {
+      for (const fieldPath of paths) {
+        expect(roles!.get(role)!.get(fieldPath), `${role}:${fieldPath} narrative role`).toBe('copy');
+      }
+    }
   });
 });

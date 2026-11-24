@@ -39,7 +39,7 @@
       "parseStatus": "structured",
       "component": "comp-section-benefits",
       "heading": "What the review gives you",
-      "body": "**Headline:** See what was wrong, and what it cost\n**Supporting copy:** The review comes back as one page. The list shows what was wrong in your books for that month and what it cost you.\n\n> \"First time in six years I knew my prime cost before the month was over.\"\n> — owner, taqueria, Austin TX\n>\n> One Ledgerline owner's words. They are not a promise of what your review will show.\n\n**Headline:** Your books, read by people who only do restaurants\n**Supporting copy:** Ledgerline works with restaurants only. Our founder, Priya Raman, was a restaurant controller before she started the company in 2019.\n\n**Headline:** A look at how Ledgerline works, on your own numbers\n**Supporting copy:** You see what we find in a real month of your books before you decide anything. The review itself is free.",
+      "body": "**Headline:** See what was wrong, and what it cost\n**Supporting copy:** The review comes back as one page. The list shows what was wrong in your books for that month and what it cost you.\n\n> \"First time in six years I knew my prime cost before the month was over.\"\n> \u2014 owner, taqueria, Austin TX\n>\n> One Ledgerline owner's words. They are not a promise of what your review will show.\n\n**Headline:** Your books, read by people who only do restaurants\n**Supporting copy:** Ledgerline works with restaurants only. Our founder, Priya Raman, was a restaurant controller before she started the company in 2019.\n\n**Headline:** A look at how Ledgerline works, on your own numbers\n**Supporting copy:** You see what we find in a real month of your books before you decide anything. The review itself is free.",
       "items": [
         {
           "title": "See what was wrong, and what it cost",
@@ -84,7 +84,7 @@
       "parseStatus": "structured",
       "component": "comp-section-social",
       "heading": "Who Ledgerline Is",
-      "body": "Ledgerline is a remote bookkeeping service for restaurants only. Founded in 2019 by Priya Raman, a former restaurant controller. About 140 independent restaurants in 22 states.\n\nWhat Ledgerline does for its clients: Your books, closed by the 10th. Every month.\n\nThe free review is separate from that. It covers one past month.\n\n> \"First time in six years I knew my prime cost before the month was over.\"\n> — owner, taqueria, Austin TX\n\n> \"I got my Sundays back.\"\n> — owner, two-location cafe, Portland OR\n\nI ran the numbers for a restaurant group for nine years. The owners who made it weren't the best cooks. They were the ones who knew their food cost on Tuesday, not in April. Ledgerline exists so you can be one of them.\n\n— Priya Raman, owner and founder"
+      "body": "Ledgerline is a remote bookkeeping service for restaurants only. Founded in 2019 by Priya Raman, a former restaurant controller. About 140 independent restaurants in 22 states.\n\nWhat Ledgerline does for its clients: Your books, closed by the 10th. Every month.\n\nThe free review is separate from that. It covers one past month.\n\n> \"First time in six years I knew my prime cost before the month was over.\"\n> \u2014 owner, taqueria, Austin TX\n\n> \"I got my Sundays back.\"\n> \u2014 owner, two-location cafe, Portland OR\n\nI ran the numbers for a restaurant group for nine years. The owners who made it weren't the best cooks. They were the ones who knew their food cost on Tuesday, not in April. Ledgerline exists so you can be one of them.\n\n\u2014 Priya Raman, owner and founder"
     },
     "form": {
       "sectionId": "form",
@@ -128,7 +128,7 @@
       "parseStatus": "structured",
       "component": "comp-section-finalcta",
       "heading": "Get one month of your books checked, free.",
-      "body": "> \"I got my Sundays back.\"\n> — owner, two-location cafe, Portland OR\n\n**Button:** Get my free review\n**Click Trigger:** Free. Four fields: name, restaurant, POS system, email.",
+      "body": "> \"I got my Sundays back.\"\n> \u2014 owner, two-location cafe, Portland OR\n\n**Button:** Get my free review\n**Click Trigger:** Free. Four fields: name, restaurant, POS system, email.",
       "ctaText": "Get my free review",
       "ctaHref": "#form"
     },
@@ -140,9 +140,9 @@
       "images": [
         {
           "slot": "hero",
-          "url": "/public/photos/ledgerline-desk.png",
           "alt": "A reconciled month-end close report on a restaurant desk",
-          "source": "media-manifest-v1"
+          "source": "media-manifest-v1",
+          "src": "/public/photos/ledgerline-desk.png"
         }
       ]
     },
@@ -150,13 +150,13 @@
       "sectionId": "footer-links",
       "parseStatus": "structured",
       "component": "comp-section-footer",
-      "links": [
+      "items": [
         {
-          "label": "Disclaimer",
+          "title": "Disclaimer",
           "href": "/disclaimer/"
         },
         {
-          "label": "Privacy Policy",
+          "title": "Privacy Policy",
           "href": "/privcy-policy/"
         }
       ]

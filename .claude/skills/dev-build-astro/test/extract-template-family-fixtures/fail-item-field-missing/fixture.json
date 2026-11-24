@@ -1,0 +1,10 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["ITEM_FIELD_MISSING", "plumbing.md:14", "href"]
+    }
+  ]
+}

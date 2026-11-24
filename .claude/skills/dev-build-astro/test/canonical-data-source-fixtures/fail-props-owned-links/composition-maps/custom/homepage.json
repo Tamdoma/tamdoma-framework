@@ -22,8 +22,8 @@
         "variant": "home"
       },
       "props": {
-        "links": [
-          { "label": "Hand-authored", "href": "/services/plumbing/" }
+        "items": [
+          { "title": "Hand-authored", "href": "/services/plumbing/" }
         ]
       }
     }

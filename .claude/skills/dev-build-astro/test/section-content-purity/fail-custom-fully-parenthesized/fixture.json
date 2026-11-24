@@ -3,7 +3,7 @@
   "slug": "homepage",
   "expectStatus": "fail",
   "expectIncludes": [
-    "SECTION_DISCLAIMER_IN_NARRATIVE:homepage/overview:body-prose:blocks[].content"
+    "SECTION_DISCLAIMER_IN_NARRATIVE:homepage/overview:body-prose:items[].content"
   ],
   "composition": {
     "$schema": "composition-v1",
@@ -27,9 +27,8 @@
         "sectionId": "overview",
         "parseStatus": "structured",
         "component": "comp-body-prose",
-        "blocks": [
+        "items": [
           {
-            "shape": "paragraphs",
             "content": "(All project photos are shared only after the client signs off.)"
           }
         ]

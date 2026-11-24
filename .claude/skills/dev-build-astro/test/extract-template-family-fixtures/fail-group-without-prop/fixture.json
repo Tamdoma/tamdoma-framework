@@ -1,0 +1,10 @@
+{
+  "families": [
+    {
+      "family": "locations",
+      "composition": "location.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["GROUP_WITHOUT_PROP", "harrison.md"]
+    }
+  ]
+}

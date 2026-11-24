@@ -1,30 +1,26 @@
 {
-  "service-body": {
-    "sectionId": "service-body",
-    "parseStatus": "structured",
-    "component": "comp-section-content",
-    "blocks": [
-      {
-        "heading": "Welcome",
-        "content": "Intro paragraph for service body.",
-        "shape": "body-prose"
-      },
-      {
-        "heading": "Repairs",
-        "content": "Detail paragraph for repairs.",
-        "shape": "body-prose"
-      }
-    ]
-  },
-  "cta": {
-    "sectionId": "cta",
-    "parseStatus": "structured",
-    "component": "comp-section-cta",
-    "blocks": [
-      {
-        "content": "Call today.",
-        "shape": "body-prose"
-      }
-    ]
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "service-body": {
+      "sectionId": "service-body",
+      "parseStatus": "structured",
+      "component": "comp-section-content",
+      "heading": "Welcome",
+      "content": "Intro paragraph for service body.",
+      "items": [
+        {
+          "heading": "Repairs",
+          "content": "Detail paragraph for repairs."
+        }
+      ]
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "body": "Call today."
+    }
   }
 }

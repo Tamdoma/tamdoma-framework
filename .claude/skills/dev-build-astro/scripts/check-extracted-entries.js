@@ -1154,7 +1154,12 @@ function main() {
       continue;
     }
     const pageData = readJson(dataFile, 'page-data');
-    const pageEntries = composition.$schema === 'composition-v1' ? pageData.sections : pageData;
+    // composition-v1 (custom/landing) wraps entries in sections; script-derived
+    // template data (pageType TEMPLATE, plan D9) uses the same envelope; older
+    // template files stay flat-keyed.
+    const pageEntries = composition.$schema === 'composition-v1' || pageData.pageType === 'TEMPLATE'
+      ? pageData.sections
+      : pageData;
     if (pageEntries === null || typeof pageEntries !== 'object' || Array.isArray(pageEntries)) {
       halt('INVALID_INPUT', dataFile + ': not a page-data entry map');
     }

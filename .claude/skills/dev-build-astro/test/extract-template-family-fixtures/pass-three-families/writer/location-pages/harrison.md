@@ -9,15 +9,12 @@ route: /locations/harrison/
 target_location: Harrison
 ---
 
-# Acme Home Services in Harrison
-
 <!-- section: hero -->
+# Acme Home Services in Harrison
 
 Serving Harrison homeowners since 2009.
 
 <!-- section: stats -->
-
-## Harrison by the Numbers
 
 | Value | Metric |
 | --- | --- |
@@ -30,10 +27,10 @@ Serving Harrison homeowners since 2009.
 ## Recent Work in Harrison
 
 ### Kitchen Repipe
-[View project](/work/kitchen-repipe/)
+Full repipe of a Harrison kitchen.
 
 ### Bathroom Remodel
-[View project](/work/bathroom-remodel/)
+Bathroom remodel finished on schedule.
 
 <!-- METADATA -->
 

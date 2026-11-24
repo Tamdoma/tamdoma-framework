@@ -1,0 +1,17 @@
+{
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "Plumbing Services in Harrison",
+      "content": "Fast, licensed plumbing for Harrison homes and businesses.",
+      "ctaText": "Call Now For Same-Day Service",
+      "ctaHref": "tel:+17168002847",
+      "eyebrow": "Acme Home Services"
+    }
+  }
+}

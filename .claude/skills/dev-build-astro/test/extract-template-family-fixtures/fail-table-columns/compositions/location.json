@@ -1,0 +1,25 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "location",
+  "pages": ["harrison"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-towns",
+        "shape": "child-listing",
+        "content_mapping": "towns",
+        "binding": {
+          "consumer_id": "towns",
+          "sources": ["towns"],
+          "component": "comp-section-towns",
+          "props": {
+            "heading": { "ref": "towns" },
+            "items": { "ref": "towns" }
+          },
+          "shown": ["heading", "items"]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "template-composition-v1",
+  "pages": ["plumbing"],
+  "templateType": "service",
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "shape": "body-prose",
+        "content_mapping": [
+          "intro",
+          "detail"
+        ],
+        "consumer": "service-body",
+        "props": {
+          "eyebrow": "First Topic"
+        },
+        "binding": {
+          "consumer_id": "service-body",
+          "sources": ["intro", "detail"],
+          "component": "comp-section-content",
+          "props": {
+            "items": { "ref": ["intro", "detail"] }
+          }
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-content",
+        "shape": "body-prose",
+        "content_mapping": "intro",
+        "consumer": "intro-again",
+        "props": {
+          "eyebrow": "Second Topic"
+        },
+        "binding": {
+          "consumer_id": "intro-again",
+          "sources": ["intro"],
+          "component": "comp-section-content",
+          "props": {
+            "heading": { "ref": "intro#welcome@heading" },
+            "items": { "ref": "intro" }
+          }
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-cta",
+        "shape": "cta",
+        "content_mapping": "cta",
+        "binding": {
+          "consumer_id": "cta",
+          "sources": ["cta"],
+          "component": "comp-section-cta",
+          "props": {
+            "body": { "ref": "cta" }
+          }
+        }
+      }
+    ]
+  }
+}

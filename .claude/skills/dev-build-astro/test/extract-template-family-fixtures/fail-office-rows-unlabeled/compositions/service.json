@@ -1,0 +1,25 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-office-directory",
+        "shape": "office-directory",
+        "content_mapping": "offices",
+        "binding": {
+          "consumer_id": "offices",
+          "sources": ["offices"],
+          "component": "comp-section-office-directory",
+          "props": {
+            "heading": { "ref": "offices" },
+            "items": { "ref": "offices" }
+          },
+          "shown": ["heading", "items"]
+        }
+      }
+    ]
+  }
+}

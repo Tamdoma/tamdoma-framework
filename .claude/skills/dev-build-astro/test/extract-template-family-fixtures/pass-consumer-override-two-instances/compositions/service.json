@@ -4,8 +4,46 @@
   "templateType": "service",
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-section-cta", "shape": "cta", "content_mapping": "cta", "consumer": "cta-top", "props": { "eyebrow": "Top" } },
-      { "order": 2, "component": "comp-section-cta", "shape": "cta", "content_mapping": "cta", "consumer": "cta-bottom", "props": { "eyebrow": "Bottom" } }
+      {
+        "order": 1,
+        "component": "comp-section-cta",
+        "shape": "cta",
+        "content_mapping": "cta",
+        "consumer": "cta-top",
+        "props": { "eyebrow": "Top" },
+        "binding": {
+          "consumer_id": "cta-top",
+          "sources": ["cta"],
+          "component": "comp-section-cta",
+          "props": {
+            "heading": { "ref": "cta" },
+            "body": { "ref": "cta" },
+            "ctaText": { "ref": "cta" },
+            "ctaHref": { "ref": "cta" }
+          },
+          "shown": ["heading", "body", "ctaText", "ctaHref"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-cta",
+        "shape": "cta",
+        "content_mapping": "cta",
+        "consumer": "cta-bottom",
+        "props": { "eyebrow": "Bottom" },
+        "binding": {
+          "consumer_id": "cta-bottom",
+          "sources": ["cta"],
+          "component": "comp-section-cta",
+          "props": {
+            "heading": { "ref": "cta" },
+            "body": { "ref": "cta" },
+            "ctaText": { "ref": "cta" },
+            "ctaHref": { "ref": "cta" }
+          },
+          "shown": ["heading", "body", "ctaText", "ctaHref"]
+        }
+      }
     ]
   }
 }
