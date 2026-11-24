@@ -34,7 +34,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, lifecycleKey, openDeclaredOutputWindow, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, setBindClaimProbe, lifecycleKey, openDeclaredOutputWindow, mutateHookStateStrict } = require('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
@@ -42,6 +42,7 @@ const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
 const SKILL_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.ts');
 const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
 const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-skill.ts');
+const START_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstart-lifecycle.ts');
 const RECHECK = path.join(SOURCE_ROOT, '.claude/hooks/scripts/recheck-completion.ts');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
 
@@ -1074,6 +1075,50 @@ test('lost-stop c2: a ledger event appended between the judged read and the writ
   });
   expect(write2.status, JSON.stringify(write2)).toBe('bound-claimed');
   expect(dispatches()[seed2.key].agent_id).toBe(seed2.worker);
+}, 90000);
+
+test('lost-stop c2: a file-ledger start landing between the position check and the persisted claim refuses and restores the record', () => {
+  // B check.review F1 (#865): file-mode SubagentStart publishes starts
+  // with no state lock, so a start can land after the position read inside
+  // the claim mutation yet before that mutation persists. The probe runs
+  // inside the locked mutation after the position check; the real
+  // SubagentStart hook appends its fact there, and the claim must never
+  // land on that superseded read.
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2e.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  convertForTest();
+
+  const record = dispatches()[seed.key];
+  let appendLanded = false;
+  const restoreProbe = setBindClaimProbe(() => {
+    const hook = runHook(START_HOOK, { session_id: SESSION, agent_id: seed.worker });
+    expect(hook.status, String(hook.stdout) + String(hook.stderr)).toBe(0);
+    appendLanded = readLedgerForTest(SESSION, seed.worker)?.events.at(-1)?.kind === 'start';
+    expect(appendLanded, 'the spawned start published before the claim persisted').toBe(true);
+  });
+  let write: ReturnType<typeof bindAndClaimDispatchAttempt> | undefined;
+  try {
+    write = bindAndClaimDispatchAttempt(seed.key, {
+      session_id: record.session_id,
+      opened_at: record.opened_at,
+      tool_use_id: record.tool_use_id,
+      agent_id: seed.worker,
+      judged_latest_event_index: 0,
+      claimed_at: record.claimed_at,
+      completed_at: record.completed_at
+    });
+  } finally {
+    restoreProbe();
+  }
+  expect(appendLanded, 'the probe appended a start during the claim write').toBe(true);
+  expect(write?.status).toBe('rejected');
+  expect(write?.status === 'rejected' ? write.reason : '').toContain('ledger advanced');
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBeUndefined();
+  expect(after.claimed_at).toBeUndefined();
 }, 90000);
 
 test('lost-stop c3: closing the first attempt after a second attempt passed keeps units complete and closes the phase', () => {
