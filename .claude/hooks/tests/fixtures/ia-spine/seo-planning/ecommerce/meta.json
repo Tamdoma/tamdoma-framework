@@ -8,8 +8,8 @@
     }
   ],
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case ecommerce",
-  "source_revision": "72730cf350926328611a2180973e7eccc9b9511c",
-  "recorded_at": "2026-11-24T18:13:10.766Z",
+  "source_revision": "e1392d1bf402a569abad5c1fd3984e03bea0d0c2",
+  "recorded_at": "2026-11-24T23:50:13.229Z",
   "claude_version": "2.1.331 (Claude Code)",
   "workspace": "website",
   "blueprint": "ecommerce-website",
@@ -20,8 +20,8 @@
     "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "total_cost_usd": 1.6372968,
-  "wall_ms": 245239,
+  "total_cost_usd": 1.6038150000000002,
+  "wall_ms": 256255,
   "sessions": [
     {
       "label": "seo-planning",
@@ -31,27 +31,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "2f6eec5e-4b07-4906-b8a7-828ad24d43e8",
+      "session_id": "5633c100-8f0d-4cfc-8b12-24c4612bad3c",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 46,
-          "outputTokens": 25015,
-          "cacheReadInputTokens": 1919324,
-          "cacheCreationInputTokens": 137542,
+          "inputTokens": 44,
+          "outputTokens": 26853,
+          "cacheReadInputTokens": 1909640,
+          "cacheCreationInputTokens": 127623,
           "webSearchRequests": 0,
-          "costUSD": 1.6372968,
+          "costUSD": 1.6038150000000002,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 8189,
-          "cacheCreationEphemeral5mInputTokens": 115796,
-          "cacheCreationEphemeral1hInputTokens": 21746,
+          "thinkingTokens": 7969,
+          "cacheCreationEphemeral5mInputTokens": 112111,
+          "cacheCreationEphemeral1hInputTokens": 15512,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 1.6372968,
-      "wall_ms": 245239,
+      "total_cost_usd": 1.6038150000000002,
+      "wall_ms": 256255,
       "launch_command": [
         "claude",
         "-p",
