@@ -384,7 +384,7 @@ Scan the generated `_component-library.html` for styling. Components must be sty
 This gate prevents unstyled component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
 
 **Section Band Gate (BLOCKING):**
-Check every `comp-section-*` `comp-wrapper` keeps its `data-section` root as the wrapper's first element child (contracts.md Wrapper Rules). A band or wrap div outside the root is lost when dev-build-astro copies from the root (#842).
+Check that the `data-section` root is a direct child of each `comp-section-*` `comp-wrapper` ([Wrapper Rules](../../kit/contracts.md#wrapper-rules)). A band or wrap div outside the root is lost when dev-build-astro copies from the root (#842).
 
 ```
 bun .claude/skills/design-create-components/scripts/verify-section-root-band.ts --library [output_path]/_component-library.html

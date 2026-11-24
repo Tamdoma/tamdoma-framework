@@ -1,6 +1,6 @@
 // Section-band rule check (kit/contracts.md Wrapper Rules): inside a
-// comp-section-* comp-wrapper the data-section root is the first element
-// child. An ancestor between wrapper and root (a band or wrap div) is refused —
+// comp-section-* comp-wrapper the data-section root is a direct child.
+// An ancestor between wrapper and root (a band or wrap div) is refused —
 // dev-build-astro copies from the root, so the band would be lost (#842).
 // Parser: dev-build-astro/scripts/lib/comp-section-scan.js. Element A is an
 // ancestor of root R inside wrapper W when A.start > W.start, A.start < R.start

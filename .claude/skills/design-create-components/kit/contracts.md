@@ -156,7 +156,7 @@ Each component in `_component-library.html` must have:
 - `id` must use the three-prefix convention: `comp-section-{root}`, `comp-block-{root}`, or `comp-{root}` (standalone)
 - `id` must be unique across the entire library
 - The inner element's `data-section` value equals the root name (strip `comp-section-`, `comp-block-`, or `comp-` prefix in that specificity order)
-- Inside a `comp-section-*` `comp-wrapper`, the `data-section` root is the first element child: no element (band, wrap or container div) sits between the wrapper and the root. A `comp-label` sibling is allowed. A band belongs on or inside the `data-section` root itself; two sections that share one band become one section with two blocks. Block and standalone wrappers are not checked.
+- Inside a `comp-section-*` `comp-wrapper`, the `data-section` root must be a direct child. A `comp-label` sibling is allowed. A band belongs on or inside the `data-section` root itself; two sections that share one band become one section with two blocks. Block and standalone wrappers are not checked.
 - Category label is informational (not parsed by automation)
 
 ### Section Padding Rule
