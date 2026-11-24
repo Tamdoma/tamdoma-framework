@@ -875,9 +875,9 @@ export type BindClaimResult =
 // stop's own position when the latest event was a stop, the entry's last
 // event position for the transcript rule (a start-only or event-less
 // entry), -1 when the worker has no ledger entry at all. The ledger
-// append lock is held across the judged read and the state persist, so
-// no fact lands between them and the published claim is never stale
-// (#865 F1/F6).
+// append lock covers the judged read through the state persist inside
+// the state lock, so no fact lands between them and the published claim
+// is never stale (#865 F1/F6).
 
 // Test seams mirroring setLedgerProcessLister: bindClaimProbe runs inside
 // the claim mutation after the position check (a ledger append may not
@@ -912,7 +912,11 @@ export function bindAndClaimDispatchAttempt(
   },
   now: number = Date.now()
 ): BindClaimResult {
-  const write = withLedgerAppendLock(() => mutateHookStateStrict((state): BindClaimResult => {
+  // The append lock is taken inside the state lock (the hold wrapper),
+  // so a claimant blocked on the state lock never keeps a resumed
+  // worker's SubagentStart from publishing — its 3 s deadline is shorter
+  // than the state lock wait (#865 F1 live contention).
+  const write = mutateHookStateStrict((state): BindClaimResult => {
     const record: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
     if (record === undefined) {
       return { status: 'rejected', reason: `attempt ${windowKey} no longer has a live record` };
@@ -955,7 +959,7 @@ export function bindAndClaimDispatchAttempt(
     pruneSkillDispatches(state, now);
     bindClaimProbe?.();
     return { status: 'bound-claimed', record: bound };
-  }));
+  }, withLedgerAppendLock);
   claimVisibleProbe?.();
   return write;
 }

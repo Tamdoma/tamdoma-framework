@@ -132,11 +132,18 @@ const FLOCK_UN = 0x8; // LOCK_UN
 const LEDGER_LOCK_TIMEOUT_MS = 30000;
 const LEDGER_LOCK_RETRY_MS = 10;
 
+// C runtime by platform: glibc and musl both link the SONAME libc.so.6
+// (Bun's own FFI suite probes the same name on Linux); Darwin exports
+// flock through libSystem (#865 F9).
+export function appendLockLibraryName(platform: NodeJS.Platform = process.platform): string {
+  return platform === 'darwin' ? '/usr/lib/libSystem.B.dylib' : 'libc.so.6';
+}
+
 type Libc = ReturnType<typeof dlopen<{ flock: { args: [FFIType.i32, FFIType.i32]; returns: FFIType.i32 } }>>;
 let libc: Libc | undefined;
 
 function libcSymbols(): Libc['symbols'] {
-  libc ??= dlopen('libc.so.6', { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
+  libc ??= dlopen(appendLockLibraryName(), { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
   return libc.symbols;
 }
 
