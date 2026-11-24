@@ -1,8 +1,7 @@
 {
-  "name": "unsafe-manifest-public-path-negative",
+  "name": "images-unsafe-path-negative",
   "productionVariants": ["default", "plumbing"],
   "expectedHalt": "PATH_SAFETY",
-  "mediaManifests": {},
   "canonicalLinks": {},
   "composition": {
     "$schema": "composition-v1",
@@ -16,10 +15,12 @@
         "variant": "base",
         "shape": "client-gallery",
         "content_source": "client-gallery",
-        "mediaSource": {
-          "kind": "manifest",
-          "manifest_path": "/public/images/gallery-manifest.json"
-        }
+        "images": [
+          {
+            "slot": "gallery-1",
+            "media_path": "../escape/project-01.webp"
+          }
+        ]
       }
     ]
   }

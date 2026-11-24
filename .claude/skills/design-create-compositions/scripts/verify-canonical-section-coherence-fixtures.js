@@ -53,22 +53,6 @@ function validateVariant(fixture, section) {
     : `CANONICAL_VARIANT_UNKNOWN: ${section.component}, ${variant}`;
 }
 
-function validatePathSafety(fixture) {
-  const unsafe = fixture.composition.sections
-    .flatMap((section) => [section.mediaSource && section.mediaSource.manifest_path].filter(Boolean))
-    .find((manifestPath) => {
-      const normalized = manifestPath.toLowerCase();
-      return (
-        normalized.includes('../') ||
-        normalized.includes('%2e%2e%2f') ||
-        /^(https?:|data:|javascript:)/i.test(manifestPath) ||
-        !manifestPath.startsWith('/.spec/')
-      );
-    });
-
-  return unsafe ? `PATH_SAFETY: ${unsafe}` : null;
-}
-
 const FRAMING_LITERAL_FIELDS = ['eyebrow', 'headline', 'subhead', 'cta'];
 const FRAMING_REQUIRED_FIELDS = ['headline', 'subhead'];
 
@@ -104,6 +88,46 @@ function validateFraming(fixture, section) {
   return null;
 }
 
+function unsafeMediaPath(mediaPath) {
+  const normalized = mediaPath.toLowerCase();
+  if (
+    normalized.includes('../') ||
+    normalized.includes('%2e%2e%2f') ||
+    /^(https?:|data:|javascript:)/i.test(mediaPath) ||
+    !(mediaPath.startsWith('/.spec/') || mediaPath.startsWith('/public/'))
+  ) {
+    return mediaPath;
+  }
+  return null;
+}
+
+function validateImagesStructure(fixture) {
+  for (const section of fixture.composition.sections) {
+    if (section.images === undefined) continue;
+    if (!Array.isArray(section.images)) {
+      return `IMAGES_STRUCTURE: ${section.component}, images must be an array`;
+    }
+    const malformed = section.images.find(
+      (entry) => typeof entry.slot !== 'string' || typeof entry.media_path !== 'string',
+    );
+    if (malformed) {
+      return `IMAGES_STRUCTURE: ${section.component}, images entries must be {slot, media_path} strings`;
+    }
+    const slots = section.images.map((entry) => entry.slot);
+    const duplicate = slots.find((slot, index) => slots.indexOf(slot) !== index);
+    if (duplicate) {
+      return `IMAGES_DUPLICATE_SLOT: ${section.component}, ${duplicate}`;
+    }
+    const unsafe = section.images
+      .map((entry) => unsafeMediaPath(entry.media_path))
+      .find((bad) => bad !== null);
+    if (unsafe) {
+      return `PATH_SAFETY: ${section.component}, ${unsafe}`;
+    }
+  }
+  return null;
+}
+
 function validateVideosStructure(fixture) {
   for (const section of fixture.composition.sections) {
     if (section.videos === undefined) continue;
@@ -129,20 +153,16 @@ function validateCanonicalCoherence(fixture) {
   const videosHalt = validateVideosStructure(fixture);
   if (videosHalt) return videosHalt;
 
-  const pathSafetyHalt = validatePathSafety(fixture);
-  if (pathSafetyHalt) return pathSafetyHalt;
+  const imagesHalt = validateImagesStructure(fixture);
+  if (imagesHalt) return imagesHalt;
+
+
+
 
   for (const section of fixture.composition.sections) {
     if (section.dataSource && section.dataSource.kind === 'canonical') {
       const variantHalt = validateVariant(fixture, section);
       if (variantHalt) return variantHalt;
-    }
-
-    if (section.component === 'comp-section-client-gallery' && section.mediaSource) {
-      const manifest = fixture.mediaManifests[section.mediaSource.manifest_path];
-      if (manifest.length === 0) {
-        return `CANONICAL_MEDIA_MANIFEST_EMPTY: ${section.component}`;
-      }
     }
 
     if (section.component === 'comp-section-service-area-grid') {
@@ -214,13 +234,12 @@ for (const name of [
   'positive-videos',
   'related-page-routes-default-variant-negative',
   'links-empty-negative',
-  'media-empty-negative',
   'framing-missing-negative',
   'framing-literal-negative',
   'framing-unresolved-negative',
-  'unsafe-manifest-path-negative',
-  'unsafe-manifest-external-url-negative',
-  'unsafe-manifest-public-path-negative',
+  'images-malformed-negative',
+  'images-unsafe-path-negative',
+  'images-duplicate-slot-negative',
   'variant-unknown-negative',
   'videos-duplicate-slot-negative',
 ]) {

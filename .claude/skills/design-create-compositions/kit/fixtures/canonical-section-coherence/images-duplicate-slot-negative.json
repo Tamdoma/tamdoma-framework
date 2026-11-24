@@ -1,8 +1,7 @@
 {
-  "name": "unsafe-manifest-path-negative",
+  "name": "images-duplicate-slot-negative",
   "productionVariants": ["default", "plumbing"],
-  "expectedHalt": "PATH_SAFETY",
-  "mediaManifests": {},
+  "expectedHalt": "IMAGES_DUPLICATE_SLOT",
   "canonicalLinks": {},
   "composition": {
     "$schema": "composition-v1",
@@ -16,10 +15,16 @@
         "variant": "base",
         "shape": "client-gallery",
         "content_source": "client-gallery",
-        "mediaSource": {
-          "kind": "manifest",
-          "manifest_path": "../escape/gallery-manifest.json"
-        }
+        "images": [
+          {
+            "slot": "gallery-1",
+            "media_path": "/public/images/project-01.webp"
+          },
+          {
+            "slot": "gallery-1",
+            "media_path": "/public/images/project-02.webp"
+          }
+        ]
       }
     ]
   }

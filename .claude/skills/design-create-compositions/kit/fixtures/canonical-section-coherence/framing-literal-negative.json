@@ -2,7 +2,6 @@
   "name": "framing-literal-negative",
   "productionVariants": ["default", "plumbing"],
   "expectedHalt": "CANONICAL_FRAMING_LITERAL",
-  "mediaManifests": {},
   "canonicalLinks": {
     "county-grouped-cities": [
       {

@@ -2,14 +2,6 @@
   "name": "positive-local-business",
   "productionVariants": ["default", "plumbing"],
   "expectedHalt": null,
-  "mediaManifests": {
-    "/.spec/shared/business/media/photos/gallery-manifest.json": [
-      {
-        "src": "/public/images/project-01.webp",
-        "alt": "Completed local plumbing project"
-      }
-    ]
-  },
   "canonicalLinks": {
     "county-grouped-cities": [
       {
@@ -43,10 +35,16 @@
         "variant": "base",
         "shape": "client-gallery",
         "content_source": "client-gallery",
-        "mediaSource": {
-          "kind": "manifest",
-          "manifest_path": "/.spec/shared/business/media/photos/gallery-manifest.json"
-        }
+        "images": [
+          {
+            "slot": "gallery-1",
+            "media_path": "/public/images/project-01.webp"
+          },
+          {
+            "slot": "gallery-2",
+            "media_path": "/public/images/project-02.webp"
+          }
+        ]
       },
       {
         "order": 2,

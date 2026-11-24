@@ -109,20 +109,20 @@ Classifier rules:
 
 ### Local-Business Coverage Contract
 
-When `handoff.inputs.business_scope` is `PLB` or `SAB`, `handoff.inputs.industry` is one of the picker-supported local-business industries, and the IA page metadata includes at least one page with pageType `SERVICE`, the component library must include the canonical local-business sections below even if the chosen variant is homepage-only or lacks a visible gallery or service-area grid.
+When `handoff.inputs.business_scope` is `PLB` or `SAB` and the IA page metadata includes at least one page with pageType `SERVICE`, the component library must include every satisfied row of the canonical local-business sections below even if the chosen variant is homepage-only or lacks a visible gallery or service-area grid. Industry is evaluated per row against `handoff.inputs.industry` only when the row's Industry Trigger cell is not `Any`.
 
 Classifier rules:
 
-- Read only `handoff.inputs.business_scope`, `handoff.inputs.industry`, and `handoff.inputs.pages[i].pageType`.
+- Read only `handoff.inputs.business_scope` and `handoff.inputs.pages[i].pageType`; read `handoff.inputs.industry` only for rows whose Industry Trigger cell is not `Any`.
 - Treat `business_scope` matches as uppercase `PLB` or `SAB`.
-- Treat industry matches as lowercase `plumbing`, `hvac`, `electrical`, or `roofing`.
+- Treat industry matches as lowercase comparisons against the row's Industry Trigger tokens.
 - Normalize page type tokens to lowercase kebab case.
 - Do not infer local-business coverage from URL slugs, page titles, or broader industry allowlists.
 
 <!-- verifier-contract: column-order Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | consumes_shape | Reference Template -->
 | Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | consumes_shape | Reference Template |
 | --- | --- | --- | --- | --- | --- | --- |
-| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | SERVICE | comp-section-client-gallery | data-display | `["client-gallery"]` | libraries/canonical-sections/client-gallery.md |
+| PLB\|SAB | Any | SERVICE | comp-section-client-gallery | data-display | `["client-gallery"]` | libraries/canonical-sections/client-gallery.md |
 | PLB\|SAB | plumbing\|hvac\|electrical\|roofing | SERVICE | comp-section-service-area-grid | data-display | `["service-area-grid"]` | libraries/canonical-sections/service-area-grid.md |
 
 **HALT condition:** `HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]` -- when the local-business trigger preconditions are satisfied but the gap table omits one or more required component IDs.

@@ -255,7 +255,7 @@ Failure message must include the offending field name, the IA entity-set source,
 
 ### Step 2.6c: Emit Canonical Local-Business Framing
 
-When all Local-Business Coverage Contract trigger preconditions hold (`business.type` is `PLB` or `SAB`, project industry is `plumbing`, `hvac`, `electrical`, or `roofing`, and the IA carries at least one page with pageType `SERVICE`), add canonical section framing to affected unit specs. This is the writer-prep projection of the same local scope consumed later by component gap analysis as `business_scope`.
+Apply the Local-Business Coverage Contract per section. When `business.type` is `PLB` or `SAB` and the IA carries at least one page with pageType `SERVICE`, emit `client-gallery` framing on affected unit specs. When the project industry is additionally `plumbing`, `hvac`, `electrical`, or `roofing`, also emit the `service-area-grid` named-prop block on those specs. This is the writer-prep projection of the same local scope consumed later by component gap analysis as `business_scope`.
 
 For `client-gallery`, emit framing in the conventional content-section form using `client-gallery` as the section ID:
 

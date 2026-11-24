@@ -59,10 +59,11 @@ A multi-source or props-only section needs a `consumer` field for its consumer I
 
 ## Image Assignment Rules
 
-- Only assign images to sections using `variant: image`
+- The singular `image` field is for sections with `variant: image`
+- Put client-gallery photos in `images[]`, including when the gallery uses `variant: base`
 - Use `media_path` with repo-relative paths (`/.spec/shared/business/media/photos/...`)
 - Match images semantically (team photos → about page, service photos → service hero)
-- If no suitable photo exists, use `variant: base` instead
+- If no suitable photo exists for an image variant, use `variant: base` where the approved design allows it
 
 ## Path Safety
 

@@ -71,6 +71,16 @@ test('verify-local-business-coverage names two failing fixtures and exits non-ze
   expect(result.output).toContain('FAIL b2b-negative-scope');
 });
 
+test.each(['hvac', 'electrical', 'roofing'])('verify-local-business-coverage requires the grid for %s', (industry: string) => {
+  const root: string = copiedSkillRoot();
+  const fixturePath: string = path.join(root, 'kit', 'fixtures', 'local-business-coverage', 'plb-plumbing-positive', 'handoff.json');
+  const handoff: { inputs: { industry: string } } = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+  fs.writeFileSync(fixturePath, JSON.stringify({ ...handoff, inputs: { ...handoff.inputs, industry } }));
+
+  const result: RunResult = runVerifier(path.join(root, 'scripts', 'verify-local-business-coverage.ts'));
+  expect(result.status, result.output).toBe(0);
+});
+
 test('verify-ecommerce-coverage names two failing fixtures and exits non-zero', () => {
   const root = copiedSkillRoot();
   const fixtureRoot = path.join(root, 'kit', 'fixtures', 'ecommerce-coverage');

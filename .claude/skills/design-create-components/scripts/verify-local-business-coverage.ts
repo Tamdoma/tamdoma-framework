@@ -27,7 +27,7 @@ interface HandoffPage {
 interface Handoff {
   inputs: {
     business_scope: string;
-    industry: string;
+    industry?: string;
     pages: HandoffPage[];
   };
 }
@@ -39,6 +39,7 @@ interface ExpectedFixture {
 interface FixtureResult {
   name: string;
   requiredComponentIds: string[];
+  negative: boolean;
 }
 
 const contractMarker =
@@ -55,7 +56,6 @@ const expectedHeaders = [
 ];
 
 const localBusinessScopes = new Set<BusinessScope>(["PLB", "SAB"]);
-const localBusinessIndustries = new Set<string>(["plumbing", "hvac", "electrical", "roofing"]);
 const localBusinessComponentIds = new Set<string>([
   "comp-section-client-gallery",
   "comp-section-service-area-grid",
@@ -128,16 +128,18 @@ function triggerContains(trigger: string, value: string): boolean {
   return trigger.split("|").includes(value);
 }
 
+function industrySatisfied(row: ContractRow, industry: string | undefined): boolean {
+  return row.industryTrigger === "Any" || (typeof industry === "string" && triggerContains(row.industryTrigger, industry.toLowerCase()));
+}
+
 function rowIsSatisfied(row: ContractRow, handoff: Handoff): boolean {
   const businessScope = handoff.inputs.business_scope.toUpperCase();
-  const industry = handoff.inputs.industry.toLowerCase();
   const pageTypes = pageTypeSet(handoff.inputs.pages);
 
   return (
     localBusinessScopes.has(businessScope as BusinessScope) &&
     triggerContains(row.businessScopeTrigger, businessScope) &&
-    localBusinessIndustries.has(industry) &&
-    triggerContains(row.industryTrigger, industry) &&
+    industrySatisfied(row, handoff.inputs.industry) &&
     normalizePageType(row.pageTypeTrigger) === "service" &&
     pageTypes.has("service")
   );
@@ -161,8 +163,10 @@ function localBusinessCoverageHalt(requiredComponentIds: string[], gapTableCompo
 function runFixture(
   name:
     | "plb-plumbing-positive"
+    | "plb-pest-control-positive"
+    | "plb-no-industry-positive"
+    | "plb-cleaning-positive-gallery"
     | "plb-plumbing-negative-no-detail"
-    | "plb-cleaning-negative-industry"
     | "b2b-negative-scope",
   rows: ContractRow[],
 ): FixtureResult {
@@ -201,6 +205,7 @@ function runFixture(
   return {
     name,
     requiredComponentIds,
+    negative: expected.required_component_ids.length === 0,
   };
 }
 
@@ -223,11 +228,11 @@ const contractMarkdown = readFileSync(contractPath, "utf8");
 const rows = parseContractRows(contractMarkdown);
 
 const results: Array<CaseResult<FixtureResult | undefined>> = (
-  ["plb-plumbing-positive", "plb-plumbing-negative-no-detail", "plb-cleaning-negative-industry", "b2b-negative-scope"] as const
+  ["plb-plumbing-positive", "plb-pest-control-positive", "plb-no-industry-positive", "plb-cleaning-positive-gallery", "plb-plumbing-negative-no-detail", "b2b-negative-scope"] as const
 ).map((name) => runCase(name, () => runFixture(name, rows)));
 
 const negativeIds = results
-  .filter((entry) => entry.name !== "plb-plumbing-positive" && entry.result !== undefined)
+  .filter((entry) => entry.result !== undefined && entry.result.negative)
   .flatMap((entry) => (entry.result === undefined ? [] : entry.result.requiredComponentIds));
 
 results.push(

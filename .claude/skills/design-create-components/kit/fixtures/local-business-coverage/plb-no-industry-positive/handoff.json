@@ -1,0 +1,20 @@
+{
+  "$schema": "handoff-v1",
+  "inputs": {
+    "business_scope": "PLB",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "CUSTOM",
+        "contentPath": "content/homepage.md"
+      },
+      {
+        "title": "Drain Cleaning",
+        "url": "/services/drain-cleaning/",
+        "pageType": "SERVICE",
+        "contentPath": "content/drain-cleaning.md"
+      }
+    ]
+  }
+}

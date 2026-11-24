@@ -1,8 +1,7 @@
 {
-  "name": "unsafe-manifest-external-url-negative",
+  "name": "images-malformed-negative",
   "productionVariants": ["default", "plumbing"],
-  "expectedHalt": "PATH_SAFETY",
-  "mediaManifests": {},
+  "expectedHalt": "IMAGES_STRUCTURE",
   "canonicalLinks": {},
   "composition": {
     "$schema": "composition-v1",
@@ -16,10 +15,12 @@
         "variant": "base",
         "shape": "client-gallery",
         "content_source": "client-gallery",
-        "mediaSource": {
-          "kind": "manifest",
-          "manifest_path": "https://example.com/gallery-manifest.json"
-        }
+        "images": [
+          {
+            "slot": 1,
+            "media_path": "/public/images/project-01.webp"
+          }
+        ]
       }
     ]
   }

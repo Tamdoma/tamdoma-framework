@@ -175,7 +175,7 @@ export const SECTION_SHAPE_VOCABULARY = [
     writer_pattern: 'H3 plus card-shaped project summaries',
     extractor_projection: 'Project gallery framing and composition images into gallery cards.',
     component_props: ['images', 'items', 'disclaimer', 'blocks'],
-    allows_absent_when: 'mediaSource manifest resolves empty only when the section is conditional and absent'
+    allows_absent_when: 'absent when the pool holds no client photo'
   },
   {
     role: 'service-area-grid',
