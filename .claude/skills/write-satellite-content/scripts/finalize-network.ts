@@ -60,6 +60,7 @@ import {
   type AnchorJudgment,
   type Refusal,
 } from './content-weaver-contract';
+import { assemblyBriefPath } from './assembly-brief';
 import { rootSpecDir } from '../../../hooks/infrastructure/paths';
 import { ideaSlug, resolveDilutorEntry } from './update-units';
 import { keepSetSlugs } from './prepare-briefs';
@@ -104,7 +105,7 @@ interface BriefDoc {
 
 interface EvidenceDoc {
   slug?: string;
-  generation?: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string };
+  generation?: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string; brief?: string };
   anchor_judgments_body_sha256?: string;
   anchor_judgments?: AnchorJudgment[];
   applied_ideas?: { cycle_id: string; idea_id: string }[];
@@ -122,7 +123,7 @@ interface ManifestLink {
 interface ManifestPage {
   slug: string;
   kind: string;
-  generation: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string };
+  generation: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string; brief?: string };
   links: ManifestLink[];
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];
@@ -419,7 +420,10 @@ export async function main(args: string[]): Promise<number> {
       }
       const check = checkPageEvidence({ slug, evidencePath: join(evidenceDir, file), pageBodySha256: pageHash });
       if (check.reasons.length === 0) continue;
-      const specPath = join(contentDir, 'briefs', slug + '.json');
+      // The printed re-assembly command must use the brief the page last
+      // assembled with: a swap-repaired page's page brief has no update block
+      // and refuses the sentinel-free body its repair brief accepts.
+      const specPath = assemblyBriefPath(contentDir, slug);
       const bodyPath = join(contentDir, 'bodies', slug + '.body.md');
       if (selected.has(slug)) {
         rewriteUnits.push({ unit: siteId + '/' + slug, reasons: check.reasons });

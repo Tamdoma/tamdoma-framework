@@ -30,7 +30,7 @@ import {
   renameSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
@@ -169,7 +169,7 @@ interface ManifestLinkRow {
 interface ManifestPageRow {
   slug: string;
   kind: string;
-  generation: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string };
+  generation: { source: string; session_id?: string; tool_use_id?: string; body_sha256: string; brief?: string };
   links: ManifestLinkRow[];
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];
@@ -685,6 +685,11 @@ function assemble(briefPath: string, bodyPath: string): number {
       ...(draft.session_id === undefined ? {} : { session_id: draft.session_id }),
       ...(draft.tool_use_id === undefined ? {} : { tool_use_id: draft.tool_use_id }),
       body_sha256: finalHash,
+      // The brief this page assembled with, relative to 04-content: repair
+      // briefs land at briefs/repairs/<slug>.json and every later consumer
+      // (review lane, finalize's printed command, the body binding) must
+      // reassemble against this brief, not the page brief.
+      brief: relative(contentDir, resolve(briefPath)),
     },
   };
   if (!validateEvidenceSchema(finalEvidence)) {

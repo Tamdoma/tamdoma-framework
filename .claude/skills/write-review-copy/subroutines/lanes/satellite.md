@@ -18,10 +18,11 @@ Pages under `pages/` are assembled output bound by hash to their evidence and th
 
 1. Edit `<site>/04-content/bodies/<slug>.body.md` per SKILL.md Step 4. Keep the `[[BODY_LINK_HOST]]` sentinel and every body link target.
 2. Update the evidence draft: `claim_bindings` for any changed number, `topic_bindings` matching the facts the edited body states, and every `anchor_judgments` entry whose link sentence changed. Re-judge each stated fact against its `topic_facts` excerpt record — drop or narrow a statement the excerpt does not back — and update `topic_bindings` with the edits. Set `session_id` and `tool_use_id` to this review session's own.
-3. Assemble until it prints `ASSEMBLY_OK`. The draft is read from `<site>/04-content/evidence/<slug>.json` by convention.
+3. Assemble until it prints `ASSEMBLY_OK`. The draft is read from `<site>/04-content/evidence/<slug>.json` by convention. Resolve the brief the page last assembled with — a swap-repaired page's brief sits at `briefs/repairs/<slug>.json`, not `briefs/<slug>.json`:
 
 ```bash
-bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <brief_path> <body_path>
+bun .claude/skills/write-satellite-content/scripts/assembly-brief.ts <site>/04-content <slug>
+bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <resolved_brief_path> <body_path>
 ```
 
    An edited body first reports `anchor_judgment_body_mismatch: judgments cover <old> body hashes to <new>`. Once step 2's judgments match the edited body, set the draft's `anchor_judgments_body_sha256` to `<new>` and rerun. Fix any other `ASSEMBLY_FINDING` in the body or draft.
