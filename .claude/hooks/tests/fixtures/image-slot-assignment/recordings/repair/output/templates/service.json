@@ -26,35 +26,7 @@
         "shape": "hero",
         "background": "",
         "decorations": [],
-        "wrapper": null,
-        "binding": {
-          "consumer_id": "hero",
-          "sources": [
-            "hero"
-          ],
-          "component": "comp-hero-service",
-          "props": {
-            "heading": {
-              "ref": "hero"
-            },
-            "content": {
-              "ref": "hero"
-            }
-          },
-          "shown": [
-            "content"
-          ]
-        },
-        "images": [
-          {
-            "slot": "image",
-            "by_page": {
-              "plumbing": {
-                "alt": "Assigned service photo"
-              }
-            }
-          }
-        ]
+        "wrapper": null
       }
     ]
   }

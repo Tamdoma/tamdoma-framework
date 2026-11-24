@@ -612,10 +612,15 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
     const project = path.join(tmp, 'project');
     const writerDir = path.join(tmp, 'writer');
     fs.mkdirSync(path.join(compositions, 'templates'), { recursive: true });
-    fs.copyFileSync(path.join(rec, 'output', 'templates', 'service.json'), path.join(compositions, 'templates', 'service.json'));
-    const repaired = JSON.parse(fs.readFileSync(path.join(compositions, 'templates', 'service.json'), 'utf8')) as {
+    const composition = path.join(compositions, 'templates', 'service.json');
+    const repaired = JSON.parse(fs.readFileSync(path.join(rec, 'output', 'templates', 'service.json'), 'utf8')) as {
       pages: string[];
-      contentArea: { sections: { consumer: string; component: string; images?: { slot: string; media_path?: string }[] }[] };
+      contentArea: {
+        sections: {
+          consumer: string; component: string; content_mapping: string;
+          images?: { slot: string; media_path?: string }[];
+        }[];
+      };
     };
     // C3: the repaired shared template section never carries one entity's
     // media_path; member bindings live only in the assignment manifest.
@@ -629,6 +634,28 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
     }));
     const page = repaired.pages[0]!;
     const assigned = manifest.slots.find((slot) => slot.page === page && slot.section === section.consumer)!;
+    const alt = 'Assigned service photo';
+    // Add the current derivation inputs only to the temporary composition.
+    fs.writeFileSync(composition, JSON.stringify({
+      ...repaired,
+      contentArea: {
+        ...repaired.contentArea,
+        sections: [{
+          ...section,
+          binding: {
+            consumer_id: section.consumer,
+            sources: [section.content_mapping],
+            component: section.component,
+            props: {
+              heading: { ref: section.content_mapping },
+              content: { ref: section.content_mapping },
+            },
+            shown: ['content'],
+          },
+          images: [{ slot: assigned.slot, by_page: { [page]: { alt } } }],
+        }],
+      },
+    }));
     // Real extraction resolves the member's images[] from the manifest.
     fs.mkdirSync(path.join(writerDir, 'pages'), { recursive: true });
     fs.writeFileSync(path.join(writerDir, 'pages', page + '.md'),
@@ -638,7 +665,7 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
     const membersFile = path.join(writerDir, 'members.json');
     fs.writeFileSync(membersFile, JSON.stringify([page]));
     const extracted = runExtract({
-      family: 'services', composition: path.join(compositions, 'templates', 'service.json'),
+      family: 'services', composition,
       membersFile, writerManifest, writer: writerDir, out: project,
       siteMediaMap: writeMediaMapStub(tmp, { [assigned.assigned.source_identity]: { url: '/images/' + page + '.jpg' } }),
       componentMap: path.join(rec, 'inputs', 'component-map.json'),
@@ -646,7 +673,7 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
     expect(extracted.code, extracted.output).toBe(0);
     const memberData = JSON.parse(fs.readFileSync(path.join(project, 'src', 'data', 'services', page + '.json'), 'utf8')) as
       { sections: Record<string, { images?: { slot: string; src: string; alt: string; source: string }[] }> };
-    expect(memberData.sections[section.consumer]!.images).toEqual([{ slot: assigned.slot, src: '/images/' + page + '.jpg', alt: 'Assigned service photo', source: 'composition' }]);
+    expect(memberData.sections[section.consumer]!.images).toEqual([{ slot: assigned.slot, src: '/images/' + page + '.jpg', alt, source: 'composition' }]);
     const bytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#112233' } }).jpeg().toBuffer();
     const source = path.join(tmp, assigned.assigned.source_identity);
     fs.mkdirSync(path.dirname(source), { recursive: true });
