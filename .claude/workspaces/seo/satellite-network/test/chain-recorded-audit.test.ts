@@ -29,7 +29,8 @@ import {
 } from './run-fixture-network';
 import { renderSites, RenderNetworkHalt, RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
 import { prepareRenderedReview } from '../../../../skills/test-audit-satellite-network/scripts/prepare-rendered-review';
-import { readDeployReadiness, readNetworkLedger, writeSiteState } from '../scripts/satellite-ledger';
+import { readDeployReadiness, readNetworkLedger, updateNetworkLedger, writeSiteState } from '../scripts/satellite-ledger';
+import { networkLedgerPath } from '../lib/network-paths';
 import { chainTest } from './chain-test';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -134,7 +135,7 @@ describe('chain recorded audit', () => {
         }
         expect(existsSync(reviewManifest)).toBe(false);
 
-        // A held site re-entering the build (the legal audited -> building
+        // A held site re-entering the build (the legal planned -> building
         // transition) keeps its stale record and payload: the same gates
         // must still refuse it.
         await writeSiteState(CHAIN_NETWORK_ID, 'site-2', 'building');
@@ -159,8 +160,15 @@ describe('chain recorded audit', () => {
           expect(error.message).toContain('BUILD_INPUTS_STALE');
           for (const detail of staleDetails) expect(error.message).toContain(detail);
         }
-        // Legal path back so the rebuild leg below re-renders the peer.
-        await writeSiteState(CHAIN_NETWORK_ID, 'site-2', 'built');
+        // The recorded evidence binds the fixture's standing 'planned'
+        // row, which the transition table cannot reach back from
+        // 'building', so restore it directly for the rebuild leg below.
+        await updateNetworkLedger(networkLedgerPath(CHAIN_NETWORK_ID), (ledger) => {
+          const site = ledger.sites.find((entry) => entry.site_id === 'site-2');
+          if (site === undefined) throw new Error('site-2 missing from ledger');
+          site.current_state = 'planned';
+          return ledger;
+        });
       });
 
       // Rebuild through the real renderer. It regenerates tokens from the
