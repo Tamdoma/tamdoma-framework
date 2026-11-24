@@ -421,6 +421,29 @@ test('P5: advance-phase --manifest close commits changed paths under output_dir'
   expect(git(['show', 'HEAD:out-par/late.md']), 'late file under output_dir committed').toBe('created after completion under output_dir');
 });
 
+test('P6: a units: [] manifest close still sweeps and commits output_dir', () => {
+  // The derived-page-data lane writes its page data under the site project
+  // root during the prep phase and carries zero extraction units; the
+  // extraction close commits those files via the manifest output_dir sweep
+  // with no generation record present.
+  const manifestRel = '.spec/orchestrator/handoffs/manifest-p6.yaml';
+  write(manifestRel, 'blueprint: ' + PAR_BLUEPRINT + '\noutput_dir: /out-zero\nunits: []\n');
+
+  writeBlueprintState(PAR_BLUEPRINT, 'par-phase', 0);
+  write('out-zero/src/data/services/plumbing.json', '{"slug":"plumbing"}\n');
+
+  const result = spawnSync('bun', [ADVANCE_CLI, '--from', 'par-phase', '--manifest', '/' + manifestRel], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: project.root, TAMDOMA_TEST_SPEC_ROOT: path.join(project.root, '.spec') },
+    cwd: project.root,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+  expect(result.status, 'zero-unit advance closes: ' + result.stderr + result.stdout).toBe(0);
+  expect(readStatePhase(), 'phase advanced').toBe('after');
+  expect(gitStatus('out-zero'), 'output_dir clean after the zero-unit close sweep').toBe('');
+  expect(git(['show', 'HEAD:out-zero/src/data/services/plumbing.json']), 'derived file under output_dir committed').toBe('{"slug":"plumbing"}');
+});
+
 // ============================================================================
 // R6 (F1): a batch handoff declares both a directory and item paths; the
 // close sweep must commit the whole declared directory, not just the item

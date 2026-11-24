@@ -1,0 +1,36 @@
+{
+  "name": "shape-membership-role-testimonials",
+  "expectedHalt": null,
+  "compositions": {
+    "custom/home.json": {
+      "$schema": "composition-v1",
+      "page": "/",
+      "pageType": "CUSTOM",
+      "title": "Home",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-section-testimonials",
+          "variant": "base",
+          "shape": "testimonials",
+          "content_source": "members",
+          "background": "base"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "home": ["members"]
+  },
+  "componentMap": {
+    "components": {
+      "comp-section-testimonials": {
+        "status": "matched",
+        "astroComponent": "Members.astro",
+        "source": "content",
+        "category": "content-blocks",
+        "consumes_shape": ["testimonials"]
+      }
+    }
+  }
+}

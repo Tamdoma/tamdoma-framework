@@ -883,6 +883,49 @@ test('decide refuses a record naming a different manifest', () => {
   expect(outcome.message).toContain('names manifest');
 });
 
+// A website extraction phase whose derived pages carry no units still
+// advances: the manifest keeps blueprint + output_dir and the close needs
+// no generation record, while the unfinished and failed record checks
+// still run unchanged.
+function writeEmptyManifest(name: string): string {
+  const dir = path.join(TEST_SPEC_ROOT, 'testing', 'manifests');
+  fs.mkdirSync(dir, { recursive: true });
+  const abs = path.join(dir, name);
+  fs.writeFileSync(abs, 'blueprint: test-adv-par\noutput_dir: /out-zero\nunits: []\n');
+  return abs;
+}
+
+test('decide advances a manifest holding blueprint, output_dir and units: [] with no generation record', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeEmptyManifest('m-zero.json');
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status, 'zero-unit manifest should advance: ' + JSON.stringify(outcome)).toBe('advanced');
+});
+
+test('decide still refuses unfinished records on a units: [] manifest', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeEmptyManifest('m-zero-unfin.json');
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { completed_at: undefined, forked: true, agent_id: 'agent-x' } });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message, 'refusal must come from the unfinished check, not the manifest match').toContain('unfinished dispatch records');
+});
+
+test('decide still refuses an unexcused failed record on a units: [] manifest', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeEmptyManifest('m-zero-fail.json');
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    facts: [{ unit_id: 'u-gone', result: 'not_run' }],
+    record: { failure_evidence: 'residue coverage in log' }
+  });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message, 'refusal must come from the failed check, not the manifest match').toMatch(/failed|superseded|uncovered|coverage/);
+});
+
 test('decide refuses a gate close without a bound repairs.json', () => {
   resetAll();
   blueprintState('test-adv-par', 'review', 1);

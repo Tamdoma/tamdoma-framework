@@ -52,7 +52,7 @@ const homeComposition = {
       component: 'comp-hero',
       variant: 'image',
       content_source: 'hero',
-      image: { slot: 'hero', suggestion: 'warm clinic', media_path: photoPath('hero.jpg') },
+      image: { slot: 'hero', suggestion: 'warm clinic', media_path: photoPath('hero.jpg'), alt: 'Warm clinic exterior' },
     },
     {
       order: 2,
@@ -312,7 +312,7 @@ test('assign normalizes singular image with media_path to images[] in place', ()
     };
     const hero = home.sections[0] as Record<string, unknown>;
     expect('image' in hero).toBe(false);
-    expect(hero.images).toEqual([{ slot: 'image', media_path: photoPath('hero.jpg') }]);
+    expect(hero.images).toEqual([{ slot: 'image', media_path: photoPath('hero.jpg'), alt: 'Warm clinic exterior' }]);
     const feature = home.sections[1] as Record<string, unknown>;
     expect(feature.image).toEqual({ slot: 'inline', suggestion: 'only a suggestion' });
     expect('images' in feature).toBe(false);

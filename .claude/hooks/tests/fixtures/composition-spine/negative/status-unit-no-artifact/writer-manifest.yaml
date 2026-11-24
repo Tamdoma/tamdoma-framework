@@ -1,0 +1,6 @@
+units:
+  - unit_id: thank-you
+    unit_type: status-page
+    path: content/thank-you.md
+    route: /thank-you/
+    status: pending
