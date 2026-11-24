@@ -358,7 +358,13 @@ function produceItems(units: WriterUnit[], all: WriterUnit[], ctx: DeriveContext
   // Bare lines mixed with heading items is a misfit; a group structure
   // present but unbound already reports GROUP_WITHOUT_PROP instead.
   if (sawHeadingItem && sawBareLine && groups.length === 0) {
-    report(ctx, 'COLLECTION_MIXED_UNITS', units.find((unit) => unit.kind !== 'heading' && unit.kind !== 'group-label'), undefined);
+    // The anchor is the section's H1/H2 heading (the locked C1 location),
+    // then the first heading item, then the first non-group unit.
+    const anchor =
+      all.find((unit) => unit.kind === 'heading' && (unit.level ?? 3) <= 2) ??
+      units.find((unit) => unit.kind === 'heading') ??
+      units.find((unit) => unit.kind !== 'group-label');
+    report(ctx, 'COLLECTION_MIXED_UNITS', anchor, undefined);
   }
   return items;
 }
