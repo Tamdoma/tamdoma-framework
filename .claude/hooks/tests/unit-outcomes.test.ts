@@ -177,6 +177,10 @@ function writeVarietyFindings(file: string, hashes: Record<string, string>): voi
 // the batch's record; untouched units of both batches stay complete.
 interface SatellitePage { unit_id: string; path: string; spec_path: string; evidence_path: string; }
 
+// Manifest convention: path/spec_path in the worker log are output_dir-
+// relative; evidence_path/spec_path resolve repo-relative or absolute. The
+// manifest `path` here is declared output_dir-relative like the recorded
+// satellite manifests.
 function writeSatellitePage(dir: string, unitId: string, body: string): SatellitePage {
   const weaver = require('../../skills/write-satellite-content/scripts/content-weaver-contract') as typeof import('../../skills/write-satellite-content/scripts/content-weaver-contract');
   const siteId = unitId.split('/')[0];
@@ -199,7 +203,7 @@ function writeSatellitePage(dir: string, unitId: string, body: string): Satellit
   writeFile(specPath, '{"s":1}');
   const evidencePath = path.join(root, 'evidence', slug + '.json');
   writeSatelliteEvidence(evidencePath, slug, weaver.sha256(weaver.parseMarkdownDocument(fs.readFileSync(pagePath, 'utf8')).body));
-  return { unit_id: unitId, path: pagePath, spec_path: specPath, evidence_path: evidencePath };
+  return { unit_id: unitId, path: siteId + '/04-content/pages/' + slug + '.md', spec_path: specPath, evidence_path: evidencePath };
 }
 
 function writeSatelliteEvidence(evidencePath: string, slug: string, bodyHash: string): void {
@@ -235,7 +239,7 @@ describe('unit-complete-by-own-content: page evidence decides the outcome', () =
     const units: UnitSpec[] = [
       { unit_id: page01.unit_id, unit_type: 'article', path: page01.path, spec_path: page01.spec_path, evidence_path: page01.evidence_path },
       { unit_id: page02.unit_id, unit_type: 'article', path: page02.path, spec_path: page02.spec_path, evidence_path: page02.evidence_path },
-      { unit_id: 'site-a/choice-1', unit_type: 'dilutor_choice', path: choiceArtifact, evidence_path: choiceArtifact },
+      { unit_id: 'site-a/choice-1', unit_type: 'dilutor_choice', path: 'site-a/04-content/update-choices/cycle-1/idea-1.json', evidence_path: choiceArtifact },
     ];
     const manifestA = writeManifest(dir, units);
     const handoffA = writeHandoff(dir, {
