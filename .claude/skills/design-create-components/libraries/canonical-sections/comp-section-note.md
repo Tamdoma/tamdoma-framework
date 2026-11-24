@@ -13,7 +13,7 @@ type SectionNoteProps = {
 };
 ```
 
-Both props bind from the same writer section by `ref`.
+Both props bind from the same writer section by `ref`. The bound `section-intro` section exposes its copy as the `heading` and `body` typed props — a section-intro carries no item collection.
 
 ## Accessibility Contract
 

@@ -76,7 +76,7 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agen
 For each content section:
 1. Identify the content shape (heading-plus-prose, faq, stat-callouts, etc.)
 2. Find the best matching component from the `work.items[].component_map_path` file (batch) or `component_map` object (direct):
-   - FAQ content → `comp-section-faq` container + `comp-block-faq-item` blocks
+   - FAQ content → `comp-section-faq` container + `comp-block-faq-item` items
    - Stats/numbers → `comp-section-stats` or `comp-section-metrics`
    - Feature lists → `comp-section-features` + `comp-block-feature-item`
    - Prose blocks → `comp-section-content`

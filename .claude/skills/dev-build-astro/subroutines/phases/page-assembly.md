@@ -19,7 +19,7 @@ inputs:
       description: "Parsed _component-map.json"
     - key: data_files_path
       type: path
-      description: "Path to src/data/_approved/ (approved extraction output)"
+      description: "Path to src/data/ (derived page data: src/data/<family>/<slug>.json for template members, src/data/pages/<slug>.json for custom, secondary and status pages)"
     - key: design_system_path
       type: path
       description: "Path to design system tokens"
@@ -58,7 +58,7 @@ Invoke during sub-phase 5.3 of dev-build-astro. Runs after the barrier (both 5.1
 | `composition_maps_path` | string | Yes | Path to composition maps directory |
 | `pages` | array | Yes | Batch of pages to assemble (slug, url, pageType); the page at url `/` is the IA TYPE HOME root page |
 | `component_map` | object | Yes | Parsed `_component-map.json` |
-| `data_files_path` | string | Yes | Path to `src/data/_approved/` (approved extraction output) |
+| `data_files_path` | string | Yes | Path to `src/data/` (derived page data: `src/data/<family>/<slug>.json` for template members, `src/data/pages/<slug>.json` for custom, secondary and status pages) |
 | `design_system_path` | string | Yes | Path to design system tokens |
 | `site_url` | string | No | Site origin, forwarded to `forms/formspark` (required there) |
 | `thank_you_path` | string | No | Per-form thank-you route, forwarded to `forms/formspark` |
@@ -119,7 +119,7 @@ request time; the env name is a declared string only.
 purposes — the `vendors` list (each `name` + `purposes`) in the offer's
 extracted privacy data at `src/offers/<slug>/data/_approved/pages/privacy.json` —
 against the `vendors` the shared `/privacy` page lists in
-`src/data/_approved/pages/privacy.json`. When both the vendor set and every vendor's
+`src/data/pages/privacy.json`. When both the vendor set and every vendor's
 purposes are equal, offer pages link the shared `/privacy` and the offer uses
 the shared consent config. When any vendor or any vendor's purposes differ,
 the offer gets `src/pages/<slug>/privacy.astro` rendered from the offer's own
@@ -154,11 +154,11 @@ Choose each page's file — root, dedicated, or dynamic — from its `url` and i
 
 > **When `composition_maps_path` is provided**, every composition section in the resolved composition MUST render through the component specified in its `component` field. This is the non-negotiable contract between the composition and the page.
 >
-> Each CUSTOM page's dedicated `.astro` file imports exactly the components its resolved composition specifies, in the order specified. The dedicated-file gate (above) ensures each page has its own file; this rule ensures that file renders the right components. Every section is structured with `blocks[]` arrays — never raw fallback.
+> Each CUSTOM page's dedicated `.astro` file imports exactly the components its resolved composition specifies, in the order specified. The dedicated-file gate (above) ensures each page has its own file; this rule ensures that file renders the right components. Every section entry carries typed props — never raw fallback.
 >
 > **What is NOT valid:** A dedicated page file that ignores the composition and renders all sections through a single generic component (e.g., iterating sections through a prose component). This violates the composition contract even when the file strategy is correct.
 >
-> **PROHIBITED:** Iterating section keys and rendering them all through a single prose/markdown component. This pattern ignores the composition entirely. Each section's `blocks[]` must be rendered through the resolved composition's specified component — spreading typed props directly. Every section is structured (never raw fallback).
+> **PROHIBITED:** Iterating section keys and rendering them all through a single prose/markdown component. This pattern ignores the composition entirely. Each section entry's typed props must be rendered through the resolved composition's specified component — spreading typed props directly. Every section is structured (never raw fallback).
 >
 > When handoff-level `fidelity_sources` contains a `canonical` entry, run the mockup fidelity gate before rendering and treat the resulting resolved composition as the sole render-time authority. When `fidelity_sources` is absent, the original composition is the resolved composition. The canonical page-assembly source is also the authority used to derive built-output-normalized `approved_image_sources` for render image provenance verification.
 
@@ -184,7 +184,7 @@ Run this gate only when handoff-level `fidelity_sources` contains a `canonical` 
 
 Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy — `url` `/` selects the root file, the resolved membership class selects the assembly branch — and preserves source markdown boundaries before rendering.
 
-`src/utils/section-content.ts` is the mandated API for all section block access in generated pages and components: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads. `finalize/page-assembly-finalize` installs it from `kit/section-content.ts`; batch workers do not read kit files.
+`src/utils/section-content.ts` `normalizePage` is the mandated read for all section entries in generated pages and components: pass each imported page-data file through `normalizePage` once, then read `page.sections[<consumer-id>]` typed props directly. `finalize/page-assembly-finalize` installs it from `kit/section-content.ts`; batch workers do not read kit files.
 
 #### CUSTOM Pages
 
@@ -192,7 +192,7 @@ For each CUSTOM page:
 
 1. **Read composition JSON** from `composition_maps_path/custom/[slug].json`
 2. **Import components** listed in the composition's `sections` array
-3. **Import page data** from `src/data/_approved/pages/[slug].json`
+3. **Import page data** from `src/data/pages/[slug].json`
 4. **Generate the Astro page file** at `src/pages/[url-path].astro`:
    - Import layout template
    - Import each component referenced in composition
@@ -206,13 +206,13 @@ For each CUSTOM page:
    - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
 6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with `form_key` from the unit's `form_keys` entry and `owner` from the page scope (`site`, or `offer/<offer_slug>` when bound), plus the entry's `file_upload_field` when it declares one, plus pass-through `site_url` and `thank_you_path`. The routine resolves provider fields from the unit's stamped row. Pass its Step 3 `formspark` object to the section that renders the built form component. The section forwards the object unchanged and the form component renders the markup. Finalize mounts the page-scoped scripts. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
-7. **Record the page binding** — append the page's `{route, data_file, template, sources, unit_id}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/_approved/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), `sources` lists the route file plus the data and template files (non-null only, sorted), and `unit_id` is the manifest `unit_id` of the assembled unit.
+7. **Record the page binding** — append the page's `{route, data_file, template, sources, unit_id}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), `sources` lists the route file plus the data and template files (non-null only, sorted), and `unit_id` is the manifest `unit_id` of the assembled unit.
 
-**Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. `key` is the section's resolved consumer ID: for a `content_source` with exactly one consumer it is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`); for an N:1 writer source shared by multiple CUSTOM consumers it is the derived `<content_source>--<slug>` from `kit/contracts.md` Section C (matched via the section's `props.eyebrow` first and `props.heading` second); an explicit `consumer` field overrides both, and multi-source and props-only sections are always keyed by it. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
+**Structured data consumption:** `page.sections[key]` is the primary content source for composition-mode CUSTOM pages, where `page` is the imported data file normalized once through `normalizePage` from `src/utils/section-content.ts`. `key` is the section's resolved consumer ID: for a `content_source` with exactly one consumer it is the bare metadata section identifier (e.g., `page.sections.hero`, `page.sections.faq`); for an N:1 writer source shared by multiple CUSTOM consumers it is the derived `<content_source>--<slug>` from `kit/contracts.md` Section C (matched via the section's `props.eyebrow` first and `props.heading` second); an explicit `consumer` field overrides both, and multi-source and props-only sections are always keyed by it. Every resolved-composition section has an entry (never absent). Each entry carries typed props matching its component's Props interface — scalar text props plus collection props such as `items`, `stats`, or `steps` — spread into the component.
 
 **Route projection consumption:** When a composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import `src/data/shared/<projection>.json` for the default variant or `src/data/shared/<projection>--<variant>.json` for a variant. Pass the imported array as a typed `routes` prop to the resolved component. When the projection is `related-page-routes`, the variant is mandatory: import `src/data/shared/related-page-routes--<page-route-slug>.json` and pass the imported array as the component's typed `links` prop instead — `links` is the dataSource-owned defining prop of `related-links` sections and never comes from composition `props`. Page assembly is the route-prop broker; components consume the supplied hrefs and do not derive sibling-family hrefs. Each section may declare only one projection. Multi-projection mapping is out of scope.
 
-**Render obligations:** All `blocks[]` entries MUST be rendered. Markdown content MUST be parsed before rendering via `set:html` or equivalent. Paragraph arrays render with `paragraphs.map(p => <p set:html={mdInline(p)} />)` or an equivalent inline-context helper shape; do not iterate paragraphs as bare `{p}`. See `kit/contracts.md` Section D.
+**Render obligations:** All typed props each entry carries MUST be rendered. Markdown content MUST be parsed before rendering via `set:html` or equivalent. Paragraph arrays render with `paragraphs.map(p => <p set:html={mdInline(p)} />)` or an equivalent inline-context helper shape; do not iterate paragraphs as bare `{p}`. See `kit/contracts.md` Section D.
 
 **Section root id:** every section container receives `sectionId` set to the section's consumer id, the entry's own `sectionId` key. Spreading the entry passes it, and a container rendered without a spread passes `sectionId={entry.sectionId}`. The container root renders it as `id={sectionId}` (`kit/pattern-section-container.astro`), so a lock fragment `/<route>/#<consumer id>` lands on that root. This applies to CUSTOM and template pages alike.
 
@@ -221,11 +221,14 @@ For each CUSTOM page:
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroSplit from '../components/heroes-banners/HeroSplit.astro';
 import ContentBlock from '../components/content-blocks/ContentBlock.astro';
+import { normalizePage } from '../utils/section-content';
 import data from '../data/pages/about.json';
+
+const page = normalizePage(data);
 ---
-<BaseLayout title={data.meta.title} description={data.meta.description}>
-  <HeroSplit {...data.sections.hero} />
-  <ContentBlock {...data.sections.story} className="bg-surface-linen text-role-body" />
+<BaseLayout title={page.meta.title} description={page.meta.description}>
+  <HeroSplit {...page.sections.hero} />
+  <ContentBlock {...page.sections.story} className="bg-surface-linen text-role-body" />
 </BaseLayout>
 ```
 
@@ -246,20 +249,20 @@ For each key in the resolver's `families` map:
    - `<param>` is the family key `family-membership.ts check` prints (the template composition file's basename without `.json`; `templateType` is a label, never the key) with every character outside `[A-Za-z0-9]` replaced by `_`. Example: `service-location` gives `[...service_location].astro`. Astro refuses a hyphen in a param name, which is why hyphens become `_`.
    - Assign params over the family keys in sorted order. A param already taken gets the first free numeric suffix from 2 (`service_location2`).
    - `getStaticPaths` inlines the family's resolved members (template composition `pages[]`) as `{ unit_id, route }` pairs. `route` is that unit's writer-manifest `route` (`loadWriterManifest`). Each entry returns `params: { <param>: <route without leading and trailing slashes> }`, so `/bed-bugs/amherst-ny` gives `bed-bugs/amherst-ny`.
-   - Page data loads by `unit_id` from the approved mirror.
-3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route. Collections load from the approved mirror (`src/data/_approved/<family>/`), never the working tree. Collection names and `src/data/<family>/` folder names are data names and say nothing about routes.
+   - Page data loads by `unit_id` from the derived page data at `src/data/<family>/<slug>.json`.
+3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route. Collections load from the derived page data (`src/data/<family>/`). Collection names and `src/data/<family>/` folder names are data names and say nothing about routes.
 4. **Mount site-wide chrome once** -- the layout mounts every `_component-map.json` `mount: "layout"` component once; no composition chrome object exists
 5. **Render content area sections** from template composition's `contentArea.sections`:
-   - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[consumerId]`) as props. This is the existing behavior.
-   - **Atom mode** (when `content_atoms` is present): render the section `component` once as a wrapper shell that owns spacing, background, decorations, and insertion point, passing `sectionId={data[consumerId].sectionId}` for its root id. Then render each atom inside it in composition array order:
-     1. For each entry in `content_atoms`, filter `data[consumerId].blocks` to entries whose `shape` matches the atom `role`
-     2. If `condition` is `"when_present"` and no matching blocks exist, skip this atom
-     3. If `condition` is `"always"`, render the atom even when it receives no matching blocks
-     4. Render the atom component with the matched blocks as props
-   - The wrapper does **not** consume `blocks[]` directly in atom mode; it provides the section container only
+   - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section entry (`page.sections[consumerId]` typed props) as props. This is the existing behavior.
+   - **Atom mode** (when `content_atoms` is present): render the section `component` once as a wrapper shell that owns spacing, background, decorations, and insertion point, passing `sectionId={page.sections[consumerId].sectionId}` for its root id. Then render each atom inside it in composition array order:
+     1. For each entry in `content_atoms`, filter the section entry's items to those whose shape matches the atom `role`
+     2. If `condition` is `"when_present"` and no matching items exist, skip this atom
+     3. If `condition` is `"always"`, render the atom even when it receives no matching items
+     4. Render the atom component with the matched items as props
+   - The wrapper does **not** consume the section entry's items directly in atom mode; it provides the section container only
    - The resolved consumer ID (the `content_mapping` source ID, or the section's `consumer` field for multi-source and props-only entries) remains the authoritative section data key
-   - **Repeated-role matching:** when multiple `content_atoms` entries share the same `role`, they consume matching blocks in encounter order. The first atom gets the first matching block, the second gets the next. Composition array order governs.
-   - **Interaction with Steps 6-7:** atom rendering happens inside Step 5. Step 6 `conditional` checks gate the section as a whole (`data[consumerId]` exists). Step 7 overflow applies to the wrapper section as a whole, not to individual atoms.
+   - **Repeated-role matching:** when multiple `content_atoms` entries share the same `role`, they consume matching items in encounter order. The first atom gets the first matching item, the second gets the next. Composition array order governs.
+   - **Interaction with Steps 6-7:** atom rendering happens inside Step 5. Step 6 `conditional` checks gate the section as a whole (`page.sections[consumerId]` exists). Step 7 overflow applies to the wrapper section as a whole, not to individual atoms.
 6. **Handle conditional sections** — check if content exists before rendering
 7. **Apply overflow handling** — For content area sections with overflow triggers, apply the Overflow Implementation Pattern from Principle 6 using the resolved strategy.
 8. **Record one binding per collection entry** — for every entry `getStaticPaths` emits, append a `{route, data_file, template, sources, unit_id}` binding to the batch result: `route` the member's writer-manifest route verbatim (never derived from a collection prefix), `data_file` the entry's data file, `template` the imported layout `.astro` or null, `sources` the root rest route file plus the entry's data file and the template (non-null only, sorted), and `unit_id` the collection entry's member unit id.
@@ -307,17 +310,18 @@ const heroData = getSectionData(data, 'hero');
 
 **Build-time completeness audit:** After assembling all template pages, iterate all pages × all composition sections and report any that resolve to null. A non-conditional section resolving to null is a vocabulary mismatch — the data file key does not match the composition's expected key.
 
-**Structured data consumption:** `data[key]` (flat, no `sections` wrapper — e.g., `data.hero`, `data.faq`) is the primary content source for composition-mode template pages. Keys are resolved consumer IDs: the metadata section identifier for 1:1 bindings, or the composition section's `consumer` field for multi-source and props-only entries. Respect the `conditional` flag: skip rendering when content is absent. Every non-conditional resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units that section container components render as child subcomponents. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
+**Structured data consumption:** `page.sections[key]` (e.g., `page.sections.hero`, `page.sections.faq`) is the primary content source for composition-mode template pages, where `page` is the member's derived data file normalized once through `normalizePage` from `src/utils/section-content.ts`. Keys are resolved consumer IDs: the metadata section identifier for 1:1 bindings, or the composition section's `consumer` field for multi-source and props-only entries. Respect the `conditional` flag: skip rendering when content is absent. Every non-conditional resolved-composition section has an entry (never absent). Each entry carries typed props matching its component's Props interface, spread into the component.
 
 **Route projection consumption:** When a template composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import the matching shared projection file and pass it as a typed `routes` prop. Use `src/data/shared/<projection>--<variant>.json` when the route's current service or location selects a variant. When the projection is `related-page-routes`, the variant is mandatory: import `src/data/shared/related-page-routes--<page-route-slug>.json` for the consuming route and pass it as the component's typed `links` prop instead — `links` is the dataSource-owned defining prop of `related-links` sections and never comes from composition `props`. Components consume the supplied hrefs; they never synthesize sibling-family URLs from slugs.
 
-**Render obligations:** All `blocks[]` entries MUST be rendered. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
+**Render obligations:** All typed props each entry carries MUST be rendered. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
 
 ```astro
 ---
 // src/pages/[...service].astro — family key `service`
 import { getEntry } from 'astro:content';
 import ServiceLayout from '../layouts/ServiceLayout.astro';
+import { normalizePage } from '../utils/section-content';
 // ... component imports from template composition, e.g. '../components/sections/HeroService.astro'
 
 export function getStaticPaths() {
@@ -336,12 +340,12 @@ export function getStaticPaths() {
 
 const { unit_id } = Astro.props;
 const entry = await getEntry('services', unit_id);
-const data = entry.data;
+const page = normalizePage(entry.data);
 ---
 <ServiceLayout>
-  <HeroService {...data.hero} />
-  <ContentBlock {...data.description} />
-  {data.faq && <FaqAccordion sectionId={data.faq.sectionId} items={data.faq} />}
+  <HeroService {...page.sections.hero} />
+  <ContentBlock {...page.sections.description} />
+  {page.sections.faq && <FaqAccordion sectionId={page.sections.faq.sectionId} items={page.sections.faq.items} />}
 </ServiceLayout>
 ```
 
@@ -352,18 +356,19 @@ import SectionLabel from '../components/blocks/SectionLabel.astro';
 import SectionHeading from '../components/blocks/SectionHeading.astro';
 import ContentBody from '../components/sections/ContentBody.astro';
 import CalloutBox from '../components/blocks/CalloutBox.astro';
-import { sectionParts } from '../utils/section-content';
+import { normalizePage } from '../utils/section-content';
 
-const blocks = sectionParts(data['specialty-body']);
-const introBlocks = blocks.filter((block) => block.shape === 'section-intro');
-const bodyBlocks = blocks.filter((block) => block.shape === 'body-prose');
-const calloutBlocks = blocks.filter((block) => block.shape === 'callout');
+const page = normalizePage(data);
+const specialty = page.sections['specialty-body'];
+const introItems = specialty.items.filter((item) => item.shape === 'section-intro');
+const bodyItems = specialty.items.filter((item) => item.shape === 'body-prose');
+const calloutItems = specialty.items.filter((item) => item.shape === 'callout');
 ---
-<SectionSpecialtyBody sectionId={data['specialty-body'].sectionId} background="base" foregroundRole="text-role-body">
-  {introBlocks[0] && <SectionLabel {...introBlocks[0]} />}
-  {introBlocks[1] && <SectionHeading {...introBlocks[1]} />}
-  <ContentBody blocks={bodyBlocks} />
-  {calloutBlocks[0] && <CalloutBox {...calloutBlocks[0]} />}
+<SectionSpecialtyBody sectionId={specialty.sectionId} background="base" foregroundRole="text-role-body">
+  {introItems[0] && <SectionLabel {...introItems[0]} />}
+  {introItems[1] && <SectionHeading {...introItems[1]} />}
+  <ContentBody items={bodyItems} />
+  {calloutItems[0] && <CalloutBox {...calloutItems[0]} />}
 </SectionSpecialtyBody>
 ```
 
@@ -422,17 +427,17 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] No hardcoded content in page files (all from data imports)
 - [ ] Sections with overflow triggers render overflow content using the resolved strategy (subsection as a separate visual block, accordion as `<details>`/`<summary>`, or readmore as a truncated toggle)
 - [ ] Overflow partitioning uses source markdown split, not post-render HTML surgery
-- [ ] Composition-mode CUSTOM pages consume `data.sections[key]` (all sections are structured with `blocks[]`)
-- [ ] Composition-mode template pages consume `data[key]` (flat, all sections are structured with `blocks[]`)
+- [ ] Composition-mode CUSTOM pages consume `page.sections[key]` typed props (all sections are structured)
+- [ ] Composition-mode template pages consume `page.sections[key]` typed props (all sections are structured)
 - [ ] Template sections with `content_atoms` render the wrapper once and atoms as children
 - [ ] Template sections without `content_atoms` keep the legacy full-section render path
-- [ ] Atom rendering follows composition array order rather than raw data block order
+- [ ] Atom rendering follows composition array order rather than raw data item order
 - [ ] Template pages respect `conditional` flag — skip rendering when content absent
 - [ ] Every render-eligible key in the data file is rendered or explicitly classified (metadata/conditional) — no orphan keys
 - [ ] When handoff-level `fidelity_sources` is present, the mockup fidelity gate ran and all corrections are logged
 - [ ] When handoff-level `fidelity_sources` is present, post-composition verification ran and all discrepancies are logged or halted
 - [ ] When handoff-level `fidelity_sources` is present, render verification receives built-output-normalized `approved_image_sources` derived from the canonical source
-- [ ] All `blocks[]` arrays are iterated fully
+- [ ] Every collection prop (`items`, `stats`, `steps`, `groups`) is iterated fully
 - [ ] Markdown content is parsed before rendering via `set:html` or equivalent
 - [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
 - [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved provider fields from the unit's `form_keys` row and the rendered form component received one `formspark` object

@@ -56,11 +56,11 @@ Use the handoff's `subject_identity` facts for lookups. Facts listed in `unavail
 
 When a unit carries `fidelity_source`, apply it as that page's `fidelity_sources` entry and follow `html-artifact-fidelity.md` for that page only. Units without `fidelity_source` execute the original no-fidelity path.
 
-Page files never parse section blocks locally. All `blocks[]` access goes through `src/utils/section-content.ts` helpers (`sectionParts` / `sectionBody` / `sectionProse` / `itemText` / `firstLink`); never read `block.items`, `block.intro`, `block.outro`, or `entry.body` in a page file.
+Page files never re-shape section entries locally. Every imported page-data file passes once through `normalizePage` from `src/utils/section-content.ts`, then the page reads `page.sections[<consumerId>]` typed props directly; never hand-roll alternate entry shapes in a page file.
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
-Joins and unrendered keys: page-data entries join by consumer ID — `data.sections[<consumerId>]` on dedicated pages, `data[<consumerId>]` on template pages — where the consumer ID is the composition section's explicit `consumer` field or, for a single-source section, its bare writer section ID. Joins to other shared datasets (manifest units, content collections, composition maps) still key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
+Joins and unrendered keys: page-data entries join by consumer ID — `page.sections[<consumerId>]` on every page type (CUSTOM files under `src/data/pages/`, family members under `src/data/<family>/`) — where the consumer ID is the composition section's explicit `consumer` field or, for a single-source section, its bare writer section ID. Joins to other shared datasets (manifest units, content collections, composition maps) still key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
 
 Log: write it to the handoff's `outputs.log_path` per the injected `## Log facts` section.
 
