@@ -521,6 +521,24 @@ describe('assemble parity (criterion 4)', () => {
       expect(checked.exitCode, checked.stdout.toString() + checked.stderr.toString()).toBe(0);
     });
 
+    test('the CLI prints the resolved brief as an absolute path', async () => {
+      const fix = makeNetwork();
+      const contentDir = fix.contentDir;
+      writeJson(path.join(contentDir, 'evidence', SLUG + '.json'), {
+        generation: { brief: 'briefs/repairs/' + SLUG + '.json' },
+      });
+      // Review handoffs carry repo-relative network paths, so the lane can
+      // pass a relative <site>/04-content; the printed path must still name
+      // the file from any cwd.
+      const relativeDir = path.relative(process.cwd(), contentDir);
+      const { main: assemblyBriefMain } = await import(
+        '../../../../skills/write-satellite-content/scripts/assembly-brief'
+      );
+      const run = await runMain(assemblyBriefMain, [relativeDir, SLUG], { repoRoot: fix.root });
+      expect(run.code).toBe(0);
+      expect(run.stdout.trim()).toBe(path.join(contentDir, 'briefs', 'repairs', SLUG + '.json'));
+    });
+
     test('a page-brief assembly records the page brief; fieldless evidence resolves to it', async () => {
       const fx = await publishPage();
       const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as {
