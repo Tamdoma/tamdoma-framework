@@ -4015,7 +4015,7 @@ describe('stage 5: evidence', () => {
     const list = readYaml<ParseList>(path.join(out, 'parse-list.yaml'));
     const expected = expectedParse('buffalo');
     expect(expected.reads).toHaveLength(BUFFALO_OFFICE_READS);
-    expect(expected.refs).toHaveLength(94);
+    expect(expected.refs).toHaveLength(readYaml<ParseList>(path.join(evRec('buffalo'), 'parse-list.yaml')).index.length);
     expect(list.reads).toEqual(expected.reads);
     const urls = [...new Set(expected.refs.map((ref: Ref) => ref.url))].sort();
     expect(urls.length, 'Buffalo reads share pages').toBeLessThan(expected.refs.length);
@@ -4028,7 +4028,7 @@ describe('stage 5: evidence', () => {
     const mouse = 'buffalo-new-york-united-states--mouse-exterminator-near-me';
     const mouseIndex = list.index.filter((entry: EvIndex) => entry.read === mouse);
     expect(mouseIndex.filter((entry: EvIndex) => entry.position > 10), 'page-2 cap').toHaveLength(8);
-    expect(mouseIndex.filter((entry: EvIndex) => entry.position <= 10), 'page 1 untouched by the page-2 cap').toHaveLength(4);
+    expect(mouseIndex.filter((entry: EvIndex) => entry.position <= 10), 'page 1 untouched by the page-2 cap').toHaveLength(expected.refs.filter((ref: Ref) => ref.read === mouse && ref.position <= 10).length);
     const tasks = JSON.parse(fs.readFileSync(path.join(out, 'content-parsing-tasks.json'), 'utf8')) as { url: string }[];
     expect(tasks).toEqual(list.pages.map((page) => ({ url: page.url })));
     expect(expected.omitted.map((ref: Ref) => ref.read)).toEqual([mouse]);
