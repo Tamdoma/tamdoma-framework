@@ -12,9 +12,9 @@ import { load as loadYaml } from 'js-yaml';
 import { parseLogFacts, UnresolvedLogFacts, type LogFactsContext, type LogFactsUnit } from '../../../hooks/infrastructure/log-facts';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { parseSiteReviewValue, parseVarietyFindings, type SiteReview, type VarietyFindings } from '../libraries/satellite-review-records';
-import { checkPageEvidence, isSatellitePageUnit, unitSlug } from '../libraries/page-evidence';
-import { parseMarkdownDocument, sha256 } from '../../write-satellite-content/scripts/content-weaver-contract';
 import type { Unit } from './batch-size-fit';
+
+type PageEvidenceLibrary = typeof import('../libraries/page-evidence');
 
 export type UnitDisposition = 'pending' | 'failed' | 'complete' | 'unresolved';
 export type UnitKind = 'ordinary' | 'extraction-review' | 'satellite-update' | 'rendered-review' | 'rendered-variety';
@@ -377,6 +377,7 @@ const domainCheck = (
     return { ok: false, missing: [...missing, ...empty], review: null };
   }
   if (pageEvidence !== undefined) {
+    const { checkPageEvidence } = require('../libraries/page-evidence') as PageEvidenceLibrary;
     const check = checkPageEvidence({
       slug: pageEvidence.slug,
       evidencePath: pageEvidence.evidencePath,
@@ -489,6 +490,9 @@ const evaluateUnits = (
   const manifestIndex = manifestUnitIndex(manifest);
   const attemptId = typeof handoff.id === 'string' ? handoff.id : 'unknown-attempt';
   const skill = typeof handoff.skill === 'string' ? handoff.skill : '';
+  const pageEvidenceLibrary = skill === 'write-satellite-batch'
+    ? require('../libraries/page-evidence') as PageEvidenceLibrary
+    : null;
   const context: LogFactsContext = {
     skill,
     route: null,
@@ -541,7 +545,9 @@ const evaluateUnits = (
     // bytes are pinned once, so the content check and the recorded revision
     // cover the same content and a sibling write between validation and
     // hashing cannot record itself (#800's record race).
-    const isPageUnit = manifestUnit !== undefined && isSatellitePageUnit({ ...manifestUnit, skill });
+    const isPageUnit = pageEvidenceLibrary !== null
+      && manifestUnit !== undefined
+      && pageEvidenceLibrary.isSatellitePageUnit({ ...manifestUnit, skill });
     const declaredEvidence = isPageUnit ? String(manifestUnit.evidence_path) : null;
     if (declaredEvidence !== null) artifactPaths.push(declaredEvidence);
     const pinned = new Map<string, Buffer | null>();
@@ -549,14 +555,15 @@ const evaluateUnits = (
     if (isPageUnit && unitPath !== null) pinned.set(unitPath, fileBytes(unitPath));
     const pageEvidence = isPageUnit
       ? {
-        slug: unitSlug(manifestUnit) as string,
+        slug: pageEvidenceLibrary.unitSlug(manifestUnit) as string,
         evidencePath: declaredEvidence as string,
         evidenceBytes: pinned.get(declaredEvidence as string) ?? null,
         bodySha256: ((): string | null => {
           const pageBytes = unitPath === null ? null : pinned.get(unitPath) ?? null;
           if (pageBytes === null) return null;
+          const { parseMarkdownDocument } = require('../../write-satellite-content/scripts/content-weaver-contract') as typeof import('../../write-satellite-content/scripts/content-weaver-contract');
           try {
-            return sha256(parseMarkdownDocument(pageBytes.toString('utf8')).body);
+            return sha256Hex(parseMarkdownDocument(pageBytes.toString('utf8')).body);
           } catch {
             return null;
           }
