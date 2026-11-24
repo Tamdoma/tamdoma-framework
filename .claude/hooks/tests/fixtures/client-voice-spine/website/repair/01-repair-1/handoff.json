@@ -8,7 +8,7 @@
   "phase": "content-writing",
   "inputs": {
     "batch_id": 1,
-    "manifest_path": "/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/repairs.json",
+    "manifest_path": "/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/website-repair-gate-001.repairs.json",
     "batch_assignments_path": "/.spec/workspaces/website/logs/testing/test-verify/website-repair-gate-001/repairs.json.batches.yaml",
     "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/"
   },
@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-repair-r2-b1.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-repair-r2-b1.md"
   },
   "work": {
     "batchId": "b1",

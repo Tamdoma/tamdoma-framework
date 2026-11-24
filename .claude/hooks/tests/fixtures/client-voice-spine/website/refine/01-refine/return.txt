@@ -1,19 +1,26 @@
+Refine round 1 is done. All 3 client annotations went into `final.html` as content edits. None went to the operator, and the layout, section order, styles and links are unchanged.
+
+| Annotation | Section | Change |
+|---|---|---|
+| hb-a1 | hero | Second hero paragraph replaced with the client's exact wording. |
+| hb-a2 | what-makes-us-different | "self-pay is $145 per visit" extended to "…, including your first evaluation". |
+| hb-a3 | services-overview | The four service headings renamed exactly as asked (4 replacements). |
+
+**Checks:**
+- The freshness check passed (exit 0, review `accepted`).
+- `_applied-annotations.json` passed the Lens manifest parser.
+- In `final.html`, every new string is present and every old one is gone. Every old string exists in the writer page.
+
+**Decisions:**
+- For hb-a2 the old text survives inside the new text. So the "old text must be gone" check uses the wider string `self-pay is $145 per visit. Read`, and the recorded replacement span stays exact.
+- For hb-a3 I left the lowercase link text "sports injury rehabilitation" alone because it is not a heading.
+
+**Next step:** the writer homepage (`core-pages/homepage.md`) does not have these edits yet. The writer's `apply-change` sync has to write the 6 replacements, wrapped in the approved marker, before Lens resolve will pass.
+
+Files are in `<consumer>/.spec/workspaces/website/`:
+- `deliverables/design/mockups/hollow-brook/final.html`
+- `deliverables/design/mockups/hollow-brook/_applied-annotations.json`
+- `logs/design/design-create-mockup/2026-11-24-hollow-brook-refine.md`
+
 DONE
-Log: `/.spec/workspaces/website/logs/design/design-create-mockup/2026-11-17-hollow-brook-refine.md`
-
-I applied both client annotations as approved content edits to `final.html`, and all 5 sections stay in their original order. The base variant passed the review freshness check first.
-
-1. **hb-a1 (hero):** "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking." is now "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
-2. **hb-a2 (what-makes-us-different):** "self-pay is $145 per visit" is now "self-pay is $145 per visit, including your first evaluation". The new text contains the old text, so I widened the "absent" check text to "self-pay is $145 per visit. Read". Otherwise the check would always find the old text and the round could never close.
-
-No items need the operator.
-
-**Checks:** the Lens manifest parser accepts `_applied-annotations.json`. The Lens evidence check passes for both entries against `final.html` and an in-memory copy of `homepage.md` with the two edits applied. The real writer file is not edited yet, so it does not pass until the writer sync runs.
-
-**Decision for you:** the evidence paths for the writer file are written as `core-pages/homepage.md`, relative to the writing folder. That file sits outside the mockup folder, and the rules forbid `..` in these paths. If Lens resolve reads paths from the mockup folder, it won't find this file and resolve will fail. Check this when resolve runs.
-
-**Next:** run `write-content` `targeted/apply-change` to write both strings into `core-pages/homepage.md` with the approved marker. Then run Lens resolve.
-
-Files are in `<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/`:
-- `final.html`
-- `_applied-annotations.json`
+Log: /.spec/workspaces/website/logs/design/design-create-mockup/2026-11-24-hollow-brook-refine.md

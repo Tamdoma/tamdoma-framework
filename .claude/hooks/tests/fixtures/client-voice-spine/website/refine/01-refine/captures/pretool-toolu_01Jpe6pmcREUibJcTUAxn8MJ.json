@@ -1,0 +1,17 @@
+{
+  "session_id": "fa9ac043-b7bb-4710-8962-3c7ef57c6bf0",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-00893734-mockup-sync-repair-b-SeoKZHuM-cvs-refine-diagnostic-refine-opus-5-5-medium-consumer/fa9ac043-b7bb-4710-8962-3c7ef57c6bf0.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "3e475200-78d6-4ad9-a99e-8fba41241c08",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-mockup",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-refine-001.json"
+  },
+  "tool_use_id": "toolu_01Jpe6pmcREUibJcTUAxn8MJ"
+}

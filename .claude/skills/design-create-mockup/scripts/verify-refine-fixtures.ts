@@ -33,13 +33,18 @@ interface EditEvidence {
   absent?: string[];
 }
 
+interface Replacement {
+  replaced_text: string;
+  applied_text: string;
+}
+
 interface ManifestEntry {
   id: string;
   fingerprint: string;
   disposition: Disposition;
   reason?: string;
   previous_fingerprint?: string;
-  applied_text?: string;
+  replacements?: Replacement[];
   section_ids?: string[];
   edit_evidence?: EditEvidence;
 }
@@ -96,6 +101,12 @@ function isEditEvidence(value: unknown): value is EditEvidence {
     && (evidence.absent === undefined || isStringArray(evidence.absent));
 }
 
+function isReplacement(value: unknown): value is Replacement {
+  if (typeof value !== 'object' || value === null) return false;
+  const replacement = value as Record<string, unknown>;
+  return typeof replacement.replaced_text === 'string' && typeof replacement.applied_text === 'string';
+}
+
 function isManifestEntry(value: unknown): value is ManifestEntry {
   if (typeof value !== 'object' || value === null) return false;
   const entry = value as Record<string, unknown>;
@@ -104,7 +115,9 @@ function isManifestEntry(value: unknown): value is ManifestEntry {
     && isDisposition(entry.disposition)
     && (entry.reason === undefined || typeof entry.reason === 'string')
     && (entry.previous_fingerprint === undefined || typeof entry.previous_fingerprint === 'string')
-    && (entry.applied_text === undefined || typeof entry.applied_text === 'string')
+    && entry.applied_text === undefined
+    && entry.replaced_text === undefined
+    && (entry.replacements === undefined || (Array.isArray(entry.replacements) && entry.replacements.every(isReplacement)))
     && (entry.section_ids === undefined || (Array.isArray(entry.section_ids) && entry.section_ids.every((id) => typeof id === 'string')))
     && (entry.edit_evidence === undefined || isEditEvidence(entry.edit_evidence));
 }
@@ -162,8 +175,9 @@ function verifyRoundAgainstSnapshot(round: ManifestRound, snapshot: Snapshot, ex
     if (entry.disposition === 'needs_operator' && (entry.reason === undefined || entry.reason.trim() === '')) {
       failures.push(`round ${round.round} ${entry.id}: needs_operator entry is missing a reason`);
     }
-    if (entry.disposition === 'applied_content' && (entry.applied_text === undefined || entry.applied_text.trim() === '')) {
-      failures.push(`round ${round.round} ${entry.id}: applied_content entry is missing applied_text`);
+    if (entry.disposition === 'applied_content' && (entry.replacements === undefined || entry.replacements.length === 0
+      || entry.replacements.some((pair) => pair.replaced_text.trim() === '' || pair.applied_text.trim() === ''))) {
+      failures.push(`round ${round.round} ${entry.id}: applied_content entry needs a non-empty replacements list with non-blank strings`);
     }
   }
 }
@@ -215,9 +229,14 @@ function verifyContentEvidenceCoverage(round: ManifestRound, entry: ManifestEntr
   if (!evidence.paths.some((candidate) => !RENDERED_SURFACE_PATTERN.test(candidate))) {
     failures.push(`${label}: edit_evidence.paths must include at least one non-rendered surface`);
   }
-  if (entry.applied_text !== undefined && !evidence.present.includes(entry.applied_text)) {
-    failures.push(`${label}: edit_evidence.present must contain applied_text verbatim`);
-  }
+  (entry.replacements ?? []).forEach((pair, index) => {
+    if (!evidence.present.includes(pair.applied_text)) {
+      failures.push(`${label}: edit_evidence.present must contain replacements[${index}].applied_text verbatim`);
+    }
+    if (!(evidence.absent ?? []).some((literal) => literal.includes(pair.replaced_text))) {
+      failures.push(`${label}: replacements[${index}].replaced_text must occur inside an edit_evidence.absent literal`);
+    }
+  });
 }
 
 function verifyEntryEvidence(round: ManifestRound, entry: ManifestEntry, failures: string[]): void {
@@ -290,15 +309,17 @@ function verifySharedStringParity(path: string, rounds: ManifestRound[], failure
   const writerFiles = extractWriterFiles(join(path, 'content'));
   for (const round of rounds) {
     for (const entry of round.entries) {
-      if (entry.disposition !== 'applied_content' || entry.applied_text === undefined) continue;
-      const normalized = normalizeText(entry.applied_text);
-      if (!corpus.normalized_text.includes(normalized)) {
-        failures.push(`round ${round.round} ${entry.id}: applied_text is missing from final.html`);
-      }
-      const inWriter = writerFiles.some((file) => file.sentences.some((sentence) => sentence.normalized.includes(normalized)));
-      if (!inWriter) {
-        failures.push(`round ${round.round} ${entry.id}: applied_text is missing from the writer deliverable (shared-string parity)`);
-      }
+      if (entry.disposition !== 'applied_content') continue;
+      (entry.replacements ?? []).forEach((pair, index) => {
+        const normalized = normalizeText(pair.applied_text);
+        if (!corpus.normalized_text.includes(normalized)) {
+          failures.push(`round ${round.round} ${entry.id}: replacements[${index}].applied_text is missing from final.html`);
+        }
+        const inWriter = writerFiles.some((file) => file.sentences.some((sentence) => sentence.normalized.includes(normalized)));
+        if (!inWriter) {
+          failures.push(`round ${round.round} ${entry.id}: replacements[${index}].applied_text is missing from the writer deliverable (shared-string parity)`);
+        }
+      });
     }
   }
 }

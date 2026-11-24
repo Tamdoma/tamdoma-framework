@@ -60,7 +60,7 @@ Run the full mockup refine path when `chosen_variant_path` and `annotations_path
 Prohibition-level rules for this contract:
 
 - **Layout identity**: the refined page keeps the same section inventory in the same order as its base. Refine never redesigns layout.
-- **One-shared-string parity**: every applied content edit derives exactly one accepted replacement string, writes it into the HTML and records it in the round block. The paired writer's `apply-change` route writes that same string into the paired writer deliverable. Refine never writes the writer deliverable.
+- **One-shared-string parity**: every string an applied content edit changes is one replacement pair. Refine writes each pair's accepted string into the HTML and records the pair in the round block. The paired writer's `apply-change` route writes that same string into the paired writer deliverable. Refine never writes the writer deliverable.
 - **Never re-apply on changed fingerprint**: a known annotation id whose fingerprint changed routes to `needs_operator`; it is never re-applied.
 - **Never silently drop an annotation**: every annotation in the snapshot receives a recorded disposition.
 
@@ -178,12 +178,13 @@ When a design edit changes a font family, face, source, or loading tag, update t
 For each `content` annotation:
 
 1. Resolve the paired writer deliverable from the writer manifest per-unit `path` under `content_path`. Never hardcode the content file path.
-2. Derive ONE accepted replacement string for the edit:
+2. Derive one replacement pair for each string the edit changes. Several changed strings make several pairs in one entry. Each pair's accepted string is an approved literal or a derived edit, decided per string:
    - **Approved literal.** When the comment gives the exact new wording, that wording is a client-approved replacement. Lens snapshots carry no author identity, so every annotation in the round counts as the client's. The accepted string is that literal, byte for byte. Never paraphrase it.
    - **Derived edit.** When the comment asks for a change without giving the exact wording, derive the string under the writer brief (`.claude/skills/write-content/libraries/writer-brief.md`). A derived edit gets no approved marker.
-3. Write that string into the HTML working copy. Record it as the entry's `applied_text` in Step 8. Record the exact writer-deliverable text it replaces as `replaced_text`, and that same text as its `absent` evidence (widened only under the Step 8 rule). Read the writer deliverable to find that text. Never write it.
+3. Write each pair's accepted string into the HTML working copy and record it as the pair's `applied_text` in Step 8. The pair's `replaced_text` is the exact writer-page text it replaces, read from the writer page and never written. Record a literal containing each `replaced_text` as `absent` evidence (widened only under the Step 8 rule).
+4. Each literal (`applied_text`, `replaced_text`, `present`, `absent`) is text only, with no HTML tags and no markdown syntax, so one literal matches the decoded `final.html` and the markdown writer page.
 
-**PROHIBITED**: writing the writer deliverable. The paired writer's `apply-change` route writes every `applied_content` entry of the round into it after this subroutine returns, wrapping approved literals in the approved marker.
+**PROHIBITED**: writing the writer deliverable. The paired writer's `apply-change` route writes every replacement of every `applied_content` entry of the round into it after this subroutine returns, wrapping approved literals in the approved marker.
 
 ### Step 8: Write final.html And Append The Manifest Round Block
 
@@ -204,21 +205,25 @@ Append one round block to `_applied-annotations.json` beside `final.html`, creat
       "disposition": "applied_design",
       "reason": "[required for needs_operator; quotes non-resolving locators verbatim]",
       "previous_fingerprint": "[required when needs_operator is due to a changed fingerprint]",
-      "applied_text": "[required for applied_content: the one shared replacement string]",
-      "replaced_text": "[required for applied_content: the exact writer-deliverable text applied_text replaces, never widened]",
+      "replacements": [
+        {
+          "replaced_text": "[required for applied_content: the exact writer-page text this pair's applied_text replaces, never widened]",
+          "applied_text": "[required for applied_content: this pair's shared replacement string]"
+        }
+      ],
       "section_ids": ["[touched section ids when known]"],
       "edit_evidence": {
-        "paths": ["final.html", "[writer deliverable relative path for applied_content]"],
-        "present": ["[the literal the edit introduced, in raw source form]"],
-        "absent": ["[the literal the edit replaced, in raw source form]"]
+        "paths": ["final.html", "[writer page path relative to content_path, for applied_content]"],
+        "present": ["[the literal the edit introduced, in raw source form; for applied_content, every applied_text]"],
+        "absent": ["[the literal the edit replaced, in raw source form; for applied_content, a literal containing each replaced_text]"]
       }
     }
   ],
-  "touched_files": ["final.html", "[writer deliverable relative path when content was applied]"]
+  "touched_files": ["final.html", "[writer page path relative to content_path, when content was applied]"]
 }
 ```
 
-An `applied_content` entry whose string is an approved literal (Step 7) also records `"approved": true`. Derived content edits and the other dispositions omit the key. The writer deliverable path in `edit_evidence.paths` and `touched_files` is the file the writer sync changes. Lens resolve checks the evidence after that sync.
+An `applied_content` entry whose strings are approved literals (Step 7) also records `"approved": true`. Derived content edits and the other dispositions omit the key. The writer deliverable path in `edit_evidence.paths` and `touched_files` is the file the writer sync changes. Lens resolve checks the evidence after that sync.
 
 Dispositions are exactly this snake_case enum: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, `already_applied`. Every annotation in the snapshot appears in the round block with exactly one disposition. `touched_files` never includes a base variant source file.
 
@@ -226,11 +231,12 @@ Dispositions are exactly this snake_case enum: `applied_design`, `applied_conten
 
 The runner refuses the round at parse — not at resolve — when any of these does not hold, so an unsatisfiable round is caught before it reaches Lens:
 
-- `paths` are deliverable-relative, contain no `..` segment or backslash, and are members of this round's `touched_files`.
+- `paths` are relative, `final.html` to its own directory and the writer page to `content_path`, contain no `..` segment or backslash, and are members of this round's `touched_files`.
 - For `applied_content`, `paths` contain every `.html`/`.htm` member of `touched_files` plus at least one non-`.html` member — the `["final.html", "<writer deliverable>"]` pair above.
-- For `applied_content`, one member of `present` equals `applied_text` verbatim, so the round cannot describe one edit and anchor another.
+- For `applied_content`, the entry carries a non-empty `replacements` list. The old single `applied_text`/`replaced_text` shape is refused at parse, and refine reruns.
+- For `applied_content`, each `applied_text` equals a member of `present` verbatim and each `replaced_text` lies inside a member of `absent`, so the round cannot describe one edit and anchor another.
 - For both applied dispositions, `absent` is present and non-empty. Capture the pre-edit literal in Step 6 or Step 7 before the edit lands; it cannot be reconstructed afterward.
-- No `absent` literal is a substring of any `present` literal of the same entry. When the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — the bare replaced text survives inside the correct edit and would refuse it forever. Widen the `absent` literal with enough surrounding source that it cannot survive, or route the entry to `needs_operator` under the rule below. Widening changes `absent` only. `replaced_text` stays the exact replaced text, so the writer sync replaces only that span inside the widened literal.
+- No `absent` literal is a substring of any `present` literal of the same entry. When the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — the bare replaced text survives inside the correct edit and would refuse it forever. Widen the `absent` literal with enough surrounding source that it cannot survive, or route the entry to `needs_operator` under the rule below. Widening applies per pair and changes `absent` only. Each `replaced_text` stays the exact replaced text, so the writer sync replaces only that span inside the widened literal.
 - Members of `paths`, `present`, and `absent` are non-empty and not whitespace-only. An empty literal occurs in every file, so it proves nothing.
 
 An applied annotation for which no literal anchor is derivable is not resolvable and its disposition is `needs_operator`, not `applied_design` or `applied_content`.

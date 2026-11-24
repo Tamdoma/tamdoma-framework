@@ -23,9 +23,8 @@ const DISPOSITIONS = [
 
 export type ClosureDisposition = (typeof DISPOSITIONS)[number];
 export type AppliedClosureDisposition = Extract<ClosureDisposition, 'applied_design' | 'applied_content'>;
-const REQUIRED_FIELD_BY_DISPOSITION: Partial<Record<ClosureDisposition, 'reason' | 'applied_text'>> = {
-  needs_operator: 'reason',
-  applied_content: 'applied_text'
+const REQUIRED_FIELD_BY_DISPOSITION: Partial<Record<ClosureDisposition, 'reason'>> = {
+  needs_operator: 'reason'
 };
 
 /**
@@ -40,6 +39,12 @@ export interface EditEvidence {
   absent: string[];
 }
 
+/** One string an annotation replaced on a mockup and in its writer file. */
+export interface Replacement {
+  replaced_text: string;
+  applied_text: string;
+}
+
 interface AppliedAnnotationsEntry {
   id: string;
   fingerprint: string;
@@ -47,6 +52,7 @@ interface AppliedAnnotationsEntry {
   reason?: string;
   previous_fingerprint?: string;
   applied_text?: string;
+  replacements?: Replacement[];
   section_ids?: string[];
   edit_evidence?: EditEvidence;
 }
@@ -211,11 +217,48 @@ function assertContentPathCoverage(paths: readonly string[], field: string, path
   }
 }
 
+/**
+ * The text an `applied_content` entry claims: one built-site pair, or every mockup replacement.
+ * Each applied string must be a `present` literal and each mockup replaced string must lie inside an
+ * `absent` literal, so no listed string escapes the evidence check.
+ */
+type ContentClaim =
+  | { kind: 'built_site'; appliedText: string }
+  | { kind: 'mockup'; replacements: Replacement[] };
+
+function assertClaimInEvidence(claim: ContentClaim, present: readonly string[], absent: readonly string[], field: string, path: string): void {
+  if (claim.kind === 'built_site') {
+    if (!present.includes(claim.appliedText)) throw invalid(path, `${field}.present must contain applied_text verbatim`);
+    return;
+  }
+  claim.replacements.forEach((replacement, index) => {
+    if (!present.includes(replacement.applied_text)) {
+      throw invalid(path, `${field}.present must contain replacements[${index}].applied_text verbatim`);
+    }
+    if (!absent.some((literal) => literal.includes(replacement.replaced_text))) {
+      throw invalid(path, `replacements[${index}].replaced_text must occur inside an ${field}.absent literal`);
+    }
+  });
+}
+
+function parseReplacements(value: JsonValue | undefined, field: string, path: string): Replacement[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw invalid(path, `${field} must be a non-empty array of {replaced_text, applied_text}. For a retired single-pair mockup manifest, keep final.html, _applied-annotations.json and the writer files in place. Follow .claude/skills/dev-lens-connector/subroutines/connectors/resolve.md#pre-upgrade-mockup-recovery to prepare a round-1 restart`);
+  }
+  return value.map((item, index) => {
+    if (!isJsonObject(item)) throw invalid(path, `${field}[${index}] must be an object`);
+    return {
+      replaced_text: requireNonEmptyString(item.replaced_text, `${field}[${index}].replaced_text`, path),
+      applied_text: requireNonEmptyString(item.applied_text, `${field}[${index}].applied_text`, path)
+    };
+  });
+}
+
 function parseEditEvidence(
   value: JsonValue,
   field: string,
   path: string,
-  round: { touchedFiles: readonly string[]; disposition: ClosureDisposition; appliedText: string | undefined }
+  round: { touchedFiles: readonly string[]; disposition: ClosureDisposition; claim: ContentClaim | null }
 ): EditEvidence {
   if (!isJsonObject(value)) throw invalid(path, `${field} must be an object`);
   const paths = parseNonEmptyAnchorArray(value.paths, `${field}.paths`, path);
@@ -228,11 +271,9 @@ function parseEditEvidence(
       throw invalid(path, `${field}.absent literal ${JSON.stringify(removed)} is a substring of ${field}.present literal ${JSON.stringify(subsuming)}; a correct edit leaves it present, so widen the absent anchor with surrounding source or route the entry to needs_operator`);
     }
   }
-  if (round.disposition === 'applied_content') {
+  if (round.claim !== null) {
     assertContentPathCoverage(paths, field, path, round.touchedFiles);
-    if (!present.includes(round.appliedText!)) {
-      throw invalid(path, `${field}.present must contain applied_text verbatim`);
-    }
+    assertClaimInEvidence(round.claim, present, absent, field, path);
   }
   if (isAppliedDisposition(round.disposition) && absent.length === 0) {
     throw invalid(path, `${field}.absent must be a non-empty array for disposition "${round.disposition}"`);
@@ -250,17 +291,22 @@ function parseEntry(value: JsonValue, field: string, path: string, touchedFiles:
   const previousFingerprint = value.previous_fingerprint === undefined
     ? undefined
     : requireFingerprint(value.previous_fingerprint, `${field}.previous_fingerprint`, path);
-  const appliedText = parseOptionalString(value.applied_text, `${field}.applied_text`, path);
   const requiredField = REQUIRED_FIELD_BY_DISPOSITION[dispositionValue as ClosureDisposition];
   if (requiredField) requireNonEmptyString(value[requiredField], `${field}.${requiredField}`, path);
   const disposition = dispositionValue as ClosureDisposition;
+  // A round that touched a rendered surface is a mockup round; a built-site round names source owners only.
+  const claim: ContentClaim | null = disposition !== 'applied_content'
+    ? null
+    : touchedFiles.some((touched) => RENDERED_SURFACE_PATTERN.test(touched))
+      ? { kind: 'mockup', replacements: parseReplacements(value.replacements, `${field}.replacements`, path) }
+      : { kind: 'built_site', appliedText: requireNonEmptyString(value.applied_text, `${field}.applied_text`, path) };
   const entry: AppliedAnnotationsEntry = {
     id: requireNonEmptyString(value.id, `${field}.id`, path),
     fingerprint: requireFingerprint(value.fingerprint, `${field}.fingerprint`, path),
     disposition,
     ...(reason === undefined ? {} : { reason }),
     ...(previousFingerprint === undefined ? {} : { previous_fingerprint: previousFingerprint }),
-    ...(appliedText === undefined ? {} : { applied_text: appliedText }),
+    ...(claim === null ? {} : claim.kind === 'mockup' ? { replacements: claim.replacements } : { applied_text: claim.appliedText }),
     ...(value.section_ids === undefined
       ? {}
       : { section_ids: parseStringArray(value.section_ids, `${field}.section_ids`, path) }),
@@ -270,7 +316,7 @@ function parseEntry(value: JsonValue, field: string, path: string, touchedFiles:
         edit_evidence: parseEditEvidence(value.edit_evidence, `${field}.edit_evidence`, path, {
           touchedFiles,
           disposition,
-          appliedText
+          claim
         })
       })
   };
