@@ -43,6 +43,7 @@ interface Fixture {
   specOut: string;
   sessDir: string;
   sessOther: string;
+  scratchpad: string;
   env(extra: Record<string, string>): NodeJS.ProcessEnv;
 }
 
@@ -92,8 +93,10 @@ function makeFixture(): Fixture {
   fs.writeFileSync(path.join(sessDir, 'tool-results', 'result.txt'), 'tool result\n');
   fs.mkdirSync(path.join(sessOther, 'scratch'), { recursive: true });
   fs.writeFileSync(path.join(sessOther, 'scratch', 'note.md'), '# other\n');
-  fs.mkdirSync(path.join(sessDir, 'scratchpad'), { recursive: true });
-  fs.writeFileSync(path.join(sessDir, 'scratchpad', 'scratch-note.md'), '# own scratch\n');
+  const scratchSession: string = path.join(home, 'scratch-session');
+  const scratchpad: string = path.join(scratchSession, 'scratchpad');
+  fs.mkdirSync(scratchpad, { recursive: true });
+  fs.writeFileSync(path.join(scratchSession, 'scratch-note.md'), '# own scratch\n');
   // Symlinked .claude and node_modules plus an escaping symlink inside root.
   // The fixture fork skill lives in the .claude target so the dispatch's skill
   // resolves through the symlink and isInlineSkill returns false.
@@ -120,6 +123,7 @@ function makeFixture(): Fixture {
     specOut,
     sessDir,
     sessOther,
+    scratchpad,
     env(extra: Record<string, string>): NodeJS.ProcessEnv {
       return {
         ...process.env,
@@ -143,7 +147,7 @@ function call(toolName: string, toolInput: Record<string, unknown>, opts: { cwd?
     tool_name: toolName,
     tool_use_id: 'toolu_scope',
     transcript_path: path.join(f.sessDir + '.jsonl'),
-    scratchpad_dir: path.join(f.sessDir, 'scratchpad'),
+    scratchpad_dir: f.scratchpad,
     tool_input: toolInput,
     cwd: opts.cwd ?? f.root
   };
@@ -259,7 +263,7 @@ test('criterion 2: bound worker reads of the root, mapped spec, symlinked trees 
   expectAllowed(call('Read', { file_path: path.join(f.root, '.claude', 'hooks.md') }), 'symlinked .claude');
   expectAllowed(call('Read', { file_path: path.join(f.root, 'node_modules', 'pkg.js') }), 'symlinked node_modules');
   expectAllowed(call('Read', { file_path: path.join(f.sessDir, 'tool-results', 'result.txt') }), 'own tool-results');
-  expectAllowed(call('Read', { file_path: path.join(f.sessDir, 'scratchpad', 'scratch-note.md') }), 'own scratch');
+  expectAllowed(call('Read', { file_path: path.join(path.dirname(f.scratchpad), 'scratch-note.md') }), 'own scratch');
 });
 
 // ---------- Criterion 3: unbound reads as before ----------
