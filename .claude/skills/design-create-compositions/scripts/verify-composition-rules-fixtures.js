@@ -19,8 +19,8 @@ const contentAuthorityPath = path.join(
 );
 const { normalizeContentAuthority } = require(contentAuthorityPath);
 const { propsOnlyFieldErrors } = require(path.join(path.dirname(contentAuthorityPath), 'section-contract.js'));
-const { componentRequiresShape } = require(
-  path.join(repoRoot, '.claude', 'skills', '_shared', 'schemas', 'section-shape-contract.ts'),
+const { shapeMembershipHalt } = require(
+  path.join(__dirname, 'check-section-shape-membership.js'),
 );
 
 function assert(condition, message) {
@@ -246,32 +246,7 @@ function validateShapeMembership(fixture) {
   // one's.
   const componentMap = fixture.componentMap;
   if (!componentMap) return null;
-  const components = componentMap.components || {};
-  for (const [componentId, entry] of Object.entries(components)) {
-    if (componentRequiresShape(componentId, entry)) {
-      const declared = Array.isArray(entry.consumes_shape) ? entry.consumes_shape : [];
-      if (declared.length === 0) {
-        return `COMPONENT_SHAPE_UNDECLARED: ${componentId}`;
-      }
-    }
-  }
-  for (const composition of Object.values(fixture.compositions)) {
-    for (const section of sectionsOf(composition)) {
-      const roles = declaredRoles(section);
-      if (roles.length === 0 || !section.component) continue;
-      const entry = components[section.component];
-      if (!entry) continue;
-      const declared = Array.isArray(entry.consumes_shape) ? entry.consumes_shape : [];
-      if (declared.length === 0) {
-        return `COMPONENT_SHAPE_UNDECLARED: ${pageLabel(composition)}/${sectionLabel(section)} shape=${roles.join(',')} component=${section.component}`;
-      }
-      const missing = roles.filter((role) => !declared.includes(role));
-      if (missing.length > 0) {
-        return `COMPONENT_SHAPE_MISMATCH: ${pageLabel(composition)}/${sectionLabel(section)} shape=${missing.join(',')} component=${section.component}`;
-      }
-    }
-  }
-  return null;
+  return shapeMembershipHalt(fixture.compositions, componentMap.components);
 }
 
 function assertFixture(name) {
