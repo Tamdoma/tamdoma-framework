@@ -788,12 +788,13 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
   const offices = ranked.map((entry): OfficePhrases => entry.phrases);
   const regionVolume = (phrase: string): number | null => requiredVolume(volumes, plan.area.ads_location_code, phrase, VOLUME_TASKS_FILE);
   // Market region pick (seed decision #697): rank by volume desc with nulls last, record-order ties (stable sort).
-  // market_regions holds only the winner when it covers every office; otherwise every candidate in rank order.
+  // market_regions holds only the highest-ranked region covering every office; none covers: every candidate in rank order.
   const officeNames = plan.offices.map((office: PlanOffice) => office.office);
   const rankedRegions = [...plan.regions].sort(byValueDesc((entry) => regionVolume(entry.phrase)));
   const covering = (entry: { offices: string[] }): boolean => officeNames.every((name: string) => entry.offices.includes(name));
-  const marketRegions = rankedRegions[0] !== undefined && covering(rankedRegions[0])
-    ? [{ name: rankedRegions[0].region, phrase: rankedRegions[0].phrase, volume: regionVolume(rankedRegions[0].phrase), covers_all: true }]
+  const winner = rankedRegions.find(covering);
+  const marketRegions = winner !== undefined
+    ? [{ name: winner.region, phrase: winner.phrase, volume: regionVolume(winner.phrase), covers_all: true }]
     : rankedRegions.map((entry) => ({ name: entry.region, phrase: entry.phrase, volume: regionVolume(entry.phrase), covers_all: covering(entry) }));
   const heads = offices[0]!.services.map((service: ServicePhrase) => ({ term: service.head_term, volume: service.volume }));
   const homepage = local
