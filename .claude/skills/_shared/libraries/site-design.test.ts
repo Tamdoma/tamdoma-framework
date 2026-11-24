@@ -776,6 +776,18 @@ describe('package photo-pixels rule', () => {
     });
   });
 
+  // review-B F3: escapes inside a comment must not decode comment
+  // delimiters — decoding \2a/ as */ inside the comment closed it early
+  // and folded forbidden functions inside drop-shadow() (check.fix case,
+  // criteria 1-2's refused functions inside a passing shape).
+  test('an escape inside a comment cannot fold refused functions into an allowed one', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'), 'figure img { filter: drop-shadow(0 0 #000/* \\2a/ ( */) grayscale(1) contrast(1.08); }\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(hasRule(violations, 'SITE_PACKAGE_PHOTO_PIXELS', 'site.css', 'filter')).toBe(true);
+    });
+  });
+
   // Open-for-the-plan: an unparseable source is still reported once as
   // SITE_PACKAGE_CSS_CONTENT and yields no photo-pixels finding.
   test('an unparseable source reports once as SITE_PACKAGE_CSS_CONTENT and yields no photo finding', () => {
