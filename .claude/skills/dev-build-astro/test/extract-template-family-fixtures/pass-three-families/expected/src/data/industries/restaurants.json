@@ -1,40 +1,32 @@
 {
+  "slug": "restaurants",
+  "route": "/industries/restaurants",
+  "pageType": "TEMPLATE",
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero-industry",
-    "blocks": [],
     "heading": "Cleaning Services for Restaurants",
-    "subheadline": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
-    "body": "",
+    "content": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
     "eyebrow": "Acme Home Services"
   },
   "process": {
     "sectionId": "process",
     "parseStatus": "structured",
     "component": "comp-section-process",
-    "blocks": [
-      {
-        "heading": "Our Restaurant Process",
-        "content": "1. Assessment: We walk your kitchen and document problem areas.\n2. Deep Clean: Degreasing, sanitizing, and floor work after hours.\n3. Maintenance: Scheduled recurring service with inspection reports.",
-        "shape": "process-steps"
-      }
-    ],
+    "heading": "Our Restaurant Process",
     "steps": [
       {
-        "step": 1,
         "title": "Assessment",
-        "description": "We walk your kitchen and document problem areas."
+        "content": "We walk your kitchen and document problem areas."
       },
       {
-        "step": 2,
         "title": "Deep Clean",
-        "description": "Degreasing, sanitizing, and floor work after hours."
+        "content": "Degreasing, sanitizing, and floor work after hours."
       },
       {
-        "step": 3,
         "title": "Maintenance",
-        "description": "Scheduled recurring service with inspection reports."
+        "content": "Scheduled recurring service with inspection reports."
       }
     ]
   },
@@ -42,20 +34,14 @@
     "sectionId": "related",
     "parseStatus": "structured",
     "component": "comp-section-links",
-    "blocks": [
+    "heading": "Related Pages",
+    "items": [
       {
-        "heading": "Related Pages",
-        "content": "- [Restaurant Kitchen Cleaning](/services/kitchen-cleaning/)\n- [Health Inspection Prep](/services/inspection-prep/)",
-        "shape": "bullets"
-      }
-    ],
-    "links": [
-      {
-        "label": "Restaurant Kitchen Cleaning",
+        "title": "Restaurant Kitchen Cleaning",
         "href": "/services/kitchen-cleaning/"
       },
       {
-        "label": "Health Inspection Prep",
+        "title": "Health Inspection Prep",
         "href": "/services/inspection-prep/"
       }
     ]

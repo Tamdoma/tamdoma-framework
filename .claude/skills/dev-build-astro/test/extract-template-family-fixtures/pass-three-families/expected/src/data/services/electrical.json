@@ -1,47 +1,37 @@
 {
+  "slug": "electrical",
+  "route": "/services/electrical",
+  "pageType": "TEMPLATE",
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero-service",
-    "blocks": [],
     "heading": "Electrical Services in Harrison",
-    "subheadline": "Licensed electricians for Harrison homes, from panel upgrades to rewiring.",
-    "body": "",
+    "content": "Licensed electricians for Harrison homes, from panel upgrades to rewiring.",
     "eyebrow": "Acme Home Services"
   },
   "service-intro": {
     "sectionId": "service-intro",
     "parseStatus": "structured",
     "component": "comp-section-intro",
-    "blocks": [
+    "heading": "What We Cover",
+    "items": [
       {
         "heading": "Repairs",
-        "content": "Troubleshooting, outlet repair, and breaker replacement.",
-        "shape": "body-prose"
+        "content": "Troubleshooting, outlet repair, and breaker replacement."
       },
       {
         "heading": "Upgrades",
-        "content": "Panel upgrades, EV chargers, and whole-home surge protection.",
-        "shape": "body-prose"
+        "content": "Panel upgrades, EV chargers, and whole-home surge protection."
       }
-    ],
-    "heading": "What We Cover",
-    "body": ""
+    ]
   },
   "cta": {
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [
-      {
-        "heading": "Schedule Service",
-        "content": "Book a licensed electrician for your Harrison home.\n\n[Book an electrician](/contact/)",
-        "shape": "cards"
-      }
-    ],
-    "headline": "Schedule Service",
+    "heading": "Ready When You Are",
     "body": "Book a licensed electrician for your Harrison home.\n\n[Book an electrician](/contact/)",
-    "ctaText": "Book an electrician",
     "ctaHref": "/contact/",
     "eyebrow": "Same-week appointments"
   },
@@ -49,18 +39,6 @@
     "sectionId": "faq",
     "parseStatus": "structured",
     "component": "comp-section-faq",
-    "blocks": [
-      {
-        "heading": "Do you offer emergency service?",
-        "content": "Yes, we dispatch emergency electricians around the clock.",
-        "shape": "faq-list"
-      },
-      {
-        "heading": "Are you licensed?",
-        "content": "Fully licensed and insured in New York.",
-        "shape": "faq-list"
-      }
-    ],
     "heading": "Electrical FAQs",
     "items": [
       {

@@ -1,18 +1,13 @@
 {
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
   "cta-top": {
     "sectionId": "cta-top",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [
-      {
-        "heading": "Schedule Service",
-        "content": "Call today for same-week plumbing appointments.\n\n[Book a plumber](/contact/)",
-        "shape": "cards"
-      }
-    ],
-    "headline": "Schedule Service",
+    "heading": "Ready When You Are",
     "body": "Call today for same-week plumbing appointments.\n\n[Book a plumber](/contact/)",
-    "ctaText": "Book a plumber",
     "ctaHref": "/contact/",
     "eyebrow": "Top"
   },
@@ -20,16 +15,8 @@
     "sectionId": "cta-bottom",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [
-      {
-        "heading": "Schedule Service",
-        "content": "Call today for same-week plumbing appointments.\n\n[Book a plumber](/contact/)",
-        "shape": "cards"
-      }
-    ],
-    "headline": "Schedule Service",
+    "heading": "Ready When You Are",
     "body": "Call today for same-week plumbing appointments.\n\n[Book a plumber](/contact/)",
-    "ctaText": "Book a plumber",
     "ctaHref": "/contact/",
     "eyebrow": "Bottom"
   }

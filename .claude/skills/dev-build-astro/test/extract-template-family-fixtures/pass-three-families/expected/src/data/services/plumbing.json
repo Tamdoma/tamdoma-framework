@@ -1,4 +1,7 @@
 {
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
   "meta": {
     "title": "Plumbing Services in Harrison | Acme",
     "description": "Licensed plumbers serving Harrison with same-week appointments."
@@ -7,50 +10,32 @@
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero-service",
-    "blocks": [
-      {
-        "content": "Same-week appointments across Harrison and nearby towns.",
-        "shape": "body-prose"
-      }
-    ],
     "heading": "Plumbing Services in Harrison",
-    "subheadline": "Fast, licensed plumbing for Harrison homes and businesses.",
-    "body": "Same-week appointments across Harrison and nearby towns.",
+    "content": "Fast, licensed plumbing for Harrison homes and businesses.\n\nSame-week appointments across Harrison and nearby towns.",
     "eyebrow": "Acme Home Services"
   },
   "service-intro": {
     "sectionId": "service-intro",
     "parseStatus": "structured",
     "component": "comp-section-intro",
-    "blocks": [
+    "heading": "What We Cover",
+    "items": [
       {
         "heading": "Repairs",
-        "content": "Leak detection, pipe repair, and fixture replacement for every room.",
-        "shape": "body-prose"
+        "content": "Leak detection, pipe repair, and fixture replacement for every room."
       },
       {
         "heading": "Installations",
-        "content": "Water heaters, filtration systems, and full repiping.",
-        "shape": "body-prose"
+        "content": "Water heaters, filtration systems, and full repiping."
       }
-    ],
-    "heading": "What We Cover",
-    "body": ""
+    ]
   },
   "cta": {
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [
-      {
-        "heading": "Schedule Service",
-        "content": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
-        "shape": "cards"
-      }
-    ],
-    "headline": "Schedule Service",
+    "heading": "Ready When You Are",
     "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
-    "ctaText": "Book a plumber",
     "ctaHref": "/contact/",
     "eyebrow": "Same-week appointments"
   }

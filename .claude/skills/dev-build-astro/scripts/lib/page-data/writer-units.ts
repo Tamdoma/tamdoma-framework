@@ -1,0 +1,284 @@
+/**
+ * writer-units.ts — per writer section, the ordered unit inventory the
+ * derivation claims from (plan D11). One unit per heading, paragraph,
+ * list-line, table row (+ parts), quote block and group label, carrying
+ * source line numbers for misfit reporting. Page H1s inside a section are
+ * heading units (level 1); the frontmatter-level page title is not a unit.
+ */
+import n1Source from '../composition/n1-source.js';
+
+const { slugifyN1Heading } = n1Source as {
+  slugifyN1Heading: (value: string) => string;
+};
+
+export type UnitKind =
+  | 'heading'
+  | 'paragraph'
+  | 'list-line'
+  | 'table-row'
+  | 'table-row-part'
+  | 'quote'
+  | 'group-label';
+
+export interface WriterUnit {
+  id: string;
+  source_ref: string;
+  localId: string;
+  slug?: string;
+  kind: UnitKind;
+  level?: number;
+  text: string;
+  lines?: string[];
+  cells?: string[];
+  ordered?: boolean;
+  line: number;
+  container?: string;
+}
+
+export interface WriterSection {
+  id: string;
+  markerLine: number;
+  units: WriterUnit[];
+}
+
+const SECTION_START = /^<!-- section: ([a-z0-9-]+) -->$/;
+const SECTION_END = /^<!-- \/section -->$/;
+const APPROVED_LINE = /^<!-- (approved: .*|\/approved) -->$/;
+const INLINE_APPROVED = /<!-- (?:approved: [^\n]*?|\/approved) -->/g;
+const HEADING = /^(#{1,6})\s+(.+?)\s*$/;
+const LIST_LINE = /^(\d+[.)]|[-*+])\s+(.*)$/;
+const TABLE_LINE = /^\|.*\|$/;
+const TABLE_SEPARATOR = /^\|[\s:|-]*-{3,}[\s:|-]*(\|[\s:|-]*-{3,}[\s:|-]*)*\|?$/;
+const QUOTE_LINE = /^>\s?(.*)$/;
+const GROUP_LABEL_TEXT = /^\*\*[^*]+\*\*$/;
+
+const stripOrdinal = (text: string): string => text.replace(/^\d+[.)]\s+/, '');
+
+const tableCells = (line: string): string[] =>
+  line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
+
+interface PendingLine {
+  raw: string;
+  number: number;
+}
+
+// One section body -> units. Paragraph units merge contiguous plain lines;
+// contiguous quote lines merge into one quote unit; contiguous table lines
+// form one table (first row dropped as the header when a separator follows).
+function unitize(sourceId: string, lines: PendingLine[]): WriterUnit[] {
+  const units: WriterUnit[] = [];
+  let paragraph: PendingLine[] = [];
+  let quote: PendingLine[] = [];
+  let table: PendingLine[] = [];
+  const headingStack: { level: number; id: string }[] = [];
+  const containerId = (): string | null =>
+    headingStack.length === 0 ? null : headingStack[headingStack.length - 1].id;
+
+  const flushParagraph = (): void => {
+    if (paragraph.length === 0) return;
+    const first = paragraph[0];
+    const texts = paragraph.map((l) => l.raw.trim());
+    const id = sourceId + '#u-' + first.number;
+    const groupLabel = texts.length === 1 && GROUP_LABEL_TEXT.test(texts[0]);
+    units.push({
+      id,
+      source_ref: sourceId,
+      localId: 'u-' + first.number,
+      kind: groupLabel ? 'group-label' : 'paragraph',
+      text: texts.join('\n'),
+      lines: texts,
+      line: first.number,
+      ...(containerId() !== null ? { container: containerId()! } : {}),
+    });
+    paragraph = [];
+  };
+  const flushQuote = (): void => {
+    if (quote.length === 0) return;
+    const first = quote[0];
+    const texts = quote.map((l) => QUOTE_LINE.exec(l.raw.trim())?.[1] ?? '');
+    units.push({
+      id: sourceId + '#u-' + first.number,
+      source_ref: sourceId,
+      localId: 'u-' + first.number,
+      kind: 'quote',
+      text: texts.join('\n'),
+      lines: texts,
+      line: first.number,
+      ...(containerId() !== null ? { container: containerId()! } : {}),
+    });
+    quote = [];
+  };
+  const flushTable = (): void => {
+    if (table.length === 0) return;
+    let rows = table;
+    if (rows.length >= 2 && TABLE_SEPARATOR.test(rows[1].raw.trim())) {
+      const header = rows[0];
+      const headerCells = tableCells(header.raw.trim());
+      units.push({
+        id: sourceId + '#u-' + header.number,
+        source_ref: sourceId,
+        localId: 'u-' + header.number,
+        kind: 'table-header',
+        text: headerCells.join(' '),
+        cells: headerCells,
+        line: header.number,
+        ...(containerId() !== null ? { container: containerId()! } : {}),
+      });
+      rows = rows.slice(2);
+    }
+    for (const row of rows) {
+      const id = sourceId + '#u-' + row.number;
+      const cells = tableCells(row.raw.trim());
+      units.push({
+        id,
+        source_ref: sourceId,
+        localId: 'u-' + row.number,
+        kind: 'table-row',
+        text: cells.join(' '),
+        cells,
+        line: row.number,
+        ...(containerId() !== null ? { container: containerId()! } : {}),
+      });
+      cells.forEach((cell, index) => {
+        units.push({
+          id: id + '#c-' + index,
+          source_ref: sourceId,
+          localId: 'u-' + row.number + '-c-' + index,
+          kind: 'table-row-part',
+          text: cell,
+          line: row.number,
+          container: id,
+        });
+      });
+    }
+    table = [];
+  };
+  const flushAll = (): void => {
+    flushParagraph();
+    flushQuote();
+    flushTable();
+  };
+
+  for (const { raw, number } of lines) {
+    const trimmed = raw.trim().replace(INLINE_APPROVED, '');
+    if (trimmed === '') {
+      flushAll();
+      continue;
+    }
+    const heading = HEADING.exec(trimmed);
+    if (heading !== null) {
+      flushAll();
+      const level = heading[1].length;
+      const text = heading[2].trim();
+      const slug = slugifyN1Heading(stripOrdinal(text));
+      const id = sourceId + '#' + slug;
+      units.push({
+        id,
+        source_ref: sourceId,
+        localId: slug,
+        slug,
+        kind: 'heading',
+        level,
+        text: stripOrdinal(text),
+        line: number,
+      });
+      // A heading deeper than the open one becomes the new innermost
+      // container; the same or shallower level pops it first so siblings
+      // share the parent rather than nesting.
+      while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= level) {
+        headingStack.pop();
+      }
+      if (level >= 3 && headingStack.length > 0) {
+        units[units.length - 1].container = headingStack[headingStack.length - 1].id;
+      }
+      headingStack.push({ level, id });
+      continue;
+    }
+    const list = LIST_LINE.exec(trimmed);
+    if (list !== null) {
+      flushParagraph();
+      flushQuote();
+      const ordered = /^\d/.test(list[1]);
+      units.push({
+        id: sourceId + '#u-' + number,
+        source_ref: sourceId,
+        localId: 'u-' + number,
+        kind: 'list-line',
+        text: stripOrdinal(list[2].trim()),
+        ordered,
+        line: number,
+        ...(containerId() !== null ? { container: containerId()! } : {}),
+      });
+      continue;
+    }
+    if (TABLE_LINE.test(trimmed) || TABLE_SEPARATOR.test(trimmed)) {
+      flushParagraph();
+      flushQuote();
+      table.push({ raw: trimmed, number });
+      continue;
+    }
+    if (QUOTE_LINE.test(trimmed)) {
+      flushParagraph();
+      flushTable();
+      quote.push({ raw: trimmed, number });
+      continue;
+    }
+    flushQuote();
+    flushTable();
+    paragraph.push({ raw, number });
+  }
+  flushAll();
+  return units;
+}
+
+/**
+ * Writer page body (frontmatter + metadata boundary already stripped) ->
+ * ordered sections. The section's own H2/H1 becomes the container for the
+ * units that follow until the next heading.
+ */
+export function parseWriterSections(body: string, lineOffset = 0): { sections: WriterSection[]; h1: string | null } {
+  const sections: WriterSection[] = [];
+  const seen = new Set<string>();
+  let current: { id: string; markerLine: number; lines: PendingLine[] } | null = null;
+  let h1: string | null = null;
+  const flush = (): void => {
+    if (current === null) return;
+    const units = unitize(current.id, current.lines);
+    const firstHeading = units.find((unit) => unit.kind === 'heading' && unit.level !== undefined && unit.level <= 2);
+    if (firstHeading !== undefined) {
+      for (const unit of units) {
+        if (unit === firstHeading) continue;
+        if (unit.container === undefined) unit.container = firstHeading.id;
+      }
+    }
+    sections.push({ id: current.id, markerLine: current.markerLine, units });
+    current = null;
+  };
+  for (const [index, raw] of body.split('\n').entries()) {
+    const number = index + 1 + lineOffset;
+    const trimmed = raw.trim();
+    const start = SECTION_START.exec(trimmed);
+    if (start !== null) {
+      flush();
+      if (seen.has(start[1])) {
+        throw Object.assign(new Error('duplicate section marker "' + start[1] + '"'), { code: 'INVALID_INPUT' });
+      }
+      seen.add(start[1]);
+      current = { id: start[1], markerLine: number, lines: [] };
+      continue;
+    }
+    if (SECTION_END.test(trimmed)) {
+      flush();
+      continue;
+    }
+    if (APPROVED_LINE.test(trimmed)) continue;
+    if (current !== null) {
+      current.lines.push({ raw, number });
+    } else if (h1 === null) {
+      const pageH1 = /^#\s+(.+?)\s*$/.exec(trimmed);
+      if (pageH1 !== null) h1 = pageH1[1].trim();
+    }
+  }
+  flush();
+  return { sections, h1 };
+}

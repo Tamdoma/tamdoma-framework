@@ -1,20 +1,11 @@
 {
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
   "faq": {
     "sectionId": "faq",
     "parseStatus": "structured",
     "component": "comp-section-faq",
-    "blocks": [
-      {
-        "heading": "Do you offer same-day service?",
-        "content": "Yes, a licensed plumber arrives the same day you call.",
-        "shape": "faq-list"
-      },
-      {
-        "heading": "Are estimates free?",
-        "content": "Every written estimate is free and itemized.",
-        "shape": "faq-list"
-      }
-    ],
     "heading": "Plumbing FAQs",
     "items": [
       {
@@ -31,26 +22,14 @@
     "sectionId": "checklist",
     "parseStatus": "structured",
     "component": "comp-section-checklist",
-    "blocks": [
-      {
-        "heading": "What Every Visit Includes",
-        "content": "- **Drain clearing.** Clogs removed same visit.\n- Upfront pricing: every visit priced before work starts.\n- Written service record.",
-        "shape": "bullets"
-      }
-    ],
+    "heading": "What Every Visit Includes",
     "items": [
       {
         "title": "Drain clearing.",
-        "description": "Clogs removed same visit."
+        "content": "Clogs removed same visit."
       },
-      {
-        "title": "Upfront pricing",
-        "description": "every visit priced before work starts."
-      },
-      {
-        "title": "Written service record.",
-        "description": ""
-      }
+      "Upfront pricing: every visit priced before work starts.",
+      "Written service record."
     ]
   }
 }

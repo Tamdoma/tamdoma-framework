@@ -12,6 +12,7 @@
       {
         "name": "Harrison Office",
         "href": "/locations/harrison/",
+        "content": "Address: 100 Main St, Harrison, NY 14075\nPhone: [716-800-2847](tel:+17168002847)\nHours: Open 24/7\nRating: 4.9 stars",
         "address": "100 Main St, Harrison, NY 14075",
         "phone": "716-800-2847",
         "phoneHref": "tel:+17168002847",
@@ -21,6 +22,7 @@
       {
         "name": "Fairbrook Office",
         "href": "/locations/fairbrook/",
+        "content": "Address: 22 Church St, Fairbrook, NY 14020\nPhone: [716-555-0100](tel:+17165550100)\nHours: Weekdays 7 a.m. to 7 p.m.",
         "address": "22 Church St, Fairbrook, NY 14020",
         "phone": "716-555-0100",
         "phoneHref": "tel:+17165550100",
