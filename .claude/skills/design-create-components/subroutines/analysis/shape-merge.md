@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Merge and deduplicate content shape manifests from all pages into a unified section inventory. Selects the best representative sample per shape type and counts frequency across pages.
+Merge and deduplicate the sampled content shape manifests into a unified section inventory. Select the best representative sample per shape type and count frequency across sampled pages.
 
 ## When to Use
 
@@ -12,8 +12,9 @@ Invoke during Step 4c of design-create-components. Runs after the inline `prep/c
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `shape_manifests` | array | Yes | All per-page shape manifests from content-shape-extraction |
+| `shape_manifests` | array | Yes | Per-page manifests from the sample set |
 | `variant_sections` | array | Yes | Sections extracted from variant HTML (Step 4a) |
+| `block_shapes` | object | No | Block-shape evidence for every completed unit, supplied by Step 4b |
 
 ## Process
 
@@ -62,13 +63,22 @@ Output `_section-inventory.yaml`:
 version: 1
 total_shapes: N
 total_unique: N
+block_shapes:
+  plumbing-services:
+    stem: SERVICE
+    sections:
+      service-intro: [heading-plus-prose, feature-list]
+      faq: [faq]
+  electrical-services:
+    stem: SERVICE
+    sections:
+      service-intro: [heading-plus-prose, heading-plus-prose]
 shapes:
   - type: faq
     frequency: 9
     page_types: [SERVICE, LOCATION, SOLUTION]
     variant_match: comp-section-faq
     status: matched
-    block_shapes: [faq]
     best_sample:
       from_page: plumbing-services
       heading: "Frequently Asked Questions"
@@ -78,7 +88,6 @@ shapes:
     page_types: [HOME, ABOUT, SERVICE]
     variant_match: null
     status: unmatched
-    block_shapes: [stat-callouts]
     best_sample:
       from_page: home
       stats: ["500+ clients", "15 years experience", "99% satisfaction"]
@@ -87,14 +96,13 @@ shapes:
     page_types: [SOLUTION, PRICING]
     variant_match: null
     status: unmatched
-    block_shapes: [comparison-table]
     best_sample:
       from_page: pricing
       columns: 4
       rows: 8
 ```
 
-`block_shapes` is an output field on every inventory entry: the `blocks[].type` labels of each stem's members that contributed to the shape, collected from the sampled `shape-manifests/<unit>.yaml` files. It is evidence for the components step's `consumes_shape` declarations -- informational only, never a halt condition.
+Carry `block_shapes` into the inventory when Step 4b supplies it. Key it by unit ID and retain the resolved stem and the ordered labels for each writer section. Step 6 uses it as evidence for `consumes_shape` declarations. Frequency, matching, and sample selection use the sampled manifests.
 
 ## Output
 
@@ -108,5 +116,4 @@ shapes:
 - [ ] Best sample selected per shape (preferring CUSTOM pageType pages)
 - [ ] Variant matching attempted for all shapes
 - [ ] `status` is either `matched` or `unmatched` for every entry
-- [ ] Every entry records `block_shapes` (the contributing `blocks[].type` labels) as evidence for the components step
 - [ ] No duplicate semantic type names in output — each unique `type` value appears exactly once
