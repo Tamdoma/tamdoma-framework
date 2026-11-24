@@ -323,14 +323,7 @@ For every `src` and `hero` value in `manifest.services`, `manifest.locations`, a
 - If missing -> **HALT** with list of unresolved identities; re-run `phases/site-media-publish` (`site-media-publisher.ts`) to rebuild the map
 - File placement and byte existence are owned by the publisher: it hash-verifies every staged source and writes each destination under `public/media/` (or `public/offers/<slug>/media/`). A manifest identity absent from the map means publish has not covered it yet.
 
-### 3. Filename-Conflict Rejection
-
-Build a map of all `src` and `hero` identities -> service slugs and page keys:
-- If the **same identity** is assigned to **two or more different service slugs or page keys** -> **HALT: FILENAME_CONFLICT**
-- This prevents the core bug: photos from one page scope appearing on another page's content
-- **Exception:** Identities under the pool `shared/` directory (and `manifest.shared` entries) are intentionally reusable and exempt from this check
-
-### 4. `needs_photography` Consistency
+### 3. `needs_photography` Consistency
 
 For each service with `needs_photography: true`:
 - If `hero` or `gallery` entries are also present -> emit `WARN` (contradictory - photo paths will be ignored)

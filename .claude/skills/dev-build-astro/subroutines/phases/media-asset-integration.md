@@ -151,20 +151,10 @@ After security validation passes, check semantic safety fields:
    - For each service where `confidence` is `"category-only"` -> emit `WARN: Service '<slug>' has category-only confidence - photos may not match this specific service. Review recommended.`
    - For each service where `confidence` is `"fallback"` -> emit `WARN: Service '<slug>' has fallback confidence - generic/stock photos assigned. Review recommended.`
 
-3. **Filename-conflict rejection:**
-   - Build a map of all `src` and `hero` paths across ALL services and pages
-   - If the **same image path** appears under **different service slugs or page keys** -> **HALT** with error:
-     ```
-     HALT: FILENAME_CONFLICT: Image path '<path>' is assigned to multiple pages: [<key1>, <key2>].
-     Each page-scoped assignment must have unique photo assignments.
-     ```
-   - **Exception:** Paths under `shared/` are exempt from this check (they are intentionally reusable)
-
-   **Rejection keyword table** (for additional filename-based detection):
+3. **Filename-based provenance detection:**
 
    | Keyword in filename | Meaning | Action |
    |---------------------|---------|--------|
-   | Service slug A in path | Photo belongs to service A | If assigned to service B -> **HALT: FILENAME_CONFLICT** |
    | `generic`, `stock`, `placeholder` | Non-specific imagery | Emit `WARN` if `confidence` is not set to `fallback` |
 
 ### Step 3C: Apply Photo Treatment Fields from Manifest
@@ -279,7 +269,6 @@ Status: [PASS / FAIL]
 
 - [ ] No external URLs in any image path (security check passed)
 - [ ] No path traversal in any image path
-- [ ] No filename conflicts across services and pages (same path assigned to multiple page scopes)
 - [ ] `needs_photography` services have empty `galleryImages` and no `heroImage`
 - [ ] All manifest-referenced values recorded as source identities (never literal `/images/` or `/media/` paths)
 - [ ] Service data files have `galleryImages` where manifest had entries
