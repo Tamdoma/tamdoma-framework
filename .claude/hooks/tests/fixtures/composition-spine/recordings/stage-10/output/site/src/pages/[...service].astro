@@ -1,4 +1,5 @@
 ---
+// src/pages/[...service].astro — family key `service`
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionContent from '../components/sections/SectionContent.astro';
 import SectionStats from '../components/sections/SectionStats.astro';
@@ -8,6 +9,7 @@ import plumbing from '../data/services/plumbing.json';
 import drainCleaning from '../data/services/drain-cleaning.json';
 
 export function getStaticPaths() {
+  // Resolved members from the template composition's pages[], each at its writer-manifest route.
   const members = [
     { unit_id: 'plumbing', route: '/services/plumbing', data: plumbing },
     { unit_id: 'drain-cleaning', route: '/services/drain-cleaning', data: drainCleaning },

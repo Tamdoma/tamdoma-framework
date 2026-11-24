@@ -9,9 +9,12 @@ units:
     outputs:
       - .temp/proof-34b/spine/site/src/pages/[...service].astro
     findings:
-      - "cta entry stores heading/body/ctaHref; composition binding shows headline/ctaText, which the data file does not store (link label lives inside body markdown)"
+      - "cta entries carry no ctaText key; binding.shown lists ctaText, link label lives inside cta.body markdown"
+      - "page data carries no meta; BaseLayout rendered without title/description props"
 inventory:
   - .temp/proof-34b/spine/site/src/pages/[...service].astro
+local_plans:
+  - phases/page-assembly
 ---
 
 # dev-assemble-batch b1
@@ -20,13 +23,12 @@ Turns: 2 (no lookup rounds)
 
 ## Unit service-template
 
-Root rest route `src/pages/[...service].astro` for the SERVICE family (param `service`).
+Root rest route `src/pages/[...service].astro` for family key `service` (param `service`).
 
-- getStaticPaths inlines both members with their data imports: plumbing -> `services/plumbing`, drain-cleaning -> `services/drain-cleaning`.
-- Data read by static import from `../data/services/<slug>.json`, normalized once with `normalizePage`. No `astro:content`.
-- Sections in composition order: service-body (SectionContent, base), trust-stats (SectionStats, card), service-extras (SectionContent, base, presence-gated; absent on drain-cleaning), cta (SectionCta, elevated).
-- Each entry spread whole into its component, so every stored field (items heading/title/content and markdown string items, stats value/label, cta heading/body/ctaHref, sectionId) reaches the component.
-- BaseLayout rendered without props: the page-data envelope carries no meta/title field.
+- Members inlined in `getStaticPaths`: plumbing at `/services/plumbing`, drain-cleaning at `/services/drain-cleaning`. Page data imported directly from `../data/services/<slug>.json` and passed as a prop, so no module-level constants are shared across code-split chunks.
+- Each data file passes once through `normalizePage`, then sections read by consumer ID.
+- Composition order: service-body (SectionContent, bg base), trust-stats (SectionStats, bg card), service-extras (SectionContent, bg base, gated on presence because drain-cleaning has no entry), cta (SectionCta, bg elevated).
+- Entries are spread whole into their components, so every stored field (items heading/title/content and string items, stats value/label, cta heading/body/ctaHref, sectionId) reaches the component unchanged. No derived helpers.
 
 ## Bindings
 
@@ -35,4 +37,8 @@ Root rest route `src/pages/[...service].astro` for the SERVICE family (param `se
 
 ## Unrendered keys
 
-- cta.headline / cta.ctaText (SectionCta props `headline`, `ctaText`): declared in composition binding.shown, not stored in either data file.
+- cta.ctaText (prop `ctaText` on SectionCta): absent from both member data files; nothing to render at page level.
+
+## Orphan keys
+
+None. Every `sections.*` key in both data files maps to a composition section.
