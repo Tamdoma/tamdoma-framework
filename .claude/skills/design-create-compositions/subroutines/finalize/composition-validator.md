@@ -200,6 +200,17 @@ For every content-rendering composition section:
 3. Every declared role must resolve to `.claude/skills/_shared/schemas/section-shape-contract.ts`.
 4. Missing or unresolved roles → `HALT: SECTION_SHAPE_UNDECLARED: [page]/[sectionId] role=[missing-or-value]`.
 
+### Gate 4.7: Component Shape Membership
+
+Runs as its own check inside this gate group — never inside `check-candidate-bindings.js` (Gates 12/13). Two passes, map sweep first:
+
+1. **Map sweep:** For every entry in the `_component-map.json` at `component_library_path` (the `component_map` input) that `componentRequiresShape` in `.claude/skills/_shared/schemas/section-shape-contract.ts` rules shape-required, `consumes_shape` must be present and non-empty. An absent or empty `consumes_shape` → `HALT: COMPONENT_SHAPE_UNDECLARED: [component]`.
+2. **Section pass:** For every section declaring at least one role (top-level `shape` or `content_atoms[].role`) whose `component` resolves to an entry in that map:
+   - The entry must declare a non-empty `consumes_shape`; absent or empty → `HALT: COMPONENT_SHAPE_UNDECLARED: [page]/[sectionId] shape=[declared roles] component=[component]`.
+   - Every declared role must appear in the entry's `consumes_shape`; any missing role → `HALT: COMPONENT_SHAPE_MISMATCH: [page]/[sectionId] shape=[missing roles] component=[component]`.
+   - `[sectionId]` is the section's `consumer` id, else its scalar `content_mapping`/`content_source`, else `order:<n>`.
+3. **Deferrals:** An absent `_component-map.json` or a `component` with no map entry defers to the bindings check — this gate issues no refusal for them.
+
 ### Gate 5: Navigation Spec Validation
 
 **Pre-check:** If `navigation.md` exists alongside the IA deliverable AND `_navigation-spec.json` is absent from the output directory → `HALT: MISSING_NAV_SPEC — navigation.md exists but _navigation-spec.json was not generated`. If `navigation.md` does NOT exist, skip this gate entirely.
