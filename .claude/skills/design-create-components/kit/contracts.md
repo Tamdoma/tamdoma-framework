@@ -204,7 +204,7 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 
 `mount: "layout"` entries are mounted exactly once by the dev-build-astro kit layout on every page (template and CUSTOM alike). Its consumers are `design-create-compositions/scripts/check-candidate-bindings.js` (fragment anchors, id-collision, and refusal of a section binding a layout-mounted component) and the dev-build-astro kit layout patterns.
 
-A contact popup component, when the mockup has one, posts the site quote form's `form_name` — the `form_name` the `forms/formspark` subroutine resolves for `form_key site/quote` (provision receipt `/.spec/shared/business/integrations/formspark.yaml`), verified on Buffalo Exterminators.
+A contact popup component, when the mockup has one, wires the site quote form through `forms/formspark` for `form_key site/quote`: the POST action URL comes from that form's `form_id` in the provision receipt entry (`/.spec/shared/business/integrations/formspark.yaml`), the `_redirect` value carries the `form_key`, and `form_name` stays the caller-supplied display name (it is never the posted target) — verified on Buffalo Exterminators.
 
 ### Image Prop Contract
 
