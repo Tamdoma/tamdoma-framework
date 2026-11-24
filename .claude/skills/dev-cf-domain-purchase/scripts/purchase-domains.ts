@@ -347,6 +347,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
     "SATELLITE_ILLEGAL_SITE_TRANSITION",
     "PURCHASE_CAPS_MISSING",
   ]);
+  let thrown: unknown;
   let rebuildErr: unknown;
   acquirePurchaseLock(lockPath, now);
   try {
@@ -552,16 +553,26 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
         throw error;
       }
     }
+  } catch (error) {
+    thrown = error;
+    throw error;
   } finally {
     releasePurchaseLock(lockPath);
     // D16: the index is rebuilt from the live logs at the end of every run,
-    // so a corrupt log surfaces PURCHASE_LOG_INVALID naming its file; an
-    // in-flight halt keeps its own outcomes — the same file error resurfaces
-    // on the next run.
+    // so a corrupt log surfaces PURCHASE_LOG_INVALID naming its file. An
+    // in-flight error keeps its own outcomes and still reports a distinct
+    // rebuild failure; a rebuild failure alone surfaces unchanged.
     try {
       rebuildPurchaseIndex(networkRoot, ledger.network_id, ledgerSiteIds, indexPath);
     } catch (error) {
-      rebuildErr = error;
+      if (thrown === undefined) {
+        rebuildErr = error;
+      } else if (thrown instanceof DomainPurchaseHalt) {
+        thrown.context.purchase_index_error = `${indexPath}: ${String(error)}`;
+        thrown.message += ` The purchase index rebuild also failed: ${indexPath}: ${String(error)}.`;
+      } else if (thrown instanceof Error) {
+        (thrown as Error & { cause?: unknown }).cause = error;
+      }
     }
   }
   if (rebuildErr !== undefined) {
