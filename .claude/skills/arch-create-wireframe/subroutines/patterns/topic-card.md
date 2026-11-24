@@ -28,10 +28,10 @@ A `read-card` unit covers one competition read. The unit input at `spec_path` ho
 2. Make the evidence call. Weigh the digests and `usable_page1`, set `call.use` and write `call.rationale`, why in your own words:
    - `sections`: the digests show what the read's pages should hold.
    - `facts_only`: they do not, so the read's pages get facts-only briefs.
-3. With `call.use: facts_only`, skip to step 4 and write lock topics only. Otherwise write one topic per distinct subject. Cite its headings by their ids in `heading_ids`. Name the topic in a short plain phrase of your own. When the subject belongs to one of the unit's `services`, set `service` to that service.
+3. With `call.use: facts_only`, skip to step 4 and write lock topics only. Otherwise write one topic per distinct subject. Cite its headings by their ids in `heading_ids`. Name the topic in a short plain phrase of your own. When the subject belongs to one of the unit's `services`, set `service` to that service. A subject that asserts a fact about this business (ownership, years, pricing policy, discounts, a treatment or service it does) is its own topic, never a sub-point or brief sentence of another topic.
 4. Write one topic per lock in `locks`, offered or not. The topic text is the lock key exactly. Set `service` when the lock key names one of the unit's `services`. `heading_ids` lists the headings that cover it, or `[]`.
 5. For each topic write:
-   - `resolution_brief`: what the section must resolve for the searcher. It opens with the first-sentence answer the page should give.
+   - `resolution_brief`: what the searcher needs resolved. It never asserts what this business does or offers.
    - `required_topics`: the sub-points the section must cover, as short text items.
    - `heading_directive` (optional): how the section heading should read. Omit it when the headings give no clear direction.
 6. Write the card to `output_path` and nothing else.
@@ -48,7 +48,7 @@ topics:
     service: <service>            # optional
     heading_ids: [<heading id>, ...]
     heading_directive: <text>     # optional
-    resolution_brief: <first-sentence answer, then what to resolve>
+    resolution_brief: <what to resolve>
     required_topics: [<text>, ...]
 ```
 
@@ -67,5 +67,5 @@ Keys are strict. An unknown key fails assembly with `WIREFRAME_INVALID: <file>: 
 - [ ] `call` has a `use` of `sections` or `facts_only` and a rationale
 - [ ] With `sections`, every distinct heading subject has one topic citing its heading ids. With `facts_only`, only lock topics
 - [ ] Every lock has one topic whose text is the lock key exactly
-- [ ] Every `resolution_brief` opens with the first-sentence answer
+- [ ] Every subject that asserts a fact about this business is its own topic, and no `resolution_brief` asserts what this business does or offers
 - [ ] No rank, competitor name or unknown key

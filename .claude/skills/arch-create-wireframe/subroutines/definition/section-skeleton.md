@@ -35,7 +35,7 @@ sections:
     source_tier: default
     source_name: [pattern id]
     topics: []
-    resolution_brief: [first-sentence answer, then what the section resolves]
+    resolution_brief: [what the section resolves]
 ```
 
 ## Validation
