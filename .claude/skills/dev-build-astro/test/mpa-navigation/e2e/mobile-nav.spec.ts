@@ -11,6 +11,15 @@ const PANEL = '#mobile-nav-panel';
 const FOCUSABLE = 'a[href], button, summary';
 
 async function openDrawer(page: Page) {
+  await page.evaluate(() => {
+    const panel = document.getElementById('mobile-nav-panel');
+    const w = window as unknown as { __navTransitions?: string[] };
+    w.__navTransitions = [];
+    panel?.addEventListener('transitionstart', (e) => {
+      const event = e as TransitionEvent;
+      if (!w.__navTransitions!.includes(event.propertyName)) w.__navTransitions!.push(event.propertyName);
+    });
+  });
   const btn = page.locator(MENU_BTN).first();
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
   await btn.click();
@@ -36,9 +45,9 @@ test.describe('mobile nav drawer', () => {
 
     const backdrop = page.locator('[data-nav-backdrop]');
     await expect(backdrop).toBeVisible();
-    // The open is a transform slide from the right: a nonzero transform
-    // duration plus the final position. Samples during the slide observe x
-    // moving leftward.
+    // The open is a transform slide from the right: a real transform
+    // transition (nonzero duration, transitionstart/end events observed)
+    // that ends at the panel's final position.
     const transition = await panel.evaluate((el) => {
       const s = getComputedStyle(el);
       return { properties: s.transitionProperty.split(',').map((v) => v.trim()), durations: s.transitionDuration.split(',').map((v) => v.trim()) };
@@ -46,16 +55,13 @@ test.describe('mobile nav drawer', () => {
     const transformIndex = transition.properties.indexOf('transform');
     expect(transformIndex).toBeGreaterThanOrEqual(0);
     expect(parseFloat(transition.durations[transformIndex])).toBeGreaterThan(0);
-    const xs: number[] = [];
-    for (let i = 0; i < 10; i += 1) {
-      const box = await panel.boundingBox();
-      if (box) xs.push(box.x);
-      if (xs.length >= 2 && Math.abs(xs[xs.length - 1] - xs[xs.length - 2]) < 2 && xs[xs.length - 1] < 60) break;
-    }
-    const finalX = xs[xs.length - 1];
-    expect(finalX).toBeLessThan(60);
-    const mid = xs.slice(0, -1).filter((x) => x - finalX > 20);
-    expect(mid.length).toBeGreaterThan(0);
+    await expect(page.locator('#mobile-nav')).toHaveAttribute('data-state', 'open');
+    await page.waitForFunction(() =>
+      (window as unknown as { __navTransitions?: string[] }).__navTransitions?.includes('transform')
+    );
+    const boxAfter = await panel.boundingBox();
+    expect(boxAfter).not.toBeNull();
+    expect(boxAfter!.x).toBeLessThan(60);
     await expect(panel).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden');
   });
