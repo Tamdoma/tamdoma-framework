@@ -30,7 +30,7 @@ Turns the cards into stems. Scripts pool and count the topics and write every br
 
 ## Paths
 
-`E` = `evidence_path`, `W` = `output_path`. `<deliverables>` and `<project>` as in `prep/plan-units`. `<route>` = `local`, `national` or `ecommerce` from the business scope. Any helper script or backup copy you make goes under `.temp/wireframe-finalize/` in the project, never `/tmp` or another path outside the project.
+`E` = `evidence_path`, `W` = `output_path`. `<deliverables>` and `<project>` as in `prep/plan-units`. `<route>` = `local`, `national` or `ecommerce` from the business scope.
 
 ## Process
 

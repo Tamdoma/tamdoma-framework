@@ -279,7 +279,7 @@ Determine scope from `business_type` or `business_scope`. The scope also sets th
 
 #### Execute The Route
 
-Follow `kit/process-wireframing.md` and the route's subroutines in order. Scripts write every evidence file, brief and stem list. The model writes only cards and sidecars.
+Follow `kit/process-wireframing.md` and the route's subroutines in order. Scripts write every evidence file, brief and stem list. The model writes only cards and sidecars. Any helper script, backup copy or saved command output goes under `.temp/wireframe/` in the project, never `/tmp` or another path outside the project.
 
 #### Run Gates
 
