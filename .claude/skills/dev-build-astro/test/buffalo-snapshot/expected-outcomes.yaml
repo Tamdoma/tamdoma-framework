@@ -41,7 +41,6 @@ derived:
   - wheatfield
   - wheatfield-ny
   - williamsville
-  - youngstown
 misfits:
   - member: cockroaches-east-aurora-ny
     code: ITEM_FIELD_MISSING
@@ -51,6 +50,14 @@ misfits:
     code: GROUP_WITHOUT_PROP
     file_line: 'location-pages/lancaster.md:27'
     section: services-grid
+  - member: lancaster
+    code: LINK_LED_BODY
+    file_line: 'location-pages/lancaster.md:27'
+    section: services-grid
+  - member: lancaster
+    code: ITEM_NOT_NORMALIZED
+    file_line: 'location-pages/lancaster.md:27'
+    section: services-grid
   - member: wasps
     code: TABLE_COLUMNS
     file_line: 'service-pages/wasps.md:45'
@@ -58,4 +65,12 @@ misfits:
   - member: gasport
     code: LINK_LED_BODY
     file_line: 'location-pages/gasport.md:30'
+    section: services-grid
+  - member: gasport
+    code: ITEM_NOT_NORMALIZED
+    file_line: 'location-pages/gasport.md:30'
+    section: services-grid
+  - member: youngstown
+    code: ITEM_NOT_NORMALIZED
+    file_line: 'location-pages/youngstown.md:32'
     section: services-grid

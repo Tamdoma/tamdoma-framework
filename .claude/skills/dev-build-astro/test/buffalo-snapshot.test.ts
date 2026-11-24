@@ -26,6 +26,7 @@ import {
   loadWriterManifest,
   resolveFamilies,
 } from '../../_shared/scripts/family-membership.ts';
+import { SECTION_SHAPE_BY_ROLE, type SectionRole } from '../../_shared/schemas/section-shape-contract.ts';
 
 const TEST_DIR = import.meta.dir;
 const repoRoot = join(TEST_DIR, '..', '..', '..', '..');
@@ -169,12 +170,22 @@ const writerSections = (file: string): Map<string, string[]> => {
 };
 
 // A writer unit line as the derivation should see it: marker/comment lines
-// and blanks dropped, list/heading markers and a step ordinal removed.
-const unitLine = (raw: string): string | null => {
+// and blanks dropped, list/heading markers removed. The step ordinal strip is
+// scoped to the contract's carve-out: an H3 unit inside a process-steps
+// section keeps its ordinal; anywhere else 'N.' is copy and must land
+// verbatim.
+const unitLine = (raw: string, processSteps: boolean): string | null => {
   const t = raw.trim();
   if (t === '' || t.startsWith('<!--')) return null;
-  let s = t.replace(/^#{2,6}\s+/, '').replace(/^\d+[.)]\s+/, '');
-  s = s.replace(/^[-*+]\s+/, '').replace(/^>\s*/, '').trim();
+  const heading = t.match(/^(#{1,6})\s+/);
+  let s: string;
+  if (heading !== null) {
+    s = t.replace(/^#{1,6}\s+/, '');
+    if (processSteps && heading[1]!.length === 3) s = s.replace(/^\d+[.)]\s+/, '');
+  } else {
+    s = t.replace(/^\d+[.)]\s+|^[-*+]\s+/, '').replace(/^>\s*/, '');
+  }
+  s = s.trim();
   return s === '' ? null : s;
 };
 
@@ -184,7 +195,7 @@ const isTableSeparator = (line: string): boolean =>
 // Heading lines land as title/question/name fields, which may legitimately
 // echo inside sibling prose; text lines must land verbatim exactly once.
 interface OracleLine { text: string; heading: boolean }
-const textLines = (lines: string[]): OracleLine[] => {
+const textLines = (lines: string[], processSteps: boolean): OracleLine[] => {
   const out: OracleLine[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
@@ -192,8 +203,8 @@ const textLines = (lines: string[]): OracleLine[] => {
       out.pop(); // the header row above a separator is skipped by the grammar
       continue;
     }
-    const u = unitLine(line);
-    if (u !== null) out.push({ text: u, heading: /^#{2,6}\s/.test(line.trim()) });
+    const u = unitLine(line, processSteps);
+    if (u !== null) out.push({ text: u, heading: /^#{1,6}\s/.test(line.trim()) });
   }
   return out;
 };
@@ -279,7 +290,10 @@ describe('buffalo snapshot: write mode', () => {
         '--component-map', join(FIXTURE, '_component-map.json'),
         '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
       ]);
-      expect(res.status).toBe(0);
+      // The extractor exits non-zero when any member misfits (D6); clean
+      // members still write, so the file/oracle assertions below run either
+      // way and cover only the members that derive.
+      expect(res.status === 0).toBe(misfitsOf(family).length === 0);
       const composition = JSON.parse(
         readFileSync(join(COMPOSITIONS, 'templates', family + '.json'), 'utf8')) as {
           contentArea: { sections: Record<string, unknown>[] };
@@ -355,10 +369,19 @@ describe('buffalo snapshot: write mode', () => {
             ?? (section.content_mapping as string | undefined);
           const entry = sectionEntries(data).find((e) => e.sectionId === cid);
           if (entry === undefined) continue;
-          const leaves = boundProps.flatMap((p) => {
+          // Unit->prop kind proof (D11): leaves split by the shape
+          // contract's prop kind — a 'heading' prop may only echo a heading
+          // unit, a content prop may only hold non-heading unit text.
+          const propSpecs: Record<string, unknown> = SECTION_SHAPE_BY_ROLE[section.shape as SectionRole]?.component_props ?? {};
+          const headingLeaves = boundProps.flatMap((p) => {
             const v = entry[p] as JsonValue | undefined;
-            return v === undefined ? [] : leavesOf(v);
+            return propSpecs[p] !== 'heading' || v === undefined ? [] : leavesOf(v);
           });
+          const textLeaves = boundProps.flatMap((p) => {
+            const v = entry[p] as JsonValue | undefined;
+            return propSpecs[p] === 'heading' || v === undefined ? [] : leavesOf(v);
+          });
+          const leaves = [...headingLeaves, ...textLeaves];
           // office-directory splits `Label: value` lines into named item
           // fields; the oracle line for it is the value alone (other row
           // forms keep the raw line and carry `{label, value}` items).
@@ -366,11 +389,20 @@ describe('buffalo snapshot: write mode', () => {
           for (const source of boundSourcesOf(section)) {
             const body = page.get(source);
             if (body === undefined) continue;
-            for (const { text, heading } of textLines(body)) {
+            const processSteps = (section.shape as string | undefined) === 'process-steps';
+            for (const { text, heading } of textLines(body, processSteps)) {
               const line = officeRow ? text.replace(/^[^:]+:\s*/, '') : text;
               const count = leaves.filter((leaf) => containsNorm(leaf, line)).length;
-              if (heading) expect(count).toBeGreaterThanOrEqual(1);
-              else expect(count).toBe(1);
+              if (heading) {
+                // heading lines land as title/question/name fields and may
+                // legitimately echo inside sibling prose
+                expect(count).toBeGreaterThanOrEqual(1);
+              } else {
+                // a text line lands verbatim in exactly one non-heading prop
+                // leaf and never inside a heading prop
+                expect(headingLeaves.filter((leaf) => containsNorm(leaf, line)).length).toBe(0);
+                expect(textLeaves.filter((leaf) => containsNorm(leaf, line)).length).toBe(1);
+              }
             }
           }
         }

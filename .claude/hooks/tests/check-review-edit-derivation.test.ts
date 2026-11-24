@@ -86,6 +86,24 @@ const orphanSectionPage = (slug: string): string =>
 This section has no composition binding.
 ` + PAGE_TAIL);
 
+// structural halt: the composition binds 'types', the rewrite renamed the
+// section to 'pest-types' -> UNRESOLVED_CONTENT_SOURCE halts the family run.
+const renamedSectionPage = (slug: string): string =>
+  cleanPage(slug).replace('<!-- section: types -->', '<!-- section: pest-types -->');
+
+// blank shown field: 'types' carries only its heading — no body unit
+// covers the shown 'items' prop -> PAGE_DATA_MISFIT SECTION_FIELD_EMPTY with
+// the member's file:line.
+const listlessSectionPage = (slug: string): string =>
+  PAGE_HEAD(slug) + `<!-- section: types -->
+## Property Types
+
+<!-- section: related -->
+## Related pages
+
+- [Home](/)
+` + PAGE_TAIL;
+
 const TEMPLATE = (pages: string[]): string =>
   JSON.stringify({
     $schema: 'template-composition-v1',
@@ -108,7 +126,7 @@ const TEMPLATE = (pages: string[]): string =>
               intro: { ref: 'types' },
               items: { ref: 'types' },
             },
-            shown: ['heading'],
+            shown: ['heading', 'items'],
           },
         },
         {
@@ -267,6 +285,59 @@ test('pass-compositions-manifest: a valid planner manifest does not change the c
   const res = check(target, before);
   expect(res.status).toBe(0);
   expect(res.stdout).not.toContain('REVIEW_EDIT_FINDING');
+});
+
+describe('fail-mixed-outcomes: one member\'s misfit or halt never masks the selected member\'s report', () => {
+  // alpha's copy_shape misfit prints before beta's structural halt; reviewing
+  // beta must still surface the halt as a binding_drift finding.
+  test('reviewed member\'s binding rename halts after another member\'s misfit', () => {
+    const { root, target } = buildWorkspace({
+      pages: { alpha: brokenCopyPage('alpha'), beta: renamedSectionPage('beta') },
+      compositions: {},
+    });
+    const before = join(root, 'before.json');
+    expect(record(target, before, ['beta']).status).toBe(0);
+    const res = check(target, before, ['beta']);
+    expect(res.status).toBe(1);
+    const out = res.stdout + '\n' + res.stderr;
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift proj HALT: UNRESOLVED_CONTENT_SOURCE: beta:/m);
+    expect(out).not.toMatch(/^REVIEW_EDIT_FINDING copy_shape alpha/m);
+  });
+
+  // beta's misfit and delta's reviewed misfit both print before zeta's halt;
+  // delta keeps its own finding and the halt still lands as a family finding.
+  test('selected member\'s own findings survive a later member\'s structural halt', () => {
+    const { root, target } = buildWorkspace({
+      pages: {
+        beta: brokenCopyPage('beta'),
+        delta: brokenCopyPage('delta'),
+        zeta: renamedSectionPage('zeta'),
+      },
+      compositions: {},
+    });
+    const before = join(root, 'before.json');
+    expect(record(target, before, ['delta']).status).toBe(0);
+    const res = check(target, before, ['delta']);
+    expect(res.status).toBe(1);
+    const out = res.stdout + '\n' + res.stderr;
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING copy_shape delta ITEM_FIELD_MISSING \S*delta\.md:\d+/m);
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift proj HALT: UNRESOLVED_CONTENT_SOURCE: zeta:/m);
+    expect(out).not.toMatch(/^REVIEW_EDIT_FINDING copy_shape beta/m);
+  });
+
+  // a blank shown field is a misfit that carries the member's file:line.
+  test('blank shown field finding carries file:line', () => {
+    const { root, target } = buildWorkspace({
+      pages: { alpha: cleanPage('alpha'), beta: listlessSectionPage('beta') },
+      compositions: {},
+    });
+    const before = join(root, 'before.json');
+    expect(record(target, before).status).toBe(0);
+    const res = check(target, before);
+    expect(res.status).toBe(1);
+    const out = res.stdout + '\n' + res.stderr;
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY \S*beta\.md:\d+ /m);
+  });
 });
 
 describe('fail-units-scoping: --units restricts the derivation to reviewed members', () => {
