@@ -11,6 +11,17 @@ import {
 } from '../../dev-render-satellite/scripts/render-sites';
 import { BuildRecordHalt } from './build-record';
 import { stagePersonasFor } from './frozen-bundle-inputs';
+import { measuredStateFailures } from './measured-state-failures';
+import {
+  closeBrowser,
+  closeCaseBrowser,
+  launchIsolatedBrowser,
+  measureHeaderFit,
+  measurePhoneHeader,
+  openCaseBrowser,
+} from './page-measure.mjs';
+import { serveStatic } from './static-http.mjs';
+import { HEADER_MEASURE_WIDTHS, type SitemapPage } from './satellite-site-capture';
 import { SitePackageViolation } from './site-design';
 
 // The pinned-renderer input (renderer-package-cutover): 00-network/
@@ -70,7 +81,14 @@ const haltToViolation = (error: unknown, pin: { version?: string; source?: strin
 
 // skillDir is the dev-render-satellite skill directory whose renderers/
 // holds the frozen versions; omitted, versionDirFor uses the live skill.
-export const pinnedRendererViolations = async (siteRoot: string, skillDir?: string): Promise<SitePackageViolation[]> => {
+// measureHeaderFit asks the prepared preview to be measured through the
+// review's judge (header-fit-at-save); it runs last in the save check so it
+// only ever runs on a package the other rules accepted.
+export const pinnedRendererViolations = async (
+  siteRoot: string,
+  skillDir?: string,
+  opts?: { measureHeaderFit?: boolean },
+): Promise<SitePackageViolation[]> => {
   const upgradeFilePath = join(dirname(siteRoot), '00-network', 'renderer-upgrade.json');
   const buildRecordFile = join(siteRoot, '07-build', 'build-record.json');
   const siteId = basename(siteRoot);
@@ -113,6 +131,44 @@ export const pinnedRendererViolations = async (siteRoot: string, skillDir?: stri
       }
       stagePersonasFor(version.dir, [copy]);
       await runFrozenPrepare(version, siteId, copy);
+      if (opts?.measureHeaderFit === true) {
+        if (process.env.SATELLITE_REVIEW_CAPTURE_STUB === '1') {
+          process.stderr.write('check-site-design: header fit not measured (SATELLITE_REVIEW_CAPTURE_STUB=1)\n');
+        } else {
+          const sitemap = JSON.parse(readFileSync(join(copy, '03-ia', 'sitemap.json'), 'utf8')) as { pages?: SitemapPage[] };
+          const home = (sitemap.pages ?? []).find((page) => page.url_path === '/')
+            ?? (sitemap.pages ?? []).find((page) => page.page_kind === 'home');
+          if (home === undefined) {
+            throw new Error('sitemap ' + join(copy, '03-ia', 'sitemap.json') + ' carries no home page');
+          }
+          const slug = home.slug ?? home.url_path.replaceAll('/', '');
+          const previewDir = join(copy, '06-images', 'preview');
+          const server = await serveStatic(previewDir, null);
+          try {
+            const browser = await launchIsolatedBrowser();
+            try {
+              const caseBrowser = await openCaseBrowser(browser);
+              try {
+                const url = server.origin + '/' + slug + '.html';
+                for (const width of HEADER_MEASURE_WIDTHS) {
+                  const measured = width < 1024
+                    ? await measurePhoneHeader(caseBrowser, url, width, 800, null)
+                    : await measureHeaderFit(caseBrowser, url, width, 800, null);
+                  for (const failure of measuredStateFailures('header', { ...measured }, width)) {
+                    pinViolations.push(new SitePackageViolation('SITE_PACKAGE_HEADER_FIT', width + ': ' + failure));
+                  }
+                }
+              } finally {
+                await closeCaseBrowser(caseBrowser);
+              }
+            } finally {
+              await closeBrowser(browser);
+            }
+          } finally {
+            await server.close();
+          }
+        }
+      }
     } catch (error) {
       pinViolations.push(haltToViolation(error, resolved));
     } finally {
