@@ -9,6 +9,8 @@ status: final
 
 1. hero
 2. services-grid
-3. faq
-4. trust-signals
-5. cta-banner
+3. diy-vs-service
+4. industries-served
+5. trust-signals
+6. faq
+7. demo-cta

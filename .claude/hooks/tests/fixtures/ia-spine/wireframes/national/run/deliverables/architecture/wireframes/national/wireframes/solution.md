@@ -8,7 +8,10 @@ status: final
 ## Sections
 
 1. hero
-2. process-steps
-3. trust-signals
-4. faq
-5. cta-banner
+2. feature-grid
+3. how-to-run-payroll
+4. payroll-accuracy
+5. payroll-compliance
+6. contractor-payroll
+7. trust-signals
+8. demo-cta

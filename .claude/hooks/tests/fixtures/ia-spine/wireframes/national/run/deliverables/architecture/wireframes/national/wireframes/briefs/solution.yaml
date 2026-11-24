@@ -2,42 +2,62 @@ stem: solution
 template_type: SOLUTION
 routes:
   - /solutions/payroll-processing
-blocks:
-  - faq
+blocks: []
 required_sections:
   - section_id: hero
     source:
       kind: client_fact
       ref: solutions/payroll-processing.md
     required_topics: []
-    resolution_brief: Tells the visitor that Ledgerline Payroll runs weekly, biweekly and monthly payroll with direct deposit.
+    resolution_brief: Names payroll processing for small employers and leads with running payroll on a weekly, biweekly or monthly schedule with direct deposit.
     word_ceiling: null
-  - section_id: process-steps
+  - section_id: feature-grid
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#How small business payroll works
+      kind: client_fact
+      ref: solutions/payroll-processing.md
     required_topics: []
-    resolution_brief: Walks through the general steps of running small business payroll, from registering for taxes to keeping records, and carries the disclosure that nothing on the site is tax or legal advice.
+    resolution_brief: 'Lays out the payroll processing capabilities the records state: weekly, biweekly and monthly pay schedules, direct deposit, and federal and state payroll tax filing for New York, New Jersey and Pennsylvania employers (solutions/payroll-tax-filing.md), linking the payroll tax filing page.'
+    word_ceiling: null
+  - section_id: how-to-run-payroll
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#How to run payroll for a small business
+    required_topics: []
+    resolution_brief: Walks through the general steps of running payroll for a small business, from getting an employer ID and collecting employee forms to calculating pay and withholding and paying and filing payroll taxes.
+    word_ceiling: null
+  - section_id: payroll-accuracy
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Payroll accuracy and reliability
+    required_topics: []
+    resolution_brief: Explains why accurate, on-time pay matters, which payroll errors are most common, and what late or wrong pay costs an employer.
+    word_ceiling: null
+  - section_id: payroll-compliance
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Payroll compliance requirements
+    required_topics: []
+    resolution_brief: Covers the payroll and employment rules a small employer must follow, including wage and hour rules, new hire reporting, state differences and workers' compensation, and where compliance usually goes wrong. It carries the site disclosure that Ledgerline Payroll is not a law firm or CPA firm and that nothing on the site is tax or legal advice.
+    word_ceiling: null
+  - section_id: contractor-payroll
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Paying contractors and temporary staff
+    required_topics: []
+    resolution_brief: Explains how paying contractors and temporary staff differs from paying employees, from classification to payment and tax forms, and which year-end forms go to each, W-2 for employees and 1099 for contractors, with their deadlines.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: client_fact
       ref: facts/trust.yaml
     required_topics: []
-    resolution_brief: States the trust facts as recorded, that Ledgerline Payroll is a registered IRS reporting agent for client payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
+    resolution_brief: 'States the trust facts the records give: Ledgerline is a registered IRS reporting agent for its clients'' payroll tax filings, it carries errors and omissions insurance, and it pays any payroll tax penalty caused by its own filing error.'
     word_ceiling: null
-  - section_id: faq
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#What a payroll service typically costs
-    required_topics: []
-    resolution_brief: Answers, in general terms, how payroll services are usually priced and what changes the cost, and may add that Ledgerline Payroll uses per-employee monthly pricing published on its pricing page.
-    word_ceiling: null
-  - section_id: cta-banner
+  - section_id: demo-cta
     source:
       kind: default
-      ref: cta-banner
+      ref: demo-cta
     required_topics: []
-    resolution_brief: Asks the visitor to contact Ledgerline Payroll about payroll processing.
+    resolution_brief: Invites the visitor to book a demo, the primary conversion of the site.
     word_ceiling: null
 prohibited_sections: []

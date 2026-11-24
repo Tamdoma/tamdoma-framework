@@ -2,12 +2,12 @@
 
 ## Stems
 
-- home (HOME): 1 routes, evidence read
-- solution (SOLUTION): 1 routes, evidence read
+- home (HOME): 1 route, evidence read
+- solution (SOLUTION): 1 route, evidence read
 
 ## Evidence
 
-- Units: 1 reads carded
+- Units: 1 read carded
 - Read notes: /: united-states--payroll-services-for-small-business usable_page1 4
 - Read notes: /solutions/payroll-processing: united-states--payroll-services-for-small-business usable_page1 4
 - Facts-only pages: none
@@ -17,67 +17,73 @@
 
 ## Custom Patterns
 
-- none
+- home > diy-vs-service: no library id covers the decision between doing payroll in-house and using a service
+- home > industries-served: no library id covers payroll differences by the industries the business serves
+- solution > how-to-run-payroll: no library id covers general how-to steps for running payroll
+- solution > payroll-accuracy: no library id covers why payroll accuracy matters and common errors
+- solution > payroll-compliance: no library id covers payroll and employment compliance rules
+- solution > contractor-payroll: no library id covers contractor pay and year-end W-2 and 1099 forms
 
 ## Omission Waivers
 
-- HOME > process-steps: consensus How small business payroll works: Hosted on /solutions/payroll-processing, which uses the same read. Repeating the payroll walkthrough on the home page would duplicate that page.
-- HOME > faq: rare What a payroll service typically costs: Hosted on /solutions/payroll-processing, which uses the same read. Repeating the cost answer on the home page would duplicate that page.
-- HOME > hero: consensus What a small business payroll service handles: Sub-point 'Paying employees and contractors accurately and on time' states this business pays contractors and pays accurately and on time. solutions/payroll-processing.md states only weekly, biweekly and monthly payroll with direct deposit, and no record covers contractor payments or accuracy and timing.
-- HOME > feature-grid: consensus Running payroll quickly and automatically: Sub-points 'Automatic calculation of pay, taxes and deductions' and 'How long processing takes before funds arrive' have no record. solutions/payroll-processing.md states only the pay schedules and direct deposit, not automation or processing time.
-- HOME > feature-grid: consensus Payroll tax filing and compliance: Sub-points 'Federal, state and local payroll tax deposits and filings' and 'Related regulations such as ACA reporting' go wider than solutions/payroll-tax-filing.md, which states federal and state filing for New York, New Jersey and Pennsylvania employers only, with no local taxes, deposits or ACA reporting.
-- HOME > feature-grid: rare W-2 and 1099 year-end forms: No business record states that the business prepares W-2, 1099 or I-9 forms.
-- HOME > feature-grid: rare Payroll reporting and dashboard: No business record states a payroll dashboard, payroll history or labor cost reports.
-- HOME > feature-grid: consensus Employee self-service accounts: Sub-points 'Viewing pay stubs and tax forms' and 'Updating personal and bank details' have no record. solutions/categories.md lists employee onboarding as a category but states nothing about employee accounts.
-- HOME > feature-grid: rare Time and hours tracking: No business record states time tracking, clock-in or overtime calculation.
-- HOME > integration-grid: consensus Integrations with accounting and business tools: No business record states any accounting integration or accountant access.
-- HOME > feature-grid: consensus Payroll as the business grows: Sub-points 'Adding employees and contractors' and 'Temporary and seasonal staff' have no record. No record covers contractor or seasonal payroll.
-- HOME > feature-grid: rare Payroll for one-person and micro businesses: business/info.md states small employers only. No record states the business serves owner-only businesses or pays the owner.
-- HOME > feature-grid: rare Payroll by industry: industries/restaurants.md states tip reporting and shift-based pay for restaurant staff only. Sub-point 'Shift and hourly workers' goes wider than that, and no record states pay types for construction contractors.
-- HOME > feature-grid: rare Running payroll from a phone: No business record states a mobile app or mobile payroll approval.
-- HOME > process-steps: consensus Getting started and setup steps: Sub-points 'Confirming tax and bank details' and 'Running the first payroll' describe the business's own client setup, and no record describes that setup.
-- HOME > faq: rare Switching from another payroll provider: No business record states that the business transfers payroll history or takes over mid-year.
-- HOME > faq: consensus Customer support access: No business record states support channels. Sub-point 'Help with tax and compliance questions' also conflicts with the facts/trust.yaml disclosure that nothing on the site is tax advice.
-- HOME > pricing-tiers: rare Plans and pricing: facts/trust.yaml pricing_stance states per-employee monthly pricing only. Sub-points 'Plan tiers and what each includes' and 'Base fee and per-person fee structure' have no record.
-- HOME > faq: rare Contract terms: No business record states contract length or cancellation terms.
-- HOME > faq: rare Introductory offers: No business record states a trial, free months or rewards.
-- HOME > faq: rare Number of payroll runs allowed: No business record states run limits or off-cycle runs.
-- HOME > faq: rare States where payroll is available: business/info.md and solutions/payroll-tax-filing.md state New York, New Jersey and Pennsylvania employers. Sub-point 'Employees in more than one state' has no record.
-- HOME > faq: rare Who can sign up and how to access the service: No business record states eligibility rules or where clients log in.
-- HOME > feature-grid: rare Payroll technology partner: No business record names a technology platform behind the payroll service.
-- HOME > feature-grid: rare Employee benefits through payroll: No business record states 401(k) or health coverage through payroll.
-- HOME > feature-grid: rare HR and add-on services: business/info.md states HR software, but sub-points 'Expense management' and 'Other bundled business tools' have no record.
-- HOME > feature-grid: rare Workers' compensation: No business record states workers' compensation coverage.
-- HOME > testimonials: rare Customer stories and reviews: No business record holds customer testimonials or reviews.
-- HOME > press-awards: rare Awards and recognition: No business record states awards or third-party ratings. facts/trust.yaml holds a licence and insurance, not awards.
-- HOME > resource-listing: rare Payroll guides and resources: The page plan holds no resource pages, and no business record states published guides.
-- SOLUTION > faq: consensus Doing payroll yourself versus using a service: Hosted on the home page faq, which uses the same read. Repeating it here would duplicate the home page.
-- SOLUTION > faq: rare Choosing a payroll service: Hosted on the home page faq, which uses the same read. Repeating it here would duplicate the home page.
-- SOLUTION > hero: consensus What a small business payroll service handles: Sub-point 'Paying employees and contractors accurately and on time' states this business pays contractors and pays accurately and on time. solutions/payroll-processing.md states only weekly, biweekly and monthly payroll with direct deposit, and no record covers contractor payments or accuracy and timing.
-- SOLUTION > feature-grid: consensus Running payroll quickly and automatically: Sub-points 'Automatic calculation of pay, taxes and deductions' and 'How long processing takes before funds arrive' have no record. solutions/payroll-processing.md states only the pay schedules and direct deposit, not automation or processing time.
-- SOLUTION > feature-grid: consensus Payroll tax filing and compliance: Sub-points 'Federal, state and local payroll tax deposits and filings' and 'Related regulations such as ACA reporting' go wider than solutions/payroll-tax-filing.md, which states federal and state filing for New York, New Jersey and Pennsylvania employers only, with no local taxes, deposits or ACA reporting.
-- SOLUTION > feature-grid: rare W-2 and 1099 year-end forms: No business record states that the business prepares W-2, 1099 or I-9 forms.
-- SOLUTION > feature-grid: rare Payroll reporting and dashboard: No business record states a payroll dashboard, payroll history or labor cost reports.
-- SOLUTION > feature-grid: consensus Employee self-service accounts: Sub-points 'Viewing pay stubs and tax forms' and 'Updating personal and bank details' have no record. solutions/categories.md lists employee onboarding as a category but states nothing about employee accounts.
-- SOLUTION > feature-grid: rare Time and hours tracking: No business record states time tracking, clock-in or overtime calculation.
-- SOLUTION > integration-grid: consensus Integrations with accounting and business tools: No business record states any accounting integration or accountant access.
-- SOLUTION > feature-grid: consensus Payroll as the business grows: Sub-points 'Adding employees and contractors' and 'Temporary and seasonal staff' have no record. No record covers contractor or seasonal payroll.
-- SOLUTION > feature-grid: rare Payroll for one-person and micro businesses: business/info.md states small employers only. No record states the business serves owner-only businesses or pays the owner.
-- SOLUTION > feature-grid: rare Payroll by industry: industries/restaurants.md states tip reporting and shift-based pay for restaurant staff only. Sub-point 'Shift and hourly workers' goes wider than that, and no record states pay types for construction contractors.
-- SOLUTION > feature-grid: rare Running payroll from a phone: No business record states a mobile app or mobile payroll approval.
-- SOLUTION > process-steps: consensus Getting started and setup steps: Sub-points 'Confirming tax and bank details' and 'Running the first payroll' describe the business's own client setup, and no record describes that setup.
-- SOLUTION > faq: rare Switching from another payroll provider: No business record states that the business transfers payroll history or takes over mid-year.
-- SOLUTION > faq: consensus Customer support access: No business record states support channels. Sub-point 'Help with tax and compliance questions' also conflicts with the facts/trust.yaml disclosure that nothing on the site is tax advice.
-- SOLUTION > pricing-tiers: rare Plans and pricing: facts/trust.yaml pricing_stance states per-employee monthly pricing only. Sub-points 'Plan tiers and what each includes' and 'Base fee and per-person fee structure' have no record.
-- SOLUTION > faq: rare Contract terms: No business record states contract length or cancellation terms.
-- SOLUTION > faq: rare Introductory offers: No business record states a trial, free months or rewards.
-- SOLUTION > faq: rare Number of payroll runs allowed: No business record states run limits or off-cycle runs.
-- SOLUTION > faq: rare States where payroll is available: business/info.md and solutions/payroll-tax-filing.md state New York, New Jersey and Pennsylvania employers. Sub-point 'Employees in more than one state' has no record.
-- SOLUTION > faq: rare Who can sign up and how to access the service: No business record states eligibility rules or where clients log in.
-- SOLUTION > feature-grid: rare Payroll technology partner: No business record names a technology platform behind the payroll service.
-- SOLUTION > feature-grid: rare Employee benefits through payroll: No business record states 401(k) or health coverage through payroll.
-- SOLUTION > feature-grid: rare HR and add-on services: business/info.md states HR software, but sub-points 'Expense management' and 'Other bundled business tools' have no record.
-- SOLUTION > feature-grid: rare Workers' compensation: No business record states workers' compensation coverage.
-- SOLUTION > testimonials: rare Customer stories and reviews: No business record holds customer testimonials or reviews.
-- SOLUTION > press-awards: rare Awards and recognition: No business record states awards or third-party ratings. facts/trust.yaml holds a licence and insurance, not awards.
-- SOLUTION > resource-listing: rare Payroll guides and resources: The page plan holds no resource pages, and no business record states published guides.
+- HOME > feature-grid: consensus What a small business payroll service covers: Sub-point 'Paying employees and contractors' would state that Ledgerline pays contractors. No business record says so: solutions/payroll-processing.md states weekly, biweekly and monthly payroll with direct deposit only. The record-backed scope of the service sits in the client_fact sections instead.
+- HOME > feature-grid: consensus Running payroll automatically: Sub-point 'Automatic pay calculations' and the heading directive that payroll takes little effort state product behaviour no record gives. solutions/payroll-processing.md states pay schedules and direct deposit only.
+- HOME > feature-grid: consensus Payroll tax filing and deposits: Sub-point 'Federal, state and local payroll taxes' would claim Ledgerline handles local payroll taxes, and the topic claims it makes tax deposits. solutions/payroll-tax-filing.md states filing of federal and state payroll taxes for New York, New Jersey and Pennsylvania employers only.
+- HOME > faq: rare Payroll processing speed: Claims a time from payroll submission to payday and late-cycle handling. No business record states Ledgerline processing times.
+- HOME > faq: rare Number of payroll runs allowed: Claims run limits and the cost of extra runs. solutions/payroll-processing.md names pay schedules only, and facts/trust.yaml pricing_stance says nothing about run limits or off-cycle fees.
+- HOME > feature-grid: consensus Employee self-service access: Claims an employee portal for pay stubs, tax forms and bank details. No business record states one.
+- HOME > feature-grid: rare Time tracking and overtime: Claims clock-in and hours-to-payroll features. No business record states time tracking.
+- HOME > feature-grid: rare Payroll reports and dashboard: Claims payroll reports and a dashboard. No business record states them.
+- HOME > integration-grid: consensus Integrations with business tools: Sub-points 'Accounting software sync' and 'Accountant access' would state product integrations. No business record lists any integration.
+- HOME > faq: rare Payroll technology partner: Asks who builds and runs the payroll platform. No business record names a technology partner.
+- HOME > feature-grid: rare HR and benefits add-ons: Sub-points 'Retirement plans' and 'Health benefits' would state benefit offerings. business/info.md says payroll and HR software only, and no record names a retirement or health benefit product.
+- HOME > pricing-tiers: rare Payroll plan options compared: Claims plan levels with HR and time tools. No record describes plan tiers, and facts/trust.yaml pricing_stance states only per-employee monthly pricing.
+- HOME > pricing-tiers: rare Payroll service pricing: Sub-point 'Base fee and per-person fee' would state that Ledgerline charges a base fee, and 'Typical monthly cost ranges' asks for price figures. facts/trust.yaml pricing_stance states per-employee monthly pricing published on the pricing page, with no base fee and no figures.
+- HOME > pricing-tiers: rare Introductory offers: Claims free months or starting offers. No business record states any offer.
+- HOME > faq: rare Contract terms: Claims contract length and cancellation terms. No business record states them.
+- HOME > faq: rare Eligibility and account access: Sub-point 'How to log in' would describe Ledgerline account access, which no business record describes.
+- HOME > faq: rare State coverage: Sub-point 'Multi-state employees' would state how Ledgerline handles employees across states. business/info.md and solutions/payroll-tax-filing.md name the three states served but say nothing about multi-state employees.
+- HOME > process-steps: consensus Getting started with payroll setup: Would state Ledgerline's own setup steps ('Adding employees', 'Running the first payroll'). No record describes client account setup. 'Employee onboarding' in solutions/categories.md is onboarding staff, not setting up a client account.
+- HOME > process-steps: rare Switching payroll providers: Sub-points 'Moving payroll history' and 'Onboarding time' state migration practice and onboarding speed. No business record states either.
+- HOME > faq: consensus Customer support access: Claims support channels and help from payroll-trained people. No business record states Ledgerline support.
+- HOME > feature-grid: consensus Payroll as the business grows: Sub-point 'Adding HR and time tools later' states time tools, which no record lists. business/info.md names payroll and HR software only.
+- HOME > feature-grid: rare Running payroll from a phone: Claims mobile payroll. No business record states a mobile app.
+- HOME > testimonials: rare Customer stories: Needs customer quotes and outcomes. No business record holds testimonials.
+- HOME > press-awards: rare Industry recognition: Needs awards or ratings. No business record holds any.
+- HOME > resource-listing: rare Small business payroll resources: No resource pages exist in the page plan or navigation, and no business record lists published guides.
+- HOME > payroll-compliance: rare Payroll compliance requirements: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+- HOME > payroll-compliance: rare Workers' compensation insurance: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+- HOME > contractor-payroll: rare Paying contractors and temporary staff: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+- HOME > contractor-payroll: rare Year-end W-2 and 1099 forms: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+- HOME > payroll-accuracy: rare Payroll accuracy and reliability: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+- HOME > how-to-run-payroll: rare How to run payroll for a small business: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+- SOLUTION > feature-grid: consensus What a small business payroll service covers: Sub-point 'Paying employees and contractors' would state that Ledgerline pays contractors. No business record says so: solutions/payroll-processing.md states weekly, biweekly and monthly payroll with direct deposit only. The record-backed scope of the service sits in the client_fact sections instead.
+- SOLUTION > feature-grid: consensus Running payroll automatically: Sub-point 'Automatic pay calculations' and the heading directive that payroll takes little effort state product behaviour no record gives. solutions/payroll-processing.md states pay schedules and direct deposit only.
+- SOLUTION > feature-grid: consensus Payroll tax filing and deposits: Sub-point 'Federal, state and local payroll taxes' would claim Ledgerline handles local payroll taxes, and the topic claims it makes tax deposits. solutions/payroll-tax-filing.md states filing of federal and state payroll taxes for New York, New Jersey and Pennsylvania employers only.
+- SOLUTION > faq: rare Payroll processing speed: Claims a time from payroll submission to payday and late-cycle handling. No business record states Ledgerline processing times.
+- SOLUTION > faq: rare Number of payroll runs allowed: Claims run limits and the cost of extra runs. solutions/payroll-processing.md names pay schedules only, and facts/trust.yaml pricing_stance says nothing about run limits or off-cycle fees.
+- SOLUTION > feature-grid: consensus Employee self-service access: Claims an employee portal for pay stubs, tax forms and bank details. No business record states one.
+- SOLUTION > feature-grid: rare Time tracking and overtime: Claims clock-in and hours-to-payroll features. No business record states time tracking.
+- SOLUTION > feature-grid: rare Payroll reports and dashboard: Claims payroll reports and a dashboard. No business record states them.
+- SOLUTION > integration-grid: consensus Integrations with business tools: Sub-points 'Accounting software sync' and 'Accountant access' would state product integrations. No business record lists any integration.
+- SOLUTION > faq: rare Payroll technology partner: Asks who builds and runs the payroll platform. No business record names a technology partner.
+- SOLUTION > feature-grid: rare HR and benefits add-ons: Sub-points 'Retirement plans' and 'Health benefits' would state benefit offerings. business/info.md says payroll and HR software only, and no record names a retirement or health benefit product.
+- SOLUTION > pricing-tiers: rare Payroll plan options compared: Claims plan levels with HR and time tools. No record describes plan tiers, and facts/trust.yaml pricing_stance states only per-employee monthly pricing.
+- SOLUTION > pricing-tiers: rare Payroll service pricing: Sub-point 'Base fee and per-person fee' would state that Ledgerline charges a base fee, and 'Typical monthly cost ranges' asks for price figures. facts/trust.yaml pricing_stance states per-employee monthly pricing published on the pricing page, with no base fee and no figures.
+- SOLUTION > pricing-tiers: rare Introductory offers: Claims free months or starting offers. No business record states any offer.
+- SOLUTION > faq: rare Contract terms: Claims contract length and cancellation terms. No business record states them.
+- SOLUTION > faq: rare Eligibility and account access: Sub-point 'How to log in' would describe Ledgerline account access, which no business record describes.
+- SOLUTION > faq: rare State coverage: Sub-point 'Multi-state employees' would state how Ledgerline handles employees across states. business/info.md and solutions/payroll-tax-filing.md name the three states served but say nothing about multi-state employees.
+- SOLUTION > process-steps: consensus Getting started with payroll setup: Would state Ledgerline's own setup steps ('Adding employees', 'Running the first payroll'). No record describes client account setup. 'Employee onboarding' in solutions/categories.md is onboarding staff, not setting up a client account.
+- SOLUTION > process-steps: rare Switching payroll providers: Sub-points 'Moving payroll history' and 'Onboarding time' state migration practice and onboarding speed. No business record states either.
+- SOLUTION > faq: consensus Customer support access: Claims support channels and help from payroll-trained people. No business record states Ledgerline support.
+- SOLUTION > feature-grid: consensus Payroll as the business grows: Sub-point 'Adding HR and time tools later' states time tools, which no record lists. business/info.md names payroll and HR software only.
+- SOLUTION > feature-grid: rare Running payroll from a phone: Claims mobile payroll. No business record states a mobile app.
+- SOLUTION > testimonials: rare Customer stories: Needs customer quotes and outcomes. No business record holds testimonials.
+- SOLUTION > press-awards: rare Industry recognition: Needs awards or ratings. No business record holds any.
+- SOLUTION > resource-listing: rare Small business payroll resources: No resource pages exist in the page plan or navigation, and no business record lists published guides.
+- SOLUTION > diy-vs-service: consensus Doing payroll yourself versus using a service: Fits the home page, which hosts it. The solution page stays on running payroll, compliance and the payroll processing records.
+- SOLUTION > diy-vs-service: rare Choosing a payroll service: Fits the home page, which hosts it. The solution page stays on running payroll, compliance and the payroll processing records.
+- SOLUTION > industries-served: rare Payroll by industry: Fits the home page, which hosts it. The solution page stays on running payroll, compliance and the payroll processing records. The restaurant and construction industry pages in navigation carry it in depth.
+- SOLUTION > faq: rare General small business payroll questions: Fits the home page, which hosts it. The solution page stays on running payroll, compliance and the payroll processing records.
+- SOLUTION > faq: rare Payroll for one-person businesses: Fits the home page, which hosts it. The solution page stays on running payroll, compliance and the payroll processing records.

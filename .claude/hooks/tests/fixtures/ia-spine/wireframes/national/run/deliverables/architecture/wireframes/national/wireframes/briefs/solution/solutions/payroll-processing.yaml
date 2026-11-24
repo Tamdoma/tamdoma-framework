@@ -11,82 +11,155 @@ evidence:
     place: United States
   call:
     use: sections
-    rationale: Four usable page-1 results and eight usable digests share a consistent set of subjects (automated runs, tax filing, setup steps, pricing, support, integrations, growth and common payroll questions), so the digests give a clear picture of what these pages should hold.
+    rationale: The usable digests agree on what a small business payroll page answers. Nearly every page covers automated payroll runs, tax filing, pricing, support, setup and a block of buyer questions, and the question headings repeat across pages (cost, doing payroll yourself, year-end forms). With usable page-1 results present and this much overlap, the headings give a clear picture of what the read's pages should hold.
 required_sections:
   - section_id: hero
     source:
       kind: client_fact
       ref: solutions/payroll-processing.md
     required_topics: []
-    resolution_brief: Tells the visitor that Ledgerline Payroll runs weekly, biweekly and monthly payroll with direct deposit.
+    resolution_brief: Names payroll processing for small employers and leads with running payroll on a weekly, biweekly or monthly schedule with direct deposit.
     word_ceiling: null
-  - section_id: process-steps
+  - section_id: feature-grid
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#How small business payroll works
+      kind: client_fact
+      ref: solutions/payroll-processing.md
+    required_topics: []
+    resolution_brief: 'Lays out the payroll processing capabilities the records state: weekly, biweekly and monthly pay schedules, direct deposit, and federal and state payroll tax filing for New York, New Jersey and Pennsylvania employers (solutions/payroll-tax-filing.md), linking the payroll tax filing page.'
+    word_ceiling: null
+  - section_id: how-to-run-payroll
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#How to run payroll for a small business
     required_topics:
-      - topic: How small business payroll works
+      - topic: How to run payroll for a small business
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How small business payroll works
-      - topic: Getting an EIN and registering for state taxes
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to run payroll for a small business
+      - topic: Getting an employer ID
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How small business payroll works
-      - topic: Classifying workers as employees or contractors
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to run payroll for a small business
+      - topic: Collecting employee forms
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How small business payroll works
-      - topic: Calculating gross pay, withholdings and net pay
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to run payroll for a small business
+      - topic: Calculating pay and withholding
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How small business payroll works
-      - topic: Paying employees and remitting taxes
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to run payroll for a small business
+      - topic: Paying and filing taxes
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How small business payroll works
-      - topic: Keeping payroll records
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to run payroll for a small business
+    resolution_brief: Walks through the general steps of running payroll for a small business, from getting an employer ID and collecting employee forms to calculating pay and withholding and paying and filing payroll taxes.
+    word_ceiling: 120
+  - section_id: payroll-accuracy
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Payroll accuracy and reliability
+    required_topics:
+      - topic: Payroll accuracy and reliability
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How small business payroll works
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll accuracy and reliability
+      - topic: Common payroll errors
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll accuracy and reliability
+      - topic: Cost of late or wrong pay
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll accuracy and reliability
+    resolution_brief: Explains why accurate, on-time pay matters, which payroll errors are most common, and what late or wrong pay costs an employer.
+    word_ceiling: 20
+  - section_id: payroll-compliance
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Payroll compliance requirements
+    required_topics:
+      - topic: Payroll compliance requirements
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll compliance requirements
+      - topic: Wage and hour rules
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll compliance requirements
+      - topic: New hire reporting
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll compliance requirements
+      - topic: Rules that change by state
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll compliance requirements
+      - topic: Workers' compensation insurance
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Workers' compensation insurance
+      - topic: Who must carry it
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Workers' compensation insurance
+      - topic: How premiums tie to payroll
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Workers' compensation insurance
       - topic: Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
         source:
           kind: client_fact
           ref: facts/trust.yaml#disclosures
-    resolution_brief: Walks through the general steps of running small business payroll, from registering for taxes to keeping records, and carries the disclosure that nothing on the site is tax or legal advice.
-    word_ceiling: 210
+    resolution_brief: Covers the payroll and employment rules a small employer must follow, including wage and hour rules, new hire reporting, state differences and workers' compensation, and where compliance usually goes wrong. It carries the site disclosure that Ledgerline Payroll is not a law firm or CPA firm and that nothing on the site is tax or legal advice.
+    word_ceiling: 40
+  - section_id: contractor-payroll
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Paying contractors and temporary staff
+    required_topics:
+      - topic: Paying contractors and temporary staff
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Paying contractors and temporary staff
+      - topic: Contractor versus employee classification
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Paying contractors and temporary staff
+      - topic: Payment and tax form differences
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Paying contractors and temporary staff
+      - topic: Year-end W-2 and 1099 forms
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Year-end W-2 and 1099 forms
+      - topic: W-2 forms for employees
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Year-end W-2 and 1099 forms
+      - topic: 1099 forms for contractors
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Year-end W-2 and 1099 forms
+      - topic: Filing deadlines
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Year-end W-2 and 1099 forms
+    resolution_brief: Explains how paying contractors and temporary staff differs from paying employees, from classification to payment and tax forms, and which year-end forms go to each, W-2 for employees and 1099 for contractors, with their deadlines.
+    word_ceiling: 50
   - section_id: trust-signals
     source:
       kind: client_fact
       ref: facts/trust.yaml
     required_topics: []
-    resolution_brief: States the trust facts as recorded, that Ledgerline Payroll is a registered IRS reporting agent for client payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
+    resolution_brief: 'States the trust facts the records give: Ledgerline is a registered IRS reporting agent for its clients'' payroll tax filings, it carries errors and omissions insurance, and it pays any payroll tax penalty caused by its own filing error.'
     word_ceiling: null
-  - section_id: faq
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#What a payroll service typically costs
-    required_topics:
-      - topic: What a payroll service typically costs
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#What a payroll service typically costs
-      - topic: Common pricing models
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#What a payroll service typically costs
-      - topic: Factors that change the cost
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#What a payroll service typically costs
-    resolution_brief: Answers, in general terms, how payroll services are usually priced and what changes the cost, and may add that Ledgerline Payroll uses per-employee monthly pricing published on its pricing page.
-    word_ceiling: 60
-  - section_id: cta-banner
+  - section_id: demo-cta
     source:
       kind: default
-      ref: cta-banner
+      ref: demo-cta
     required_topics: []
-    resolution_brief: Asks the visitor to contact Ledgerline Payroll about payroll processing.
+    resolution_brief: Invites the visitor to book a demo, the primary conversion of the site.
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

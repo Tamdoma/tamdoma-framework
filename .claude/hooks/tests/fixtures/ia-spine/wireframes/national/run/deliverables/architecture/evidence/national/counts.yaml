@@ -1,7 +1,7 @@
 reads:
   - read: united-states--payroll-services-for-small-business
     topics:
-      - topic: What a small business payroll service handles
+      - topic: What a small business payroll service covers
         usable_page1: 4
         usable_page2: 4
         winners_with: 4
@@ -9,39 +9,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Running payroll quickly and automatically
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 4
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll tax filing and compliance
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 4
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: W-2 and 1099 year-end forms
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll reporting and dashboard
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Employee self-service accounts
+      - topic: Running payroll automatically
         usable_page1: 4
         usable_page2: 4
         winners_with: 4
@@ -49,7 +17,63 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Time and hours tracking
+      - topic: Payroll tax filing and deposits
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll compliance requirements
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Year-end W-2 and 1099 forms
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Paying contractors and temporary staff
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll processing speed
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Number of payroll runs allowed
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Employee self-service access
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Time tracking and overtime
         usable_page1: 4
         usable_page2: 4
         winners_with: 0
@@ -57,11 +81,123 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Integrations with accounting and business tools
+      - topic: Payroll reports and dashboard
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll accuracy and reliability
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Integrations with business tools
         usable_page1: 4
         usable_page2: 4
         winners_with: 3
         page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll technology partner
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: HR and benefits add-ons
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Workers' compensation insurance
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll plan options compared
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll service pricing
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 3
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Introductory offers
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Contract terms
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Eligibility and account access
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: State coverage
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Getting started with payroll setup
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Switching payroll providers
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Customer support access
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 2
         punished: false
         inconclusive: true
         not_offered: false
@@ -73,7 +209,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Payroll for one-person and micro businesses
+      - topic: Payroll for one-person businesses
         usable_page1: 4
         usable_page2: 4
         winners_with: 1
@@ -97,134 +233,6 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Getting started and setup steps
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 3
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Switching from another payroll provider
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Customer support access
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 3
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Plans and pricing
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 3
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: What a payroll service typically costs
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Contract terms
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Introductory offers
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Number of payroll runs allowed
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: States where payroll is available
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Who can sign up and how to access the service
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll technology partner
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Employee benefits through payroll
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: HR and add-on services
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Workers' compensation
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Customer stories and reviews
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Awards and recognition
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
       - topic: Doing payroll yourself versus using a service
         usable_page1: 4
         usable_page2: 4
@@ -233,11 +241,11 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: How small business payroll works
+      - topic: How to run payroll for a small business
         usable_page1: 4
         usable_page2: 4
-        winners_with: 3
-        page2_with: 1
+        winners_with: 2
+        page2_with: 0
         punished: false
         inconclusive: true
         not_offered: false
@@ -249,7 +257,31 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Payroll guides and resources
+      - topic: General small business payroll questions
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Customer stories
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Industry recognition
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Small business payroll resources
         usable_page1: 4
         usable_page2: 4
         winners_with: 1
