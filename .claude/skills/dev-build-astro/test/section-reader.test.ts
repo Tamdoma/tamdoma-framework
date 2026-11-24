@@ -51,7 +51,7 @@ const RECORDED_COPY = path.join(
   REPO_ROOT,
   '.claude/hooks/tests/fixtures/schema-spine/recordings/worker/output/site/src/utils/section-content.ts',
 );
-const RECORDED_READER_SHA256: string = '4b189a378c0eabd34144241d921c6bc48d740b080a8fb25b7697861d83a4e550';
+const RECORDED_READER_SHA256: string = 'ec8cd8903c3f63a7c424e9c6ab87c8c83b0e75401bfc92c62f218281d9bf082e';
 
 const loadJson = (name: string): Record<string, unknown> =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, name), 'utf8')) as Record<string, unknown>;
