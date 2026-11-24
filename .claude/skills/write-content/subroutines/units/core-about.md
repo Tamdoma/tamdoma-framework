@@ -54,7 +54,7 @@ inputs:
 
 ## Purpose
 
-Writes the about page with company story, team background, and trust-building content.
+Writes the about page. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ---
 
@@ -90,11 +90,15 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 **From Unit Spec (all required unless noted):**
 - `unit_id`: "about"
 - `inputs.seo.title`: SEO title
-- `inputs.seo.description`: Meta description
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (used when present)
 - `inputs.business.name`: Business name
-- `inputs.business.usps`: Unique selling points
-- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
-- `inputs.sections`: Required sections list
+- `inputs.business.usps`: Unique selling points (used when present)
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles (used when present)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
+- `inputs.internal_links`: Links to include (from IA)
 - `inputs.company_history`: Founding story, years in business (optional)
 - `inputs.team_info`: Owner/team background (optional)
 - `inputs.certifications`: Licenses, certifications (optional)
@@ -114,29 +118,9 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 Write every section per `libraries/writer-brief.md`: voice, customer words, facts from records, the page job and approved text.
 
-### Step 2: Write Hero Section
+### Step 2: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# About [Business Name]
-```
-
-**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
-
-Company-first hook with location context.
-
-### Step 3: Write Our Story Section
-
-Founding story with specific details (year, founder name, motivation).
-
-### Step 4: Write Team Section
-
-Team background with credentials and local ties. Use only names, credentials, and affiliations present in `inputs.team.*`; if the source is silent, use a role placeholder instead of inventing a person.
-
-### Step 5: Write Credentials Section
-
-Certifications, licenses, awards with specific details.
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 5b: Output Metadata Delimiter
 
@@ -155,7 +139,7 @@ Write to `[output_path]/core-pages/about.md`. Set status to `complete` (direct d
 - `[output_path]/core-pages/about.md`
 - Updated manifest (direct dispatch only)
 
-## Notes
+## Validation
 
-- Focus on trust-building and local connection
-- Include specific credentials and history
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order

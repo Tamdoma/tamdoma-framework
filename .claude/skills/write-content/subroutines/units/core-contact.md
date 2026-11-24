@@ -54,7 +54,7 @@ inputs:
 
 ## Purpose
 
-Writes the contact page with contact methods, business hours, and service area information.
+Writes the contact page. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ---
 
@@ -89,10 +89,13 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 **From Unit Spec (all required unless noted):**
 - `unit_id`: "contact"
 - `inputs.seo.title`: SEO title
-- `inputs.seo.description`: Meta description
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (used when present)
 - `inputs.business.name`: Business name
-- `inputs.sections`: Required sections list
-- `inputs.phone`: Phone number (optional)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
+- `inputs.offices` (optional): `[{label, phone}]` office phones, present only when prep found `facts/gbp-profiles.yaml`
 - `inputs.email`: Email address (optional)
 - `inputs.address`: Physical address (if applicable, optional)
 - `inputs.hours`: Business hours (optional)
@@ -114,29 +117,11 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 Write every section per `libraries/writer-brief.md`: voice, customer words, facts from records, the page job and approved text.
 
-### Step 2: Write Hero Section
+### Step 2: Write the Page
 
-```markdown
-<!-- section: hero -->
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-# Contact [Business Name]
-```
-
-**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
-
-Contact-focused hook with primary phone/CTA.
-
-### Step 3: Write Contact Methods Section
-
-Phone, email, and form context.
-
-### Step 4: Write Hours Section
-
-Business hours with emergency availability notes.
-
-### Step 5: Write Service Area Section
-
-Service area details with location links. When the spec carries `inputs.area_facts`, local area content comes only from those rows: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
+Phone numbers come from `inputs.offices`, and email, address and hours from `inputs.email`, `inputs.address` and `inputs.hours`, copied as written and used when present. Write each `phone` with its `label` when present. When none of these is present, write no contact detail and invent none.
 
 ### Step 5b: Output Metadata Delimiter
 
@@ -155,6 +140,7 @@ Write to `[output_path]/core-pages/contact.md`. Set status to `complete` (direct
 - `[output_path]/core-pages/contact.md`
 - Updated manifest (direct dispatch only)
 
-## Notes
+## Validation
 
-- Focus on accessibility and conversion
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order

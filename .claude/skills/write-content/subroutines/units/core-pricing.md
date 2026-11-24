@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a pricing page with tier comparison, feature matrix, and conversion-focused content. Prioritizes clarity and conversion over SEO depth.
+Writes a pricing page based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -108,15 +108,18 @@ If required data is missing from unit spec:
 - `unit_id`: "pricing"
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description
-- `inputs.seo.keywords`: Target keywords (e.g. "[brand] pricing", "[solution] pricing", "[solution] cost")
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (used when present)
+- `inputs.seo.keywords`: Target keywords (e.g. "[brand] pricing", "[solution] pricing", "[solution] cost") (used when present)
 - `inputs.business.name`: Brand name
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.value_proposition`: Core pricing value proposition
-- `inputs.pricing_tiers`: Tier definitions (name, price, features, CTA per tier)
-- `inputs.feature_matrix`: Feature comparison across tiers
-- `inputs.faq_items`: Pricing FAQ items (billing, trials, enterprise)
+- `inputs.value_proposition`: Core pricing value proposition (used when present)
+- `inputs.pricing_tiers`: Tier definitions (name, price, features, CTA per tier) (used when present)
+- `inputs.feature_matrix`: Feature comparison across tiers (used when present)
+- `inputs.faq_items`: Pricing FAQ items (billing, trials, enterprise) (used when present)
 - `inputs.enterprise_contact`: Enterprise/custom pricing contact info (optional)
 - `inputs.trial_details`: Free trial or freemium details (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
@@ -137,15 +140,13 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
-  - inputs.seo.keywords
+  - inputs.seo.h1
   - inputs.business.name
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
-  - inputs.value_proposition
-  - inputs.pricing_tiers
-  - inputs.feature_matrix
-  - inputs.faq_items
 ```
 
 **If any required field is missing or null:**
@@ -165,109 +166,9 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Hero Section
+### Step 4: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# [Value Proposition Headline]
-
-[One-line subhead: what you get and why it is worth it]
-
-[If trial: "Start your free trial" CTA prominent]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 5: Write Pricing Tiers Section
-
-```markdown
-<!-- section: pricing-tiers -->
-
-## Choose Your Plan
-
-### [Tier 1 Name] — $[price]/mo
-[Brief description: who this is for]
-- [Key feature 1]
-- [Key feature 2]
-- [Key feature 3]
-[CTA: "Get Started" / "Start Free Trial"]
-
-### [Tier 2 Name] — $[price]/mo ★ Most Popular
-[Brief description: who this is for]
-- [Everything in Tier 1, plus:]
-- [Key feature 4]
-- [Key feature 5]
-[CTA: "Get Started" / "Start Free Trial"]
-
-### [Tier 3 Name] — $[price]/mo
-[Brief description: who this is for]
-- [Everything in Tier 2, plus:]
-- [Key feature 6]
-- [Key feature 7]
-[CTA: "Get Started" / "Contact Sales"]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 6: Write Feature Matrix Section
-
-```markdown
-<!-- section: feature-matrix -->
-
-## Compare Plans
-
-| Feature | [Tier 1] | [Tier 2] | [Tier 3] |
-|---------|----------|----------|----------|
-| [Feature A] | ✓ | ✓ | ✓ |
-| [Feature B] | — | ✓ | ✓ |
-| [Feature C] | — | — | ✓ |
-```
-
-### Step 7: Write FAQ Section
-
-```markdown
-<!-- section: faq -->
-
-## Pricing Questions
-
-**Can I change plans later?**
-[Clear answer about upgrading/downgrading]
-
-**Is there a free trial?**
-[Trial details: duration, limitations, credit card requirement]
-
-**What payment methods do you accept?**
-[Payment options]
-
-**Do you offer enterprise pricing?**
-[Enterprise contact or custom quote process]
-```
-
-### Step 8: Write Enterprise Contact Section (If Applicable)
-
-```markdown
-<!-- section: enterprise -->
-
-## Enterprise & Custom Plans
-
-[Enterprise offering description]
-
-[Custom pricing process]
-
-[CTA: "Contact Sales" / "Request a Quote"]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 9: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- Solution pages (what they are paying for)
-- Feature/capability pages
-- Case studies (proof of value)
-- Contact/demo page
-- Minimum 2 internal links
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 9b: Output Metadata Delimiter
 
@@ -289,11 +190,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 ### Step 12: Validate Output
 
-Run validation shortcuts:
-- [ ] Each tier has its own CTA
-- [ ] Feature matrix is complete and accurate
-- [ ] FAQ addresses billing, trials, enterprise
-- [ ] Pricing is clear (no hidden costs or ambiguous language)
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 13: Write Output File
 
@@ -310,8 +208,7 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
-- [ ] Pricing tiers clearly structured
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 
@@ -319,4 +216,3 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Highlight the recommended/most-popular tier visually

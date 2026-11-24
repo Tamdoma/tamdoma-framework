@@ -54,7 +54,7 @@ inputs:
 
 ## Purpose
 
-Writes the homepage with brand-first messaging, service overview, and primary conversion paths.
+Writes the homepage. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ---
 
@@ -91,15 +91,15 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 **From Unit Spec (all required unless noted):**
 - `unit_id`: "homepage"
 - `inputs.seo.title`: SEO title
-- `inputs.seo.description`: Meta description
+- `inputs.seo.description`: Meta description (used when present)
 - `inputs.business.name`: Business name
-- `inputs.business.usps`: Unique selling points
-- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
+- `inputs.business.usps`: Unique selling points (used when present)
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles (used when present)
 - `inputs.seo.h1`: Hero H1 (meta-mapping)
 - `inputs.sections`: Ordered section ids (from wireframes)
 - `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
 - `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
-- `inputs.primary_location`: Primary service area
+- `inputs.primary_location`: Primary service area (used when present)
 - `inputs.services`: All services offered (optional)
 - `inputs.internal_links`: Links to service and location pages
 - `inputs.value_proposition`: Core value proposition (optional)
@@ -119,21 +119,9 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 
 Write every section per `libraries/writer-brief.md`: voice, customer words, facts from records, the page job and approved text.
 
-### Step 2: Write Sections
+### Step 2: Write the Page
 
-Write one section per `inputs.sections` id, in order, each opened by `<!-- section: {id} -->` on its own line. Each section covers its `sections.<id>.brief`: the `required_topics`, what `resolution_brief` says it must resolve, `heading_directive` when present, and at most `word_ceiling` words when it is a number. Write nothing on `inputs.page_brief.prohibited_topics` and no section named in `prohibited_sections`.
-
-The hero section opens with the H1:
-
-```markdown
-<!-- section: hero -->
-
-# [inputs.seo.h1]
-```
-
-**Render-ready interpolation rule:** The hero H1 is `inputs.seo.h1` verbatim, the canonical source per `kit/contracts.md` §Render-Ready Field Contract.
-
-Place links from `inputs.internal_links` where they fit, linking to `href` when present, else `to_route`. When the spec carries `inputs.area_facts`, local area content comes only from those rows: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 5b: Output Metadata Delimiter
 
@@ -152,6 +140,7 @@ Write to `[output_path]/core-pages/homepage.md`. Set status to `complete` (direc
 - `[output_path]/core-pages/homepage.md`
 - Updated manifest (direct dispatch only)
 
-## Notes
+## Validation
 
-- Homepage has most internal links (to all key pages)
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order

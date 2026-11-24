@@ -88,10 +88,15 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 **From Unit Spec (all required unless noted):**
 - `unit_id`: "privacy" | "terms" | "disclaimer"
 - `inputs.seo.title`: SEO title
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
 - `inputs.business.name`: Business name
 - `inputs.business_address`: Business address
 - `inputs.contact_email`: Contact email
 - `inputs.effective_date`: Policy effective date
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
+- `inputs.internal_links`: Links to include (from IA)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 - `inputs.legal_source`: Verbatim legal text (optional; absent means standard content)
 - `inputs.legal_source_path`: Provenance only (optional; never read, never open any file other than the spec)
@@ -115,23 +120,20 @@ Write every section per `libraries/writer-brief.md`: voice, customer words, fact
 
 When `inputs.legal_source` is present, voice application does not touch a verbatim body.
 
-### Step 2a: Verbatim Legal Source (When `inputs.legal_source` Is Present)
+### Step 2: Write the Page
 
-The page body is the source text unchanged: copy `inputs.legal_source` exactly, no rewording. No Step 3 business insertions into the body. Continue at Step 3b.
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-### Step 2b: Standard Legal Content (When `inputs.legal_source` Is Absent)
+The hero holds the H1 (`inputs.seo.h1`) and only what its brief asks for, such as the effective date. The legal text goes in the remaining spec sections, in order.
 
-Based on `unit_id`:
+When `inputs.legal_source` is present, its text is copied unchanged into those sections in order, no rewording and no business insertions.
+
+When `inputs.legal_source` is absent, write standard legal content for `unit_id`. A section brief's topics win over this list:
 - `privacy`: Data collection, usage, third parties, contact
 - `terms`: Service terms, limitations, governing law
 - `disclaimer`: General disclaimer, liability limitations
 
-### Step 3: Customize for Business
-
-Insert:
-- Business name
-- Contact information
-- Effective date
+Business name, contact information and effective date come from the spec. Governing law and jurisdiction, where `inputs.privacy_context` is the record a brief names:
 - Governing law for terms: use `inputs.privacy_context.governing_law` when the privacy context is present, even when `legal_jurisdiction` is absent.
 - State/jurisdiction: use `inputs.privacy_context.legal_jurisdiction` when present; otherwise derive from `inputs.business_address` (address state)
 
@@ -152,7 +154,7 @@ Write to `[output_path]/legal-pages/[unit_id].md`. Set status to `complete` (dir
 - `[output_path]/legal-pages/[unit_id].md`
 - Updated manifest (direct dispatch only)
 
-## Notes
+## Validation
 
-- Focus on clarity and completeness
-- Include all required legal disclosures
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
