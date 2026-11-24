@@ -71,4 +71,3 @@ privacy/terms   → legal      → units/legal-page   # verbatim-source when inp
 |-------|----------------|-------------|
 | No placeholder text | Zero `[TODO]` patterns | Replace all placeholders |
 | No disclaimer copy in narrative | Legal/privacy text only in a `disclaimer` field | See `kit/contracts.md` § Render-Ready Field Contract (disclaimer placement) |
-| H1 is bare title; hook is the display line | No label prefix on the bound H1 value; first post-H1 paragraph is the display line | See `kit/contracts.md` § Render-Ready Field Contract (H1 hygiene) |

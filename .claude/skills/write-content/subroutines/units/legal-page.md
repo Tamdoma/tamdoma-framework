@@ -124,7 +124,7 @@ When `inputs.legal_source` is present, voice application does not touch a verbat
 
 Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-The hero holds the H1 (`inputs.seo.h1`) and only what its brief asks for, such as the effective date. The legal text goes in the remaining spec sections, in order.
+Put the H1 in the hero and the legal text in the remaining spec sections, in order.
 
 When `inputs.legal_source` is present, its text is copied unchanged into those sections in order, no rewording and no business insertions.
 
