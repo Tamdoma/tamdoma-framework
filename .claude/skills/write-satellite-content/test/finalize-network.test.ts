@@ -319,6 +319,7 @@ function writeEvidence(
     meta_description: 'Description for ' + slug,
     anchor_judgments_body_sha256: bodyHash,
     anchor_judgments: judgmentsFor(body),
+    claim_bindings: [],
     applied_ideas: (opts.ideaIds ?? []).map((idea_id) => ({ cycle_id: opts.cycleId ?? 'cycle-1', idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu-1',

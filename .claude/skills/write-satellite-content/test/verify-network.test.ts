@@ -994,9 +994,9 @@ describe('verify-network', () => {
     expect(entry.kind).toBe('paragraphs');
     expect(entry.unit_type).toBe('article');
     const items = entry.items as string[];
-    expect(items.length).toBe(2);
+    expect(items.length).toBe(3);
     expect(items.some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
-    expect(items.some((item) => item.startsWith('anchor_judgment_body_mismatch:'))).toBe(true);
+    expect(items.filter((item) => item.startsWith('anchor_judgment_body_mismatch:')).length).toBe(2);
 
     // One repair: the worker resolves every item in draft form (injection
     // re-runs through assembly), records fresh judgments, and assembly runs
@@ -1861,7 +1861,10 @@ describe('verify-network', () => {
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
     const items = repairs[0].items as string[];
-    expect(items).toEqual(['body_hash_mismatch: evidence,manifest body_sha256 stale: body=' + fresh]);
+    expect(items).toEqual([
+      'body_hash_mismatch: evidence body_sha256 stale: body=' + fresh,
+      'body_hash_mismatch: manifest body_sha256 stale: body=' + fresh
+    ]);
   });
 
   // A hand-written evidence file is schema-valid but carries no assembly
@@ -8758,7 +8761,7 @@ describe('finding remedies on repair briefs', () => {
     writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     const otherHash = sha256('a body this evidence did not judge');
     writeEvidence(repo, 'site-1', 'page-01', { bodyHash: otherHash });
-    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: otherHash }]);
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: otherHash, judgmentsHash: otherHash }]);
     const handoff = writeGateHandoff(repo);
 
     const r = await runVerify(repo, handoff);

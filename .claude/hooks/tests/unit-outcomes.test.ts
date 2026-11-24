@@ -236,10 +236,14 @@ describe('unit-complete-by-own-content: page evidence decides the outcome', () =
     const page02 = writeSatellitePage(dir, 'site-a/page-02', 'Body two paragraph.\n');
     const choiceArtifact = path.join(dir, 'out', 'site-a', '04-content', 'update-choices', 'cycle-1', 'idea-1.json');
     writeFile(choiceArtifact, '{"c":1}');
+    // A dilutor_choice unit's evidence_path is never read by the evaluator:
+    // the file below can rot and the unit still records and stays complete.
+    const choiceEvidence = path.join(dir, 'out', 'site-a', '04-content', 'evidence', 'choice-1.json');
+    writeFile(choiceEvidence, '{"seed":1}');
     const units: UnitSpec[] = [
       { unit_id: page01.unit_id, unit_type: 'article', path: page01.path, spec_path: page01.spec_path, evidence_path: page01.evidence_path },
       { unit_id: page02.unit_id, unit_type: 'article', path: page02.path, spec_path: page02.spec_path, evidence_path: page02.evidence_path },
-      { unit_id: 'site-a/choice-1', unit_type: 'dilutor_choice', path: 'site-a/04-content/update-choices/cycle-1/idea-1.json', evidence_path: choiceArtifact },
+      { unit_id: 'site-a/choice-1', unit_type: 'dilutor_choice', path: 'site-a/04-content/update-choices/cycle-1/idea-1.json', evidence_path: choiceEvidence },
     ];
     const manifestA = writeManifest(dir, units);
     const handoffA = writeHandoff(dir, {
@@ -282,7 +286,7 @@ describe('unit-complete-by-own-content: page evidence decides the outcome', () =
     // Criterion 2: overwriting the recorded unit's evidence after the batch
     // records flips it back to pending on the next sync.
     writeSatelliteEvidence(page02.evidence_path, 'page-02', sha('placeholder-body-page-02'));
-    placeholderEvidence(choiceArtifact, 'choice-1');
+    placeholderEvidence(choiceEvidence, 'choice-1');
     expect(batchLaneMain(['sync', manifestA])).toBe(0);
     expect(batchLaneMain(['sync', manifestB])).toBe(0);
     const syncedA2 = fs.readFileSync(manifestA, 'utf8');
