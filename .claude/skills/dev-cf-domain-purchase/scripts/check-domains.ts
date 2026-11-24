@@ -6,9 +6,7 @@
 // A site whose <site_id>/08-domain/purchase_log.json exists belongs to the
 // purchase command; this check never opens the file, only tests existence.
 
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import { writeLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { readJsonFile } from "../../dev-cf-pages-deploy/scripts/libraries/atomic-write";
@@ -18,8 +16,7 @@ import {
   type SatelliteNetworkConfig,
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { DomainPurchaseHalt } from "../libraries/domain-purchase-core";
-import { checkEarlyDomains, earlyCheckProblemLines, type EarlyCheckDeps, type EarlyCheckResult } from "../libraries/early-check";
-import { siteDomainReady, sitesNeedingPurchase } from "../libraries/purchase-approval";
+import { checkEarlyDomains, earlyCheckProblemLines, liveLogSiteIds, type EarlyCheckDeps, type EarlyCheckResult } from "../libraries/early-check";
 
 const SKILL_NAME = "dev-cf-domain-purchase";
 
@@ -37,15 +34,8 @@ export async function runCheckDomains(options: RunCheckDomainsOptions): Promise<
   const config: SatelliteNetworkConfig = configParsed;
   const ledger = JSON.parse(await readFile(options.ledgerPath, "utf8")) as NetworkLedger;
 
-  const liveLogSiteIds = new Set(
-    sitesNeedingPurchase(ledger, config)
-      .filter((site) => !siteDomainReady(site))
-      .map((site) => site.site_id)
-      .filter((siteId) => existsSync(join(options.networkRoot, siteId, "08-domain", "purchase_log.json"))),
-  );
-
   return checkEarlyDomains(
-    { ledger, config, liveLogSiteIds, siteId: options.siteId },
+    { ledger, config, liveLogSiteIds: liveLogSiteIds(options.networkRoot, ledger, config), siteId: options.siteId },
     options.deps ?? {},
   );
 }
@@ -94,7 +84,7 @@ if (import.meta.main) {
         siteId: resolved.siteId,
       });
       for (const row of result.verified) {
-        console.log(`${row.name} ${row.price} ${row.currency}`);
+        console.log(`${row.name} registration ${row.registration_cost} renewal ${row.renewal_cost} ${row.currency}`);
       }
       for (const line of earlyCheckProblemLines(result.problems, "manual")) {
         console.error(line);
