@@ -30,7 +30,7 @@ Turns the cards into stems. Scripts pool and count the topics and write every br
 
 ## Paths
 
-`E` = `evidence_path`, `W` = `output_path`. `<deliverables>` and `<project>` as in `prep/plan-units`. `<route>` = `local`, `national` or `ecommerce` from the business scope.
+`E` = `evidence_path`, `W` = `output_path`. `<deliverables>` and `<project>` as in `prep/plan-units`. `<route>` = `local`, `national` or `ecommerce` from the business scope. Any helper script or backup copy you make goes under `.temp/wireframe-finalize/` in the project, never `/tmp` or another path outside the project.
 
 ## Process
 
@@ -46,7 +46,7 @@ bun .claude/skills/arch-create-wireframe/scripts/borrow-candidates.ts --evidence
 
 ### Step 2: Write One Sidecar Per Stem
 
-Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the `BORROW_CANDIDATE` lines and the `E/counts.yaml` punished rows (borrow candidates and punished-ban picks), the digest flags in `E/digests.yaml`, the loaded pattern libraries, and every markdown and YAML file under `business_data_path` except `voc/` and `brand/` (the business records). Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
+Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the `BORROW_CANDIDATE` lines and the `E/counts.yaml` punished rows (borrow candidates and punished-ban picks), the digest flags in `E/digests.yaml`, the loaded pattern libraries, and every markdown and YAML file under `business_data_path` except `voc/` and `brand/` (the business records). Read each record whole, in parts when it is long. A file list, heading list or excerpt is not a read, and the log cites only records you read. Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
 
 Stems:
 
@@ -57,7 +57,7 @@ Stems:
 Sections:
 
 1. `sections` order is the public stem list order. The first section is the hero (`hero` or `hero-*`).
-2. Host every card topic of a read used by the stem's pages: list its exact text in one section's `topics`. A topic that should not be on the page (counts mark it `punished` or `not_offered`, or it does not fit) goes into `omission_waivers` instead, with `source_name` = the topic text, `source_tier` `consensus` or `rare`, and a specific `reason`. A card topic that asserts a fact about the business (ownership, years, pricing policy, discounts, a treatment or service it does) is hosted only when a business record states it. Otherwise waive it, the `reason` naming the missing record, or the record that lists the claim as unverified or conflicting, which does not back it. A topic whose `required_topics` carry such a claim with no record behind it is waived whole, the `reason` naming that sub-point. In the log's `## Decisions` section, name each hosted claim topic with the record it rests on.
+2. Host every card topic of a read used by the stem's pages: list its exact text in one section's `topics`. A topic that should not be on the page (counts mark it `punished` or `not_offered`, or it does not fit) goes into `omission_waivers` instead, with `source_name` = the topic text, `source_tier` `consensus` or `rare`, and a specific `reason`. A card topic that asserts a fact about the business (ownership, years, staff, pricing policy, discounts, guarantee terms, follow-up or repeat visits, response times or hours, the property types it serves, a treatment or service it does) is hosted only when a business record states it. A record backs a claim only as it states it: the same fact about the same party, no wider. Otherwise waive it, the `reason` naming the missing record, or the record that lists the claim as unverified or conflicting, which does not back it. A sub-point is such a claim when the page would state it as this business's own practice, such as a follow-up visit in a process topic. A topic whose `required_topics` carry such a claim with no record behind it is waived whole, the `reason` naming that sub-point. A `resolution_brief` that tells the writer to stay general does not save it. In the log's `## Decisions` section, name each hosted claim topic with the record it rests on.
 3. Lock topics follow the lock rule in `kit/contracts.md` §Locks: host an offered, unpunished lock by listing its key in a section's `topics`; waive a not-offered lock (`client_fact`, `ref`) or a punished lock (`lock`, `read` = the page's read, four counts) — the waiver IS the drop. A lock key never needs mapping on a stem whose pages do not hold that lock.
 4. A stem holding a `city_service` page or a page with an area holds `local-area` (`kit/contracts.md` §Local Area).
 5. Section `source_tier` and `source_name` follow `kit/contracts.md` §Source Tiers. A section built from card topics is `consensus` when most winning pages of the read hold its first hosted topic in `E/counts.yaml` (`winners_with` against `usable_page1`), else `rare`.
@@ -98,6 +98,6 @@ Never write a brief or a stem list by hand. A page brief carries the sections of
 - [ ] `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts` and `assemble-wireframes.ts` exited 0
 - [ ] One sidecar per stem, `home` included, every route in exactly one sidecar
 - [ ] Every card topic hosted or waived, every lock hosted or waived per §Locks
-- [ ] Every hosted claim topic has a business record behind it, named in the log's `## Decisions`, and every other claim topic is waived naming the record gap
+- [ ] Every hosted claim topic has a business record you read behind it, named in the log's `## Decisions`, every other claim topic is waived naming the record gap, and no hosted topic carries an unbacked claim sub-point
 - [ ] Every sidecar has `borrowed_bans`, each pick a candidate line with a rationale; each `punished_bans` pick names a `counts.yaml` row of that page's read with a rationale
 - [ ] Every assemble line is in the log
