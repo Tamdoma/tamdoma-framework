@@ -1073,9 +1073,13 @@ export async function renderSites(
 				};
 			}
 		} catch (error) {
+			const code = (error as { code?: unknown }).code;
 			networkBuildFailed = {
 				siteId: null,
-				message: "check network-comparison failed: " + (error as Error).message,
+				message:
+					"check network-comparison failed: " +
+					(typeof code === "string" && code.length > 0 ? code + ": " : "") +
+					(error as Error).message,
 			};
 		}
 	}
