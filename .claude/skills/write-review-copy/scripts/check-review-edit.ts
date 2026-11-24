@@ -10,9 +10,18 @@
 // Targets: website the pages dir, landing the project copy dir, pitch the
 // pitch-copy.json path, satellite the network_root (scans */04-content).
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
 import { load } from 'js-yaml';
+import {
+  loadCompositions,
+  loadSecondary,
+  loadWriterManifest,
+  resolveFamilies,
+  type WriterManifest,
+} from '../../_shared/scripts/family-membership.ts';
 import {
   BODY_LINK_SENTINEL,
   bodyLinks,
@@ -302,6 +311,127 @@ const resolveSelection = (target: string, ids: string[]): ReadonlySet<string> =>
   );
 };
 
+// Composition-binding derivation (plan D12): check website additionally
+// resolves the sibling compositions tree
+// <workspace>/deliverables/design/compositions/<project>/ (<project> = the
+// pages dir basename), runs the page-data extractor --check over each family
+// holding a reviewed member, and folds reported misfits into findings:
+// copy_shape names defects the writer fixes, binding_drift the ones the
+// composer fixes. No templates/*.json under that dir means no binding lane.
+const EXTRACTOR: string = join(import.meta.dir, '..', '..', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
+const COPY_SHAPE_CODES: ReadonlySet<string> = new Set([
+  'ITEM_FIELD_MISSING',
+  'LINK_LED_BODY',
+  'TABLE_COLUMNS',
+  'COLLECTION_MIXED_UNITS',
+  'OFFICE_ROWS_UNLABELED',
+  'ITEM_NOT_NORMALIZED',
+  'GROUP_WITHOUT_PROP',
+  'LINK_TARGET_DROPPED',
+]);
+const PAGE_DATA_MISFIT: RegExp = /^PAGE_DATA_MISFIT (\S+) (\S+) (\S+):(\d+) ?(.*)$/;
+const SECTION_FIELD_EMPTY: RegExp = /^SECTION_FIELD_EMPTY: (\S+)\/(\S+):(\S+):(\S+)$/;
+
+const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | undefined): EditFinding[] => {
+  const workspace: string | undefined = workspaceRootFromTarget(target);
+  if (workspace === undefined) return [];
+  const compositionsDir: string = join(workspace, 'deliverables', 'design', 'compositions', basename(resolve(target)));
+  const templatesDir: string = join(compositionsDir, 'templates');
+  if (!existsSync(templatesDir) || readdirSync(templatesDir).filter((file) => file.endsWith('.json')).length === 0) return [];
+  const manifest: WriterManifest = loadWriterManifest(join(target, 'manifest.yaml'));
+  const compositions = loadCompositions(compositionsDir);
+  const secondaryPath: string = join(compositionsDir, '_secondary-units.txt');
+  const resolved = resolveFamilies({
+    compositions,
+    writerManifest: manifest,
+    secondaryUnitIds: existsSync(secondaryPath) ? loadSecondary(secondaryPath) : [],
+  });
+  const pathOf = new Map<string, string>(
+    manifest.units.flatMap((unit): [string, string][] => (unit.path === null ? [] : [[unit.unit_id, unit.path]])),
+  );
+  const fileExists = (unitId: string): boolean => {
+    const path: string | undefined = pathOf.get(unitId);
+    return path !== undefined && existsSync(join(manifest.dir, path));
+  };
+  // Resolution errors fall back to snapshot membership: the template's
+  // pages[] crossed with census units whose writer file exists.
+  const families: Record<string, string[]> =
+    resolved.ok === true
+      ? resolved.families
+      : Object.fromEntries(
+          compositions.templates.map((template): [string, string[]] => [
+            template.key,
+            template.pages.filter((page) => fileExists(page)),
+          ]),
+        );
+  const reviewed = (unitId: string): boolean => {
+    const path: string | undefined = pathOf.get(unitId);
+    return selection === undefined || (path !== undefined && selection.has(path));
+  };
+  const findings: EditFinding[] = [];
+  const tempDir: string = mkdtempSync(join(tmpdir(), 'check-review-edit-'));
+  try {
+    for (const template of compositions.templates) {
+      const members: string[] = (families[template.key] ?? []).filter((member) => fileExists(member));
+      if (!members.some(reviewed)) continue;
+      const membersFile: string = join(tempDir, template.key + '.members.json');
+      writeFileSync(membersFile, JSON.stringify(members));
+      const run = spawnSync(
+        'bun',
+        [
+          EXTRACTOR,
+          '--family', template.key,
+          '--composition', join(templatesDir, template.key + '.json'),
+          '--members', membersFile,
+          '--writer-manifest', join(resolve(target), 'manifest.yaml'),
+          '--writer', resolve(target),
+          '--check',
+        ],
+        { encoding: 'utf8' },
+      );
+      const stderr: string = run.stderr ?? '';
+      let misfitLines = 0;
+      for (const line of stderr.split('\n')) {
+        const misfit: RegExpMatchArray | null = line.match(PAGE_DATA_MISFIT);
+        if (misfit !== null) {
+          misfitLines += 1;
+          const code: string = misfit[1] ?? '';
+          const page: string = misfit[2] ?? '';
+          if (!reviewed(page)) continue;
+          findings.push({
+            kind: COPY_SHAPE_CODES.has(code) ? 'copy_shape' : 'binding_drift',
+            page,
+            detail: `${code} ${misfit[3] ?? ''}:${misfit[4] ?? ''}${misfit[5] === undefined || misfit[5] === '' ? '' : ' ' + misfit[5]}`,
+          });
+          continue;
+        }
+        const fieldEmpty: RegExpMatchArray | null = line.match(SECTION_FIELD_EMPTY);
+        if (fieldEmpty !== null) {
+          misfitLines += 1;
+          const page: string = fieldEmpty[1] ?? '';
+          if (!reviewed(page)) continue;
+          findings.push({
+            kind: 'binding_drift',
+            page,
+            detail: `SECTION_FIELD_EMPTY ${fieldEmpty[2] ?? ''}:${fieldEmpty[3] ?? ''}:${fieldEmpty[4] ?? ''}`,
+          });
+        }
+      }
+      // A non-zero run with zero parseable misfit lines is a structural halt:
+      // stderr passes through verbatim and the run lands as one
+      // binding_drift finding naming the family and its first HALT line.
+      if ((run.status ?? -1) !== 0 && misfitLines === 0) {
+        process.stderr.write(stderr);
+        const haltLine: string | undefined = stderr.split('\n').find((line) => line.startsWith('HALT:'));
+        findings.push({ kind: 'binding_drift', page: template.key, detail: haltLine ?? `extractor exited ${run.status ?? 'spawn failure'}` });
+      }
+    }
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+  return findings;
+};
+
 if (import.meta.main) {
   const [command, lane, target, recordPath, ...rest] = process.argv.slice(2);
   const usage = 'usage: check-review-edit.ts record|check <website|landing|pitch|satellite> <target> <record.json> [--units <id>[,<id>...]]';
@@ -328,7 +458,10 @@ if (import.meta.main) {
     writeFileSync(recordPath, `${JSON.stringify(current, null, 2)}\n`);
     process.exit(0);
   }
-  const findings: EditFinding[] = compareLane(JSON.parse(readFileSync(recordPath, 'utf8')) as LaneRecord, current);
+  const findings: EditFinding[] = [
+    ...compareLane(JSON.parse(readFileSync(recordPath, 'utf8')) as LaneRecord, current),
+    ...(lane === 'website' ? deriveWebsiteFindings(target, selection) : []),
+  ];
   for (const finding of findings) console.log(`REVIEW_EDIT_FINDING ${finding.kind} ${finding.page} ${finding.detail}`);
   process.exit(findings.length === 0 ? 0 : 1);
 }
