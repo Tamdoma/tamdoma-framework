@@ -13,112 +13,140 @@ routes:
   - /ticks
   - /wasps
 blocks:
-  - table
   - faq
+  - table
 required_sections:
-  - section_id: hero
+  - section_id: hero-centered
     source:
       kind: default
-      ref: hero
+      ref: hero-centered
     required_topics: []
-    resolution_brief: Names the pest the page treats and, on a city page, the office area it serves, and offers the free estimate after an onsite inspection from facts/trust.yaml#pricing_stance as the next step.
+    resolution_brief: Names the pest this page is about and that the business treats it around Buffalo, NY.
     word_ceiling: null
   - section_id: service-intro
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--rodent-exterminator#Rodent control overview for Buffalo
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control in Buffalo overview
     required_topics: []
-    resolution_brief: 'Says what treating this pest solves for a home and why it matters: health, sting or damage risk to people, pets and property. State a fact about the business only where a business record states it.'
+    resolution_brief: Explains what professional control of this pest is and what problem it solves for a Buffalo property owner.
     word_ceiling: null
-  - section_id: pest-types
+  - section_id: pest-identification
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant species found around Buffalo homes
+      ref: buffalo-new-york-united-states--ant-exterminator#Carpenter ants
     required_topics: []
-    resolution_brief: Helps the reader identify which species they have and how it differs from look-alikes, using the species common in Western New York.
+    resolution_brief: Helps the reader identify which species they have and how it differs from look-alikes.
     word_ceiling: null
-  - section_id: infestation-signs
+  - section_id: pest-signs
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Signs it is time to call for ant control
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
     required_topics: []
-    resolution_brief: Lists the signs that show the pest is present, the safe first steps to take, and the point at which professional help is warranted.
+    resolution_brief: Lists the signs that show this pest is present and where to check.
     word_ceiling: null
-  - section_id: pest-habits
+  - section_id: pest-risks
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bee-removal-near-me#Sting and allergy risks
+    required_topics: []
+    resolution_brief: Explains the health and safety risks this pest brings and how to handle them safely.
+    word_ceiling: null
+  - section_id: pest-causes
     source:
       kind: rare
       ref: buffalo-new-york-united-states--ant-exterminator#Why ants come indoors
     required_topics: []
-    resolution_brief: Explains what draws the pest in, how it gets in, and where it nests, breeds or hides in and around a house.
+    resolution_brief: Explains what draws this pest onto the property and how it gets in, including Buffalo housing and moisture factors.
     word_ceiling: null
-  - section_id: local-conditions
+  - section_id: where-pests-hide
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant season and Buffalo weather
+      ref: buffalo-new-york-united-states--ant-exterminator#Finding the ant nest
     required_topics: []
-    resolution_brief: Explains how Western New York seasons, lake weather and the older local housing stock drive this pest's activity, and when to act.
+    resolution_brief: Shows where this pest nests and travels inside and around a home.
+    word_ceiling: null
+  - section_id: pest-season
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant season in Buffalo
+    required_topics: []
+    resolution_brief: Explains when this pest is most active in Buffalo and how the local climate drives it.
+    word_ceiling: null
+  - section_id: when-to-call
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--ant-exterminator#When to call for ant control
+    required_topics: []
+    resolution_brief: Tells the reader what to do first and which signs mean the problem needs a professional.
     word_ceiling: null
   - section_id: diy-vs-professional
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#DIY ant spray versus professional control
+      ref: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
     required_topics: []
-    resolution_brief: Compares do-it-yourself products and partial methods with professional treatment, says where they fall short, and when calling a professional is worth it.
+    resolution_brief: Compares store-bought or do-it-yourself measures with professional control and says where each falls short.
     word_ceiling: null
-  - section_id: process-steps
+  - section_id: treatment-methods
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control process
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Heat versus chemical treatment
     required_topics: []
-    resolution_brief: Walks through how professional treatment of this pest runs from inspection to finished work, how the home is prepared, and how people and pets stay clear. The only steps stated as the business's own are the onsite inspection and the customized treatment plan from facts/trust.yaml#pricing_stance.
+    resolution_brief: Compares the treatment methods used against this pest in general and the trade-offs of each.
     word_ceiling: null
-  - section_id: treatment-options
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Heat versus chemical bed bug treatment
-    required_topics: []
-    resolution_brief: Explains the treatment methods that exist for this pest, how each works and how long results last, without stating which methods or products the business uses.
-    word_ceiling: null
-  - section_id: prevention
+  - section_id: prevention-tips
     source:
       kind: rare
       ref: buffalo-new-york-united-states--ant-exterminator#Preventing ants
     required_topics: []
-    resolution_brief: Gives the homeowner practical steps to keep the pest from returning and to clean up safely after it.
+    resolution_brief: Gives the steps a homeowner can take to keep this pest from returning.
     word_ceiling: null
-  - section_id: property-types
+  - section_id: visit-prep
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals, businesses and older homes
+      ref: buffalo-new-york-united-states--mouse-exterminator-near-me#Preparing for mouse service
     required_topics: []
-    resolution_brief: Explains how the problem differs in rentals, multi-unit homes, older houses and food businesses, and who is responsible. It never says which property types the business serves, because no record states it.
-    word_ceiling: null
-  - section_id: pricing-factors
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rat-exterminator#What rodent control costs
-    required_topics: []
-    resolution_brief: Explains what changes the price of this work and the cost of waiting, so the reader can judge a quote. The business's own pricing stance is only the free estimate with a customized plan after an onsite inspection (facts/trust.yaml#pricing_stance). No price figures.
-    word_ceiling: null
-  - section_id: trust-signals
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rat-exterminator#Licensed and insured technicians
-    required_topics: []
-    resolution_brief: 'States the credentials the records hold: a state-certified, licensed and insured pest control operator (facts/trust.yaml#licences, #insurance), the 100% service commitment (facts/trust.yaml#guarantees) and the onsite inspection before any treatment plan (facts/trust.yaml#pricing_stance). Nothing beyond those records.'
+    resolution_brief: Tells the homeowner how to get ready before a treatment visit.
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--ant-exterminator#Common ant control questions
+      ref: buffalo-new-york-united-states--ant-exterminator#Ant control FAQ
     required_topics: []
-    resolution_brief: Answers the questions people ask most about this pest and its treatment in short question-and-answer form. Answers about safety, timing or results speak in general terms and claim nothing about the business's own products, timings or guarantees beyond its records.
+    resolution_brief: Answers the common questions people ask about this pest before booking.
+    word_ceiling: null
+  - section_id: free-estimate
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--rodent-exterminator#Free estimates
+    required_topics: []
+    resolution_brief: States that the estimate is free and comes with a customized treatment plan after an onsite inspection, before any work starts.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: client_fact
+      ref: facts/trust.yaml#licences
+    required_topics: []
+    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment.'
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Other pests treated
+    required_topics: []
+    resolution_brief: Lists the other pest services the business offers, one entry per services record, and names no pest outside them.
+    word_ceiling: null
+  - section_id: service-area-map
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rodent-exterminator#Service area
+    required_topics: []
+    resolution_brief: Names the Buffalo neighbourhoods and nearby towns the business lists as served in its geo-areas records.
     word_ceiling: null
   - section_id: cta-banner
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--rat-exterminator#Free rodent control estimates
+      kind: rare
+      ref: buffalo-new-york-united-states--mosquito-control-near-me#Scheduling service
     required_topics: []
-    resolution_brief: 'Tells the reader how to book: call an office number from locations/*/info.md (the page office on a city page), get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance), and what to share when calling.'
+    resolution_brief: 'Tells the reader how to request a visit by calling the office phone and what follows: an onsite inspection and a free estimate with a customized treatment plan.'
     word_ceiling: null
 prohibited_sections: []

@@ -10,8 +10,8 @@ status: final
 1. hero
 2. location-details
 3. services-grid
-4. local-conditions
-5. trust-signals
-6. faq
-7. local-area
+4. common-pests
+5. prevention-tips
+6. trust-signals
+7. service-area-map
 8. cta-banner

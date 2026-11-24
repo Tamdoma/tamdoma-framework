@@ -7,19 +7,23 @@ status: final
 
 ## Sections
 
-1. hero
+1. hero-centered
 2. service-intro
-3. pest-types
-4. infestation-signs
-5. pest-habits
-6. local-conditions
-7. diy-vs-professional
-8. process-steps
-9. treatment-options
-10. prevention
-11. property-types
-12. pricing-factors
-13. trust-signals
+3. pest-identification
+4. pest-signs
+5. pest-risks
+6. pest-causes
+7. where-pests-hide
+8. pest-season
+9. when-to-call
+10. diy-vs-professional
+11. treatment-methods
+12. prevention-tips
+13. visit-prep
 14. faq
-15. local-area
-16. cta-banner
+15. free-estimate
+16. trust-signals
+17. services-grid
+18. location-details
+19. local-area
+20. cta-banner

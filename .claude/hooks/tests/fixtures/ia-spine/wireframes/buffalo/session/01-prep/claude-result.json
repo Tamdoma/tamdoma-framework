@@ -1,15 +1,15 @@
 {
-  "duration_api_ms": 112789,
+  "duration_api_ms": 108879,
   "stop_reason": "end_turn",
-  "session_id": "b8601a1c-a15c-4d22-ae19-3f85a45e262c",
-  "total_cost_usd": 0.7981996,
+  "session_id": "31769679-8451-442b-9e12-1ec8f23d8c71",
+  "total_cost_usd": 0.8305229999999999,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 15277,
-    "cache_read_input_tokens": 52001,
-    "output_tokens": 466,
+    "cache_creation_input_tokens": 15591,
+    "cache_read_input_tokens": 51918,
+    "output_tokens": 549,
     "output_tokens_details": {
-      "thinking_tokens": 14
+      "thinking_tokens": 19
     },
     "server_tool_use": {
       "web_search_requests": 0,
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 15277,
+      "ephemeral_1h_input_tokens": 15591,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 363,
-        "cache_read_input_tokens": 33271,
-        "cache_creation_input_tokens": 736,
+        "output_tokens": 446,
+        "cache_read_input_tokens": 33228,
+        "cache_creation_input_tokens": 1053,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 736
+          "ephemeral_1h_input_tokens": 1053
         },
         "type": "message"
       }
@@ -40,16 +40,16 @@
   "modelUsage": {
     "claude-opus-5-5": {
       "inputTokens": 33,
-      "outputTokens": 10559,
-      "cacheReadInputTokens": 774708,
-      "cacheCreationInputTokens": 77223,
+      "outputTokens": 11154,
+      "cacheReadInputTokens": 864890,
+      "cacheCreationInputTokens": 77512,
       "webSearchRequests": 0,
-      "costUSD": 0.7981996,
+      "costUSD": 0.8305229999999999,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 662,
-      "cacheCreationEphemeral5mInputTokens": 61946,
-      "cacheCreationEphemeral1hInputTokens": 15277,
+      "thinkingTokens": 651,
+      "cacheCreationEphemeral5mInputTokens": 61921,
+      "cacheCreationEphemeral1hInputTokens": 15591,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
@@ -88,14 +88,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "The wireframe prep phase finished, and its evidence check passed with no findings. Every script exited 0.\n\n- **Evidence:** 10 reads covering 58 pages, 53 of them usable. All 58 pages came from saved copies, so the fetch cost $0.\n- **Units:** the 40 pages became 10 read-card units in 2 batches of 8 and 2.\n- **Thin read:** bed bugs has only 2 usable page-1 results, below the default of 3. This is a note, not a blocker.\n- **No read:** `/flies` and `/ticks` and their `/buffalo-ny` pages have no read. The 16 geo pages work from facts only, which is by design.\n- **Not offered:** \"Termite control service\" is not offered on `/locations/buffalo-ny`.\n\nThe log is at `/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-prep.md`.\n\nThe next phase is `wireframing`, run by `arch-template-build-batch`. I stopped here as you asked.",
-  "ttft_ms": 4206,
+  "result": "I ran the wireframe prep for Buffalo and stopped there. Every script exited cleanly and the prep check passed for all 40 pages.\n\n1. **Competitor pages:** all 58 were reused from earlier saved results, so nothing new was fetched and it cost $0. 53 of them are usable.\n2. **Work units:** there are 10 read units, split into 2 batches of 8 and 2.\n3. **Pages without their own read:** 20 of the 40 pages will get briefs built from route facts only. Four of them are `/flies` and `/ticks` plus their `/buffalo-ny` pages. The other 16 are Buffalo geo pages.\n\nThese notes did not stop prep:\n- **Thin evidence:** the bed-bug search has only 2 usable page-1 results, below the default of 3.\n- **Service not offered:** `/locations/buffalo-ny` includes \"Termite control service\", but the business records don't list termite control.\n- **Skipped result:** ecoservepest.com, position 20 in the mouse search, was left out.\n\nThe next phase is `wireframing`, which runs `arch-template-build-batch` over the 10 units.\n\nLog: `/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-prep.md`",
+  "ttft_ms": 5549,
   "type": "result",
-  "duration_ms": 116607,
-  "uuid": "54bfa422-5680-4f5c-a8fe-09d80e06a4a7",
-  "ttft_stream_ms": 3305,
-  "time_to_request_ms": 101,
-  "first_content_frame_ms": 3305,
+  "duration_ms": 112246,
+  "uuid": "3c498db9-5b89-41e3-ac02-6c184c692895",
+  "ttft_stream_ms": 4645,
+  "time_to_request_ms": 107,
+  "first_content_frame_ms": 4645,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-12-20T21:51:50.390Z"

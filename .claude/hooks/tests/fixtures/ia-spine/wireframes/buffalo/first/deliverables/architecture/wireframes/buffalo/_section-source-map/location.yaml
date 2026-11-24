@@ -2,107 +2,100 @@ stem: location
 template_type: LOCATION
 routes:
   - /locations/buffalo-ny
-blocks:
-  - faq
+blocks: []
 sections:
   - id: hero
-    source_tier: default
-    source_name: hero
-    topics: []
-    resolution_brief: Names the office and the area it serves, and offers the free estimate after an onsite inspection (facts/trust.yaml#pricing_stance) as the next step.
+    source_tier: consensus
+    source_name: buffalo-new-york-united-states--pest-control#Pest control in Buffalo overview
+    topics:
+      - Pest control in Buffalo overview
+    resolution_brief: Says this is the Buffalo office of the business and what general pest control it provides around Buffalo, NY.
   - id: location-details
     source_tier: client_fact
-    source_name: locations/<office>/info.md
+    source_name: locations/buffalo-ny/info.md
     topics: []
-    resolution_brief: Gives the office's address and phone from its info record.
+    resolution_brief: Gives the office address and phone number from the office record.
   - id: services-grid
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--pest-control#Pest services offered
+    source_tier: client_fact
+    source_name: services/
     topics:
-      - Pest services offered
       - Wasp removal service
-    resolution_brief: "Lists the pest services the services/ records hold, each linked to its service page, with wasp removal (services/wasps.md) explained: nests, when to call and how removal works."
-  - id: local-conditions
-    source_tier: rare
+    resolution_brief: Lists the pest services offered from this office, one entry per services record, and covers wasp removal, which the business offers, with the risks of a nest near the home.
+  - id: common-pests
+    source_tier: consensus
     source_name: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
     topics:
       - Common pests in Buffalo
-      - Seasonal pest pressure in Buffalo
-    resolution_brief: Explains which pests homes around this office face most and how the local seasons change them.
+      - Seasonal pests and Buffalo climate
+    resolution_brief: Names the pests Buffalo properties most often face and how the lake-effect climate shifts pest activity from spring to fall.
+  - id: prevention-tips
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Pest prevention advice
+    topics:
+      - Pest prevention advice
+    resolution_brief: 'Gives practical steps a homeowner can take to keep pests out: sealing gaps and controlling food and moisture.'
   - id: trust-signals
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--pest-control#Satisfaction guarantee
-    topics:
-      - Satisfaction guarantee
-    resolution_brief: "States the credentials the records hold: a state-certified, licensed and insured pest control operator (facts/trust.yaml#licences, #insurance) and the 100% service commitment in the record's own words (facts/trust.yaml#guarantees), with no terms the record does not state."
-  - id: faq
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--pest-control#Common pest control questions
-    topics:
-      - Common pest control questions
-    resolution_brief: Answers the questions residents near this office ask most about pest control in short question-and-answer form. Answers about safety and frequency speak in general terms. The first visit is the onsite inspection and customized plan from facts/trust.yaml#pricing_stance.
-  - id: local-area
     source_tier: client_fact
-    source_name: locations/<office>/geo-areas.md
+    source_name: facts/trust.yaml#licences
+    topics: []
+    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment and a free estimate with a customized treatment plan after an onsite inspection.'
+  - id: service-area-map
+    source_tier: client_fact
+    source_name: locations/buffalo-ny/geo-areas.md
     topics:
-      - Pest control service area around Buffalo
-    resolution_brief: Names the towns and neighbourhoods the office serves from its geo-areas record and local places that tie the page to the area.
+      - Service area around Buffalo
+    resolution_brief: Shows the towns and Buffalo neighbourhoods this office serves, as listed in its geo-areas record.
   - id: cta-banner
-    source_tier: consensus
-    source_name: buffalo-new-york-united-states--pest-control#Booking pest control service
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Scheduling service
     topics:
-      - Booking pest control service
-    resolution_brief: "Tells the reader how to book with this office: call the number from its info record and get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance)."
+      - Scheduling service
+    resolution_brief: Tells the reader how to request a visit by calling this office's phone, leading to an onsite inspection and a free estimate with a customized treatment plan.
 omission_waivers:
   - section_id: services-grid
+    source_tier: client_fact
+    source_name: Termite control service
+    reason: 'The business offers no termite service: services/ holds no termite record, so the lock is not offered (LOCK_NOT_OFFERED /locations/buffalo-ny).'
+    template: LOCATION
+    ref: services/
+  - section_id: services-grid
     source_tier: rare
-    source_name: Ongoing and one-time pest plans
-    reason: Claims recurring and one-time plans. No business record lists plans.
+    source_name: Recurring and one-time plans
+    reason: Claims recurring or one-time service plans and their coverage or visit frequency. No business record states any plan; services/*.md state service names only.
     template: LOCATION
   - section_id: services-grid
     source_tier: rare
     source_name: Commercial pest control
-    reason: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+    reason: Claims the property types the business serves (homes, apartments, rentals, businesses, restaurants, HOAs, hotels). No business record states which property types it serves; services/*.md state service names only.
+    template: LOCATION
+  - section_id: about-story
+    source_tier: rare
+    source_name: Ownership and years in business
+    reason: 'Claims who owns the business or how long it has operated. No business record states ownership, owners, local roots or years in business: facts/trust.yaml, facts/gbp-profiles.yaml, services/*.md and locations/*/info.md hold none.'
     template: LOCATION
   - section_id: trust-signals
     source_tier: rare
-    source_name: Company history and years in business
-    reason: Claims years in business or ownership history. No business record states either.
-    template: LOCATION
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Family-owned local company
-    reason: Claims ownership and local roots. No business record states who owns the business or how long it has worked in Buffalo; locations/buffalo-ny/info.md gives only an address and phone.
+    source_name: Satisfaction guarantee
+    reason: Asks for guarantee terms (what it covers, what happens when pests return, re-treatment). facts/trust.yaml#guarantees states only "100% service commitment" with no terms, so it backs no guarantee or warranty terms.
     template: LOCATION
   - section_id: cta-banner
     source_tier: rare
-    source_name: Real people answer the phone
-    reason: Claims calls reach local staff. No business record states who answers calls.
+    source_name: Response time and live contact
+    reason: Claims response times, same-day or urgent availability or service hours. No business record states hours or response times; locations/*/info.md give town, address, phone and page URL only. Sub-point "Who answers the phone" has no record either.
     template: LOCATION
-  - section_id: cta-banner
+  - section_id: location-details
+    source_tier: consensus
+    source_name: Office location and hours
+    reason: 'Sub-point "Office hours" has no record: locations/buffalo-ny/info.md states town, address, phone and page URL only. The address is still covered by the client-fact location-details section.'
+    template: LOCATION
+  - section_id: faq
     source_tier: rare
-    source_name: Same-day service
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
+    source_name: Pest control FAQ
+    reason: Sub-point "How often service/treatment is needed" states this business's visit frequency, a repeat-visit claim no business record states.
     template: LOCATION
-  - section_id: trust-signals
+  - section_id: testimonials
     source_tier: rare
     source_name: Customer reviews
-    reason: Claims what customers say about the business. No business record holds customer reviews or quotes.
+    reason: Asks for what past customers say. No business record under the business folder holds customer reviews or testimonials.
     template: LOCATION
-  - section_id: faq
-    source_tier: rare
-    source_name: Why store-bought treatments can backfire
-    reason: "Does not fit the office landing page: the home page carries this general advice, and the office page keeps to the office, its services and its area."
-    template: LOCATION
-  - section_id: faq
-    source_tier: rare
-    source_name: Pest prevention advice
-    reason: "Does not fit the office landing page: the home page carries this general advice, and the office page keeps to the office, its services and its area."
-    template: LOCATION
-  - section_id: services-grid
-    source_tier: client_fact
-    source_name: Termite control service
-    reason: "Not offered: services/ holds no termite record, so the business does not offer termite control."
-    template: LOCATION
-    ref: services/
 borrowed_bans: []

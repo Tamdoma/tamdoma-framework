@@ -13,14 +13,7 @@ required_sections:
       kind: default
       ref: hero
     required_topics: []
-    resolution_brief: Names the town the page covers and that the business serves it from its Buffalo office, with the free estimate after an onsite inspection (facts/trust.yaml#pricing_stance) as the next step.
-    word_ceiling: null
-  - section_id: services-grid
-    source:
-      kind: default
-      ref: services-grid
-    required_topics: []
-    resolution_brief: Lists the pest services the services/ records hold, each linked to its service page.
+    resolution_brief: Names the town or neighbourhood this page covers and that the business provides pest control there from its Buffalo office.
     word_ceiling: null
   - section_id: local-area
     source:
@@ -31,28 +24,28 @@ required_sections:
         source:
           kind: client_fact
           ref: locations/buffalo-ny/geo-areas.md
-    resolution_brief: Ties the page to its own town using local facts about it and names the nearby towns the same office serves from its geo-areas record.
+    resolution_brief: Grounds the page in this area and lists the nearby towns and Buffalo neighbourhoods the Buffalo office serves, from its geo-areas record.
     word_ceiling: null
-  - section_id: location-details
+  - section_id: services-grid
     source:
       kind: default
-      ref: location-details
+      ref: services-grid
     required_topics: []
-    resolution_brief: Gives the address and phone of the office that serves the town, from its info record.
+    resolution_brief: Lists the pest services the business offers, one entry per services record.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: default
       ref: trust-signals
     required_topics: []
-    resolution_brief: 'States the credentials the records hold: a state-certified, licensed and insured pest control operator and the 100% service commitment (facts/trust.yaml).'
+    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment.'
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: default
       ref: cta-banner
     required_topics: []
-    resolution_brief: 'Tells the reader how to book: call the serving office and get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance).'
+    resolution_brief: Tells the reader how to request a visit by calling the Buffalo office phone, leading to an onsite inspection and a free estimate with a customized treatment plan.
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

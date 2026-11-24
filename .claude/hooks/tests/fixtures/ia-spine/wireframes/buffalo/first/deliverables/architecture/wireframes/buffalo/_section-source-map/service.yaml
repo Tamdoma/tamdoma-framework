@@ -13,503 +13,546 @@ routes:
   - /ticks
   - /wasps
 blocks:
-  - table
   - faq
+  - table
 sections:
-  - id: hero
+  - id: hero-centered
     source_tier: default
-    source_name: hero
+    source_name: hero-centered
     topics: []
-    resolution_brief: Names the pest the page treats and, on a city page, the office area it serves, and offers the free estimate after an onsite inspection from facts/trust.yaml#pricing_stance as the next step.
+    resolution_brief: Names the pest this page is about and that the business treats it around Buffalo, NY.
   - id: service-intro
     source_tier: consensus
-    source_name: buffalo-new-york-united-states--rodent-exterminator#Rodent control overview for Buffalo
+    source_name: buffalo-new-york-united-states--mosquito-control-near-me#Mosquito control in Buffalo overview
     topics:
-      - Rodent control overview for Buffalo
-      - Wasp, hornet and yellow jacket control overview
-      - Why mosquito control matters
-      - Why stinging insect control matters
-      - Sting risks and allergies
-      - Mice and your family's health
-    resolution_brief: "Says what treating this pest solves for a home and why it matters: health, sting or damage risk to people, pets and property. State a fact about the business only where a business record states it."
-  - id: pest-types
+      - Mosquito control in Buffalo overview
+      - What bed bug treatment involves
+      - Rodent control overview
+      - Wasp and hornet control overview
+    resolution_brief: Explains what professional control of this pest is and what problem it solves for a Buffalo property owner.
+  - id: pest-identification
     source_tier: rare
-    source_name: buffalo-new-york-united-states--ant-exterminator#Ant species found around Buffalo homes
+    source_name: buffalo-new-york-united-states--ant-exterminator#Carpenter ants
     topics:
-      - Ant species found around Buffalo homes
-      - Telling carpenter ants from other ants
-      - Bed bug facts and how they spread
-      - Stinging insect species in Buffalo
-      - Carpenter bees and wood damage
-      - Which mouse you have
-      - Rodent types in Buffalo homes
-      - Norway rat facts
-      - Types of rodents found in Buffalo
-      - Types of stinging insects
-    resolution_brief: Helps the reader identify which species they have and how it differs from look-alikes, using the species common in Western New York.
-  - id: infestation-signs
+      - Carpenter ants
+      - Common ant species in Buffalo homes
+      - Bed bug facts
+      - Stinging insect species
+      - Flea facts
+      - Which mouse species
+      - Rodent species
+      - Rodent types common in Buffalo
+      - Stinging insect types
+    resolution_brief: Helps the reader identify which species they have and how it differs from look-alikes.
+  - id: pest-signs
     source_tier: rare
-    source_name: buffalo-new-york-united-states--ant-exterminator#Signs it is time to call for ant control
+    source_name: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
     topics:
-      - Signs it is time to call for ant control
-      - Signs of a bed bug infestation
-      - What to do if you suspect bed bugs
-      - When to call a stinging insect exterminator
+      - Signs of bed bugs
       - Signs of fleas
       - Signs of a mosquito problem
-      - Signs of mice in the house
-      - What to do after seeing a mouse
-      - Signs of a rodent infestation
+      - Signs of mice
+      - Signs of rats
       - Signs of a rodent problem
-      - Signs you need wasp nest removal
-      - What to do when you find a nest
-    resolution_brief: Lists the signs that show the pest is present, the safe first steps to take, and the point at which professional help is warranted.
-  - id: pest-habits
+    resolution_brief: Lists the signs that show this pest is present and where to check.
+  - id: pest-risks
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--bee-removal-near-me#Sting and allergy risks
+    topics:
+      - Sting and allergy risks
+      - Why professional mosquito control matters
+      - Health risks of mice
+      - Cleaning up after mice
+      - Why wasp control matters
+    resolution_brief: Explains the health and safety risks this pest brings and how to handle them safely.
+  - id: pest-causes
     source_tier: rare
     source_name: buffalo-new-york-united-states--ant-exterminator#Why ants come indoors
     topics:
       - Why ants come indoors
-      - Finding the ant nest
-      - Moisture and carpenter ant damage
-      - How wasps and bees build nests
-      - Where fleas hide in the home
-      - Pets bringing fleas into the home
-      - Mosquito breeding sites on the property
-      - Where mice live in a Buffalo house
-      - Mouse entry points
-      - Where rodents hide in homes
-      - Entry points and sealing them
-      - Where rodents hide inside homes
-    resolution_brief: Explains what draws the pest in, how it gets in, and where it nests, breeds or hides in and around a house.
-  - id: local-conditions
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--ant-exterminator#Ant season and Buffalo weather
-    topics:
-      - Ant season and Buffalo weather
-      - Stinging insect season and Buffalo housing
-      - Mosquito season and Buffalo conditions
-      - Mouse season in Buffalo
-      - Mice in older Buffalo homes
+      - Moisture and carpenter ants
+      - How fleas get into the home
+      - Breeding sites and standing water
+      - Entry points and small openings
       - Why Buffalo homes get rodents
-      - Weather and seasonal rodent activity
-      - Buffalo housing and rodent risk
-      - Seasons, weather and rodent activity
-      - Climate, weather and pests in Buffalo
-    resolution_brief: Explains how Western New York seasons, lake weather and the older local housing stock drive this pest's activity, and when to act.
+      - Entry points and rodent exclusion
+    resolution_brief: Explains what draws this pest onto the property and how it gets in, including Buffalo housing and moisture factors.
+  - id: where-pests-hide
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Finding the ant nest
+    topics:
+      - Finding the ant nest
+      - Where mice live in a house
+      - Where rodents hide in homes
+      - Where rodents hide inside a home
+    resolution_brief: Shows where this pest nests and travels inside and around a home.
+  - id: pest-season
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#Ant season in Buffalo
+    topics:
+      - Ant season in Buffalo
+      - Bee season and Buffalo climate
+      - Mosquito season in Buffalo
+      - Mouse season and Buffalo conditions
+      - Weather and rodent activity
+      - Seasonal rodent activity
+      - How Buffalo weather affects stinging insects
+    resolution_brief: Explains when this pest is most active in Buffalo and how the local climate drives it.
+  - id: when-to-call
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--ant-exterminator#When to call for ant control
+    topics:
+      - When to call for ant control
+      - What to do if you suspect bed bugs
+      - When to call for bee removal
+      - When to call a flea exterminator
+      - What to do after seeing a mouse
+      - When to call a professional
+      - What to do about a nest outside your home
+    resolution_brief: Tells the reader what to do first and which signs mean the problem needs a professional.
   - id: diy-vs-professional
     source_tier: rare
-    source_name: buffalo-new-york-united-states--ant-exterminator#DIY ant spray versus professional control
+    source_name: buffalo-new-york-united-states--ant-exterminator#DIY versus professional ant control
     topics:
-      - DIY ant spray versus professional control
-      - Professional versus DIY bee control
-      - Why DIY mouse traps fail
-      - Exclusion versus bait alone
-      - Street spraying versus yard treatment
-    resolution_brief: Compares do-it-yourself products and partial methods with professional treatment, says where they fall short, and when calling a professional is worth it.
-  - id: process-steps
+      - DIY versus professional ant control
+      - Benefits of professional bee control
+      - Why DIY traps fail
+      - Why bait alone falls short
+      - Yard service versus municipal spraying
+    resolution_brief: Compares store-bought or do-it-yourself measures with professional control and says where each falls short.
+  - id: treatment-methods
     source_tier: consensus
-    source_name: buffalo-new-york-united-states--ant-exterminator#Ant control process
+    source_name: buffalo-new-york-united-states--bed-bug-exterminator#Heat versus chemical treatment
     topics:
-      - Ant control process
-      - Bed bug treatment process
-      - How bee and wasp removal works
-      - Flea control process
-      - How a mosquito service visit works
-      - Mouse removal process
-      - Rodent removal process
-      - How rodent control works step by step
-      - How wasp nest removal works
-      - Family and pet safety during treatment
-      - Family and pet safety during wasp treatment
-      - Preparing your home for flea treatment
-      - Preparing for mouse control
-      - Preparing for rodent control
-    resolution_brief: Walks through how professional treatment of this pest runs from inspection to finished work, how the home is prepared, and how people and pets stay clear. The only steps stated as the business's own are the onsite inspection and the customized treatment plan from facts/trust.yaml#pricing_stance.
-  - id: treatment-options
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--bed-bug-exterminator#Heat versus chemical bed bug treatment
-    topics:
-      - Heat versus chemical bed bug treatment
+      - Heat versus chemical treatment
       - Flea treatment methods
-      - Mosquito treatment options
-      - How long mosquito treatment lasts
-      - Rain and mosquito treatment
-      - Honeybee colony removal from buildings
-    resolution_brief: Explains the treatment methods that exist for this pest, how each works and how long results last, without stating which methods or products the business uses.
-  - id: prevention
+    resolution_brief: Compares the treatment methods used against this pest in general and the trade-offs of each.
+  - id: prevention-tips
     source_tier: rare
     source_name: buffalo-new-york-united-states--ant-exterminator#Preventing ants
     topics:
       - Preventing ants
       - Preventing bed bugs
-      - Preventing fleas from coming back
-      - Keeping mice from coming back
-      - Cleaning up after mice safely
-    resolution_brief: Gives the homeowner practical steps to keep the pest from returning and to clean up safely after it.
-  - id: property-types
+      - Preventing fleas
+    resolution_brief: Gives the steps a homeowner can take to keep this pest from returning.
+  - id: visit-prep
     source_tier: rare
-    source_name: buffalo-new-york-united-states--ant-exterminator#Ant control for rentals, businesses and older homes
+    source_name: buffalo-new-york-united-states--mouse-exterminator-near-me#Preparing for mouse service
     topics:
-      - Ant control for rentals, businesses and older homes
-      - Bed bugs in apartments, hotels and businesses
-      - Mice in doubles, rentals and small businesses
-      - Wasp control for rentals and businesses
-    resolution_brief: Explains how the problem differs in rentals, multi-unit homes, older houses and food businesses, and who is responsible. It never says which property types the business serves, because no record states it.
-  - id: pricing-factors
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--rat-exterminator#What rodent control costs
-    topics:
-      - What rodent control costs
-      - What bee and wasp removal costs
-      - What mouse removal costs
-      - Cost of rodent control
-    resolution_brief: Explains what changes the price of this work and the cost of waiting, so the reader can judge a quote. The business's own pricing stance is only the free estimate with a customized plan after an onsite inspection (facts/trust.yaml#pricing_stance). No price figures.
-  - id: trust-signals
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--rat-exterminator#Licensed and insured technicians
-    topics:
-      - Licensed and insured technicians
-      - Inspection before treatment
-    resolution_brief: "States the credentials the records hold: a state-certified, licensed and insured pest control operator (facts/trust.yaml#licences, #insurance), the 100% service commitment (facts/trust.yaml#guarantees) and the onsite inspection before any treatment plan (facts/trust.yaml#pricing_stance). Nothing beyond those records."
+      - Preparing for mouse service
+      - How to prepare for rodent control
+      - How to prepare for wasp treatment
+    resolution_brief: Tells the homeowner how to get ready before a treatment visit.
   - id: faq
     source_tier: rare
-    source_name: buffalo-new-york-united-states--ant-exterminator#Common ant control questions
+    source_name: buffalo-new-york-united-states--ant-exterminator#Ant control FAQ
     topics:
-      - Common ant control questions
-      - Common bed bug questions
-      - Common bee removal questions
-      - Common flea control questions
-      - Common mosquito control questions
-      - Common mouse control questions
+      - Ant control FAQ
+      - Bed bug FAQ
+      - Flea control FAQ
+      - Mouse control FAQ
       - Rodent control questions
       - Wasp control questions
-    resolution_brief: Answers the questions people ask most about this pest and its treatment in short question-and-answer form. Answers about safety, timing or results speak in general terms and claim nothing about the business's own products, timings or guarantees beyond its records.
-  - id: cta-banner
+    resolution_brief: Answers the common questions people ask about this pest before booking.
+  - id: free-estimate
     source_tier: consensus
-    source_name: buffalo-new-york-united-states--rat-exterminator#Free rodent control estimates
+    source_name: buffalo-new-york-united-states--rodent-exterminator#Free estimates
     topics:
-      - Free rodent control estimates
       - Free estimates
-      - Free ant control estimates
-      - Free bed bug quotes
-      - Free consultation or quote
-      - Free mosquito control quotes
-      - Free consultation or estimate
-      - Free quote
-      - Booking an ant inspection
-      - Booking a bed bug inspection
-      - How booking works
+      - Free estimates and pricing
+      - Free quotes
+    resolution_brief: States that the estimate is free and comes with a customized treatment plan after an onsite inspection, before any work starts.
+  - id: trust-signals
+    source_tier: client_fact
+    source_name: facts/trust.yaml#licences
+    topics: []
+    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment.'
+  - id: services-grid
+    source_tier: consensus
+    source_name: buffalo-new-york-united-states--mosquito-control-near-me#Other pests treated
+    topics:
+      - Other pests treated
+    resolution_brief: Lists the other pest services the business offers, one entry per services record, and names no pest outside them.
+  - id: service-area-map
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--rodent-exterminator#Service area
+    topics:
+      - Service area
+    resolution_brief: Names the Buffalo neighbourhoods and nearby towns the business lists as served in its geo-areas records.
+  - id: cta-banner
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--mosquito-control-near-me#Scheduling service
+    topics:
+      - Scheduling service
+      - Booking ant service
       - Calling a mouse exterminator
-    resolution_brief: "Tells the reader how to book: call an office number from locations/*/info.md (the page office on a city page), get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance), and what to share when calling."
+      - Contacting a rat exterminator
+      - How booking works
+    resolution_brief: 'Tells the reader how to request a visit by calling the office phone and what follows: an onsite inspection and a free estimate with a customized treatment plan.'
 omission_waivers:
-  - section_id: process-steps
-    source_tier: rare
-    source_name: Treating the colony at the source
-    reason: Claims the business's ant treatment targets the whole colony. No business record states which treatment method the business uses.
-    template: SERVICE
-  - section_id: process-steps
-    source_tier: rare
-    source_name: Follow-up visits after treatment
-    reason: Claims follow-up visits are part of the service. No business record states follow-up visits; facts/trust.yaml#guarantees lists only '100% service commitment'.
-    template: SERVICE
-  - section_id: property-types
-    source_tier: rare
-    source_name: Commercial pest control
-    reason: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Service guarantee or warranty
-    reason: Sub-point 'What happens if ants return' claims re-treatment terms. facts/trust.yaml#guarantees lists only '100% service commitment' with no terms.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Family-owned local company
-    reason: Claims ownership and local roots. No business record states who owns the business or how long it has worked in Buffalo; locations/buffalo-ny/info.md gives only an address and phone.
-    template: SERVICE
-  - section_id: pricing-factors
-    source_tier: rare
-    source_name: Upfront no-pressure pricing
-    reason: Claims a pricing policy (upfront, no-pressure pricing). facts/trust.yaml#pricing_stance states only a free estimate with a customized plan after an onsite inspection.
-    template: SERVICE
-  - section_id: process-steps
-    source_tier: rare
-    source_name: Pet- and child-safe treatment options
-    reason: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Experience and licensing
-    reason: Sub-point 'Years of experience' has no business record. Licensing stays in trust-signals from facts/trust.yaml#licences.
-    template: SERVICE
-  - section_id: cta-banner
-    source_tier: rare
-    source_name: Extended service hours
-    reason: Claims service hours. No business record states hours; locations/buffalo-ny/info.md has an address and phone only.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Discreet service
-    reason: Claims unmarked or discreet visits. No business record states it.
-    template: SERVICE
-  - section_id: cta-banner
-    source_tier: rare
-    source_name: Same-day service
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
+  - section_id: service-intro
+    source_tier: consensus
+    source_name: Mouse control in Buffalo overview
+    reason: Sub-point "Homes, apartments and businesses in Buffalo" claims property types served and "Removal plus keeping mice out" claims exclusion work as this business's service. No business record states either; services/mice.md states the service name only.
     template: SERVICE
   - section_id: service-intro
-    source_tier: rare
-    source_name: Termite treatment
-    reason: Claims the business treats termites. services/ holds no termite record, and the termite lock is not offered.
-    template: SERVICE
-  - section_id: service-intro
-    source_tier: rare
-    source_name: Other pests treated
-    reason: "Shared text across the ant, bee, mosquito, mouse and wasp cards. The wasp card's sub-point 'Termites' and the mosquito card's sub-point 'Pests not treated' claim facts no record backs: services/ holds no termite record, and no record lists pests the business does not treat."
-    template: SERVICE
-  - section_id: prevention
-    source_tier: rare
-    source_name: Pest protection plans
-    reason: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Customer reviews
-    reason: Claims what customers say about the business. No business record holds customer reviews or quotes.
-    template: SERVICE
-  - section_id: treatment-options
-    source_tier: rare
-    source_name: Bed bug treatment types offered
-    reason: Claims which bed bug treatment types the business offers. No business record states treatment types.
+    source_tier: consensus
+    source_name: Rat control in Buffalo overview
+    reason: Sub-point "Removal, exclusion and prevention" claims exclusion work as this business's service. No business record states it; services/rats.md states the service name only.
     template: SERVICE
   - section_id: process-steps
     source_tier: rare
-    source_name: Pet- and child-safe bed bug treatment
-    reason: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Owner background and years in business
-    reason: Claims owner background and years in business. No business record states either.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Local bed bug specialists
-    reason: Sub-point 'Experience with bed bugs' claims experience no business record states. Licensing and insurance stay in trust-signals from facts/trust.yaml.
-    template: SERVICE
-  - section_id: cta-banner
-    source_tier: rare
-    source_name: Quick response time
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Customer testimonials
-    reason: Claims what customers say about the business. No business record holds customer reviews or quotes.
+    source_name: Ant control process
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Colony elimination rather than trail spraying" and "Sealing entry points" has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
     template: SERVICE
   - section_id: process-steps
     source_tier: rare
-    source_name: Verified follow-up
-    reason: Claims follow-up visits are part of the service. No business record states follow-up visits; facts/trust.yaml#guarantees lists only '100% service commitment'.
+    source_name: Bed bug treatment process
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Checking that the infestation is gone" (a confirmation or follow-up visit) has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
     template: SERVICE
-  - section_id: cta-banner
+  - section_id: process-steps
+    source_tier: consensus
+    source_name: Treating the nest at the source
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Removal and follow-up to prevent return" has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
     source_tier: rare
-    source_name: Fast or same-day service
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
+    source_name: Honeybee colony removal
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Removing comb and honey" from walls and upper floors has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: consensus
+    source_name: Flea treatment process
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Monitoring and protection" has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: consensus
+    source_name: How mosquito treatment works
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Barrier spray on resting areas" and "How long a visit takes" has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: rare
+    source_name: Mouse removal process
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Sealing the house" and "Checking, cleaning and confirming" has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: rare
+    source_name: Rat removal process
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Exclusion and proofing" and "Cleanup and restoration" has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: rare
+    source_name: Rodent control process
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Exclusion and repairs" and "Cleanup and sanitation" has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: rare
+    source_name: What a wasp control job includes
+    reason: 'Process topic the page states as this business''s own practice. Sub-point "Prevention advice" given as part of the job has no record: services/*.md state service names only and facts/trust.yaml#pricing_stance backs only an onsite inspection followed by a free estimate and customized treatment plan.'
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: rare
+    source_name: Inspection before treatment
+    reason: facts/trust.yaml#pricing_stance backs an onsite inspection, but sub-points "What the inspection looks at" and "How findings are explained" state inspection practice no business record states.
+    template: SERVICE
+  - section_id: process-steps
+    source_tier: rare
+    source_name: Exclusion included in the treatment plan
+    reason: Claims sealing entry points is part of this business's standard plan. No business record states exclusion work or what the treatment plan includes.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Rain and treatment
+    reason: States how this business's yard treatment behaves after rain (drying time, heavy rain), a treatment practice no business record states.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Natural treatment options
+    reason: Claims natural or botanical treatment options exist at this business. No business record states them.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Pet and child safety of treatments
+    reason: Claims this business's products or methods are safe around children, pets or plants (product types, registration, bait use, tamper-resistant stations). No business record states which products or methods it uses.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Product safety for people, pets and plants
+    reason: Claims this business's products or methods are safe around children, pets or plants (product types, registration, bait use, tamper-resistant stations). No business record states which products or methods it uses.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Pet and family safety and rodenticide use
+    reason: Claims this business's products or methods are safe around children, pets or plants (product types, registration, bait use, tamper-resistant stations). No business record states which products or methods it uses.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Pet and family safety
+    reason: Claims this business's products or methods are safe around children, pets or plants (product types, registration, bait use, tamper-resistant stations). No business record states which products or methods it uses.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Rodent control safety for families and pets
+    reason: Claims this business's products or methods are safe around children, pets or plants (product types, registration, bait use, tamper-resistant stations). No business record states which products or methods it uses.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Pet- and family-safe methods
+    reason: Claims this business's products or methods are safe around children, pets or plants (product types, registration, bait use, tamper-resistant stations). No business record states which products or methods it uses.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Family and pet safety
+    reason: Claims this business's products or methods are safe around children, pets or plants (product types, registration, bait use, tamper-resistant stations). No business record states which products or methods it uses.
+    template: SERVICE
+  - section_id: treatment-methods
+    source_tier: rare
+    source_name: Results and how long treatment lasts
+    reason: Sub-point "Duration between treatments" states this business's repeat-visit interval. No business record states it.
     template: SERVICE
   - section_id: trust-signals
     source_tier: rare
-    source_name: Local neighborhood company
-    reason: Claims local roots. locations/buffalo-ny/info.md states only an office address and phone, not how rooted the business is.
-    template: SERVICE
-  - section_id: property-types
-    source_tier: rare
-    source_name: Residential and commercial stinging insect service
-    reason: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+    source_name: Satisfaction guarantee and warranty
+    reason: Asks for guarantee terms (what it covers, what happens when pests return, re-treatment). facts/trust.yaml#guarantees states only "100% service commitment" with no terms, so it backs no guarantee or warranty terms.
     template: SERVICE
   - section_id: trust-signals
     source_tier: rare
     source_name: Satisfaction guarantee
-    reason: Shared text across the flea, mouse, rat and rodent cards. The rodent card's sub-point 'Follow-up visits' claims follow-up visits under the guarantee, and facts/trust.yaml#guarantees lists only '100% service commitment' with no terms.
+    reason: Asks for guarantee terms (what it covers, what happens when pests return, re-treatment). facts/trust.yaml#guarantees states only "100% service commitment" with no terms, so it backs no guarantee or warranty terms.
     template: SERVICE
   - section_id: trust-signals
-    source_tier: consensus
-    source_name: Why choose a flea control provider
-    reason: Sub-point 'Experience and training' claims staff experience no business record states.
-    template: SERVICE
-  - section_id: treatment-options
-    source_tier: rare
-    source_name: Natural mosquito treatment options
-    reason: Claims the business offers natural or eco-friendly treatment. No business record states it.
-    template: SERVICE
-  - section_id: treatment-options
-    source_tier: rare
-    source_name: Mosquito product safety for kids, pets and plants
-    reason: Sub-point 'Products used' claims which products the business applies. No business record states products.
-    template: SERVICE
-  - section_id: pricing-factors
-    source_tier: rare
-    source_name: What mosquito control costs
-    reason: Sub-point 'Seasonal versus one-time pricing' claims a pricing structure. facts/trust.yaml#pricing_stance states only a free estimate after an onsite inspection.
-    template: SERVICE
-  - section_id: treatment-options
-    source_tier: consensus
-    source_name: Recurring and one-time event treatments
-    reason: Claims seasonal programs and one-time event treatments. services/mosquitoes.md states only that mosquito service is offered.
-    template: SERVICE
-  - section_id: treatment-options
-    source_tier: rare
-    source_name: Mosquito and tick bundles
-    reason: Claims combined mosquito and tick bundles. No business record lists a bundle.
-    template: SERVICE
-  - section_id: treatment-options
-    source_tier: rare
-    source_name: Tick control and prevention
-    reason: "Does not fit: ticks have their own /ticks and /ticks/buffalo-ny pages, so tick treatment content on mosquito pages would compete with them."
-    template: SERVICE
-  - section_id: property-types
-    source_tier: rare
-    source_name: Residential, commercial and HOA service
-    reason: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
-    template: SERVICE
-  - section_id: trust-signals
-    source_tier: rare
-    source_name: Satisfaction guarantee and free re-treatment
-    reason: Claims a results guarantee with free re-treatment. facts/trust.yaml#guarantees lists only '100% service commitment' with no re-treatment terms.
-    template: SERVICE
-  - section_id: pricing-factors
     source_tier: rare
     source_name: No long-term contracts
-    reason: Claims contract terms. No business record states them.
+    reason: Claims contract terms. No business record states whether service needs a contract.
     template: SERVICE
-  - section_id: pricing-factors
+  - section_id: free-estimate
     source_tier: rare
-    source_name: Discounts and special offers
-    reason: Claims discounts or special offers. No business record states any.
+    source_name: Free quote and pricing
+    reason: Sub-point "What drives the price" (or cost ranges) states this business's pricing policy. facts/trust.yaml#pricing_stance states only a free estimate with a customized treatment plan after an onsite inspection, with no price drivers or ranges.
     template: SERVICE
-  - section_id: cta-banner
+  - section_id: free-estimate
     source_tier: rare
-    source_name: Fast service
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
+    source_name: Bee removal cost and free estimates
+    reason: Sub-point "What drives the price" (or cost ranges) states this business's pricing policy. facts/trust.yaml#pricing_stance states only a free estimate with a customized treatment plan after an onsite inspection, with no price drivers or ranges.
     template: SERVICE
-  - section_id: trust-signals
+  - section_id: free-estimate
+    source_tier: rare
+    source_name: Cost and free quotes
+    reason: Sub-point "What drives the price" (or cost ranges) states this business's pricing policy. facts/trust.yaml#pricing_stance states only a free estimate with a customized treatment plan after an onsite inspection, with no price drivers or ranges.
+    template: SERVICE
+  - section_id: free-estimate
+    source_tier: rare
+    source_name: Mouse removal cost
+    reason: Sub-point "What drives the price" (or cost ranges) states this business's pricing policy. facts/trust.yaml#pricing_stance states only a free estimate with a customized treatment plan after an onsite inspection, with no price drivers or ranges.
+    template: SERVICE
+  - section_id: free-estimate
     source_tier: consensus
-    source_name: Provider experience and reliability
-    reason: Claims years of experience and a track record. No business record states either.
+    source_name: Rat removal cost and estimates
+    reason: Sub-point "What drives the price" (or cost ranges) states this business's pricing policy. facts/trust.yaml#pricing_stance states only a free estimate with a customized treatment plan after an onsite inspection, with no price drivers or ranges.
     template: SERVICE
-  - section_id: process-steps
+  - section_id: free-estimate
     source_tier: rare
-    source_name: Pet- and family-safe rodent control
-    reason: Claims whether the business uses rodenticides and how it protects pets. No business record states its methods.
+    source_name: Rodent control cost
+    reason: Sub-point "What drives the price" (or cost ranges) states this business's pricing policy. facts/trust.yaml#pricing_stance states only a free estimate with a customized treatment plan after an onsite inspection, with no price drivers or ranges. Its sub-points "Amount of exclusion work" and "Cleanup needs" also claim services no record states.
     template: SERVICE
-  - section_id: prevention
+  - section_id: free-estimate
     source_tier: rare
-    source_name: Ongoing rodent prevention plans
-    reason: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan.
+    source_name: Discounts and offers
+    reason: Claims discounts, referral, military or early-booking offers. No business record states any discount or offer.
     template: SERVICE
-  - section_id: trust-signals
+  - section_id: free-estimate
     source_tier: rare
-    source_name: Years of rodent control experience
-    reason: Claims years in business or ownership history. No business record states either.
+    source_name: Ongoing protection plans
+    reason: Claims recurring or one-time service plans and their coverage or visit frequency. No business record states any plan; services/*.md state service names only.
+    template: SERVICE
+  - section_id: free-estimate
+    source_tier: rare
+    source_name: Ongoing prevention plans
+    reason: Claims recurring or one-time service plans and their coverage or visit frequency. No business record states any plan; services/*.md state service names only.
+    template: SERVICE
+  - section_id: free-estimate
+    source_tier: consensus
+    source_name: Recurring plans and bundles
+    reason: Claims recurring or one-time service plans and their coverage or visit frequency. No business record states any plan; services/*.md state service names only.
+    template: SERVICE
+  - section_id: free-estimate
+    source_tier: rare
+    source_name: Protection plans
+    reason: Claims recurring or one-time service plans and their coverage or visit frequency. No business record states any plan; services/*.md state service names only.
+    template: SERVICE
+  - section_id: free-estimate
+    source_tier: consensus
+    source_name: One-time event treatments
+    reason: Claims a single pre-event treatment is available. No business record states it; services/mosquitoes.md states the service name only.
     template: SERVICE
   - section_id: cta-banner
     source_tier: rare
-    source_name: Same-day or anytime service
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
+    source_name: Follow-up visits
+    reason: Claims follow-up or repeat visits as this business's practice. No business record states follow-up visits; facts/trust.yaml#pricing_stance covers only a free estimate and a customized plan after an onsite inspection.
     template: SERVICE
-  - section_id: treatment-options
+  - section_id: cta-banner
     source_tier: rare
-    source_name: Eco-friendly pest control
-    reason: Claims the business offers natural or eco-friendly treatment. No business record states it.
+    source_name: Service hours and response time
+    reason: Claims response times, same-day or urgent availability or service hours. No business record states hours or response times; locations/*/info.md give town, address, phone and page URL only.
+    template: SERVICE
+  - section_id: cta-banner
+    source_tier: rare
+    source_name: Response time and hours
+    reason: Claims response times, same-day or urgent availability or service hours. No business record states hours or response times; locations/*/info.md give town, address, phone and page URL only.
+    template: SERVICE
+  - section_id: cta-banner
+    source_tier: rare
+    source_name: Response time
+    reason: Claims response times, same-day or urgent availability or service hours. No business record states hours or response times; locations/*/info.md give town, address, phone and page URL only.
     template: SERVICE
   - section_id: cta-banner
     source_tier: rare
     source_name: Emergency rodent removal
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
+    reason: Claims response times, same-day or urgent availability or service hours. No business record states hours or response times; locations/*/info.md give town, address, phone and page URL only.
     template: SERVICE
-  - section_id: process-steps
+  - section_id: cta-banner
     source_tier: rare
-    source_name: Pet- and family-conscious methods
-    reason: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
+    source_name: Urgent and same-day service
+    reason: Claims response times, same-day or urgent availability or service hours. No business record states hours or response times; locations/*/info.md give town, address, phone and page URL only.
     template: SERVICE
-  - section_id: trust-signals
+  - section_id: cta-banner
+    source_tier: rare
+    source_name: Service hours
+    reason: Claims response times, same-day or urgent availability or service hours. No business record states hours or response times; locations/*/info.md give town, address, phone and page URL only.
+    template: SERVICE
+  - section_id: cta-banner
+    source_tier: rare
+    source_name: How to get in touch
+    reason: Phone contact is backed by locations/*/info.md, but sub-point "When calls are answered" states hours no business record states.
+    template: SERVICE
+  - section_id: cta-banner
+    source_tier: rare
+    source_name: Discreet service
+    reason: Claims unmarked or low-profile visits as this business's practice. No business record states it.
+    template: SERVICE
+  - section_id: about-story
+    source_tier: rare
+    source_name: Ownership and years in business
+    reason: 'Claims who owns the business or how long it has operated. No business record states ownership, owners, local roots or years in business: facts/trust.yaml, facts/gbp-profiles.yaml, services/*.md and locations/*/info.md hold none.'
+    template: SERVICE
+  - section_id: about-story
+    source_tier: rare
+    source_name: Local ownership and office
+    reason: 'Claims who owns the business or how long it has operated. No business record states ownership, owners, local roots or years in business: facts/trust.yaml, facts/gbp-profiles.yaml, services/*.md and locations/*/info.md hold none. The office address is covered by location records, but the "Ownership" sub-point is unbacked.'
+    template: SERVICE
+  - section_id: about-story
+    source_tier: rare
+    source_name: Local company and office
+    reason: 'Claims who owns the business or how long it has operated. No business record states ownership, owners, local roots or years in business: facts/trust.yaml, facts/gbp-profiles.yaml, services/*.md and locations/*/info.md hold none. The "Ownership" sub-point is unbacked.'
+    template: SERVICE
+  - section_id: about-story
     source_tier: consensus
-    source_name: Local rodent control team
-    reason: "Sub-point 'Experience with Buffalo housing' claims experience no business record states. The rodent card's same-text topic adds: Sub-points 'Who the technicians are' and 'Familiarity with Buffalo homes' claim staff and experience facts no business record states."
+    source_name: Local ownership
+    reason: 'Claims who owns the business or how long it has operated. No business record states ownership, owners, local roots or years in business: facts/trust.yaml, facts/gbp-profiles.yaml, services/*.md and locations/*/info.md hold none.'
     template: SERVICE
-  - section_id: property-types
+  - section_id: credentials
     source_tier: rare
-    source_name: Homes and businesses served
-    reason: Sub-point 'Commercial properties' claims the business serves commercial properties. No business record states property types served.
+    source_name: Technician experience and credentials
+    reason: 'Claims technician experience, training or licensing. facts/trust.yaml#licences and #insurance describe the business as a licensed and insured operator, which backs no claim about its technicians or staff, and no record states years of experience.'
     template: SERVICE
-  - section_id: trust-signals
+  - section_id: credentials
     source_tier: rare
-    source_name: Customer stories about rodent problems
-    reason: Claims what customers say about the business. No business record holds customer reviews or quotes.
+    source_name: Technician expertise
+    reason: 'Claims technician experience, training or licensing. facts/trust.yaml#licences and #insurance describe the business as a licensed and insured operator, which backs no claim about its technicians or staff, and no record states years of experience.'
     template: SERVICE
-  - section_id: cta-banner
-    source_tier: rare
-    source_name: Urgent and same-day wasp removal
-    reason: Claims same-day, fast, urgent or emergency response. No business record states response times.
+  - section_id: credentials
+    source_tier: consensus
+    source_name: Provider credentials and approach
+    reason: 'Claims technician experience, training or licensing. facts/trust.yaml#licences and #insurance describe the business as a licensed and insured operator, which backs no claim about its technicians or staff, and no record states years of experience.'
     template: SERVICE
-  - section_id: property-types
+  - section_id: credentials
     source_tier: rare
-    source_name: Other commercial sectors
-    reason: Claims which facility types the business covers (warehouses, hotels, healthcare, food distribution). No business record states property types served.
+    source_name: Licensed and insured technicians
+    reason: 'Claims technician experience, training or licensing. facts/trust.yaml#licences and #insurance describe the business as a licensed and insured operator, which backs no claim about its technicians or staff, and no record states years of experience.'
     template: SERVICE
-  - section_id: cta-banner
-    source_tier: rare
-    source_name: Long service hours
-    reason: Claims service hours. No business record states hours; locations/buffalo-ny/info.md has an address and phone only.
+  - section_id: credentials
+    source_tier: consensus
+    source_name: Local team and credentials
+    reason: 'Claims technician experience, training or licensing. facts/trust.yaml#licences and #insurance describe the business as a licensed and insured operator, which backs no claim about its technicians or staff, and no record states years of experience.'
     template: SERVICE
-  - section_id: prevention
+  - section_id: team-grid
     source_tier: rare
-    source_name: Protection plans
-    reason: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan. Its sub-point 'Termite defense' also names a service services/ does not hold.
+    source_name: Experience and local team
+    reason: Claims who the technicians are or a local team. No business record names staff or describes the team. No record states years of experience.
+    template: SERVICE
+  - section_id: team-grid
+    source_tier: consensus
+    source_name: Local team
+    reason: Claims who the technicians are or a local team. No business record names staff or describes the team.
+    template: SERVICE
+  - section_id: team-grid
+    source_tier: rare
+    source_name: Local office and team
+    reason: Claims who the technicians are or a local team. No business record names staff or describes the team. The office location is backed by locations/*/info.md, but the "Who the technicians are" sub-point is unbacked.
+    template: SERVICE
+  - section_id: team-grid
+    source_tier: consensus
+    source_name: Provider reliability and results
+    reason: Claims who the technicians are or a local team. No business record names staff or describes the team. Sub-points "Consistent visits" and "Trained technicians" have no record.
     template: SERVICE
   - section_id: service-intro
     source_tier: rare
-    source_name: Ant control service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
+    source_name: Property types served
+    reason: Claims the property types the business serves (homes, apartments, rentals, businesses, restaurants, HOAs, hotels). No business record states which property types it serves; services/*.md state service names only.
     template: SERVICE
   - section_id: service-intro
     source_tier: rare
-    source_name: Bed bug service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
+    source_name: Commercial and HOA service
+    reason: Claims the property types the business serves (homes, apartments, rentals, businesses, restaurants, HOAs, hotels). No business record states which property types it serves; services/*.md state service names only.
+    template: SERVICE
+  - section_id: service-intro
+    source_tier: rare
+    source_name: Residential and commercial rodent control
+    reason: Claims the property types the business serves (homes, apartments, rentals, businesses, restaurants, HOAs, hotels). No business record states which property types it serves; services/*.md state service names only.
+    template: SERVICE
+  - section_id: service-intro
+    source_tier: rare
+    source_name: Residential and commercial properties served
+    reason: Claims the property types the business serves (homes, apartments, rentals, businesses, restaurants, HOAs, hotels). No business record states which property types it serves; services/*.md state service names only.
+    template: SERVICE
+  - section_id: services-grid
+    source_tier: rare
+    source_name: Termite treatment availability
+    reason: Claims termite treatment is available. services/ holds no termite record, and the location page lock "Termite control service" is not offered (LOCK_NOT_OFFERED).
+    template: SERVICE
+  - section_id: services-grid
+    source_tier: rare
+    source_name: Tick control
+    reason: services/ticks.md backs that tick service is offered, but sub-point "Treatment frequency" states this business's visit frequency, which no business record states.
+    template: SERVICE
+  - section_id: faq
+    source_tier: rare
+    source_name: Bee removal FAQ
+    reason: Sub-point "Whether bees are relocated or removed" states this business's removal practice. services/bees.md states only "Bee Removal".
+    template: SERVICE
+  - section_id: faq
+    source_tier: consensus
+    source_name: Mosquito control FAQ
+    reason: Sub-point "How often service/treatment is needed" states this business's visit frequency, a repeat-visit claim no business record states.
+    template: SERVICE
+  - section_id: testimonials
+    source_tier: rare
+    source_name: Customer reviews
+    reason: Asks for what past customers say. No business record under the business folder holds customer reviews or testimonials.
+    template: SERVICE
+  - section_id: service-area-map
+    source_tier: consensus
+    source_name: Service area around Buffalo
+    reason: 'Sub-point "Erie County coverage" (ant read) is wider than the record: locations/buffalo-ny/geo-areas.md lists 16 named places, not county-wide coverage. Topic text is shared by every read on this stem, so it is waived whole; served places reach the page through location records.'
+    template: SERVICE
+  - section_id: service-intro
+    source_tier: rare
+    source_name: What ant control in Buffalo involves
+    reason: Sub-point "Homes and buildings in the Buffalo area" claims the property types the business serves. No business record states them; services/ants.md states the service name only.
     template: SERVICE
   - section_id: service-intro
     source_tier: rare
     source_name: Local Buffalo area content
-    reason: "Does not fit the hub: Buffalo landmark content belongs in the Buffalo city page's local-area section."
-    template: SERVICE
-  - section_id: service-intro
-    source_tier: rare
-    source_name: Bee removal service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
-    template: SERVICE
-  - section_id: service-intro
-    source_tier: consensus
-    source_name: Mosquito control service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
-    template: SERVICE
-  - section_id: service-intro
-    source_tier: consensus
-    source_name: Mouse control service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
-    template: SERVICE
-  - section_id: service-intro
-    source_tier: consensus
-    source_name: Rat control service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
-    template: SERVICE
-  - section_id: service-intro
-    source_tier: rare
-    source_name: Rodent control service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
-    template: SERVICE
-  - section_id: service-intro
-    source_tier: rare
-    source_name: Wasp removal service area around Buffalo
-    reason: "Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md."
+    reason: 'Does not fit: the service hub pages (/bed-bugs and the other pest hubs) have no place of their own. Local Buffalo content belongs on the Buffalo city service page, whose local-area section hosts this topic.'
     template: SERVICE
 borrowed_bans: []

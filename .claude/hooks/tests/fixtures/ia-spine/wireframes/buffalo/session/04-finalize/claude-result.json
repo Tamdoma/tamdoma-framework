@@ -1,13 +1,13 @@
 {
-  "duration_api_ms": 585684,
+  "duration_api_ms": 648375,
   "stop_reason": "end_turn",
-  "session_id": "e7f52c69-2cc8-46a4-be8f-85ef480fec93",
-  "total_cost_usd": 3.0100165999999997,
+  "session_id": "cdd8feb0-7255-4f48-85c7-ea46ba051673",
+  "total_cost_usd": 3.5934136000000008,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 15791,
-    "cache_read_input_tokens": 51923,
-    "output_tokens": 625,
+    "cache_creation_input_tokens": 15965,
+    "cache_read_input_tokens": 51920,
+    "output_tokens": 695,
     "output_tokens_details": {
       "thinking_tokens": 20
     },
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 15791,
+      "ephemeral_1h_input_tokens": 15965,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 521,
-        "cache_read_input_tokens": 33232,
-        "cache_creation_input_tokens": 1250,
+        "output_tokens": 591,
+        "cache_read_input_tokens": 33229,
+        "cache_creation_input_tokens": 1427,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 1250
+          "ephemeral_1h_input_tokens": 1427
         },
         "type": "message"
       }
@@ -39,17 +39,17 @@
   },
   "modelUsage": {
     "claude-opus-5-5": {
-      "inputTokens": 65,
-      "outputTokens": 61438,
-      "cacheReadInputTokens": 3737518,
-      "cacheCreationInputTokens": 197224,
+      "inputTokens": 70,
+      "outputTokens": 67156,
+      "cacheReadInputTokens": 4944618,
+      "cacheCreationInputTokens": 242639,
       "webSearchRequests": 0,
-      "costUSD": 3.0100165999999997,
+      "costUSD": 3.5934136000000008,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 30614,
-      "cacheCreationEphemeral5mInputTokens": 181433,
-      "cacheCreationEphemeral1hInputTokens": 15791,
+      "thinkingTokens": 33696,
+      "cacheCreationEphemeral5mInputTokens": 226674,
+      "cacheCreationEphemeral1hInputTokens": 15965,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
@@ -88,14 +88,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "Finalize finished for Buffalo. All three scripts exited 0 and the traceability gate passed with no failures. It wrote 5 stem lists, 5 stem briefs and 40 page briefs covering all 40 routes, plus `_wireframe-notes.md`. A third assembly run changed nothing.\n\nPoints to review:\n\n- **F1.** 52 topics were left off the service pages because no business record backs them. These include reviews, years in business, protection plans, commercial service, same-day service and discounts. \"Satisfaction guarantee\" and \"Other pests treated\" were also dropped from all service pages, each because of a single card. If the client confirms any of these facts, add the record and rerun finalize. The topic cards don't need to be redone.\n- **F2.** The service hub pages (`/ants` and the rest) leave out the Buffalo service-area topics. The Buffalo city pages carry them instead.\n- **F3.** The location page skips two general advice topics because the home page already covers them.\n- **F4.** Tick content is left off the mosquito pages because `/ticks` has its own pages.\n- **F5.** Some pests get sections with no topics, for example `/fleas` has nothing in `local-conditions`. The writer will need to keep those sections short or skip them.\n\nOutput is in `.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/`. The log is `.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-finalize.md`.",
-  "ttft_ms": 2602,
+  "result": "Finalize finished. The traceability gate passed with no failures, and every script exited 0.\n\nIt wrote 5 stem sidecars covering all 40 routes, plus 5 stem lists, 5 stem briefs and 40 page briefs. 20 of those pages are facts-only: `/flies`, `/ticks`, their Buffalo pages, and the 16 geo pages. No topic counted as punished and there were no borrow candidates, so no sidecar carries bans.\n\nThe run flagged these items:\n- **F1:** About half the topics were dropped because the business records are thin. They only cover service names, offices, licensed and insured, and a free estimate. Nothing covers process, guarantee, team, cost, plans or reviews. On the service stem, 78 topics are kept and 73 dropped. Adding records with `admin-add-business-records` and rerunning finalize would restore them.\n- **F2:** The ant read's \"Erie County coverage\" goes wider than the 16 places on record, so that service-area topic was dropped on the service and service-location stems.\n- **F3:** The wasp section on `/locations/buffalo-ny` must stay, but nothing in the records supports its \"Removal approach\" sub-point. The writer should keep that part general.\n- **F4:** `facts/local.md` was only partly read. It holds place facts only, and no kept claim relies on it.\n- **F5:** 13 custom section ids were used where the local library had no fit. Each has its reason in the notes.\n\nFiles are under `.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/`. The log is at `.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-finalize.md`.",
+  "ttft_ms": 2391,
   "type": "result",
-  "duration_ms": 590999,
-  "uuid": "60f42f1f-000a-4f34-a551-155f03e4461a",
-  "ttft_stream_ms": 1709,
-  "time_to_request_ms": 128,
-  "first_content_frame_ms": 1709,
+  "duration_ms": 653717,
+  "uuid": "02ba9fc5-ea98-4493-917a-f7354dce9282",
+  "ttft_stream_ms": 1478,
+  "time_to_request_ms": 102,
+  "first_content_frame_ms": 1478,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-12-20T21:51:50.390Z"

@@ -10,93 +10,70 @@ evidence:
     place: Buffalo,New York,United States
   call:
     use: sections
-    rationale: Five usable page-1 results and seven digests share clear general pest subjects, such as common local pests, seasonal pressure, plan types, commercial service, reviews and service area. The digests show what the home and office pages should hold.
+    rationale: Five usable page-1 results and seven usable digests. They share general pest subjects (common Buffalo pests, seasons, plans, commercial service, local service area, reviews, FAQs). The headings show what a home or office page should hold.
 required_sections:
   - section_id: hero
     source:
-      kind: default
-      ref: hero
-    required_topics: []
-    resolution_brief: Says the business treats pests in Western New York from its Buffalo, Niagara Falls and Sanborn offices (locations/*/info.md) and offers the free estimate after an onsite inspection (facts/trust.yaml#pricing_stance) as the next step.
-    word_ceiling: null
+      kind: consensus
+      ref: buffalo-new-york-united-states--pest-control#Pest control in Buffalo overview
+    required_topics:
+      - topic: Pest control in Buffalo overview
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#Pest control in Buffalo overview
+      - topic: Removing current pests
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#Pest control in Buffalo overview
+      - topic: Preventing future problems
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#Pest control in Buffalo overview
+    resolution_brief: Says what the business does, general pest control for homes and businesses around Buffalo, NY, and how removing current pests and preventing new ones fit together.
+    word_ceiling: 40
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Pest services offered
-    required_topics:
-      - topic: Pest services offered
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Pest services offered
-      - topic: Service list by pest group
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Pest services offered
-      - topic: Link to each service
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Pest services offered
-    resolution_brief: Lists every pest service the services/ records hold, grouped by pest type, each linked to its service page.
-    word_ceiling: 110
-  - section_id: local-conditions
+      kind: client_fact
+      ref: services/
+    required_topics: []
+    resolution_brief: 'Lists the pest services the business offers, one entry per services record: ants, bed bugs, bees, cockroaches, fleas, flies, mice, mosquitoes, rats, rodents, ticks and wasps.'
+    word_ceiling: null
+  - section_id: common-pests
     source:
-      kind: rare
+      kind: consensus
       ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
     required_topics:
       - topic: Common pests in Buffalo
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
       - topic: Rodents
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
-      - topic: Insects such as ants and cockroaches
+      - topic: Ants, cockroaches and bed bugs
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
-      - topic: Stinging insects
+      - topic: Nuisance wildlife
         source:
-          kind: rare
+          kind: consensus
           ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
-      - topic: Seasonal pest pressure in Buffalo
+      - topic: Seasonal pests and Buffalo climate
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Seasonal pest pressure in Buffalo
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#Seasonal pests and Buffalo climate
       - topic: Spring pests
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Seasonal pest pressure in Buffalo
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#Seasonal pests and Buffalo climate
       - topic: Fall pests moving indoors
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Seasonal pest pressure in Buffalo
-      - topic: Winter and freeze-thaw effects
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Seasonal pest pressure in Buffalo
-    resolution_brief: Explains which pests Western New York homes face most and how the seasons, from spring emergence to the fall move indoors and freeze-thaw winters, change them.
-    word_ceiling: 90
-  - section_id: diy-vs-professional
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Why store-bought treatments can backfire
-    required_topics:
-      - topic: Why store-bought treatments can backfire
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Why store-bought treatments can backfire
-      - topic: Scattering pests
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Why store-bought treatments can backfire
-      - topic: Treating symptoms not sources
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Why store-bought treatments can backfire
-    resolution_brief: Explains why store-bought products often scatter pests or treat symptoms instead of the source.
-    word_ceiling: 100
-  - section_id: prevention
+          kind: consensus
+          ref: buffalo-new-york-united-states--pest-control#Seasonal pests and Buffalo climate
+    resolution_brief: Names the pests Buffalo properties most often face and how the lake-effect climate shifts pest activity from spring to fall.
+    word_ceiling: 110
+  - section_id: prevention-tips
     source:
       kind: rare
       ref: buffalo-new-york-united-states--pest-control#Pest prevention advice
@@ -105,7 +82,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#Pest prevention advice
-      - topic: Sealing entry points
+      - topic: Sealing gaps
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#Pest prevention advice
@@ -113,84 +90,44 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--pest-control#Pest prevention advice
-    resolution_brief: 'Gives homeowners practical prevention steps: sealing entry points and controlling food and moisture.'
+    resolution_brief: 'Gives practical steps a homeowner can take to keep pests out: sealing gaps and controlling food and moisture.'
     word_ceiling: 40
   - section_id: trust-signals
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Satisfaction guarantee
-    required_topics:
-      - topic: Satisfaction guarantee
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Satisfaction guarantee
-      - topic: What the guarantee covers
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Satisfaction guarantee
-    resolution_brief: 'States the credentials the records hold: a state-certified, licensed and insured pest control operator (facts/trust.yaml#licences, #insurance) and the 100% service commitment in the record''s own words (facts/trust.yaml#guarantees), with no terms the record does not state.'
-    word_ceiling: 50
+      kind: client_fact
+      ref: facts/trust.yaml#licences
+    required_topics: []
+    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment and a free estimate with a customized treatment plan after an onsite inspection.'
+    word_ceiling: null
   - section_id: service-area-map
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Pest control service area around Buffalo
-    required_topics:
-      - topic: Pest control service area around Buffalo
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--pest-control#Pest control service area around Buffalo
-      - topic: Towns and suburbs covered
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--pest-control#Pest control service area around Buffalo
-      - topic: Office address
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--pest-control#Pest control service area around Buffalo
-    resolution_brief: 'Shows where the business works: its three offices from locations/*/info.md and the towns each serves from locations/*/geo-areas.md.'
-    word_ceiling: 40
-  - section_id: faq
-    source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Common pest control questions
+      ref: buffalo-new-york-united-states--pest-control#Service area around Buffalo
     required_topics:
-      - topic: Common pest control questions
+      - topic: Service area around Buffalo
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Common pest control questions
-      - topic: How often service is needed
+          ref: buffalo-new-york-united-states--pest-control#Service area around Buffalo
+      - topic: Buffalo and surrounding communities
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Common pest control questions
-      - topic: Safety for family and pets
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Common pest control questions
-      - topic: What to expect on the first visit
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--pest-control#Common pest control questions
-    heading_directive: Use a question-and-answer format.
-    resolution_brief: Answers the questions residents ask most about pest control in short question-and-answer form. Answers about safety and frequency speak in general terms. The first visit is the onsite inspection and customized plan from facts/trust.yaml#pricing_stance.
-    word_ceiling: 400
+          ref: buffalo-new-york-united-states--pest-control#Service area around Buffalo
+    resolution_brief: Shows the places the business serves from its Buffalo, Niagara Falls and Sanborn offices, as listed in each office's geo-areas record.
+    word_ceiling: 60
   - section_id: cta-banner
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Booking pest control service
+      kind: rare
+      ref: buffalo-new-york-united-states--pest-control#Scheduling service
     required_topics:
-      - topic: Booking pest control service
+      - topic: Scheduling service
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--pest-control#Booking pest control service
-      - topic: How to make contact
+          kind: rare
+          ref: buffalo-new-york-united-states--pest-control#Scheduling service
+      - topic: Ways to book
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--pest-control#Booking pest control service
-      - topic: What the first visit covers
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--pest-control#Booking pest control service
-    resolution_brief: 'Tells the reader how to book: call an office from locations/*/info.md and get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance).'
+          kind: rare
+          ref: buffalo-new-york-united-states--pest-control#Scheduling service
+    resolution_brief: Tells the reader how to request a visit by calling the office phone, leading to an onsite inspection and a free estimate with a customized treatment plan.
     word_ceiling: 20
 prohibited_topics: []
 prohibited_sections: []

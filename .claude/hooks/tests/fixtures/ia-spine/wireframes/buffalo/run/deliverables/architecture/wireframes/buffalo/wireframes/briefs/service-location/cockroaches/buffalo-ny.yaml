@@ -12,14 +12,14 @@ evidence:
     place: Buffalo,New York,United States
   call:
     use: sections
-    rationale: Nine usable digests with four usable page-1 results give a clear and repeated heading pattern. Most pages open with a Buffalo cockroach service overview, then cover roach behavior, signs, preparation, the treatment process and common questions. That is enough agreement to shape sections.
+    rationale: 'Nine usable digests with four usable page-1 results. Most pages are cockroach-specific and repeat the same subjects: what cockroach control involves locally, signs of infestation, cockroach biology and health risk, preparation, the treatment process, local conditions and FAQs. That agreement is enough to say what these pages should hold.'
 required_sections:
-  - section_id: hero
+  - section_id: hero-centered
     source:
       kind: default
-      ref: hero
+      ref: hero-centered
     required_topics: []
-    resolution_brief: Names the pest the page treats and, on a city page, the office area it serves, and offers the free estimate after an onsite inspection from facts/trust.yaml#pricing_stance as the next step.
+    resolution_brief: Names the pest this page is about and that the business treats it around Buffalo, NY.
     word_ceiling: null
   - section_id: service-intro
     source:
@@ -30,49 +30,44 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach control in Buffalo overview
-      - topic: The cockroach problem the searcher is facing
+      - topic: Why cockroach infestations are hard to clear without professional help
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach control in Buffalo overview
-      - topic: Why roaches are hard to remove without professional help
+      - topic: What a cockroach treatment generally aims to achieve
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach control in Buffalo overview
-      - topic: The Buffalo area the page covers
+      - topic: Who typically needs cockroach control in the Buffalo area
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach control in Buffalo overview
-    heading_directive: Name cockroach control and Buffalo, NY plainly.
-    resolution_brief: 'Says what treating this pest solves for a home and why it matters: health, sting or damage risk to people, pets and property. State a fact about the business only where a business record states it.'
+    resolution_brief: Explains what professional control of this pest is and what problem it solves for a Buffalo property owner.
     word_ceiling: 40
-  - section_id: pest-types
+  - section_id: pest-identification
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species and behavior
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species, biology and health risks
     required_topics:
-      - topic: Cockroach species and behavior
+      - topic: Cockroach species, biology and health risks
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species and behavior
-      - topic: Common species in the area, such as German roaches
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species, biology and health risks
+      - topic: Common species such as German cockroaches and how to identify them
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species and behavior
-      - topic: Size and appearance
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species, biology and health risks
+      - topic: How fast cockroaches reproduce and where they hide
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species and behavior
-      - topic: Breeding speed and hiding habits
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species, biology and health risks
+      - topic: Bacteria and allergens cockroaches spread
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species and behavior
-      - topic: Health risks from bacteria and allergens
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species and behavior
-    resolution_brief: Helps the reader identify which species they have and how it differs from look-alikes, using the species common in Western New York.
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Cockroach species, biology and health risks
+    resolution_brief: Helps the reader identify which species they have and how it differs from look-alikes.
     word_ceiling: 50
-  - section_id: infestation-signs
+  - section_id: pest-signs
     source:
       kind: rare
       ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
@@ -81,7 +76,7 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
-      - topic: Live roaches seen in daylight
+      - topic: Live or dead roaches and when they are seen
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
@@ -89,182 +84,191 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
-      - topic: Musty odor
+      - topic: Odor and smear marks
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
-      - topic: Where signs usually show up in a home
+      - topic: Where signs usually appear in a home
         source:
           kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Signs of a cockroach problem
-    resolution_brief: Lists the signs that show the pest is present, the safe first steps to take, and the point at which professional help is warranted.
+    heading_directive: Name the signs plainly so a reader can match them to what they see.
+    resolution_brief: Lists the signs that show this pest is present and where to check.
     word_ceiling: 290
-  - section_id: pest-habits
+  - section_id: pest-risks
+    source:
+      kind: default
+      ref: pest-risks
+    required_topics: []
+    resolution_brief: Explains the health and safety risks this pest brings and how to handle them safely.
+    word_ceiling: null
+  - section_id: pest-causes
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points in homes
     required_topics:
-      - topic: Common cockroach entry points
+      - topic: Common cockroach entry points in homes
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points in homes
       - topic: Gaps around pipes, doors and utility lines
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points
-      - topic: Items carried in from outside
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points in homes
+      - topic: Items carried in such as boxes, bags and appliances
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points in homes
       - topic: Shared walls in multi-unit buildings
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points
-    resolution_brief: Explains what draws the pest in, how it gets in, and where it nests, breeds or hides in and around a house.
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Common cockroach entry points in homes
+    resolution_brief: Explains what draws this pest onto the property and how it gets in, including Buffalo housing and moisture factors.
     word_ceiling: 90
-  - section_id: local-conditions
+  - section_id: where-pests-hide
+    source:
+      kind: default
+      ref: where-pests-hide
+    required_topics: []
+    resolution_brief: Shows where this pest nests and travels inside and around a home.
+    word_ceiling: null
+  - section_id: pest-season
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate and seasonal pest activity
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate, seasons and cockroach activity
     required_topics:
-      - topic: Local climate and seasonal pest activity
+      - topic: Local climate, seasons and cockroach activity
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate and seasonal pest activity
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate, seasons and cockroach activity
       - topic: Cold winters pushing pests indoors
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate and seasonal pest activity
-      - topic: Spring and fall activity changes
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate, seasons and cockroach activity
+      - topic: Humidity and warm indoor spaces
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate and seasonal pest activity
-      - topic: Local housing conditions that help roaches
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate, seasons and cockroach activity
+      - topic: Seasonal changes in pest activity in spring and fall
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate and seasonal pest activity
-    resolution_brief: Explains how Western New York seasons, lake weather and the older local housing stock drive this pest's activity, and when to act.
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate, seasons and cockroach activity
+      - topic: Older housing stock and local building conditions
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Local climate, seasons and cockroach activity
+    resolution_brief: Explains when this pest is most active in Buffalo and how the local climate drives it.
     word_ceiling: 100
+  - section_id: when-to-call
+    source:
+      kind: default
+      ref: when-to-call
+    required_topics: []
+    resolution_brief: Tells the reader what to do first and which signs mean the problem needs a professional.
+    word_ceiling: null
   - section_id: diy-vs-professional
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach killers compared
+      ref: buffalo-new-york-united-states--cockroach-exterminator#DIY cockroach killers compared
     required_topics:
-      - topic: DIY roach killers compared
+      - topic: DIY cockroach killers compared
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach killers compared
-      - topic: Roach powders
+          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY cockroach killers compared
+      - topic: Powders
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach killers compared
-      - topic: Roach gel baits
+          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY cockroach killers compared
+      - topic: Gel baits
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach killers compared
+          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY cockroach killers compared
       - topic: Electric roach killers
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach killers compared
-      - topic: Limits of DIY methods on a full infestation
+          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY cockroach killers compared
+      - topic: Limits of DIY methods for established infestations
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY roach killers compared
-    resolution_brief: Compares do-it-yourself products and partial methods with professional treatment, says where they fall short, and when calling a professional is worth it.
+          ref: buffalo-new-york-united-states--cockroach-exterminator#DIY cockroach killers compared
+    resolution_brief: Compares store-bought or do-it-yourself measures with professional control and says where each falls short.
     word_ceiling: 40
-  - section_id: process-steps
+  - section_id: treatment-methods
     source:
-      kind: consensus
+      kind: default
+      ref: treatment-methods
+    required_topics: []
+    resolution_brief: Compares the treatment methods used against this pest in general and the trade-offs of each.
+    word_ceiling: null
+  - section_id: prevention-tips
+    source:
+      kind: default
+      ref: prevention-tips
+    required_topics: []
+    resolution_brief: Gives the steps a homeowner can take to keep this pest from returning.
+    word_ceiling: null
+  - section_id: visit-prep
+    source:
+      kind: rare
       ref: buffalo-new-york-united-states--cockroach-exterminator#Preparing a home for cockroach treatment
     required_topics:
       - topic: Preparing a home for cockroach treatment
         source:
-          kind: consensus
+          kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Preparing a home for cockroach treatment
-      - topic: Clearing cabinets and counters
+      - topic: Cleaning and decluttering kitchens and bathrooms
         source:
-          kind: consensus
+          kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Preparing a home for cockroach treatment
-      - topic: Cleaning food sources and crumbs
+      - topic: Storing food and emptying cabinets
         source:
-          kind: consensus
+          kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Preparing a home for cockroach treatment
-      - topic: Fixing leaks and moisture
+      - topic: Handling pets and people during treatment
         source:
-          kind: consensus
+          kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Preparing a home for cockroach treatment
-      - topic: What to avoid before treatment
+      - topic: What to avoid doing after treatment
         source:
-          kind: consensus
+          kind: rare
           ref: buffalo-new-york-united-states--cockroach-exterminator#Preparing a home for cockroach treatment
-      - topic: How cockroach treatment works
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroach treatment works
-      - topic: What an initial inspection checks
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroach treatment works
-      - topic: How the problem is diagnosed
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroach treatment works
-      - topic: Treatment and protection steps
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroach treatment works
-      - topic: Monitoring and follow-up visits
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroach treatment works
-      - topic: How results are reported
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#How cockroach treatment works
-    heading_directive: Frame the heading around the steps from first visit to follow-up.
-    resolution_brief: Walks through how professional treatment of this pest runs from inspection to finished work, how the home is prepared, and how people and pets stay clear. The only steps stated as the business's own are the onsite inspection and the customized treatment plan from facts/trust.yaml#pricing_stance.
-    word_ceiling: 40
-  - section_id: treatment-options
-    source:
-      kind: default
-      ref: treatment-options
-    required_topics: []
-    resolution_brief: Explains the treatment methods that exist for this pest, how each works and how long results last, without stating which methods or products the business uses.
-    word_ceiling: null
-  - section_id: prevention
-    source:
-      kind: default
-      ref: prevention
-    required_topics: []
-    resolution_brief: Gives the homeowner practical steps to keep the pest from returning and to clean up safely after it.
-    word_ceiling: null
-  - section_id: property-types
-    source:
-      kind: default
-      ref: property-types
-    required_topics: []
-    resolution_brief: Explains how the problem differs in rentals, multi-unit homes, older houses and food businesses, and who is responsible. It never says which property types the business serves, because no record states it.
-    word_ceiling: null
-  - section_id: pricing-factors
-    source:
-      kind: default
-      ref: pricing-factors
-    required_topics: []
-    resolution_brief: Explains what changes the price of this work and the cost of waiting, so the reader can judge a quote. The business's own pricing stance is only the free estimate with a customized plan after an onsite inspection (facts/trust.yaml#pricing_stance). No price figures.
-    word_ceiling: null
-  - section_id: trust-signals
-    source:
-      kind: default
-      ref: trust-signals
-    required_topics: []
-    resolution_brief: 'States the credentials the records hold: a state-certified, licensed and insured pest control operator (facts/trust.yaml#licences, #insurance), the 100% service commitment (facts/trust.yaml#guarantees) and the onsite inspection before any treatment plan (facts/trust.yaml#pricing_stance). Nothing beyond those records.'
-    word_ceiling: null
+    heading_directive: Frame it as practical steps the reader takes before treatment.
+    resolution_brief: Tells the homeowner how to get ready before a treatment visit.
+    word_ceiling: 120
   - section_id: faq
     source:
       kind: default
       ref: faq
     required_topics: []
-    resolution_brief: Answers the questions people ask most about this pest and its treatment in short question-and-answer form. Answers about safety, timing or results speak in general terms and claim nothing about the business's own products, timings or guarantees beyond its records.
+    resolution_brief: Answers the common questions people ask about this pest before booking.
+    word_ceiling: null
+  - section_id: free-estimate
+    source:
+      kind: default
+      ref: free-estimate
+    required_topics: []
+    resolution_brief: States that the estimate is free and comes with a customized treatment plan after an onsite inspection, before any work starts.
+    word_ceiling: null
+  - section_id: trust-signals
+    source:
+      kind: client_fact
+      ref: facts/trust.yaml#licences
+    required_topics: []
+    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment.'
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: client_fact
+      ref: services/
+    required_topics: []
+    resolution_brief: Lists the other pest services the business offers, one entry per services record, and names no pest outside them.
+    word_ceiling: null
+  - section_id: location-details
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/info.md
+    required_topics: []
+    resolution_brief: Gives the address and phone number of the office this page belongs to, from its office record.
     word_ceiling: null
   - section_id: local-area
     source:
@@ -275,34 +279,34 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#Local office and service area
-      - topic: Office location
+      - topic: Office address
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#Local office and service area
-      - topic: Towns and suburbs served around Buffalo
+      - topic: Towns and neighborhoods served around Buffalo
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--cockroach-exterminator#Local office and service area
-    resolution_brief: Names the towns and neighbourhoods the page's office serves from its geo-areas record, the office address from its info record, and local places that tie the page to the area.
-    word_ceiling: 60
+    resolution_brief: Names the towns and Buffalo neighbourhoods the office serves, from its geo-areas record, and grounds the page in local places.
+    word_ceiling: 50
   - section_id: cta-banner
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--cockroach-exterminator#Contact and next step
+      kind: rare
+      ref: buffalo-new-york-united-states--cockroach-exterminator#Contact to book cockroach treatment
     required_topics:
-      - topic: Contact and next step
+      - topic: Contact to book cockroach treatment
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Contact and next step
-      - topic: How to call or request a visit
+          kind: rare
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Contact to book cockroach treatment
+      - topic: How to get in touch
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Contact and next step
-      - topic: What happens after they reach out
+          kind: rare
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Contact to book cockroach treatment
+      - topic: What to have ready when calling
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--cockroach-exterminator#Contact and next step
-    resolution_brief: 'Tells the reader how to book: call an office number from locations/*/info.md (the page office on a city page), get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance), and what to share when calling.'
+          kind: rare
+          ref: buffalo-new-york-united-states--cockroach-exterminator#Contact to book cockroach treatment
+    resolution_brief: 'Tells the reader how to request a visit by calling the office phone and what follows: an onsite inspection and a free estimate with a customized treatment plan.'
     word_ceiling: 20
 prohibited_topics: []
 prohibited_sections: []

@@ -2,63 +2,62 @@ stem: location
 template_type: LOCATION
 routes:
   - /locations/buffalo-ny
-blocks:
-  - faq
+blocks: []
 required_sections:
   - section_id: hero
     source:
-      kind: default
-      ref: hero
+      kind: consensus
+      ref: buffalo-new-york-united-states--pest-control#Pest control in Buffalo overview
     required_topics: []
-    resolution_brief: Names the office and the area it serves, and offers the free estimate after an onsite inspection (facts/trust.yaml#pricing_stance) as the next step.
+    resolution_brief: Says this is the Buffalo office of the business and what general pest control it provides around Buffalo, NY.
     word_ceiling: null
   - section_id: location-details
     source:
       kind: client_fact
-      ref: locations/<office>/info.md
+      ref: locations/buffalo-ny/info.md
     required_topics: []
-    resolution_brief: Gives the office's address and phone from its info record.
+    resolution_brief: Gives the office address and phone number from the office record.
     word_ceiling: null
   - section_id: services-grid
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Pest services offered
+      kind: client_fact
+      ref: services/
     required_topics: []
-    resolution_brief: 'Lists the pest services the services/ records hold, each linked to its service page, with wasp removal (services/wasps.md) explained: nests, when to call and how removal works.'
+    resolution_brief: Lists the pest services offered from this office, one entry per services record, and covers wasp removal, which the business offers, with the risks of a nest near the home.
     word_ceiling: null
-  - section_id: local-conditions
+  - section_id: common-pests
     source:
-      kind: rare
+      kind: consensus
       ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
     required_topics: []
-    resolution_brief: Explains which pests homes around this office face most and how the local seasons change them.
+    resolution_brief: Names the pests Buffalo properties most often face and how the lake-effect climate shifts pest activity from spring to fall.
+    word_ceiling: null
+  - section_id: prevention-tips
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--pest-control#Pest prevention advice
+    required_topics: []
+    resolution_brief: 'Gives practical steps a homeowner can take to keep pests out: sealing gaps and controlling food and moisture.'
     word_ceiling: null
   - section_id: trust-signals
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Satisfaction guarantee
+      kind: client_fact
+      ref: facts/trust.yaml#licences
     required_topics: []
-    resolution_brief: 'States the credentials the records hold: a state-certified, licensed and insured pest control operator (facts/trust.yaml#licences, #insurance) and the 100% service commitment in the record''s own words (facts/trust.yaml#guarantees), with no terms the record does not state.'
+    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment and a free estimate with a customized treatment plan after an onsite inspection.'
     word_ceiling: null
-  - section_id: faq
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Common pest control questions
-    required_topics: []
-    resolution_brief: Answers the questions residents near this office ask most about pest control in short question-and-answer form. Answers about safety and frequency speak in general terms. The first visit is the onsite inspection and customized plan from facts/trust.yaml#pricing_stance.
-    word_ceiling: null
-  - section_id: local-area
+  - section_id: service-area-map
     source:
       kind: client_fact
-      ref: locations/<office>/geo-areas.md
+      ref: locations/buffalo-ny/geo-areas.md
     required_topics: []
-    resolution_brief: Names the towns and neighbourhoods the office serves from its geo-areas record and local places that tie the page to the area.
+    resolution_brief: Shows the towns and Buffalo neighbourhoods this office serves, as listed in its geo-areas record.
     word_ceiling: null
   - section_id: cta-banner
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Booking pest control service
+      kind: rare
+      ref: buffalo-new-york-united-states--pest-control#Scheduling service
     required_topics: []
-    resolution_brief: 'Tells the reader how to book with this office: call the number from its info record and get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance).'
+    resolution_brief: Tells the reader how to request a visit by calling this office's phone, leading to an onsite inspection and a free estimate with a customized treatment plan.
     word_ceiling: null
 prohibited_sections: []

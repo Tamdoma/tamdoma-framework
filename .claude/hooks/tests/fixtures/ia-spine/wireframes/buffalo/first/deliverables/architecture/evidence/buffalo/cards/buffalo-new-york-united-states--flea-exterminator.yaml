@@ -1,81 +1,75 @@
 read: buffalo-new-york-united-states--flea-exterminator
 call:
   use: sections
-  rationale: Three page-1 results are usable and the three digests share clear flea subjects, such as signs, hiding spots, pets as carriers, treatment methods, the treatment process and common questions. That is enough to plan sections from.
+  rationale: Three usable page-1 results and three usable digests. They are national brand pages, but they agree on flea subjects (signs, how pets bring fleas in, treatment methods, process, FAQs). That is enough to say what a flea page should hold.
 topics:
+  - topic: Flea facts
+    service: fleas
+    heading_ids: [0f28483d1da39610.1]
+    resolution_brief: What fleas are, where they live and why they spread fast.
+    required_topics:
+      - Appearance and jumping
+      - Bites on people and pets
+      - Warm, moist hiding places
+  - topic: How fleas get into the home
+    service: fleas
+    heading_ids: [ce2afb9509404146.3, ce2afb9509404146.4]
+    resolution_brief: How pets carry fleas indoors and how they settle in carpets and furniture.
+    required_topics:
+      - Pets as carriers
+      - Carpets, bedding and furniture
   - topic: Signs of fleas
     service: fleas
-    heading_ids: ["0d9658bf4877667b.7", "0d9658bf4877667b.8", "0d9658bf4877667b.9", "0d9658bf4877667b.10"]
-    heading_directive: Frame the heading around signs to look for.
-    resolution_brief: How a homeowner can tell fleas are in the house.
+    heading_ids: [0d9658bf4877667b.7, 0d9658bf4877667b.8, 0d9658bf4877667b.9, 0d9658bf4877667b.10, 0d9658bf4877667b.11]
+    resolution_brief: How to tell a flea problem is present.
     required_topics:
       - Flea dirt
-      - Bites on people
+      - Bites
       - Pet scratching and distress
-  - topic: Where fleas hide in the home
+      - Common hiding spots
+  - topic: When to call a flea exterminator
     service: fleas
-    heading_ids: ["0d9658bf4877667b.11", "ce2afb9509404146.4"]
-    resolution_brief: Where fleas live and breed indoors.
+    heading_ids: [0d9658bf4877667b.2]
+    resolution_brief: When a flea problem needs professional treatment rather than pet products alone.
     required_topics:
-      - Carpets and rugs
-      - Furniture and pet bedding
-  - topic: Pets bringing fleas into the home
-    service: fleas
-    heading_ids: ["ce2afb9509404146.3"]
-    resolution_brief: How pets carry fleas indoors and why treating the pet alone is not enough.
-    required_topics:
-      - How pets pick up fleas
-      - Fleas moving from pets to beds and furniture
-      - Working with a vet on pet treatment
+      - Fleas that persist after pet treatment
   - topic: Flea treatment methods
     service: fleas
-    heading_ids: ["0d9658bf4877667b.3", "0d9658bf4877667b.4", "0d9658bf4877667b.5", "0d9658bf4877667b.6"]
-    resolution_brief: Which methods break the flea life cycle indoors and what each does.
+    heading_ids: [0d9658bf4877667b.3, 0d9658bf4877667b.4, 0d9658bf4877667b.5, 0d9658bf4877667b.6]
+    resolution_brief: What methods break the flea life cycle inside a home.
     required_topics:
       - Residual dusts
       - Vacuuming
       - Aerosol treatments
-      - Breaking the life cycle
-  - topic: Flea control process
+  - topic: Flea treatment process
     service: fleas
-    heading_ids: ["0d9658bf4877667b.1", "0d9658bf4877667b.2", "0d9658bf4877667b.15", "0d9658bf4877667b.16", "0d9658bf4877667b.17", "ce2afb9509404146.1", "ce2afb9509404146.5", "ce2afb9509404146.6", "ce2afb9509404146.7", "ce2afb9509404146.8", "ce2afb9509404146.9", "ce2afb9509404146.10", "ce2afb9509404146.11", "ce2afb9509404146.12"]
-    heading_directive: Present the process as ordered steps.
-    resolution_brief: What happens from inspection to follow-up when fleas are treated professionally.
+    heading_ids: [0d9658bf4877667b.1, ce2afb9509404146.1, ce2afb9509404146.12, ce2afb9509404146.5, ce2afb9509404146.11, ce2afb9509404146.6, ce2afb9509404146.7, ce2afb9509404146.8, ce2afb9509404146.9, ce2afb9509404146.10, 0d9658bf4877667b.15, 0d9658bf4877667b.16, 0d9658bf4877667b.17]
+    resolution_brief: What happens from inspection through treatment and ongoing protection.
     required_topics:
       - Inspection
       - Treatment
-      - Monitoring and follow-up
-  - topic: Preparing your home for flea treatment
+      - Monitoring and protection
+  - topic: Preventing fleas
     service: fleas
-    heading_ids: ["0f28483d1da39610.1"]
-    resolution_brief: What a homeowner should do before a flea treatment visit.
+    heading_ids: [ce2afb9509404146.14]
+    resolution_brief: How to keep fleas from coming back after treatment.
     required_topics:
-      - Vacuuming and laundry
-      - Pet arrangements
-      - Flea biology that makes prep matter
-  - topic: Preventing fleas from coming back
-    service: fleas
-    heading_ids: ["ce2afb9509404146.14"]
-    resolution_brief: How to keep fleas from returning after treatment.
-    required_topics:
-      - Ongoing pet treatment
+      - Pet care
       - Regular cleaning
-  - topic: Common flea control questions
+  - topic: Flea control FAQ
     service: fleas
-    heading_ids: ["0d9658bf4877667b.18"]
-    heading_directive: Use a question-and-answer format.
-    resolution_brief: Short answers to the questions people ask most about flea treatment.
+    heading_ids: [0d9658bf4877667b.18]
+    resolution_brief: Short answers to common questions about flea treatment.
     required_topics:
       - How long treatment takes to work
-      - Safety for pets and family
-      - Why fleas appear after treatment
+      - How to prepare the home
   - topic: Satisfaction guarantee
-    heading_ids: ["ce2afb9509404146.13"]
-    resolution_brief: Whether the provider's flea service carries a guarantee and what it covers.
+    heading_ids: [ce2afb9509404146.13]
+    resolution_brief: Whether a guarantee applies to flea treatment and what its terms are.
     required_topics:
       - What the guarantee covers
-  - topic: Why choose a flea control provider
-    heading_ids: ["0d9658bf4877667b.12", "0d9658bf4877667b.13", "0d9658bf4877667b.14", "ce2afb9509404146.2"]
-    resolution_brief: What sets the provider's flea service apart.
+  - topic: Provider credentials and approach
+    heading_ids: [0d9658bf4877667b.12, 0d9658bf4877667b.13, 0d9658bf4877667b.14, ce2afb9509404146.2]
+    resolution_brief: What training and experience the technicians bring to flea work.
     required_topics:
-      - Experience and training
+      - Training and licensing

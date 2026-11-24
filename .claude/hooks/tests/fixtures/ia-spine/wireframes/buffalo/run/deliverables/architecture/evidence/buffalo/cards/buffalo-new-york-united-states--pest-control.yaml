@@ -1,113 +1,99 @@
 read: buffalo-new-york-united-states--pest-control
 call:
   use: sections
-  rationale: Five usable page-1 results and seven digests share clear general pest subjects, such as common local pests, seasonal pressure, plan types, commercial service, reviews and service area. The digests show what the home and office pages should hold.
+  rationale: Five usable page-1 results and seven usable digests. They share general pest subjects (common Buffalo pests, seasons, plans, commercial service, local service area, reviews, FAQs). The headings show what a home or office page should hold.
 topics:
+  - topic: Pest control in Buffalo overview
+    heading_ids: [a87480d8d212b640.1, a87480d8d212b640.3, bd278e4e9f0f4b63.1, bd278e4e9f0f4b63.2, 373f2ffe9fe9bef7.1, 2d9d0f0c9c0d4ef3.2, 43b17600cfe4400e.6]
+    resolution_brief: What general pest control covers and what a Buffalo home or business gets from it.
+    required_topics:
+      - Removing current pests
+      - Preventing future problems
   - topic: Common pests in Buffalo
-    heading_ids: ["43b17600cfe4400e.3", "43b17600cfe4400e.4", "373f2ffe9fe9bef7.4", "a87480d8d212b640.10"]
-    resolution_brief: Which pests Buffalo homes and businesses deal with most.
+    heading_ids: [43b17600cfe4400e.3, 43b17600cfe4400e.4, 373f2ffe9fe9bef7.4, 9309292f14854efb.5, 9309292f14854efb.6, 9309292f14854efb.7, a87480d8d212b640.10, a87480d8d212b640.11, a87480d8d212b640.12, a87480d8d212b640.14, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 2d9d0f0c9c0d4ef3.4]
+    resolution_brief: Which pests Buffalo homes and businesses most often face.
     required_topics:
       - Rodents
-      - Insects such as ants and cockroaches
-      - Stinging insects
-  - topic: Pest services offered
-    heading_ids: ["9309292f14854efb.4", "9309292f14854efb.5", "9309292f14854efb.6", "9309292f14854efb.7", "373f2ffe9fe9bef7.6", "373f2ffe9fe9bef7.7", "373f2ffe9fe9bef7.8", "373f2ffe9fe9bef7.9", "373f2ffe9fe9bef7.10", "a87480d8d212b640.11", "a87480d8d212b640.12", "a87480d8d212b640.14", "2d9d0f0c9c0d4ef3.4"]
-    resolution_brief: Which pest services the provider offers and where each is explained.
-    required_topics:
-      - Service list by pest group
-      - Link to each service
-  - topic: Seasonal pest pressure in Buffalo
-    heading_ids: ["373f2ffe9fe9bef7.12", "a87480d8d212b640.7", "a87480d8d212b640.8"]
-    resolution_brief: How Buffalo's climate and seasons change which pests show up.
+      - Ants, cockroaches and bed bugs
+      - Nuisance wildlife
+  - topic: Seasonal pests and Buffalo climate
+    heading_ids: [373f2ffe9fe9bef7.12, a87480d8d212b640.7, a87480d8d212b640.8]
+    resolution_brief: How Buffalo weather drives pest activity through the year.
     required_topics:
       - Spring pests
       - Fall pests moving indoors
-      - Winter and freeze-thaw effects
-  - topic: Why store-bought treatments can backfire
-    heading_ids: ["2d9d0f0c9c0d4ef3.2"]
-    resolution_brief: Why DIY pest products often fail or make a problem worse.
-    required_topics:
-      - Scattering pests
-      - Treating symptoms not sources
   - topic: Pest prevention advice
-    heading_ids: ["9309292f14854efb.16"]
-    resolution_brief: Practical steps homeowners can take to prevent common pests.
+    heading_ids: [9309292f14854efb.16]
+    resolution_brief: Practical steps a homeowner can take to keep pests out.
     required_topics:
-      - Sealing entry points
+      - Sealing gaps
       - Food and moisture control
-  - topic: Ongoing and one-time pest plans
-    heading_ids: ["a87480d8d212b640.4", "a87480d8d212b640.5", "a87480d8d212b640.6", "373f2ffe9fe9bef7.13", "373f2ffe9fe9bef7.14", "373f2ffe9fe9bef7.15", "373f2ffe9fe9bef7.18"]
-    resolution_brief: Whether the provider offers recurring protection plans, one-time visits, or both, and what each includes.
+  - topic: Recurring and one-time plans
+    heading_ids: [a87480d8d212b640.4, a87480d8d212b640.5, a87480d8d212b640.6, 373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.18]
+    resolution_brief: Whether ongoing protection plans and one-time visits exist and how they differ.
     required_topics:
-      - Recurring plan coverage
+      - Ongoing plan coverage
       - One-time service
   - topic: Commercial pest control
-    heading_ids: ["a87480d8d212b640.9", "373f2ffe9fe9bef7.17", "373f2ffe9fe9bef7.19", "373f2ffe9fe9bef7.20", "373f2ffe9fe9bef7.21", "373f2ffe9fe9bef7.22", "373f2ffe9fe9bef7.23", "373f2ffe9fe9bef7.24", "373f2ffe9fe9bef7.25", "373f2ffe9fe9bef7.26", "373f2ffe9fe9bef7.27"]
-    resolution_brief: Whether the provider serves commercial properties and which kinds.
+    heading_ids: [a87480d8d212b640.9, 373f2ffe9fe9bef7.17, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.20, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.23, 373f2ffe9fe9bef7.24, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.26, 373f2ffe9fe9bef7.27]
+    resolution_brief: Which business and multi-unit property types pest service covers.
     required_topics:
-      - Property types served
-      - How commercial service differs
-  - topic: Company history and years in business
-    heading_ids: ["9309292f14854efb.1", "9309292f14854efb.3", "9309292f14854efb.14", "bd278e4e9f0f4b63.3", "cfdd8aaace655f25.1", "cfdd8aaace655f25.2"]
-    resolution_brief: How long the provider has operated in Buffalo and any change in ownership.
-    required_topics:
-      - Years in business
-      - Ownership history
-  - topic: Family-owned local company
-    heading_ids: ["9309292f14854efb.2"]
-    resolution_brief: Who owns the provider and how rooted it is in Buffalo.
+      - Restaurants and food businesses
+      - Multi-family and property management
+      - Other commercial sites
+  - topic: Ownership and years in business
+    heading_ids: [9309292f14854efb.1, 9309292f14854efb.14, 9309292f14854efb.2, 9309292f14854efb.3, 9309292f14854efb.4, cfdd8aaace655f25.1, cfdd8aaace655f25.2, bd278e4e9f0f4b63.3]
+    resolution_brief: Who owns the business and how long it has served Buffalo.
     required_topics:
       - Ownership
-      - Local roots
-  - topic: Real people answer the phone
-    heading_ids: ["9309292f14854efb.18"]
-    resolution_brief: Whether calls reach local staff rather than a call center.
-    required_topics:
-      - Who answers calls
+      - Years in business
   - topic: Satisfaction guarantee
-    heading_ids: ["2d9d0f0c9c0d4ef3.3", "43b17600cfe4400e.5"]
-    resolution_brief: Whether the provider's service carries a guarantee and what it covers.
+    heading_ids: [2d9d0f0c9c0d4ef3.3, 43b17600cfe4400e.5]
+    resolution_brief: Whether a guarantee applies and what its terms are.
     required_topics:
       - What the guarantee covers
-  - topic: Same-day service
-    heading_ids: ["373f2ffe9fe9bef7.3"]
-    resolution_brief: Whether the provider can treat on the day of the call.
+  - topic: Response time and live contact
+    heading_ids: [373f2ffe9fe9bef7.3, 9309292f14854efb.18]
+    resolution_brief: How quickly service can start and whether calls reach a local person.
     required_topics:
       - Same-day availability
-  - topic: Customer reviews
-    heading_ids: ["9309292f14854efb.8", "9309292f14854efb.9", "9309292f14854efb.10", "9309292f14854efb.11", "9309292f14854efb.12", "9309292f14854efb.13", "9309292f14854efb.15", "373f2ffe9fe9bef7.5"]
-    resolution_brief: What past customers say about the provider.
+      - Who answers the phone
+  - topic: Office location and hours
+    heading_ids: [2d9d0f0c9c0d4ef3.1, 373f2ffe9fe9bef7.2, a87480d8d212b640.17, 43b17600cfe4400e.1]
+    resolution_brief: Where the local office is and when it is open.
     required_topics:
-      - Customer quotes
-  - topic: Common pest control questions
-    heading_ids: ["a87480d8d212b640.16", "373f2ffe9fe9bef7.28"]
-    heading_directive: Use a question-and-answer format.
-    resolution_brief: Short answers to the questions Buffalo residents ask most about pest control.
+      - Address
+      - Office hours
+  - topic: Service area around Buffalo
+    heading_ids: [a87480d8d212b640.2, 9309292f14854efb.17]
+    resolution_brief: Which towns around Buffalo are covered.
+    required_topics:
+      - Buffalo and surrounding communities
+  - topic: Scheduling service
+    heading_ids: [bd278e4e9f0f4b63.4, cfdd8aaace655f25.3, cfdd8aaace655f25.4]
+    resolution_brief: How to request a visit.
+    required_topics:
+      - Ways to book
+  - topic: Pest control FAQ
+    heading_ids: [a87480d8d212b640.16, 373f2ffe9fe9bef7.28]
+    resolution_brief: Short answers to common questions about general pest control.
     required_topics:
       - How often service is needed
-      - Safety for family and pets
-      - What to expect on the first visit
-  - topic: Pest control service area around Buffalo
-    heading_ids: ["9309292f14854efb.17", "a87480d8d212b640.1", "a87480d8d212b640.2", "a87480d8d212b640.3", "a87480d8d212b640.17", "373f2ffe9fe9bef7.1", "373f2ffe9fe9bef7.2", "2d9d0f0c9c0d4ef3.1", "43b17600cfe4400e.1", "bd278e4e9f0f4b63.1", "bd278e4e9f0f4b63.2"]
-    resolution_brief: Which Buffalo neighborhoods and nearby towns are served and where the office is.
+      - What to do before a visit
+  - topic: Customer reviews
+    heading_ids: [9309292f14854efb.8, 9309292f14854efb.9, 9309292f14854efb.10, 9309292f14854efb.11, 9309292f14854efb.12, 9309292f14854efb.13, 9309292f14854efb.15, 373f2ffe9fe9bef7.5]
+    resolution_brief: What past customers say about pest service.
     required_topics:
-      - Towns and suburbs covered
-      - Office address
-  - topic: Booking pest control service
-    heading_ids: ["bd278e4e9f0f4b63.4", "cfdd8aaace655f25.3", "cfdd8aaace655f25.4", "43b17600cfe4400e.6"]
-    resolution_brief: How a customer books service and what happens next.
-    required_topics:
-      - How to make contact
-      - What the first visit covers
+      - Real customer feedback
   - topic: Termite control service
-    heading_ids: ["373f2ffe9fe9bef7.11", "373f2ffe9fe9bef7.16", "a87480d8d212b640.13"]
-    resolution_brief: Whether termite control is available and what a searcher needs to know about termites in Buffalo.
+    heading_ids: [a87480d8d212b640.13, 373f2ffe9fe9bef7.11, 373f2ffe9fe9bef7.16]
+    resolution_brief: Whether termites are a risk in Buffalo and how a searcher can get termite treatment.
     required_topics:
-      - Termite activity in Western New York
       - Signs of termites
+      - Treatment approach
   - topic: Wasp removal service
-    heading_ids: ["a87480d8d212b640.15"]
-    resolution_brief: What a searcher needs to know about wasp and stinging insect removal in Buffalo.
+    heading_ids: [a87480d8d212b640.15]
+    resolution_brief: How wasp and other stinging insect nests near the home are handled.
     required_topics:
-      - Wasp and hornet nests
-      - When to call for removal
+      - Nest risks
+      - Removal approach
