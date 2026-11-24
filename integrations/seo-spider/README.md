@@ -35,6 +35,7 @@ Runs a crawl on the VPS and downloads the results to your local project. This is
 Options:
 - `--config <name>` — use a saved crawl profile (see [spider-config.md](docs/spider-config.md)). A name listed in `settings.approved_profiles` uploads the committed `profiles/<name>.seospiderconfig` into the run's `profile\` folder and binds `structured_data_extraction`; any other name resolves on the VPS as before.
 - `--export-tier <core|extended|full>` — control how much data to export (default: `full`)
+- `--list <file>` — crawl only the URLs in a local file instead of a whole site (Screaming Frog list mode): the file is uploaded to the run's `list\` folder, `provenance.json` and `manifest.json` record its base name as `crawl_list`, and the run does not move `latest.json`. Refused when combined with `--skip-crawl`, when bare or empty, or when the path is missing, not a file, or empty. Unrelated to `.claude/skills/test-audit-technical-seo/scripts/build-redirect-inventory.ts --url-list`, a different tool.
 - `--skip-crawl <run-id>` — reuse a named prior run: download that run and write the manifest from its original `provenance.json`; a bare `--skip-crawl` or a missing remote run fails.
 
 ### `bun run integration seo-spider project --url <site>`
