@@ -96,15 +96,15 @@ bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
   --writer <writer_content_path> \
   --site-media-map <output_path>/public/site-media-map.json \
   --component-map <component_map> \
-  --assignment-manifest <composition_maps_path>/templates/assignment-manifest.json \
+  --assignment-manifest <composition_maps_path>/assignment-manifest.json \
   --meta-lookup <output_path>/src/data/shared/meta-lookup.json \
   --out <output_path>
 ```
 
-`--meta-lookup`, `--assignment-manifest`, and the media/component map
-flags bind only files that exist on disk; omit a flag whose file is
-absent (`--site-media-map` and `--component-map` are required on
-composition runs, so an absent map halts naming it).
+Use the composition root's assignment manifest for both families and
+custom pages. Omit `--assignment-manifest` or `--meta-lookup` when its file
+is absent. `--site-media-map` and `--component-map` are required on
+composition runs, so an absent map halts naming it.
 
 **Custom pages** — one invocation per slug, `--family pages` so output
 lands in `src/data/pages/`:
@@ -118,6 +118,7 @@ bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
   --writer <writer_content_path> \
   --site-media-map <output_path>/public/site-media-map.json \
   --component-map <component_map> \
+  --assignment-manifest <composition_maps_path>/assignment-manifest.json \
   --meta-lookup <output_path>/src/data/shared/meta-lookup.json \
   --out <output_path>
 ```

@@ -133,11 +133,11 @@ bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
   --family <key> --composition <composition_maps_path>/templates/<key>.json \
   --members <members JSON file> --writer-manifest <writer_content_path>/manifest.yaml \
   --writer <writer_content_path> --site-media-map <output_path>/public/site-media-map.json \
-  --component-map <component_map> --assignment-manifest <composition_maps_path>/templates/assignment-manifest.json \
+  --component-map <component_map> --assignment-manifest <composition_maps_path>/assignment-manifest.json \
   --meta-lookup <output_path>/src/data/shared/meta-lookup.json --out <output_path>
 ```
 
-One run per family key, one per custom page (`--family pages` with its `custom/<slug>.json`), one `--kind secondary` run over the secondary set, one `--kind status` run over the status set (`--meta-lookup` required). Misfits print `PAGE_DATA_MISFIT` and exit non-zero — halt and report. After the derivations pass, Steps 2-4 do not run on this lane; go to Step 5.
+One run per family key, one per custom page (`--family pages` with its `custom/<slug>.json`), one `--kind secondary` run over the secondary set, one `--kind status` run over the status set (`--meta-lookup` required). Both composition runs use the same root assignment manifest when present. Misfits print `PAGE_DATA_MISFIT` and exit non-zero — halt and report. After the derivations pass, Steps 2-4 do not run on this lane; go to Step 5.
 
 ### Step 2: Extract Content to JSON
 
