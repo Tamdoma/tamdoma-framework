@@ -1,15 +1,15 @@
 ---
-created: 2026-11-24
+created: 2026-11-25
 skill: test-audit-technical-seo
 mode: planning
 version: 2.0.0
-project: spine-local
+project: schema-spine
 business_name: Spine Plumbing Co
 business_type: SAB
 status: complete
 ---
 
-# SEO Meta Mapping: spine-local
+# SEO Meta Mapping: schema-spine
 
 ## Overview
 
@@ -36,10 +36,10 @@ This document provides the title tag, meta description and H1 for every route in
 
 | Page URL | Title Tag | Meta Description | H1 |
 |----------|-----------|------------------|----|
-| / | Harrison, OH Plumber for Homes & Shops \| Spine Plumbing Co | Scheduled plumbing service for Harrison homes and shops. Drain cleaning, pipe repair and fixture service. Call Spine Plumbing Co to book a visit in Harrison. | Plumber for Harrison Homes and Shops |
-| /services/drain-cleaning/ | Scheduled Drain Cleaning in Harrison, OH \| Spine Plumbing Co | Get slow or blocked drains flowing again with scheduled drain cleaning for homes and shops. Book a drain cleaning visit with Spine Plumbing Co in Harrison, OH. | Drain Cleaning in Harrison, OH |
-| /contact/ | Contact & Book a Visit in Harrison, OH \| Spine Plumbing Co | Contact Spine Plumbing Co in Harrison, OH. Call +1-555-013-4477, email dispatch@spine.example.com, or send the form to request a scheduled plumbing visit. | Contact Spine Plumbing Co to Book a Visit |
-| /thank-you/ | Your Visit Request Was Sent \| Spine Plumbing Co | Your request reached Spine Plumbing Co. Our Harrison office replies during open hours, Monday to Friday 8am to 6pm and Saturday 9am to 2pm. Thanks for writing. | Your Visit Request Was Sent |
+| / | Plumber - Harrison, OH - Call Us Today! | Spine Plumbing Co is the plumber for Harrison homes and shops. Scheduled drain cleaning, pipe repair and fixture service. Call +1-555-013-4477 to book today. | Plumber for Harrison Homes and Shops |
+| /services/drain-cleaning/ | Drain Cleaning - Harrison, OH - Call Us Today! | Clear clogged drains with scheduled drain cleaning from Spine Plumbing Co, for Harrison homes and shops. Call +1-555-013-4477 to book a visit in Harrison, OH. | Scheduled Drain Cleaning in Harrison |
+| /contact/ | Contact Your Harrison Plumber - Spine Plumbing Co | Contact Spine Plumbing Co, your Harrison plumber. Call +1-555-013-4477 or email dispatch@spine.example.com, Mon-Fri 8-6 and Sat 9-2, or request a visit online. | Contact Spine Plumbing Co, Your Harrison Plumber |
+| /thank-you/ | Request Received - Spine Plumbing Co | Your visit request reached Spine Plumbing Co. Our Harrison office replies in business hours, Mon-Fri 8-6 and Sat 9-2. Need us sooner? Call +1-555-013-4477. | Your Visit Request Was Sent |
 
 ---
 
@@ -51,9 +51,9 @@ This document provides the title tag, meta description and H1 for every route in
 |-------|-------|-------|
 | **URL** | / | - |
 | **Template** | HOME | - |
-| **Target Keyword** | - | page_brief has no read |
-| **Title Tag** | Harrison, OH Plumber for Homes & Shops \| Spine Plumbing Co | 58 |
-| **Meta Description** | Scheduled plumbing service for Harrison homes and shops. Drain cleaning, pipe repair and fixture service. Call Spine Plumbing Co to book a visit in Harrison. | 157 |
+| **Target Keyword** | plumber harrison | page-plan.yaml keyword |
+| **Title Tag** | Plumber - Harrison, OH - Call Us Today! | 39 |
+| **Meta Description** | Spine Plumbing Co is the plumber for Harrison homes and shops. Scheduled drain cleaning, pipe repair and fixture service. Call +1-555-013-4477 to book today. | 157 |
 | **H1** | Plumber for Harrison Homes and Shops | - |
 
 ---
@@ -64,10 +64,10 @@ This document provides the title tag, meta description and H1 for every route in
 |-------|-------|-------|
 | **URL** | /services/drain-cleaning/ | - |
 | **Template** | SERVICE | - |
-| **Target Keyword** | - | page_brief has no read |
-| **Title Tag** | Scheduled Drain Cleaning in Harrison, OH \| Spine Plumbing Co | 60 |
-| **Meta Description** | Get slow or blocked drains flowing again with scheduled drain cleaning for homes and shops. Book a drain cleaning visit with Spine Plumbing Co in Harrison, OH. | 159 |
-| **H1** | Drain Cleaning in Harrison, OH | - |
+| **Target Keyword** | drain cleaning harrison | page-plan.yaml keyword |
+| **Title Tag** | Drain Cleaning - Harrison, OH - Call Us Today! | 46 |
+| **Meta Description** | Clear clogged drains with scheduled drain cleaning from Spine Plumbing Co, for Harrison homes and shops. Call +1-555-013-4477 to book a visit in Harrison, OH. | 158 |
+| **H1** | Scheduled Drain Cleaning in Harrison | - |
 
 ---
 
@@ -76,11 +76,11 @@ This document provides the title tag, meta description and H1 for every route in
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /contact/ | - |
-| **Template** | SECONDARY | stem secondary-contact |
-| **Target Keyword** | - | page_brief has no read |
-| **Title Tag** | Contact & Book a Visit in Harrison, OH \| Spine Plumbing Co | 58 |
-| **Meta Description** | Contact Spine Plumbing Co in Harrison, OH. Call +1-555-013-4477, email dispatch@spine.example.com, or send the form to request a scheduled plumbing visit. | 154 |
-| **H1** | Contact Spine Plumbing Co to Book a Visit | - |
+| **Template** | SECONDARY | - |
+| **Target Keyword** | plumber contact harrison | page-plan.yaml keyword |
+| **Title Tag** | Contact Your Harrison Plumber - Spine Plumbing Co | 49 |
+| **Meta Description** | Contact Spine Plumbing Co, your Harrison plumber. Call +1-555-013-4477 or email dispatch@spine.example.com, Mon-Fri 8-6 and Sat 9-2, or request a visit online. | 159 |
+| **H1** | Contact Spine Plumbing Co, Your Harrison Plumber | - |
 
 ---
 
@@ -89,36 +89,17 @@ This document provides the title tag, meta description and H1 for every route in
 | Field | Value | Notes |
 |-------|-------|-------|
 | **URL** | /thank-you/ | - |
-| **Template** | SECONDARY | form confirmation outcome page |
-| **Target Keyword** | - | page_brief has no read |
-| **Title Tag** | Your Visit Request Was Sent \| Spine Plumbing Co | 47 |
-| **Meta Description** | Your request reached Spine Plumbing Co. Our Harrison office replies during open hours, Monday to Friday 8am to 6pm and Saturday 9am to 2pm. Thanks for writing. | 159 |
+| **Template** | SECONDARY | - |
+| **Target Keyword** | - | page-plan.yaml keyword |
+| **Title Tag** | Request Received - Spine Plumbing Co | 36 |
+| **Meta Description** | Your visit request reached Spine Plumbing Co. Our Harrison office replies in business hours, Mon-Fri 8-6 and Sat 9-2. Need us sooner? Call +1-555-013-4477. | 155 |
 | **H1** | Your Visit Request Was Sent | - |
-
----
-
-## Summary
-
-Generated by `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping meta-mapping.md`.
-
-| Route | Title Chars | Description Chars | Plan Violations |
-|-------|-------------|-------------------|-----------------|
-| / | 58 | 157 | none |
-| /services/drain-cleaning/ | 60 | 159 | none |
-| /contact/ | 58 | 154 | none |
-| /thank-you/ | 47 | 159 | none |
-
-`plan_violations`: `[]`
 
 ---
 
 ## Title Tag Guidelines Applied
 
-The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
-
-- **Brand:** Included at end with separator (` | `)
-- **Uniqueness:** Each page has distinct title
-- **Outcome page:** `/thank-you/` states the form outcome in its title and H1
+Every title tag follows the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines".
 
 ---
 
@@ -134,9 +115,24 @@ All descriptions follow these principles:
 
 ---
 
+## Summary
+
+Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping meta-mapping.md` (`plan` records and `plan_violations`).
+
+| Route | Title Length | Description Length | Plan Violations |
+|-------|--------------|--------------------|-----------------|
+| / | 39 | 157 | none |
+| /services/drain-cleaning/ | 46 | 158 | none |
+| /contact/ | 49 | 159 | none |
+| /thank-you/ | 36 | 155 | none |
+
+**plan_violations:** `[]`
+
+---
+
 ## Handoff Notes
 
 - **Deliverable:** Meta mapping for 4 pages
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** No route view carries a `page_brief` read, so every Target Keyword is `-`. The `/thank-you/` reply window comes from the hours in `business/info.md`. No record gives a faster reply time.
+- **Notes:** The commercial ending `Call Us Today!` is the one site-wide call to action. `/thank-you/` is a form confirmation page, so its title and H1 state the outcome.

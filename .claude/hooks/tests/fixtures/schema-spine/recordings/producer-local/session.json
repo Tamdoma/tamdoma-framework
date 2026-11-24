@@ -13,17 +13,17 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "session_id": "60495479-b908-4029-bf31-e04aeacae9f5",
+  "session_id": "c6cafd84-11b0-40cf-9f57-578175e4d848",
   "dispatches": [
     {
-      "session_id": "60495479-b908-4029-bf31-e04aeacae9f5",
+      "session_id": "c6cafd84-11b0-40cf-9f57-578175e4d848",
       "skill": "test-audit-technical-seo",
       "handoff_path": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-local.json",
-      "tool_use_id": "toolu_01CSKJJKTYiUbJHnMXF9UdcJ",
-      "agent_id": "a6986a167052bca7b",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/60495479-b908-4029-bf31-e04aeacae9f5/subagents/agent-a6986a167052bca7b.jsonl",
-      "dispatched_at": "2026-11-24T16:57:48.297Z",
-      "stopped_at": "2026-11-24T17:02:27.305Z"
+      "tool_use_id": "toolu_011vMiLjWmrkguHtqUd5sbuh",
+      "agent_id": "a85166c1d20652288",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/c6cafd84-11b0-40cf-9f57-578175e4d848/subagents/agent-a85166c1d20652288.jsonl",
+      "dispatched_at": "2026-11-24T23:12:49.815Z",
+      "stopped_at": "2026-11-24T23:16:18.231Z"
     }
   ]
 }
