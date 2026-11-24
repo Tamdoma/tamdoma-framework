@@ -43,10 +43,13 @@ const SITE_PACKAGES = join(
 );
 
 const runCheck = (siteRoot: string): { status: number; out: string } => {
-	const proc = spawnSync('bun', [CLI, siteRoot], { encoding: 'utf8' });
+	const proc = spawnSync('bun', [CLI, siteRoot], {
+		encoding: 'utf8',
+		env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' },
+	});
 	return {
 		status: proc.status ?? 1,
-		out: (proc.stdout + proc.stderr).trim(),
+		out: proc.stdout.trim(),
 	};
 };
 
@@ -962,7 +965,13 @@ describe('check-site-design pinned renderer prepare', () => {
 			writeFileSync(join(stubDir, 'render.js'), 'process.exit(0);\n');
 			writeFileSync(join(stubDir, 'runtimes.json'), JSON.stringify({ bun: [] }) + '\n');
 			const upgradePath = writeUpgrade(siteRoot, '1.99.9', ['site-1']);
-			const violations = await pinnedRendererViolations(siteRoot, skillDir);
+			process.env.SATELLITE_REVIEW_CAPTURE_STUB = '1';
+			let violations: Awaited<ReturnType<typeof pinnedRendererViolations>>;
+			try {
+				violations = await pinnedRendererViolations(siteRoot, skillDir);
+			} finally {
+				delete process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+			}
 			expect(violations).toHaveLength(1);
 			expect(violations[0].rule).toBe('RENDERER_RUNTIME_UNTESTED');
 			expect(violations[0].detail).toContain('1.99.9');

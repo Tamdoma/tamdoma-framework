@@ -242,7 +242,7 @@ describe('criterion 2: display.lines collection', () => {
 			homeTemplate: HOME_TEMPLATE_LINES,
 		});
 		try {
-			const proc = spawnSync('bun', [CHECK_CLI, siteRoot], { encoding: 'utf8' });
+			const proc = spawnSync('bun', [CHECK_CLI, siteRoot], { encoding: 'utf8', env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' } });
 			const out = `${proc.stdout}\n${proc.stderr}`;
 			expect(proc.status, out.slice(-800)).toBe(0);
 		} finally {
@@ -314,7 +314,7 @@ describe('criterion 3: sidecar contract halts', () => {
 	test('the save check prints the sidecar refusal as a rule line, not a crash', async () => {
 		const { siteRoot } = stageChainSite('c3-save', 'site-1', { sidecar: false });
 		try {
-			const proc = spawnSync('bun', [CHECK_CLI, siteRoot], { encoding: 'utf8' });
+			const proc = spawnSync('bun', [CHECK_CLI, siteRoot], { encoding: 'utf8', env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' } });
 			const out = `${proc.stdout}\n${proc.stderr}`;
 			expect(proc.status).toBe(1);
 			expect(out).toContain('INPUT_MISSING');

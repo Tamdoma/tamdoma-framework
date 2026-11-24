@@ -182,7 +182,7 @@ const runNetwork = (
 	const networkRoot = join(run.root, "seo", "satellite-network", networkId);
 	const r = spawnSync("bun", [CHECK, "--network", networkRoot], {
 		cwd: run.root,
-		env: { ...process.env, CLAUDE_PROJECT_DIR: run.root, TAMDOMA_TEST_SPEC_ROOT: run.specRoot },
+		env: { ...process.env, CLAUDE_PROJECT_DIR: run.root, TAMDOMA_TEST_SPEC_ROOT: run.specRoot, SATELLITE_REVIEW_CAPTURE_STUB: '1' },
 		encoding: "utf8",
 	});
 	return { status: r.status ?? 0, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };

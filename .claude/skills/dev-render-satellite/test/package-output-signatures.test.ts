@@ -115,7 +115,7 @@ const stylesheetOf = (staged: Staged): string => {
 };
 
 const runSaveCheck = (siteRoot: string): { status: number; out: string } => {
-	const proc = spawnSync('bun', [CHECK_CLI, siteRoot], { encoding: 'utf8' });
+	const proc = spawnSync('bun', [CHECK_CLI, siteRoot], { encoding: 'utf8', env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' } });
 	return { status: proc.status ?? 2, out: `${proc.stdout}\n${proc.stderr}` };
 };
 

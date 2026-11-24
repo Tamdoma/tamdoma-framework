@@ -139,7 +139,7 @@ describe("check-design-instructions", () => {
 					: "<main id=\"main\">" + unique.join("") + "</main>";
 				writeFileSync(join(packageDir, target), content);
 				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
-				const result: ReturnType<typeof spawnSync> = spawnSync("bun", [saveCheck, siteRoot], { encoding: "utf8" });
+				const result: ReturnType<typeof spawnSync> = spawnSync("bun", [saveCheck, siteRoot], { encoding: "utf8", env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' } });
 				expect(result.status, String(result.stdout) + String(result.stderr)).toBe(0);
 			}
 		} finally {

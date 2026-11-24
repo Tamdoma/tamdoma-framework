@@ -23,7 +23,7 @@ test('the save check rejects a design that fails the carrier rule on real body c
 			join(siteRoot, '05-design-system/site-design/templates/about.html'),
 			'<main>{{page.title}}<section class="text-red-500">{{{body}}}</section>{{site.name}}</main>',
 		);
-		const result: ReturnType<typeof spawnSync> = spawnSync('bun', [CLI, siteRoot], { encoding: 'utf8' });
+		const result: ReturnType<typeof spawnSync> = spawnSync('bun', [CLI, siteRoot], { encoding: 'utf8', env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1' } });
 		expect(result.status).toBe(1);
 		expect(String(result.stdout)).toContain('SITE_PACKAGE_CARRIER');
 		expect(String(result.stdout)).toContain('awards-and-recognition');
