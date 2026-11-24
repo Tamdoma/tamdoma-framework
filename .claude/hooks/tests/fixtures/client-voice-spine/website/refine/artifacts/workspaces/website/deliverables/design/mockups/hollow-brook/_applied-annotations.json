@@ -18,11 +18,20 @@
               "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
             }
           ],
-          "section_ids": ["hero"],
+          "section_ids": [
+            "hero"
+          ],
           "edit_evidence": {
-            "paths": ["final.html", "core-pages/homepage.md"],
-            "present": ["One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."],
-            "absent": ["You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking."]
+            "paths": [
+              "final.html",
+              "core-pages/homepage.md"
+            ],
+            "present": [
+              "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+            ],
+            "absent": [
+              "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking."
+            ]
           }
         },
         {
@@ -36,11 +45,20 @@
               "applied_text": "self-pay is $145 per visit, including your first evaluation"
             }
           ],
-          "section_ids": ["what-makes-us-different"],
+          "section_ids": [
+            "what-makes-us-different"
+          ],
           "edit_evidence": {
-            "paths": ["final.html", "core-pages/homepage.md"],
-            "present": ["self-pay is $145 per visit, including your first evaluation"],
-            "absent": ["self-pay is $145 per visit. Read"]
+            "paths": [
+              "final.html",
+              "core-pages/homepage.md"
+            ],
+            "present": [
+              "self-pay is $145 per visit, including your first evaluation"
+            ],
+            "absent": [
+              "self-pay is $145 per visit. Read"
+            ]
           }
         },
         {
@@ -49,20 +67,50 @@
           "disposition": "applied_content",
           "approved": true,
           "replacements": [
-            { "replaced_text": "Post-surgical rehabilitation", "applied_text": "Rehab after surgery" },
-            { "replaced_text": "Sports injury rehabilitation", "applied_text": "Sports and running injuries" },
-            { "replaced_text": "Pelvic floor therapy", "applied_text": "Pelvic health" },
-            { "replaced_text": "Vestibular and balance therapy", "applied_text": "Dizziness and balance" }
+            {
+              "replaced_text": "Post-surgical rehabilitation",
+              "applied_text": "Rehab after surgery"
+            },
+            {
+              "replaced_text": "Sports injury rehabilitation",
+              "applied_text": "Sports and running injuries"
+            },
+            {
+              "replaced_text": "Pelvic floor therapy",
+              "applied_text": "Pelvic health"
+            },
+            {
+              "replaced_text": "Vestibular and balance therapy",
+              "applied_text": "Dizziness and balance"
+            }
           ],
-          "section_ids": ["services-overview"],
+          "section_ids": [
+            "services-overview"
+          ],
           "edit_evidence": {
-            "paths": ["final.html", "core-pages/homepage.md"],
-            "present": ["Rehab after surgery", "Sports and running injuries", "Pelvic health", "Dizziness and balance"],
-            "absent": ["Post-surgical rehabilitation", "Sports injury rehabilitation", "Pelvic floor therapy", "Vestibular and balance therapy"]
+            "paths": [
+              "final.html",
+              "core-pages/homepage.md"
+            ],
+            "present": [
+              "Rehab after surgery",
+              "Sports and running injuries",
+              "Pelvic health",
+              "Dizziness and balance"
+            ],
+            "absent": [
+              "Post-surgical rehabilitation",
+              "Sports injury rehabilitation",
+              "Pelvic floor therapy",
+              "Vestibular and balance therapy"
+            ]
           }
         }
       ],
-      "touched_files": ["final.html", "core-pages/homepage.md"]
+      "touched_files": [
+        "final.html",
+        "core-pages/homepage.md"
+      ]
     }
   ]
 }

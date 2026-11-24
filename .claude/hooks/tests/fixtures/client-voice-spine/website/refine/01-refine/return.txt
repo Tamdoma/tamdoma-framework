@@ -1,22 +1,26 @@
-Refine round 1 is done. All 3 client annotations went into `final.html` as content edits, with the client's wording copied exactly. No annotation needs an operator decision.
+Refine round 1 is done. All 3 client annotations went into `final.html` as content edits. None went to the operator, and the layout, section order, styles and links are unchanged.
 
-1. **hb-a1 (hero):** the second paragraph now reads "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last." The same opening words also appear in the next section, but only the hero has the full sentence, so only the hero changed.
-2. **hb-a2 (pricing line):** it now reads "self-pay is $145 per visit, including your first evaluation". The new text contains the old text, so the check for removed text uses the longer `self-pay is $145 per visit. Read`. Otherwise the correct edit would fail that check forever.
-3. **hb-a3 (service headings):** all four were renamed, recorded as one entry with four replacement pairs. The lowercase link text "sports injury rehabilitation" in the paragraph is not a heading, so I left it alone.
+| Annotation | Section | Change |
+|---|---|---|
+| hb-a1 | hero | Second hero paragraph replaced with the client's exact wording. |
+| hb-a2 | what-makes-us-different | "self-pay is $145 per visit" extended to "…, including your first evaluation". |
+| hb-a3 | services-overview | The four service headings renamed exactly as asked (4 replacements). |
 
-Checks:
-- The review freshness check passed.
-- The section list and order match the base variant, and styles are unchanged.
-- The Lens manifest parser (`parseAppliedAnnotationsManifest`) accepts `_applied-annotations.json`.
-- I simulated the writer sync in memory: each old string appears exactly once in `homepage.md`, and every new/removed text check passed against `final.html` and the simulated page.
+**Checks:**
+- The freshness check passed (exit 0, review `accepted`).
+- `_applied-annotations.json` passed the Lens manifest parser.
+- In `final.html`, every new string is present and every old one is gone. Every old string exists in the writer page.
 
-**Still to do:** the writer's `apply-change` route has to write the 6 replacements into `homepage.md`, wrapped in the approved marker, before Lens resolve. I did not touch the writer file, as the refine rules require.
+**Decisions:**
+- For hb-a2 the old text survives inside the new text. So the "old text must be gone" check uses the wider string `self-pay is $145 per visit. Read`, and the recorded replacement span stays exact.
+- For hb-a3 I left the lowercase link text "sports injury rehabilitation" alone because it is not a heading.
+
+**Next step:** the writer homepage (`core-pages/homepage.md`) does not have these edits yet. The writer's `apply-change` sync has to write the 6 replacements, wrapped in the approved marker, before Lens resolve will pass.
 
 Files are in `<consumer>/.spec/workspaces/website/`:
 - `deliverables/design/mockups/hollow-brook/final.html`
 - `deliverables/design/mockups/hollow-brook/_applied-annotations.json`
 - `logs/design/design-create-mockup/2026-11-24-hollow-brook-refine.md`
-- `deliverables/writing/pages/hollow-brook/core-pages/homepage.md` (unchanged, waiting on the writer sync)
 
 DONE
 Log: /.spec/workspaces/website/logs/design/design-create-mockup/2026-11-24-hollow-brook-refine.md
