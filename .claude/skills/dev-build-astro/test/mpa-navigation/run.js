@@ -25,6 +25,14 @@ const scriptsDir = process.env.MPA_SCRIPTS_DIR ?? path.join(skillDir, 'scripts')
 const distDir = path.join(here, 'dist-mpa');
 const { run, createServer } = await import('./e2e-shared.mjs');
 
+// Playwright specs run under the e2e stage, in this order; verify-aliases
+// reads SPECS to attribute merge coverage to test:mpa-navigation.
+const SPECS = [
+  'e2e/form-archetype.spec.ts',
+  'e2e/mobile-nav.spec.ts',
+  'e2e/mpa.spec.ts',
+];
+
 const HEAD_SCAN_LIMIT_BYTES = 256 * 1024;
 const HEAD_TAG_SPECS = [
   ['canonical', /<link\b[^>]*>/gi, 'rel', 'canonical', 'href'],
@@ -141,6 +149,13 @@ async function main() {
       console.error('KIT_LIFECYCLE_DRIFT: lifecycle script in src/layouts/BaseLayout.astro differs from kit/pattern-layout-template.astro');
       failed = true;
     }
+  }
+  const kitMobileNav = path.join(kitDir, 'typed-mobile-nav-template.astro');
+  if (fs.existsSync(kitMobileNav)
+    && fs.readFileSync(kitMobileNav, 'utf8')
+      !== fs.readFileSync(path.join(sourceDir, 'src', 'components', 'TypedMobileNav.astro'), 'utf8')) {
+    console.error('KIT_MOBILE_NAV_DRIFT: src/components/TypedMobileNav.astro differs from kit/typed-mobile-nav-template.astro');
+    failed = true;
   }
   if (failed) process.exit(1);
 
@@ -267,7 +282,7 @@ async function main() {
 
   console.log('mpa-navigation: playwright test...');
   const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mpa-e2e-'));
-  const spec = await run('bunx', ['playwright', 'test', '--project=chromium', '--output=' + outputDir], { cwd: here, env: { ...process.env, MPA_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: process.env.TAMDOMA_BROWSER_HELPER ?? path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), } });
+  const spec = await run('bunx', ['playwright', 'test', ...SPECS, '--project=chromium', '--output=' + outputDir], { cwd: here, env: { ...process.env, MPA_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: process.env.TAMDOMA_BROWSER_HELPER ?? path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), } });
   process.stdout.write(spec.stdout);
   process.stderr.write(spec.stderr);
   if (spec.code !== 0) { console.error('mpa-navigation: playwright spec failed'); failed = true; }

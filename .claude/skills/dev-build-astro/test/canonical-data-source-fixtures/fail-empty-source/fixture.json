@@ -18,7 +18,6 @@
       ]
     },
     "mobile": {
-      "strategy": "accordion",
       "items": "inherit"
     },
     "footer": {

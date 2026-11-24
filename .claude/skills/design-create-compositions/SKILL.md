@@ -339,7 +339,6 @@ When `navigation.md` exists alongside the IA deliverable (checked in Step 2), pr
     ]
   },
   "mobile": {
-    "strategy": "accordion",
     "items": "inherit"
   },
   "footer": {

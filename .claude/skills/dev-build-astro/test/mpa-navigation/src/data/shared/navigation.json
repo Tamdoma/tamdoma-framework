@@ -1,0 +1,43 @@
+{
+  "logo": {
+    "alt": "MPA Fixture",
+    "href": "/"
+  },
+  "desktop": {
+    "items": [
+      {
+        "label": "Services",
+        "href": null,
+        "type": "dropdown",
+        "groups": [
+          {
+            "header": "Fixture pages",
+            "headerClickable": false,
+            "items": [
+              { "label": "About", "href": "/about" },
+              { "label": "Contact", "href": "/contact" }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Explore",
+        "href": null,
+        "type": "mega-menu",
+        "categories": [
+          {
+            "label": "Docs",
+            "featured": true,
+            "items": [
+              { "label": "Form error", "href": "/form-error" },
+              { "label": "Thank you", "href": "/thank-you" }
+            ]
+          }
+        ]
+      },
+      { "label": "Home", "href": "/", "type": "link" }
+    ]
+  },
+  "mobile": { "items": "inherit" },
+  "footer": { "columns": [] }
+}

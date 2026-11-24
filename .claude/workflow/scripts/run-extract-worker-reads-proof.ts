@@ -254,7 +254,7 @@ function seedFixture(): void {
         { type: 'link', label: 'Privacy', href: '/privacy/' },
       ],
     },
-    mobile: { strategy: 'accordion' },
+    mobile: { items: 'inherit' },
     footer: { columns: [] },
   }, null, 2) + '\n');
 

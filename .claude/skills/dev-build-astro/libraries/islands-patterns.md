@@ -36,7 +36,7 @@ Islands architecture means your page is mostly static HTML with isolated "island
 | Content Type | Why Static |
 |--------------|------------|
 | Navigation menus (flat links) | CSS handles hover states — no dropdown structure needed |
-| Navigation dropdowns/mega-menus | CSS `:hover`/`:focus-within` for desktop dropdown visibility, `<details>` for mobile accordion. Build explicitly from `comp-dropdown-*` / `comp-mega-menu-*` library definitions. "No JS" means no Svelte islands for desktop hover — it does NOT mean dropdown HTML structure is omitted. Island only if JS-dependent animation or keyboard trap management is required |
+| Navigation dropdowns/mega-menus | CSS `:hover`/`:focus-within` for desktop dropdown visibility; the mobile drawer runs on the kit template's inline `<script>`, not a Svelte island. Build explicitly from `comp-dropdown-*` / `comp-mega-menu-*` library definitions. "No JS" means no Svelte islands for desktop hover — it does NOT mean dropdown HTML structure is omitted. Island only if JS-dependent animation beyond the drawer is required |
 | Image galleries | CSS lightbox or link to full page |
 | Accordions | CSS `:target` or `<details>` element |
 | Tabs | CSS-only tabs or separate pages |

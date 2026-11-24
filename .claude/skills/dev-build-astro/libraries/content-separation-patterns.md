@@ -132,7 +132,6 @@ When `_navigation-spec.json` is available from compositions, navigation is hiera
     ]
   },
   "mobile": {
-    "strategy": "accordion",
     "items": "inherit"
   },
   "footer": {

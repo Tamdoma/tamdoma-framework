@@ -45,11 +45,15 @@ type MegaMenuItem = BaseNavItem & {
 type NavigationItem = LinkItem | CtaItem | DropdownItem | MegaMenuItem;
 
 type NavigationSpec = {
+  logo?: {
+    src?: string;
+    alt: string;
+    href?: string;
+  };
   desktop: {
     items: NavigationItem[];
   };
   mobile?: {
-    strategy: 'accordion' | 'drawer';
     items: 'inherit' | NavigationItem[];
   };
 };
@@ -60,82 +64,211 @@ interface Props {
 
 const { nav } = Astro.props as Props;
 const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === undefined ? nav.desktop.items : nav.mobile.items;
-const strategy = nav.mobile?.strategy ?? 'accordion';
 ---
 
-<div class:list={['typed-mobile-nav', `typed-mobile-nav--${strategy}`]}>
-  <ul class="typed-mobile-nav__list" role="list">
-    {mobileItems.map((item) => {
-      if (item.type === 'link') {
-        return (
-          <li class="typed-mobile-nav__item">
-            <a class="typed-mobile-nav__link" href={item.href}>{item.label}</a>
-          </li>
-        );
-      }
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-panel" aria-haspopup="dialog" aria-label="Menu">
+  <span class="menu-btn__lines" aria-hidden="true"><span></span><span></span><span></span></span>
+</button>
+<div id="mobile-nav" data-state="closed">
+  <div class="typed-mobile-nav__backdrop" data-nav-backdrop></div>
+  <div id="mobile-nav-panel" class="typed-mobile-nav__panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="typed-mobile-nav__head">
+      {nav.logo?.src && (
+        <a class="typed-mobile-nav__brand" href={nav.logo.href ?? '/'}>
+          <img src={nav.logo.src} alt={nav.logo.alt} class="typed-mobile-nav__logo" />
+        </a>
+      )}
+      <button class="typed-mobile-nav__close" type="button" data-nav-close aria-label="Close menu">&times;</button>
+    </div>
+    <nav class="typed-mobile-nav__nav">
+      <ul class="typed-mobile-nav__list" role="list">
+        {mobileItems.map((item) => {
+          if (item.type === 'link') {
+            return (
+              <li class="typed-mobile-nav__item">
+                <a class="typed-mobile-nav__link" href={item.href}>{item.label}</a>
+              </li>
+            );
+          }
 
-      if (item.type === 'cta') {
-        return (
-          <li class="typed-mobile-nav__item">
-            <a class="typed-mobile-nav__cta" href={item.href}>{item.label}</a>
-          </li>
-        );
-      }
+          if (item.type === 'cta') {
+            return (
+              <li class="typed-mobile-nav__item">
+                <a class="typed-mobile-nav__cta" href={item.href}>{item.label}</a>
+              </li>
+            );
+          }
 
-      if (item.type === 'dropdown') {
-        return (
-          <li class="typed-mobile-nav__item">
-            <details class="typed-mobile-nav__details">
-              <summary class="typed-mobile-nav__summary">{item.label}</summary>
-              <div class="typed-mobile-nav__panel" data-nav-panel-type="dropdown" data-nav-panel-label={item.label}>
-                {item.groups.map((group) => (
-                  <details class="typed-mobile-nav__nested" open>
-                    <summary class="typed-mobile-nav__nested-summary">
-                      {group.headerClickable ? (
-                        <a href={group.headerHref} class="typed-mobile-nav__nested-link">{group.header}</a>
-                      ) : (
-                        <span>{group.header}</span>
-                      )}
-                    </summary>
-                    <ul class="typed-mobile-nav__nested-list" role="list">
-                      {group.items.map((link) => (
-                        <li><a class="typed-mobile-nav__link" href={link.href}>{link.label}</a></li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-              </div>
-            </details>
-          </li>
-        );
-      }
-
-      return (
-        <li class="typed-mobile-nav__item">
-          <details class="typed-mobile-nav__details">
-            <summary class="typed-mobile-nav__summary">{item.label}</summary>
-            <div class="typed-mobile-nav__panel" data-nav-panel-type="mega-menu" data-nav-panel-label={item.label}>
-              {item.categories.map((category) => (
-                <details class="typed-mobile-nav__nested" open>
-                  <summary class:list={['typed-mobile-nav__nested-summary', category.featured && 'typed-mobile-nav__nested-summary--featured']}>
-                    {category.label}
-                  </summary>
-                  <ul class="typed-mobile-nav__nested-list" role="list">
-                    {category.items.map((link) => (
-                      <li><a class="typed-mobile-nav__link" href={link.href}>{link.label}</a></li>
+          if (item.type === 'dropdown') {
+            return (
+              <li class="typed-mobile-nav__item">
+                <details class="typed-mobile-nav__details">
+                  <summary class="typed-mobile-nav__summary">{item.label}</summary>
+                  <div class="typed-mobile-nav__panel-body" data-nav-panel-type="dropdown" data-nav-panel-label={item.label}>
+                    {item.groups.map((group) => (
+                      <details class="typed-mobile-nav__nested" open>
+                        <summary class="typed-mobile-nav__nested-summary">
+                          {group.headerClickable ? (
+                            <a href={group.headerHref} class="typed-mobile-nav__nested-link">{group.header}</a>
+                          ) : (
+                            <span>{group.header}</span>
+                          )}
+                        </summary>
+                        <ul class="typed-mobile-nav__nested-list" role="list">
+                          {group.items.map((link) => (
+                            <li><a class="typed-mobile-nav__link" href={link.href}>{link.label}</a></li>
+                          ))}
+                        </ul>
+                      </details>
                     ))}
-                  </ul>
+                  </div>
                 </details>
-              ))}
-            </div>
-          </details>
-        </li>
-      );
-    })}
-  </ul>
+              </li>
+            );
+          }
+
+          return (
+            <li class="typed-mobile-nav__item">
+              <details class="typed-mobile-nav__details">
+                <summary class="typed-mobile-nav__summary">{item.label}</summary>
+                <div class="typed-mobile-nav__panel-body" data-nav-panel-type="mega-menu" data-nav-panel-label={item.label}>
+                  {item.categories.map((category) => (
+                    <details class="typed-mobile-nav__nested" open>
+                      <summary class:list={['typed-mobile-nav__nested-summary', category.featured && 'typed-mobile-nav__nested-summary--featured']}>
+                        {category.label}
+                      </summary>
+                      <ul class="typed-mobile-nav__nested-list" role="list">
+                        {category.items.map((link) => (
+                          <li><a class="typed-mobile-nav__link" href={link.href}>{link.label}</a></li>
+                        ))}
+                      </ul>
+                    </details>
+                  ))}
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  </div>
 </div>
 
 <style>
+  .menu-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    padding: var(--space-2, 0.5rem);
+    /* Pinned so the opener is always clickable: an in-flow button scrolled out
+       of view is dragged back by click-time scroll-into-view, which clobbers
+       the scroll position captured for the lock. */
+    position: fixed;
+    top: var(--space-3, 0.75rem);
+    right: var(--space-4, 1rem);
+    z-index: 40;
+  }
+
+  .menu-btn__lines {
+    display: grid;
+    gap: 5px;
+  }
+
+  .menu-btn__lines span {
+    display: block;
+    width: 1.5rem;
+    height: 2px;
+    background: currentColor;
+  }
+
+  .typed-mobile-nav__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--color-overlay, rgb(0 0 0 / .55));
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-duration-base, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      visibility 0s var(--motion-duration-base, 300ms);
+  }
+
+  .typed-mobile-nav__panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 51;
+    width: min(85%, 24rem);
+    height: 100%;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface, #ffffff);
+    color: var(--color-text, #111827);
+    box-shadow: var(--shadow-drawer, -8px 0 24px rgb(15 23 42 / 0.16));
+    transform: translateX(100%);
+    visibility: hidden;
+    transition:
+      transform var(--motion-duration-base, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      visibility 0s var(--motion-duration-base, 300ms);
+  }
+
+  #mobile-nav[data-state='open'] .typed-mobile-nav__backdrop {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity var(--motion-duration-base, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      visibility 0s;
+  }
+
+  #mobile-nav[data-state='open'] .typed-mobile-nav__panel {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform var(--motion-duration-base, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      visibility 0s;
+  }
+
+  .typed-mobile-nav__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3, 0.75rem);
+    padding: var(--space-4, 1rem);
+    border-bottom: 1px solid var(--color-border, #e5e7eb);
+  }
+
+  .typed-mobile-nav__brand {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .typed-mobile-nav__logo {
+    display: block;
+    max-height: 2.5rem;
+    width: auto;
+  }
+
+  .typed-mobile-nav__close {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: inherit;
+    padding: var(--space-2, 0.5rem);
+  }
+
+  .typed-mobile-nav__nav {
+    overflow-y: auto;
+    padding: var(--space-4, 1rem);
+  }
+
   .typed-mobile-nav__list,
   .typed-mobile-nav__nested-list {
     display: grid;
@@ -159,7 +292,7 @@ const strategy = nav.mobile?.strategy ?? 'accordion';
     font-weight: 700;
   }
 
-  .typed-mobile-nav__panel {
+  .typed-mobile-nav__panel-body {
     display: grid;
     gap: var(--space-3, 0.75rem);
     padding: 0 0 var(--space-4, 1rem) var(--space-4, 1rem);
@@ -181,4 +314,122 @@ const strategy = nav.mobile?.strategy ?? 'accordion';
   .typed-mobile-nav__nested-summary--featured {
     color: var(--color-primary, #111827);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    #mobile-nav[data-state] .typed-mobile-nav__backdrop,
+    #mobile-nav[data-state] .typed-mobile-nav__panel {
+      transition-duration: 0s;
+      transition-delay: 0s;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .menu-btn,
+    #mobile-nav {
+      display: none;
+    }
+  }
 </style>
+
+<script>
+  function initMobileNav() {
+    document.querySelectorAll('#mobile-nav').forEach((drawer) => {
+      if (drawer.getAttribute('data-mobile-nav-ready') === 'true') {
+        return;
+      }
+
+      drawer.setAttribute('data-mobile-nav-ready', 'true');
+
+      const menuBtn = document.querySelector('.menu-btn');
+      const drawerPanel = drawer.querySelector('#mobile-nav-panel');
+      const desktop = window.matchMedia('(min-width: 1024px)');
+
+      if (!(menuBtn instanceof HTMLElement) || !(drawerPanel instanceof HTMLElement)) {
+        return;
+      }
+
+      const isOpen = () => drawer.getAttribute('data-state') === 'open';
+      let lockedScrollY = 0;
+
+      const setMenu = (open) => {
+        if (open === isOpen()) {
+          return;
+        }
+        drawer.setAttribute('data-state', open ? 'open' : 'closed');
+        menuBtn.setAttribute('aria-expanded', String(open));
+        document.body.style.overflow = open ? 'hidden' : '';
+        if (open) {
+          lockedScrollY = window.scrollY;
+          document.body.style.position = 'fixed';
+          document.body.style.top = `-${lockedScrollY}px`;
+          document.body.style.left = '0';
+          document.body.style.right = '0';
+        } else {
+          document.body.style.position = '';
+          document.body.style.top = '';
+          document.body.style.left = '';
+          document.body.style.right = '';
+          window.scrollTo(0, lockedScrollY);
+        }
+        const focusTarget = open ? drawerPanel.querySelector('[data-nav-close]') : menuBtn;
+        if (focusTarget instanceof HTMLElement) {
+          focusTarget.focus({ preventScroll: true });
+        }
+      };
+
+      menuBtn.addEventListener('click', () => setMenu(true));
+
+      drawer.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('[data-nav-close], [data-nav-backdrop], a[href]')) {
+          setMenu(false);
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (!isOpen()) {
+          return;
+        }
+
+        if (event.key === 'Escape') {
+          setMenu(false);
+          return;
+        }
+
+        if (event.key === 'Tab') {
+          const focusables = Array.from(
+            drawerPanel.querySelectorAll('a[href], button, summary')
+          ).filter((el) => el.offsetParent !== null);
+
+          if (focusables.length === 0) {
+            return;
+          }
+
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement;
+
+          if (event.shiftKey && active === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      desktop.addEventListener('change', () => {
+        if (desktop.matches && isOpen()) {
+          setMenu(false);
+        }
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', initMobileNav);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      initMobileNav();
+    }
+  });
+</script>
