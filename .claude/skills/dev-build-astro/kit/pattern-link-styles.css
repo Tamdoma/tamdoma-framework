@@ -1,7 +1,10 @@
-@layer components {
-  /* Canonical body-link container list, copied verbatim to the mockup template and the contrast checker. */
-  :where(main p, main td, main th, main dd, main blockquote, main figcaption) a:not([class]) {
-    color: var(--role-link, currentColor);
-    text-decoration: underline;
-  }
+/* Unlayered on purpose: the setup phase imports this file with
+   `layer(components)`, and a wrapper here would nest it in
+   components.components, losing `color` to a carried bare
+   `a { color: inherit; }` in the direct components layer.
+   Canonical body-link container list, copied verbatim to the mockup
+   template and the contrast checker. */
+:where(main p, main td, main th, main dd, main blockquote, main figcaption) a:not([class]) {
+  color: var(--role-link, currentColor);
+  text-decoration: underline;
 }
