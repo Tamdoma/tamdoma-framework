@@ -734,7 +734,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - Content edits recorded for the writer sync below
 - One appended round block in `_applied-annotations.json` beside `final.html`
 
-**Writer sync:** When the new round block has `applied_content` entries, the orchestrator dispatches `write-draft-landing-copy` with `mode: direct`, `route: apply-change` and `phase: copy-execution` on the handoff — an earlier-phase dispatch, legal while this gate is pending. `inputs.landing_copy_path` is the landing copy page those entries name, and `inputs.applied_annotations_path` is the `_applied-annotations.json` beside `final.html`. The writer applies each entry's `applied_text`. Refine never writes the writer page.
+**Writer sync:** When the new round block has `applied_content` entries, the orchestrator dispatches `write-draft-landing-copy` with `mode: direct`, `route: apply-change` and `phase: copy-execution` on the handoff — an earlier-phase dispatch, legal while this gate is pending. `inputs.landing_copy_path` is the landing copy page those entries name, and `inputs.applied_annotations_path` is the `_applied-annotations.json` beside `final.html`. The writer applies each entry's `replacements`. Refine never writes the writer page.
 
 **Verification:** After refine returns, and after the writer sync when it ran, the orchestrator runs `bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff <refine handoff path>`, which pairs `final.html` with the writer pages. A non-zero exit is `HALT: REFINE_COVERAGE_FAILURE` before the checkpoint. No separate verification phase follows.
 

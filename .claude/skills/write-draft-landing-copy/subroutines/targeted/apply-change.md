@@ -33,6 +33,6 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 
 When `applied_annotations_path` is present, the change is every `applied_content` entry of its latest round block, written into the `landing_copy_path` page. The handoff objective only names the round.
 
-1. For each entry, find its `edit_evidence.absent` literal on the page. Inside that literal, replace `replaced_text` with `applied_text`, byte for byte. Text around `replaced_text` stays as it is. Never rephrase `applied_text`.
-2. When an entry's `absent` literal is not on the page, change nothing for that entry and list it in the log's `## Handoff Notes`.
+1. For each entry and each of its `replacements`, find an `edit_evidence.absent` literal on the page that contains `replaced_text`. Inside that literal, replace `replaced_text` with `applied_text`, byte for byte. Text around `replaced_text` stays as it is. Never rephrase `applied_text`.
+2. When a pair's `absent` literal is not on the page, change nothing for that pair and list it in the log's `## Handoff Notes`.
 3. Change nothing else.
