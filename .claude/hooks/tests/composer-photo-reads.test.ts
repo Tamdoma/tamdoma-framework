@@ -144,10 +144,28 @@ writeFixture('.spec/shared/business/media/photos/README.md', '# photo notes\n');
 for (const stub of ['in/component-map.json', 'in/tokens.yaml', 'in/wireframe.md', 'in/evidence.html', 'in/home.md']) {
   writeFixture(stub, '# stub\n');
 }
-// The repair unit's `path` (existing composition) must resolve under
+// The repair units' `path` (existing composition) must resolve under
 // output_dir — reads.repair existence-checks it.
 writeFixture('out/compositions/custom/home.json', '{"$schema":"composition-v1","sections":[]}\n');
+writeFixture('out/compositions/custom/landing.json', '{"$schema":"composition-v1","sections":[]}\n');
 writeFixture('objective.txt', 'Compose the planned units.\n');
+// The planner manifest the repair join resolves at <output_dir>/manifest.yaml
+// is deliberately stale (F4): the README landed after prep, so `home` carries
+// only the map, and `landing`'s row carries a deleted notes path. The audit
+// derives photo keys at audit time and its declaration must survive the join.
+writeFixture('out/compositions/manifest.yaml', yaml.dump({
+  blueprint: 'fixture',
+  units: [
+    {
+      unit_id: 'home',
+      source_paths: [PHOTO_MAP],
+    },
+    {
+      unit_id: 'landing',
+      source_paths: [PHOTO_MAP, '/.spec/shared/business/media/photos/NOTES-GONE.md'],
+    },
+  ],
+}));
 
 const createUnit = (unitId: string): Record<string, unknown> => ({
   unit_id: unitId,
@@ -295,6 +313,19 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
         photo_map_path: PHOTO_MAP,
         photo_notes_path: PHOTO_NOTES,
         source_paths: [PHOTO_MAP, PHOTO_NOTES],
+      }, {
+        unit_id: 'landing',
+        kind: 'missing_slots',
+        path: 'custom/landing.json',
+        spec_path: rootRef('in/wireframe.md'),
+        items: ['page landing section hero slot image: missing'],
+        content_files: [rootRef('in/home.md')],
+        component_map_path: rootRef('in/component-map.json'),
+        tokens_path: rootRef('in/tokens.yaml'),
+        wireframe_path: rootRef('in/wireframe.md'),
+        photo_map_path: null,
+        photo_notes_path: null,
+        source_paths: [],
       }],
     }, null, 2) + '\n');
     const emit = run(['bun', gateRepairs, 'emit', rel(findingsFile), rel(path.join(runDir, 'repairs.json'))]);
@@ -309,12 +340,17 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
     ]);
     expect(repaired.code, 'repair exited ' + repaired.code + ': ' + repaired.stderr + repaired.stdout).toBe(0);
     const items = emittedItems(path.join(scratch.root, repairDir));
-    expect(items.length).toBe(1);
+    expect(items.length).toBe(2);
     const item = items[0]!;
     expect(item.repair?.kind).toBe('missing_slots');
     expect(item.photo_map_path).toBe(PHOTO_MAP);
     expect(item.photo_notes_path).toBe(PHOTO_NOTES);
+    // The audit-derived list survives the planner-manifest join: prep declared
+    // only the map, the README landed after prep and the audit declares both.
     expect(item.source_paths).toEqual([PHOTO_MAP, PHOTO_NOTES]);
+    // An explicit empty audit list owns the declaration too: the planner's
+    // stale notes path does not resurrect.
+    expect(items[1]!.source_paths).toEqual([]);
     expect(checkReads(items).code).toBe(0);
   });
 });
@@ -352,6 +388,22 @@ describe('P4: the declared photo paths pass the business-read guard', () => {
           { cwd: scratch.root, env });
         expect(refused.exitCode).toBe(2);
         expect(refused.stdout + '\n' + refused.stderr).toContain('business-read-undeclared');
+        // The repair handoff's window admits the README the audit declared
+        // after prep, carried through the manifest join on source_paths.
+        const repairFile = fs.readdirSync(path.join(scratch.root, 'handoffs-repair'))
+          .filter((f) => f.endsWith('.json'))
+          .map((f) => path.join(scratch.root, 'handoffs-repair', f))[0]!;
+        const repairHandoff = JSON.parse(fs.readFileSync(repairFile, 'utf8')) as Parameters<typeof buildDeclaredOutputAuthority>[1];
+        const repairRel = '/' + path.relative(scratch.root, repairFile);
+        openDeclaredOutputWindow(normalizeRepoRelative(repairRel), buildDeclaredOutputAuthority(repairRel, repairHandoff));
+        try {
+          const notes = runCliHook('pretool/pretool-read.ts',
+            { tool_name: 'Read', tool_input: { file_path: PHOTO_NOTES.slice(1) }, cwd: scratch.root, agent_id: 'composer-photo-reads-agent' },
+            { cwd: scratch.root, env });
+          expect(notes.exitCode, 'repair-unit notes read stderr=' + notes.stderr.slice(0, 400)).toBe(0);
+        } finally {
+          closeDeclaredOutputWindow(normalizeRepoRelative(repairRel));
+        }
       } finally {
         closeDeclaredOutputWindow(normalizeRepoRelative(handoffRel));
       }
