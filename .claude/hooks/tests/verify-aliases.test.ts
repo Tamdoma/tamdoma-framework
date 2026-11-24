@@ -212,35 +212,75 @@ function ignoredByPatterns(entry: string, patterns: string[]): boolean {
 }
 
 const leadTriggerRunner: string = '.claude/skills/dev-build-astro/test/lead-trigger/run.js';
+const mpaNavigationRunner: string = '.claude/skills/dev-build-astro/test/mpa-navigation/run.js';
 
-function leadTriggerProjectSpecs(tree: TreeAccess): string[] {
-  if (tree.readFile === undefined) throw new Error(`Cannot read ${leadTriggerRunner}`);
+// Runners that launch playwright inside a verify step but never name their
+// specs in package.json: each declares a literal array (PROJECTS objects or
+// SPECS strings) the coverage map expands instead.
+const specRunners: Map<string, string> = new Map([
+  [leadTriggerRunner, 'PROJECTS'],
+  [mpaNavigationRunner, 'SPECS'],
+]);
+
+function runnerProjectSpecs(runner: string, arrayName: string, tree: TreeAccess): string[] {
+  if (tree.readFile === undefined) return [];
+  let sourceText: string;
+  try {
+    sourceText = tree.readFile(runner);
+  } catch {
+    // A base tree without this runner declares no specs through it.
+    return [];
+  }
   const source: ts.SourceFile = ts.createSourceFile(
-    leadTriggerRunner, tree.readFile(leadTriggerRunner), ts.ScriptTarget.Latest, true,
+    runner, sourceText, ts.ScriptTarget.Latest, true,
   );
   const projects: ts.VariableDeclaration | undefined = source.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
-    .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === 'PROJECTS');
-  if (projects?.initializer === undefined || !ts.isArrayLiteralExpression(projects.initializer)) {
-    throw new Error(`${leadTriggerRunner}: expected a PROJECTS array`);
+    .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === arrayName);
+  if (projects === undefined) {
+    // A base revision of a runner that predates the declaration contributes
+    // no specs; its files read as uncovered there, which is what they were.
+    return [];
+  }
+  if (projects.initializer === undefined || !ts.isArrayLiteralExpression(projects.initializer)) {
+    throw new Error(`${runner}: expected a ${arrayName} array`);
   }
   return projects.initializer.elements.map((project): string => {
-    if (!ts.isObjectLiteralExpression(project)) throw new Error(`${leadTriggerRunner}: expected a project object`);
-    const spec: ts.PropertyAssignment | undefined = project.properties
-      .filter(ts.isPropertyAssignment)
-      .find((property) => ts.isIdentifier(property.name) && property.name.text === 'spec');
-    if (spec === undefined || !ts.isStringLiteral(spec.initializer)) {
-      throw new Error(`${leadTriggerRunner}: expected a literal project spec`);
+    let specText: string;
+    if (ts.isObjectLiteralExpression(project)) {
+      const spec: ts.PropertyAssignment | undefined = project.properties
+        .filter(ts.isPropertyAssignment)
+        .find((property) => ts.isIdentifier(property.name) && property.name.text === 'spec');
+      if (spec === undefined || !ts.isStringLiteral(spec.initializer)) {
+        throw new Error(`${runner}: expected a literal project spec`);
+      }
+      specText = spec.initializer.text;
+    } else if (ts.isStringLiteral(project)) {
+      specText = project.text;
+    } else {
+      throw new Error(`${runner}: expected a project object or spec string`);
     }
-    return path.posix.join(path.posix.dirname(leadTriggerRunner), spec.initializer.text);
+    return path.posix.join(path.posix.dirname(runner), specText);
   });
 }
 
 function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
   const body = scripts[name];
   if (typeof body !== 'string') return [];
-  const files = new Set<string>(body.trim() === `node ${leadTriggerRunner}` ? leadTriggerProjectSpecs(tree) : []);
+  const files = new Set<string>();
+  for (const segment of body.split('&&')) {
+    const tokens = segment.trim().split(/\s+/);
+    const nodeIndex = tokens.indexOf('node');
+    if (nodeIndex !== -1) {
+      const declaration = specRunners.get(normalizeTestArg(tokens[nodeIndex + 1] ?? ''));
+      if (declaration !== undefined) {
+        for (const specFile of runnerProjectSpecs(tokens[nodeIndex + 1], declaration, tree)) {
+          files.add(specFile);
+        }
+      }
+    }
+  }
   for (const invocation of bunTestInvocations(body)) {
     for (const arg of invocation.paths) {
       if (arg.startsWith('.') && !arg.startsWith('./')) {
