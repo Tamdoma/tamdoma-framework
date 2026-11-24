@@ -195,7 +195,8 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan\'s client link — a footer-placement site\'s chrome carries {{{client_link}}} in its footer, and every sitemap route\'s client-anchor count, position, text and target match the audit\'s link payload rule. Every {{{client_link}}} slot in chrome.html sits alone in its own block: its nearest non-inline ancestor holds no text other than the slot and no non-inline child elements (inline wrappers ' + facts.clientLinkInlineTags.join(', ') + ' allowed).',
     'SITE_PACKAGE_REACHABILITY: reachability is judged on rendered links by this save check and the audit, so every indexable page needs a link chain from home through chrome or content — nav_routes remains only the menu selection.',
     'SITE_PACKAGE_TEXT_REPEAT: the network save pass (`bun .claude/skills/_shared/scripts/check-site-design.ts --network <network_root>`, run once per design round after its site packages are saved) refuses each site whose package literal text repeats another site\'s text from any source — a literal heading at any length and other literal text of four words or more, plan-made page titles such as "Contact" included — naming the text and the other sites. Bindings are never compared, and refused sites take a design-review-request repair like the gate\'s other violations.',
-    'SITE_PACKAGE_CSS_CONTENT: content values must be glyph-only strings, counters, quote keywords, non-external url() or none|normal — letters, digits, attr(), var() and other functions refuse.'
+    'SITE_PACKAGE_CSS_CONTENT: content values must be glyph-only strings, counters, quote keywords, non-external url() or none|normal — letters, digits, attr(), var() and other functions refuse.',
+    'SITE_PACKAGE_PHOTO_PIXELS: photos render as supplied; the package frames them (crop, shape, size, position) and never changes their pixels — filter passes only none or a list of drop-shadow(), backdrop-filter only none or blur(), mix-blend-mode and background-blend-mode only normal, and var(), initial, unset and revert refuse in any of them.'
   ].join('\n');
 }
 
@@ -685,7 +686,7 @@ export function validateSitePackage(packageDir: string, requiredKinds: readonly 
     }
   }
 
-  violations.push(...checkPackageCssContent(packageDir, pkg));
+  violations.push(...checkPackageCssDecls(packageDir, pkg));
   return violations;
 }
 
@@ -871,12 +872,15 @@ export function checkPackagePinning(
   return violations;
 }
 
-// ---------- CSS content rule (network-text-gates D9) ----------
-// content values that render words refuse wherever the package declares
-// them: the stylesheet, <style> blocks and style attributes in chrome and
-// templates. Legal output is non-textual by construction — glyph-only
-// strings, counters, quote keywords, non-external url() or none|normal —
-// so a letter or digit, attr()/var() or any other function is a violation.
+// ---------- CSS declaration rules (network-text-gates D9, photos-render-as-supplied D1-D3) ----------
+// Two rules share one source list and one parse per source, running
+// wherever the package declares CSS — the stylesheet, <style> blocks and
+// style attributes in chrome and templates. SITE_PACKAGE_CSS_CONTENT
+// refuses content values that render words: legal output is non-textual
+// by construction — glyph-only strings, counters, quote keywords,
+// non-external url() or none|normal — so a letter or digit, attr()/var()
+// or any other function is a violation. SITE_PACKAGE_PHOTO_PIXELS
+// refuses declarations that change a photo's pixels (PHOTO_PIXEL_PROPS).
 
 const CONTENT_QUOTE_KEYWORDS: ReadonlySet<string> = new Set([
   'open-quote', 'close-quote', 'no-open-quote', 'no-close-quote',
@@ -917,14 +921,40 @@ const contentNodeOk = (node: valueParser.Node): boolean => {
 const contentValueOk = (value: string): boolean =>
   valueParser(value).nodes.every(contentNodeOk);
 
+// SITE_PACKAGE_PHOTO_PIXELS (photos-render-as-supplied D2/D3): the
+// properties that can repaint a photo's pixels. A value may frame the
+// photo — drop-shadow() under filter, blur() under backdrop-filter — or
+// declare no effect at all (none / normal); every other shape, every
+// var() at any depth and every global keyword refuses.
+const PHOTO_PIXEL_PROPS = ['filter', 'backdrop-filter', 'mix-blend-mode', 'background-blend-mode'] as const;
+
+const cssPropName = (prop: string): string =>
+  cssUnescape(prop).toLowerCase().replace(/^-webkit-/, '');
+
+const photoPixelsValueOk = (prop: string, value: string): boolean => {
+  const parsed = valueParser(value);
+  let hasVar = false;
+  parsed.walk((node) => {
+    if (node.type === 'function' && node.value.toLowerCase() === 'var') hasVar = true;
+  });
+  if (hasVar) return false;
+  const nodes = parsed.nodes.filter((node) => node.type !== 'space');
+  if (nodes.length === 0) return false;
+  if (prop === 'filter' || prop === 'backdrop-filter') {
+    if (nodes.length === 1 && nodes[0].type === 'word' && nodes[0].value.toLowerCase() === 'none') return true;
+    const allowed = prop === 'filter' ? 'drop-shadow' : 'blur';
+    return nodes.every((node) => node.type === 'function' && node.value.toLowerCase() === allowed);
+  }
+  return nodes.length === 1 && nodes[0].type === 'word' && nodes[0].value.toLowerCase() === 'normal';
+};
+
 const declSourceLabel = (decl: Declaration, attributeSource: boolean): string => {
   if (attributeSource) return 'style attribute';
   const parent = decl.parent;
   return parent !== undefined && parent.type === 'rule' ? (parent as Rule).selector : 'top level';
 };
 
-export function checkPackageCssContent(packageDir: string, pkg: SitePackage): SitePackageViolation[] {
-  const violations: SitePackageViolation[] = [];
+const packageCssSources = (packageDir: string, pkg: SitePackage): { name: string; css: string; attribute: boolean }[] => {
   const sources: { name: string; css: string; attribute: boolean }[] = [];
   const read = (rel: string): string | null => {
     const path = join(packageDir, rel);
@@ -945,7 +975,12 @@ export function checkPackageCssContent(packageDir: string, pkg: SitePackage): Si
       sources.push({ name: rel, css: 'a{' + value + '}', attribute: true });
     }
   }
-  for (const source of sources) {
+  return sources;
+};
+
+const checkPackageCssDecls = (packageDir: string, pkg: SitePackage): SitePackageViolation[] => {
+  const violations: SitePackageViolation[] = [];
+  for (const source of packageCssSources(packageDir, pkg)) {
     let root: Root;
     try {
       root = postcss.parse(source.css);
@@ -955,15 +990,26 @@ export function checkPackageCssContent(packageDir: string, pkg: SitePackage): Si
       continue;
     }
     root.walkDecls((decl) => {
-      if (cssUnescape(decl.prop).toLowerCase() !== 'content') return;
-      if (contentValueOk(decl.value)) return;
-      violations.push(violation(
-        'SITE_PACKAGE_CSS_CONTENT',
-        source.name + ': ' + declSourceLabel(decl, source.attribute) + ': content ' + decl.value,
-      ));
+      if (cssUnescape(decl.prop).toLowerCase() === 'content' && !contentValueOk(decl.value)) {
+        violations.push(violation(
+          'SITE_PACKAGE_CSS_CONTENT',
+          source.name + ': ' + declSourceLabel(decl, source.attribute) + ': content ' + decl.value,
+        ));
+      }
+      const prop = cssPropName(decl.prop);
+      if ((PHOTO_PIXEL_PROPS as readonly string[]).includes(prop) && !photoPixelsValueOk(prop, decl.value)) {
+        violations.push(violation(
+          'SITE_PACKAGE_PHOTO_PIXELS',
+          source.name + ': ' + declSourceLabel(decl, source.attribute) + ': ' + prop + ' ' + decl.value,
+        ));
+      }
     });
   }
   return violations;
+};
+
+export function checkPackageCssContent(packageDir: string, pkg: SitePackage): SitePackageViolation[] {
+  return checkPackageCssDecls(packageDir, pkg).filter((violation) => violation.rule === 'SITE_PACKAGE_CSS_CONTENT');
 }
 
 // ---------- tokens.yaml conversion ----------
