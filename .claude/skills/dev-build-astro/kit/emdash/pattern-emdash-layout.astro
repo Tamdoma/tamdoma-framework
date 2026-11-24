@@ -12,6 +12,7 @@
  * The favicon prop carries the single declared URL: the favicon_url
  * value from site-media-map.json (a /media/brand/ destination).
  * The mounted set is the component map's `mount: "layout"` entries; custom/template compositions never carry site chrome.
+ * Overlays the source layout did not mount are dropped by write-profile.
  *
  * Cache tags are set by route frontmatter only; tags set outside
  * src/pages are lost, so this file never touches the route cache.
@@ -24,6 +25,8 @@ import type { NavigationSpec, SiteChrome } from "../emdash/adapters";
 import Header from "../components/Header.astro";
 import MobileNav from "../components/MobileNav.astro";
 import Footer from "../components/Footer.astro";
+import ActionBar from "../components/ActionBar.astro";
+import ContactPopup from "../components/ContactPopup.astro";
 
 interface Props {
   seo: SeoMeta;
@@ -142,6 +145,10 @@ const socialImage = new URL(seo.ogImage ?? "[DEFAULT_SOCIAL_IMAGE]", socialBase)
     </footer>
 
     {ANALYTICS_BANNER !== "" && <Fragment set:html={ANALYTICS_BANNER} />}
+
+    <!-- Overlay entries mount only where the source layout carried them; write-profile drops the rest. -->
+    <ActionBar />
+    <ContactPopup />
 
     <!--
       INLINE SCRIPT COMPLIANCE (MPA):

@@ -398,7 +398,7 @@ async function main(): Promise<void> {
   const markup = extractLayoutMarkup(staticDir);
 
   const jsonLdByRoute = jsonLdRouteMap(staticDir);
-  const layout = kit("pattern-emdash-layout.astro")
+  let layout: string = kit("pattern-emdash-layout.astro")
     .replace('"[JSON_LD_BY_ROUTE]"', () => jsonLdByRoute)
     .replace('"[SOCIAL_IMAGE_ORIGIN]"', () => jsStringLiteral(staticOrigin ?? ""))
     .replace('"[DEFAULT_SOCIAL_IMAGE]"', () => jsStringLiteral(layoutSocialImage(oldLayout) ?? "/og-image.jpg"))
@@ -406,6 +406,15 @@ async function main(): Promise<void> {
     .replace('"[ANALYTICS_BODY]"', jsStringLiteral(markup.body))
     .replace('"[ANALYTICS_BANNER]"', jsStringLiteral(markup.banner))
     .replace('lang = "en"', 'lang = "' + htmlLang.replace(/"/g, "") + '"');
+  // The pattern mounts both layout overlays; drop each one the source layout
+  // did not import so a site without it keeps no dead mount.
+  for (const name of ["ActionBar", "ContactPopup"]) {
+    if (!new RegExp("import[^\\n]*components/(?:[^\\n]*?/)?" + name + "\\.astro['\"];").test(oldLayout)) {
+      layout = layout
+        .replace(new RegExp("\\s*import\\s+" + name + "\\s+from[^\\n]*;"), "")
+        .replace(new RegExp("\\s*<" + name + " />"), "");
+    }
+  }
   put(path.join("src", "layouts", "BaseLayout.astro"), layout);
 
   put(path.join("src", "pages", "index.astro"), pinSiteUrl(kit("pattern-emdash-home-route.astro"), staticOrigin));
