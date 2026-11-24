@@ -53,22 +53,6 @@ function validateVariant(fixture, section) {
     : `CANONICAL_VARIANT_UNKNOWN: ${section.component}, ${variant}`;
 }
 
-function validatePathSafety(fixture) {
-  const unsafe = fixture.composition.sections
-    .flatMap((section) => [section.mediaSource && section.mediaSource.manifest_path].filter(Boolean))
-    .find((manifestPath) => {
-      const normalized = manifestPath.toLowerCase();
-      return (
-        normalized.includes('../') ||
-        normalized.includes('%2e%2e%2f') ||
-        /^(https?:|data:|javascript:)/i.test(manifestPath) ||
-        !manifestPath.startsWith('/.spec/')
-      );
-    });
-
-  return unsafe ? `PATH_SAFETY: ${unsafe}` : null;
-}
-
 const FRAMING_LITERAL_FIELDS = ['eyebrow', 'headline', 'subhead', 'cta'];
 const FRAMING_REQUIRED_FIELDS = ['headline', 'subhead'];
 
@@ -129,20 +113,11 @@ function validateCanonicalCoherence(fixture) {
   const videosHalt = validateVideosStructure(fixture);
   if (videosHalt) return videosHalt;
 
-  const pathSafetyHalt = validatePathSafety(fixture);
-  if (pathSafetyHalt) return pathSafetyHalt;
 
   for (const section of fixture.composition.sections) {
     if (section.dataSource && section.dataSource.kind === 'canonical') {
       const variantHalt = validateVariant(fixture, section);
       if (variantHalt) return variantHalt;
-    }
-
-    if (section.component === 'comp-section-client-gallery' && section.mediaSource) {
-      const manifest = fixture.mediaManifests[section.mediaSource.manifest_path];
-      if (manifest.length === 0) {
-        return `CANONICAL_MEDIA_MANIFEST_EMPTY: ${section.component}`;
-      }
     }
 
     if (section.component === 'comp-section-service-area-grid') {
@@ -214,13 +189,9 @@ for (const name of [
   'positive-videos',
   'related-page-routes-default-variant-negative',
   'links-empty-negative',
-  'media-empty-negative',
   'framing-missing-negative',
   'framing-literal-negative',
   'framing-unresolved-negative',
-  'unsafe-manifest-path-negative',
-  'unsafe-manifest-external-url-negative',
-  'unsafe-manifest-public-path-negative',
   'variant-unknown-negative',
   'videos-duplicate-slot-negative',
 ]) {

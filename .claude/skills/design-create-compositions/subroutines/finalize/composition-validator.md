@@ -154,7 +154,7 @@ Invalid component references → **HALT** with explicit list.
 
 ### Gate 3: Path Safety (BLOCKING)
 
-Scan all `media_path`, `image.media_path`, `images[].media_path`, `images[].by_page.*.media_path`, and `mediaSource.manifest_path` values across all compositions:
+Scan all `media_path`, `image.media_path`, `images[].media_path`, and `images[].by_page.*.media_path` values across all compositions:
 
 **HALT if any path matches:**
 - `../` (path traversal)
@@ -164,7 +164,6 @@ Scan all `media_path`, `image.media_path`, `images[].media_path`, `images[].by_p
 - Paths with URL-encoded traversal (e.g., `%2e%2e%2f`) after normalization
 - Paths with mixed-case scheme bypass (e.g., `JavaScript:`, `DATA:`) — case-insensitive check
 - `media_path`, `image.media_path`, `images[].media_path`, or `images[].by_page.*.media_path` values NOT starting with `/.spec/` or `/public/`
-- `mediaSource.manifest_path` values NOT starting with `/.spec/`
 
 This gate reuses the same safety patterns as `dev-build-astro/subroutines/phases/media-asset-integration.md`.
 
@@ -180,9 +179,8 @@ For each composition file:
 7. When `props` is present: verify it is a plain JSON object (not a string, array, or null)
 8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); on a `template-composition-v1` section an entry may instead carry `by_page`, an object keyed by `pages[]` member unit IDs with each member value a `{ media_path, alt }` record — a `by_page` key not in the template's `pages[]`, or a member value missing `media_path` or `alt` or not a record, is a shape finding; verify no duplicate `slot` values within a section
 9. When `images` is present: every `media_path`, including each `by_page` member `media_path`, must pass the same path-safety checks as Gate 3
-10. When `mediaSource` is present: verify it is `{ kind: "manifest", manifest_path: "/.spec/..." }`; `manifest_path` must pass Gate 3's manifest-specific `/.spec/` path-safety rule
-11. When `background` or `bodyBackground` carries a string value: verify it resolves to a background name declared in the design system at `design_system_path` — a legacy `bg-surface-<name>` value matches declared name `<name>`. `bodyBackground` accepts only a declared name. An unmatched string -> `HALT: BACKGROUND_UNDECLARED: [page, section_id or body]`. Omitted/empty `background` and `{ "component_owned": ... }` values need no name check.
-12. When `videos` is present: verify it is an array of objects each with `slot` (string) and `use_id` (string); verify no duplicate `slot` values within a section; verify each `use_id` names a use declared in the project's `video-uses.json`/`video-map.json`. `use_id` is an identifier, not a path — Gate 3 does not apply to it. A video declared through `images[]` -> `HALT` listing the entry.
+10. When `background` or `bodyBackground` carries a string value: verify it resolves to a background name declared in the design system at `design_system_path` — a legacy `bg-surface-<name>` value matches declared name `<name>`. `bodyBackground` accepts only a declared name. An unmatched string -> `HALT: BACKGROUND_UNDECLARED: [page, section_id or body]`. Omitted/empty `background` and `{ "component_owned": ... }` values need no name check.
+11. When `videos` is present: verify it is an array of objects each with `slot` (string) and `use_id` (string); verify no duplicate `slot` values within a section; verify each `use_id` names a use declared in the project's `video-uses.json`/`video-map.json`. `use_id` is an identifier, not a path — Gate 3 does not apply to it. A video declared through `images[]` -> `HALT` listing the entry.
 
 ### Gate 4.5: Template Atom Validation
 
@@ -313,10 +311,9 @@ Failures -> **HALT** with explicit projection, component, and source path detail
 
 Run this read-only gate for canonical local-business sections after Gate 8:
 
-1. `comp-section-client-gallery` sections with `mediaSource` must resolve `mediaSource.manifest_path` to a non-empty photo manifest. Empty manifests -> `HALT: CANONICAL_MEDIA_MANIFEST_EMPTY: [section_id]`.
-2. `comp-section-service-area-grid` sections with `dataSource` must resolve at least one canonical city link for the selected projection and variant. Zero links -> `HALT: CANONICAL_LINKS_EMPTY: [section_id]`.
-3. `dataSource.variant` must be known to the production variant vocabulary. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
-4. `comp-section-service-area-grid` sections require a well-formed `propsSource` binding: `kind` must be `"canonical"`, `source` must be `"unit-spec-v1"`, `projection` must be `"service-area-framing"`, and `variant` must be a non-empty kebab-case page-type key. Missing or malformed binding -> `HALT: CANONICAL_FRAMING_MISSING: [section_id, detail]`. Any literal `eyebrow`, `headline`, `subhead`, or `cta` key in `props` -> `HALT: CANONICAL_FRAMING_LITERAL: [section_id, field]`. When the binding is well-formed, resolve `variant` against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` in the unit specs at `unit_specs_path`; an absent block or missing non-empty `headline` or `subhead` -> `HALT: CANONICAL_FRAMING_MISSING` naming the spec path; `eyebrow` is optional. When `unit_specs_path` is absent while a `comp-section-service-area-grid` section exists -> `HALT: CANONICAL_FRAMING_MISSING` with `unit_specs_path absent` detail. `propsSource` on any other component validates shape only; an unknown projection -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
+1. `comp-section-service-area-grid` sections with `dataSource` must resolve at least one canonical city link for the selected projection and variant. Zero links -> `HALT: CANONICAL_LINKS_EMPTY: [section_id]`.
+2. `dataSource.variant` must be known to the production variant vocabulary. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
+3. `comp-section-service-area-grid` sections require a well-formed `propsSource` binding: `kind` must be `"canonical"`, `source` must be `"unit-spec-v1"`, `projection` must be `"service-area-framing"`, and `variant` must be a non-empty kebab-case page-type key. Missing or malformed binding -> `HALT: CANONICAL_FRAMING_MISSING: [section_id, detail]`. Any literal `eyebrow`, `headline`, `subhead`, or `cta` key in `props` -> `HALT: CANONICAL_FRAMING_LITERAL: [section_id, field]`. When the binding is well-formed, resolve `variant` against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` in the unit specs at `unit_specs_path`; an absent block or missing non-empty `headline` or `subhead` -> `HALT: CANONICAL_FRAMING_MISSING` naming the spec path; `eyebrow` is optional. When `unit_specs_path` is absent while a `comp-section-service-area-grid` section exists -> `HALT: CANONICAL_FRAMING_MISSING` with `unit_specs_path absent` detail. `propsSource` on any other component validates shape only; an unknown projection -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
 
 The validator does not mutate composition files. It only inspects the composition-map state written by the build subroutines.
 
