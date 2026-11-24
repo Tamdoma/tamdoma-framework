@@ -716,7 +716,8 @@ describe('seo-spider pull and resolve', () => {
       'config_profile',
       'config_sha256',
       'export_tier',
-      'auth_config'
+      'auth_config',
+      'crawl_list'
     ]) {
       expect(manifest[field]).toEqual(provenance[field]);
     }
@@ -1594,6 +1595,216 @@ describe('seo-spider pull and resolve', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(runDir, 'manifest.json'), 'utf8'));
     expect((result.crawl as { skippedCrawl: boolean }).skippedCrawl).toBe(true);
     expect(manifest.structured_data_extraction).toBe('enabled');
+  });
+
+  test('pull --list uploads the file, crawls with --crawl-list and leaves latest.json byte-identical', async () => {
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    fs.mkdirSync(siteRoot, { recursive: true });
+    const latestPath = path.join(siteRoot, 'latest.json');
+    const latestBytes = JSON.stringify({ path: 'crawls/decoy-run', timestamp: '2026-01-01T00-00-00Z' });
+    fs.writeFileSync(latestPath, latestBytes, 'utf8');
+
+    const listDir = makeTempDir();
+    const listPath = path.join(listDir, 'urls.txt');
+    fs.writeFileSync(listPath, 'https://example.com/a\nhttps://example.com/b\n', 'utf8');
+
+    const events: string[] = [];
+    const decoded: string[] = [];
+    const scpUploads: Array<{ localPath: string; remotePath: string }> = [];
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async ({ command, stream }) => {
+        decoded.push(decodePs(command));
+        events.push(stream === true ? 'ssh-crawl' : 'ssh-mkdir');
+        return remoteExit('', '', 0);
+      },
+      scpUpload: async ({ localPath, remotePath }) => {
+        events.push('scp-upload');
+        scpUploads.push({ localPath, remotePath });
+      },
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, { crawl_list: 'urls.txt' });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          list: listPath
+        }
+      })
+    );
+
+    const crawl = result.crawl as { runId: string; manifestPath: string };
+    expect(result.ok).toBe(true);
+    expect(events).toEqual(['ssh-mkdir', 'scp-upload', 'ssh-crawl']);
+    expect(scpUploads).toEqual([
+      { localPath: listPath, remotePath: `C:/data/crawls/example-com/${crawl.runId}/list` }
+    ]);
+    expect(decoded[0]).toContain(
+      `New-Item -ItemType Directory -Force -Path 'C:\\data\\crawls\\example-com\\${crawl.runId}\\list'`
+    );
+
+    const crawlScript = decoded[decoded.length - 1];
+    expect(crawlScript).toContain(`--crawl-list 'C:\\data\\crawls\\example-com\\${crawl.runId}\\list\\urls.txt'`);
+    expect(crawlScript).not.toContain("--crawl '");
+    expect(crawlScript).toContain("crawl_list = 'urls.txt'");
+
+    const runDir = path.join(siteRoot, 'crawls', crawl.runId);
+    const provenance = JSON.parse(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8'));
+    expect(provenance.crawl_list).toBe('urls.txt');
+    expect(manifest.crawl_list).toBe('urls.txt');
+    expect(fs.readFileSync(latestPath, 'utf8')).toBe(latestBytes);
+    expect(scratchResidue()).toEqual([]);
+  });
+
+  test('pull --list validates and uploads the caller-relative list path', async () => {
+    // Caller cwd differs from repoRoot: a relative --list must name one file for
+    // both statSync validation and the scp upload (real scp runs with cwd repoRoot()).
+    const callerDir = makeTempDir();
+    fs.mkdirSync(path.join(callerDir, 'exports'), { recursive: true });
+    const callerList = path.join(callerDir, 'exports', 'urls.txt');
+    fs.writeFileSync(callerList, 'https://example.com/a\n', 'utf8');
+    // A same-named file under repoRoot must not be picked up instead.
+    const decoyDir = path.join(projectRoot, 'exports');
+    fs.mkdirSync(decoyDir, { recursive: true });
+    fs.writeFileSync(path.join(decoyDir, 'urls.txt'), 'https://decoy.example/\n', 'utf8');
+
+    const scpUploads: Array<{ localPath: string; remotePath: string }> = [];
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpUpload: async ({ localPath, remotePath }) => {
+        scpUploads.push({ localPath, remotePath });
+      },
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, { crawl_list: 'urls.txt' });
+      }
+    });
+
+    const originalCwd = process.cwd();
+    process.chdir(callerDir);
+    try {
+      const result = await pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            list: 'exports/urls.txt'
+          }
+        })
+      );
+      expect(result.ok).toBe(true);
+    } finally {
+      process.chdir(originalCwd);
+    }
+
+    expect(scpUploads).toHaveLength(1);
+    expect(scpUploads[0].localPath).toBe(callerList);
+  });
+
+  test('pull --skip-crawl moves latest.json only when the reused run names no list', async () => {
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    const latestPath = path.join(siteRoot, 'latest.json');
+    const latestBytes = JSON.stringify({ path: 'crawls/decoy-run', timestamp: '2026-01-01T00-00-00Z' });
+    fs.mkdirSync(siteRoot, { recursive: true });
+    fs.writeFileSync(latestPath, latestBytes, 'utf8');
+
+    const listRunId = '2026-04-04T12-00-00Z-3fa9c2d1';
+    const oldRunId = '2026-04-03T12-00-00Z-aaaa0000';
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(
+          remotePath,
+          localPath,
+          remotePath.includes(listRunId) ? { crawl_list: 'urls.txt' } : {}
+        );
+      }
+    });
+
+    const listResult = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': listRunId
+        }
+      })
+    );
+
+    expect(listResult.ok).toBe(true);
+    expect(fs.readFileSync(latestPath, 'utf8')).toBe(latestBytes);
+
+    const oldResult = await pull(
+      makeContext({
+        args: {
+          url: 'https://example.com',
+          'skip-crawl': oldRunId
+        }
+      })
+    );
+
+    expect(oldResult.ok).toBe(true);
+    const latest = JSON.parse(fs.readFileSync(latestPath, 'utf8'));
+    expect(latest.path).toBe(`crawls/${oldRunId}`);
+    expect(scratchResidue()).toEqual([]);
+  });
+
+  test('pull --list refuses invalid invocations before any scratch folder or SSH call', async () => {
+    const siteRoot = getSeoSiteArtifactRoot('example-com');
+    const listDir = makeTempDir();
+    const emptyFile = path.join(listDir, 'empty.txt');
+    fs.writeFileSync(emptyFile, '', 'utf8');
+    const realList = path.join(listDir, 'urls.txt');
+    fs.writeFileSync(realList, 'https://example.com/\n', 'utf8');
+    const missingPath = path.join(listDir, 'missing.txt');
+
+    const cases: Array<{ name: string; args: Record<string, string | boolean>; match: RegExp }> = [
+      {
+        name: '--list with --skip-crawl',
+        args: { url: 'https://example.com', list: realList, 'skip-crawl': '2026-01-01T00-00-00Z-deadbeef' },
+        match: /skip-crawl/
+      },
+      { name: 'bare --list', args: { url: 'https://example.com', list: true }, match: /--list/ },
+      { name: 'empty --list', args: { url: 'https://example.com', list: '   ' }, match: /--list/ },
+      { name: 'missing list path', args: { url: 'https://example.com', list: missingPath }, match: /missing\.txt/ },
+      { name: 'list path is a directory', args: { url: 'https://example.com', list: listDir }, match: /file/ },
+      { name: 'empty list file', args: { url: 'https://example.com', list: emptyFile }, match: /empty/ }
+    ];
+
+    for (const testCase of cases) {
+      const sshCalls: string[] = [];
+      const scpCalls: string[] = [];
+      setSeoSpiderRuntimeForTests({
+        sshExec: async ({ command }) => {
+          sshCalls.push(command);
+          return remoteExit('', '', 0);
+        },
+        scpUpload: async ({ remotePath }) => {
+          scpCalls.push(remotePath);
+        },
+        scpDownload: async ({ remotePath }) => {
+          scpCalls.push(remotePath);
+        }
+      });
+
+      let message = '';
+      try {
+        await pull(makeContext({ args: testCase.args }));
+        throw new Error('Expected pull to throw');
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message, `case ${testCase.name}`).toMatch(testCase.match);
+      expect(sshCalls, `case ${testCase.name}`).toEqual([]);
+      expect(scpCalls, `case ${testCase.name}`).toEqual([]);
+      expect(fs.existsSync(path.join(siteRoot, 'crawls')), `case ${testCase.name}`).toBe(false);
+      expect(scratchResidue(), `case ${testCase.name}`).toEqual([]);
+    }
   });
 
   test('pull preserves full-tier runtime artifacts including URL and hreflang exports', async () => {
