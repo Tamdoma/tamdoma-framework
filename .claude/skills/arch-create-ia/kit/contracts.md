@@ -233,10 +233,10 @@ Routes are written in the form the project's URL policy serves (the `fileUrl` fo
 
 Each service has one main keyword across all offices, `phrases.yaml` `main_keywords`: never "near me" and never an office city name. On the local route `plan-pages.ts` prints `main_keywords`, `cells` and `geo_cells`; copy each printed cell into its row.
 
-- When `/` is an office landing under the [Local URL rule](#patterns-per-scope), use that office's landing cell. Otherwise `/` holds the homepage term plus `homepage.region`, or the term alone when the region is null.
+- When `/` is an office landing under the [Local URL rule](#patterns-per-scope), use that office's landing cell. Otherwise `/` holds the homepage term plus the market region name, or the term alone when `market_regions` is empty or its first entry does not cover every office (`covers_all: false`).
 - An office landing holds the homepage term plus the city name. A geo page holds the homepage term plus the area name.
 - An office service page holds the main keyword plus the city name. A geo service page holds the main keyword plus the area name, composed from `main_keywords` and the `geo_cells` areas.
-- A `/<service>` hub holds the main keyword plus `homepage.region`, or the main keyword alone when the region is null.
+- A `/<service>` hub holds the main keyword plus the same market region name under the same `market_regions[0].covers_all` rule, or the main keyword alone.
 - A term that already names its place is the cell alone.
 - Offering pages hold their bare query. Other pages follow Keyword Ownership.
 - The operator may change any cell at the `information-architecture` checkpoint.

@@ -20,7 +20,6 @@ import {
   buildPlan,
   ideasTasks,
   isRoute,
-  noteLines,
   pinHeadTerms,
   planMainKeywordPins,
   planPins,
@@ -75,8 +74,7 @@ if (import.meta.main) {
     return [
       `area: ${plan.area.name} ${plan.area.ads_location_code}`,
       `offerings: ${plan.offerings.map((offering: Offering) => offering.service).join(', ')}`,
-      `ideas tasks: ${tasks.length}`,
-      ...noteLines(plan, null)
+      `ideas tasks: ${tasks.length}`
     ];
   });
 }

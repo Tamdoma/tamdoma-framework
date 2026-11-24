@@ -226,3 +226,36 @@ describe('market.yaml (criterion 6)', () => {
     expectRefused(check(business({ 'facts/market.yaml': 'ecommerce_model: RETAIL\n' }), 'ecommerce'), ['market.yaml', 'ecommerce_model']);
   });
 });
+
+describe('market.yaml regions (market-region-pick criterion 2) [mr-c2]', () => {
+  test('a bare region name and a {name, offices} region both pass', () => {
+    const dir = business({
+      'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE, SECOND_OFFICE]),
+      'facts/market.yaml': 'regions:\n  - Western New York\n  - name: Buffalo Niagara\n    offices:\n      - buffalo-ny\n'
+    });
+    expect(check(dir, 'local').status, check(dir, 'local').stderr).toBe(0);
+  });
+
+  test('an offices name that is no gbp-profiles office is refused naming it', () => {
+    const dir = business({
+      'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE]),
+      'facts/market.yaml': 'regions:\n  - name: Erie Basin\n    offices:\n      - ghost-ny\n'
+    });
+    expectRefused(check(dir, 'local'), ['market.yaml', 'ghost-ny', 'gbp-profiles']);
+  });
+
+  test('an empty offices list is refused naming the region form', () => {
+    const dir = business({
+      'facts/gbp-profiles.yaml': gbpYaml([VALID_OFFICE]),
+      'facts/market.yaml': 'regions:\n  - name: Nowhere\n    offices: []\n'
+    });
+    expectRefused(check(dir, 'local'), ['market.yaml', 'offices']);
+  });
+
+  test('a {name, offices} entry under a scope with no gbp-profiles is refused naming the office', () => {
+    const dir = business({
+      'facts/market.yaml': 'regions:\n  - name: Somewhere\n    offices:\n      - buffalo-ny\n'
+    });
+    expectRefused(check(dir, 'national'), ['market.yaml', 'buffalo-ny']);
+  });
+});

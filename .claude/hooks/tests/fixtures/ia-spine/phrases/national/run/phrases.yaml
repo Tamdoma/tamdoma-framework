@@ -333,7 +333,7 @@ offices:
             volume: 10
 homepage:
   term: payroll services for small business
-  region: null
+market_regions: []
 geo_areas: []
 pages:
   - page: home

@@ -449,8 +449,7 @@ type Plan = {
   main_term: string;
   offerings: Offering[];
   offices: PlanOffice[];
-  regions: { region: string; phrase: string }[];
-  refused_regions: { region: string; office_city: string }[];
+  regions: { region: string; phrase: string; offices: string[] }[];
   geo_areas: PlanGeo[];
   pins: Pin[];
   main_keyword_pins?: ServiceTerm[];
@@ -472,7 +471,8 @@ type ServicePhrase = {
 };
 type OfficePhrases = { office: string; read_place: string; uule?: string; services: ServicePhrase[] };
 type Page = { page: string; queries: string[] };
-type Phrases = { area: Area; offices: OfficePhrases[]; homepage: { term: string; region: string | null }; main_keywords?: ServiceTerm[]; geo_areas: PlanGeo[]; pages: Page[] };
+type MarketRegionPhrase = { name: string; phrase: string; volume: number | null; covers_all: boolean };
+type Phrases = { area: Area; offices: OfficePhrases[]; homepage: { term: string; region?: string | null }; market_regions?: MarketRegionPhrase[]; main_keywords?: ServiceTerm[]; geo_areas: PlanGeo[]; pages: Page[] };
 type Monthly = { year: number; month: number; search_volume: number | null };
 type VolumeRow = {
   keyword: string;
@@ -644,7 +644,61 @@ const OFFICE_CITY: Record<string, string> = { 'buffalo-ny': 'buffalo', 'niagara-
 const AREA_CODE = 21167;
 const MAIN_TERM = 'pest control';
 const REGION_PHRASE = 'pest control western new york';
-const cityWord = (office: string): RegExp => new RegExp(`\\b${OFFICE_CITY[office]!}\\b`, 'gi');
+// Every pages[].queries of phrases/buffalo/run/phrases.yaml committed before market-region-pick.
+const BUFFALO_PAGE_QUERIES: string[][] = [
+  ["pest control"],
+  ["pest control"],
+  ["bed bug exterminator"],
+  ["rodent exterminator"],
+  ["ant exterminator"],
+  ["bee removal near me"],
+  ["cockroach exterminator"],
+  ["wasp exterminator"],
+  ["mouse exterminator near me"],
+  ["mosquito control near me"],
+  ["rat exterminator"],
+  ["flea exterminator"],
+  ["fly exterminator"],
+  ["tick exterminator"],
+  ["pest control"],
+  ["bed bug exterminator"],
+  ["bee removal near me"],
+  ["rodent control near me"],
+  ["ant exterminator near me"],
+  ["wasp exterminator"],
+  ["mouse exterminator near me"],
+  ["cockroach exterminator"],
+  ["mosquito control near me"],
+  ["rat exterminator"],
+  ["flea exterminator"],
+  ["fly exterminator"],
+  ["tick exterminator"],
+  ["pest control"],
+  ["bed bug exterminator"],
+  ["bee removal near me"],
+  ["ant exterminator near me"],
+  ["mouse exterminator near me"],
+  ["rodent control near me"],
+  ["wasp exterminator near me"],
+  ["mosquito control near me"],
+  ["rat exterminator"],
+  ["cockroach exterminator"],
+  ["flea exterminator"],
+  ["fly exterminator"],
+  ["tick exterminator"],
+  ["ant exterminator"],
+  ["bed bug exterminator"],
+  ["bee removal near me"],
+  ["cockroach exterminator"],
+  ["flea exterminator"],
+  ["fly exterminator"],
+  ["mouse exterminator near me"],
+  ["mosquito control near me"],
+  ["rat exterminator"],
+  ["rodent exterminator"],
+  ["tick exterminator"],
+  ["wasp exterminator"]
+];const cityWord = (office: string): RegExp => new RegExp(`\\b${OFFICE_CITY[office]!}\\b`, 'gi');
 const cityPhrase = (record: string, office: string): string => (cityWord(office).test(record) ? record : `${record} ${OFFICE_CITY[office]!}`);
 
 // Every Buffalo geo-areas.md row in office then file order (USPS code and parentheses stripped).
@@ -790,8 +844,9 @@ async function handRun(groups: Groups, spec: HandVolumes, business: string = CAS
   fs.writeFileSync(candidates, JSON.stringify({ terms }), 'utf8');
   fs.writeFileSync(groupsFile, JSON.stringify(groups), 'utf8');
   const planFile = path.join(planned.out, 'plan.yaml');
-  const cities = readYaml<Plan>(planFile).offices.flatMap((office: PlanOffice) => office.city_phrases.map((entry: ServiceTerm) => entry.term));
-  const answers = writeHandAnswers(spec, unique([...terms, ...cities, REGION_PHRASE, MAIN_TERM]));
+  const builtPlan = readYaml<Plan>(planFile);
+  const cities = builtPlan.offices.flatMap((office: PlanOffice) => office.city_phrases.map((entry: ServiceTerm) => entry.term));
+  const answers = writeHandAnswers(spec, unique([...terms, ...cities, ...builtPlan.regions.map((region) => region.phrase), MAIN_TERM]));
   return {
     out: planned.out,
     answers,
@@ -1578,15 +1633,24 @@ describe('stage 2: phrases', () => {
     expect(fleas.terms.find((entry) => entry.term === 'flea bites')).toEqual({ term: 'flea bites', volume: null });
   });
 
-  test('Buffalo homepage: refused office-city region, null region volume -> bare main service term, also on the committed recording (criterion 3)', async () => {
+  test('Buffalo market regions: the office-city region is no longer refused, a null-volume tie picks the first covering region in record order [mr-c1][mr-c3][mr-c5]', async () => {
     const built = await replayCase('buffalo');
     expect(built.plan.main_term).toBe('pest control');
-    expect(built.plan.regions).toEqual([{ region: 'Western New York', phrase: 'pest control western new york' }]);
-    expect(built.plan.refused_regions).toEqual([{ region: 'Buffalo Niagara', office_city: 'Buffalo' }]);
+    expect(built.plan.regions).toEqual([
+      { region: 'Western New York', phrase: 'pest control western new york', offices: ['buffalo-ny', 'niagara-falls-ny', 'sanborn-ny'] },
+      { region: 'Buffalo Niagara', phrase: 'pest control buffalo niagara', offices: ['buffalo-ny', 'niagara-falls-ny', 'sanborn-ny'] }
+    ]);
+    expect('refused_regions' in built.plan).toBe(false);
     expect(built.stdout).toContain('Buffalo Niagara');
-    expect(built.phrases.homepage).toEqual({ term: 'pest control', region: null });
+    expect(built.phrases.homepage).toEqual({ term: 'pest control' });
+    expect(built.phrases.market_regions).toEqual([
+      { name: 'Western New York', phrase: 'pest control western new york', volume: null, covers_all: true }
+    ]);
+    expect(built.stdout.split('\n').filter((line: string) => line.startsWith('region pick:'))).toHaveLength(1);
+    // homepage.term and every pages[].queries keep the values committed before this leaf.
+    expect(built.phrases.pages.map((page: Page) => page.queries)).toEqual(BUFFALO_PAGE_QUERIES);
 
-    // The same answers with the region volume taken from the dataforseo-keyword-commands recording.
+    // The same answers with the region volumes taken from the dataforseo-keyword-commands recording: both null, same pick.
     const answers = copyAnswers('buffalo');
     const areaCode = built.plan.area.ads_location_code;
     expect(areaCode).toBe(21167);
@@ -1596,12 +1660,168 @@ describe('stage 2: phrases', () => {
     }
     fs.copyFileSync(COMMITTED_REGION_VOLUME, path.join(answers, 'search-volume-committed.json'));
     const swapped = await replayCase('buffalo', answers);
-    expect(swapped.phrases.homepage).toEqual({ term: 'pest control', region: null });
+    expect(swapped.phrases.market_regions).toEqual([
+      { name: 'Western New York', phrase: 'pest control western new york', volume: null, covers_all: true }
+    ]);
 
-    // A reported region volume wins over the bare term.
-    rewriteVolumes(answers, (row: VolumeRow) => (row.keyword === 'pest control western new york' && row.location_code === areaCode ? 50 : row.search_volume));
+    // A reported region volume wins the record-order tie; the homepage term stays the bare main term.
+    rewriteVolumes(answers, (row: VolumeRow) => (row.keyword === 'pest control buffalo niagara' && row.location_code === areaCode ? 50 : row.search_volume));
     const reported = await replayCase('buffalo', answers);
-    expect(reported.phrases.homepage).toEqual({ term: 'pest control western new york', region: 'Western New York' });
+    expect(reported.phrases.homepage).toEqual({ term: 'pest control' });
+    expect(reported.phrases.market_regions).toEqual([
+      { name: 'Buffalo Niagara', phrase: 'pest control buffalo niagara', volume: 50, covers_all: true }
+    ]);
+
+    // The area volume task cut-ideas emits is the recorded N9 task fingerprint; its saved answer is committed.
+    const cut = kw('cut-ideas.ts', ['--plan', path.join(built.out, 'plan.yaml'), '--answers', answersOf('buffalo'), '--out', built.out]);
+    expect(cut.status, cut.stderr).toBe(0);
+    const tasks = JSON.parse(fs.readFileSync(path.join(built.out, 'volume-tasks.json'), 'utf8')) as IdeasTask[];
+    const regionTask = tasks.find((task: IdeasTask) => task.location_code === 21167);
+    expect(regionTask?.keywords).toEqual(['pest control western new york', 'pest control buffalo niagara']);
+    expect(fingerprintTask(regionTask!, SEARCH_VOLUME_ENDPOINT)).toBe('7c3e1b1b3f188988');
+    expect(fs.existsSync(path.join(answersOf('buffalo'), 'search-volume-7c3e1b1b3f188988.json'))).toBe(true);
+  });
+
+  test('market region pick on hand fixtures [mr-c1][mr-c4]', async () => {
+    const lists = await saveLists();
+    const bizWith = (regions: (string | object)[]): string => {
+      const business = path.join(tempDir('mr-biz'), 'business');
+      fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+      fs.writeFileSync(path.join(business, 'facts', 'market.yaml'), dump({ regions }), 'utf8');
+      return business;
+    };
+    const pickOf = async (business: string, spec: HandVolumes): Promise<{ phrases: Phrases; plan: Plan; stdout: string }> => {
+      const result = await handRun(HAND_GROUPS, spec, business);
+      return { phrases: handPhrases(result), plan: readYaml<Plan>(path.join(result.out, 'plan.yaml')), stdout: result.built.stdout };
+    };
+    const nullSpec: HandVolumes = () => ({ volume: null });
+    const ONE = { volume: 50 };
+    const pickLine = (stdout: string): string[] => stdout.split('\n').filter((line: string) => line.startsWith('region pick:'));
+
+    // Two covering regions with null volumes: the first in record order wins (alphabetical would pick Buffalo Niagara).
+    const tie = await pickOf(bizWith(['Western New York', 'Buffalo Niagara']), nullSpec);
+    expect(tie.phrases.market_regions).toEqual([
+      { name: 'Western New York', phrase: 'pest control western new york', volume: null, covers_all: true }
+    ]);
+    expect(tie.phrases.homepage).toEqual({ term: 'pest control' });
+    // One pick line names each region's coverage and volume and the reason the winner won.
+    const tiePick = pickLine(tie.stdout);
+    expect(tiePick).toHaveLength(1);
+    const [tieWinner, tieCandidates, tieReason] = tiePick[0]!.split(' — ');
+    expect(tieWinner).toBe('region pick: Western New York');
+    expect(tieCandidates).toBe('Western New York: every office, volume null; Buffalo Niagara: every office, volume null');
+    expect(tieReason).toContain('record order');
+
+    // A covering region naming office cities is picked, not refused.
+    const cities = await pickOf(
+      bizWith([{ name: 'Buffalo Niagara', offices: ['buffalo-ny', 'niagara-falls-ny', 'sanborn-ny'] }]),
+      nullSpec
+    );
+    expect(cities.phrases.market_regions).toEqual([
+      { name: 'Buffalo Niagara', phrase: 'pest control buffalo niagara', volume: null, covers_all: true }
+    ]);
+
+    // With volumes, the higher one wins over record order and alphabet (Buffalo Niagara sorts first).
+    const louder = await pickOf(bizWith(['Buffalo Niagara', 'Western New York']), (code: number, term: string): HandSpec => (code === 21167 && term === 'pest control western new york' ? ONE : { volume: null }));
+    expect(louder.phrases.market_regions).toEqual([
+      { name: 'Western New York', phrase: 'pest control western new york', volume: 50, covers_all: true }
+    ]);
+    const louderPick = pickLine(louder.stdout);
+    expect(louderPick).toHaveLength(1);
+    const [louderWinner, louderCandidates, louderReason] = louderPick[0]!.split(' — ');
+    expect(louderWinner).toBe('region pick: Western New York');
+    expect(louderCandidates).toBe('Western New York: every office, volume 50; Buffalo Niagara: every office, volume null');
+    expect(louderReason).toContain('volume');
+
+    // A covering region wins even when a partial-coverage candidate outranks it by volume: coverage gates the pick (review F1).
+    const mixed = await pickOf(
+      bizWith([
+        { name: 'North Towns', offices: ['buffalo-ny'] },
+        'Western New York'
+      ]),
+      (code: number, term: string): HandSpec => (code === 21167 && term === 'pest control north towns' ? { volume: 40 } : { volume: null })
+    );
+    expect(mixed.phrases.market_regions).toEqual([
+      { name: 'Western New York', phrase: 'pest control western new york', volume: null, covers_all: true }
+    ]);
+    const mixedPick = pickLine(mixed.stdout);
+    expect(mixedPick).toHaveLength(1);
+    const [mixedWinner, mixedCandidates] = mixedPick[0]!.split(' — ');
+    expect(mixedWinner).toBe('region pick: Western New York');
+    expect(mixedCandidates).toBe('North Towns: offices buffalo-ny, volume 40; Western New York: every office, volume null');
+
+    // No region covers every office: every candidate is kept, in rank order (volume desc, ties in record order).
+    const partial = await pickOf(
+      bizWith([
+        { name: 'North Towns', offices: ['buffalo-ny'] },
+        { name: 'South Towns', offices: ['sanborn-ny'] },
+        { name: 'Mid Towns', offices: ['niagara-falls-ny'] }
+      ]),
+      (code: number, term: string): HandSpec =>
+        code === 21167 && term === 'pest control south towns' ? { volume: 40 } : code === 21167 && term === 'pest control north towns' ? { volume: 10 } : { volume: null }
+    );
+    expect(partial.phrases.market_regions).toEqual([
+      { name: 'South Towns', phrase: 'pest control south towns', volume: 40, covers_all: false },
+      { name: 'North Towns', phrase: 'pest control north towns', volume: 10, covers_all: false },
+      { name: 'Mid Towns', phrase: 'pest control mid towns', volume: null, covers_all: false }
+    ]);
+    const partialPick = pickLine(partial.stdout);
+    expect(partialPick).toHaveLength(1);
+    const [partialWinner, partialCandidates, partialReason] = partialPick[0]!.split(' — ');
+    expect(partialWinner).toBe('region pick: none covers every office');
+    expect(partialCandidates).toBe([
+      'South Towns: offices sanborn-ny, volume 40',
+      'North Towns: offices buffalo-ny, volume 10',
+      'Mid Towns: offices niagara-falls-ny, volume null'
+    ].join('; '));
+    expect(partialReason).toContain('all kept in rank order');
+
+    // A targeted office run drops regions naming other offices only (coverage filter before region_limit).
+    const targeted = plan(
+      bizWith([{ name: 'South Towns', offices: ['sanborn-ny'] }, { name: 'Only Buffalo', offices: ['buffalo-ny'] }]),
+      'local',
+      lists,
+      ['--office', 'sanborn-ny']
+    );
+    expect(targeted.run.status, targeted.run.stderr).toBe(0);
+    expect(readYaml<Plan>(path.join(targeted.out, 'plan.yaml')).regions).toEqual([
+      { region: 'South Towns', phrase: 'pest control south towns', offices: ['sanborn-ny'] }
+    ]);
+
+    // Deliberate break: the winner's saved row is missing -> ANSWER_MISSING names volume-tasks.json.
+    const broken = await handRun(HAND_GROUPS, nullSpec, bizWith(['Western New York', 'Buffalo Niagara']));
+    const answers = path.join(tempDir('mr-missing'), 'answers');
+    fs.cpSync(broken.answers, answers, { recursive: true });
+    for (const file of answerFiles(answers)) {
+      const body = JSON.parse(fs.readFileSync(file, 'utf8')) as AnswerBody;
+      if (body.tasks[0]!.data.location_code === 21167) fs.rmSync(file);
+    }
+    const missing = kw('build-phrases.ts', [
+      '--plan', path.join(broken.out, 'plan.yaml'), '--candidates', path.join(broken.out, 'candidates.yaml'), '--groups', path.join(broken.out, 'groups.yaml'),
+      '--answers', answers, '--out', tempDir('mr-missing-out')
+    ]);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('ANSWER_MISSING');
+    expect(missing.stderr).toContain('volume-tasks.json');
+  });
+
+  test('market.yaml region offices name real offices or the plan halts [mr-c2]', async () => {
+    const lists = await saveLists();
+    const bizWith = (regions: (string | object)[]): string => {
+      const business = path.join(tempDir('mr-office'), 'business');
+      fs.cpSync(CASES.buffalo.business, business, { recursive: true });
+      fs.writeFileSync(path.join(business, 'facts', 'market.yaml'), dump({ regions }), 'utf8');
+      return business;
+    };
+    const unknown = plan(bizWith([{ name: 'Erie Basin', offices: ['ghost-ny'] }]), 'local', lists);
+    expect(unknown.run.status).toBe(1);
+    expect(unknown.run.stderr).toContain('OFFICE_UNKNOWN');
+    expect(unknown.run.stderr).toContain('ghost-ny');
+    const subset = plan(bizWith([{ name: 'Buffalo Niagara', offices: ['buffalo-ny', 'sanborn-ny'] }]), 'local', lists);
+    expect(subset.run.status, subset.run.stderr).toBe(0);
+    expect(readYaml<Plan>(path.join(subset.out, 'plan.yaml')).regions).toEqual([
+      { region: 'Buffalo Niagara', phrase: 'pest control buffalo niagara', offices: ['buffalo-ny', 'sanborn-ny'] }
+    ]);
   });
 
   test('national: the country is the one location, no uule, location not honored, seeds include solutions and industries (criterion 5)', async () => {
@@ -2471,7 +2691,7 @@ type HandService = { service: string; cityPhrase?: Partial<Record<'alpha-ny' | '
 type HandReadSpec = { office: 'alpha-ny' | 'beta-ny'; service: string; competitors: string[]; state?: 'ok' | 'failed' | 'service_limit' | 'skipped' | 'missing' };
 const HAND_OFFICES = { 'alpha-ny': { city: 'alpha', place: 'Alpha,New York,United States' }, 'beta-ny': { city: 'beta', place: 'Beta,New York,United States' } } as const;
 
-function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo[] = [], homepage: Phrases['homepage'] = { term: MAIN_TERM, region: null }): IaInputs {
+function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo[] = [], marketRegions: MarketRegionPhrase[] = [], homepageTerm: string = MAIN_TERM): IaInputs {
   const dir = tempDir('ia-hand');
   const competition = path.join(dir, 'competition');
   fs.mkdirSync(path.join(competition, 'reads'), { recursive: true });
@@ -2489,7 +2709,8 @@ function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo
         city_phrase: entry.cityPhrase?.[office] ?? false, pinned: false, unsure: [], terms: [{ term: term(entry.service), volume: 100 }]
       }))
     })),
-    homepage,
+    homepage: { term: homepageTerm, region: null },
+    ...(marketRegions.length === 0 ? {} : { market_regions: marketRegions }),
     main_keywords: services.map((entry: HandService): ServiceTerm => ({ service: entry.service, term: term(entry.service) })),
     geo_areas: geo,
     pages: [
@@ -3321,38 +3542,41 @@ describe('stage 4: IA tree and plan', () => {
     expect(table.stages[3]).toMatchObject({ n: 4, name: 'IA tree and plan', mode: 'real' });
   });
 
-  test('[omk-c4] Buffalo: plan-pages prints the main keywords, one cell per place page in page order and one geo cell per geo page', () => {
+  test('[omk-c4] Buffalo: plan-pages prints the main keywords, one cell per place page in page order and one geo cell per geo page [mr-c6]', () => {
     const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
-    expect(phrases.homepage).toEqual({ term: MAIN_TERM, region: null });
+    expect(phrases.homepage).toEqual({ term: MAIN_TERM });
+    expect(phrases.market_regions).toEqual([
+      { name: 'Western New York', phrase: 'pest control western new york', volume: null, covers_all: true }
+    ]);
     const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
     expect(selection.main_keywords).toEqual(BUFFALO_MAIN_KEYWORDS);
     const main = new Map(BUFFALO_MAIN_KEYWORDS.map((entry: ServiceTerm): [string, string] => [entry.service, entry.term]));
     const cityOf = new Map(Object.values(OFFICE_CITY).map((city: string): [string, string] => [slug(city), city]));
-    // Three office cities, so `/` is no office landing; homepage.region is null, so `/` and the hubs carry no region.
+    // Three office cities, so `/` is no office landing; the first market region covers every office, so `/` and the hubs carry it.
     const expected = phrases.pages.map((page: Page) => {
       const [kind, first, second] = page.page.split('/');
       const keyword =
-        kind === 'home' ? MAIN_TERM
-        : kind === 'service' ? main.get(first!)!
+        kind === 'home' ? REGION_PHRASE
+        : kind === 'service' ? `${main.get(first!)!} western new york`
         : second === undefined ? `${MAIN_TERM} ${cityOf.get(first!)!}`
         : `${main.get(second)!} ${cityOf.get(first!)!}`;
       return { page: page.page, keyword };
     });
     expect(selection.cells).toEqual(expected);
     for (const cell of [
-      { page: 'home', keyword: 'pest control' },
+      { page: 'home', keyword: 'pest control western new york' },
       { page: 'city/niagara-falls', keyword: 'pest control niagara falls' },
       { page: 'city/sanborn/rodents', keyword: 'rodent exterminator sanborn' },
-      { page: 'service/bees', keyword: 'bee exterminator' }
+      { page: 'service/bees', keyword: 'bee exterminator western new york' }
     ]) expect(selection.cells).toContainEqual(cell);
     expect(selection.geo_cells).toEqual(selection.geo_pages.map((row: GeoPage) => ({ office: row.office, area: row.area, keyword: `${MAIN_TERM} ${row.area.toLowerCase()}` })));
     expect(selection.geo_cells).toContainEqual({ office: 'buffalo-ny', area: 'North Buffalo', keyword: 'pest control north buffalo' });
   });
 
-  test('[omk-c4] hand fixture with a region: / and the hubs carry homepage.region, office pages the city; a homepage term naming the region is not doubled; one office city prints no / cell', () => {
+  test('[omk-c4][mr-c6] hand fixture: / and the hubs carry the first market region when covers_all, office pages the city; partial or absent market_regions print the bare term; a homepage term naming the region is not doubled; one office city prints no / cell', () => {
     const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
-    const region = 'Western New York';
-    const bare = selectionOf(planPages(handInputs(services, [], [], { term: MAIN_TERM, region })), 'bare term with region');
+    const covering: MarketRegionPhrase = { name: 'Western New York', phrase: 'pest control western new york', volume: null, covers_all: true };
+    const bare = selectionOf(planPages(handInputs(services, [], [], [covering])), 'bare term with region');
     expect(bare.main_keywords).toEqual([{ service: 'ants', term: 'ants exterminator' }, { service: 'bees', term: 'bees exterminator' }]);
     expect(bare.cells).toEqual([
       { page: 'home', keyword: 'pest control western new york' },
@@ -3367,8 +3591,27 @@ describe('stage 4: IA tree and plan', () => {
     ]);
     expect(bare.geo_cells).toEqual([]);
 
-    // build-phrases writes the region phrase as homepage.term when a region has volume.
-    const phrased = selectionOf(planPages(handInputs(services, [], [], { term: REGION_PHRASE, region })), 'region phrase');
+    // No full-cover region: the region list is the rank, and the cells print the bare terms.
+    const partials: MarketRegionPhrase[] = [
+      { name: 'North Towns', phrase: 'pest control north towns', volume: 40, covers_all: false },
+      { name: 'South Towns', phrase: 'pest control south towns', volume: 10, covers_all: false }
+    ];
+    const partial = selectionOf(planPages(handInputs(services, [], [], partials)), 'partial regions');
+    expect(partial.cells).toContainEqual({ page: 'home', keyword: MAIN_TERM });
+    expect(partial.cells).toContainEqual({ page: 'service/ants', keyword: 'ants exterminator' });
+
+    // Only the first entry is read: a leading partial entry keeps the bare terms even when a covering one follows.
+    const mixed = selectionOf(planPages(handInputs(services, [], [], [...partials, covering])), 'partial first');
+    expect(mixed.cells).toContainEqual({ page: 'home', keyword: MAIN_TERM });
+    expect(mixed.cells).toContainEqual({ page: 'service/bees', keyword: 'bees exterminator' });
+
+    // Absent market_regions prints the bare terms.
+    const none = selectionOf(planPages(handInputs(services, [])), 'no market_regions');
+    expect(none.cells).toContainEqual({ page: 'home', keyword: MAIN_TERM });
+    expect(none.cells).toContainEqual({ page: 'service/ants', keyword: 'ants exterminator' });
+
+    // A homepage term already naming the region is not doubled.
+    const phrased = selectionOf(planPages(handInputs(services, [], [], [covering], REGION_PHRASE)), 'region phrase');
     expect(phrased.cells).toContainEqual({ page: 'home', keyword: REGION_PHRASE });
     expect(phrased.cells).toContainEqual({ page: 'service/ants', keyword: 'ants exterminator western new york' });
 

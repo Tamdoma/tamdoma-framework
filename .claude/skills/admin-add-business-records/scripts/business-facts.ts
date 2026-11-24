@@ -16,11 +16,12 @@ export type GbpOffice = {
 };
 export type GbpProfiles = { offices: GbpOffice[] };
 export type ServicesFacts = { always_page: string[]; never_page: string[]; aliases: Record<string, string[]> };
+export type MarketRegion = { name: string; offices: string[] };
 export type MarketFacts = {
   read_place?: string;
   business_model?: 'B2B' | 'B2C' | 'B2B2C' | 'D2C';
   ecommerce_model?: 'B2C' | 'DTC' | 'MARKETPLACE' | 'B2B';
-  regions?: string[];
+  regions?: (string | MarketRegion)[];
 };
 export type TrustDisclosure = { text: string; page_types: string[] };
 export type TrustFacts = {
@@ -155,9 +156,9 @@ export function parseMarketFacts(value: Yaml): MarketFacts {
   if (ecommerceModel !== undefined && !oneOf(ECOMMERCE_MODELS, ecommerceModel)) {
     throw invalid(MARKET_FILE, 'ecommerce_model', `must be one of ${ECOMMERCE_MODELS.join('|')}`);
   }
-  const regionList = regions === undefined ? undefined : textList(regions, MARKET_FILE, 'regions');
+  const regionList = regions === undefined ? undefined : parseMarketRegions(regions);
   if (regionList !== undefined && (regionList.length < 1 || regionList.length > MAX_REGIONS)) {
-    throw invalid(MARKET_FILE, 'regions', `must hold 1 to ${MAX_REGIONS} region names`);
+    throw invalid(MARKET_FILE, 'regions', `must hold 1 to ${MAX_REGIONS} region entries`);
   }
   return {
     ...(readPlace === undefined ? {} : { read_place: readPlace }),
@@ -211,6 +212,23 @@ export function checkReadPlace(place: string, lists: LocationLists, file: string
   }
 }
 
+// A region entry is a bare name (covers every office) or {name, offices} (covers only the named offices).
+const REGION_KEYS = ['name', 'offices'] as const;
+function parseMarketRegions(value: Yaml): (string | MarketRegion)[] {
+  if (!Array.isArray(value)) throw invalid(MARKET_FILE, 'regions', 'must be a list of region names or {name, offices} mappings');
+  return value.map((entry: Yaml, index: number): string | MarketRegion => {
+    const where = `regions[${index}]`;
+    if (isText(entry)) return entry;
+    if (!isRecord(entry)) throw invalid(MARKET_FILE, where, 'must be a region name or a {name, offices} mapping');
+    refuseUnknownKeys(entry, REGION_KEYS, MARKET_FILE, `${where}.`);
+    if (!isText(entry.name)) throw invalid(MARKET_FILE, `${where}.name`, 'must be a non-blank string');
+    if (!Array.isArray(entry.offices) || entry.offices.length === 0 || !entry.offices.every(isText)) {
+      throw invalid(MARKET_FILE, `${where}.offices`, 'must be a non-empty list of office names');
+    }
+    return { name: entry.name, offices: entry.offices as string[] };
+  });
+}
+
 // The one office check both check-business-facts.ts and build-gbp-profiles.ts run.
 export function checkGbpProfiles(value: Yaml, lists: LocationLists): GbpProfiles {
   const profiles = parseGbpProfiles(value);
@@ -218,9 +236,14 @@ export function checkGbpProfiles(value: Yaml, lists: LocationLists): GbpProfiles
   return profiles;
 }
 
-export function checkMarketFacts(value: Yaml, lists: LocationLists): MarketFacts {
+export function checkMarketFacts(value: Yaml, lists: LocationLists, offices: readonly string[] = []): MarketFacts {
   const market = parseMarketFacts(value);
   if (market.read_place !== undefined) checkReadPlace(market.read_place, lists, MARKET_FILE, 'read_place');
+  for (const region of market.regions ?? []) {
+    if (typeof region === 'string') continue;
+    const unknown = region.offices.find((name: string) => !offices.includes(name));
+    if (unknown !== undefined) throw invalid(MARKET_FILE, `regions.offices.${unknown}`, `not an office in ${GBP_FILE}`);
+  }
   return market;
 }
 

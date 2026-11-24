@@ -18,7 +18,7 @@ Inputs:
 
 - The three case business folders above: `buffalo/business/` (local route), `national/business/` (national route) and `ecommerce/business/` (e-commerce route).
 - `buffalo/business/locations/<office>/geo-areas.md` lists the geo areas each Buffalo office serves, taken from the archived bed bug page (https://web.archive.org/web/20260409193215/https://buffaloexterminators.com/services/bed-bug-exterminator/, public). Geo areas replace towns: each `geo-areas.md` row becomes a `geo_areas` row with no lookup, and "North Buffalo (Buffalo)" is a plain row.
-- `buffalo/business/facts/market.yaml` names the region names in use for the Buffalo area, "Western New York" and "Buffalo Niagara" (sources: Wikipedia "Western New York", UB Regional Institute). "Buffalo Niagara" holds an office city, so the plan refuses it.
+- `buffalo/business/facts/market.yaml` names the regions in use for the Buffalo area, "Western New York" and "Buffalo Niagara" (sources: Wikipedia "Western New York", UB Regional Institute). Both cover all three offices. The picker ranks regions that cover every office by volume and breaks ties in record order. If no region covers every office, `market_regions` keeps all candidates in rank order.
 - The SERP and Google Ads location lists, saved as in stage 1.
 
 Recording: one real `arch-research-keywords` run per case, in `phrases/<case>/`:
@@ -38,7 +38,7 @@ The driver archives HEAD into a consumer without this fixture tree or `ia-spine.
 
 Restart boundary: files already in `phrases/<case>/answers/` are seeded into the run folder's `answers/` before the session, so DataForSEO reuses them at $0. A failed run saves its answers there too.
 
-Re-record a case when any of these change: the `arch-research-keywords` SKILL.md, subroutines or `data/settings.yaml`; `plan-keywords.ts` or `cut-ideas.ts`; the case business folder; the saved location lists; the skill's model pin; or the DataForSEO `keyword-ideas`, `search-volume` or `locations` command contracts. The replay test fails on a stale plan or candidate list. One exception: a change limited to the local route's `provider` rule in `group-terms.md` re-records only the Buffalo case, because the national and e-commerce runs write no `provider` map and their plans and candidate lists, which the replay checks, do not change.
+When only the plan or phrase output changes, regenerate `run/plan.yaml` and `run/phrases.yaml` with the keyword scripts if the recorded answers cover the tasks and the regenerated `candidates.yaml` matches the saved input to grouping. Keep the recorded `groups.yaml`. Re-record an affected case when the grouping input or instructions change, the skill's model pin changes, or the DataForSEO command contracts change. A change limited to the local route's `provider` rule in `group-terms.md` requires re-recording only Buffalo. The national and e-commerce runs have no `provider` map.
 
 ## Stage 3: reads
 
