@@ -232,7 +232,8 @@ test('an unfilled slot writes no manifest fill and check reports it', () => {
     expect(gapOf(gaps, 'home', 'cards', 'card-4')?.code).toBe('missing');
     expect(gapOf(gaps, 'alpha', 'hero', 'image')?.code).toBe('suggestion_only');
     expect(gapOf(gaps, 'beta', 'hero', 'image')?.code).toBe('suggestion_only');
-    expect(gaps.every((g) => g.code !== 'shared_identity')).toBe(true);
+    // shared_identity is gone as a code; authored reuse is legitimate.
+    expect(gaps.every((g) => String(g.code) !== 'shared_identity')).toBe(true);
   } finally {
     cleanup(f);
   }

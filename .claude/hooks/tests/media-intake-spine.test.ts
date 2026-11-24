@@ -498,7 +498,7 @@ describe('media intake spine', () => {
       const assign = Bun.spawnSync(
         ['bun', ISA_SCRIPT, 'assign', '--compositions', compositions,
           '--writer-manifest', path.join(writerDir, 'manifest.yaml'),
-          '--secondary', secondary, '--pool-map', poolMap],
+          '--secondary', secondary],
         { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
       );
       expect(assign.exitCode, 'assign failed: ' + assign.stderr.toString()).toBe(0);
@@ -647,21 +647,33 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
   }
 });
 
-// C3 + C7: two template members carry distinct manifest picks end to end —
-// assign, documented repair output, real extraction, wired recheck, then a
-// second audit where the shared sample can never become two reviewed entries.
-test('two-member template family binds distinct picks through assignment, repair, extraction and re-audit', () => {
+// C3 + C7: two template members carry distinct by_page fills end to end —
+// assign, real extraction, wired recheck, then a second audit where the
+// members keep their own reviewed identities.
+test('two-member template family binds distinct fills through assignment, extraction and re-audit', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-two-member-'));
   try {
     const compositions = path.join(tmp, 'compositions');
     const writerDir = path.join(tmp, 'content');
     fs.cpSync(path.join(ISA_DIR, 'pack', 'compositions'), compositions, { recursive: true });
     fs.cpSync(path.join(ISA_DIR, 'pack', 'content'), writerDir, { recursive: true });
-    // Grow the family to two members and the pool to cover every pick.
+    // Grow the family to two members; the pack's by_page carries plumbing,
+    // add heating's fill + bytes under the pack-staged .spec tree.
     const service = path.join(compositions, 'templates', 'service.json');
-    const template = JSON.parse(fs.readFileSync(service, 'utf8')) as { pages: string[] };
+    const template = JSON.parse(fs.readFileSync(service, 'utf8')) as {
+      pages: string[];
+      contentArea: { sections: { images?: { by_page?: Record<string, { media_path: string; alt?: string }> }[] }[] };
+    };
     template.pages = ['heating', 'plumbing'];
+    const heroImages = template.contentArea.sections[0]!.images!;
+    heroImages[0]!.by_page = {
+      ...heroImages[0]!.by_page,
+      heating: { media_path: '/.spec/shared/business/media/photos/heating-team.jpg' },
+    };
     fs.writeFileSync(service, JSON.stringify(template, null, 2));
+    const heatingBytes = path.join(compositions, '.spec', 'shared', 'business', 'media', 'photos', 'heating-team.jpg');
+    fs.mkdirSync(path.dirname(heatingBytes), { recursive: true });
+    fs.writeFileSync(heatingBytes, 'heating-team-bytes');
     for (const member of ['plumbing', 'heating']) {
       fs.writeFileSync(path.join(writerDir, 'pages', member + '.md'),
         '# ' + member + '\n\n<!-- section: hero -->\nService copy for ' + member + '.\n');
@@ -693,7 +705,7 @@ test('two-member template family binds distinct picks through assignment, repair
     const assign = Bun.spawnSync(
       ['bun', ISA_SCRIPT, 'assign', '--compositions', compositions,
         '--writer-manifest', path.join(writerDir, 'manifest.yaml'),
-        '--secondary', secondary, '--pool-map', poolMap],
+        '--secondary', secondary],
       { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
     );
     expect(assign.exitCode, 'assign failed: ' + assign.stderr.toString()).toBe(0);
@@ -704,7 +716,7 @@ test('two-member template family binds distinct picks through assignment, repair
     expect(entitySlots).toHaveLength(2);
     const identities = new Set(entitySlots.map((s) => s.assigned.source_identity));
     expect(identities.size).toBe(2);
-    expect(entitySlots.every((s) => s.assigned.pool_revision === 'isa-pool-r2')).toBe(true);
+    expect(entitySlots.every((s) => s.assigned.pool_revision === 'reviewed')).toBe(true);
     // Documented repair contract: the shared template section gains no
     // media_path (missing-slots.md TEMPLATE rule); the manifest is the fill.
     const repaired = JSON.parse(fs.readFileSync(service, 'utf8')) as {
@@ -748,7 +760,7 @@ test('two-member template family binds distinct picks through assignment, repair
     const secondAssign = Bun.spawnSync(
       ['bun', ISA_SCRIPT, 'assign', '--compositions', compositions,
         '--writer-manifest', path.join(writerDir, 'manifest.yaml'),
-        '--secondary', secondary, '--pool-map', poolMap],
+        '--secondary', secondary],
       { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
     );
     expect(secondAssign.exitCode, 're-assign failed: ' + secondAssign.stderr.toString()).toBe(0);
@@ -764,7 +776,7 @@ test('two-member template family binds distinct picks through assignment, repair
     };
     const reEntity = reManifest.slots.filter((s) => s.page === 'plumbing' || s.page === 'heating');
     expect(new Set(reEntity.map((s) => s.assigned.source_identity)).size).toBe(2);
-    expect(reEntity.every((s) => s.assigned.pool_revision === 'isa-pool-r2')).toBe(true);
+    expect(reEntity.every((s) => s.assigned.pool_revision === 'reviewed')).toBe(true);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -144,6 +144,9 @@ writeFixture('.spec/shared/business/media/photos/README.md', '# photo notes\n');
 for (const stub of ['in/component-map.json', 'in/tokens.yaml', 'in/wireframe.md', 'in/evidence.html', 'in/home.md']) {
   writeFixture(stub, '# stub\n');
 }
+// The repair unit's `path` (existing composition) must resolve under
+// output_dir — reads.repair existence-checks it.
+writeFixture('out/compositions/custom/home.json', '{"$schema":"composition-v1","sections":[]}\n');
 writeFixture('objective.txt', 'Compose the planned units.\n');
 
 const createUnit = (unitId: string): Record<string, unknown> => ({
