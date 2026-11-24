@@ -148,10 +148,19 @@ const DISCLAIMER_PHRASES = ['privacy policy', 'opt out', 'personal information',
 // so classification lives here while the vocabulary owns path existence. New narrative
 // roles must register their paths here (see section-shape-contract.md § Field-Type Purity).
 const NARRATIVE_FIELD_PATHS_BY_ROLE = {
-  'body-prose': ['blocks[].content'],
-  'section-intro': ['body', 'blocks[].content'],
-  'client-gallery': ['blocks[].content'],
-  'child-listing': ['items[].description']
+  'body-prose': ['content', 'intro', 'items[].content'],
+  'section-intro': ['body'],
+  'list-items': ['intro', 'content', 'items[].content'],
+  'child-listing': ['intro', 'outro', 'items[].content'],
+  'testimonials': ['intro', 'items[].content'],
+  'office-directory': ['intro', 'outro'],
+  'faq': ['outro', 'items[].answer'],
+  'process-steps': ['content', 'steps[].content'],
+  'related-links': ['intro'],
+  'client-gallery': ['subhead', 'photos[].caption'],
+  'cta': ['body', 'content'],
+  'hero': ['content'],
+  'callout': ['quote']
 };
 
 for (const [role, narrativePaths] of Object.entries(NARRATIVE_FIELD_PATHS_BY_ROLE)) {

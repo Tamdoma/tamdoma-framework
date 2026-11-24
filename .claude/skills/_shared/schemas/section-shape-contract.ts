@@ -1,219 +1,461 @@
+export type SectionFieldRole = 'copy' | 'link' | 'asset' | 'structure';
+
+// Prop kinds (D2, closed set). A scalar prop carries the bare kind string; a
+// collection prop carries a CollectionSpec whose item_fields name the member
+// fields each item record holds. 'required' marks item fields that must be
+// non-empty; 'nested' maps a member name to a nested collection spec
+// (child-listing groups.items).
+export type PropKind =
+  | 'heading'
+  | 'lead'
+  | 'prose'
+  | 'collection'
+  | 'ordered-steps'
+  | 'prose-units'
+  | 'links'
+  | 'quote'
+  | 'rows'
+  | 'groups'
+  | 'gallery';
+
+export interface CollectionSpec {
+  kind: PropKind;
+  item_fields: readonly string[];
+  required?: readonly string[];
+  nested?: Record<string, CollectionSpec>;
+}
+
+export type PropSpec = PropKind | CollectionSpec;
+
 export const SECTION_SHAPE_VOCABULARY = [
   {
-    role: 'body-prose',
+    role: 'hero',
     shape_kind: 'paragraphs',
-    fields: ['heading', 'body', 'blocks[].heading', 'blocks[].content', 'blocks[].shape'],
+    fields: [
+      'eyebrow',
+      'heading',
+      'subheadline',
+      'content',
+      'cta[].text',
+      'cta[].href',
+      'ctaText',
+      'ctaHref',
+      'formTitle',
+      'submitLabel'
+    ],
     field_roles: {
+      eyebrow: 'copy',
       heading: 'copy',
-      body: 'copy',
-      'blocks[].heading': 'copy',
-      'blocks[].content': 'copy',
-      'blocks[].shape': 'structure'
+      subheadline: 'copy',
+      content: 'copy',
+      'cta[].text': 'copy',
+      'cta[].href': 'link',
+      ctaText: 'copy',
+      ctaHref: 'link',
+      formTitle: 'copy',
+      submitLabel: 'copy'
     } as Record<string, SectionFieldRole>,
-    required_fields: [],
-    writer_pattern: 'H3 plus plain paragraphs',
-    extractor_projection: 'Project narrative paragraphs into blocks with shape "paragraphs".',
-    component_props: ['heading', 'body', 'blocks'],
-    allows_absent_when: 'conditional composition section is absent'
-  },
-  {
-    role: 'list-items',
-    shape_kind: 'bullets',
-    fields: ['items[].title', 'items[].description', 'blocks[].shape'],
-    field_roles: {
-      'items[].title': 'copy',
-      'items[].description': 'copy',
-      'blocks[].shape': 'structure'
-    } as Record<string, SectionFieldRole>,
-    required_fields: [],
-    writer_pattern: 'H3 plus unordered list',
-    extractor_projection: 'Project list items into item records with shape "bullets".',
-    component_props: ['items', 'blocks'],
-    allows_absent_when: 'conditional composition section is absent'
-  },
-  {
-    role: 'callout',
-    shape_kind: 'quote-attribution',
-    fields: ['quote', 'attribution', 'blocks[].shape'],
-    field_roles: {
-      quote: 'copy',
-      attribution: 'copy',
-      'blocks[].shape': 'structure'
-    } as Record<string, SectionFieldRole>,
-    required_fields: [],
-    writer_pattern: 'blockquote plus attribution',
-    extractor_projection: 'Project blockquote content into quote and attribution fields.',
-    component_props: ['quote', 'attribution', 'blocks'],
-    allows_absent_when: 'conditional composition section is absent'
-  },
-  {
-    role: 'section-intro',
-    shape_kind: 'paragraphs',
-    fields: ['heading', 'body', 'blocks[].content', 'blocks[].shape'],
-    field_roles: {
-      heading: 'copy',
-      body: 'copy',
-      'blocks[].content': 'copy',
-      'blocks[].shape': 'structure'
-    } as Record<string, SectionFieldRole>,
-    required_fields: [],
-    writer_pattern: 'H3 plus short introductory paragraphs',
-    extractor_projection: 'Project intro copy into heading and body fields.',
-    component_props: ['heading', 'body', 'blocks'],
-    allows_absent_when: 'conditional composition section is absent'
-  },
-  {
-    role: 'faq',
-    shape_kind: 'qa-pairs',
-    fields: ['heading', 'items[].question', 'items[].answer', 'blocks[].shape'],
-    field_roles: {
-      heading: 'copy',
-      'items[].question': 'copy',
-      'items[].answer': 'copy',
-      'blocks[].shape': 'structure'
-    } as Record<string, SectionFieldRole>,
-    required_fields: [],
-    writer_pattern: 'H3 question plus answer paragraph',
-    extractor_projection: 'Project the section heading into heading; project question headings and following paragraphs into QA pairs.',
-    component_props: ['heading', 'items', 'blocks'],
-    allows_absent_when: 'conditional composition section is absent'
-  },
-  {
-    role: 'stats',
-    shape_kind: 'card-grid',
-    fields: ['stats[].value', 'stats[].label', 'blocks[].shape'],
-    field_roles: {
-      'stats[].value': 'copy',
-      'stats[].label': 'copy',
-      'blocks[].shape': 'structure'
-    } as Record<string, SectionFieldRole>,
-    required_fields: ['stats'],
-    writer_pattern: 'markdown table',
-    extractor_projection: 'Project table rows into stat cards.',
-    component_props: ['stats', 'blocks'],
-    allows_absent_when: 'conditional composition section is absent'
-  },
-  {
-    role: 'process-steps',
-    shape_kind: 'process-steps',
-    fields: ['steps[].step', 'steps[].title', 'steps[].description', 'blocks[].shape'],
-    field_roles: {
-      'steps[].step': 'copy',
-      'steps[].title': 'copy',
-      'steps[].description': 'copy',
-      'blocks[].shape': 'structure'
-    } as Record<string, SectionFieldRole>,
-    required_fields: [],
-    writer_pattern: 'H3 plus numbered ordered list',
-    extractor_projection: 'Project ordered steps into step records.',
-    component_props: ['steps', 'blocks'],
+    required_fields: ['heading'],
+    writer_pattern: 'H1 plus hook display line, value-prop prose, and optional CTA line',
+    component_props: {
+      heading: 'heading',
+      content: 'prose',
+      cta: { kind: 'collection', item_fields: ['text', 'href'] },
+      ctaText: 'prose',
+      ctaHref: 'links',
+      subheadline: 'lead',
+      eyebrow: 'lead',
+      formTitle: 'prose',
+      submitLabel: 'prose'
+    } as Record<string, PropSpec>,
     allows_absent_when: 'conditional composition section is absent'
   },
   {
     role: 'cta',
     shape_kind: 'cards',
-    fields: ['headline', 'body', 'ctaText', 'ctaHref', 'blocks[].shape'],
+    fields: ['heading', 'body', 'content', 'ctaText', 'ctaHref'],
     field_roles: {
-      headline: 'copy',
+      heading: 'copy',
       body: 'copy',
+      content: 'copy',
       ctaText: 'copy',
-      ctaHref: 'link',
-      'blocks[].shape': 'structure'
+      ctaHref: 'link'
     } as Record<string, SectionFieldRole>,
     required_fields: [],
     writer_pattern: 'H3 plus card-shaped paragraph with CTA line',
-    extractor_projection: 'Project CTA copy into headline, body, and CTA fields.',
-    component_props: ['headline', 'body', 'ctaText', 'ctaHref', 'blocks'],
+    component_props: {
+      heading: 'heading',
+      body: 'lead',
+      content: 'prose',
+      ctaText: 'prose',
+      ctaHref: 'links'
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'body-prose',
+    shape_kind: 'paragraphs',
+    fields: ['heading', 'content', 'intro', 'eyebrow', 'items[].heading', 'items[].content'],
+    field_roles: {
+      heading: 'copy',
+      content: 'copy',
+      intro: 'copy',
+      eyebrow: 'copy',
+      'items[].heading': 'copy',
+      'items[].content': 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 plus plain paragraphs',
+    component_props: {
+      heading: 'heading',
+      content: 'prose',
+      intro: 'lead',
+      eyebrow: 'lead',
+      items: { kind: 'prose-units', item_fields: ['heading', 'content'] }
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'section-intro',
+    shape_kind: 'paragraphs',
+    fields: ['heading', 'body'],
+    field_roles: {
+      heading: 'copy',
+      body: 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 plus short introductory paragraphs',
+    component_props: {
+      heading: 'heading',
+      body: 'lead'
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'list-items',
+    shape_kind: 'bullets',
+    fields: [
+      'heading',
+      'intro',
+      'content',
+      'items[].title',
+      'items[].content',
+      'items[].href',
+      'items[].label',
+      'items[].value'
+    ],
+    field_roles: {
+      heading: 'copy',
+      intro: 'copy',
+      content: 'copy',
+      'items[].title': 'copy',
+      'items[].content': 'copy',
+      'items[].href': 'link',
+      'items[].label': 'copy',
+      'items[].value': 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 plus unordered list',
+    component_props: {
+      heading: 'heading',
+      intro: 'lead',
+      content: 'prose',
+      items: { kind: 'collection', item_fields: ['title', 'content', 'href', 'label', 'value'] }
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'testimonials',
+    shape_kind: 'bullets',
+    fields: [
+      'heading',
+      'intro',
+      'items[].content',
+      'items[].attribution',
+      'items[].author',
+      'items[].source',
+      'items[].detail',
+      'items[].rating'
+    ],
+    field_roles: {
+      heading: 'copy',
+      intro: 'copy',
+      'items[].content': 'copy',
+      'items[].attribution': 'copy',
+      'items[].author': 'copy',
+      'items[].source': 'copy',
+      'items[].detail': 'copy',
+      'items[].rating': 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 plus quote or paragraph testimonial units',
+    component_props: {
+      heading: 'heading',
+      intro: 'lead',
+      items: {
+        kind: 'collection',
+        item_fields: ['content', 'attribution', 'author', 'source', 'detail', 'rating']
+      }
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'office-directory',
+    shape_kind: 'card-grid',
+    fields: [
+      'heading',
+      'intro',
+      'items[].name',
+      'items[].href',
+      'items[].address',
+      'items[].phone',
+      'items[].phoneHref',
+      'items[].hours',
+      'items[].rating',
+      'outro'
+    ],
+    field_roles: {
+      heading: 'copy',
+      intro: 'copy',
+      'items[].name': 'copy',
+      'items[].href': 'link',
+      'items[].address': 'copy',
+      'items[].phone': 'copy',
+      'items[].phoneHref': 'link',
+      'items[].hours': 'copy',
+      'items[].rating': 'copy',
+      outro: 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 plus office card rows (link H3 or plain H3 over Label: value lines)',
+    component_props: {
+      heading: 'heading',
+      intro: 'lead',
+      items: {
+        kind: 'rows',
+        item_fields: ['name', 'href', 'address', 'phone', 'phoneHref', 'hours', 'rating']
+      },
+      outro: 'prose'
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'tv-appearances',
+    shape_kind: 'bullets',
+    fields: ['heading', 'intro', 'items[].heading', 'items[].href', 'items[].linkText'],
+    field_roles: {
+      heading: 'copy',
+      intro: 'copy',
+      'items[].heading': 'copy',
+      'items[].href': 'link',
+      'items[].linkText': 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 plus linked appearance units',
+    component_props: {
+      heading: 'heading',
+      intro: 'lead',
+      items: { kind: 'collection', item_fields: ['heading', 'href', 'linkText'] }
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'faq',
+    shape_kind: 'qa-pairs',
+    fields: ['heading', 'items[].question', 'items[].answer', 'outro'],
+    field_roles: {
+      heading: 'copy',
+      'items[].question': 'copy',
+      'items[].answer': 'copy',
+      outro: 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 question plus answer paragraph',
+    component_props: {
+      heading: 'heading',
+      items: { kind: 'collection', item_fields: ['question', 'answer'] },
+      outro: 'prose'
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'process-steps',
+    shape_kind: 'process-steps',
+    fields: ['heading', 'content', 'steps[].title', 'steps[].content'],
+    field_roles: {
+      heading: 'copy',
+      content: 'copy',
+      'steps[].title': 'copy',
+      'steps[].content': 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'H3 plus numbered ordered list',
+    component_props: {
+      heading: 'heading',
+      content: 'prose',
+      steps: { kind: 'ordered-steps', item_fields: ['title', 'content'] }
+    } as Record<string, PropSpec>,
     allows_absent_when: 'conditional composition section is absent'
   },
   {
     role: 'related-links',
     shape_kind: 'bullets',
-    fields: ['links[].label', 'links[].href', 'blocks[].shape'],
+    fields: ['heading', 'intro', 'items[].title', 'items[].content', 'items[].href'],
     field_roles: {
-      'links[].label': 'copy',
-      'links[].href': 'link',
-      'blocks[].shape': 'structure'
+      heading: 'copy',
+      intro: 'copy',
+      'items[].title': 'copy',
+      'items[].content': 'copy',
+      'items[].href': 'link'
     } as Record<string, SectionFieldRole>,
-    required_fields: ['links'],
+    required_fields: ['items'],
     writer_pattern: 'H3 plus unordered list of links',
-    extractor_projection: 'Project linked list items into link records.',
-    component_props: ['links', 'blocks'],
+    component_props: {
+      heading: 'heading',
+      intro: 'lead',
+      items: {
+        kind: 'links',
+        item_fields: ['title', 'content', 'href'],
+        required: ['href']
+      }
+    } as Record<string, PropSpec>,
     allows_absent_when: 'conditional composition section is absent'
   },
   {
     role: 'child-listing',
     shape_kind: 'card-grid',
-    fields: ['items[].title', 'items[].href', 'items[].description', 'disclaimer', 'blocks[].shape'],
+    fields: [
+      'heading',
+      'intro',
+      'items[].title',
+      'items[].content',
+      'items[].href',
+      'outro',
+      'groups[].heading',
+      'groups[].items[].title',
+      'groups[].items[].content',
+      'groups[].items[].href'
+    ],
     field_roles: {
+      heading: 'copy',
+      intro: 'copy',
       'items[].title': 'copy',
+      'items[].content': 'copy',
       'items[].href': 'link',
-      'items[].description': 'copy',
-      disclaimer: 'copy',
-      'blocks[].shape': 'structure'
+      outro: 'copy',
+      'groups[].heading': 'copy',
+      'groups[].items[].title': 'copy',
+      'groups[].items[].content': 'copy',
+      'groups[].items[].href': 'link'
     } as Record<string, SectionFieldRole>,
     required_fields: ['items'],
     writer_pattern: 'markdown table or repeated card-shaped H3 groups',
-    extractor_projection: 'Project child page rows into listing cards.',
-    component_props: ['items', 'disclaimer', 'blocks'],
+    component_props: {
+      heading: 'heading',
+      intro: 'lead',
+      items: { kind: 'collection', item_fields: ['title', 'content', 'href'] },
+      outro: 'prose',
+      groups: {
+        kind: 'groups',
+        item_fields: ['heading'],
+        nested: {
+          items: { kind: 'collection', item_fields: ['title', 'content', 'href'] }
+        }
+      }
+    } as Record<string, PropSpec>,
     allows_absent_when: 'conditional composition section is absent'
   },
   {
     role: 'client-gallery',
     shape_kind: 'cards',
-    fields: ['images[].slot', 'images[].media_path', 'items[].title', 'items[].description', 'blocks[].content', 'disclaimer', 'blocks[].shape'],
+    fields: [
+      'headline',
+      'subhead',
+      'photos[].heading',
+      'photos[].caption',
+      'photos[].src',
+      'photos[].alt',
+      'photos[].width',
+      'photos[].height',
+      'photos[].candidates'
+    ],
     field_roles: {
-      'images[].slot': 'asset',
-      'images[].media_path': 'asset',
-      'items[].title': 'copy',
-      'items[].description': 'copy',
-      'blocks[].content': 'copy',
-      disclaimer: 'copy',
-      'blocks[].shape': 'structure'
+      headline: 'copy',
+      subhead: 'copy',
+      'photos[].heading': 'copy',
+      'photos[].caption': 'copy',
+      'photos[].src': 'asset',
+      'photos[].alt': 'asset',
+      'photos[].width': 'asset',
+      'photos[].height': 'asset',
+      'photos[].candidates': 'asset'
     } as Record<string, SectionFieldRole>,
     required_fields: [],
     writer_pattern: 'H3 plus card-shaped project summaries',
-    extractor_projection: 'Project gallery framing and composition images into gallery cards.',
-    component_props: ['images', 'items', 'disclaimer', 'blocks'],
+    component_props: {
+      headline: 'heading',
+      subhead: 'lead',
+      photos: {
+        kind: 'gallery',
+        item_fields: ['heading', 'caption', 'src', 'alt', 'width', 'height', 'candidates']
+      }
+    } as Record<string, PropSpec>,
     allows_absent_when: 'absent when the pool holds no client photo'
+  },
+  {
+    role: 'stats',
+    shape_kind: 'card-grid',
+    fields: ['stats[].value', 'stats[].label'],
+    field_roles: {
+      'stats[].value': 'copy',
+      'stats[].label': 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: ['stats'],
+    writer_pattern: 'markdown table',
+    component_props: {
+      stats: { kind: 'rows', item_fields: ['value', 'label'] }
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
+  },
+  {
+    role: 'callout',
+    shape_kind: 'quote-attribution',
+    fields: ['quote', 'attribution'],
+    field_roles: {
+      quote: 'copy',
+      attribution: 'copy'
+    } as Record<string, SectionFieldRole>,
+    required_fields: [],
+    writer_pattern: 'blockquote plus attribution',
+    component_props: {
+      quote: 'quote',
+      attribution: 'prose'
+    } as Record<string, PropSpec>,
+    allows_absent_when: 'conditional composition section is absent'
   },
   {
     role: 'service-area-grid',
     shape_kind: 'card-grid',
-    fields: ['items[].county', 'items[].links', 'blocks[].shape'],
+    fields: ['eyebrow', 'headline', 'subhead', 'items[].county', 'items[].links'],
     field_roles: {
+      eyebrow: 'copy',
+      headline: 'copy',
+      subhead: 'copy',
       'items[].county': 'copy',
-      'items[].links': 'link',
-      'blocks[].shape': 'structure'
+      'items[].links': 'link'
     } as Record<string, SectionFieldRole>,
     required_fields: [],
     writer_pattern: 'canonical dataSource projection plus markdown table framing',
-    extractor_projection: 'Project canonical county-grouped-cities rows into card-grid data.',
-    component_props: ['items', 'eyebrow', 'headline', 'subhead', 'blocks'],
+    component_props: {
+      eyebrow: 'lead',
+      headline: 'heading',
+      subhead: 'lead',
+      items: { kind: 'collection', item_fields: ['county', 'links'] }
+    } as Record<string, PropSpec>,
     allows_absent_when: 'canonical projection is conditional and absent'
-  },
-  {
-    role: 'hero',
-    shape_kind: 'paragraphs',
-    fields: ['eyebrow', 'heading', 'subheadline', 'body', 'ctaText', 'ctaHref', 'blocks[].shape'],
-    field_roles: {
-      eyebrow: 'copy',
-      heading: 'copy',
-      subheadline: 'copy',
-      body: 'copy',
-      ctaText: 'copy',
-      ctaHref: 'link',
-      'blocks[].shape': 'structure'
-    } as Record<string, SectionFieldRole>,
-    required_fields: ['heading'],
-    writer_pattern: 'H1 plus hook display line, value-prop prose, and optional CTA line',
-    extractor_projection: 'Project hero H1 into heading; project the hook paragraph into subheadline as the display line; project the value proposition into body and blocks; project the CTA line into ctaText and ctaHref when the design shows a button. A missing writer line is reported, never filled from props. eyebrow stays a legal composition prop.',
-    component_props: ['eyebrow', 'heading', 'subheadline', 'body', 'ctaText', 'ctaHref', 'blocks'],
-    allows_absent_when: 'conditional composition section is absent'
   }
 ] as const;
 
-export type SectionFieldRole = 'copy' | 'link' | 'asset' | 'structure';
 export type SectionShapeEntry = typeof SECTION_SHAPE_VOCABULARY[number];
 export type SectionRole = SectionShapeEntry['role'];
 export type ShapeKind = SectionShapeEntry['shape_kind'];
