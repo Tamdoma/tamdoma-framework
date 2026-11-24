@@ -931,14 +931,18 @@ const PHOTO_PIXEL_PROPS = ['filter', 'backdrop-filter', 'mix-blend-mode', 'backg
 const cssPropName = (prop: string): string =>
   cssUnescape(prop).toLowerCase().replace(/^-webkit-/, '');
 
+// Escapes resolve over the whole value before parsing — the browser's
+// identifier tokenization, so an escaped var() still refuses and escaped
+// allowed names still pass (check.review F1); comments carry no meaning
+// between functions (check.review F2).
 const photoPixelsValueOk = (prop: string, value: string): boolean => {
-  const parsed = valueParser(value);
+  const parsed = valueParser(cssUnescape(value));
   let hasVar = false;
   parsed.walk((node) => {
     if (node.type === 'function' && node.value.toLowerCase() === 'var') hasVar = true;
   });
   if (hasVar) return false;
-  const nodes = parsed.nodes.filter((node) => node.type !== 'space');
+  const nodes = parsed.nodes.filter((node) => node.type !== 'space' && node.type !== 'comment');
   if (nodes.length === 0) return false;
   if (prop === 'filter' || prop === 'backdrop-filter') {
     if (nodes.length === 1 && nodes[0].type === 'word' && nodes[0].value.toLowerCase() === 'none') return true;
