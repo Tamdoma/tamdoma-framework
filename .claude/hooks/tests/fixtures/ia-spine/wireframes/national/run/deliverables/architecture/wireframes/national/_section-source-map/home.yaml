@@ -3,89 +3,187 @@ template_type: HOME
 routes:
   - /
 blocks:
-  - steps
-  - table
   - faq
 sections:
   - id: hero
     source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Payroll service overview"
+    source_name: united-states--payroll-services-for-small-business#Small business payroll services overview
     topics:
-      - Payroll service overview
-    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
-  - id: feature-grid
-    source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Fast automated payroll runs"
-    topics:
-      - Fast automated payroll runs
-      - Payroll tax filing and compliance
-      - What is included
-      - Employee self-service
-      - Human support
-      - Payroll reports and dashboard
-    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
-  - id: process-steps
-    source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Getting started and switching"
-    topics:
-      - Getting started and switching
-    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
-  - id: integration-grid
-    source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Software integrations"
-    topics:
-      - Software integrations
-      - HR, time tracking and benefits add-ons
-    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
-  - id: pricing-tiers
+      - Small business payroll services overview
+    resolution_brief: Tells a small employer at once that Ledgerline Payroll is payroll and HR software for small employers in New York, New Jersey and Pennsylvania, and what handing payroll to a service takes off an owner's plate in general terms. It claims no speed, automation or scope the business records do not state.
+  - id: services-grid
+    source_tier: client_fact
+    source_name: solutions/categories.md
+    topics: []
+    resolution_brief: Shows the three solution areas the business record lists (payroll processing, payroll tax filing and employee onboarding) so a visitor can pick the one they came for.
+  - id: industries-served
     source_tier: rare
-    source_name: "united-states--payroll-services-for-small-business#Payroll pricing"
+    source_name: united-states--payroll-services-for-small-business#Payroll built for specific industries
     topics:
-      - Payroll pricing
-      - Grows with your business
-    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
-  - id: case-study-cards
+      - Payroll built for specific industries
+    resolution_brief: Answers whether payroll fits the visitor's industry by naming the industries the business records list, restaurants (tip reporting and shift-based pay) and construction contractors, and no other industry or pay rule.
+  - id: service-area-map
     source_tier: rare
-    source_name: "united-states--payroll-services-for-small-business#Customer results and recognition"
+    source_name: united-states--payroll-services-for-small-business#Payroll coverage across states
     topics:
-      - Customer results and recognition
-    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
-  - id: resource-listing
-    source_tier: rare
-    source_name: "united-states--payroll-services-for-small-business#Payroll guides and resources"
-    topics:
-      - Payroll guides and resources
-    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
+      - Payroll coverage across states
+    resolution_brief: Answers whether the visitor's state is covered by naming the states the business records state, New York, New Jersey and Pennsylvania, and says nothing about states outside them.
+  - id: trust-signals
+    source_tier: client_fact
+    source_name: facts/trust.yaml#guarantees
+    topics: []
+    resolution_brief: Gives the visitor a reason to trust the business with payroll taxes through the guarantee in the business record, that it pays any payroll tax penalty caused by its own filing error.
   - id: faq
     source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Do I need a payroll service"
+    source_name: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
     topics:
-      - Do I need a payroll service
-    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
-  - id: demo-cta
+      - Whether to use a payroll service or do it yourself
+      - Choosing the best payroll service
+    resolution_brief: Answers the two questions an owner weighs before choosing a provider, whether to use a payroll service at all and what to compare between options, as neutral guidance that makes no claim about the business beyond its records.
+  - id: cta-banner
     source_tier: default
-    source_name: demo-cta
+    source_name: cta-banner
     topics: []
-    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
-omission_waivers:
-  - section_id: pricing-tiers
-    source_tier: rare
-    source_name: Choosing a payroll provider
-    reason: Only 1 of 4 winning pages holds provider-comparison criteria. The homepage states the offer once, and the solution page answers how to choose.
-    template: HOME
-  - section_id: pricing-tiers
-    source_tier: rare
-    source_name: Solo and micro businesses
-    reason: Only 1 of 4 winning pages addresses one-person businesses. The homepage speaks to small businesses broadly, and the solution page covers paying the owner and a few contractors.
-    template: HOME
-  - section_id: feature-grid
-    source_tier: rare
-    source_name: Industry-specific payroll
-    reason: No winning page (0 of 4) holds industry pay rules. A homepage capability list does not need them.
-    template: HOME
-  - section_id: feature-grid
-    source_tier: rare
-    source_name: Payroll technology partner
-    reason: No winning page (0 of 4) names the platform behind its payroll. The homepage does not need it.
-    template: HOME
+    resolution_brief: Closes the page with one clear next step toward contacting the business about payroll.
 borrowed_bans: []
+omission_waivers:
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Running payroll quickly with automation
+    reason: "Claim topic with no record: run speed, automated calculation and pay timing are claims about the business. solutions/payroll-processing.md states only weekly, biweekly and monthly runs with direct deposit, and nothing backs the sub-points 'How soon employees receive pay after a run' and 'Running payroll close to a deadline'."
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: How often payroll can be run
+    reason: "Claim topic with no record: run limits per month and off-cycle or correction runs are a policy of the business. solutions/payroll-processing.md names pay schedules, not run limits."
+    template: HOME
+  - section_id: trust-signals
+    source_tier: consensus
+    source_name: Payroll tax filing and compliance
+    reason: "Waived whole for unbacked claim sub-points: 'Regulatory rules such as ACA, HIPAA and ERISA' implies compliance support no business record states, and 'Federal, state and local payroll tax deposits and filings' claims local filings while solutions/payroll-tax-filing.md states federal and state filings only. The backed tax fact, the penalty guarantee, is carried by the client_fact trust-signals section. Rerun this read's topic-card unit to regain the neutral points."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Year-end W-2 and 1099 forms
+    reason: "Claim topic with no record: producing and delivering W-2, 1099 and I-9 forms is a service claim no business record states."
+    template: HOME
+  - section_id: trust-signals
+    source_tier: rare
+    source_name: Payroll accuracy and reliability
+    reason: "Claim sub-points with no record: 'Accuracy checks before payroll is submitted' and 'On-time pay'. facts/trust.yaml#guarantees covers the business's own tax filing errors only."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll reporting and dashboard
+    reason: "Claim topic with no record: no business record states real-time totals, reports or a payroll dashboard."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Running payroll from a phone
+    reason: "Claim topic with no record: no business record states mobile payroll."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Time and hours tracking
+    reason: "Claim topic with no record: no business record states clock-in, overtime or hours tracking."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Employee self-service
+    reason: "Claim topic with no record: no business record states employee access to pay stubs, tax forms or personal details."
+    template: HOME
+  - section_id: trust-signals
+    source_tier: consensus
+    source_name: Customer support from real people
+    reason: "Claim topic with no record: no business record states support channels, response speed or the payroll expertise of support staff."
+    template: HOME
+  - section_id: process-steps
+    source_tier: consensus
+    source_name: Getting started and setup
+    reason: "Waived whole for unbacked claim sub-points: 'Time from sign-up to first payroll' and 'Ways to see the product before signing up' state a setup timeline and a demo or tour that no business record holds. Rerun this read's topic-card unit to regain the neutral setup points."
+    template: HOME
+  - section_id: process-steps
+    source_tier: rare
+    source_name: Switching from another payroll provider
+    reason: "Claim topic with no record: moving payroll history from another provider is a migration service no business record states."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Payroll that scales as the business grows
+    reason: "Waived whole for unbacked claim sub-points: 'Temporary and seasonal staff' and 'Adding HR features later'. business/info.md names HR software but states no add-on path and no seasonal staff support."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll for very small teams and businesses of one
+    reason: "Claim sub-points with no record: 'Paying yourself as the owner' and 'Payroll with one employee' claim owner-only payroll. business/info.md says small employers and states no support for businesses of one."
+    template: HOME
+  - section_id: integration-grid
+    source_tier: consensus
+    source_name: Integrations with business tools
+    reason: "Claim topic with no record: no business record states accounting software connections, accountant access or data sync."
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Plan tiers and included features
+    reason: "Claim topic with no record: no business record states plan levels. facts/trust.yaml#pricing_stance states per-employee monthly pricing only."
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Plan pricing and fees
+    reason: "Pricing policy claim with no record: the sub-point 'Fees not included in the base price' and a monthly base fee are not stated. facts/trust.yaml#pricing_stance states per-employee monthly pricing only."
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Contract and commitment terms
+    reason: "Claim topic with no record: no business record states contract length or cancellation terms."
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Promotional offers and rewards
+    reason: "Discount claim with no record: no business record states a free period, introductory discount or reward."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll delivered through a partner provider
+    reason: "Claim topic with no record: no business record names a partner processor. business/info.md describes the business's own payroll software."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: HR, benefits and add-on tools
+    reason: "Claim sub-points with no record: 'Retirement plans such as 401(k)', 'Health benefits' and 'Expense management'. business/info.md names HR software only."
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Workers' compensation setup
+    reason: "Claim topic with no record: no business record states workers' compensation coverage or setup."
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: Small business payroll FAQs
+    reason: "Waived whole for an unbacked claim sub-point: 'Paying contractors' claims contractor payments no business record states. Pay schedules and direct deposit are backed by solutions/payroll-processing.md. Rerun this read's topic-card unit to regain them."
+    template: HOME
+  - section_id: case-study-cards
+    source_tier: rare
+    source_name: Customer stories and reviews
+    reason: "Claim topic with no record: no customer quote, review or case study record exists under the business folder."
+    template: HOME
+  - section_id: press-awards
+    source_tier: rare
+    source_name: Awards and recognition
+    reason: "Claim topic with no record: no business record states an award or rating."
+    template: HOME
+  - section_id: resource-listing
+    source_tier: rare
+    source_name: Payroll and HR learning resources
+    reason: "Claim topic with no record: no business record lists published guides, and route facts hold no resource page to link."
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: How much payroll services cost
+    reason: "Does not fit the homepage: neutral cost education belongs on the payroll-processing solution page, whose faq hosts it. The homepage keeps to the business overview."
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: How to do payroll for a small business
+    reason: "Does not fit the homepage: the step-by-step how-to belongs on the payroll-processing solution page, whose faq hosts it. The homepage keeps to the business overview."
+    template: HOME

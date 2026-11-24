@@ -3,71 +3,55 @@ template_type: HOME
 routes:
   - /
 blocks:
-  - steps
-  - table
   - faq
 required_sections:
   - section_id: hero
     source:
       kind: consensus
-      ref: united-states--payroll-services-for-small-business#Payroll service overview
+      ref: united-states--payroll-services-for-small-business#Small business payroll services overview
     required_topics: []
-    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
+    resolution_brief: Tells a small employer at once that Ledgerline Payroll is payroll and HR software for small employers in New York, New Jersey and Pennsylvania, and what handing payroll to a service takes off an owner's plate in general terms. It claims no speed, automation or scope the business records do not state.
     word_ceiling: null
-  - section_id: feature-grid
+  - section_id: services-grid
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
+      kind: client_fact
+      ref: solutions/categories.md
     required_topics: []
-    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
+    resolution_brief: Shows the three solution areas the business record lists (payroll processing, payroll tax filing and employee onboarding) so a visitor can pick the one they came for.
     word_ceiling: null
-  - section_id: process-steps
-    source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Getting started and switching
-    required_topics: []
-    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
-    word_ceiling: null
-  - section_id: integration-grid
-    source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Software integrations
-    required_topics: []
-    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
-    word_ceiling: null
-  - section_id: pricing-tiers
+  - section_id: industries-served
     source:
       kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll pricing
+      ref: united-states--payroll-services-for-small-business#Payroll built for specific industries
     required_topics: []
-    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
+    resolution_brief: Answers whether payroll fits the visitor's industry by naming the industries the business records list, restaurants (tip reporting and shift-based pay) and construction contractors, and no other industry or pay rule.
     word_ceiling: null
-  - section_id: case-study-cards
+  - section_id: service-area-map
     source:
       kind: rare
-      ref: united-states--payroll-services-for-small-business#Customer results and recognition
+      ref: united-states--payroll-services-for-small-business#Payroll coverage across states
     required_topics: []
-    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
+    resolution_brief: Answers whether the visitor's state is covered by naming the states the business records state, New York, New Jersey and Pennsylvania, and says nothing about states outside them.
     word_ceiling: null
-  - section_id: resource-listing
+  - section_id: trust-signals
     source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll guides and resources
+      kind: client_fact
+      ref: facts/trust.yaml#guarantees
     required_topics: []
-    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
+    resolution_brief: Gives the visitor a reason to trust the business with payroll taxes through the guarantee in the business record, that it pays any payroll tax penalty caused by its own filing error.
     word_ceiling: null
   - section_id: faq
     source:
       kind: consensus
-      ref: united-states--payroll-services-for-small-business#Do I need a payroll service
+      ref: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
     required_topics: []
-    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
+    resolution_brief: Answers the two questions an owner weighs before choosing a provider, whether to use a payroll service at all and what to compare between options, as neutral guidance that makes no claim about the business beyond its records.
     word_ceiling: null
-  - section_id: demo-cta
+  - section_id: cta-banner
     source:
       kind: default
-      ref: demo-cta
+      ref: cta-banner
     required_topics: []
-    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
+    resolution_brief: Closes the page with one clear next step toward contacting the business about payroll.
     word_ceiling: null
 prohibited_sections: []

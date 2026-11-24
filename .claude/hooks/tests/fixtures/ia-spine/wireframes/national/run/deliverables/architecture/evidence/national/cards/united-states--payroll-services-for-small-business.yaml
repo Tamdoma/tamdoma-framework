@@ -1,156 +1,259 @@
 read: united-states--payroll-services-for-small-business
 call:
   use: sections
-  rationale: Eight usable digests share a clear, repeated set of subjects. Nearly every page covers automated runs, tax filing, pricing, human support, setup and the do-I-need-a-service questions, so the headings show what these pages should hold.
+  rationale: Eight usable digests with dense, overlapping headings. The pages agree on what a small business payroll searcher wants answered (tax filing, speed of running payroll, cost, support, setup, growth, self-service), and several carry question-style sections, so the headings give a clear section plan.
 topics:
-  - topic: Payroll service overview
+  - topic: Small business payroll services overview
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.1, 0a7f36b66eb75d14.1, 0a7f36b66eb75d14.2, 8048ebef0f3831d7.1, 8e91393d642d4f36.1, 8e91393d642d4f36.2, 9e0ae8fc71746942.1, b226e063dbd6cde2.1, b226e063dbd6cde2.6, b226e063dbd6cde2.7, d360281cc78b8984.1, efdfd678f64b2eff.1]
-    resolution_brief: We run payroll for small businesses so owners pay their people on time without doing the math or the filings. Resolve who the service is for, what it takes off the owner's plate and why it is reliable.
+    heading_ids: [04e0cc053e5bbb08.1, 0a7f36b66eb75d14.1, 0a7f36b66eb75d14.2, 8e91393d642d4f36.1, 8e91393d642d4f36.2, 9e0ae8fc71746942.1, b226e063dbd6cde2.1, d360281cc78b8984.1, efdfd678f64b2eff.1, efdfd678f64b2eff.17]
+    resolution_brief: What a payroll service for a small business covers and how it takes payroll work off the owner's plate.
     required_topics:
-      - Who the service is for
-      - What the owner no longer has to do
-      - Accuracy and on-time pay
-  - topic: Fast automated payroll runs
+      - What a payroll service handles end to end
+      - Who it is meant for
+      - Time saved for the owner
+  - topic: Running payroll quickly with automation
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.3, 04e0cc053e5bbb08.14, 0a7f36b66eb75d14.3, 9e0ae8fc71746942.4, 9e0ae8fc71746942.8, efdfd678f64b2eff.2, efdfd678f64b2eff.6, b226e063dbd6cde2.8, b226e063dbd6cde2.9, d360281cc78b8984.7]
+    heading_ids: [04e0cc053e5bbb08.3, 04e0cc053e5bbb08.11, 04e0cc053e5bbb08.14, 9e0ae8fc71746942.4, 9e0ae8fc71746942.24, efdfd678f64b2eff.2, efdfd678f64b2eff.6, b226e063dbd6cde2.9]
     heading_directive: Lead with how little time a payroll run takes.
-    resolution_brief: Payroll runs in a few clicks once it is set up, and repeat runs happen automatically. Resolve how long a run takes, what is automated and whether it works from a phone.
+    resolution_brief: How fast a payroll run can be completed, what gets automated, and how quickly employees get paid.
     required_topics:
-      - Time per payroll run
-      - Automatic recurring runs
-      - Running payroll from a phone
-      - Last-minute and off-cycle runs
+      - Steps in a typical payroll run
+      - What is calculated automatically
+      - How soon employees receive pay after a run
+      - Running payroll close to a deadline
+  - topic: How often payroll can be run
+    service: payroll-processing
+    heading_ids: [efdfd678f64b2eff.11]
+    resolution_brief: Whether payroll can be run more than once in a pay period and whether extra runs cost more.
+    required_topics:
+      - Limits on payroll runs per month
+      - Off-cycle and correction runs
   - topic: Payroll tax filing and compliance
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.4, 04e0cc053e5bbb08.24, 0a7f36b66eb75d14.4, 9e0ae8fc71746942.6, 9e0ae8fc71746942.13, 9e0ae8fc71746942.21, 9e0ae8fc71746942.23, efdfd678f64b2eff.3, efdfd678f64b2eff.5, efdfd678f64b2eff.12, b226e063dbd6cde2.10]
-    heading_directive: Promise that taxes are calculated, paid and filed for the owner.
-    resolution_brief: We calculate, pay and file federal, state and local payroll taxes every run. Resolve which filings and forms are covered and how compliance risk is reduced.
+    heading_ids: [04e0cc053e5bbb08.4, 04e0cc053e5bbb08.24, 0a7f36b66eb75d14.4, 9e0ae8fc71746942.6, 9e0ae8fc71746942.13, 9e0ae8fc71746942.23, efdfd678f64b2eff.3, efdfd678f64b2eff.5, b226e063dbd6cde2.10]
+    heading_directive: Speak to the worry of tax penalties.
+    resolution_brief: How payroll taxes get calculated, paid and filed on time, and how the business stays compliant with payroll and benefits rules.
     required_topics:
-      - Tax calculation, deposits and filings
-      - W-2 and 1099 forms
-      - New hire and regulatory compliance
-      - Who is responsible if a filing is wrong
-  - topic: Payroll pricing
+      - Federal, state and local payroll tax deposits and filings
+      - Avoiding late filing penalties
+      - Regulatory rules such as ACA, HIPAA and ERISA
+      - Staying current as tax rules change
+  - topic: Year-end W-2 and 1099 forms
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.22, 8048ebef0f3831d7.7, 8e91393d642d4f36.3, 9e0ae8fc71746942.2, 9e0ae8fc71746942.16, 9e0ae8fc71746942.18, 9e0ae8fc71746942.22, d360281cc78b8984.2, d360281cc78b8984.3, d360281cc78b8984.5, efdfd678f64b2eff.14]
-    heading_directive: State the price plainly and say there are no hidden fees.
-    resolution_brief: Payroll costs a base monthly fee plus a per-person fee, with no hidden charges. Resolve the price structure, what drives cost, contract terms and any trial or offer.
+    heading_ids: [9e0ae8fc71746942.21, efdfd678f64b2eff.12]
+    resolution_brief: How W-2, 1099 and I-9 forms are produced and delivered to workers and agencies.
     required_topics:
-      - Base fee and per-person fee
-      - No hidden fees
-      - Contract length and cancellation
-      - Trial or introductory offer
-  - topic: Human support
-    heading_ids: [04e0cc053e5bbb08.6, 04e0cc053e5bbb08.12, 04e0cc053e5bbb08.15, 8048ebef0f3831d7.3, b226e063dbd6cde2.12, efdfd678f64b2eff.8, 9e0ae8fc71746942.25]
-    heading_directive: Stress that real people answer.
-    resolution_brief: Real payroll experts answer when you need help. Resolve how to reach support, when it is available and what expertise backs it.
-    required_topics:
-      - Support channels and hours
-      - Payroll expertise of the team
-      - Help during setup and after
-  - topic: Getting started and switching
+      - W-2 forms for employees
+      - 1099 forms for contractors
+      - I-9 employment eligibility records
+  - topic: Payroll coverage across states
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.9, 04e0cc053e5bbb08.10, 04e0cc053e5bbb08.11, 04e0cc053e5bbb08.13, 0a7f36b66eb75d14.8, 0a7f36b66eb75d14.11, 8048ebef0f3831d7.8, 9e0ae8fc71746942.3, 9e0ae8fc71746942.7, 9e0ae8fc71746942.19, efdfd678f64b2eff.9, efdfd678f64b2eff.17]
-    heading_directive: Show setup as a short sequence of steps.
-    resolution_brief: Setup takes a few steps and can be done in a day, including moving over from another provider. Resolve the setup steps, what information is needed and how switching mid-year works.
+    heading_ids: [efdfd678f64b2eff.10]
+    resolution_brief: Whether payroll can be run for employees in the searcher's state or in several states.
     required_topics:
+      - States covered
+      - Employees working in more than one state
+  - topic: Payroll accuracy and reliability
+    service: payroll-processing
+    heading_ids: [b226e063dbd6cde2.6, b226e063dbd6cde2.7, b226e063dbd6cde2.8]
+    resolution_brief: How the searcher can trust that every paycheck and filing is correct and on time.
+    required_topics:
+      - Accuracy checks before payroll is submitted
+      - On-time pay
+  - topic: Payroll reporting and dashboard
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.5, 9e0ae8fc71746942.12]
+    resolution_brief: What payroll data and reports the owner can see and how it helps decisions.
+    required_topics:
+      - Real-time payroll totals
+      - Reports available
+      - One place to view all payroll
+  - topic: Running payroll from a phone
+    service: payroll-processing
+    heading_ids: [d360281cc78b8984.7]
+    resolution_brief: Whether payroll can be run and approved from a mobile device.
+    required_topics:
+      - Mobile payroll steps
+      - What can and cannot be done on mobile
+  - topic: Time and hours tracking
+    heading_ids: [8048ebef0f3831d7.2]
+    resolution_brief: How employee hours and overtime get recorded and flow into payroll.
+    required_topics:
+      - Clocking in and out
+      - Overtime tracking
+      - Hours feeding into payroll
+  - topic: Employee self-service
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.7, 0a7f36b66eb75d14.3, 0a7f36b66eb75d14.5, b226e063dbd6cde2.2, b226e063dbd6cde2.11, efdfd678f64b2eff.13]
+    resolution_brief: What employees can see and change on their own so the owner fields fewer payroll requests.
+    required_topics:
+      - Pay stubs and tax forms access
+      - Updating personal and banking details
+      - Fewer requests landing on the owner
+  - topic: Customer support from real people
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.6, 04e0cc053e5bbb08.12, 04e0cc053e5bbb08.15, 8048ebef0f3831d7.1, 8048ebef0f3831d7.3, efdfd678f64b2eff.8, b226e063dbd6cde2.12, 9e0ae8fc71746942.25]
+    heading_directive: Stress human help over automated help.
+    resolution_brief: How the searcher gets help with payroll questions and how quickly a person responds.
+    required_topics:
+      - Ways to reach support
+      - Response speed
+      - Payroll expertise of support staff
+  - topic: Getting started and setup
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.9, 04e0cc053e5bbb08.10, 04e0cc053e5bbb08.13, 9e0ae8fc71746942.3, 9e0ae8fc71746942.7, 9e0ae8fc71746942.8, 9e0ae8fc71746942.19, 8048ebef0f3831d7.8, 0a7f36b66eb75d14.8, efdfd678f64b2eff.9, b226e063dbd6cde2.16]
+    heading_directive: Present setup as a short series of steps.
+    resolution_brief: What setting up payroll involves, what information is needed and how long it takes before the first run.
+    required_topics:
+      - Information needed to set up
       - Setup steps in order
-      - Information needed to start
-      - Switching from another provider
-      - Time to first payroll
-  - topic: Do I need a payroll service
+      - Time from sign-up to first payroll
+      - Ways to see the product before signing up
+  - topic: Switching from another payroll provider
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.20, 04e0cc053e5bbb08.23, 04e0cc053e5bbb08.25, 04e0cc053e5bbb08.26, 04e0cc053e5bbb08.27, 04e0cc053e5bbb08.29, 0a7f36b66eb75d14.9, efdfd678f64b2eff.15, efdfd678f64b2eff.16, b226e063dbd6cde2.21, d360281cc78b8984.8]
-    heading_directive: Phrase as the owner's own questions.
-    resolution_brief: You can do payroll yourself, but a service saves time and cuts tax penalty risk, even with one employee. Resolve DIY versus a service, the steps of doing payroll and whether it saves money.
+    heading_ids: [0a7f36b66eb75d14.11]
+    resolution_brief: What moving payroll from a current provider involves and how to avoid disruption mid-year.
     required_topics:
-      - Doing payroll yourself versus a service
-      - Payroll with one employee
-      - Steps of running payroll
-      - Whether a service saves money
-      - Doing payroll online
-  - topic: Choosing a payroll provider
+      - Moving existing payroll history
+      - Timing a switch
+  - topic: Payroll that scales as the business grows
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.2, 04e0cc053e5bbb08.21]
-    resolution_brief: The right payroll service fits your team size, budget and need for tax filing and support. Resolve the criteria for comparing options and how plans differ.
+    heading_ids: [04e0cc053e5bbb08.8, 04e0cc053e5bbb08.28, 0a7f36b66eb75d14.7, 0a7f36b66eb75d14.10, 8048ebef0f3831d7.4, b226e063dbd6cde2.5]
+    resolution_brief: Whether payroll keeps working as headcount rises or temporary staff are added.
     required_topics:
-      - Comparison criteria
-      - Plan options side by side
-  - topic: What is included
-    service: payroll-processing
-    heading_ids: [d360281cc78b8984.4, 9e0ae8fc71746942.17, 9e0ae8fc71746942.20, efdfd678f64b2eff.10, efdfd678f64b2eff.11]
-    resolution_brief: Every plan includes unlimited payroll runs, tax filing and pay for employees and contractors in all states. Resolve the feature list, who can use it and any state or run limits.
-    required_topics:
-      - Unlimited payroll runs
-      - Employees and contractors
-      - State coverage
-      - Eligibility
-  - topic: Grows with your business
-    service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.8, 04e0cc053e5bbb08.28, 0a7f36b66eb75d14.7, 0a7f36b66eb75d14.10, 8048ebef0f3831d7.4, b226e063dbd6cde2.3, b226e063dbd6cde2.4, b226e063dbd6cde2.5]
-    resolution_brief: The service scales from your first hire to a larger team without switching providers. Resolve how plans step up, temporary and seasonal staff and added HR needs.
-    required_topics:
-      - Plan tiers as the team grows
+      - Adding employees
       - Temporary and seasonal staff
-      - Adding HR tools later
-  - topic: Solo and micro businesses
+      - Adding HR features later
+  - topic: Payroll for very small teams and businesses of one
     service: payroll-processing
-    heading_ids: [04e0cc053e5bbb08.16]
-    resolution_brief: Owners with no employees or only a few can pay themselves and contractors through the same service. Resolve paying the owner and what a one-person business needs.
+    heading_ids: [04e0cc053e5bbb08.16, 04e0cc053e5bbb08.25, 9e0ae8fc71746942.17]
+    resolution_brief: Whether a payroll service makes sense for a sole owner or a business with one or a few employees.
     required_topics:
       - Paying yourself as the owner
-      - Paying a handful of people or contractors
-  - topic: Employee self-service
-    heading_ids: [04e0cc053e5bbb08.7, 0a7f36b66eb75d14.5, b226e063dbd6cde2.2, b226e063dbd6cde2.11, efdfd678f64b2eff.13]
-    resolution_brief: Employees see pay stubs, tax forms and update their own details without asking the owner. Resolve what employees can do in their own accounts.
-    required_topics:
-      - Pay stubs and tax forms
-      - Updating personal and bank details
-      - Mobile access for employees
-  - topic: Software integrations
-    heading_ids: [04e0cc053e5bbb08.17, 0a7f36b66eb75d14.6, 8048ebef0f3831d7.6, efdfd678f64b2eff.4]
-    resolution_brief: Payroll connects to the accounting and time tools you already use, and your accountant can get access. Resolve which tools connect and how data syncs.
-    required_topics:
-      - Accounting software sync
-      - Time tracking connections
-      - Accountant access
-  - topic: Payroll reports and dashboard
-    heading_ids: [04e0cc053e5bbb08.5, 9e0ae8fc71746942.12]
-    resolution_brief: One dashboard shows payroll costs and history in real time. Resolve what reports are available and how they help decisions.
-    required_topics:
-      - Real-time payroll data
-      - Available reports
-  - topic: HR, time tracking and benefits add-ons
-    heading_ids: [8048ebef0f3831d7.2, 9e0ae8fc71746942.11, 9e0ae8fc71746942.14, 9e0ae8fc71746942.15, efdfd678f64b2eff.7, d360281cc78b8984.9, b226e063dbd6cde2.13, b226e063dbd6cde2.14, b226e063dbd6cde2.15]
-    resolution_brief: Time tracking, workers' comp, retirement and health benefits can be added alongside payroll. Resolve which add-ons exist and how they tie into payroll.
-    required_topics:
-      - Time and overtime tracking
-      - Workers' compensation
-      - Retirement plans
-      - Health benefits
-  - topic: Industry-specific payroll
+      - Payroll with one employee
+      - Who can use a small business payroll service
+  - topic: Payroll built for specific industries
     service: payroll-processing
     heading_ids: [d360281cc78b8984.6]
-    resolution_brief: Payroll handles the pay rules common to your industry, such as tips or shift work. Resolve which industries are served and what differs for them.
+    resolution_brief: Whether payroll handles industry needs such as tips, shifts or job costing.
     required_topics:
-      - Industries served
-      - Industry pay rules handled
-  - topic: Payroll technology partner
+      - Industry pay rules
+      - Examples of industries
+  - topic: Integrations with business tools
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.17, 0a7f36b66eb75d14.6, 8048ebef0f3831d7.6, efdfd678f64b2eff.4, b226e063dbd6cde2.3]
+    resolution_brief: Which accounting, time and business tools connect to payroll and how data syncs between them.
+    required_topics:
+      - Accounting software connections
+      - Accountant access
+      - Avoiding duplicate data entry
+  - topic: Plan tiers and included features
+    service: payroll-processing
+    heading_ids: [b226e063dbd6cde2.4, d360281cc78b8984.4, 9e0ae8fc71746942.20]
+    resolution_brief: What each plan level includes so the searcher can pick the one that fits.
+    required_topics:
+      - Features in each plan
+      - Differences between plans
+  - topic: How much payroll services cost
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.22, efdfd678f64b2eff.14]
+    resolution_brief: What a small business should expect to pay for payroll and what drives the price.
+    required_topics:
+      - Common pricing models
+      - Base fee and per-employee fee
+      - Factors that raise cost
+  - topic: Plan pricing and fees
+    service: payroll-processing
+    heading_ids: [8048ebef0f3831d7.7, d360281cc78b8984.2, d360281cc78b8984.3, d360281cc78b8984.5, 9e0ae8fc71746942.16, 9e0ae8fc71746942.18]
+    resolution_brief: What the searcher would pay for payroll here and whether any fees are hidden.
+    required_topics:
+      - Monthly and per-person fees
+      - Fees not included in the base price
+  - topic: Contract and commitment terms
+    service: payroll-processing
+    heading_ids: [9e0ae8fc71746942.22]
+    resolution_brief: Whether signing up requires an annual or long-term contract.
+    required_topics:
+      - Contract length
+      - Cancelling
+  - topic: Promotional offers and rewards
+    service: payroll-processing
+    heading_ids: [9e0ae8fc71746942.2, 8e91393d642d4f36.3]
+    resolution_brief: Whether any introductory discount, free period or reward applies to payroll.
+    required_topics:
+      - Free or discounted introductory period
+      - Rewards tied to payroll spend
+  - topic: Payroll delivered through a partner provider
+    service: payroll-processing
     heading_ids: [9e0ae8fc71746942.5, 9e0ae8fc71746942.9]
-    resolution_brief: Say plainly which platform runs the payroll and why it was chosen. Resolve who powers the service and what that means for reliability.
+    resolution_brief: Who actually processes the payroll when it is offered through a partner, and what that means for the customer.
     required_topics:
-      - Platform behind the service
-      - Why it was chosen
-  - topic: Customer results and recognition
-    heading_ids: [04e0cc053e5bbb08.18, 04e0cc053e5bbb08.19, 8048ebef0f3831d7.5, 9e0ae8fc71746942.10, b226e063dbd6cde2.17]
-    resolution_brief: Small business owners say payroll became simpler and faster after switching. Resolve proof through customer stories, ratings and awards.
+      - Who runs the payroll platform
+      - Why a partner arrangement matters to the customer
+  - topic: HR, benefits and add-on tools
+    heading_ids: [9e0ae8fc71746942.11, 9e0ae8fc71746942.14, 9e0ae8fc71746942.15, d360281cc78b8984.9, b226e063dbd6cde2.13, b226e063dbd6cde2.14, b226e063dbd6cde2.15]
+    resolution_brief: What HR, retirement, health and expense tools a small business can add alongside payroll.
     required_topics:
-      - Customer stories
-      - Ratings and awards
-  - topic: Payroll guides and resources
-    heading_ids: [8048ebef0f3831d7.9, b226e063dbd6cde2.16, b226e063dbd6cde2.18, b226e063dbd6cde2.19, b226e063dbd6cde2.20]
-    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. Resolve which guides and demos are available.
+      - Retirement plans such as 401(k)
+      - Health benefits
+      - HR software
+      - Expense management
+  - topic: Workers' compensation setup
+    heading_ids: [efdfd678f64b2eff.7]
+    resolution_brief: How workers' compensation coverage ties into payroll and how hard it is to set up.
     required_topics:
-      - Payroll guides
-      - Product tour or demo
+      - Pay-as-you-go premiums
+      - Setup steps
+  - topic: Whether to use a payroll service or do it yourself
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.20, 04e0cc053e5bbb08.23, 04e0cc053e5bbb08.27, 04e0cc053e5bbb08.29, 0a7f36b66eb75d14.9, efdfd678f64b2eff.16]
+    resolution_brief: Whether a small business needs a payroll service, the risks of doing payroll by hand, and whether a service saves money.
+    required_topics:
+      - Doing payroll yourself
+      - Who typically handles payroll for small businesses
+      - Cost and time of errors
+      - Money and time saved with a service
+  - topic: How to do payroll for a small business
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.26, efdfd678f64b2eff.15]
+    resolution_brief: The basic steps of running payroll and whether it can be done fully online.
+    required_topics:
+      - Getting an employer ID and registering with tax agencies
+      - Collecting employee forms
+      - Choosing a pay schedule
+      - Calculating pay and withholdings
+      - Running payroll online
+  - topic: Choosing the best payroll service
+    service: payroll-processing
+    heading_ids: [04e0cc053e5bbb08.2, 04e0cc053e5bbb08.21, b226e063dbd6cde2.18]
+    resolution_brief: What criteria a small business should use to compare payroll options.
+    required_topics:
+      - Features to compare
+      - Pricing transparency
+      - Support quality
+      - Fit for business size
+  - topic: Small business payroll FAQs
+    service: payroll-processing
+    heading_ids: [b226e063dbd6cde2.21, d360281cc78b8984.8]
+    resolution_brief: Short answers to the remaining common questions small business owners ask about payroll.
+    required_topics:
+      - Pay schedules
+      - Direct deposit
+      - Paying contractors
+  - topic: Customer stories and reviews
+    heading_ids: [04e0cc053e5bbb08.18, 8048ebef0f3831d7.5, 9e0ae8fc71746942.10, b226e063dbd6cde2.17]
+    resolution_brief: Evidence from other small business owners about what payroll was like after switching.
+    required_topics:
+      - Customer quotes
+      - Problems solved
+  - topic: Awards and recognition
+    heading_ids: [04e0cc053e5bbb08.19]
+    resolution_brief: Outside recognition that helps the searcher trust a payroll provider.
+    required_topics:
+      - Awards or ratings
+  - topic: Payroll and HR learning resources
+    heading_ids: [8048ebef0f3831d7.9, b226e063dbd6cde2.19, b226e063dbd6cde2.20]
+    resolution_brief: Guides that help owners learn about payroll, HR and adopting new HR software.
+    required_topics:
+      - Guides and articles
+      - What to expect when adopting new HR software

@@ -1,0 +1,18 @@
+{
+  "session_id": "d0f60036-5ade-41ca-a75d-0bcdb7cd9b54",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-national-wireframes-national-consumer/d0f60036-5ade-41ca-a75d-0bcdb7cd9b54.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "a58cffc0-b4aa-40eb-b2dd-f4cf8e384ee5",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a97ae1480bc0e7f2b",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-national-wireframes-national-consumer/d0f60036-5ade-41ca-a75d-0bcdb7cd9b54/subagents/agent-a97ae1480bc0e7f2b.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

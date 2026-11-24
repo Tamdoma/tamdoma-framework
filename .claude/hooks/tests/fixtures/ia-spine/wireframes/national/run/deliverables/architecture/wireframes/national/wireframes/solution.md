@@ -8,10 +8,8 @@ status: final
 ## Sections
 
 1. hero
-2. feature-grid
-3. integration-grid
-4. process-steps
-5. pricing-tiers
-6. case-study-cards
-7. faq
-8. demo-cta
+2. service-area-map
+3. industries-served
+4. credentials
+5. faq
+6. cta-banner

@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "ccfb85f7-9dca-46c9-96ae-026fcc6d0499",
+  "id": "40d89be5-1967-4de7-a8d9-0fed07d06ed0",
   "mode": "blueprint",
   "skill": "arch-create-wireframe",
   "inputs": {
@@ -18,7 +18,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/national/",
-    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-finalize.md"
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-national-finalize.md"
   },
   "blueprint": "national-brand-website",
   "phase": "wireframing-finalize",

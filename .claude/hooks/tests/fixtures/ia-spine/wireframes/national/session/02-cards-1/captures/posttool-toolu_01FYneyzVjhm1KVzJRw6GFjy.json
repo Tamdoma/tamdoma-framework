@@ -1,0 +1,26 @@
+{
+  "session_id": "d0f60036-5ade-41ca-a75d-0bcdb7cd9b54",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-national-wireframes-national-consumer/d0f60036-5ade-41ca-a75d-0bcdb7cd9b54.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "a58cffc0-b4aa-40eb-b2dd-f4cf8e384ee5",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-1",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "meta-batch-slot-1",
+    "status": "forked",
+    "agentId": "a97ae1480bc0e7f2b",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b1.md\nCoverage: complete",
+    "toolsUsedLine": "<tools-used-before-summary>Edit, Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01FYneyzVjhm1KVzJRw6GFjy",
+  "duration_ms": 92121
+}

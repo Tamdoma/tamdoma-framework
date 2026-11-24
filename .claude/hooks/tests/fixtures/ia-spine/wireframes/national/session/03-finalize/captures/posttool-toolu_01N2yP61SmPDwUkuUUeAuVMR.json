@@ -1,0 +1,26 @@
+{
+  "session_id": "736f068e-bd00-48d7-8e48-cb9b73349610",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-national-wireframes-national-consumer/736f068e-bd00-48d7-8e48-cb9b73349610.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "56c66dd4-f2e6-4e5a-b1ec-23d548e84e04",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/finalize.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "arch-create-wireframe",
+    "status": "forked",
+    "agentId": "a5a92fef4bd4c1788",
+    "result": "I ran the finalize route on two stems, `home` (`/`) and `solution` (`/solutions/payroll-processing`). Every script exited 0, and the traceability gate and the handoff gate both passed.\n\n**Sections:**\n- `home`: hero, services-grid, industries-served, service-area-map, trust-signals, faq, cta-banner.\n- `solution`: hero, service-area-map, industries-served, credentials, faq, cta-banner.\n\n**Claims needing a record.** Both pages use the same read, so each sidecar either places or drops all 33 card topics.\n1. Three topics make claims about the business, and records back them, so they stay:\n   - The overview rests on `business/info.md` and `solutions/payroll-processing.md`.\n   - State coverage rests on `business/info.md` and `solutions/payroll-tax-filing.md`.\n   - Industries rest on `industries/overview.md` and `industries/restaurants.md`.\n2. Four neutral how-to and buying topics stay. Their sources are the read's topics: do-it-yourself vs a service, choosing a provider, how to run payroll and typical cost.\n3. 26 claim topics are dropped on each stem, each naming the missing record or the unbacked sub-point. Four of them are topics most competitor pages cover, and they were dropped only because of one bad sub-point:\n   - Tax filing (ACA/HIPAA/ERISA compliance, and local filings while the record says federal and state only).\n   - Setup (a setup timeline and a demo).\n   - Scaling (seasonal staff and HR add-ons).\n   - The FAQ topic (paying contractors).\n4. The backed tax facts still appear through sections sourced from business records. These are `facts/trust.yaml#guarantees` on home and `#licences` on solution. The solution disclosure sits in its faq.\n\nThere were no borrow candidates, punished rows, locks or overrides. `industries-served` is a custom id because no library id fits. It is recorded in the notes file.\n\nTo get back the neutral parts of the four dropped topics, rerun the read's topic-card unit with each claim split into its own topic. To cover features competitors lead with (self-service, support, integrations), add business records for them.\n\nFiles, under `<consumer>/.spec/workspaces/website/`:\n- `deliverables/architecture/wireframes/national/_section-source-map/home.yaml`, `solution.yaml`\n- `deliverables/architecture/wireframes/national/wireframes/` (stem lists and briefs)\n- `deliverables/architecture/wireframes/national/_wireframe-notes.md`\n\n```\nDONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-national-finalize.md\n```",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01N2yP61SmPDwUkuUUeAuVMR",
+  "duration_ms": 302730
+}
