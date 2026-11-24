@@ -1,0 +1,34 @@
+pages:
+  - route: /service-areas/morris-county/
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: service-area
+    services: []
+    locks: []
+    disclosures: []
+    area: Morris County
+    evidence:
+      kind: facts_only
+      reason: no_read
+  - route: /service-areas/union-county/
+    page_role: geo_area
+    template_type: SERVICE-AREA
+    stem: service-area
+    services: []
+    locks: []
+    disclosures: []
+    area: Union County
+    evidence:
+      kind: facts_only
+      reason: no_read
+  - route: /services/sports-injury/
+    page_role: service
+    template_type: SERVICE
+    stem: service
+    services:
+      - sports-injury
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: no_read

@@ -1,0 +1,18 @@
+{
+  "session_id": "03d99eb2-1e56-4eb1-b72b-dfb7fae56ef1",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/03d99eb2-1e56-4eb1-b72b-dfb7fae56ef1.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d06f27fe-6311-4d20-b17a-c2c193a4b746",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ab0765ec0238feeb2",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/03d99eb2-1e56-4eb1-b72b-dfb7fae56ef1/subagents/agent-ab0765ec0238feeb2.jsonl",
+  "last_assistant_message": "The facts file now includes the new place, Quillmere Hollow. I found no outside facts for it, so it has no entries. The customer-quote file was left unchanged.\n\n**Customer quotes (`reuse`):** the offer, audience and market match the saved file. Since the last run, the only change in the business folder is a new row in `locations/summit/geo-areas.md`. That row adds Quillmere Hollow, which the folder marks as an invented test place. I didn't treat it as a change to the Summit-area market. The saved `voc/research.md` still passes the check (`usable`).\n\n**Local facts (`gap`):** Quillmere Hollow was the only place added and none were removed.\n- I made 3 lookups and none found anything: two web searches returned no page naming the place, and Wikipedia has no article (404).\n- The five existing places, including the Chatham conflict, were kept byte-for-byte. A diff of the new file against the old one shows only additions.\n- The draft passed `check-local-facts.ts` and was copied to `facts/local.md` with one Write. The saved file is identical to the draft and passes the check.\n\nThe run log records the decisions, sources tried, check results and all `facts_*` fields (`facts_calls: 3`).\n\nFiles:\n- <consumer>/.spec/shared/business/facts/local.md\n- <consumer>/.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md\n- <consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s3.md\n\nNO_AREA_FACTS Quillmere Hollow\nOWNER_CONFLICT Chatham borough incorporation year",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -10,27 +10,19 @@ required_sections:
       ref: hero
     required_topics: []
     resolution_brief: Say how to reach the clinic in the first sentence.
-    word_ceiling: 70
+    word_ceiling: null
   - section_id: contact-methods
     source:
       kind: client_fact
       ref: business/info.md
-    required_topics:
-      - topic: Phone and email
-        source:
-          kind: client_fact
-          ref: business/info.md
+    required_topics: []
     resolution_brief: Give phone and email with one line on what happens next.
-    word_ceiling: 80
+    word_ceiling: null
   - section_id: visit-info
     source:
       kind: client_fact
       ref: locations/summit/info.md
-    required_topics:
-      - topic: Address, parking and hours
-        source:
-          kind: client_fact
-          ref: locations/summit/info.md
+    required_topics: []
     resolution_brief: Give the address, parking and hours.
-    word_ceiling: 80
+    word_ceiling: null
 prohibited_sections: []

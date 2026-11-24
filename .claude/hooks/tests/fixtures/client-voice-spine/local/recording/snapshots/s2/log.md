@@ -5,33 +5,36 @@ status: success
 coverage: complete
 units: []
 research_decision: reuse
-reason: "saved voc/research.md scope matches the current offer, audience and market from business/info.md, goals/audience.md, services/ and business/competitors.md; refresh not set"
-facts_decision: reuse
-facts_reason: "saved facts/local.md scope.places matches the 5 current rows of locations/summit/geo-areas.md (Summit, New Providence, Chatham, Berkeley Heights, Madison, location summit); refresh not set"
-facts_calls: 0
-facts_started: "2026-11-20T17:06:40Z"
-facts_finished: "2026-11-20T17:06:47Z"
+reason: "voc/research.md scope matches the business folder: same offer (four services, one-on-one full-hour PT), same audience (goals/audience.md), same market (Summit plus New Providence, Chatham, Berkeley Heights, Madison). refresh not set."
 check_result: usable
-facts_check_result: usable
+facts_decision: reuse
+facts_reason: "Current places from locations/summit/geo-areas.md (Summit, New Providence, Chatham, Berkeley Heights, Madison, all location summit) match facts/local.md scope.places by place and location. refresh not set."
+facts_calls: 0
+facts_started: "2026-11-24T21:23:14+01:00"
+facts_finished: "2026-11-24T21:23:14+01:00"
 inventory: []
 local_plans:
   - discovery/gather-local-facts
 ---
 
-# write-research-voc: Hollow Brook Physical Therapy (route local, run s2)
+# write-research-voc: Hollow Brook Physical Therapy (route local, s2)
 
 ## VOC pass
 
-Decision `reuse`. The saved scope (built 2026-11-20) has the same offer, audience and market as the current business folder, and `refresh` was not set. `discovery/gather-quotes` and `finalize/save-research` were skipped. Nothing under the business folder was written.
+Decision `reuse`. The saved scope matches the current offer, audience and market, and `refresh` is not true. `discovery/gather-quotes` and `finalize/save-research` were skipped. Nothing under the business folder was written.
 
-Check on the saved `voc/research.md`: `usable` (25 entries). Sources tried are the ones recorded in the saved file's `sources_tried` (18 rows from the s1 build). No new sources were searched in this run.
+Sources tried: none this run. The saved file lists 18 sources from the 2026-11-24 build.
+
+Check result on the saved `voc/research.md`: `usable`.
 
 ## Facts pass
 
-Decision `reuse`. The current places from `locations/summit/geo-areas.md` match the saved `scope.places` by place and location. No outside reads were made, no draft was written, and `finalize/save-local-facts` was skipped.
+Decision `reuse`. Five current places match the saved `scope.places` by place and location. No outside reads were made. No draft was written and `finalize/save-local-facts` was skipped.
 
-Check on the saved `facts/local.md`: `usable`, with no `NO_AREA_FACTS` lines.
+Check on the saved `facts/local.md`: exit 0, `usable`, no `NO_AREA_FACTS` lines.
 
-Reply lines:
+Conflicts in the saved file: Chatham, borough incorporation year (owner 1927, Wikipedia March 1, 1897).
+
+## Reply lines
 
 OWNER_CONFLICT Chatham borough incorporation year

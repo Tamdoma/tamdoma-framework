@@ -1,5 +1,5 @@
 ---
-created: 2026-11-20
+created: 2026-11-24
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -12,54 +12,62 @@ target_location: "Summit"
 <!-- section: hero -->
 # Pelvic Floor Therapy in Summit
 
-Pelvic floor therapy for new mothers and for anyone dealing with incontinence, pelvic pain or recovery after prostate surgery.
+Postpartum recovery, incontinence, pelvic pain or recovery after prostatectomy? You are seen one-on-one, in a private treatment room.
 
-One-on-one with a licensed physical therapist for the full hour, in a private treatment room.
+Maya Ortiz, PT, DPT, works with you for the full hour, with the same therapist from evaluation to discharge.
 
-Book a one-on-one visit
+[Book a one-on-one visit](/contact/)
 
 <!-- section: service-intro -->
-## Who Pelvic Floor Therapy Helps
+## What Is Pelvic Floor Therapy?
 
-Pelvic Floor Therapy at Hollow Brook is for postpartum recovery, incontinence, pelvic pain and recovery after prostate removal surgery (prostatectomy).
+Pelvic floor therapy at Hollow Brook is for postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
 
-Maya Ortiz, PT, DPT, sees you. Every visit takes place in a private treatment room.
+You are seen by Maya Ortiz, PT, DPT, whose focus is pelvic floor and vestibular therapy. Visits take place in a private treatment room.
 
 <!-- section: what-to-expect -->
-## From Evaluation to Discharge
+## What to Expect
 
-**1. Evaluation.** You meet Maya in the private treatment room. She tells you what's going on and what it will take.
+**1. Evaluation**
+You start with a one-on-one evaluation with Maya in a private treatment room. She tells you what's going on and what it will take.
 
-**2. Treatment visits.** Every visit is one-on-one for the full hour. No aides run your session and no one double-books your therapist.
+**2. Treatment, the whole hour**
+Each visit is the full hour with the same therapist. No aide runs your exercises and you are not double-booked.
 
-**3. Discharge.** You finish with the same therapist who evaluated you.
+**3. Discharge**
+You finish with the therapist who started with you.
 
 <!-- section: local-context -->
-## Pelvic Floor Therapy at Our Summit Clinic
+## Pelvic Floor Therapy in Summit
 
-Maya sees pelvic floor patients at [Our Summit clinic](/locations/summit/).
+This service is offered at our Summit clinic. Find directions on our [Summit clinic](/locations/summit/) page.
+
+<!-- section: local-area -->
+## When You Can Come In
+
+We are open Monday to Thursday 7:00 am to 7:00 pm, Friday 7:00 am to 3:00 pm and Saturday 8:00 am to 12:00 pm.
 
 <!-- section: faq -->
 ## Common Questions About Pelvic Floor Therapy
 
-**Will my visit be private?**
-Yes. Pelvic floor visits happen in a private treatment room.
-
-**Who will I see?**
+### Who will I see?
 Maya Ortiz, PT, DPT. You see the same therapist from evaluation to discharge.
 
-**Do you take insurance?**
-We accept most commercial plans. Self-pay is $145 per visit. Call to confirm your plan.
+### Is my visit private?
+Yes. Pelvic floor therapy takes place in a private treatment room.
+
+### Do you take my insurance?
+Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
 
 <!-- section: cta -->
 ## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See [Contact](/contact/) for hours and directions.
+Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See our [Summit clinic](/locations/summit/) or go to [Contact](/contact/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, what-to-expect, local-context, faq, cta.
-- Decisions: Dry needling left out per the page brief. Local-context is written from the service record because no assigned area row ties to pelvic floor therapy. The page names no treatment techniques because the service record lists none.
-- Open: Area rows left out (no tie to the page topic): summit-02 (Overlook Medical Center opening in 1906, a founding date beside the service name); new-providence-03 (original town name Turkey Town, a name origin).
+- Completed: hero, service-intro, what-to-expect, local-context, local-area, faq, cta.
+- Decisions: Hero H1 is `inputs.seo.h1` verbatim. Dry needling is a prohibited topic and is not mentioned. No review rows were assigned. Local sections are written from the service record and hours because no area row ties to pelvic floor therapy.
+- Open: Area rows left out, no tie to the page topic. summit-01 (Summit incorporated April 11, 1899) only sets a founding date beside the service. new-providence-02 (Salt Box Museum, 1350 Springfield Avenue) says nothing about pelvic floor therapy or doing it in Summit.

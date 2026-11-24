@@ -11,8 +11,3 @@ batches:
       - union-county
       - morris-county
     unit_count: 3
-
-rounds:
-  - round_number: 1
-    batch_ids: [1]
-    units_in_round: 3

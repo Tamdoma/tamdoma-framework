@@ -1,0 +1,18 @@
+{
+  "session_id": "7bac493c-d603-4575-b810-2dbe3feb3410",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/7bac493c-d603-4575-b810-2dbe3feb3410.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "16e94cdf-8c1c-42e8-b916-881d0d270573",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "aaf84587a9a44a37e",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/7bac493c-d603-4575-b810-2dbe3feb3410/subagents/agent-aaf84587a9a44a37e.jsonl",
+  "last_assistant_message": "Both files are now saved. Neither existed before, so both passes built them from scratch. Each draft passed its check script, and each saved file is byte-identical to its checked draft.\n\n**Customer words** (`/.spec/shared/business/voc/research.md`, check: `usable`)\n- 20 quotes: 18 market, 2 competitor, 0 client. Hollow Brook has no public reviews online, so none of these quotes describe its own results.\n- By type: 6 pains, 5 desired outcomes, 5 tried before, 3 objections, 1 trigger.\n- Sources that worked: BoneSmart knee-replacement forum, Atly reviews of Summit Physical Therapy Inc, a PT blog listing runner complaints, a Scary Mommy postpartum essay, and a vestibular patient account on Hearing Health Matters.\n- Sources that blocked automated fetches: Yelp, JAG PT, Zocdoc, Mayo Clinic Connect, NAFC and vestibular.org (all HTTP 403). Reddit could not be fetched. People-Also-Ask boxes were not available through the search tool.\n- Fetched quotes were copied by the fetch tool. Only the Wikipedia excerpts in the facts file were checked word for word against the raw page text.\n- Three `sources_tried` rows use Google search URLs I built to show the query. The searches actually ran through the web search tool, not those exact URLs.\n\n**Local facts** (`/.spec/shared/business/facts/local.md`, check: `usable`)\n- The five places come from `locations/summit/geo-areas.md`: Summit, New Providence, Chatham, Berkeley Heights and Madison.\n- 19 entries, all from the Wikipedia page for each place: 4 per place, 3 for Chatham.\n- The owner's folder was not edited.\n\n**Log:** `/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s1.md`. It records both decisions as `build`, `facts_calls: 10`, and the facts start and finish times.\n\n**Drafts:** `/.spec/workspaces/website/user/research/hollow-brook/voc-research-draft.md` and `local-facts-draft.md`.\n\nThe owner's text says Chatham was incorporated in 1927, but Wikipedia says the borough was incorporated on March 1, 1897. That is saved as a conflict row, so the owner should confirm the date before any copy uses it.\n\nOWNER_CONFLICT Chatham borough incorporation year",
+  "background_tasks": [],
+  "session_crons": []
+}

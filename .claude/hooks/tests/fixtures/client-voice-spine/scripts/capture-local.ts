@@ -12,7 +12,7 @@
  *   S1    write-research-voc route local (expected VOC build, facts build)
  *   S2    the same research again (expected reuse for both)
  *   S3    a FIXTURE place row, then research again (expected VOC reuse, facts gap)
- *   S4    write-content prep create on the six-page IA with local/inputs/wireframes
+ *   S4    write-content prep create with local/inputs/ (ia.md, page-plan.yaml, wireframes/)
  *   S5    batch-lane create, the write-batch slot session(s), batch-lane sync
  *   S6    two plants on the written pages, then write-review-copy route website
  *   S7    write-content prep rewrite of sports-injury
@@ -21,7 +21,7 @@
  *
  *   seed  website/business/ without locations/, with local/sab-inputs/business/ over it
  *   S1    write-research-voc route local (facts build on the service_areas counties)
- *   S2    write-content prep create on the SAB IA with local/sab-inputs/
+ *   S2    write-content prep create with local/sab-inputs/ (ia.md, page-plan.yaml, wireframes/)
  *
  * Usage: see USAGE below. The worktree must be clean and committed for a fresh
  * run: the consumer archives HEAD. The evidence root is a fresh mkdtemp
@@ -252,7 +252,7 @@ function seedSab(consumer: ReplayConsumer): RecordedStep[] {
   seedBusiness(root);
   fs.rmSync(path.join(root, BUSINESS_REL, 'locations'), { recursive: true });
   fs.cpSync(path.join(SAB_INPUTS, 'business'), path.join(root, BUSINESS_REL), { recursive: true });
-  for (const name of ['ia.md', 'meta-mapping.md', 'wireframes']) {
+  for (const name of ['ia.md', 'page-plan.yaml', 'meta-mapping.md', 'wireframes']) {
     fs.cpSync(path.join(SAB_INPUTS, name), path.join(root, SAB_INPUTS_REL, name), { recursive: true });
   }
   return [];
@@ -286,13 +286,18 @@ function researchHandoff(step: number): JsonObject {
   };
 }
 
-// The rewrite capture's six-page IA and meta mapping, with the local wireframes.
+// The local IA, page plan and wireframes, with the rewrite capture's meta mapping.
 export function localPrepHandoff(): JsonObject {
   const base = prepHandoff('rewrite') as { inputs: JsonObject; outputs: JsonObject };
   return {
     ...base,
     id: 'local-prep-001',
-    inputs: { ...base.inputs, wireframes_path: abs(LOCAL_INPUTS_REL) + '/wireframes' },
+    inputs: {
+      ...base.inputs,
+      ia_path: abs(LOCAL_INPUTS_REL) + '/ia.md',
+      page_plan_path: abs(LOCAL_INPUTS_REL) + '/page-plan.yaml',
+      wireframes_path: abs(LOCAL_INPUTS_REL) + '/wireframes',
+    },
     outputs: { ...base.outputs, log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + PROJECT + '-local-prep.md' },
   };
 }
@@ -305,6 +310,7 @@ function sabPrepHandoff(): JsonObject {
     inputs: {
       ...base.inputs,
       ia_path: abs(SAB_INPUTS_REL) + '/ia.md',
+      page_plan_path: abs(SAB_INPUTS_REL) + '/page-plan.yaml',
       meta_mapping_path: abs(SAB_INPUTS_REL) + '/meta-mapping.md',
       wireframes_path: abs(SAB_INPUTS_REL) + '/wireframes',
       business_type: 'SAB',

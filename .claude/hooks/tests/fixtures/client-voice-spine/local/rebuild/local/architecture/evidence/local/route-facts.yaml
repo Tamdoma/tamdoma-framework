@@ -1,0 +1,68 @@
+pages:
+  - route: /
+    page_role: home
+    template_type: HOME
+    stem: home
+    services: []
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: no_read
+  - route: /contact/
+    page_role: utility
+    template_type: SECONDARY
+    stem: secondary
+    services: []
+    locks: []
+    disclosures: []
+    evidence:
+      kind: facts_only
+      reason: no_read
+  - route: /locations/summit/
+    page_role: gbp_landing_page
+    template_type: LOCATION
+    stem: location
+    services: []
+    locks: []
+    disclosures: []
+    office: summit
+    evidence:
+      kind: facts_only
+      reason: no_read
+  - route: /services/pelvic-floor/
+    page_role: city_service
+    template_type: SERVICE
+    stem: service
+    services:
+      - pelvic-floor
+    locks: []
+    disclosures: []
+    office: summit
+    evidence:
+      kind: facts_only
+      reason: no_read
+  - route: /services/post-surgical-rehab/
+    page_role: city_service
+    template_type: SERVICE
+    stem: service
+    services:
+      - post-surgical-rehab
+    locks: []
+    disclosures: []
+    office: summit
+    evidence:
+      kind: facts_only
+      reason: no_read
+  - route: /services/sports-injury/
+    page_role: city_service
+    template_type: SERVICE
+    stem: service
+    services:
+      - sports-injury
+    locks: []
+    disclosures: []
+    office: summit
+    evidence:
+      kind: facts_only
+      reason: no_read

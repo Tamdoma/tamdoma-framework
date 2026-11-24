@@ -1,0 +1,26 @@
+{
+  "session_id": "8eef8af9-563b-4cf0-ac0e-c2004b8b1c40",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-IkDtAB-local-area-facts-tF6H69-sab-opus55-medium-consumer/8eef8af9-563b-4cf0-ac0e-c2004b8b1c40.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "66cb9e8e-62e0-468f-a09d-e19309a1d9a6",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/sab-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-content",
+    "status": "forked",
+    "agentId": "ac88e35cf8a3a41cb",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-sab-prep.md\n\nThe prep route ran for the Hollow Brook SAB site. It produced 3 unit specs and a manifest with 3 pending units in 1 batch. `batch-lane.ts fit` passed, and I published `_batch-assignments.yaml`.\n\n**Units:** `sports-injury` is a service page. `union-county` and `morris-county` are location pages.\n\n**Voice and customer words:** Voice comes from `brand/voice.md` only, since there is no `approved-copy.md`. The VoC research file passed the check as usable.\n\n**Reviews:** Every spec has `reviews: []`. There is no `google-reviews-by-page.md`. I did not copy from `testimonials.md`.\n\n**Area facts:** All 13 `facts/local.md` entries went to the three units (sports-injury 2, union-county 4, morris-county 7). There were no `EXHAUSTED` or `UNRESEARCHED` lines.\n\n**Contract extensions:** The unit briefs for `cta` and `service-intro` need data the contract has no field for, and writers can't read business files. I added these to the specs:\n- `inputs.business.phone`, `email` and `hours`.\n- `inputs.service_record` on the service page, which holds the sports-injury service record text.\n\nThese keys are not in the contract field list. Please confirm you accept them.\n\n**SAB gaps:**\n- The service page's `primary_location` is \"Union County and Morris County\", taken from `business/info.md`.\n- The location pages have no `address`, because no street address is published.\n\n**Files** (under `/.spec/workspaces/website/`):\n- `context/writing/hollow-brook/unit-specs/` has the 3 unit specs, `internal-links.yaml` and `_batch-assignments.yaml`.\n- `deliverables/writing/pages/hollow-brook/manifest.yaml`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_011ATwKaCoo4qvzkzBcH9awV",
+  "duration_ms": 123279
+}

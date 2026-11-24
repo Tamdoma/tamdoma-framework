@@ -15,25 +15,37 @@ inputs:
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
+        aliases:
+          - Dana
         credentials:
           - PT
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
         role: Owner. Orthopaedics and sports.
       - display_name: Maya Ortiz
+        aliases:
+          - Maya
         credentials:
           - PT
           - DPT
-        role: Pelvic floor and vestibular
+        affiliations: []
+        role: Pelvic floor and vestibular.
       - display_name: Sam Whitfield
-        role: Front desk and insurance
+        aliases:
+          - Sam
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -42,15 +54,6 @@ inputs:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
   content_research: null
-  internal_links:
-    - to_route: /services/sports-injury/
-      anchor_text: Sports Injury Rehabilitation
-    - to_route: /services/pelvic-floor/
-      anchor_text: Pelvic Floor Therapy
-    - to_route: /services/post-surgical-rehab/
-      anchor_text: Post-Surgical Rehabilitation
-    - to_route: /contact/
-      anchor_text: Contact
   primary_location: Summit
   location_details:
     address: 41 Maple Street, Suite 2, Summit, NJ 07901
@@ -63,76 +66,85 @@ inputs:
       - Sports injury rehabilitation
       - Pelvic floor therapy
       - Vestibular and balance therapy
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+    - to_route: /services/pelvic-floor/
+      anchor_text: Pelvic Floor Therapy
+    - to_route: /services/post-surgical-rehab/
+      anchor_text: Post-Surgical Rehabilitation
+    - to_route: /contact/
+      anchor_text: Contact
   area_facts:
     - origin: research
       id: new-providence-01
       place: New Providence
-      type: neighbourhood
-      statement: Most of the Murray Hill neighborhood lies in New Providence, the rest in Berkeley Heights.
-      excerpt: The borough is home to much of the Murray Hill neighborhood with the remainder lying in neighboring Berkeley Heights.
-      context: Wikipedia, New Providence, New Jersey, lead section
-      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: Murray Hill
-      qualifications:
-        place: New Providence, NJ
-        time: current
-    - origin: research
-      id: chatham-02
-      place: Chatham
-      type: community
-      statement: Chatham holds the Fishawack Festival at the start of summer, first held in 1971.
-      excerpt: First celebrated in 1971, the Fishawack Festival is held in the beginning of summer, on South Passaic Avenue and Fire House Plaza
-      context: Wikipedia, Chatham Borough, New Jersey, Fishawack Festival section
-      url: https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: Fishawack Festival
-      qualifications:
-        place: Chatham Borough, NJ
-        time: 1971 to current
-    - origin: research
-      id: berkeley-heights-01
-      place: Berkeley Heights
       type: history
-      statement: The township took the name Berkeley Heights by referendum on November 6, 1951.
-      excerpt: On November 6, 1951, the name of the township was changed to Berkeley Heights, based on the results of a referendum held that day.
-      context: Wikipedia, Berkeley Heights, New Jersey, lead section
+      statement: New Providence left New Providence Township and was reincorporated as a borough on March 14, 1899.
+      excerpt: On March 14, 1899, New Providence also withdrew from New Providence Township and was reincorporated as a borough.
+      context: Wikipedia, New Providence, New Jersey, History section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: borough incorporation
+      qualifications:
+        place: Borough of New Providence
+        time: '1899'
+    - origin: research
+      id: chatham-01
+      place: Chatham
+      type: geography
+      statement: Chatham sits in southeastern Morris County along the Passaic River, bordering Essex and Union counties.
+      excerpt: The borough is situated in southeastern Morris County bordering both Essex and Union counties along the Passaic River.
+      context: Wikipedia, Chatham Borough, New Jersey, lead section
+      url: https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: location and river
+      qualifications:
+        place: Borough of Chatham
+        time: current
+    - origin: research
+      id: berkeley-heights-02
+      place: Berkeley Heights
+      type: landmark
+      statement: The Watchung Reservation has hiking and horseback trails, Lake Surprise and the deserted community of Feltville.
+      excerpt: The Watchung Reservation has hiking trails, horseback riding trails, a large lake (Lake Surprise), the deserted community of Feltville and picnic areas.
+      context: Wikipedia, Berkeley Heights, New Jersey, Parks and recreation section
       url: https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: township name
+      retrieved: '2026-11-24'
+      subject: Watchung Reservation
       qualifications:
-        place: Berkeley Heights, NJ
-        time: '1951'
+        place: Watchung Reservation
+        time: current
     - origin: research
-      id: madison-04
+      id: madison-03
       place: Madison
-      type: landmark
-      statement: The Shakespeare Theatre of New Jersey is based in Madison.
-      excerpt: Madison is also home to the Shakespeare Theatre of New Jersey, one of the largest professional Shakespeare companies in North America.
-      context: Wikipedia, Madison, New Jersey, lead section
+      type: community
+      statement: Drew University, founded in 1867, operates on a wooded campus near downtown Madison.
+      excerpt: Drew University was founded in 1867 and continues to operate in Madison, on a wooded campus near downtown that was previously a private residence.
+      context: Wikipedia, Madison, New Jersey, Education section
       url: https://en.wikipedia.org/wiki/Madison,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: Shakespeare Theatre of New Jersey
+      retrieved: '2026-11-24'
+      subject: Drew University
       qualifications:
-        place: Madison, NJ
+        place: Madison
         time: current
     - origin: research
-      id: summit-03
+      id: summit-02
       place: Summit
-      type: landmark
-      statement: Reeves-Reed Arboretum in Summit is a conservancy for environmental and horticultural education.
-      excerpt: Reeves-Reed Arboretum is a suburban conservancy dedicated to environmental and horticultural education for children and adults
-      context: Wikipedia, Summit, New Jersey, Parks and recreation, Local parks and reserves section
+      type: history
+      statement: The railroad let Summit outgrow neighboring New Providence, which had no train station.
+      excerpt: The railroad allowed Summit to outgrow neighboring New Providence, which didn't have a train station.
+      context: Wikipedia, Summit, New Jersey, History section (19th century)
       url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: Reeves-Reed Arboretum
+      retrieved: '2026-11-24'
+      subject: railroad and town growth
       qualifications:
-        place: Summit, NJ
-        time: current
+        place: Summit and New Providence
+        time: 19th century
     - origin: folder
       place: Quillmere Hollow
       text: FIXTURE invented place
-      source_path: locations/summit/geo-areas.md
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
   sections:
     - hero
     - location-details
@@ -144,42 +156,35 @@ inputs:
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
+  office_type: plb
   reviews: []
 source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Hierarchy: Summit | /locations/summit/ | LOCATION'
+  path: /.temp/local-inputs/ia.md
+  section: Page Hierarchy
   notes: null
-batch:
-  batch_id: 1
-  sequence: 4
 status: pending
 reason: null
 sections:
   hero:
     brief:
       required_topics: []
-      resolution_brief: Name the clinic and its Summit location in the first sentence.
-      word_ceiling: 70
+      resolution_brief: Name the clinic and its location in the first sentence.
+      word_ceiling: null
   location-details:
     brief:
-      required_topics:
-        - topic: Address, parking, transit and hours
-          source:
-            kind: client_fact
-            ref: locations/summit/info.md
-      resolution_brief: Give the address, parking, transit and hours from the location record.
-      word_ceiling: 120
+      required_topics: []
+      resolution_brief: Give the address, parking and transit from the location record and the hours from the business record.
+      word_ceiling: null
   areas-served:
     brief:
-      required_topics:
-        - topic: Nearby towns patients come from
-          source:
-            kind: client_fact
-            ref: locations/summit/geo-areas.md
-      resolution_brief: Name the nearby towns patients come from, using the page's assigned area facts.
-      word_ceiling: 90
+      required_topics: []
+      resolution_brief: Name the nearby towns patients come from and give local area content about them (neighbourhoods, landmarks, community, local history), using the page's assigned area facts.
+      word_ceiling: null
   cta:
     brief:
       required_topics: []
-      resolution_brief: Close with how to book a one-on-one visit.
-      word_ceiling: 60
+      resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
+      word_ceiling: null
+batch:
+  batch_id: 1
+  sequence: 4

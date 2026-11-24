@@ -10,13 +10,13 @@ business_type: SAB
 
 Business: Hollow Brook Physical Therapy. Scope: LOCAL. Home-visit physical therapy based in Summit, NJ, serving two counties.
 
-## Page Inventory
+## Page Hierarchy
 
-Line format: Page Name | /url/ | TYPE | pageType | "keyword"
-
-- Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "in home sports injury physical therapy nj"
-- Union County | /service-areas/union-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy union county nj"
-- Morris County | /service-areas/morris-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy morris county nj"
+```
+Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "in home sports injury physical therapy nj"
+Union County | /service-areas/union-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy union county nj"
+Morris County | /service-areas/morris-county/ | SERVICE-AREA | SERVICE-AREA | "in home physical therapy morris county nj"
+```
 
 ## Service Areas
 

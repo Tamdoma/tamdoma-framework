@@ -19,24 +19,34 @@ inputs:
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
+        aliases:
+          - Dana
         credentials:
           - PT
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
         role: Owner. Orthopaedics and sports.
       - display_name: Maya Ortiz
+        aliases:
+          - Maya
         credentials:
           - PT
           - DPT
-        role: Pelvic floor and vestibular
+        affiliations: []
+        role: Pelvic floor and vestibular.
       - display_name: Sam Whitfield
-        role: Front desk and insurance
+        aliases:
+          - Sam
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -45,30 +55,13 @@ inputs:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
   content_research: null
-  internal_links:
-    - to_route: /services/sports-injury/
-      anchor_text: Sports Injury Rehabilitation
-    - to_route: /services/pelvic-floor/
-      anchor_text: Pelvic Floor Therapy
-    - to_route: /services/post-surgical-rehab/
-      anchor_text: Post-Surgical Rehabilitation
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-    - to_route: /contact/
-      anchor_text: Contact
-  primary_location: Summit, NJ
-  services:
-    - label: Sports Injury Rehabilitation
-      route: /services/sports-injury/
-      record_path: /.spec/shared/business/services/sports-injury.md
+  primary_location: Summit
+  service_records:
+    - service: Sports Injury Rehabilitation
       record: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
-    - label: Pelvic Floor Therapy
-      route: /services/pelvic-floor/
-      record_path: /.spec/shared/business/services/pelvic-floor.md
+    - service: Pelvic Floor Therapy
       record: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-    - label: Post-Surgical Rehabilitation
-      route: /services/post-surgical-rehab/
-      record_path: /.spec/shared/business/services/post-surgical-rehab.md
+    - service: Post-Surgical Rehabilitation
       record: 'Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon''s protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.'
   testimonials:
     - quote: I was scared to bend my knee after the replacement. Dana never rushed me, and by week ten I was back on the stairs at the station.
@@ -77,9 +70,17 @@ inputs:
     - quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
       attribution: J.T., Chatham
       source: /.spec/shared/business/customers/testimonials.md
-    - quote: The dizziness had me afraid to drive. Two visits in, Maya found it was my inner ear.
-      attribution: P.L., Berkeley Heights
-      source: /.spec/shared/business/customers/testimonials.md
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+    - to_route: /services/pelvic-floor/
+      anchor_text: Pelvic Floor Therapy
+    - to_route: /services/post-surgical-rehab/
+      anchor_text: Post-Surgical Rehabilitation
+    - to_route: /locations/summit/
+      anchor_text: Summit clinic
+    - to_route: /contact/
+      anchor_text: Contact
   sections:
     - hero
     - what-makes-us-different
@@ -94,12 +95,9 @@ inputs:
     prohibited_sections: []
   reviews: []
 source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Hierarchy: Home | / | HOME'
+  path: /.temp/local-inputs/ia.md
+  section: Page Hierarchy
   notes: null
-batch:
-  batch_id: 1
-  sequence: 0
 status: pending
 reason: null
 sections:
@@ -107,37 +105,27 @@ sections:
     brief:
       required_topics: []
       resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
-      word_ceiling: 70
+      word_ceiling: null
   what-makes-us-different:
     brief:
-      required_topics:
-        - topic: Same licensed therapist for the full hour
-          source:
-            kind: client_fact
-            ref: business/info.md
-      heading_directive: Say how a visit works here
+      required_topics: []
       resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
-      word_ceiling: 160
+      word_ceiling: null
   services-overview:
     brief:
-      required_topics:
-        - topic: Each service the clinic offers
-          source:
-            kind: client_fact
-            ref: services/categories.md
+      required_topics: []
       resolution_brief: One short paragraph per service page, each linking to it.
-      word_ceiling: 200
+      word_ceiling: null
   testimonials:
     brief:
-      required_topics:
-        - topic: Sourced patient quotes
-          source:
-            kind: client_fact
-            ref: customers/testimonials.md
+      required_topics: []
       resolution_brief: Use one or two sourced patient quotes as written.
-      word_ceiling: 120
+      word_ceiling: null
   cta:
     brief:
       required_topics: []
-      resolution_brief: Close with how to book a one-on-one visit.
-      word_ceiling: 60
+      resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
+      word_ceiling: null
+batch:
+  batch_id: 1
+  sequence: 0

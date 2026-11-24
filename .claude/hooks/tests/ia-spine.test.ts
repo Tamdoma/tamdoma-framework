@@ -3324,16 +3324,21 @@ describe('stage 4: IA tree and plan', () => {
     const geo = plan.routes.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
     expect(geo.length).toBe(readYaml<Phrases>(phrasesOf('buffalo')).geo_areas.length);
     const specDir = tempDir('ia-geo-specs');
-    const units = geo.map((entry: PlanEntry) => ({ unit_id: `geo-${slug(entry.area!)}`, places: [entry.area!] }));
-    for (const unit of units) fs.writeFileSync(path.join(specDir, `${unit.unit_id}.yaml`), dump({ unit_id: unit.unit_id, unit_type: 'location-page', inputs: {} }));
-    const allocated = spawnSync('bun', [ALLOCATE, path.join(CASES.buffalo.business, 'facts', 'local.md'), specDir], { cwd: ROOT, encoding: 'utf8', input: JSON.stringify({ units }) });
+    // The stage 6 wireframes cover the cut buffalo-ny scope; the allocator reads each unit's page brief there.
+    const wireframes = path.join(wfRec('buffalo'), 'run', 'deliverables', 'architecture', 'wireframes', 'buffalo');
+    const stemRoutes = new Set([...readWireframes(wireframes).stems.values()].flatMap((stem) => stem.brief.routes));
+    const units = geo.filter((entry: PlanEntry) => stemRoutes.has(entry.route)).map((entry: PlanEntry) => ({ unit_id: `geo-${slug(entry.area!)}`, route: entry.route, places: [entry.area!] }));
+    expect(units.length).toBeGreaterThan(0);
+    for (const unit of units) fs.writeFileSync(path.join(specDir, `${unit.unit_id}.yaml`), dump({ unit_id: unit.unit_id, unit_type: 'location-page', route: unit.route, inputs: {} }));
+    const request = { units: units.map((unit) => ({ unit_id: unit.unit_id, places: unit.places })), service_entries: {} };
+    const allocated = spawnSync('bun', [ALLOCATE, path.join(CASES.buffalo.business, 'facts', 'local.md'), specDir, wireframes], { cwd: ROOT, encoding: 'utf8', input: JSON.stringify(request) });
     expect(allocated.status, allocated.stderr).toBe(0);
     for (const unit of units) {
       const rows = readYaml<{ inputs: { area_facts: { origin: string; place: string }[] } }>(path.join(specDir, `${unit.unit_id}.yaml`)).inputs.area_facts;
       expect(rows.filter((row) => row.origin === 'research').length, unit.unit_id).toBeGreaterThan(0);
       for (const row of rows) expect(row.place, unit.unit_id).toBe(unit.places[0]);
     }
-    expect(fs.readFileSync(UNIT_SPECS_DOC, 'utf8'), 'Step 5b names the geo page case').toMatch(/geo page[^.\n]*(its own area|own area)/i);
+    expect(fs.readFileSync(UNIT_SPECS_DOC, 'utf8'), 'Step 5b names the geo page case').toMatch(/page brief has `area`[^.\n]*covers that area/i);
   });
 
   test('[ia-c6] the recorded title run suggests a term only where real competitors agree on more than the business type, takes a thin read\'s first real title, and the suggestions pass the script check (criterion 6)', () => {

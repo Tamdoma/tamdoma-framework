@@ -1,0 +1,17 @@
+{
+  "session_id": "b52eb137-60c1-4a51-817b-c948ab22283a",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/b52eb137-60c1-4a51-817b-c948ab22283a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "dc2ca4d2-6ff3-4569-9989-1d174680e0f7",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-prep-rewrite-002.json"
+  },
+  "tool_use_id": "toolu_01BUPy8KoKjp8kTiUC1XdxKe"
+}

@@ -19,24 +19,34 @@ inputs:
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
+        aliases:
+          - Dana
         credentials:
           - PT
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
         role: Owner. Orthopaedics and sports.
       - display_name: Maya Ortiz
+        aliases:
+          - Maya
         credentials:
           - PT
           - DPT
-        role: Pelvic floor and vestibular
+        affiliations: []
+        role: Pelvic floor and vestibular.
       - display_name: Sam Whitfield
-        role: Front desk and insurance
+        aliases:
+          - Sam
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -45,48 +55,48 @@ inputs:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
   content_research: null
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-    - to_route: /contact/
-      anchor_text: Contact
   primary_service: Pelvic Floor Therapy
   primary_location: Summit
-  service_record:
-    source_path: /.spec/shared/business/services/pelvic-floor.md
-    text: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+  service_record: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: Summit clinic
+    - to_route: /contact/
+      anchor_text: Contact
   area_facts:
     - origin: research
-      id: summit-02
+      id: summit-01
       place: Summit
-      type: landmark
-      statement: Overlook Medical Center opened in Summit in 1906.
-      excerpt: In 1906 the Overlook Medical Center opened in the city while in 1912 a YMCA opened.
-      context: Wikipedia, Summit, New Jersey, History, 20th century section
-      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: Overlook Medical Center
-      qualifications:
-        place: Summit, NJ
-        time: 1906 to current
-    - origin: research
-      id: new-providence-03
-      place: New Providence
       type: history
-      statement: The settlement that became New Providence was first called Turkey or Turkey Town.
-      excerpt: The settlement was originally called "Turkey" or "Turkey Town", due to the presence of wild turkeys in the area.
-      context: Wikipedia, New Providence, New Jersey, History section
-      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: original name
+      statement: Summit was incorporated as the City of Summit on April 11, 1899.
+      excerpt: The present-day incarnation of Summit, known formally as the City of Summit, was incorporated on April 11, 1899.
+      context: Wikipedia, Summit, New Jersey, History section
+      url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: city incorporation
       qualifications:
-        place: New Providence, NJ
-        time: colonial era
+        place: City of Summit
+        time: '1899'
+    - origin: research
+      id: new-providence-02
+      place: New Providence
+      type: landmark
+      statement: The Salt Box Museum at 1350 Springfield Avenue is an 18th-century farmhouse owned by the New Providence Historical Society.
+      excerpt: The Salt Box Museum, located at 1350 Springfield Avenue, is an 18th-century farmhouse owned by the New Providence Historical Society.
+      context: Wikipedia, New Providence, New Jersey, landmarks
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: Salt Box Museum
+      qualifications:
+        place: 1350 Springfield Avenue, New Providence
+        time: current
   sections:
     - hero
     - service-intro
     - what-to-expect
     - local-context
+    - local-area
     - faq
     - cta
   target_word_count: null
@@ -100,14 +110,12 @@ inputs:
         reason: operator
         source: overrides.yaml#service.prohibited_topics
     prohibited_sections: []
+  office_type: plb
   reviews: []
 source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Hierarchy: Pelvic Floor Therapy | /services/pelvic-floor/ | SERVICE'
+  path: /.temp/local-inputs/ia.md
+  section: Page Hierarchy
   notes: null
-batch:
-  batch_id: 1
-  sequence: 2
 status: pending
 reason: null
 sections:
@@ -115,39 +123,37 @@ sections:
     brief:
       required_topics: []
       resolution_brief: Name the service and who it helps in the first sentence.
-      word_ceiling: 70
+      word_ceiling: null
   service-intro:
     brief:
-      required_topics:
-        - topic: What the service treats
-          source:
-            kind: client_fact
-            ref: services/pelvic-floor.md
-        - topic: Private treatment room for every visit
-          source:
-            kind: client_fact
-            ref: services/pelvic-floor.md
-      heading_directive: Say who the service helps
-      resolution_brief: Say who the service helps and what it covers, from the service record.
-      word_ceiling: 180
+      required_topics: []
+      resolution_brief: Say who the service helps and what it covers, from the page's service record.
+      word_ceiling: null
   what-to-expect:
     brief:
       required_topics: []
-      heading_directive: Show the path from evaluation to discharge
-      resolution_brief: Walk through three to five steps from evaluation to discharge.
-      word_ceiling: 150
+      resolution_brief: Walk through three to five steps from evaluation to discharge with the same therapist.
+      word_ceiling: null
   local-context:
     brief:
       required_topics: []
-      resolution_brief: Tie the service to a nearby town in one short paragraph, from the page's assigned area facts.
-      word_ceiling: 90
+      resolution_brief: Tie the service to one nearby town in one short paragraph, from the page's assigned area facts.
+      word_ceiling: null
+  local-area:
+    brief:
+      required_topics: []
+      resolution_brief: Give local area content about the nearby towns (neighbourhoods, landmarks, community, local history) where it bears on the service, using the page's assigned area facts.
+      word_ceiling: null
   faq:
     brief:
       required_topics: []
       resolution_brief: Answer two or three questions patients ask before booking.
-      word_ceiling: 180
+      word_ceiling: null
   cta:
     brief:
       required_topics: []
-      resolution_brief: Close with how to book a one-on-one visit.
-      word_ceiling: 60
+      resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
+      word_ceiling: null
+batch:
+  batch_id: 1
+  sequence: 2

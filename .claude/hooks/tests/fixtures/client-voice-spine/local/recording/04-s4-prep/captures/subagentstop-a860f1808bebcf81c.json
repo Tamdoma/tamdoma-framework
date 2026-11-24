@@ -1,0 +1,18 @@
+{
+  "session_id": "712caffc-715d-44c2-aaeb-d7767374a848",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/712caffc-715d-44c2-aaeb-d7767374a848.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "69a16848-3d6e-4c72-8b48-881bb1687788",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a860f1808bebcf81c",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/712caffc-715d-44c2-aaeb-d7767374a848/subagents/agent-a860f1808bebcf81c.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-local-prep.md\n\nPrep ran to the end for hollow-brook. I did not validate the log's frontmatter with the log-facts parser. It needs a context argument I didn't pass.\n\n- **Specs:** 6 unit specs in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. They cover the homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit and contact. I also wrote `internal-links.yaml`.\n- **Manifest and batches:** `manifest.yaml` is in `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`. It has 6 pending units in 1 batch. `batch-lane.ts fit` passed with exit 0, so the candidate was renamed to `_batch-assignments.yaml`.\n- **Voice and customer words:** The only voice source is `brand/voice.md`, since `approved-copy.md` doesn't exist. `voc/research.md` came back `usable`.\n- **Area facts:**\n  - The three service specs got 2 research rows each.\n  - The summit spec got 5 research rows plus a folder row for Quillmere Hollow (owner text \"FIXTURE invented place\").\n  - Larkspur Glen has no area row. It is in `geo-areas.md` but not in `facts/local.md`, and prep doesn't research. It needs a `write-research-voc` local run.\n  - The Chatham conflict is logged: the owner says 1927, Wikipedia says 1897. No allocated row states a Chatham incorporation year, so writers must not repeat the 1927 claim.\n- **Reviews:** `inputs.reviews` is `[]` on all specs because `customers/google-reviews-by-page.md` doesn't exist.\n- **Content research:** `inputs.content_research` is `null` on all specs because the handoff had no `content_research_path`.\n- **Extra spec fields:** The unit writers can't read business files, so I added fields the contract doesn't list. All six specs carry `business.phone` and `email`. Service pages carry `service_record`. The homepage carries `service_records` and `testimonials`. The location page carries `parking` and `transit`. The contact page carries flat contact fields.\n\nI generated the specs and manifest with throwaway scripts in `/tmp` and deleted them afterward.",
+  "background_tasks": [],
+  "session_crons": []
+}

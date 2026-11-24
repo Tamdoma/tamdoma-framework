@@ -1,0 +1,36 @@
+stem: service-area
+template_type: SERVICE-AREA
+routes:
+  - /service-areas/union-county/
+  - /service-areas/morris-county/
+blocks: []
+required_sections:
+  - section_id: hero
+    source:
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Name the service area and that the therapist visits patients at home there, in the first sentence.
+    word_ceiling: null
+  - section_id: area-intro
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Say how home visits work in this service area and which services are offered there.
+    word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Describe the service area and the towns in it with local area content (neighbourhoods, landmarks, community, local history), using the page's assigned area facts.
+    word_ceiling: null
+  - section_id: cta
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Close with how to book a home visit, using the phone and email from the business record.
+    word_ceiling: null
+prohibited_sections: []

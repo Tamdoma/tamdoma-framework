@@ -1,24 +1,24 @@
-I built both files. Each one passed its check, and each was saved with one Write that matches its draft byte for byte.
+I saved both files. They passed their checks before the save, and each saved copy is byte-identical to its checked draft. Neither file existed, so both decisions were `build`.
 
-**Customer words** (`research_decision: build`, because no file existed): the check printed `usable`. There are 26 quotes. 20 are from the wider market (Reddit and Mayo Clinic Connect) and 6 are from Google reviews of the four Summit competitors. None are from the client's own customers. By bucket: 8 pains, 6 desired outcomes, 5 tried before, 4 triggers and 3 objections. Before saving, I opened every source page again and confirmed each quote appears there word for word.
+**Customer quotes** (`research.md`, check result `usable`)
+- 23 quotes: 11 from competitors (Luna, Summit Physical Therapy, Ivy Rehab Denville) and 12 from published patient stories (vertigo, postpartum, runners). Each quote is tagged and sorted into pains, desired outcomes, tried before, triggers or objections.
+- There are 0 client quotes. A search found no public listing or reviews for Hollow Brook. I used `testimonials.md` only as context.
+- Eight sources blocked automated fetching: Yelp, JAG PT, Zocdoc, Reddit, Mayo Clinic Connect, BoneSmart, NPR (timed out) and DMC. Each one is logged with its reason.
+- Several quotes are only the opening line of a review, because MapQuest cuts reviews short. The web fetch tool copied all quotes, so there is a small risk a word differs from the live page.
 
-Some sources could not be read:
-- Yelp business pages and Google People-Also-Ask showed captchas.
-- Birdeye was unavailable.
-- BoneSmart returned 403.
-- Signed-out Google Maps showed only 3 to 5 reviews per clinic, with the text cut off. I used only full sentences from before the cut.
+**Local facts** (`local.md`)
+- The two places come from `business/info.md`: Union County (5 facts) and Morris County (8 facts). The facts cover history, landmarks, geography and market data.
+- No outside source disagreed with the owner's text, so there are no conflict rows.
+- Union County's own pages give different sizes for the Watchung Reservation. The fact uses the official Trailside page's figure of 2,065 acres and notes the spread.
 
-**Local facts** (`facts_decision: build`): the check printed `usable` with no `NO_AREA_FACTS` lines. The places are Union County and Morris County, taken from `business/info.md`. Each has 6 facts covering history, landmarks, geography and one income figure. No outside source disagreed with the owner's notes, so there are no conflicts. The run made 19 searches and page fetches and finished at 21:12:38.
+**Owner folder problem:** the folder contradicts itself. `info.md` says there is no clinic patients visit. But `services/pelvic-floor.md` says patients are seen "in a private treatment room", and `services/sports-injury.md` says "The clinic works with…". I didn't edit them because the skill never changes the owner's folder, so the owner needs to fix this before writers use those files.
 
-Two things you should know:
-1. **No client quotes exist.** The business folder marks Hollow Brook as an invented fixture, and it has no public listing. Writers have no customer words about Hollow Brook's own results.
-2. **The owner's folder contradicts itself.** `business/info.md` says there is no clinic and all visits are at home. `services/pelvic-floor.md` says pelvic floor patients are seen "in a private treatment room". I did not edit the folder.
+The run log records `facts_started` as the first outside read of the whole run, which came before the facts pass began.
 
-The browser tab this run opened is closed, and the temporary helper scripts are deleted.
+No browser pages were opened. No reply lines are needed: there are no `NO_AREA_FACTS` or `OWNER_CONFLICT` issues.
 
-Files are in `<consumer>/`:
-- `.spec/shared/business/voc/research.md`
-- `.spec/shared/business/facts/local.md`
-- `.spec/workspaces/website/user/research/hollow-brook/voc-research-draft.md`
-- `.spec/workspaces/website/user/research/hollow-brook/local-facts-draft.md`
-- `.spec/workspaces/website/logs/writing/write-research-voc/2026-10-09-hollow-brook-local-s1.md` (the log, `result: DONE`, `coverage: complete`)
+Files:
+- <consumer>/.spec/shared/business/voc/research.md
+- <consumer>/.spec/shared/business/facts/local.md
+- <consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s1.md
+- Drafts are in <consumer>/.spec/workspaces/website/user/research/hollow-brook/
