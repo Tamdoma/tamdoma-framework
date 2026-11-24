@@ -865,13 +865,15 @@ export type BindClaimResult =
 // The recheck route's one write for an unclaimed record: recheck the exact
 // attempt inside the mutation (a claim or completion landed since the
 // judged read keeps that completer's work — recheck adds nothing), refuse
-// when a different agent bound or a worker start superseded the judged
-// stop, then bind a never-bound record through the shared helper and take
-// the claim. A bound record (for example suspended) claims when its
-// agent_id equals the judged worker. Pruning runs only after the bind, so
-// the worker's ledger entry is rooted before retention sweeps. -1 for
-// judged_latest_stop_index marks the legacy transcript rule: any recorded
-// start at all supersedes it.
+// when a different agent bound or the worker's ledger advanced past the
+// judged event, then bind a never-bound record through the shared helper
+// and take the claim. A bound record (for example suspended) claims when
+// its agent_id equals the judged worker. Pruning runs only after the
+// bind, so the worker's ledger entry is rooted before retention sweeps.
+// judged_latest_event_index is the position the terminal read judged: a
+// stop's own position when the latest event was a stop, the entry's last
+// event position for the transcript rule (a start-only or event-less
+// entry), -1 when the worker has no ledger entry at all.
 export function bindAndClaimDispatchAttempt(
   windowKey: string,
   expected: {
@@ -880,7 +882,7 @@ export function bindAndClaimDispatchAttempt(
     tool_use_id?: string;
     agent_id: string;
     task_id?: string;
-    judged_latest_stop_index: number;
+    judged_latest_event_index: number;
     claimed_at?: number;
     completed_at?: number;
   },
@@ -906,16 +908,9 @@ export function bindAndClaimDispatchAttempt(
       return { status: 'rejected', reason: `attempt ${windowKey} expired before replay could bind and claim it` };
     }
     const entry = readLedgerEntry(state, record.session_id, expected.agent_id);
-    const events = entry?.events ?? [];
-    let freshStop = events.length - 1;
-    while (freshStop >= 0 && events[freshStop].kind !== 'stop') freshStop -= 1;
-    if (expected.judged_latest_stop_index === -1) {
-      if (events.some((event) => event.kind === 'start')) {
-        return { status: 'rejected', reason: `worker ${expected.agent_id} has ledger events the legacy transcript proof never saw` };
-      }
-    } else if (lifecycleEventPosition(entry, freshStop) !== expected.judged_latest_stop_index
-      || events.slice(freshStop + 1).some((event) => event.kind === 'start')) {
-      return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged stop` };
+    const lastPosition = lifecycleEventPosition(entry, (entry?.events.length ?? 0) - 1);
+    if (lastPosition !== expected.judged_latest_event_index) {
+      return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged event` };
     }
     let bound = record;
     if (record.agent_id === undefined) {

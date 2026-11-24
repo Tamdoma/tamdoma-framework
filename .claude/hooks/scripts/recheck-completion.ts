@@ -43,13 +43,17 @@
  * recorded host task id; a worker
  * SubagentStart after it keeps it suspended); a killed run
  * re-completes from its landed log with rebuilt fork evidence; every other
- * claimed record replays as before. Terminal evidence is the ledger for
- * post-ledger records and, for pre-ledger records, a transcript with no
- * async Agent or background Bash launch that ends on its own successful
- * handback or, when the worker was never offered one, on its own end_turn
- * final reply. The deferred, fork-completion and suspended routes share
- * the one stop re-judge; live SubagentStop evaluation never reads child
- * transcripts.
+ * claimed record replays as before. Terminal evidence is the ledger for a
+ * worker whose latest ledger event is a stop. A worker whose latest event
+ * is not a stop — no entry, an entry with no events, a start with no
+ * stop, or a start after the last stop — is judged by the one transcript
+ * rule: a transcript with no async Agent or background Bash launch that
+ * ends on its own successful handback or, when the worker was never
+ * offered one, on its own end_turn final reply. When the ledger holds a
+ * start, that terminal entry must also carry a parseable timestamp no
+ * recorded start reaches. The deferred, fork-completion and suspended
+ * routes share the one stop re-judge; live SubagentStop evaluation never
+ * reads child transcripts.
  *
  * Report shapes (stdout): `completed` exit 0; `verified; phase still waits
  * on: <names>` exit 1 (the attempt verified, close blockers remain);
@@ -78,7 +82,6 @@ import {
   evaluateAgentStopBefore,
   lifecycleEventPosition,
   readLedgerEntry,
-  noStartAfterStop,
   parseTranscriptLine,
   pendingSkillStopKey,
   recordTranscriptPath,
@@ -291,30 +294,25 @@ function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycl
 }
 
 // The shared re-judge one replay route runs where the stored stop outcome
-// was trusted before. The worker's latest stop is picked by ledger position
-// (findLastIndex), never by timestamp: a later terminal stop supersedes an
-// earlier suspended one even when their `at` values coincide. A stop stored
-// terminal needs no re-evaluation — recordAgentStop computed that outcome
-// from the stop's own live background_tasks and children, so the stored
-// verdict already proves the shells ended and the frozen suspended snapshot
-// is superseded (#514). A stop stored suspended is re-evaluated under
+// was trusted before. Callers run it only when the worker's latest ledger
+// event is a stop — every other ledger shape (no entry, no events, a
+// start-only or a resumed entry) is judged by legacyTerminalEvidence — so
+// the latest stop is always the last event, and a later terminal stop
+// supersedes an earlier suspended one. A stop stored terminal needs no
+// re-evaluation — recordAgentStop computed that outcome from the stop's
+// own live background_tasks and children, so the stored verdict already
+// proves the shells ended and the frozen suspended snapshot is superseded
+// (#514). A stop stored suspended is re-evaluated under
 // evaluateAgentStopBefore with the transcript judge for pruned children.
 // Returns the terminal evidence the route's completer reads plus
 // the recovered-child proofs, or the refusal line (without the
 // 'unresolved: ' prefix) naming what still stands.
-function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, agentId: string | undefined):
+function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, agentId: string | undefined, entry: AgentLifecycleEntry):
   | { terminal: { evidence: string | undefined; lastMessage: string | null; recovered: RecoveredChildProof[]; stopIndex: number } }
   | { refused: string } {
   if (agentId === undefined) return { refused: 'no bound worker agent' };
-  const entry = readLedgerEntry(state, dispatch.session_id, agentId);
-  if (entry === undefined) return { refused: `no lifecycle evidence for agent ${agentId}` };
-  const stopOffset = entry.events.findLastIndex((event) => event.kind === 'stop');
-  if (stopOffset === -1) return { refused: `no recorded stop for agent ${agentId}` };
-  const stopIndex = lifecycleEventPosition(entry, stopOffset);
-  if (!noStartAfterStop(state, dispatch.session_id, agentId, stopIndex)) {
-    return { refused: `worker ${agentId} still running` };
-  }
-  const latestStop = entry.events[stopOffset];
+  const stopIndex = lifecycleEventPosition(entry, entry.events.length - 1);
+  const latestStop = entry.events[entry.events.length - 1];
   if (latestStop.outcome === 'terminal') {
     return {
       terminal: {
@@ -413,6 +411,24 @@ function legacyTerminalEvidence(state: HookStateData, record: SkillDispatch, age
   if (inspection.launches.length > 0) {
     return { unresolved: 'recorded launches still open: ' + inspection.launches.join(', ') };
   }
+  // The resume guard the start-only ledger adds (#865): an accepted
+  // terminal entry proves the worker ended only when the transcript
+  // stamps it and every recorded start precedes that stamp — a start at
+  // the same millisecond leaves the ordering unproven, so the worker
+  // reads still running.
+  // The guard keys on the resolved worker, not record.agent_id: a
+  // never-bound record's worker arrives through the transcript source.
+  const ledgerStarts = (readLedgerEntry(state, record.session_id, source.agentId)?.events ?? [])
+    .filter((event) => event.kind === 'start');
+  if (ledgerStarts.length > 0 && inspection.terminal !== null) {
+    const stamp = inspection.terminal.timestamp;
+    const terminalAt = typeof stamp === 'string' ? Date.parse(stamp) : Number.NaN;
+    if (!Number.isFinite(terminalAt) || ledgerStarts.some((event) => event.at >= terminalAt)) {
+      // A terminality refusal, not a transcript-shape one: the deferred
+      // route must print it verbatim, not the handback-only line.
+      return { unresolved: `worker ${source.agentId} still running` };
+    }
+  }
   if (inspection.handbackMessage !== null) {
     return { terminal: { shape: 'handback', evidence: inspection.handbackMessage, lastMessage: null }, transcriptPath: source.transcriptPath, agentId: source.agentId };
   }
@@ -457,15 +473,11 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   const ledger = ledgerEntry(state, dispatch);
   const records: EffortEvidenceRecord[] = dispatchEvidenceRecords(dispatchId);
   const supersedes: string | null = records.at(-1)?.record_id ?? null;
-  const latestStart = ledger?.events.findLast((event) => event.kind === 'start');
-  const taskStopWithoutLedgerStop: boolean = ledger !== null
-    && !ledger.events.some((event) => event.kind === 'stop')
-    && records.some((record) => record.source === 'taskstop'
-      && (latestStart === undefined || Date.parse(record.recorded_at) >= latestStart.at));
+  const ledgerStopJudged = dispatch.agent_id !== undefined && ledger?.events.at(-1)?.kind === 'stop';
   let terminalEvidence: string | undefined;
   let lastMessage: string | null = null;
   let recovered: RecoveredChildProof[] = [];
-  if (ledger === null || taskStopWithoutLedgerStop) {
+  if (!ledgerStopJudged) {
     const terminal = legacyTerminalEvidence(state, dispatch, dispatch.agent_id);
     if ('unresolved' in terminal) {
       // The deferred route stays handback-only: every refusal after the
@@ -482,7 +494,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     }
     terminalEvidence = terminal.terminal.evidence;
   } else {
-    const rejudge = rejudgeLatestWorkerStop(state, dispatch, dispatch.agent_id);
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch, dispatch.agent_id, ledger);
     if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
     terminalEvidence = rejudge.terminal.evidence;
     lastMessage = rejudge.terminal.lastMessage;
@@ -582,19 +594,22 @@ function replayForkAttempt(state: HookStateData, attempt: Attempt, held: Paramet
   if (agentId === undefined) {
     return 'refused: no bound worker agent and no forked receipt in the caller transcript';
   }
-  const hasLedger = readLedgerEntry(state, dispatch.session_id, agentId) !== undefined;
+  const entry = readLedgerEntry(state, dispatch.session_id, agentId);
+  const latestEvent = entry?.events.at(-1);
+  const ledgerStopJudged = entry !== undefined && latestEvent !== undefined && latestEvent.kind === 'stop';
   let terminalEvidence: string | undefined;
   let lastMessage: string | null = null;
   let recovered: RecoveredChildProof[] = [];
-  let judgedStopIndex = -1;
-  if (hasLedger) {
-    const rejudge = rejudgeLatestWorkerStop(state, dispatch, agentId);
+  let judgedEventIndex: number;
+  if (ledgerStopJudged) {
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch, agentId, entry);
     if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
     terminalEvidence = rejudge.terminal.evidence;
     lastMessage = rejudge.terminal.lastMessage;
     recovered = rejudge.terminal.recovered;
-    judgedStopIndex = rejudge.terminal.stopIndex;
+    judgedEventIndex = rejudge.terminal.stopIndex;
   } else {
+    judgedEventIndex = lifecycleEventPosition(entry, (entry?.events.length ?? 0) - 1);
     const terminal = legacyTerminalEvidence(state, dispatch, agentId);
     if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
     terminalEvidence = terminal.terminal.evidence;
@@ -610,7 +625,7 @@ function replayForkAttempt(state: HookStateData, attempt: Attempt, held: Paramet
     tool_use_id: dispatch.tool_use_id,
     agent_id: agentId,
     task_id: taskId,
-    judged_latest_stop_index: judgedStopIndex,
+    judged_latest_event_index: judgedEventIndex,
     claimed_at: dispatch.claimed_at,
     completed_at: dispatch.completed_at
   });
@@ -652,8 +667,9 @@ function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Para
   let lastMessage: string | null = null;
   let recovered: RecoveredChildProof[] = [];
   let effort: ReturnType<typeof workerTranscript> | null = null;
-  if (ledger !== null) {
-    const rejudge = rejudgeLatestWorkerStop(state, dispatch, dispatch.agent_id);
+  const ledgerStopJudged = dispatch.agent_id !== undefined && ledger?.events.at(-1)?.kind === 'stop';
+  if (ledgerStopJudged) {
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch, dispatch.agent_id, ledger);
     if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
     terminalEvidence = rejudge.terminal.evidence;
     lastMessage = rejudge.terminal.lastMessage;
