@@ -31,6 +31,9 @@ inputs:
     - key: site_media_map_path
       type: path
       description: "Path to the committed site-media-map.json from phases/site-media-map. logo.src and favicon resolve through its url entries (media/brand/<basename>); default <output_path>/public/site-media-map.json."
+    - key: business_data_path
+      type: path
+      description: "Repo-root shared business data directory; passed through to emit-site-chrome's --business-root. Absent means the script default applies."
 outputs:
   - key: navigation_json_path
     type: path
@@ -64,6 +67,7 @@ Invoke before any content-extraction batch, in a single-writer context. Page wor
 | `meta_mapping_path` | path | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
 | `design_system_path` | path | No | Path to design system deliverable. Its recorded logo path overrides the brand-assets lane. |
 | `site_media_map_path` | path | No | Committed `site-media-map.json` from `phases/site-media-map`; logo/favicon resolve through its `url` entries |
+| `business_data_path` | path | No | Repo-root shared business data directory; passed through to emit-site-chrome's `--business-root`; absent means the script default applies |
 
 ## Process
 
@@ -214,14 +218,14 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
     "cta": { "text": "Get Started", "href": "/contact" }
   },
   "footer": {
-    "columns": [ /* footer.columns[] from _navigation-spec.json when present */ ],
-    "contact": { "phone": "...", "email": "...", "address": "..." }
+    "columns": [ /* footer.columns[] from _navigation-spec.json when present */ ]
   },
   "logo": { "src": "/media/brand/logo.svg", "alt": "Business Name" },
   "contact": {
-    "phone": "...",
+    "offices": [ /* one per recorded office; written by emit-site-chrome */ ],
+    "phone": "...",  /* written by emit-site-chrome from offices[0] */
+    "address": "...",  /* written by emit-site-chrome from offices[0] */
     "email": "...",
-    "address": "...",
     "hours": "..."
   }
 }
@@ -229,7 +233,7 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 
 **Header chrome:** carry the resolved logo (below), the `desktop.items` hierarchy from `navigation.json`, and the `cta` entry.
 
-**Footer chrome:** carry `footer.columns[]` from `_navigation-spec.json` when the spec provides them; otherwise carry the flat link list from `navigation.json`. Footer `action` entries (`{label, href: null, action}`) are carried unchanged into `site-chrome.json`. Include the contact block under `footer.contact` as well.
+**Footer chrome:** carry `footer.columns[]` from `_navigation-spec.json` when the spec provides them; otherwise carry the flat link list from `navigation.json`. Footer `action` entries (`{label, href: null, action}`) are carried unchanged into `site-chrome.json`.
 
 **Logo resolution order:**
 1. When `design_system_path` is provided and the deliverable's `design-system.md` frontmatter `logo:` records a file path, that recorded path wins and is used verbatim as `logo.src` (the site-media publisher declares the same file as a brand-lane member via `--design-system` and rewrites the recorded path at publish).
@@ -237,7 +241,13 @@ Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly f
 3. Otherwise resolve from the brand-assets lane through the committed `site-media-map.json`: the brand-assets file's identity maps to a `media/brand/<basename>` url; set `logo.src` to that map `url`. The bytes are published under `public/media/brand/` by `phases/site-media-publish` at finalize; this step declares the URL only.
 4. When no logo source resolves, emit `{ "type": "text", "text": <business name> }` and log `INFO: no logo asset resolved - using text logo`.
 
-**Contact chrome:** read the business profile lane `/.spec/shared/business/` (per `_shared/business-data-discovery.md`, e.g. `business/info.md`) and populate `contact` with the fields present: `phone`, `email`, `address`, `hours`. Omit keys with no source value. Zero-hit is not a HALT; emit an empty `contact` object.
+**Contact chrome:** in the initial write, the step writes the non-record `contact` fields from the business profile lane `/.spec/shared/business/` (per `_shared/business-data-discovery.md`, e.g. `business/info.md`): `email`, `hours`, `serviceArea`, `form` when sources exist; omit keys with no source value. The step then runs the script to fill the record-sourced fields:
+
+```sh
+bun .claude/skills/dev-build-astro/scripts/emit-site-chrome.ts --site-chrome <resolved site-chrome.json path> [--business-root <dir>]
+```
+
+`<resolved site-chrome.json path>` is `src/data/shared/site-chrome.json` unbound and `src/offers/<slug>/data/site-chrome.json` when `offer_slug` binds. `--business-root` is passed only when `business_data_path` resolves; otherwise the script's own default applies. The script patches `contact.offices` with one entry per `.spec/shared/business/locations/*/` record (fields per the emitted shape), sets scalar `contact.phone`/`contact.address` from `offices[0]` (deleting the scalar keys when the list is empty), removes the contact block under `footer`, and exits `SITE_CHROME_MISSING` when the file is absent — so it runs after the file's first write, never as its creator. Zero recorded offices emits `contact.offices: []`; it is not a HALT.
 
 **Favicon:** layouts declare the map's `favicon_url` value (the `media/brand/` destination for the `favicon*` asset); when the map's `favicon_url` is null, layouts omit the favicon link. This step declares no literal `/favicon.*` or `/images/brand/` path.
 
@@ -259,7 +269,7 @@ Under `src/data/shared/` when unbound, under `src/offers/<slug>/data/` when `off
 - [ ] `meta-lookup.json` written only when `meta_mapping_path` was provided
 - [ ] `site-chrome.json` carries exactly `header`, `footer`, `logo`, `contact`
 - [ ] Logo src came from the design-system recorded path, the brand-assets lane, or the text-logo fallback — never a hardcoded literal
-- [ ] Contact chrome populated from `/.spec/shared/business/` with absent fields omitted
+- [ ] `contact.offices` written from `locations/*/` records (empty list when none); `footer.contact` absent; scalar `contact.phone`/`contact.address` match `offices[0]` when the list is non-empty
 - [ ] All writes happened in this single-writer pre-pass; no page worker rewrites shared artifacts
 - [ ] When `offer_slug` is bound, all outputs are under `src/offers/<slug>/data/` and `src/data/shared/` is byte-identical before and after the run
 

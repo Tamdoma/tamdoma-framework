@@ -79,6 +79,7 @@ const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
 const { checkMarkdownGuard } = require('./lib/architecture/markdown-guard-check.js');
 const { checkHelperLoading } = require('./lib/architecture/helper-loading-check.js');
 const { checkRasterImages } = require('./lib/architecture/raster-image-check.js');
+const { checkFooterOffices } = require('./lib/architecture/footer-offices-check.js');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 
 function runMarkdownFieldSelfTest() {
@@ -1011,19 +1012,22 @@ function runSourceChecksSelfTest() {
 
   // Pre-page mode (#647): the pre-page-gate documented command carries no
   // --dist-root and no --strict. Source checks must run; the dist assertion and
-  // Checks 21/29 must print skip lines counted in the summary.
+  // Checks 21/29/31 must print skip lines counted in the summary.
+  const prePageSkipCount = 4;
   {
     const project = materializePrePage('skip-mode');
     const lib = withComponentLib(project);
     const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
     const skipLines = (run.output.match(/\[SKIP\]/g) || []).length;
     const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
+    const check31 = run.blockOf('Check 31');
     report('pre-page-skip-mode', run.status === 0
       && run.blockOf('Check 21').includes('[SKIP]')
       && run.blockOf('Check 29').includes('[SKIP]')
-      && skipLines === 3
-      && skipped !== null && Number(skipped[1]) === 3,
-      `exit ${run.status}; skips=${skipLines}; summary=${skipped}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}`);
+      && check31.includes('[SKIP]')
+      && skipLines === prePageSkipCount
+      && skipped !== null && Number(skipped[1]) === prePageSkipCount,
+      `exit ${run.status}; skips=${skipLines}; summary=${skipped}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}; check31: ${check31.slice(0, 160)}`);
   }
 
   // Skip mode must not gate the source checks: a planted pages.json still fails.
@@ -1045,7 +1049,7 @@ function runSourceChecksSelfTest() {
     const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
     report('pre-page-source-failure-summary', run.status === 1
       && run.stderr === ''
-      && skipped !== null && Number(skipped[1]) === 3,
+      && skipped !== null && Number(skipped[1]) === prePageSkipCount,
       `exit ${run.status}; summary=${skipped}; stderr: ${run.stderr.slice(0, 300)}`);
   }
 
@@ -1687,6 +1691,23 @@ function main() {
   const markdownGuardCheck = markdownGuardReport.check;
   failures += markdownGuardReport.failures;
 
+  // Check 31: Recorded office addresses in built <footer> (BLOCKING)
+  console.log('--- Check 31: Recorded Office Addresses in Built Footer ---');
+  const footerOfficesCheck = distRoot === null ? null : checkFooterOffices(projectPath, distRoot);
+  if (footerOfficesCheck === null) {
+    console.log('[SKIP] no --dist-root supplied or no business lane resolved — built-output footer office evidence not checked');
+    skips++;
+  } else if (!footerOfficesCheck.ok) {
+    console.log(`[FAIL] ${footerOfficesCheck.message}`);
+    for (const v of footerOfficesCheck.files) {
+      console.log(`   - ${v.office} - ${v.detail}`);
+    }
+    failures++;
+  } else {
+    console.log(`[PASS] ${footerOfficesCheck.message}`);
+  }
+  console.log('');
+
   // Summary
   console.log('================================================================');
   if (skips > 0) {
@@ -1717,6 +1738,7 @@ function main() {
     if (!siteUrlCheck.ok) console.log('   - Site URL config/helper pair is missing or stale');
     if (rasterCheck !== null && !rasterCheck.ok) console.log('   - Same-site raster URLs in built HTML are not map urls or build-emitted webp/avif');
     if (!markdownGuardCheck.ok) console.log('   - Markdown guard config/helper pair is missing or stale');
+    if (footerOfficesCheck !== null && !footerOfficesCheck.ok) console.log('   - Recorded office addresses missing from built <footer>');
     console.log('\nRefer to skill specification for correction guidance.');
     return 1;
   } else {
@@ -1733,4 +1755,4 @@ if (require.main === module) {
   process.exit(main());
 }
 
-module.exports = { checkHeadSlotCarrier, checkSitemapFinalizer, checkSiteUrl, checkHelperLoading, checkRasterImages };
+module.exports = { checkHeadSlotCarrier, checkSitemapFinalizer, checkSiteUrl, checkHelperLoading, checkRasterImages, checkFooterOffices };

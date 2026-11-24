@@ -183,16 +183,28 @@ test("siteEntryToChrome returns exactly the four chrome keys", () => {
       id: "site",
       status: "published",
       header: { logo: { src: "/images/brand/logo.svg", alt: "Fixture" }, items: [], cta: { text: "Call", href: "/contact" } },
-      footer: { columns: [], contact: { phone: "555" } },
+      footer: { columns: [] },
       logo: { src: "/images/brand/logo.svg", alt: "Fixture" },
-      contact: { phone: "555", email: "a@b.c", address: "1 St", hours: "9-5" },
+      contact: {
+        phone: "555",
+        email: "a@b.c",
+        address: "1 St",
+        hours: "9-5",
+        offices: [{ id: "buffalo-ny", name: "Buffalo NY", address: "1 St", phone: "555", phoneHref: "tel:+1555", office_type: "plb" }],
+      },
     },
   };
   expect(siteEntryToChrome(entry)).toEqual({
     header: { logo: { src: "/images/brand/logo.svg", alt: "Fixture" }, items: [], cta: { text: "Call", href: "/contact" } },
-    footer: { columns: [], contact: { phone: "555" } },
+    footer: { columns: [] },
     logo: { src: "/images/brand/logo.svg", alt: "Fixture" },
-    contact: { phone: "555", email: "a@b.c", address: "1 St", hours: "9-5" },
+    contact: {
+      phone: "555",
+      email: "a@b.c",
+      address: "1 St",
+      hours: "9-5",
+      offices: [{ id: "buffalo-ny", name: "Buffalo NY", address: "1 St", phone: "555", phoneHref: "tel:+1555", office_type: "plb" }],
+    },
   });
 });
 

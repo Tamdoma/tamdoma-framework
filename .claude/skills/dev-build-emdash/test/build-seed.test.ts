@@ -121,11 +121,16 @@ test("happy path builds setup and fill seeds", async () => {
   const chromePath = path.join(projectDir, "src", "data", "shared", "site-chrome.json");
   const chrome = JSON.parse(readFileSync(chromePath, "utf8")) as {
     footer: { columns: Array<{ heading: string; links: Array<Record<string, unknown>> }> };
+    contact: { offices?: Array<{ id: string }> };
   };
   chrome.footer.columns.push({
     heading: "Legal",
     links: [{ label: "Cookie settings", href: null, action: "consent-open" }],
   });
+  // contact.offices rides site-chrome.json verbatim into the site entry; the
+  // fixture already carries one office record.
+  const fixtureOffices = chrome.contact.offices;
+  expect(Array.isArray(fixtureOffices)).toBe(true);
   await Bun.write(chromePath, JSON.stringify(chrome, null, 2));
   const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
   expect(out).not.toContain("FAILED");
@@ -168,6 +173,7 @@ test("happy path builds setup and fill seeds", async () => {
   expect("kind" in northTown.data).toBe(false);
   expect(fill.content.site[0].id).toBe("site:main");
   expect(fill.content.site[0].data.site_name).toBe("Fixture Site");
+  expect(fill.content.site[0].data.contact.offices).toEqual(fixtureOffices);
   expect(fill.menus.map((m: { name: string }) => m.name)).toEqual(["primary", "footer"]);
   const footerMenu = fill.menus.find((m: { name: string }) => m.name === "footer");
   expect(footerMenu.items).not.toContainEqual(expect.objectContaining({ label: "Cookie settings" }));
