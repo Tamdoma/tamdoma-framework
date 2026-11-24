@@ -3,13 +3,13 @@ created: 2026-11-24
 skill: test-audit-technical-seo
 mode: planning
 version: 2.0.0
-project: Fernhollow Tea Co. (ecommerce-website)
+project: ecommerce
 business_name: Fernhollow Tea Co.
 business_type: D2C
 status: complete
 ---
 
-# SEO Meta Mapping: Fernhollow Tea Co.
+# SEO Meta Mapping: ecommerce
 
 ## Overview
 
@@ -28,7 +28,6 @@ This document provides the title tag, meta description and H1 for every route in
 - Meta descriptions: `<meta name="description" content="...">`
 - H1: the page's single `<h1>`, exactly as written here
 - For Astro: Set in page frontmatter or SEO component props
-- For SvelteKit: Set in `+page.ts` load function or SEO component
 
 ---
 
@@ -36,7 +35,7 @@ This document provides the title tag, meta description and H1 for every route in
 
 | Page URL | Title Tag | Meta Description | H1 |
 |----------|-----------|------------------|----|
-| /shop/sencha | Shop Loose-Leaf Sencha Green Tea \| Fernhollow Tea Co. | Loose-leaf sencha green tea with tasting and brewing notes. Sencha 100 g, $14.00. US shipping in 3-5 business days, 30-day returns on unopened tea. Shop now. | Loose-Leaf Sencha Green Tea |
+| /shop/sencha | Shop Loose Leaf Sencha Green Tea \| Fernhollow Tea Co. | Loose leaf sencha green tea, the steamed green tea Japan drinks every day. Shop Sencha 100 g for $14.00, with 30-day returns on unopened tea. Shop now. | Loose Leaf Sencha Green Tea |
 
 ---
 
@@ -49,52 +48,43 @@ This document provides the title tag, meta description and H1 for every route in
 | **URL** | /shop/sencha | - |
 | **Template** | CATEGORY | - |
 | **Target Keyword** | sencha green tea | page_brief.evidence.read.query |
-| **Title Tag** | Shop Loose-Leaf Sencha Green Tea \| Fernhollow Tea Co. | 53 |
-| **Meta Description** | Loose-leaf sencha green tea with tasting and brewing notes. Sencha 100 g, $14.00. US shipping in 3-5 business days, 30-day returns on unopened tea. Shop now. | 157 |
-| **H1** | Loose-Leaf Sencha Green Tea | - |
+| **Title Tag** | Shop Loose Leaf Sencha Green Tea \| Fernhollow Tea Co. | 53 |
+| **Meta Description** | Loose leaf sencha green tea, the steamed green tea Japan drinks every day. Shop Sencha 100 g for $14.00, with 30-day returns on unopened tea. Shop now. | 151 |
+| **H1** | Loose Leaf Sencha Green Tea | - |
 
-Sources for every qualifier:
-
-- "Loose-leaf": `business/info.md` (online loose-leaf tea shop).
-- "Sencha 100 g, $14.00": `products/sample-products/sencha-100g.md` (the only sencha product in the catalog).
-- "US shipping in 3-5 business days": `policies/shipping.md`.
-- "30-day returns on unopened tea": `facts/trust.yaml#guarantees`.
-- "Tasting and brewing notes": the route's `flavor-profile` and `brewing-guide` sections.
-- No origin, cultivar, organic or free-shipping claim, because no business record states one.
+Sources: "loose leaf" from `business/info.md`. "Sencha 100 g" and "$14.00" from `products/sample-products/sencha-100g.md`. "30-day returns on unopened tea" from `facts/trust.yaml#guarantees`. "Steamed" and "everyday Japanese green tea" are the general sencha facts the wireframe's `hero` and `processing-method` sections cover.
 
 ---
 
 ## Summary
 
-Built from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>`.
+Generated from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>`.
 
-| Route | Title Chars | Description Chars | H1 | Plan Violations |
-|-------|-------------|-------------------|----|-----------------|
-| /shop/sencha | 53 | 157 | Loose-Leaf Sencha Green Tea | none |
+| Route | Title Chars | Description Chars | H1 |
+|-------|-------------|-------------------|----|
+| /shop/sencha | 53 | 151 | Loose Leaf Sencha Green Tea |
+
+**plan_violations:** none
 
 ---
 
 ## Title Tag Guidelines Applied
 
-The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
+The SEO title names the page's main concepts and entities, not necessarily as an exact match, and is persuasive.
 
 - **Brand:** Included at end with separator (` | `)
 - **Uniqueness:** Each page has distinct title
-- **Geography:** None. The store has no physical location.
+- **Geo:** No geographic modifier. The store has no physical location.
 
 ---
 
 ## Meta Description Guidelines Applied
 
-All descriptions follow these principles:
-
-1. **Length:** 150-160 characters (optimal for SERP display)
-2. **Call to action:** Included where relevant
-3. **Keywords:** Included naturally, not stuffed
-4. **Uniqueness:** Each page has distinct description
-5. **Compelling:** Encourages click-through
-
-The CATEGORY description follows `[Page keyword, as shoppers browse it]. [What's available]. [Trust signal + CTA].`
+1. **Length:** 150-160 characters
+2. **Call to action:** "Shop now"
+3. **Keywords:** Target keyword "sencha green tea" included once
+4. **Trust signal:** 30-day returns on unopened tea (`facts/trust.yaml`)
+5. **Uniqueness:** Each page has distinct description
 
 ---
 
@@ -103,4 +93,4 @@ The CATEGORY description follows `[Page keyword, as shoppers browse it]. [What's
 - **Deliverable:** Meta mapping for 1 page
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** The page plan holds one route. If the catalog adds more sencha products or changes the 14.00 USD price, update the description's "Sencha 100 g, $14.00" clause.
+- **Notes:** The price in the description comes from the catalog record. Update the description if the Sencha 100 g price changes.
