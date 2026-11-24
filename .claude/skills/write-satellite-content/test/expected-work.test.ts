@@ -373,9 +373,9 @@ describe('finalize reconciles selected work', () => {
     writeLedger(repo, null);
     writeSiteArtifacts(repo);
     const page: string = writePlannedPage(repo);
+    fs.writeFileSync(page, '---\nslug: ' + PLANNED_SLUG + '\n---\n\nA body with missing kind.\n');
     writeEvidence(repo, PLANNED_SLUG);
     writeContentManifest(repo);
-    fs.writeFileSync(page, '---\nslug: ' + PLANNED_SLUG + '\n---\n\nA body with missing kind.\n');
     const manifest: string = path.join(repo.artifact, '_content-manifest.yaml');
     const before: string = fs.readFileSync(manifest, 'utf8');
     const r: RunResult = await runMain(finalizeMain, [NETWORK_ID], runOpts(repo));
