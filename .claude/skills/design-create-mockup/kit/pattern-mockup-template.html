@@ -124,6 +124,11 @@
     .text-role-link { color: var(--role-link); }
     .text-role-inverse { color: var(--role-inverse); }
 
+    :where(main p, main td, main th, main dd, main blockquote, main figcaption) a:not([class]) {
+      color: var(--role-link, currentColor);
+      text-decoration: underline;
+    }
+
     /* Base styles */
     body {
       font-family: theme('fontFamily.body');

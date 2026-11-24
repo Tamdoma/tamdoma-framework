@@ -50,6 +50,7 @@ Configure Tailwind CSS v4:
    - `@import "tailwindcss"`
    - `@import "./motion.css" layer(components)` exactly once, copied from `kit/pattern-motion-styles.css`
    - `@import "./variant.css" layer(components)` exactly once when the component library carries variant styles (`_variant-code/styles/` concatenated into `src/styles/variant.css` in manifest order -- see `../../libraries/motion-mount-guide.md` Variant Mount)
+   - `@import "./link-styles.css" layer(components)` exactly once, copied from `kit/pattern-link-styles.css` to `src/styles/link-styles.css`
    - `@layer base { html { scrollbar-gutter: stable; } }` to prevent layout shifts when scrollbars appear/disappear
    - All global element selectors MUST be inside `@layer base { }` -- see `../../libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline
 3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
