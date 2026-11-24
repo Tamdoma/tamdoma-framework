@@ -21,6 +21,7 @@
  * enc is encodeURIComponent, so no id can escape its folder or climb.
  */
 
+import { dlopen, FFIType } from 'bun:ffi';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -119,55 +120,49 @@ export function ledgerFilePositions(dir: string): number[] {
 // position and the published claim — and no stale claim is ever
 // observable to a concurrent stop (#865 F1/F6). Lock order is append
 // lock before state lock; plain recorders never touch the state lock
-// (criterion 2) and this file's lock never wraps a state mutation.
+// (criterion 2) and this lock never wraps a state mutation.
+//
+// It is a kernel flock, not a lock file: an owner that exits releases it
+// by kernel cleanup, so a dead recorder can never strand a hook behind
+// its deadline and there is no stale file whose removal could race a
+// live replacement (#865 F7/F8).
 const LEDGER_APPEND_LOCK = 'appends.lock';
-const LEDGER_LOCK_TIMEOUT_MS = 30000; // an append that outlasts this is a stall worth hearing about
-const LEDGER_LOCK_STALE_MS = 60000;
+const FLOCK_EX_NB = 0x2 | 0x4; // LOCK_EX | LOCK_NB
+const FLOCK_UN = 0x8; // LOCK_UN
+const LEDGER_LOCK_TIMEOUT_MS = 30000;
 const LEDGER_LOCK_RETRY_MS = 10;
 
-export function ledgerAppendLockPath(): string {
-  return path.join(ledgerDir(), LEDGER_APPEND_LOCK);
-}
+type Libc = ReturnType<typeof dlopen<{ flock: { args: [FFIType.i32, FFIType.i32]; returns: FFIType.i32 } }>>;
+let libc: Libc | undefined;
 
-function acquireLedgerAppendLock(): void {
-  const lockPath = ledgerAppendLockPath();
-  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
-  const waitBuf = new Int32Array(new SharedArrayBuffer(4));
-  const start = Date.now();
-  while (Date.now() - start < LEDGER_LOCK_TIMEOUT_MS) {
-    try {
-      fs.writeFileSync(lockPath, process.pid.toString(), { flag: 'wx' });
-      return;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      try {
-        if (Date.now() - fs.statSync(lockPath).mtimeMs > LEDGER_LOCK_STALE_MS) {
-          fs.rmSync(lockPath, { force: true });
-          continue;
-        }
-      } catch { /* lock file disappeared: retry */ }
-      Atomics.wait(waitBuf, 0, 0, LEDGER_LOCK_RETRY_MS);
-    }
-  }
-  throw new Error(`[agent-ledger] Append lock acquisition timed out on ${lockPath}`);
-}
-
-function releaseLedgerAppendLock(): void {
-  const lockPath = ledgerAppendLockPath();
-  try {
-    if (fs.readFileSync(lockPath, 'utf8').trim() === process.pid.toString()) {
-      fs.rmSync(lockPath, { force: true });
-    }
-  } catch { /* another process' lock or already gone: never delete it */ }
+function libcSymbols(): Libc['symbols'] {
+  libc ??= dlopen('libc.so.6', { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
+  return libc.symbols;
 }
 
 /** Run `fn` holding the ledger append lock. Not reentrant. */
 export function withLedgerAppendLock<Result>(fn: () => Result): Result {
-  acquireLedgerAppendLock();
+  const lockPath = path.join(ledgerDir(), LEDGER_APPEND_LOCK);
+  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
+  const fd = fs.openSync(lockPath, 'a+');
+  const waitBuf = new Int32Array(new SharedArrayBuffer(4));
+  const flock = libcSymbols().flock;
+  const start = Date.now();
   try {
+    for (;;) {
+      if (flock(fd, FLOCK_EX_NB) === 0) break;
+      if (Date.now() - start >= LEDGER_LOCK_TIMEOUT_MS) {
+        throw new Error(`[agent-ledger] Append lock acquisition timed out on ${lockPath}`);
+      }
+      Atomics.wait(waitBuf, 0, 0, LEDGER_LOCK_RETRY_MS);
+    }
     return fn();
   } finally {
-    releaseLedgerAppendLock();
+    try {
+      flock(fd, FLOCK_UN);
+    } finally {
+      fs.closeSync(fd);
+    }
   }
 }
 
