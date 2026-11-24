@@ -5,15 +5,19 @@
       "round": 1,
       "base_file": "variant-01-plain.html",
       "snapshot_pulled_at": "2026-10-09T00:00:00.000Z",
-      "page_scope": "https://hollowbrookpt.example/",
+      "page_scope": "homepage",
       "entries": [
         {
           "id": "hb-a1",
           "fingerprint": "4d6aa1d1735f738b5e189e9080edc1edc3b31877c6c1a42fad454ba4d2092c56",
           "disposition": "applied_content",
-          "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
-          "replaced_text": "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking.",
           "approved": true,
+          "replacements": [
+            {
+              "replaced_text": "You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking.",
+              "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+            }
+          ],
           "section_ids": ["hero"],
           "edit_evidence": {
             "paths": ["final.html", "core-pages/homepage.md"],
@@ -25,14 +29,36 @@
           "id": "hb-a2",
           "fingerprint": "fb75a02b7639e13912a8899aaa033f7f41060d6c9a4c3d91c50cb05eb6eb76cb",
           "disposition": "applied_content",
-          "applied_text": "self-pay is $145 per visit, including your first evaluation",
-          "replaced_text": "self-pay is $145 per visit",
           "approved": true,
+          "replacements": [
+            {
+              "replaced_text": "self-pay is $145 per visit",
+              "applied_text": "self-pay is $145 per visit, including your first evaluation"
+            }
+          ],
           "section_ids": ["what-makes-us-different"],
           "edit_evidence": {
             "paths": ["final.html", "core-pages/homepage.md"],
             "present": ["self-pay is $145 per visit, including your first evaluation"],
             "absent": ["self-pay is $145 per visit. Read"]
+          }
+        },
+        {
+          "id": "hb-a3",
+          "fingerprint": "9e75770acef8ae4f1c8496ac187ca45781660f78bf546cef25735c5e595f3f55",
+          "disposition": "applied_content",
+          "approved": true,
+          "replacements": [
+            { "replaced_text": "Post-surgical rehabilitation", "applied_text": "Rehab after surgery" },
+            { "replaced_text": "Sports injury rehabilitation", "applied_text": "Sports and running injuries" },
+            { "replaced_text": "Pelvic floor therapy", "applied_text": "Pelvic health" },
+            { "replaced_text": "Vestibular and balance therapy", "applied_text": "Dizziness and balance" }
+          ],
+          "section_ids": ["services-overview"],
+          "edit_evidence": {
+            "paths": ["final.html", "core-pages/homepage.md"],
+            "present": ["Rehab after surgery", "Sports and running injuries", "Pelvic health", "Dizziness and balance"],
+            "absent": ["Post-surgical rehabilitation", "Sports injury rehabilitation", "Pelvic floor therapy", "Vestibular and balance therapy"]
           }
         }
       ],

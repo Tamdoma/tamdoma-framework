@@ -31,16 +31,16 @@ Most commercial plans are accepted, and <!-- approved: client, hb-a2, 2026-10-09
 <!-- section: services-overview -->
 ## Physical therapy services in Summit
 
-### Post-surgical rehabilitation
+### <!-- approved: client, hb-a3, 2026-10-09 -->Rehab after surgery<!-- /approved -->
 Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana Kessler, PT, DPT, OCS, coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
 
-### Sports injury rehabilitation
+### <!-- approved: client, hb-a3, 2026-10-09 -->Sports and running injuries<!-- /approved -->
 Running injuries, tennis and golf elbow, ankle sprains and hamstring strains, with return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners. Read more about [sports injury rehabilitation](/services/sports-injury/).
 
-### Pelvic floor therapy
+### <!-- approved: client, hb-a3, 2026-10-09 -->Pelvic health<!-- /approved -->
 For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Maya Ortiz, PT, DPT, sees you in a private treatment room.
 
-### Vestibular and balance therapy
+### <!-- approved: client, hb-a3, 2026-10-09 -->Dizziness and balance<!-- /approved -->
 For dizziness, vertigo and fall risk in older adults. It includes a balance assessment at your first visit.
 
 See [all of our physical therapy services](/services/).

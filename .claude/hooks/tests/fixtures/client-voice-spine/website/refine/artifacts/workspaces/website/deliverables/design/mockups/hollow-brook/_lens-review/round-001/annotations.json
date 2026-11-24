@@ -9,7 +9,7 @@
     "id": "proj-hollow-brook-fixture",
     "name": "Hollow Brook Physical Therapy",
     "primaryHost": "hollowbrookpt.example",
-    "openCount": 2,
+    "openCount": 3,
     "annotationsUpdatedAt": 1791503900000
   },
   "filters": {
@@ -49,6 +49,23 @@
       "status": "open",
       "createdAt": 1791503850000,
       "updatedAt": 1791503850000,
+      "resolvedAt": null
+    },
+    {
+      "id": "hb-a3",
+      "pageUrl": "https://hollowbrookpt.example/",
+      "pageTitle": "Physical Therapy in Summit, NJ",
+      "targetType": "text",
+      "target": {
+        "kind": "text",
+        "exact": "Physical therapy services in Summit",
+        "prefix": "before you come in.",
+        "suffix": "Post-surgical rehabilitation"
+      },
+      "comment": "Rename the four service headings in this section exactly: \"Post-surgical rehabilitation\" to \"Rehab after surgery\"; \"Sports injury rehabilitation\" to \"Sports and running injuries\"; \"Pelvic floor therapy\" to \"Pelvic health\"; \"Vestibular and balance therapy\" to \"Dizziness and balance\".",
+      "status": "open",
+      "createdAt": 1791503880000,
+      "updatedAt": 1791503880000,
       "resolvedAt": null
     }
   ]
