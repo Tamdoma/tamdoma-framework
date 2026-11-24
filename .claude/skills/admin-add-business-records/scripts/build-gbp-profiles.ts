@@ -17,6 +17,7 @@ import {
   loadYaml,
   readLocationLists,
   type GbpOffice,
+  type LocationLists,
   type GbpProfiles,
   type Yaml,
   type YamlRecord
@@ -31,15 +32,18 @@ type Listing = {
   category: string;
   additional_categories: string[] | null;
   address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   identifiers: Identifiers;
   raw: Identifiers;
 };
 type Confirmation = { place_id: string; read_place: string | null };
-type Built = { office: GbpOffice; listing: Listing; stops: string[]; settled: string };
+export type Built = { office: GbpOffice; listing: Listing; stops: string[]; settled: string };
+export type CheckedBuild = { built: Built[]; stops: string[] };
 
 const IDENTIFIERS = ['phone', 'website', 'address'] as const;
 
-class BuildError extends Error {
+export class BuildError extends Error {
   constructor(readonly code: 'INPUT_INVALID' | 'LISTING_NOT_FOUND', readonly detail: string) {
     super(`${code}: ${detail}`);
   }
@@ -72,6 +76,12 @@ function field(record: YamlRecord, name: string, where: string): string {
 function nullableField(record: YamlRecord, name: string, where: string): string | null {
   const value = record[name] ?? null;
   if (value !== null && !isText(value)) throw new BuildError('INPUT_INVALID', `${where}.${name} must be a non-blank string or null`);
+  return value;
+}
+
+function nullableNumber(record: YamlRecord, name: string, where: string): number | null {
+  const value = record[name] ?? null;
+  if (value !== null && typeof value !== 'number') throw new BuildError('INPUT_INVALID', `${where}.${name} must be a number or null`);
   return value;
 }
 
@@ -134,6 +144,8 @@ function parseListing(office: OfficeInput): Listing {
     category: field(first, 'category', where),
     additional_categories: categories,
     address: nullableField(first, 'address', where),
+    latitude: nullableNumber(first, 'latitude', where),
+    longitude: nullableNumber(first, 'longitude', where),
     identifiers: normalize(raw),
     raw
   };
@@ -188,6 +200,16 @@ export function buildGbpProfiles(officesFile: string, confirmFile: string | null
   return offices.map((_: OfficeInput, index: number) => buildOffice(index, offices, listings, confirmations));
 }
 
+// The build plus the shared office check: build-gbp-profiles.ts and build-office-coordinates.ts print only when stops is empty.
+export function buildCheckedProfiles(officesFile: string, confirmFile: string | null, lists: LocationLists): CheckedBuild {
+  const built = buildGbpProfiles(officesFile, confirmFile);
+  const stops = built
+    .filter((entry: Built) => entry.stops.length > 0)
+    .map((entry: Built) => `CONFIRMATION_REQUIRED: ${entry.office.name}: confirm place_id ${entry.listing.place_id}: ${entry.stops.join('; ')}`);
+  checkGbpProfiles({ offices: built.map((entry: Built) => entry.office) }, lists);
+  return { built, stops };
+}
+
 const summary = ({ office, listing, settled }: Built): string =>
   `build-gbp-profiles: ${office.name}: listing "${listing.title}" place_id ${office.place_id}; primary_category "${office.primary_category}"; `
   + `secondary_categories [${office.secondary_categories.map((name: string) => `"${name}"`).join(', ')}]; office_type ${office.office_type}; `
@@ -218,13 +240,10 @@ if (import.meta.main) {
   const { offices, 'serp-list': serpList, 'ads-list': adsList, confirm } = cliArgs();
   if (offices === undefined || serpList === undefined || adsList === undefined) usage('missing argument');
   try {
-    const built = buildGbpProfiles(resolveRepoPathField(offices), confirm === undefined ? null : resolveRepoPathField(confirm));
-    const stops = built
-      .filter((entry: Built) => entry.stops.length > 0)
-      .map((entry: Built) => `build-gbp-profiles: CONFIRMATION_REQUIRED: ${entry.office.name}: confirm place_id ${entry.listing.place_id}: ${entry.stops.join('; ')}`);
-    if (stops.length > 0) console.error(stops.join('\n'));
+    const lists = readLocationLists(resolveRepoPathField(serpList), resolveRepoPathField(adsList));
+    const { built, stops } = buildCheckedProfiles(resolveRepoPathField(offices), confirm === undefined ? null : resolveRepoPathField(confirm), lists);
+    if (stops.length > 0) console.error(stops.map((line: string) => `build-gbp-profiles: ${line}`).join('\n'));
     const profiles: GbpProfiles = { offices: built.map((entry: Built) => entry.office) };
-    checkGbpProfiles(profiles, readLocationLists(resolveRepoPathField(serpList), resolveRepoPathField(adsList)));
     console.error(built.map(summary).join('\n'));
     if (stops.length > 0) process.exit(1);
     process.stdout.write(dump(profiles));
