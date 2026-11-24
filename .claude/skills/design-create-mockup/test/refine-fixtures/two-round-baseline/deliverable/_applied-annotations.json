@@ -22,7 +22,12 @@
           "id": "a2",
           "fingerprint": "787a8d80c1dabed8a5f685122d9993abbf4513e56d81f9db1db09df7fa6b8a39",
           "disposition": "applied_content",
-          "applied_text": "We guarantee same-day service for every emergency call placed before noon.",
+          "replacements": [
+            {
+              "replaced_text": "We aim to offer same-day service when schedules allow.",
+              "applied_text": "We guarantee same-day service for every emergency call placed before noon."
+            }
+          ],
           "section_ids": ["services"],
           "edit_evidence": {
             "paths": ["final.html", "homepage.md"],

@@ -126,7 +126,7 @@ function manifestValue(): Record<string, object | string> {
             id: 'ann_valid',
             fingerprint: FINGERPRINT_VALID_2,
             disposition: 'applied_content',
-            applied_text: 'Updated',
+            replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
             edit_evidence: {
               paths: ['final.html', 'copy/home.md'],
               present: ['Updated'],
@@ -358,23 +358,23 @@ describe('Lens closure proof parser', () => {
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_content',
-      applied_text: 'Updated',
+      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
       edit_evidence: { paths: ['copy/home.md'], present: ['Updated'], absent: ['Original'] }
     })), 'must include the round\'s rendered surface "final.html"'],
     ['applied_content evidence with no non-rendered surface', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_content',
-      applied_text: 'Updated',
+      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
       edit_evidence: { paths: ['final.html'], present: ['Updated'], absent: ['Original'] }
     }, ['final.html'])), 'must include at least one non-rendered surface'],
-    ['applied_content present that does not carry applied_text verbatim', manifestText(singleEntryManifest({
+    ['applied_content present that does not carry a replacement applied_text verbatim', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_content',
-      applied_text: 'Updated',
+      replacements: [{ replaced_text: 'Original', applied_text: 'Updated' }],
       edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['Something else'], absent: ['Original'] }
-    })), 'edit_evidence.present must contain applied_text verbatim'],
+    })), 'replacements[0].applied_text'],
     ['an applied entry with an empty absent array', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
@@ -683,7 +683,7 @@ describe('Lens resolve closure boundary', () => {
       id: 'ann_valid',
       fingerprint: FINGERPRINT_VALID_2,
       disposition: 'applied_content',
-      applied_text: 'Ship faster with fewer surprises',
+      replacements: [{ replaced_text: 'Ship faster & smarter', applied_text: 'Ship faster with fewer surprises' }],
       edit_evidence: {
         paths: ['final.html', 'copy/home.md'],
         present: ['Ship faster with fewer surprises'],
@@ -721,13 +721,13 @@ describe('Lens resolve closure boundary', () => {
     expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
   });
 
-  test('authorizes an applied_text carrying & and " that landed escaped on HTML and raw in the writer file', async () => {
+  test('authorizes a replacement applied_text carrying & and " that landed escaped on HTML and raw in the writer file', async () => {
     const appliedText = 'Ship "faster" & smarter';
     const manifest = writeManifest(singleEntryManifest({
       id: 'ann_valid',
       fingerprint: FINGERPRINT_VALID_2,
       disposition: 'applied_content',
-      applied_text: appliedText,
+      replacements: [{ replaced_text: 'Ship slower', applied_text: appliedText }],
       edit_evidence: {
         paths: ['final.html', 'copy/home.md'],
         present: [appliedText],
@@ -1132,5 +1132,110 @@ describe('Lens closure scripted round', () => {
       expect(error).toBeInstanceOf(LensClosureProofError);
       expect((error as LensClosureProofError).code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
     }
+  });
+});
+
+describe('Lens closure mockup replacements (11-string hand manifest)', () => {
+  const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'] as const;
+  const PAIRS: Array<{ replaced_text: string; applied_text: string }> = LETTERS.map((letter) => ({
+    replaced_text: `Old heading ${letter}`,
+    applied_text: `New heading ${letter}`
+  }));
+
+  function elevenStringEntry(evidence: { present: string[]; absent: string[] }): Record<string, unknown> {
+    return {
+      id: 'ann_valid',
+      fingerprint: FINGERPRINT_VALID_2,
+      disposition: 'applied_content',
+      replacements: PAIRS,
+      edit_evidence: { paths: ['final.html', 'copy/home.md'], ...evidence }
+    };
+  }
+
+  const fullEvidence = (): { present: string[]; absent: string[] } => ({
+    present: PAIRS.map((pair) => pair.applied_text),
+    absent: PAIRS.map((pair) => pair.replaced_text)
+  });
+
+  function headingRoots(headings: readonly string[]): { 'deliverable-dir': string; 'content-dir': string } {
+    return writeSiblingRoots(
+      { 'final.html': headings.map((heading) => `<h2>${heading}</h2>`).join('\n') + '\n' },
+      { 'copy/home.md': headings.map((heading) => `## ${heading}`).join('\n\n') + '\n' }
+    );
+  }
+
+  function expectInvalid(text: string, expectedDetail: string): void {
+    let thrown: LensClosureProofError | null = null;
+    try {
+      parseAppliedAnnotationsManifest(text, '/proof.json');
+    } catch (error) {
+      expect(error).toBeInstanceOf(LensClosureProofError);
+      thrown = error as LensClosureProofError;
+    }
+    expect(thrown, 'expected a parse refusal').not.toBeNull();
+    expect(thrown!.code).toBe('LENS_CLOSURE_PROOF_INVALID');
+    expect(thrown!.detail).toContain(expectedDetail);
+  }
+
+  test('accepts an 11-string mockup replacements list and keeps every pair', () => {
+    const manifest = parseAppliedAnnotationsManifest(manifestText(singleEntryManifest(elevenStringEntry(fullEvidence()))), '/proof.json');
+    expect(manifest.rounds[0]!.entries[0]!.replacements).toEqual(PAIRS);
+  });
+
+  test('refuses the mockup single-pair shape and names replacements', () => {
+    expectInvalid(manifestText(singleEntryManifest({
+      id: 'ann_valid',
+      fingerprint: FINGERPRINT_VALID_2,
+      disposition: 'applied_content',
+      applied_text: 'New heading A',
+      replaced_text: 'Old heading A',
+      edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['New heading A'], absent: ['Old heading A'] }
+    })), 'replacements');
+  });
+
+  test('refuses a mockup entry whose 11th applied_text is missing from present', () => {
+    const evidence = fullEvidence();
+    expectInvalid(
+      manifestText(singleEntryManifest(elevenStringEntry({ ...evidence, present: evidence.present.slice(0, 10) }))),
+      'replacements[10].applied_text'
+    );
+  });
+
+  test('refuses a mockup entry whose 11th replaced_text lies in no absent literal', () => {
+    const evidence = fullEvidence();
+    expectInvalid(
+      manifestText(singleEntryManifest(elevenStringEntry({ ...evidence, absent: evidence.absent.slice(0, 10) }))),
+      'replacements[10].replaced_text'
+    );
+  });
+
+  test('resolve PATCHes once all 11 applied strings landed under both roots and every replaced string is gone', async () => {
+    const requests = mockResolveRunnerFetch();
+    const result = await resolve(createContext({
+      id: 'ann_valid',
+      'applied-annotations': writeManifest(singleEntryManifest(elevenStringEntry(fullEvidence()))),
+      ...headingRoots(PAIRS.map((pair) => pair.applied_text)),
+      'annotations-snapshot': writeSnapshot()
+    }));
+    expect(result.ok).toBe(true);
+    expect(requests.filter((request) => request.method === 'PATCH').map((request) => request.url))
+      .toEqual(['https://lens.example.com/v1/projects/proj_123/annotations/ann_valid']);
+  });
+
+  test('resolve refuses, without PATCH, while the 11th replaced string survives in the writer file', async () => {
+    const requests = mockResolveRunnerFetch();
+    const roots = headingRoots(PAIRS.map((pair) => pair.applied_text));
+    const writerFile = path.join(roots['content-dir'], 'copy/home.md');
+    fs.appendFileSync(writerFile, '\n## Old heading K\n');
+    const error = await captureClosureProofError(() => resolve(createContext({
+      id: 'ann_valid',
+      'applied-annotations': writeManifest(singleEntryManifest(elevenStringEntry(fullEvidence()))),
+      ...roots,
+      'annotations-snapshot': writeSnapshot()
+    })));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
+    expect(error.message).toContain('Old heading K');
+    expect(error.message).toContain('copy/home.md');
+    expect(requests.filter((request) => request.method === 'PATCH')).toEqual([]);
   });
 });
