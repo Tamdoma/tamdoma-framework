@@ -34,6 +34,7 @@ export interface RunProvenance {
   config_sha256: string | null;
   export_tier: ExportTier;
   auth_config: string | null;
+  crawl_list: string | null;
 }
 
 export interface CrawlManifest {
@@ -48,6 +49,7 @@ export interface CrawlManifest {
   config_sha256: string | null;
   export_tier: ExportTier;
   auth_config: string | null;
+  crawl_list: string | null;
   structured_data_extraction: StructuredDataExtractionState;
   export_format: 'csv';
   files: CrawlFileEntry[];
@@ -99,6 +101,7 @@ interface CrawlExecutionOptions {
   exportTier?: ExportTier;
   config?: string;
   authConfig?: string;
+  listPath?: string;
 }
 
 interface BuildCommandOptions {
@@ -110,6 +113,7 @@ interface BuildCommandOptions {
   configName?: string;
   configPath?: string;
   authConfigName?: string;
+  listRemotePath?: string;
 }
 
 interface DoctorStep {
@@ -337,6 +341,16 @@ export function parseRunProvenance(json: string): RunProvenance {
     }
     return value;
   };
+  const crawlList = (): string | null => {
+    const value = record.crawl_list;
+    if (value === undefined || value === null) {
+      return null;
+    }
+    if (typeof value !== 'string' || value.trim() === '') {
+      throw new Error('Could not parse provenance: missing or invalid crawl_list');
+    }
+    return value.trim();
+  };
   const runId = requiredString('run_id');
   const exportTier = record.export_tier;
   if (exportTier !== 'core' && exportTier !== 'extended' && exportTier !== 'full') {
@@ -352,7 +366,8 @@ export function parseRunProvenance(json: string): RunProvenance {
     config_profile: nullableString('config_profile'),
     config_sha256: nullableString('config_sha256'),
     export_tier: exportTier,
-    auth_config: nullableString('auth_config')
+    auth_config: nullableString('auth_config'),
+    crawl_list: crawlList()
   };
 }
 
@@ -590,8 +605,9 @@ export function buildScreamingFrogCommand(options: BuildCommandOptions): string 
   const configDir = toRemoteWindowsPath(resolveRemoteSfConfigDir(options.settings.sfConfigDir, options.sshUser));
   const commandParts: string[] = [
     `& ${quoteForPowerShell(toRemoteWindowsPath(options.settings.sfCliPath))}`,
-    '--crawl',
-    quoteForPowerShell(options.url),
+    ...(options.listRemotePath
+      ? ['--crawl-list', quoteForPowerShell(options.listRemotePath)]
+      : ['--crawl', quoteForPowerShell(options.url)]),
     '--headless',
     '--save-crawl',
     '--output-folder',
@@ -707,6 +723,7 @@ export async function writeManifest(options: {
     config_sha256: options.provenance.config_sha256,
     export_tier: options.provenance.export_tier,
     auth_config: options.provenance.auth_config,
+    crawl_list: options.provenance.crawl_list,
     structured_data_extraction: options.structuredDataExtraction,
     export_format: 'csv',
     files: summary.files,
@@ -744,6 +761,7 @@ function buildCrawlRunScript(options: {
   configName?: string;
   authConfigName?: string;
   exportTier: ExportTier;
+  listFileName?: string;
 }): string {
   const lines: string[] = [
     `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(options.remoteCrawlDir)} | Out-Null`,
@@ -770,6 +788,7 @@ function buildCrawlRunScript(options: {
     '    config_sha256 = $configSha',
     `    export_tier = ${quoteForPowerShell(options.exportTier)}`,
     `    auth_config = ${options.authConfigName ? quoteForPowerShell(options.authConfigName) : '$null'}`,
+    `    crawl_list = ${options.listFileName ? quoteForPowerShell(options.listFileName) : '$null'}`,
     '  }',
     '  [IO.File]::WriteAllText("$runRoot\\provenance.json", ($provenance | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))',
     '}',
@@ -819,6 +838,34 @@ async function publishStagedRun(options: {
   await fsp.copyFile(path.join(options.stagedDir, 'provenance.json'), path.join(options.runDir, 'provenance.json'));
 }
 
+async function uploadToRunFolder(options: {
+  runtime: RuntimeHooks;
+  sshParams: SshParams;
+  remoteRunRoot: string;
+  remoteRunRootScp: string;
+  remoteSubfolder: string;
+  localPath: string;
+}): Promise<void> {
+  const mkdirResult = unwrapRemoteExit(
+    await options.runtime.sshExec({
+      ...options.sshParams,
+      command: buildPowerShellCommand(
+        `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(`${options.remoteRunRoot}\\${options.remoteSubfolder}`)} | Out-Null`
+      )
+    })
+  );
+  if (mkdirResult.exitCode !== 0) {
+    throw new Error(
+      `Could not create remote run folder for the ${options.remoteSubfolder} upload: ${mkdirResult.stderr || mkdirResult.stdout || 'no output'}`
+    );
+  }
+  await options.runtime.scpUpload({
+    ...options.sshParams,
+    localPath: options.localPath,
+    remotePath: `${options.remoteRunRootScp}/${options.remoteSubfolder}`
+  });
+}
+
 async function runRemoteCrawl(options: {
   runtime: RuntimeHooks;
   sshParams: SshParams;
@@ -832,8 +879,12 @@ async function runRemoteCrawl(options: {
   configName?: string;
   configPath?: string;
   authConfigName?: string;
+  listFileName?: string;
 }): Promise<{ stagedDir: string; provenance: RunProvenance }> {
   const remoteCrawlDir = joinRemoteWindowsPath(options.remoteRunRoot, 'crawl');
+  const listRemotePath = options.listFileName
+    ? joinRemoteWindowsPath(options.remoteRunRoot, 'list', options.listFileName)
+    : undefined;
   const remoteConfigDir = toRemoteWindowsPath(
     resolveRemoteSfConfigDir(options.settings.sfConfigDir, options.sshParams.user)
   );
@@ -845,7 +896,8 @@ async function runRemoteCrawl(options: {
     exportTier: options.exportTier,
     configName: options.configName,
     configPath: options.configPath,
-    authConfigName: options.authConfigName
+    authConfigName: options.authConfigName,
+    listRemotePath
   });
   const script = buildCrawlRunScript({
     remoteRunRoot: options.remoteRunRoot,
@@ -860,7 +912,8 @@ async function runRemoteCrawl(options: {
       : undefined),
     configName: options.configName,
     authConfigName: options.authConfigName,
-    exportTier: options.exportTier
+    exportTier: options.exportTier,
+    listFileName: options.listFileName
   });
 
   const crawlResult = unwrapRemoteExit(
@@ -1022,23 +1075,23 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
     let stagedRun: { stagedDir: string; provenance: RunProvenance };
     if (skipRunId === null) {
       if (approvedLocalPath !== null && remoteConfigPath !== undefined) {
-        const mkdirResult = unwrapRemoteExit(
-          await runtime.sshExec({
-            ...sshParams,
-            command: buildPowerShellCommand(
-              `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(`${remoteRunRoot}\\profile`)} | Out-Null`
-            )
-          })
-        );
-        if (mkdirResult.exitCode !== 0) {
-          throw new Error(
-            `Could not create remote run folder for the approved profile upload: ${mkdirResult.stderr || mkdirResult.stdout || 'no output'}`
-          );
-        }
-        await runtime.scpUpload({
-          ...sshParams,
-          localPath: approvedLocalPath,
-          remotePath: `${remoteRunRootScp}/profile`
+        await uploadToRunFolder({
+          runtime,
+          sshParams,
+          remoteRunRoot,
+          remoteRunRootScp,
+          remoteSubfolder: 'profile',
+          localPath: approvedLocalPath
+        });
+      }
+      if (options.listPath !== undefined) {
+        await uploadToRunFolder({
+          runtime,
+          sshParams,
+          remoteRunRoot,
+          remoteRunRootScp,
+          remoteSubfolder: 'list',
+          localPath: options.listPath
         });
       }
       stagedRun = await runRemoteCrawl({
@@ -1053,7 +1106,8 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
         exportTier,
         configName,
         configPath: remoteConfigPath,
-        authConfigName: parseOptionalString(options.authConfig)
+        authConfigName: parseOptionalString(options.authConfig),
+        listFileName: options.listPath !== undefined ? path.basename(options.listPath) : undefined
       });
     } else {
       stagedRun = await stageSkippedRun({
@@ -1067,6 +1121,16 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
       });
     }
 
+    const stagedProvenancePath = path.join(stagedRun.stagedDir, 'provenance.json');
+    const stagedProvenance = JSON.parse(await fsp.readFile(stagedProvenancePath, 'utf8')) as Record<string, unknown>;
+    if (!('crawl_list' in stagedProvenance)) {
+      await fsp.writeFile(
+        stagedProvenancePath,
+        `${JSON.stringify({ ...stagedProvenance, crawl_list: null })}\n`,
+        'utf8'
+      );
+    }
+
     await publishStagedRun({ runtime, stagedDir: stagedRun.stagedDir, runDir, runId });
 
     const provenance = stagedRun.provenance;
@@ -1078,11 +1142,13 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
       structuredDataExtraction
     });
     const crawlRelPath = path.posix.join('crawls', runId);
-    await writeLatestPointer({
-      artifactRoot: localArtifactRoot,
-      crawlRelPath,
-      timestamp: provenance.crawl_end
-    });
+    if (provenance.crawl_list === null) {
+      await writeLatestPointer({
+        artifactRoot: localArtifactRoot,
+        crawlRelPath,
+        timestamp: provenance.crawl_end
+      });
+    }
 
     return {
       manifestPath: path.join(runDir, 'manifest.json'),
