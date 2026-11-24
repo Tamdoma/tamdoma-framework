@@ -23,7 +23,7 @@ symlinkSync(
 const checkpointGateRule = require('../infrastructure/enforcement/rules/checkpoint-gate').default as typeof import('../infrastructure/enforcement/rules/checkpoint-gate').default;
 const { setCheckpointGate, getCheckpointGate, readHookState, resolveCheckpointGate } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const RECORDED_INTENT = { kind: 'recorded_intent', recordedAt: '2026-05-11T00:00:00.000Z' } as const;
-const { approveSatelliteGate } = require('../../skills/admin-satellite-approve/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-approve/scripts/resolve-gate');
+const { approveSatelliteGate, approveSatelliteGateFromIntent } = require('../../skills/admin-satellite-approve/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-approve/scripts/resolve-gate');
 const { rejectSatelliteGate } = require('../../skills/admin-satellite-reject/scripts/resolve-gate') as typeof import('../../skills/admin-satellite-reject/scripts/resolve-gate');
 const { stableJsonForHash } = require('../infrastructure/hash-canonical') as typeof import('../infrastructure/hash-canonical');
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
@@ -140,7 +140,7 @@ afterAll(() => {
 // fresh schema-valid site reviews and the envelope before the gate is called.
 
 const { networkArtifactRoot } = require('../../workspaces/seo/satellite-network/lib/network-paths') as typeof import('../../workspaces/seo/satellite-network/lib/network-paths');
-const { buildRecordPath, currentBuildInputHashes, writeBuildRecord } = require('../../skills/_shared/libraries/build-record') as typeof import('../../skills/_shared/libraries/build-record');
+const { buildRecordPath, buildRecordFileHash, currentBuildInputHashes, writeBuildRecord } = require('../../skills/_shared/libraries/build-record') as typeof import('../../skills/_shared/libraries/build-record');
 const { treeHash } = require('../../skills/_shared/libraries/tree-hash') as typeof import('../../skills/_shared/libraries/tree-hash');
 const { writeSiteReview } = require('../../skills/_shared/libraries/satellite-review-records') as typeof import('../../skills/_shared/libraries/satellite-review-records');
 const { createHash } = require('node:crypto') as typeof import('node:crypto');
@@ -361,7 +361,7 @@ test('renderer approval binds to reviewed bytes and approves when fresh', async 
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof());
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof(), { earlyCheck: alwaysOkEarlyCheck });
   expect(getCheckpointGate() === null).toBe(true);
 });
 
@@ -374,7 +374,7 @@ test('renderer approval records purchase_approval with planned names, accounts a
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof());
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof(), { earlyCheck: alwaysOkEarlyCheck });
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: {
       gate_handoff_id: string;
@@ -404,7 +404,7 @@ test('renderer approval halts PURCHASE_CAPS_MISSING when a new affected site is 
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('PURCHASE_CAPS_MISSING');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT, { earlyCheck: alwaysOkEarlyCheck })).rejects.toThrow('PURCHASE_CAPS_MISSING');
   expect(getCheckpointGate() !== null, 'gate stays pending').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
   expect(ledger.purchase_approval === undefined, 'no approval written').toBe(true);
@@ -615,7 +615,7 @@ test('approveSatelliteGate resolves an armed approval_skill gate, records caps, 
     skill: 'manual',
     approvalSkill: 'admin-satellite-approve'
   });
-  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof());
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, stampedApprovalProof(), { earlyCheck: alwaysOkEarlyCheck });
   expect(getCheckpointGate() === null, 'approval_skill gate resolved by the owning skill').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
     purchase_approval?: { max_network_spend?: number; max_account_spend?: number };
@@ -632,6 +632,388 @@ test('approveSatelliteGate resolves an armed approval_skill gate, records caps, 
   expect(outcome?.origin, 'outcome names the owning skill as origin').toBe('admin-satellite-approve');
 });
 
+// ---------- renewal-at-approval: pre-caps quote print, totals caps, intent halt ----------
+
+// Existing approvals with a pending new site pass an always-ok early check:
+// the quote read stays a stub, exactly like run-fixture-network's runInit
+// seam, so no test reaches Cloudflare.
+const alwaysOkEarlyCheck = async () => ({ ok: true as const, verified: [], problems: [] as [] });
+
+// Verified names mirror the recorded domain-check-available.json envelope
+// (registration/renewal "11.17" USD, hand-written renewal variants stay
+// hand-written per the fixture README). The seam returns these rows for
+// every name the gate asks about.
+type EarlyCall = { input: import('../../skills/dev-cf-domain-purchase/libraries/early-check').EarlyCheckInput };
+const verifiedFor = (siteIds: string[], renewalCost = '11.17'): Array<{
+  site_ids: string[];
+  name: string;
+  registration_cost: number;
+  registration_cost_cents: number;
+  renewal_cost: number;
+  renewal_cost_cents: number;
+  currency: string;
+}> => siteIds.map((siteId) => {
+  const registrationCents = Math.round(Number('11.17') * 100);
+  const renewalCents = Math.round(Number(renewalCost) * 100);
+  return {
+    site_ids: [siteId],
+    name: siteId + '.renderer.example',
+    registration_cost: registrationCents / 100,
+    registration_cost_cents: registrationCents,
+    renewal_cost: renewalCents / 100,
+    renewal_cost_cents: renewalCents,
+    currency: 'USD'
+  };
+});
+const earlyCheckStub = (result: {
+  ok: true;
+  verified: ReturnType<typeof verifiedFor>;
+} | {
+  ok: false;
+  problems: Array<import('../../skills/dev-cf-domain-purchase/libraries/early-check').EarlyCheckProblem>;
+}) => {
+  const calls: EarlyCall[] = [];
+  const earlyCheck = async (input: EarlyCall['input']) => {
+    calls.push({ input });
+    return result.ok
+      ? { ok: true as const, verified: result.verified, problems: [] as [] }
+      : { ok: false as const, verified: [], problems: result.problems };
+  };
+  return { earlyCheck, calls };
+};
+
+const captureStdout = async (run: () => Promise<unknown>): Promise<string> => {
+  const original = process.stdout.write.bind(process.stdout);
+  let text = '';
+  process.stdout.write = ((chunk: unknown) => { text += String(chunk); return true; }) as typeof process.stdout.write;
+  try {
+    await run();
+  } finally {
+    process.stdout.write = original;
+  }
+  return text;
+};
+
+// A ledger site that is not on the config surface: affectedSites never names
+// it, the review loop only iterates config.sites, and its purchase log still
+// counts toward prior spend over all ledger site ids. (site-3 sits off the
+// config's two-site list but matches the ledger's site id pattern.)
+async function addPriorRegisteredSite(cost = '45'): Promise<void> {
+  const ledgerPath = networkLedgerPath(networkId);
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { sites: Record<string, unknown>[] };
+  ledger.sites.push({
+    site_id: 'site-3',
+    site_type: 'info_or_blog',
+    current_state: 'domain_ready',
+    artifact_root: 'seo/satellite-network/' + networkId + '/site-3',
+    domain: { mode: 'new', name: 'site-3.renderer.example', status: 'purchased' },
+    drip_state: 'pending',
+    drip_last_run_ts: null,
+    last_updated_at: '2026-05-10T00:00:00.000Z'
+  });
+  writeJson(ledgerPath, ledger);
+  const dir = join(networkArtifactRoot(networkId), 'site-3', '08-domain');
+  mkdirSync(dir, { recursive: true });
+  writeJson(join(dir, 'purchase_log.json'), {
+    _schema_version: '1.0.0',
+    _purchase_run_id: 'run-prior-1',
+    network_id: networkId,
+    site_id: 'site-3',
+    domain: 'site-3.renderer.example',
+    cf_assigned_hosting_account_id: '00000000000000000000000000000001',
+    slug_type: 'operator-supplied',
+    status: 'registered',
+    approval: { approved_at: '2026-05-01T00:00:00.000Z', approved_by: 'gate:prior', registration_cost: Number(cost), currency: 'USD' },
+    phase_log: [{ phase: 'register', status: 'completed', timestamp: '2026-05-01T00:00:00.000Z' }]
+  });
+}
+
+function writeLivePurchaseLogFile(siteId: string): void {
+  const dir = join(networkArtifactRoot(networkId), siteId, '08-domain');
+  mkdirSync(dir, { recursive: true });
+  writeJson(join(dir, 'purchase_log.json'), {
+    _schema_version: '1.0.0',
+    _purchase_run_id: 'run-live-1',
+    network_id: networkId,
+    site_id: siteId,
+    domain: siteId + '.renderer.example',
+    cf_assigned_hosting_account_id: '00000000000000000000000000000001',
+    slug_type: 'operator-supplied',
+    status: 'registering',
+    approval: { approved_at: '2026-05-01T00:00:00.000Z', approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' },
+    phase_log: [{ phase: 'register', status: 'started', timestamp: '2026-05-10T00:00:00.000Z' }]
+  });
+}
+
+test('a gate run without caps prints renewal quotes, prior spend and totals before halting PURCHASE_CAPS_MISSING', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  await addPriorRegisteredSite('45');
+  openGate();
+  const stub = earlyCheckStub({ ok: true, verified: verifiedFor(RENDERER_SITES, '25.00') });
+  let thrown: Error | null = null;
+  const text = await captureStdout(async () => {
+    try {
+      await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT, { earlyCheck: stub.earlyCheck });
+    } catch (error) {
+      thrown = error as Error;
+    }
+  });
+  expect(thrown !== null && (thrown as Error).message.includes('PURCHASE_CAPS_MISSING'), 'expected PURCHASE_CAPS_MISSING, got: ' + String(thrown)).toBe(true);
+  expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
+  expect(stub.calls.length, 'the quote read ran once').toBe(1);
+  const lines: string[] = text.split('\n');
+  const accounts: Array<{ siteId: string; accountId: string; registrationTotal: number }> = [
+    { siteId: 'site-1', accountId: '00000000000000000000000000000001', registrationTotal: 56.17 },
+    { siteId: 'site-2', accountId: '00000000000000000000000000000002', registrationTotal: 11.17 }
+  ];
+  for (const { siteId, accountId, registrationTotal } of accounts) {
+    const quote: string | undefined = lines.find((line) => line.startsWith(`quote: site_id=${siteId} `));
+    expect(quote).toContain(`name=${siteId}.renderer.example `);
+    expect(quote).toContain(`/${accountId} registration 11.17 renewal 25 USD`);
+    const total: string | undefined = lines.find((line) => line.startsWith(`account ${accountId}:`));
+    expect(total).toContain(`registration ${registrationTotal} USD, yearly renewal 25 USD`);
+  }
+  expect(text).toContain('prior registration spend: 45 USD');
+  expect(text).toContain('registration total (prior spend included): 67.34 USD');
+  expect(text).toContain('yearly renewal total: 50 USD');
+  expect(text).toContain('auto-renew on');
+  expect(text).toContain("today's registry quote");
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
+  expect(ledger.purchase_approval === undefined, 'no approval written').toBe(true);
+  expect(ledger.current_state === 'awaiting_approval').toBe(true);
+});
+
+test('a pending new site with a live purchase log stays out of the gate quote read', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  writeLivePurchaseLogFile('site-1');
+  openGate();
+  const stub = earlyCheckStub({ ok: true, verified: verifiedFor(['site-2']) });
+  let thrown: Error | null = null;
+  await captureStdout(async () => {
+    try {
+      await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT, { earlyCheck: stub.earlyCheck });
+    } catch (error) {
+      thrown = error as Error;
+    }
+  });
+  expect(thrown !== null && (thrown as Error).message.includes('PURCHASE_CAPS_MISSING'), 'caps are still required for the pending new set, got: ' + String(thrown)).toBe(true);
+  const liveLogSet = stub.calls[0]?.input.liveLogSiteIds;
+  expect(liveLogSet?.has('site-1'), 'the logged site id rides the live-log set').toBe(true);
+  expect(liveLogSet?.has('site-2'), 'the unlogged pending site is not in the live-log set').toBe(false);
+});
+
+// B-F1 (mixed networks): an existing-mode site rides the same pending work
+// set as a new one but must never cost a token read — adoption makes no
+// Registrar call. The real checkEarlyDomains is wired in with a token
+// reader that serves only account A and a fetcher that records the posted
+// names, so the gate's pending-new narrowing is exercised end to end.
+// site-2 carries no live purchase log, so before the fix it landed in the
+// reader's account pass and failed the whole read on CF_PAGES_B_API_TOKEN;
+// after the fix site-1's quote is read on account A and the adoption stays
+// pending with no problem.
+const { checkEarlyDomains } = require('../../skills/dev-cf-domain-purchase/libraries/early-check') as typeof import('../../skills/dev-cf-domain-purchase/libraries/early-check');
+type SecretRead = import('../../skills/_shared/libraries/secret-env').SecretRead;
+type StubResponse = import('../../skills/dev-cf-domain-purchase/libraries/domain-purchase-core').FetchLikeResponse;
+
+test('a mixed network reads only the pending-new account token; a pending adoption costs no token', async () => {
+  await writeRendererNetwork({ 'site-2': 'existing' });
+  await writeRendererReviews();
+  // Bind site-2 to account B on the ledger row so the pre-fix reader picks
+  // B for it (unlabelled sites round-robin onto A and would hide the bug).
+  const ledgerPath = networkLedgerPath(networkId);
+  const bound = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { sites: Array<{ site_id: string; cf_hosting_label?: string; cf_account_id?: string }> };
+  const existing = bound.sites.find((site) => site.site_id === 'site-2');
+  if (existing === undefined) throw new Error('fixture site-2 missing');
+  existing.cf_hosting_label = 'cf-pages-b';
+  existing.cf_account_id = '00000000000000000000000000000002';
+  writeJson(ledgerPath, bound);
+  openGate();
+  const tokensRead: string[] = [];
+  const postedDomains: string[][] = [];
+  const readToken = (envVar: string): SecretRead => {
+    tokensRead.push(envVar);
+    return envVar === 'CF_PAGES_A_API_TOKEN'
+      ? { ok: true, value: 'token-a' }
+      : { ok: false, envVar, remediation: '.env' };
+  };
+  const stubResponse = (status: number, body: unknown): StubResponse => ({
+    status,
+    ok: status >= 200 && status < 300,
+    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+    json: async () => body,
+    headers: { get: () => null }
+  });
+  const fetcher = async (url: string, init: RequestInit): Promise<StubResponse> => {
+    if (!url.includes('/registrar/domain-check')) {
+      return stubResponse(404, { success: false, errors: [{ code: 404, message: 'no route' }] });
+    }
+    postedDomains.push((JSON.parse(String(init.body)) as { domains: string[] }).domains);
+    return stubResponse(200, {
+      result: {
+        domains: [{
+          name: 'site-1.renderer.example',
+          registrable: true,
+          tier: 'standard',
+          pricing: { currency: 'USD', registration_cost: '11.17', renewal_cost: '25.00' }
+        }]
+      },
+      success: true
+    });
+  };
+  let thrown: Error | null = null;
+  const text = await captureStdout(async () => {
+    try {
+      await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT, {
+        earlyCheck: (input) => checkEarlyDomains(input, { fetcher, readToken })
+      });
+    } catch (error) {
+      thrown = error as Error;
+    }
+  });
+  const halt = thrown as { message?: string } | null;
+  expect(halt !== null && String(halt.message).includes('PURCHASE_CAPS_MISSING'), 'the quote read passes and caps are asked, got: ' + String(thrown)).toBe(true);
+  expect(String(halt!.message).includes('CF_PAGES_B_API_TOKEN'), 'no token is demanded of the adoption-only account').toBe(false);
+  expect(tokensRead, 'only the pending-new account token is read').toEqual(['CF_PAGES_A_API_TOKEN']);
+  expect(postedDomains, 'only the pending new name is quoted').toEqual([['site-1.renderer.example']]);
+  const quoted = text.split('\n').filter((line) => line.startsWith('quote: site_id='));
+  expect(quoted, 'one quote line prints').toHaveLength(1);
+  expect(quoted[0]).toContain('name=site-1.renderer.example ');
+});
+
+test('an early-check problem halts EARLY_CHECK_FAILED with no totals printed', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  openGate();
+  const stub = earlyCheckStub({
+    ok: false,
+    problems: [{
+      kind: 'missing_token',
+      site_ids: ['site-1'],
+      account_label: 'cf-pages-a',
+      env_var: 'CF_PAGES_A_API_TOKEN',
+      detail: 'env var CF_PAGES_A_API_TOKEN is unset or empty for account cf-pages-a'
+    }]
+  });
+  let thrown: Error | null = null;
+  const text = await captureStdout(async () => {
+    try {
+      await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT, { earlyCheck: stub.earlyCheck });
+    } catch (error) {
+      thrown = error as Error;
+    }
+  });
+  const halt = thrown as { message?: string } | null;
+  expect(halt !== null && String(halt.message).includes('EARLY_CHECK_FAILED'), 'expected EARLY_CHECK_FAILED, got: ' + String(thrown)).toBe(true);
+  expect(String(halt!.message).includes('CF_PAGES_A_API_TOKEN'), 'the problem lines ride the halt').toBe(true);
+  expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
+  expect(!text.includes('registration') && !text.includes('renewal'), 'no totals print after an early-check problem, got: ' + text).toBe(true);
+});
+
+test('supplied but invalid caps halt PURCHASE_CAPS_MISSING before any quote read', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  const stub = earlyCheckStub({ ok: true, verified: verifiedFor(RENDERER_SITES) });
+  for (const caps of [
+    { max_network_spend: NaN, max_account_spend: 200 },
+    { max_network_spend: 500, max_account_spend: -1 }
+  ] as never[]) {
+    openGate();
+    await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', caps, RECORDED_INTENT, { earlyCheck: stub.earlyCheck })).rejects.toThrow('PURCHASE_CAPS_MISSING');
+  }
+  expect(stub.calls.length, 'the quote read never ran for invalid caps').toBe(0);
+});
+
+test('caps below the yearly renewal total halt NETWORK_TOTAL_SPEND_CAP_EXCEEDED naming yearly renewal; equal caps record approval', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  openGate();
+  const stub = earlyCheckStub({ ok: true, verified: verifiedFor(RENDERER_SITES, '25.00') });
+  let thrown: unknown = null;
+  await captureStdout(async () => {
+    try {
+      await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 30, max_account_spend: 30 }, RECORDED_INTENT, { earlyCheck: stub.earlyCheck });
+    } catch (error) {
+      thrown = error;
+    }
+  });
+  const halt = thrown as { message?: string; context?: Record<string, unknown> } | null;
+  expect(halt !== null && String(halt.message).includes('NETWORK_TOTAL_SPEND_CAP_EXCEEDED'), 'expected NETWORK_TOTAL_SPEND_CAP_EXCEEDED, got: ' + String(thrown)).toBe(true);
+  expect(String(halt!.message).includes('yearly renewal'), 'the renewal halt names yearly renewal').toBe(true);
+  expect(halt!.context?.total_cost, 'the renewal total is named').toBeCloseTo(50, 2);
+  expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
+
+  const equal = earlyCheckStub({ ok: true, verified: verifiedFor(RENDERER_SITES, '25.00') });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 50, max_account_spend: 25 }, stampedApprovalProof(), { earlyCheck: equal.earlyCheck });
+  expect(getCheckpointGate() === null, 'caps equal to the printed totals approve').toBe(true);
+});
+
+test('caps below the registration total including prior spend halt naming the registration total', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  await addPriorRegisteredSite('45');
+  openGate();
+  const stub = earlyCheckStub({ ok: true, verified: verifiedFor(RENDERER_SITES) });
+  let thrown: unknown = null;
+  await captureStdout(async () => {
+    try {
+      await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 60, max_account_spend: 500 }, RECORDED_INTENT, { earlyCheck: stub.earlyCheck });
+    } catch (error) {
+      thrown = error;
+    }
+  });
+  const halt = thrown as { message?: string; context?: Record<string, unknown> } | null;
+  expect(halt !== null && String(halt.message).includes('NETWORK_TOTAL_SPEND_CAP_EXCEEDED'), 'expected NETWORK_TOTAL_SPEND_CAP_EXCEEDED, got: ' + String(thrown)).toBe(true);
+  expect(halt!.context?.total_cost, 'the registration total (45 prior + 22.34) is named').toBeCloseTo(67.34, 2);
+  expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
+});
+
+test('intent approval of a cycle with a pending new site halts PURCHASE_CAPS_MISSING naming the normal run, and the early check is never called', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  const networkRoot = networkArtifactRoot(networkId);
+  const ledgerPath = networkLedgerPath(networkId);
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { update_cycles: unknown[] };
+  const intentSites = [] as Array<{ site_id: string; build_record_hash: string; dist_tree_hash: string }>;
+  for (const siteId of RENDERER_SITES) {
+    const siteRoot = join(networkRoot, siteId);
+    intentSites.push({
+      site_id: siteId,
+      build_record_hash: await buildRecordFileHash(siteRoot),
+      dist_tree_hash: await treeHash(join(siteRoot, '07-build', 'dist'), [])
+    });
+  }
+  ledger.update_cycles = [{
+    cycle_id: 'cycle-1',
+    opened_at: '2026-05-11T00:00:00.000Z',
+    sites: RENDERER_SITES.map((siteId) => ({ site_id: siteId, suggestions_sha256: 's', ideas: [], state: 'open', baseline: 'none' })),
+    gate_intent: {
+      recorded_at: '2026-05-11T00:00:00.000Z',
+      reason: 'reject recorded',
+      discard_sites: [],
+      halt_sites: [],
+      sites: intentSites
+    }
+  }];
+  writeJson(ledgerPath, ledger);
+  openGate();
+  const stub = earlyCheckStub({ ok: true, verified: [] });
+  let thrown: Error | null = null;
+  await captureStdout(async () => {
+    try {
+      await approveSatelliteGateFromIntent(networkId, '2026-05-11T00:00:00.000Z', { earlyCheck: stub.earlyCheck });
+    } catch (error) {
+      thrown = error as Error;
+    }
+  });
+  const halt = thrown as { message?: string } | null;
+  expect(halt !== null && String(halt.message).includes('PURCHASE_CAPS_MISSING'), 'expected PURCHASE_CAPS_MISSING, got: ' + String(thrown)).toBe(true);
+  expect(String(halt!.message).includes('normal run'), 'the halt names the normal run').toBe(true);
+  expect(stub.calls.length, 'the early check is never called on the intent path').toBe(0);
+  expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
+});
+
 test('a resolver refusal on an approval_skill gate leaves the gate and the ledger unchanged', async () => {
   await writeRendererNetwork();
   await writeRendererReviews();
@@ -643,7 +1025,7 @@ test('a resolver refusal on an approval_skill gate leaves the gate and the ledge
     approvalSkill: 'a-different-owner'
   });
   const before = readFileSync(networkLedgerPath(networkId), 'utf8');
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_RESOLVE_REFUSED');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 }, RECORDED_INTENT, { earlyCheck: alwaysOkEarlyCheck })).rejects.toThrow('SATELLITE_APPROVAL_RESOLVE_REFUSED');
   expect(getCheckpointGate()?.status, 'refused gate stays awaiting').toBe('awaiting_user');
   expect(readFileSync(networkLedgerPath(networkId), 'utf8'), 'ledger untouched by a refused resolution').toBe(before);
   expect(Object.keys((readHookState(true).checkpoint_outcomes ?? {}) as Record<string, unknown>), 'refusal records no outcome').toHaveLength(0);
@@ -767,10 +1149,51 @@ test('the resolve refusal prints a runnable approve command, which resolves the 
   const line = message.split('\n').find((candidate) => candidate.startsWith('bun '));
   expect(line, 'the refusal prints the runnable command on its own line: ' + message).toBeDefined();
   expect(line!.includes('--max-'), 'the command line itself carries no caps placeholders').toBe(false);
+  expect(line!.includes(`--env-file="${sourceRoot}/.env"`), 'the command carries the resolved framework env-file flag, quoted as one shell argument').toBe(true);
+  expect(line!.includes('--env-file=.env '), 'the command carries the checkout env-file flag').toBe(true);
+  expect(line!.includes('--env-file=.env.local'), 'the command carries the local env-file flag').toBe(true);
   expect(message.includes('--max-network-spend'), 'the refusal names the caps flags in prose').toBe(true);
+  expect(message.includes('no caps first'), 'the refusal sends the operator through the quote read first').toBe(true);
 
   const ran = spawnSync(line!, { shell: true, env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
   expect(ran.status, 'the printed command resolves the gate when run: ' + ran.stderr).toBe(0);
+  expect((readHookState(true).checkpoint_gate ?? null) === null, 'the command cleared the stamped gate').toBe(true);
+});
+
+// F6: the formatter interpolates the framework checkout's absolute path into
+// the emitted command, so a clone under a parent directory with spaces must
+// still run as one shell argument. Loading the module through a symlinked
+// root whose name contains a space with --preserve-symlinks puts the spaced
+// path in import.meta.dir, mirroring a real consumer checkout.
+test('the printed approve command runs when the framework checkout path contains a space', async () => {
+  await writeRendererNetwork();
+  markDomainsReady();
+  await writeRendererReviews();
+  refreshAuditNow();
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual',
+    approvalSkill: 'admin-satellite-approve'
+  });
+  runPrompt('approve the network');
+
+  const spaced = join(tempRoot, 'framework with space');
+  symlinkSync(sourceRoot, spaced, 'junction');
+  const gateLiteral = { blueprint: 'satellite-network-v2', phase: 'network-human-gate', approval_skill: 'admin-satellite-approve' };
+  const formatter = spawnSync('bun', [
+    '--preserve-symlinks',
+    '-e',
+    `const m = await import(${JSON.stringify(join(spaced, '.claude', 'hooks', 'infrastructure', 'hook-state-checkpoint.ts'))}); console.log(m.formatCheckpointApprovalCommand(${JSON.stringify(gateLiteral)}, ${JSON.stringify({ network_id: networkId })}));`
+  ], { env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
+  expect(formatter.status, 'the formatter loads through the spaced path: ' + formatter.stderr).toBe(0);
+  const line = formatter.stdout.split('\n').find((candidate) => candidate.startsWith('bun '));
+  expect(line, 'the formatter prints the runnable command on its own line: ' + formatter.stdout).toBeDefined();
+  expect(line!.includes(`--env-file="${spaced}/.env"`), 'the spaced env-file path is one shell argument: ' + line).toBe(true);
+
+  const ran = spawnSync(line!, { shell: true, env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
+  expect(ran.status, 'the printed command resolves the gate from a spaced framework path: ' + ran.stderr).toBe(0);
   expect((readHookState(true).checkpoint_gate ?? null) === null, 'the command cleared the stamped gate').toBe(true);
 });
 
@@ -800,6 +1223,8 @@ const runRejectCli = (args: string[]): { exitCode: number; stderr: string } => {
 for (const [label, args] of [
   ['one flag alone', ['--max-network-spend', '100']],
   ['non-numeric value', ['--max-network-spend', 'abc', '--max-account-spend', '20']],
+  ['lone flag without value', ['--max-network-spend']],
+  ['lone account flag without value', ['--max-account-spend']],
   ['trailing flag without value', ['--max-network-spend', '100', '--max-account-spend']],
   ['negative value', ['--max-network-spend', '-5', '--max-account-spend', '20']],
   ['zero value', ['--max-network-spend', '0', '--max-account-spend', '20']]

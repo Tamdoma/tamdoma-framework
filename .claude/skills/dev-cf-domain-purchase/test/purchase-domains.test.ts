@@ -57,7 +57,7 @@ interface CallLog { url: string; method: string }
 
 type StubReply = { status: number; body: unknown } | { throw: string };
 
-function registrarStub(routes: { check?: (names: string[]) => StubReply; post?: (domain: string) => StubReply; status?: (domain: string, count: number) => StubReply }): { fetcher: FetchLike; calls: CallLog[] } {
+function registrarStub(routes: { check?: (names: string[]) => StubReply; post?: (body: { domain_name: string; auto_renew?: boolean }) => StubReply; status?: (domain: string, count: number) => StubReply }): { fetcher: FetchLike; calls: CallLog[] } {
   const calls: CallLog[] = [];
   const statusCounts = new Map<string, number>();
   const fetcher: FetchLike = async (url, init) => {
@@ -68,8 +68,8 @@ function registrarStub(routes: { check?: (names: string[]) => StubReply; post?: 
       const body = JSON.parse(String(init.body)) as { domains: string[] };
       reply = routes.check ? routes.check(body.domains) : { status: 200, body: domainCheckFor(body.domains[0]) };
     } else if (url.includes('/registrar/registrations') && method === 'POST') {
-      const body = JSON.parse(String(init.body)) as { domain_name: string };
-      reply = routes.post ? routes.post(body.domain_name) : { status: 202, body: { success: true, result: { id: 'reg-fixture' } } };
+      const body = JSON.parse(String(init.body)) as { domain_name: string; auto_renew?: boolean };
+      reply = routes.post ? routes.post(body) : { status: 202, body: { success: true, result: { id: 'reg-fixture' } } };
     } else if (url.includes('/registration-status')) {
       const domain = decodeURIComponent(url.split('/registrations/')[1].split('/registration-status')[0]);
       const count = (statusCounts.get(domain) ?? 0) + 1;
@@ -705,6 +705,60 @@ test('C5: a 0.3.0 ledger halts naming its contract before any call', async () =>
   }
 });
 
+test('C5: fresh-registration logs carry auto_renew_requested and approval.renewal_cost; returned and expiry are never written', async () => {
+  const scenarios: Array<{ name: string; statusReply: (domain: string) => StubReply; expected: 'succeeded' | 'failed' | 'action_required' | 'timeout' }> = [
+    { name: 'succeeded', statusReply: (domain) => ({ status: 200, body: statusSucceededFor(domain) }), expected: 'succeeded' },
+    { name: 'failed', statusReply: (domain) => ({ status: 200, body: statusWith('failed', domain, { code: 'registrar-rejected' }) }), expected: 'failed' },
+    { name: 'action_required', statusReply: (domain) => ({ status: 200, body: statusWith('action_required', domain, { action: 'verify' }) }), expected: 'action_required' },
+    { name: 'timeout', statusReply: (domain) => ({ status: 200, body: statusWith('in_progress', domain) }), expected: 'timeout' }
+  ];
+  for (const scenario of scenarios) {
+    const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
+    try {
+      let sentBody: { domain_name: string; auto_renew?: boolean } | null = null;
+      const stub = registrarStub({
+        check: ([domain]) => ({
+          status: 200,
+          body: domainCheckFor(domain, { pricing: { currency: 'USD', registration_cost: '11.17', renewal_cost: '19.95' } })
+        }),
+        post: (body) => { sentBody = body; return { status: 202, body: { success: true, result: { id: 'reg-fixture' } } }; },
+        status: (domain) => scenario.statusReply(domain)
+      });
+      if (scenario.expected === 'succeeded') {
+        await run(net, stub);
+      } else {
+        await expect(run(net, stub)).rejects.toBeInstanceOf(DomainPurchaseHalt);
+      }
+      const log = readJson(logPath(net, 'site-1'));
+      const approval = log.approval as Record<string, unknown>;
+      expect(approval.renewal_cost, scenario.name + ': approval.renewal_cost rides the quote').toBe(19.95);
+      const rr = log.registration_response as Record<string, unknown>;
+      expect(rr !== null && typeof rr === 'object', scenario.name + ': registration_response written').toBe(true);
+      expect(rr.terminal_status, scenario.name + ': terminal_status').toBe(scenario.expected);
+      expect(sentBody !== null, scenario.name + ': the POST body was captured').toBe(true);
+      expect(rr.auto_renew_requested, scenario.name + ': auto_renew_requested equals the sent body').toBe(sentBody!.auto_renew);
+      expect('auto_renew_returned' in rr, scenario.name + ': auto_renew_returned is not written').toBe(false);
+      expect('expires_at' in rr, scenario.name + ': expires_at is not written').toBe(false);
+
+      if (scenario.expected === 'timeout') {
+        const reconcile = registrarStub({});
+        await run(net, reconcile);
+        expect(registrationPosts(reconcile.calls)).toHaveLength(0);
+        const reconciledLog: Record<string, unknown> = readJson(logPath(net, 'site-1'));
+        expect(reconciledLog.approval).toMatchObject({ renewal_cost: 19.95 });
+        const reconciledResponse = reconciledLog.registration_response as Record<string, unknown>;
+        expect(reconciledResponse.terminal_status).toBe('succeeded');
+        expect(reconciledResponse.auto_renew_requested).toBe(true);
+        expect(reconciledResponse.auto_renew_requested).toBe(sentBody!.auto_renew);
+        expect('auto_renew_returned' in reconciledResponse).toBe(false);
+        expect('expires_at' in reconciledResponse).toBe(false);
+      }
+    } finally {
+      rmSync(net.root, { recursive: true, force: true });
+    }
+  }
+});
+
 // ---------- criterion 6: removed surface and route texts ------------------
 
 test('C6: no .claude file references the removed purchase surface', () => {
@@ -783,7 +837,7 @@ test('F2: a succeeded POST still requires the status GET', async () => {
   const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
   try {
     const stub = registrarStub({
-      post: (domain) => ({ status: 201, body: statusSucceededFor(domain) }),
+      post: (body) => ({ status: 201, body: statusSucceededFor(body.domain_name) }),
       status: () => ({ status: 404, body: { success: false } })
     });
     await runSiteHalt(net, stub, 'site-1', 'CF_REGISTRATION_PENDING');

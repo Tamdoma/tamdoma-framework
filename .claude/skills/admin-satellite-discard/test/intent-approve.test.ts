@@ -167,18 +167,25 @@ describe('approve --from-recorded-intent', () => {
     }
   });
 
-  test('caps flags with the intent flag halt FROM_RECORDED_INTENT_TAKES_NO_CAPS before any write', async () => {
-    const fix = await readyForIntentApproval();
-    try {
-      const digest = treeDigest(fix.project.root);
-      const result = fix.runApproveIntent(['--max-network-spend', '100', '--max-account-spend', '50']);
-      expect(result.code).not.toBe(0);
-      expect(result.stderr).toContain('FROM_RECORDED_INTENT_TAKES_NO_CAPS');
-      expect(treeDigest(fix.project.root)).toBe(digest);
-    } finally {
-      fix.project.cleanup();
-    }
-  });
+  for (const [label, args] of [
+    ['caps flags with the intent flag', ['--max-network-spend', '100', '--max-account-spend', '50']],
+    ['a valueless network cap with the intent flag', ['--max-network-spend']],
+    ['a valueless account cap with the intent flag', ['--max-account-spend']]
+  ] as const) {
+    test(`${label} halt FROM_RECORDED_INTENT_TAKES_NO_CAPS before any write`, async () => {
+      const fix = await readyForIntentApproval();
+      try {
+        fix.stampGate('Proceed with the recorded decision');
+        const digest = treeDigest(fix.project.root);
+        const result = fix.runApproveIntent([...args]);
+        expect(result.stderr).toContain('FROM_RECORDED_INTENT_TAKES_NO_CAPS');
+        expect(result.code).not.toBe(0);
+        expect(treeDigest(fix.project.root)).toBe(digest);
+      } finally {
+        fix.project.cleanup();
+      }
+    });
+  }
 
   test('crash rerun: approved gate plus set intent consumes exactly once, then reruns succeed silently', async () => {
     const fix = await readyForIntentApproval();

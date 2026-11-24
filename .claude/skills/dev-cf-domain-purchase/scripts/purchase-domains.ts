@@ -135,6 +135,17 @@ async function pollRegistration(
   return { kind: "pending", attempts };
 }
 
+// renewal-at-approval Q2: one constant is the whole auto-renew ask. The
+// POST body sends it and every registration_response the run writes
+// records it, so the logged request always equals what was sent.
+const REGISTRATION_AUTO_RENEW = true;
+
+const registrationResponse = (terminalStatus: 'succeeded' | 'failed' | 'action_required' | 'timeout', attempts: PurchaseAttempt[]): NonNullable<LivePurchaseLog['registration_response']> => ({
+  terminal_status: terminalStatus,
+  attempts,
+  auto_renew_requested: REGISTRATION_AUTO_RENEW,
+});
+
 // Map a poll outcome to the log and the run outcome. 'registered' and
 // 'failed' rewrite the log; pending and action_required leave the log
 // 'registering' (updated in place with attempts) and throw their codes.
@@ -148,10 +159,7 @@ function settleOutcome(
     writeLivePurchaseLog(logPath, {
       ...log,
       status: "registered",
-      registration_response: {
-        terminal_status: "succeeded",
-        attempts: outcome.attempts,
-      },
+      registration_response: registrationResponse("succeeded", outcome.attempts),
       phase_log: [...log.phase_log, { phase: "register", status: "completed", timestamp: now() }],
     });
     return "registered";
@@ -161,10 +169,7 @@ function settleOutcome(
     writeLivePurchaseLog(logPath, {
       ...log,
       status: "failed",
-      registration_response: {
-        terminal_status: "failed",
-        attempts: outcome.attempts,
-      },
+      registration_response: registrationResponse("failed", outcome.attempts),
       phase_log: [...log.phase_log, { phase: "register", status: "failed", timestamp: now(), halt_reason: "CF_REGISTRATION_REJECTED" }],
     });
     const cause = [error?.code, error?.message].filter((part): part is string => typeof part === "string" && part.length > 0).join(": ");
@@ -174,20 +179,14 @@ function settleOutcome(
     const action = typeof outcome.status.context.action === "string" ? outcome.status.context.action : "";
     writeLivePurchaseLog(logPath, {
       ...log,
-      registration_response: {
-        terminal_status: "action_required",
-        attempts: outcome.attempts,
-      },
+      registration_response: registrationResponse("action_required", outcome.attempts),
       phase_log: [...log.phase_log, { phase: "register", status: "failed", timestamp: now(), halt_reason: "CF_REGISTRATION_ACTION_REQUIRED" }],
     });
     throw new DomainPurchaseHalt("CF_REGISTRATION_ACTION_REQUIRED", `The registrar workflow for ${log.domain} needs operator action${action ? `: ${action}` : ""}.`, { site_id: log.site_id, domain: log.domain, action });
   }
   writeLivePurchaseLog(logPath, {
     ...log,
-    registration_response: {
-      terminal_status: "timeout",
-      attempts: outcome.attempts,
-    },
+    registration_response: registrationResponse("timeout", outcome.attempts),
     phase_log: [...log.phase_log, { phase: "register", status: "failed", timestamp: now(), halt_reason: "CF_REGISTRATION_PENDING" }],
   });
   const last = outcome.attempts.at(-1);
@@ -462,6 +461,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
             approved_at: approval.approved_at,
             approved_by: `gate:${approval.gate_handoff_id}`,
             registration_cost: quote.registration_cost,
+            renewal_cost: quote.renewal_cost,
             currency: quote.currency,
           },
           phase_log: [...(log?.phase_log ?? []), { phase: "register", status: "started" as const, timestamp: now() }],
@@ -471,7 +471,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
         // One POST, no retry: the request is unconfirmed after any failure,
         // and the status poll — not a second POST — decides what happened.
         const attempts: PurchaseAttempt[] = [...(liveLog.registration_response?.attempts ?? [])];
-        const post = await cfApiRequest<unknown>(fetcher, token, account.account_id, `/accounts/${account.account_id}/registrar/registrations`, "registrar-registration", { method: "POST", body: JSON.stringify({ domain_name: domain, auto_renew: true }) });
+        const post = await cfApiRequest<unknown>(fetcher, token, account.account_id, `/accounts/${account.account_id}/registrar/registrations`, "registrar-registration", { method: "POST", body: JSON.stringify({ domain_name: domain, auto_renew: REGISTRATION_AUTO_RENEW }) });
         if (post.ok) {
           const parsed = parseRegistrationStatus(post.value);
           attempts.push({

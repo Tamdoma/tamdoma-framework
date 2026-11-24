@@ -291,12 +291,15 @@ test('a later env file wins over an earlier one, and a missing file is skipped',
   rmSync(net.root, { recursive: true, force: true });
 });
 
-// C4: every markdown launch line of the seven token-reading scripts carries the
+// C4: every markdown launch line of the token-reading scripts carries the
 // one launch rule. Scanned across all of .claude/; shutdown.md is the design's
 // named out-of-scope entry (its run-per-site line is the teardown's spawn).
-test('every markdown launch line of the seven token readers carries the env-file launch rule', () => {
+// renewal-at-approval adds admin-satellite-approve/scripts/resolve-gate.ts:
+// the gate reads the account tokens for its pre-caps quote.
+test('every markdown launch line of the token readers carries the env-file launch rule', () => {
   const scripts = [
     'arch-plan-satellite-network/scripts/init.ts',
+    'admin-satellite-approve/scripts/resolve-gate.ts',
     'dev-cf-domain-purchase/scripts/check-domains.ts',
     'dev-cf-domain-purchase/scripts/purchase-domains.ts',
     'dev-cf-domain-purchase/scripts/domain-ready.ts',

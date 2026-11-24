@@ -159,7 +159,7 @@ export interface TerminalPurchaseLog {
   slug_type: 'exact' | 'partial' | 'branded' | 'operator-supplied';
   status: 'registered' | 'zone_ready' | 'domain_ready' | 'failed';
   candidates_filtered_pre_approval?: Array<{ candidate: string; reason: 'format_invalid' | 'premium_manual_only' | 'unavailable' | 'price_cap_exceeded' }>;
-  approval?: { approved_at: string; approved_by: string; registration_cost: number; currency: string };
+  approval?: { approved_at: string; approved_by: string; registration_cost: number; renewal_cost?: number; currency: string };
   registration_response?: { terminal_status: 'succeeded' | 'failed' | 'action_required' | 'blocked' | 'timeout'; attempts: Array<Record<string, unknown>>; workflow_id?: string | null; expires_at?: string | null; auto_renew_requested?: boolean; auto_renew_returned?: boolean | null };
   zone?: { branch: 'auto' | 'explicit' | 'adopted'; id: string; name_servers: string[] };
   propagation_check?: PropagationRecord;
@@ -643,6 +643,8 @@ export interface RegistrableQuote {
   domain: string;
   registration_cost: number;
   registration_cost_cents: number;
+  renewal_cost: number;
+  renewal_cost_cents: number;
   currency: string;
 }
 
@@ -661,6 +663,10 @@ export function assertPlannedDomainRegistrable(siteId: string, entry: ParsedDoma
   const pricing = entry.pricing;
   const cost = pricing === null ? NaN : Number(pricing.registration_cost);
   if (!Number.isFinite(cost) || cost <= 0) return unavailable('unpriced');
+  // renewal-at-approval: a name with no usable yearly figure is rejected on
+  // its own merits before the billing environment is compared.
+  const renewal = pricing === null ? NaN : Number(pricing.renewal_cost);
+  if (!Number.isFinite(renewal) || renewal <= 0) return unavailable('renewal_unpriced');
   const currency = pricing === null ? '' : pricing.currency;
   if (currency !== expectedCurrency) {
     return {
@@ -668,7 +674,7 @@ export function assertPlannedDomainRegistrable(siteId: string, entry: ParsedDoma
       error: new DomainPurchaseHalt('CF_BILLING_CURRENCY_MISMATCH', 'Registrar-quoted currency differs from the approval currency.', { site_id: siteId, domain: entry.name, quoted_currency: currency, expected_currency: expectedCurrency })
     };
   }
-  return { ok: true, value: { domain: entry.name, registration_cost: cost, registration_cost_cents: Math.round(cost * 100), currency } };
+  return { ok: true, value: { domain: entry.name, registration_cost: cost, registration_cost_cents: Math.round(cost * 100), renewal_cost: renewal, renewal_cost_cents: Math.round(renewal * 100), currency } };
 }
 
 // purchase-command D9/D14: the caps step. Prior spend (from the purchase
@@ -682,6 +688,65 @@ export function assertPurchaseWithinCaps(prior: { total_cost: number; per_accoun
     per_account_cost: { ...prior.per_account_cost, [accountId]: (prior.per_account_cost[accountId] ?? 0) + quote.registration_cost }
   };
   return enforceSpendCaps(matrix, caps.max_network_spend, caps.max_account_spend);
+}
+
+// renewal-at-approval L1: the gate's two matrices. Selections and prior
+// spend are summed in integer cents and divided by 100 once, so a cap equal
+// to the printed total passes where a floating-dollar sum would drift. The
+// registration matrix carries prior spend (invoiced registrations); the
+// renewal matrix sums only what the verified names bill yearly.
+export interface PurchaseTotalSelection {
+  site_id: string;
+  account_id: string;
+  registration_cost: number;
+  renewal_cost: number;
+  currency: string;
+}
+
+export function purchaseTotalMatrices(selections: PurchaseTotalSelection[], prior: PriorSpend): { registration: ApprovalMatrix; renewal: ApprovalMatrix } {
+  const currency = selections[0]?.currency || 'USD';
+  let registrationCents = Math.round(prior.total_cost * 100);
+  let renewalCents = 0;
+  const registrationAccounts = new Map<string, number>();
+  const renewalAccounts = new Map<string, number>();
+  for (const [account, cost] of Object.entries(prior.per_account_cost)) {
+    registrationAccounts.set(account, Math.round(cost * 100));
+  }
+  for (const selection of selections) {
+    const registration = Math.round(selection.registration_cost * 100);
+    const renewal = Math.round(selection.renewal_cost * 100);
+    registrationCents += registration;
+    renewalCents += renewal;
+    registrationAccounts.set(selection.account_id, (registrationAccounts.get(selection.account_id) ?? 0) + registration);
+    renewalAccounts.set(selection.account_id, (renewalAccounts.get(selection.account_id) ?? 0) + renewal);
+  }
+  const dollars = (accounts: Map<string, number>): Record<string, number> => {
+    const result: Record<string, number> = {};
+    for (const [account, cents] of accounts) result[account] = cents / 100;
+    return result;
+  };
+  return {
+    registration: { currency, total_cost: registrationCents / 100, per_account_cost: dollars(registrationAccounts) },
+    renewal: { currency, total_cost: renewalCents / 100, per_account_cost: dollars(renewalAccounts) }
+  };
+}
+
+// The caps step over both matrices through the unchanged enforceSpendCaps:
+// registration first (its messages fit the invoiced-spend read), then the
+// yearly renewal figure with the halt rebuilt since the helper hard-codes
+// its messages (design: the failed total is named).
+export function assertPurchaseTotalsWithinCaps(selections: PurchaseTotalSelection[], prior: PriorSpend, caps: { max_network_spend: number; max_account_spend: number }): Result<{ registration: ApprovalMatrix; renewal: ApprovalMatrix }, DomainPurchaseHalt> {
+  const matrices = purchaseTotalMatrices(selections, prior);
+  const registration = enforceSpendCaps(matrices.registration, caps.max_network_spend, caps.max_account_spend);
+  if (!registration.ok) return { ok: false, error: registration.error };
+  const renewal = enforceSpendCaps(matrices.renewal, caps.max_network_spend, caps.max_account_spend);
+  if (!renewal.ok) {
+    const context = renewal.error.context;
+    return 'total_cost' in context
+      ? { ok: false, error: new DomainPurchaseHalt('NETWORK_TOTAL_SPEND_CAP_EXCEEDED', 'Network yearly renewal total spend cap exceeded.', context) }
+      : { ok: false, error: new DomainPurchaseHalt('NETWORK_TOTAL_SPEND_CAP_EXCEEDED', 'Per-account yearly renewal spend cap exceeded.', context) };
+  }
+  return { ok: true, value: matrices };
 }
 
 // purchase-command D11: one workflow parser for the POST reply and the
@@ -742,7 +807,7 @@ export interface LivePurchaseLog {
   slug_type: 'exact' | 'partial' | 'branded' | 'operator-supplied';
   status: 'planned' | 'approved' | 'registering' | 'registered' | 'zone_ready' | 'domain_ready' | 'failed';
   candidates_filtered_pre_approval?: Array<{ candidate: string; reason: 'format_invalid' | 'premium_manual_only' | 'unavailable' | 'price_cap_exceeded' }>;
-  approval?: { approved_at: string; approved_by: string; registration_cost: number; currency: string };
+  approval?: { approved_at: string; approved_by: string; registration_cost: number; renewal_cost?: number; currency: string };
   registration_response?: { terminal_status: 'succeeded' | 'failed' | 'action_required' | 'blocked' | 'timeout'; attempts: Array<Record<string, unknown>>; workflow_id?: string | null; expires_at?: string | null; auto_renew_requested?: boolean; auto_renew_returned?: boolean | null };
   zone?: { branch: 'auto' | 'explicit' | 'adopted'; id: string; name_servers: string[] };
   propagation_check?: PropagationRecord;

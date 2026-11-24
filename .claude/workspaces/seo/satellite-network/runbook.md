@@ -90,10 +90,10 @@ If teardown cooldown is overdue, run `/satellite-decommission-stage2` after conf
 Approval requires `09-network/network-deploy-readiness.json` to report `overall_status: pass`. `network_audit_completed_at` must be within `strategy.audit_evidence_ttl_days`. After the operator approves in a prompt while the gate awaits, run the command printed by the checkpoint refusal in the main session:
 
 ```sh
-bun .claude/skills/admin-satellite-approve/scripts/resolve-gate.ts <network_id>
+bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/admin-satellite-approve/scripts/resolve-gate.ts <network_id>
 ```
 
-The script requires the prompt stamp. Add `--max-network-spend` and `--max-account-spend` when approval covers new domains that still need purchase. To approve against a recorded intent that matches the current cycle, pass `--from-recorded-intent <network_id>` to the same script.
+The script requires the prompt stamp. When approval covers new domains that still need purchase, run it once without caps: the script reads the Registrar tokens and prints each domain's registration and yearly renewal quote, the prior spend and the per-account totals before halting `PURCHASE_CAPS_MISSING`; show the operator the figures, then rerun with `--max-network-spend` and `--max-account-spend`. A cap below either total refuses `NETWORK_TOTAL_SPEND_CAP_EXCEEDED` naming the failed total. To approve against a recorded intent that matches the current cycle, pass `--from-recorded-intent <network_id>` to the same script; a cycle with a pending new domain is approved through this normal run, never the intent path.
 
 `/satellite-reject` writes per-site halt reasons and delegates to the same framework checkpoint gate.
 

@@ -45,6 +45,7 @@
         "approved_at": { "type": "string", "format": "date-time" },
         "approved_by": { "type": "string" },
         "registration_cost": { "type": "number", "minimum": 0 },
+        "renewal_cost": { "type": "number", "minimum": 0 },
         "currency": { "type": "string", "minLength": 3, "maxLength": 3 }
       }
     },

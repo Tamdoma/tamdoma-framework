@@ -9,6 +9,8 @@
 // fresh path share this function; init injects its own fetcher and token
 // reader through deps.
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { readSecret, type SecretRead } from '../../_shared/libraries/secret-env';
 import { cloudflareTransport } from '../../_shared/libraries/cf-transport';
 import type { CfHostingPoolEntry } from '../../dev-cf-pages-deploy/scripts/libraries/contracts';
@@ -47,7 +49,9 @@ export interface EarlyCheckProblem {
   detail: string;  // human-readable reason; rejected names carry the registrable reason
 }
 
-export interface VerifiedName { site_ids: string[]; name: string; price: string; currency: string; }
+// renewal-at-approval: the numeric pair from RegistrableQuote replaces the
+// old price string so the gate's totals print and cap check read numbers.
+export interface VerifiedName { site_ids: string[]; name: string; registration_cost: number; registration_cost_cents: number; renewal_cost: number; renewal_cost_cents: number; currency: string; }
 
 export type EarlyCheckResult =
   | { ok: true; verified: VerifiedName[]; problems: [] }
@@ -83,11 +87,15 @@ export async function checkEarlyDomains(input: EarlyCheckInput, deps: EarlyCheck
   }
 
   // Step 1, before any call: one token read per distinct assigned pool
-  // entry. A missing token is a problem for every site that account serves;
-  // all accounts stop before any call when a token is missing.
+  // entry that serves a new-mode name. A missing token is a problem for
+  // every site that account serves; all accounts stop before any call when
+  // a token is missing. Accounts serving only existing-mode sites never
+  // read a token: adoption makes no Registrar call, so a mixed network is
+  // not failed on an account whose names need no check.
   const assignments = assignedHostingAccounts(input.config, input.ledger, workSet.map((site) => site.site_id));
   const byAccount = new Map<CfHostingPoolEntry, typeof workSet>();
   for (const site of workSet) {
+    if (site.domain.mode !== 'new') continue;
     const entry = assignments.get(site.site_id) as CfHostingPoolEntry;
     const bucket = byAccount.get(entry);
     if (bucket === undefined) byAccount.set(entry, [site]);
@@ -161,8 +169,7 @@ export async function checkEarlyDomains(input: EarlyCheckInput, deps: EarlyCheck
           });
           continue;
         }
-        const pricing = parsed.pricing as NonNullable<ParsedDomainCheckEntry['pricing']>;
-        verified.push({ site_ids: [site.site_id], name: parsed.name, price: pricing.registration_cost, currency: pricing.currency });
+        verified.push({ site_ids: [site.site_id], name: parsed.name, registration_cost: registrable.value.registration_cost, registration_cost_cents: registrable.value.registration_cost_cents, renewal_cost: registrable.value.renewal_cost, renewal_cost_cents: registrable.value.renewal_cost_cents, currency: registrable.value.currency });
       }
     }
   }
@@ -170,6 +177,19 @@ export async function checkEarlyDomains(input: EarlyCheckInput, deps: EarlyCheck
   return problems.length === 0
     ? { ok: true, verified, problems: [] }
     : { ok: false, verified, problems };
+}
+
+// The one live-log-set definition: pending unready sites whose
+// <networkRoot>/<site_id>/08-domain/purchase_log.json exists. The purchase
+// command owns such a site; check-domains.ts and the approve gate exclude
+// it from the quote read through this set (renewal-shown correction 9).
+export function liveLogSiteIds(networkRoot: string, ledger: PurchaseLedgerView, config: PurchaseConfigView): Set<string> {
+  return new Set(
+    sitesNeedingPurchase(ledger, config)
+      .filter((site) => !siteDomainReady(site))
+      .map((site) => site.site_id)
+      .filter((siteId) => existsSync(join(networkRoot, siteId, '08-domain', 'purchase_log.json'))),
+  );
 }
 
 // One line per problem: the name or sites, the detail, then the context's
