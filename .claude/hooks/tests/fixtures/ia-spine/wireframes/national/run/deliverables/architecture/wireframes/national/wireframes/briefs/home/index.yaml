@@ -10,45 +10,23 @@ evidence:
     place: United States
   call:
     use: sections
-    rationale: Eight usable digests with four usable page-1 results share a clear structure. They explain how payroll runs, who handles taxes and forms, what it costs, setup steps, support and add-ons, and they answer recurring buyer questions. That gives enough agreement to shape the sections of these pages.
+    rationale: Four usable page-1 results and eight usable digests with deep, overlapping heading sets. The pages agree on a clear core (what the service handles, tax filing, compliance, cost, setup, support, self-service, integrations, growth) and several carry FAQ blocks, so the digests show well what a small-business payroll page should hold.
 required_sections:
   - section_id: hero
     source:
-      kind: default
-      ref: hero
+      kind: client_fact
+      ref: business/info.md
     required_topics: []
-    resolution_brief: Says at once what the business is, payroll and HR software for small employers in New York, New Jersey and Pennsylvania, so the searcher knows the site fits their state and business size.
+    resolution_brief: Says what Ledgerline Payroll is, payroll and HR software for small employers, and that it serves employers in New York, New Jersey and Pennsylvania.
     word_ceiling: null
   - section_id: services-grid
     source:
       kind: client_fact
       ref: solutions/categories.md
     required_topics: []
-    resolution_brief: Lists the three solution categories, payroll processing, payroll tax filing and employee onboarding, each leading to its own page. Claims no feature beyond the category names.
+    resolution_brief: Lists the three solution categories the record names, payroll processing, payroll tax filing and employee onboarding, each linked to its page where one exists.
     word_ceiling: null
-  - section_id: industry-payroll
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll for specific industries
-    required_topics:
-      - topic: Payroll for specific industries
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll for specific industries
-      - topic: Industry pay patterns such as tips or shifts
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll for specific industries
-    resolution_brief: Shows the searcher whether payroll fits their industry's pay patterns. Names restaurants and construction contractors as the target industries, and for restaurant staff covers tip reporting and shift-based pay. Gives no construction-specific pay feature.
-    word_ceiling: 70
-  - section_id: trust-signals
-    source:
-      kind: client_fact
-      ref: facts/trust.yaml
-    required_topics: []
-    resolution_brief: Gives the reasons to trust the payroll and tax work, each as the record states it, registered IRS reporting agent for clients' payroll tax filings, errors and omissions insurance, and payment of any payroll tax penalty caused by the business's own filing error.
-    word_ceiling: null
-  - section_id: payroll-diy-vs-service
+  - section_id: diy-vs-service
     source:
       kind: consensus
       ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
@@ -57,53 +35,51 @@ required_sections:
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
-      - topic: Risks of doing payroll by hand
+      - topic: Doing payroll yourself and its risks
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
-      - topic: Time cost for the owner
+      - topic: Who handles payroll for small businesses
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
-      - topic: Who usually handles payroll
+      - topic: When a payroll service is worth it
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
-      - topic: When a service pays off
+      - topic: Cost of errors versus cost of a service
         source:
           kind: consensus
           ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
-    resolution_brief: Lays out the trade-offs between running payroll in-house and handing it to a provider, the risks of manual payroll, the owner's time cost and the point where a service pays off, in general terms that claim nothing about this business.
-    word_ceiling: 70
-  - section_id: choosing-a-provider
+    resolution_brief: Helps a small employer decide between running payroll themselves, using an accountant or using a payroll service, weighing the risk and cost of errors in general terms without a claim about what Ledgerline does beyond its records.
+    word_ceiling: 60
+  - section_id: trust-signals
     source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Choosing a payroll service
-    required_topics:
-      - topic: Choosing a payroll service
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
-      - topic: Features to look for
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
-      - topic: Cost against time saved
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
-      - topic: Support and compliance help
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
-    resolution_brief: Gives the searcher criteria to judge any payroll provider, features, cost against time saved, and support and compliance help, without ranking or naming providers.
-    word_ceiling: 140
+      kind: client_fact
+      ref: facts/trust.yaml
+    required_topics: []
+    resolution_brief: Shows why an employer can trust Ledgerline with payroll, using only the trust record. Ledgerline is a registered IRS reporting agent for every client's payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
+    word_ceiling: null
+  - section_id: industries-served
+    source:
+      kind: client_fact
+      ref: industries/overview.md
+    required_topics: []
+    resolution_brief: Names the two target industries in the record, restaurants and construction contractors, and for restaurants mentions tip reporting and shift-based pay as industries/restaurants.md states it.
+    word_ceiling: null
+  - section_id: service-area-map
+    source:
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Shows the area Ledgerline serves, employers in New York, New Jersey and Pennsylvania, and no other state.
+    word_ceiling: null
   - section_id: cta-banner
     source:
       kind: default
       ref: cta-banner
     required_topics: []
-    resolution_brief: Invites small employers in New York, New Jersey and Pennsylvania to get in touch about payroll, with no offer, trial or timing promise.
+    resolution_brief: Invites a small employer in New York, New Jersey or Pennsylvania to contact Ledgerline about payroll, with no promise of a trial, demo or offer.
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

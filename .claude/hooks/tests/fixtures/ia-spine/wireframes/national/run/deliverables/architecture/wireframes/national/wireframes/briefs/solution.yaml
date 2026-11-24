@@ -4,62 +4,54 @@ routes:
   - /solutions/payroll-processing
 blocks:
   - table
-  - faq
 required_sections:
   - section_id: hero
     source:
-      kind: default
-      ref: hero
+      kind: client_fact
+      ref: business/info.md
     required_topics: []
-    resolution_brief: Says at once what this solution is, payroll processing for small employers in New York, New Jersey and Pennsylvania, so the searcher knows the page fits their state and business size.
+    resolution_brief: Names payroll processing from Ledgerline Payroll, payroll and HR software for small employers, and says it serves employers in New York, New Jersey and Pennsylvania.
     word_ceiling: null
   - section_id: service-intro
     source:
       kind: client_fact
       ref: solutions/payroll-processing.md
     required_topics: []
-    resolution_brief: States the pay schedules this payroll processing runs, weekly, biweekly or monthly, and that employees are paid by direct deposit. Claims no other feature.
+    resolution_brief: Explains what the payroll processing service does as the record states it, running weekly, biweekly and monthly payroll with direct deposit, and nothing beyond that.
     word_ceiling: null
-  - section_id: industry-payroll
+  - section_id: payroll-cost
     source:
       kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll for specific industries
+      ref: united-states--payroll-services-for-small-business#How much payroll services cost
     required_topics: []
-    resolution_brief: Shows the searcher whether payroll fits their industry's pay patterns. Names restaurants and construction contractors as the target industries, and for restaurant staff covers tip reporting and shift-based pay. Gives no construction-specific pay feature.
+    resolution_brief: Explains how small business payroll services are usually priced in the market and what moves the cost. When it names Ledgerline's own pricing, it says only that pricing is per employee per month and published on the pricing page.
+    word_ceiling: null
+  - section_id: choosing-payroll-service
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Choosing the best payroll service
+    required_topics: []
+    resolution_brief: Gives a small employer plain criteria for comparing payroll services, so they can judge fit for their size and needs without a claim about any provider's features.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: client_fact
       ref: facts/trust.yaml
     required_topics: []
-    resolution_brief: Gives the reasons to trust the payroll and tax work, each as the record states it, registered IRS reporting agent for clients' payroll tax filings, errors and omissions insurance, and payment of any payroll tax penalty caused by the business's own filing error, and carries the not-a-law-firm-or-CPA disclosure.
+    resolution_brief: Shows why an employer can trust Ledgerline with payroll, using only the trust record. Ledgerline is a registered IRS reporting agent for every client's payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
     word_ceiling: null
-  - section_id: payroll-diy-vs-service
-    source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
-    required_topics: []
-    resolution_brief: Lays out the trade-offs between running payroll in-house and handing it to a provider, the risks of manual payroll, the owner's time cost and the point where a service pays off, in general terms that claim nothing about this business.
-    word_ceiling: null
-  - section_id: choosing-a-provider
+  - section_id: faq
     source:
       kind: rare
-      ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+      ref: united-states--payroll-services-for-small-business#Frequently asked payroll questions
     required_topics: []
-    resolution_brief: Gives the searcher criteria to judge any payroll provider, features, cost against time saved, and support and compliance help, without ranking or naming providers.
-    word_ceiling: null
-  - section_id: payroll-how-to
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
-    required_topics: []
-    resolution_brief: Walks through the basic steps every small business follows to do payroll, from collecting employee details through calculating pay and withholding, paying and keeping records, and says whether it can be done online, as general guidance rather than this business's process.
+    resolution_brief: Answers common small business payroll questions briefly and in general terms, states a fact about Ledgerline only where a business record states it, and carries the disclosure that Ledgerline is not a law firm or CPA firm and gives no tax or legal advice.
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: default
       ref: cta-banner
     required_topics: []
-    resolution_brief: Invites small employers in New York, New Jersey and Pennsylvania to get in touch about payroll processing, with no offer, trial or timing promise.
+    resolution_brief: Invites a small employer in New York, New Jersey or Pennsylvania to contact Ledgerline about payroll processing, with no promise of a trial, demo or offer.
     word_ceiling: null
 prohibited_sections: []

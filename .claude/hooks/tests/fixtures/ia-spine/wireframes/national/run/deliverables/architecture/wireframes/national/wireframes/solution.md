@@ -9,9 +9,8 @@ status: final
 
 1. hero
 2. service-intro
-3. industry-payroll
-4. trust-signals
-5. payroll-diy-vs-service
-6. choosing-a-provider
-7. payroll-how-to
-8. cta-banner
+3. payroll-cost
+4. choosing-payroll-service
+5. trust-signals
+6. faq
+7. cta-banner

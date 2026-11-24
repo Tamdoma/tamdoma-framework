@@ -9,8 +9,8 @@ status: final
 
 1. hero
 2. services-grid
-3. industry-payroll
+3. diy-vs-service
 4. trust-signals
-5. payroll-diy-vs-service
-6. choosing-a-provider
+5. industries-served
+6. service-area-map
 7. cta-banner
