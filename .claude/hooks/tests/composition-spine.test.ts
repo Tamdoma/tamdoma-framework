@@ -1759,11 +1759,8 @@ describe('stage 10: dev-assemble-batch recording', () => {
   });
 
   test('output page reads derived data through normalizePage and renders the scaffold components', () => {
-    // Literal-contract asserts only (the page source is model output): the
-    // normalizePage import path, the derived data path and the scaffold
-    // component names. Entry access and prop reads stay model-chosen — the
-    // stage-11 build and stage-12 render coverage judge them.
-    expect(page).toMatch(/import\s+\{[^}]*normalizePage[^}]*\}\s+from\s+['"]\.\.\/utils\/section-content['"]/);
+    const normalizations: string = fs.readFileSync(path.join(spineBuild().project, NORMALIZE_TRACE), 'utf8');
+    expect(normalizations.trim().split('\n').sort()).toEqual([...DERIVED_PAGES].sort());
     expect(page).toContain('../data/services/');
     expect(page).not.toContain('_approved');
     expect(page).toContain('../components/sections/');
@@ -2082,6 +2079,7 @@ const STAGE11_SCAFFOLD = path.join(FIXTURES, 'stage11-site');
 const REPO_NODE_MODULES = path.resolve(ROOT, '..', 'node_modules');
 const ASTRO_MJS = path.join(REPO_NODE_MODULES, 'astro', 'bin', 'astro.mjs');
 const PAGE_MAP_WRITER = path.join(ROOT, 'skills', 'dev-build-astro', 'kit', 'pattern-page-map-writer.cjs');
+const NORMALIZE_TRACE = 'normalized-pages.log';
 
 interface SpineBuild {
   project: string;
@@ -2094,6 +2092,23 @@ function spineBuild(): SpineBuild {
   if (spineBuildCache !== undefined) return spineBuildCache;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage11-'));
   fs.cpSync(STAGE11_SCAFFOLD, tmp, { recursive: true });
+  const readerDir: string = path.join(tmp, 'src', 'utils');
+  const reader: string = path.join(readerDir, 'section-content.ts');
+  const trace: string = path.join(tmp, NORMALIZE_TRACE);
+  fs.writeFileSync(trace, '');
+  // Record calls to the reader in the temporary build and preserve its result.
+  fs.renameSync(reader, path.join(readerDir, 'section-content-original.ts'));
+  fs.writeFileSync(reader, `
+import { appendFileSync } from 'node:fs';
+import { normalizePage as normalize, type Normalized } from './section-content-original';
+export * from './section-content-original';
+
+export function normalizePage<T extends object>(page: T): Normalized<T> {
+  const normalized: Normalized<T> = normalize(page);
+  appendFileSync(${JSON.stringify(trace)}, (page as T & { slug: string }).slug + '\\n');
+  return normalized;
+}
+`);
   fs.mkdirSync(path.join(tmp, 'src', 'data', 'services'), { recursive: true });
   for (const slug of ['plumbing', 'drain-cleaning']) {
     const dataDest = path.join(tmp, 'src', 'data', 'services', slug + '.json');
