@@ -32,8 +32,8 @@ describe('one shared declaration rule', () => {
     expect(scannerScript).not.toContain('function validateComponentEntry');
   });
 
-  test('rule is the union of the retired copies: prefix+signal, content_rendering, or map signals', () => {
-    expect(componentRequiresShape('comp-section-x', {})).toBe(false);
+  test('rule is the union of the retired copies: prefix, content_rendering, or map signals', () => {
+    expect(componentRequiresShape('comp-section-x', {})).toBe(true);
     expect(componentRequiresShape('comp-section-x', { source: 'content' })).toBe(true);
     expect(componentRequiresShape('comp-section-x', { contentArea: 'main' })).toBe(true);
     expect(componentRequiresShape('comp-hero', { content_rendering: true })).toBe(true);
