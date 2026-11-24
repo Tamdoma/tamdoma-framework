@@ -34,6 +34,8 @@ const treeHash = (rootPath) =>
 const state = {
   site: '',
   base: '',
+  format: '',
+  trailing_slash: '',
   root: '',
 };
 
@@ -43,6 +45,8 @@ const integration = {
     'astro:config:done': ({ config }) => {
       state.site = String(config.site);
       state.base = String(config.base);
+      state.format = String(config.build.format ?? '');
+      state.trailing_slash = String(config.trailingSlash ?? '');
       state.root = fileURLToPath(config.root);
     },
     'astro:build:done': ({ dir, pages }) => {
@@ -52,6 +56,8 @@ const integration = {
       const record = {
         site: state.site,
         base: state.base,
+        format: state.format,
+        trailing_slash: state.trailing_slash,
         built_root: builtRoot,
         build_id: buildId,
         built_at: new Date().toISOString(),
