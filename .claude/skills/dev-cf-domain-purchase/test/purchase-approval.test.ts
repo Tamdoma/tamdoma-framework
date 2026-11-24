@@ -11,10 +11,12 @@ import { networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib
 import type { PurchaseSelection } from '../src/generated/domain-purchase-types';
 import {
   assertPlannedDomainRegistrable,
+  assertPurchaseTotalsWithinCaps,
   assertPurchaseWithinCaps,
   buildApprovalMatrix,
   enforceSpendCaps,
   parseDomainCheckDomains,
+  purchaseTotalMatrices,
 } from '../libraries/domain-purchase-core';
 import {
   assignedHostingAccounts,
@@ -168,6 +170,61 @@ test('the registrable step and caps step compose the pre-POST gate', () => {
   expect(!flipped.ok && flipped.error.code === 'PLANNED_DOMAIN_UNAVAILABLE').toBe(true);
   const within = assertPurchaseWithinCaps({ total_cost: 10, per_account_cost: { 'acct-a': 10 } }, ok.value, 'acct-a', { max_network_spend: 60, max_account_spend: 60 });
   expect(within.ok).toBe(true);
+});
+
+test('a new name with no finite positive renewal_cost is not registrable with reason renewal_unpriced', () => {
+  for (const renewal of ['0', '-9', 'not-a-price', null]) {
+    const entry = parseDomainCheckDomains({ result: { domains: [{ name: 'site-1.example', registrable: true, tier: 'standard', pricing: { currency: 'USD', registration_cost: '11.17', renewal_cost: renewal } }] } })[0];
+    const quote = assertPlannedDomainRegistrable('site-1', entry, 'USD');
+    expect(quote.ok, 'renewal ' + String(renewal) + ' must not be registrable').toBe(false);
+    if (!quote.ok) {
+      expect(quote.error.code).toBe('PLANNED_DOMAIN_UNAVAILABLE');
+      expect(quote.error.context.reason).toBe('renewal_unpriced');
+    }
+  }
+  const missing = parseDomainCheckDomains({ result: { domains: [{ name: 'site-1.example', registrable: true, tier: 'standard' }] } })[0];
+  const noPricing = assertPlannedDomainRegistrable('site-1', missing, 'USD');
+  expect(noPricing.ok).toBe(false);
+  if (!noPricing.ok) expect(noPricing.error.context.reason === 'unpriced' || noPricing.error.context.reason === 'renewal_unpriced', 'missing pricing is rejected, reason: ' + String(noPricing.error.context.reason)).toBe(true);
+  const ok = assertPlannedDomainRegistrable('site-1', parseDomainCheckDomains({ result: { domains: [{ name: 'site-1.example', registrable: true, tier: 'standard', pricing: { currency: 'USD', registration_cost: '11.17', renewal_cost: '11.17' } }] } })[0], 'USD');
+  expect(ok.ok, 'a positive renewal stays registrable').toBe(true);
+  if (ok.ok) {
+    expect(ok.value.renewal_cost).toBeCloseTo(11.17, 2);
+    expect(ok.value.renewal_cost_cents).toBe(1117);
+  }
+});
+
+test('purchaseTotalMatrices sums integer cents once: equal caps pass, a per-account renewal breach names yearly renewal', () => {
+  const selections = [
+    { site_id: 'site-1', account_id: 'acct-a', registration_cost: 10.10, renewal_cost: 10.10, currency: 'USD' },
+    { site_id: 'site-2', account_id: 'acct-b', registration_cost: 10.20, renewal_cost: 30.20, currency: 'USD' }
+  ];
+  const prior = { total_cost: 10.30, per_account_cost: { 'acct-a': 10.30 } };
+  const { registration, renewal } = purchaseTotalMatrices(selections, prior);
+  // 10.10 + 10.20 + 10.30 = 40.6 exactly in cents; a dollar sum drifts
+  // (40.59999...) and an equal cap of 40.6 reads as exceeded.
+  expect(registration.total_cost).toBe(40.6);
+  expect(registration.per_account_cost['acct-a']).toBe(20.4);
+  expect(registration.per_account_cost['acct-b']).toBe(10.2);
+  expect(renewal.total_cost).toBe(40.3);
+  expect(renewal.per_account_cost['acct-b']).toBe(30.2);
+  expect(renewal.currency).toBe('USD');
+
+  const caps = { max_network_spend: 40.3, max_account_spend: 30.2 };
+  const within = assertPurchaseTotalsWithinCaps(selections, { total_cost: 0, per_account_cost: {} }, caps);
+  expect(within.ok, 'caps equal to the printed totals pass').toBe(true);
+  const breach = assertPurchaseTotalsWithinCaps(
+    [{ site_id: 'site-1', account_id: 'acct-a', registration_cost: 10.10, renewal_cost: 10.10, currency: 'USD' }, { site_id: 'site-2', account_id: 'acct-b', registration_cost: 10.20, renewal_cost: 30.20, currency: 'USD' }],
+    { total_cost: 0, per_account_cost: {} },
+    { max_network_spend: 100, max_account_spend: 20.15 }
+  );
+  expect(breach.ok).toBe(false);
+  if (!breach.ok) {
+    expect(breach.error.code).toBe('NETWORK_TOTAL_SPEND_CAP_EXCEEDED');
+    expect(breach.error.message.includes('yearly renewal')).toBe(true);
+    expect(breach.error.context.account_id).toBe('acct-b');
+    expect(breach.error.context.account_cost).toBeCloseTo(30.2, 2);
+  }
 });
 
 test('approve refuses a frozen 0.3.0 ledger; matrix math stays byte-identical', async () => {

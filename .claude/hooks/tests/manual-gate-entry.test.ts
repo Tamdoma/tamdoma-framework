@@ -379,7 +379,8 @@ test('replay: v2 advance from network-review-verify arms network-human-gate, the
 
   runPrompt('approve the network');
   await approveSatelliteGate(networkId, NOW_ISO, { max_network_spend: 500, max_account_spend: 200 },
-    { kind: 'stamp', stampedGate: readHookState(true).checkpoint_gate as import('../infrastructure/hook-state').StampedCheckpointGate });
+    { kind: 'stamp', stampedGate: readHookState(true).checkpoint_gate as import('../infrastructure/hook-state').StampedCheckpointGate },
+    { earlyCheck: async () => ({ ok: true as const, verified: [], problems: [] as [] }) });
 
   expect(getCheckpointGate()).toBeNull();
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {

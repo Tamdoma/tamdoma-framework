@@ -628,7 +628,8 @@ export const execGate = async (ctx: RunCtx): Promise<string> => {
     throw new Error('prompt stamp failed (exit ' + stamped.status + '): ' + stamped.stderr.toString());
   }
   await gate.approveSatelliteGate(NETWORK_ID, FROZEN, { max_network_spend: 500, max_account_spend: 200 },
-    { kind: 'stamp', stampedGate: hooks.readHookState(true).checkpoint_gate });
+    { kind: 'stamp', stampedGate: hooks.readHookState(true).checkpoint_gate },
+    { earlyCheck: async () => ({ ok: true, verified: [], problems: [] }) });
   return 'gate approved';
 };
 
