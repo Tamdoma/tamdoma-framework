@@ -229,9 +229,43 @@ describe('seo-spider shared helpers', () => {
     expect(parseRunProvenance(JSON.stringify({ ...base, crawl_list: null })).crawl_list).toBeNull();
     expect(() => parseRunProvenance(JSON.stringify({ ...base, crawl_list: 42 }))).toThrow(/crawl_list/);
     expect(() => parseRunProvenance(JSON.stringify({ ...base, crawl_list: '' }))).toThrow(/crawl_list/);
+    expect(() => parseRunProvenance(JSON.stringify({ ...base, crawl_list: '   ' }))).toThrow(/crawl_list/);
 
     expect(() => parseRunProvenance('not json')).toThrow(/provenance/i);
     expect(() => parseRunProvenance('{}')).toThrow(/run_id/);
+  });
+
+  test('preserves the recorded crawl_list basename verbatim into the manifest', async () => {
+    // A legal basename with a leading space must survive the reader unchanged;
+    // trimming desyncs the published provenance from the manifest copy.
+    const crawlDir = makeTempDir();
+    const rawDir = path.join(crawlDir, 'raw');
+    fs.mkdirSync(rawDir, { recursive: true });
+    fs.copyFileSync(path.join(fixtureRoot, 'internal_all.csv'), path.join(rawDir, 'internal_all.csv'));
+
+    const provenance = parseRunProvenance(
+      JSON.stringify({
+        run_id: 'r1',
+        site: 'https://example.com',
+        crawl_start: 's',
+        crawl_end: 'e',
+        sf_version: '24.3',
+        config_profile: null,
+        config_sha256: null,
+        export_tier: 'core',
+        auth_config: null,
+        crawl_list: ' urls.txt'
+      })
+    );
+    expect(provenance.crawl_list).toBe(' urls.txt');
+
+    const manifest = await writeManifest({
+      dir: crawlDir,
+      provenance,
+      vpsHostAlias: 'seo-vps',
+      structuredDataExtraction: 'not_captured'
+    });
+    expect(manifest.crawl_list).toBe(' urls.txt');
   });
 
   test('reads the typed seo-spider settings', () => {
