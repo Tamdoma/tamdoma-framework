@@ -114,10 +114,9 @@ Judge the section rhythm per the approved design; there is no alternation mandat
 #### Step 5: Assign Images
 
 For image-variant sections:
-1. Pick a fitting image from `work.items[].photo_map_path` by width/height (batch; `media_path` walk direct); record the pick in `rationale`
-2. Assign `media_path` with repo-relative path (direct only; in batch, when `work.items[].mockup_path` is non-null, image slots come from Step 6b mockup enrichment)
-3. Add `suggestion` field describing ideal image (always; in batch, image sections keep `suggestion` text only when `mockup_path` is null)
-4. If no suitable photo exists, use base variant instead
+1. In batch, use the pool entry's `width` and `height` to judge fit and `photo_notes_path`, when present, to judge what the photo shows. In direct mode, look for relevant photos in `media_path`.
+2. Write the selected pool entry's `output_path` as `media_path` in batch, or the selected photo's repo-relative path in direct mode. Record why the photo fits in the section's `rationale`. When a mockup is provided, fill the image slots identified in Step 6b.
+3. When no photo fits, leave the slot unfilled with a `suggestion` describing the intended image. Use the base variant where the approved design allows it.
 
 #### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
 
