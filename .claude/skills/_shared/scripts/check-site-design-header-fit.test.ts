@@ -116,6 +116,7 @@ describe('check-site-design header fit measure', () => {
 			expect(result.status).toBe(0);
 			expect(result.stdout).toBe('');
 			expect(result.stderr).toContain('SATELLITE_REVIEW_CAPTURE_STUB');
+			expect(result.stderr.split('\n')).toHaveLength(1);
 		} finally {
 			cleanup();
 		}
