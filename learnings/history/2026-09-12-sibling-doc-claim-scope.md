@@ -11,3 +11,9 @@ The leaf replaced the false recovery claim `git merge --abort` restores the tree
 ## Learning
 
 When a plan corrects a factual claim in one doc, grep sibling docs for the same claim before scoping the change list — a per-file scope that leaves the old wording elsewhere guarantees a review finding. The claim, not the file, is the unit of correction.
+
+## 2026-11-24 family-image-prose
+
+- Case. The extraction instructions corrected the description of a scalar template `media_path`. The batch repair instructions still describe the scalar as fanning out.
+- Evidence. The `missing_slots` route injects `design-create-compositions/subroutines/targeted/missing-slots.md:46`. The existing inert-scalar test passed at `8cb0f14ee`, establishing that a scalar creates no member assignment. The route directs writers to use `by_page`, so the review recorded a Nit.
+- Learning. Check targeted repair instructions when updating a behavior shared with the main flow. Repair instructions can give the correct action with a stale explanation.
