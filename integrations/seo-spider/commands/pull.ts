@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import type { IntegrationCommand } from '../../_internal/types';
 import { executeCrawlAndFetch, resolveExportTier } from '../shared';
 
@@ -20,7 +21,7 @@ const pull: IntegrationCommand = async (ctx) => {
   if (listArg !== undefined && (typeof listArg !== 'string' || listArg.trim() === '')) {
     throw new Error('--list requires a file path: --list <path>');
   }
-  const listPath = typeof listArg === 'string' ? listArg : undefined;
+  const listPath = typeof listArg === 'string' ? path.resolve(listArg) : undefined;
   if (listPath !== undefined) {
     let stat: ReturnType<typeof fs.statSync>;
     try {
