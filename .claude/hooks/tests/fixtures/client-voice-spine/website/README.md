@@ -25,6 +25,6 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts -
 
 `refine` and `repair` seed from the `happy` recording. `refine+repair` runs both in one consumer, so `repair` continues from the live refine state and each case still gets its own recording folder. The refine inputs (`inputs/refine/`) are built from the recorded happy homepage, and the repair finding (`inputs/repair/`) quotes the approved block the refine writer sync writes, so recapturing `happy` means rebuilding both before recapturing `refine+repair`.
 
-The refine inputs carry two client annotations: `hb-a1` replaces a whole hero line, and `hb-a2` extends a line inside a longer passage.
+The refine inputs carry three client annotations: `hb-a1` replaces a whole hero line, `hb-a2` extends a line inside a longer passage, and `hb-a3` renames the four service headings, one replacement each.
 
 `refine` records two sessions: mockup-refine, which records the approved literals and never writes the writer page, then the write-content `apply-change` writer sync, which writes them inside the approved marker. The driver then runs the blueprint's refine coverage on `final.html` and records it in `scripts.json`.
