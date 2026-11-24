@@ -383,7 +383,7 @@ describe('unit-complete-by-own-content: page evidence decides the outcome', () =
       requests: Record<string, { units: Record<string, { artifact_revision: Record<string, string> }> }>;
     };
     const revision = Object.values(outcomesFile.requests).flatMap((request) => Object.values(request.units));
-    expect(revision[0].artifact_revision[page.evidence_path]).toBe(sha(goodBytes));
+    expect(revision[0].artifact_revision[page.evidence_path]).toBe(sha(goodBytes.toString('utf8')));
   });
 });
 
