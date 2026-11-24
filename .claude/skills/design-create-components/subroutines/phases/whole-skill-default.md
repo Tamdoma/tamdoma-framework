@@ -198,6 +198,7 @@ Execute `analysis/shape-merge` subroutine:
 - Deduplicate shapes across all pages (FAQ appearing on 9 pages -> 1 entry)
 - Select best sample per shape, count frequency
 - Output: `_section-inventory.yaml`
+- Record `block_shapes` on each inventory entry -- the `blocks[].type` labels of each stem's members drawn from the sampled `shape-manifests/<unit>.yaml` files. `block_shapes` is evidence for the components step (Step 6) when it declares `consumes_shape`; it is never a halt condition.
 
 **Step 4d -- Merge and Deduplicate:**
 - Combine variant-extracted sections and content-originated shapes into one inventory
@@ -332,7 +333,7 @@ Generate `_component-map.json` with:
 }
 ```
 
-The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` -- see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields. Marked chrome entries may carry `"mount": "layout"` — the layout-mount contract in contracts.md.
+The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` -- see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields. Every component built for a hero section declares `consumes_shape: ["hero"]` in its map entry (see contracts.md). Marked chrome entries may carry `"mount": "layout"` — the layout-mount contract in contracts.md.
 
 ### Step 8: Add Content Specimen
 

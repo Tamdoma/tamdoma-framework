@@ -68,6 +68,7 @@ shapes:
     page_types: [SERVICE, LOCATION, SOLUTION]
     variant_match: comp-section-faq
     status: matched
+    block_shapes: [faq]
     best_sample:
       from_page: plumbing-services
       heading: "Frequently Asked Questions"
@@ -77,6 +78,7 @@ shapes:
     page_types: [HOME, ABOUT, SERVICE]
     variant_match: null
     status: unmatched
+    block_shapes: [stat-callouts]
     best_sample:
       from_page: home
       stats: ["500+ clients", "15 years experience", "99% satisfaction"]
@@ -85,16 +87,19 @@ shapes:
     page_types: [SOLUTION, PRICING]
     variant_match: null
     status: unmatched
+    block_shapes: [comparison-table]
     best_sample:
       from_page: pricing
       columns: 4
       rows: 8
 ```
 
+`block_shapes` is an output field on every inventory entry: the `blocks[].type` labels of each stem's members that contributed to the shape, collected from the sampled `shape-manifests/<unit>.yaml` files. It is evidence for the components step's `consumes_shape` declarations -- informational only, never a halt condition.
+
 ## Output
 
 - `_section-inventory.yaml` written to the component output directory
-- Contains all unique content shapes with frequency, page type distribution, variant match status, and best sample
+- Contains all unique content shapes with frequency, page type distribution, variant match status, `block_shapes` evidence, and best sample
 
 ## Validation
 
@@ -103,4 +108,5 @@ shapes:
 - [ ] Best sample selected per shape (preferring CUSTOM pageType pages)
 - [ ] Variant matching attempted for all shapes
 - [ ] `status` is either `matched` or `unmatched` for every entry
+- [ ] Every entry records `block_shapes` (the contributing `blocks[].type` labels) as evidence for the components step
 - [ ] No duplicate semantic type names in output — each unique `type` value appears exactly once
