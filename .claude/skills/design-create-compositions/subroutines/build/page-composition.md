@@ -118,6 +118,8 @@ For image-variant sections:
 2. In batch, prefix the selected pool entry's `output_path` with `/` and write it as `media_path`. In direct mode, write the selected photo's repo-relative path. Record why the photo fits in the section's `rationale`. When a mockup is provided, fill the image slots identified in Step 6b.
 3. When no photo fits, leave the slot unfilled with a `suggestion` describing the intended image. Use the base variant where the approved design allows it.
 
+For `comp-section-client-gallery`, use the same photo inputs and path rules to put available client photos in `images[]` as `{ slot, media_path }` entries. This applies when the gallery uses `variant: base` as well.
+
 #### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
 
 Enrich each section payload with visual prop decisions from the approved mockup before the final JSON write. Skip the mockup read when `mockup_path` is absent (direct) or `work.items[].mockup_path` is null (batch); `binding` emission below still applies.
@@ -146,7 +148,7 @@ Enrich each section payload with visual prop decisions from the approved mockup 
        Example: `MD / Physician-Performed` -> `props.stats = [{ "value": "MD", "label": "Physician-Performed" }]`
      - Rendered prop surface
        Example: mockup hero renders heading, body, and a CTA button -> `binding.shown = ["heading", "body", "ctaText", "ctaHref"]`. A prop the mockup renders becomes `binding.shown` on that page; a legal prop the mockup does not render stays out of `shown`.
-   - Attach extracted values as `props` and `images` on the section object
+   - Attach extracted values as `props` and `images` on the section object. Keep the client-gallery photo assignments from Step 5.
 3. If a section cannot be matched to a mockup section, leave it unenriched. Downstream content extraction falls back to content-derived values.
 
 **Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot. A literal the mockup shows but no real prop can carry is reported as missing-or-conflicting in the section rationale, never invented or dropped silently.
