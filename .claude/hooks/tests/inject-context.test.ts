@@ -843,6 +843,7 @@ test('dev-build-astro data-extraction-prep route emits its locked subroutine lis
     'phases/site-media-map',
     'prep/shared-data-prepass',
     'prep/compute-content-batch-assignments',
+    'prep/derive-page-data',
   ];
   expect(JSON.stringify(subs) === JSON.stringify(expected), `data-extraction-prep subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
   expect(!subs.includes('phases/mockup-analysis'), 'mockup-analysis leaked into data-extraction-prep').toBeTruthy();
