@@ -222,7 +222,8 @@ export function headingItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramm
   if (role === 'tv-appearances' && content !== '') {
     const lone = loneLinkParts(content);
     if (lone !== null) {
-      return { heading: headingText, linkText: lone.label, href: lone.href };
+      const item: Record<string, unknown> = { heading: headingText, linkText: lone.label, href: lone.href };
+      return item;
     }
   }
   const item: Record<string, unknown> = { heading: headingText };
