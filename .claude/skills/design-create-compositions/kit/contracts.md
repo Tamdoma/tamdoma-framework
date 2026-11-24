@@ -294,7 +294,6 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
     ]
   },
   "mobile": {
-    "strategy": "accordion",
     "items": "inherit"
   },
   "footer": {
@@ -317,10 +316,6 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 - `dropdown`: Expandable group with `groups[]`, each containing `header`, `headerClickable` (boolean), and `items[]`
 - `mega-menu`: Multi-column dropdown with `categories[]`, each containing `label`, `featured` (boolean), and `items[]`
 - `cta`: Call-to-action button (`label`, `href`)
-
-### Mobile Strategy
-- `accordion`: Groups collapse/expand (default)
-- `drawer`: Full-screen slide-out navigation
 
 ### Validation Rules
 - `link` and `cta` items must have non-empty `href` values

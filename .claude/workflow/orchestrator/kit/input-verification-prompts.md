@@ -100,7 +100,7 @@ Use quick or deep discovery only when needed to resolve a path. Do not repeat th
 
 **Mode:** Deep (verify as part of `composition_maps_path` verification)
 
-Navigation structure is produced as `_navigation-spec.json` inside `composition_maps_path` by `design-create-compositions`. The spec captures dropdown groupings, mega-menu categories, mobile strategy, and all labels verbatim from the IA.
+Navigation structure is produced as `_navigation-spec.json` inside `composition_maps_path` by `design-create-compositions`. The spec captures dropdown groupings, mega-menu categories, and all labels verbatim from the IA.
 
 ```
 1. Glob: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/_navigation-spec.json

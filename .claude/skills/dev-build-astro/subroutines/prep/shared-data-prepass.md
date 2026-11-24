@@ -102,7 +102,7 @@ Generate `src/data/shared/navigation.json` with full hierarchy:
       { "label": "Contact", "href": "/contact", "type": "cta" }
     ]
   },
-  "mobile": { "strategy": "accordion", "items": "inherit" },
+  "mobile": { "items": "inherit" },
   "cta": { "text": "Get Started", "href": "/contact" }
 }
 ```
@@ -111,7 +111,6 @@ Structured navigation JSON must preserve:
 - Dropdown groupings with non-clickable headers
 - Mega-menu categories with featured flags
 - CTA button designation
-- Mobile treatment strategy
 - All labels verbatim from the IA (no renaming or truncation)
 
 **If `_navigation-spec.json` absent:**
@@ -123,7 +122,7 @@ If no navigation source exists, legacy fallback is allowed only when BOTH condit
 2. `ia_path` is present and readable for fallback extraction.
 
 If legacy fallback is explicitly enabled, emit:
-`WARN: NAV_SPEC_MISSING_LEGACY_FALLBACK — using flat link extraction from ia_path. Navigation hierarchy (dropdowns, mega-menus, mobile strategy) will be lost.`
+`WARN: NAV_SPEC_MISSING_LEGACY_FALLBACK — using flat link extraction from ia_path. Navigation hierarchy (dropdowns, mega-menus) will be lost.`
 Then fall back to flat link extraction from IA pages:
 ```json
 {
@@ -143,8 +142,7 @@ When `_navigation-spec.json` was used as the source (non-fallback path), compare
 1. **Href completeness:** Every `href` in `_navigation-spec.json` must appear in `navigation.json`
 2. **Hierarchy preservation:** Dropdown groups and mega-menu categories must be structurally preserved (not flattened)
 3. **Label fidelity:** All labels must be verbatim — no renaming, truncation, or case changes
-4. **Mobile strategy match:** `mobile.strategy` in output must match the source spec
-5. **Href safety:** reject unsafe href schemes (`javascript:`, `data:`, `vbscript:`, `file:`, `//`) and control characters
+4. **Href safety:** reject unsafe href schemes (`javascript:`, `data:`, `vbscript:`, `file:`, `//`) and control characters
 
 Mismatches -> `HALT: NAV_PARITY_DRIFT — [summary of differences]` with a diff of the specific fields that diverge.
 
