@@ -11,173 +11,135 @@ evidence:
     place: United States
   call:
     use: sections
-    rationale: Eight usable digests with dense, overlapping headings. The pages agree on what a small business payroll searcher wants answered (tax filing, speed of running payroll, cost, support, setup, growth, self-service), and several carry question-style sections, so the headings give a clear section plan.
+    rationale: Eight usable digests with four usable page-1 results share a clear structure. They explain how payroll runs, who handles taxes and forms, what it costs, setup steps, support and add-ons, and they answer recurring buyer questions. That gives enough agreement to shape the sections of these pages.
 required_sections:
   - section_id: hero
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Small business payroll services overview
-    required_topics:
-      - topic: Small business payroll services overview
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Small business payroll services overview
-      - topic: What a payroll service handles end to end
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Small business payroll services overview
-      - topic: Who it is meant for
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Small business payroll services overview
-      - topic: Time saved for the owner
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Small business payroll services overview
-    resolution_brief: Tells a small employer what Ledgerline's payroll processing is, weekly, biweekly and monthly payroll runs with direct deposit for small employers in New York, New Jersey and Pennsylvania, and what handing payroll to a service takes off an owner's plate in general terms. It claims no speed, automation or scope the business records do not state.
-    word_ceiling: 40
-  - section_id: service-area-map
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll coverage across states
-    required_topics:
-      - topic: Payroll coverage across states
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll coverage across states
-      - topic: States covered
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll coverage across states
-      - topic: Employees working in more than one state
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll coverage across states
-    resolution_brief: Answers whether payroll can be run for the visitor's employees by naming the states the business records state, New York, New Jersey and Pennsylvania, and says nothing about states outside them.
-    word_ceiling: 30
-  - section_id: industries-served
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll built for specific industries
-    required_topics:
-      - topic: Payroll built for specific industries
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll built for specific industries
-      - topic: Industry pay rules
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll built for specific industries
-      - topic: Examples of industries
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll built for specific industries
-    resolution_brief: Answers whether payroll handles the visitor's industry pay rules by naming what the business records list, tip reporting and shift-based pay for restaurants and construction contractors as a target industry, and no other industry or pay rule.
-    word_ceiling: 70
-  - section_id: credentials
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Says at once what this solution is, payroll processing for small employers in New York, New Jersey and Pennsylvania, so the searcher knows the page fits their state and business size.
+    word_ceiling: null
+  - section_id: service-intro
     source:
       kind: client_fact
-      ref: facts/trust.yaml#licences
+      ref: solutions/payroll-processing.md
     required_topics: []
-    resolution_brief: Gives the visitor a reason to trust the business with payroll filings through the registration in the business record, that it is a registered IRS reporting agent for every client's payroll tax filings.
+    resolution_brief: States the pay schedules this payroll processing runs, weekly, biweekly or monthly, and that employees are paid by direct deposit. Claims no other feature.
     word_ceiling: null
-  - section_id: faq
+  - section_id: industry-payroll
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Payroll for specific industries
     required_topics:
-      - topic: Whether to use a payroll service or do it yourself
+      - topic: Payroll for specific industries
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
-      - topic: Doing payroll yourself
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll for specific industries
+      - topic: Industry pay patterns such as tips or shifts
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
-      - topic: Who typically handles payroll for small businesses
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
-      - topic: Cost and time of errors
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
-      - topic: Money and time saved with a service
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Whether to use a payroll service or do it yourself
-      - topic: How to do payroll for a small business
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
-      - topic: Getting an employer ID and registering with tax agencies
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
-      - topic: Collecting employee forms
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
-      - topic: Choosing a pay schedule
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
-      - topic: Calculating pay and withholdings
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
-      - topic: Running payroll online
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
-      - topic: How much payroll services cost
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How much payroll services cost
-      - topic: Common pricing models
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How much payroll services cost
-      - topic: Base fee and per-employee fee
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How much payroll services cost
-      - topic: Factors that raise cost
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#How much payroll services cost
-      - topic: Choosing the best payroll service
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Choosing the best payroll service
-      - topic: Features to compare
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Choosing the best payroll service
-      - topic: Pricing transparency
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Choosing the best payroll service
-      - topic: Support quality
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Choosing the best payroll service
-      - topic: Fit for business size
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Choosing the best payroll service
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll for specific industries
+    resolution_brief: Shows the searcher whether payroll fits their industry's pay patterns. Names restaurants and construction contractors as the target industries, and for restaurant staff covers tip reporting and shift-based pay. Gives no construction-specific pay feature.
+    word_ceiling: 70
+  - section_id: trust-signals
+    source:
+      kind: client_fact
+      ref: facts/trust.yaml
+    required_topics:
       - topic: Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
         source:
           kind: client_fact
           ref: facts/trust.yaml#disclosures
-    resolution_brief: Answers the questions an owner weighs before buying payroll processing, whether to use a service, what doing payroll involves, what it typically costs and what to compare, as neutral guidance. Any statement of the business's own price follows its published per-employee monthly pricing stance. It carries the page's not-tax-or-legal-advice disclosure.
-    word_ceiling: 60
+    resolution_brief: Gives the reasons to trust the payroll and tax work, each as the record states it, registered IRS reporting agent for clients' payroll tax filings, errors and omissions insurance, and payment of any payroll tax penalty caused by the business's own filing error, and carries the not-a-law-firm-or-CPA disclosure.
+    word_ceiling: null
+  - section_id: payroll-diy-vs-service
+    source:
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+    required_topics:
+      - topic: Doing payroll yourself versus using a service
+        source:
+          kind: consensus
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Risks of doing payroll by hand
+        source:
+          kind: consensus
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Time cost for the owner
+        source:
+          kind: consensus
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Who usually handles payroll
+        source:
+          kind: consensus
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: When a service pays off
+        source:
+          kind: consensus
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+    resolution_brief: Lays out the trade-offs between running payroll in-house and handing it to a provider, the risks of manual payroll, the owner's time cost and the point where a service pays off, in general terms that claim nothing about this business.
+    word_ceiling: 70
+  - section_id: choosing-a-provider
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+    required_topics:
+      - topic: Choosing a payroll service
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+      - topic: Features to look for
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+      - topic: Cost against time saved
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+      - topic: Support and compliance help
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+    resolution_brief: Gives the searcher criteria to judge any payroll provider, features, cost against time saved, and support and compliance help, without ranking or naming providers.
+    word_ceiling: 140
+  - section_id: payroll-how-to
+    source:
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
+    required_topics:
+      - topic: How to do payroll for a small business
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
+      - topic: Collecting employee information
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
+      - topic: Calculating pay and withholding
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
+      - topic: Paying employees
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
+      - topic: Filing and record keeping
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
+      - topic: Running payroll online
+        source:
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#How to do payroll for a small business
+    resolution_brief: Walks through the basic steps every small business follows to do payroll, from collecting employee details through calculating pay and withholding, paying and keeping records, and says whether it can be done online, as general guidance rather than this business's process.
+    word_ceiling: 120
   - section_id: cta-banner
     source:
       kind: default
       ref: cta-banner
     required_topics: []
-    resolution_brief: Closes the page with one clear next step toward contacting the business about payroll processing.
+    resolution_brief: Invites small employers in New York, New Jersey and Pennsylvania to get in touch about payroll processing, with no offer, trial or timing promise.
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

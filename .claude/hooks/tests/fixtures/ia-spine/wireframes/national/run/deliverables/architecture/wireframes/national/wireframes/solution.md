@@ -8,8 +8,10 @@ status: final
 ## Sections
 
 1. hero
-2. service-area-map
-3. industries-served
-4. credentials
-5. faq
-6. cta-banner
+2. service-intro
+3. industry-payroll
+4. trust-signals
+5. payroll-diy-vs-service
+6. choosing-a-provider
+7. payroll-how-to
+8. cta-banner
