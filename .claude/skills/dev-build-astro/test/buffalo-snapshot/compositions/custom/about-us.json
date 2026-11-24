@@ -229,22 +229,22 @@
         {
           "slot": "photo-1",
           "media_path": "/.spec/shared/business/media/web/photos/company/branded-car-47644815.webp",
-          "alt": "Buffalo Exterminators branded service car"
+          "alt": "White and blue Buffalo Exterminators car parked outside a brick building"
         },
         {
           "slot": "photo-2",
           "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
-          "alt": "Buffalo Exterminators technician treating the outside of a home"
+          "alt": "Technician setting a black bait station against a house foundation"
         },
         {
           "slot": "photo-3",
           "media_path": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp",
-          "alt": "Buffalo Exterminators technician placing bait in a basement corner"
+          "alt": "Technician placing a wooden snap trap against a basement wall"
         },
         {
           "slot": "photo-4",
           "media_path": "/.spec/shared/business/media/web/photos/company/technician-protective-suit-5a0274c7.webp",
-          "alt": "Technician in a protective suit treating along a baseboard"
+          "alt": "Technician in white coveralls and a respirator working along a baseboard"
         }
       ],
       "binding": {

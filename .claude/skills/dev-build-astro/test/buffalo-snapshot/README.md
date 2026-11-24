@@ -65,12 +65,13 @@ a) `shape: "list-items"` -> `"testimonials"` on every
    order 13; industry has none).
 
 b) `images[].alt` filled on all 18 `images[]` slots that lacked it in
-   `compositions/custom/*.json`. All 18 alts were copied verbatim from the
-   page's live data file `website/src/data/pages/<page>.json`, matched by
-   `binding.consumer_id` + `slot` (about-us 10, homepage 4,
-   commercial-pest-control 1, contact 1, locations 1, services 1). The four
-   `about-us` client-gallery photos (photo-1..photo-4) had live alts on disk,
-   so no alts were hand-written.
+   `compositions/custom/*.json`. Fourteen alts were copied from
+   `website/src/data/pages/<page>.json` by consumer ID and slot (about-us 6,
+   homepage 4, commercial-pest-control 1, contact 1, locations 1, services 1).
+   The four `about-us` `client-gallery` alts were written from the photos
+   for this fixture. `photo-1` shows the service car, `photo-2` the outdoor
+   bait station, `photo-3` the basement snap trap, and `photo-4` the
+   technician in white coveralls.
 
 c) `manifest.yaml`: appended `thank-you` and `form-error` units
    (`unit_type: status`, `path: custom-pages/<id>.md`, routes `/thank-you`
