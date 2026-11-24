@@ -33,6 +33,7 @@ interface FamilyRun {
   composition: string;
   expectStatus: 'pass' | 'fail';
   expectIncludes?: string[];
+  expectMisfitCounts?: Record<string, number>;
   check?: boolean;
   noFold?: boolean;
 }
@@ -145,6 +146,10 @@ for (const name of readdirSync(fixtureRoot, { withFileTypes: true })
 
   for (const run of fixture.families) {
     const first = runExtraction(root, fixture, run);
+    for (const [code, expectedCount] of Object.entries(run.expectMisfitCounts ?? {})) {
+      const count = first.output.split('\n').filter((line) => line.startsWith(`PAGE_DATA_MISFIT ${code} `)).length;
+      assert(count === expectedCount, `${name}/${run.family} expected ${expectedCount} ${code} reports, got ${count}\n${first.output}`);
+    }
     if (run.check === true) {
       if (run.expectStatus === 'fail') {
         assert(first.status !== 0, `${name}/${run.family} expected non-zero exit\n${first.output}`);
