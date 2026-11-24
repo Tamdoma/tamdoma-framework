@@ -44,6 +44,7 @@ import {
   type SiteOutcome,
   acquirePurchaseLock,
   assertPlannedDomainRegistrable,
+  assertPurchaseTotalsWithinCaps,
   assertPurchaseWithinCaps,
   cfApiRequest,
   parseDomainCheckDomains,
@@ -58,7 +59,15 @@ import {
   type FetchLike,
   type LivePurchaseLog,
   type ParsedRegistrationStatus,
+  type PurchaseTotalSelection,
 } from "../libraries/domain-purchase-core";
+import {
+  checkEarlyDomains,
+  earlyCheckProblemLines,
+  liveLogSiteIds,
+  type EarlyCheckInput,
+  type EarlyCheckResult,
+} from "../libraries/early-check";
 import {
   DOMAIN_READY_STATES,
   DOMAIN_READY_STATUSES,
@@ -81,6 +90,7 @@ export interface RunPurchaseOptions {
   networkRoot: string;
   siteId?: string;
   fetcher?: FetchLike;
+  earlyCheck?: (input: EarlyCheckInput) => Promise<EarlyCheckResult>;
   resolveToken?: (account: CfHostingPoolEntry) => Promise<string>;
   sleep?: (milliseconds: number) => Promise<void>;
   now?: () => string;
@@ -339,6 +349,41 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
   ]);
   acquirePurchaseLock(lockPath, now);
   try {
+    // preflight-before-spend: when the work set holds a pending new-mode
+    // site, availability and the caps totals are verified once before the
+    // first billable call; every halt lands here with the whole work set
+    // not_run on site_outcomes.
+    const pendingNew = workSet.some((site) => !siteDomainReady(site) && site.domain.mode === "new");
+    if (pendingNew) {
+      try {
+        if (approval === null || approval.max_network_spend === undefined || approval.max_account_spend === undefined) {
+          throw new DomainPurchaseHalt("PURCHASE_CAPS_MISSING", "Recorded purchase approval carries no spend caps for a new-mode purchase.", {});
+        }
+        const earlyCheck = options.earlyCheck ?? ((input: EarlyCheckInput) => checkEarlyDomains(input, { fetcher, expectedCurrency: approval.currency }));
+        const early = await earlyCheck({ ledger, config, liveLogSiteIds: liveLogSiteIds(networkRoot, ledger, config), siteId: options.siteId });
+        if (!early.ok) {
+          throw new DomainPurchaseHalt("EARLY_CHECK_FAILED", earlyCheckProblemLines(early.problems, "manual").join(" "), { problems: early.problems.length });
+        }
+        const selections: PurchaseTotalSelection[] = early.verified.flatMap((row) =>
+          row.site_ids.map((siteId) => {
+            const account = accountFor(siteId) as CfHostingPoolEntry | undefined;
+            if (account === undefined) {
+              throw new DomainPurchaseHalt("PURCHASE_ACCOUNT_UNASSIGNED", "No Cloudflare hosting pool entry can serve this verified site.", { site_id: siteId, network_id: ledger.network_id });
+            }
+            return { site_id: siteId, account_id: account.account_id, registration_cost: row.registration_cost, renewal_cost: row.renewal_cost, currency: row.currency };
+          }));
+        const totals = assertPurchaseTotalsWithinCaps(selections, sumPriorSpend(networkRoot, ledgerSiteIds, approval.currency), { max_network_spend: approval.max_network_spend, max_account_spend: approval.max_account_spend });
+        if (!totals.ok) throw totals.error;
+      } catch (error) {
+        if (error instanceof DomainPurchaseHalt) {
+          for (const site of workSet) {
+            siteOutcomes.push({ site_id: site.site_id, result: "not_run" });
+          }
+          error.site_outcomes = [...siteOutcomes];
+        }
+        throw error;
+      }
+    }
     for (const site of workSet) {
       try {
         const logPath = join(networkRoot, site.site_id, "08-domain", "purchase_log.json");
