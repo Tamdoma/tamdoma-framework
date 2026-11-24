@@ -264,7 +264,7 @@ export function parseOfficeCoordinates(value: Yaml, profiles: GbpProfiles): Offi
   const rows = value.offices as YamlRecord[];
   const names = rows.map((row: YamlRecord) => String(row.name));
   const expected = profiles.offices.map((office: GbpOffice) => office.name);
-  if (names.join('\n') !== expected.join('\n')) {
+  if (rows.length !== expected.length || rows.some((row: YamlRecord, index: number) => row.name !== expected[index])) {
     throw invalid(COORDINATES_FILE, 'offices', `names [${names.join(', ')}] must be the ${GBP_FILE} offices [${expected.join(', ')}] in order; ${COORDINATES_REBUILD}`);
   }
   return { offices: rows.map((row: YamlRecord, index: number) => parseCoordinatesRow(row, profiles.offices[index]!)) };
