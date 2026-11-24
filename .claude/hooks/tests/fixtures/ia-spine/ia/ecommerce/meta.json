@@ -1,9 +1,9 @@
 {
   "case": "ecommerce",
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --case ecommerce",
-  "source_revision": "8cfa6e0d684f4371c49dc276baeba7bf4e7e045a",
-  "recorded_at": "2026-11-17T05:58:24.528Z",
-  "claude_version": "2.1.326 (Claude Code)",
+  "source_revision": "389a6f1846864c0163e13a5d237f39c52e42654c",
+  "recorded_at": "2026-11-24T21:25:26.225Z",
+  "claude_version": "2.1.331 (Claude Code)",
   "workspace": "website",
   "blueprint": "ecommerce-website",
   "phase": "information-architecture",
@@ -16,27 +16,27 @@
     "model": "claude-opus-5-5",
     "effort": "high"
   },
-  "session_id": "293c33ec-b980-43da-ad6c-403f09803f7d",
+  "session_id": "89efe2a3-0337-4b62-aa5d-89dcb6675f7a",
   "model_usage": {
     "claude-opus-5-5": {
-      "inputTokens": 37,
-      "outputTokens": 19162,
-      "cacheReadInputTokens": 1588777,
-      "cacheCreationInputTokens": 134190,
+      "inputTokens": 36,
+      "outputTokens": 18652,
+      "cacheReadInputTokens": 1716432,
+      "cacheCreationInputTokens": 145566,
       "webSearchRequests": 0,
-      "costUSD": 1.4392604000000002,
+      "costUSD": 1.5106573999999997,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 7808,
-      "cacheCreationEphemeral5mInputTokens": 111801,
-      "cacheCreationEphemeral1hInputTokens": 22389,
+      "thinkingTokens": 8722,
+      "cacheCreationEphemeral5mInputTokens": 123447,
+      "cacheCreationEphemeral1hInputTokens": 22119,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     }
   },
-  "total_cost_usd": 1.4392604000000002,
-  "wall_ms": 205207,
+  "total_cost_usd": 1.5106573999999997,
+  "wall_ms": 194201,
   "launch_command": [
     "claude",
     "-p",
@@ -49,6 +49,6 @@
     "Invoke the Skill tool with skill \"arch-create-ia\" and args \"/.spec/workspaces/website/orchestrator/handoffs/information-architecture.json\". Then stop.",
     "--dangerously-skip-permissions"
   ],
-  "ia_file": "ecommerce.md",
-  "log_rel": ".spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-ecommerce.md"
+  "ia_file": "fernhollow-tea-co.md",
+  "log_rel": ".spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-ecommerce.md"
 }

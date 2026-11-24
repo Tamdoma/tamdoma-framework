@@ -8,10 +8,10 @@
     ],
     "category": "architecture",
     "scope": "full",
-    "execution_log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md"
+    "execution_log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-buffalo.md"
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/qa-reports/",
-    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md"
+    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-24-ia-audit-accept.md"
   }
 }

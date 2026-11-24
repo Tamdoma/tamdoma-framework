@@ -1,64 +1,50 @@
 ---
 skill: arch-create-ia
-phase: information-architecture
-status: success
 result: DONE
 coverage: complete
-written: 2
-failed: 0
-warnings: 0
+status: success
 inventory:
-  - /.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml
-  - /.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml
+  - .spec/workspaces/website/deliverables/architecture/ia/competitors.yaml
+  - .spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml
 local_plans:
   - detection/competitors
   - mapping/title-suggestions
-started: "2026-11-17T10:10:00Z"
-completed: "2026-11-17T10:20:00Z"
 ---
 
-# arch-create-ia execution log (title suggestions)
+# arch-create-ia: competitor marks and title suggestions
 
 ## Summary
 
-Ran only `detection/competitors` then `mapping/title-suggestions`, as the handoff objective asks. Marked all 45 results of the 5 current reads in `report.yaml` and wrote title suggestions for the 5 due Buffalo services. `plan-pages.ts` exits 0 with and without `--suggestions`.
+Route `default` (local), targeted by the objective to two subroutines.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["detection/competitors", "mapping/title-suggestions"]
-  rationale: "Objective names these two subroutines only; no IA tree, navigation or page plan is in scope."
+  rationale: "Objective names only competitor marking and title suggestions; no IA tree, navigation or page plan is requested."
 ```
+
+- `detection/competitors`: 45 marks over the 5 current reads in `report.yaml` (page 1 only; no read saved page 2). Classes: `competitor` for local pest control businesses on their own sites (queencitypest.com, erieantcontrol.com, niagarabugguys.com, lakeshorepest.com, heatbros.com, wnyhornet.com), `directory` for yelp.com, angi.com, bbb.org, thumbtack.com, `article` for the reddit.com thread and the orkin.com how-to-choose guide. No result was identified as the client's own site (business records hold no domain).
+- `mapping/title-suggestions`: `plan-pages.ts` listed 5 due services (ants, wasps, pests, fleas as `unsure`, bed-bugs as `thin`). 2 suggestions, 3 `none`. `plan-pages.ts --suggestions` exits 0.
+- Stripping rule applied: brand words are the business name and host words that act as brand. The service's own words (ant) and the business type (pest control) are not stripped as brand words even when the host contains them. "Heat" in the Heat Bros title is neither, so it was stripped.
+- The Keyword Duplicate Check, Page Identity Stamp and `check-page-plan.ts` need an IA file, page plan and navigation. This objective writes none of them, so they were not run. The `plan-pages.ts` selection ran and exits 0.
 
 ## Deliverables Created
 
-- `/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml`: 45 marks, one per `{read, position}`.
-- `/.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml`: 2 suggestions, 3 none.
-
-## Marks
-
-- `competitor`: queencitypest.com, erieantcontrol.com, niagarabugguys.com, lakeshorepest.com, heatbros.com, wnyhornet.com (local pest firms on their own sites).
-- `directory`: yelp.com, angi.com, bbb.org, thumbtack.com.
-- `article`: reddit.com forum thread, orkin.com `/pests/how-to-choose` guide.
-- The bed bug read has 2 real competitors, below the threshold of 3, so it is thin.
-
-## Checks
-
-- `plan-pages.ts` (selection): exit 0. Due: ants, wasps, pests, fleas (`unsure`), bed-bugs (`thin`).
-- `plan-pages.ts --suggestions`: exit 0.
-- `check-page-plan.ts` and `check-keyword-duplicates.ts` were not run. Both need `[project].md`, `navigation.md` and `page-plan.yaml`, which this dispatch does not write. They run when the full IA is written.
+- `/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml`
+- `/.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml`
 
 ## Handoff Notes
 
 ### Decisions
 
-- Brand words are the distinctive words of the competitor's name. Generic business-type words inside a name ("Pest" in Queen City Pest Solutions and Lakeshore Pest) are kept, otherwise "Pest Control" would strip to "Control".
-- "Heat" is the distinctive word of Heat Bros, so it is stripped from "Bed Bug Heat Treatment".
+- No merges, model pairs, kept live URLs or homepage keyword choices in this run. All 10 service pairs are `keep` (0 shared competitors).
 
 ### Open
 
-- buffalo-ny / ants: suggest "ant exterminator" (volume 320) over current "ant control near me" (90). Source titles: "Ant Exterminator Buffalo NY | Queen City Pest Solutions", "Ant Exterminator in Buffalo - Erie Ant Control", "Carpenter Ant Removal | Niagara Bug Guys". 2 of 3 agree.
-- buffalo-ny / bed-bugs: suggest "bed bug treatment" (volume 210) over current "bed bug exterminator" (390). Thin read, one source title: "Bed Bug Heat Treatment Buffalo | Heat Bros". The current term has higher volume.
-- buffalo-ny / wasps: no suggestion (`no_agreement`). Stripped titles "wasp nest removal", "control services", "bee and yellow jacket help" share no term.
-- buffalo-ny / pests: no suggestion (`business_type_only`). Titles agree only on "pest control", the bare business type.
-- buffalo-ny / fleas: no suggestion (`no_titles`). The flea read saved no titles.
-- Pages `home` and `city/buffalo` have no read (`missing`). The page plan step handles them.
+- Title suggestion, ants (buffalo-ny): "ant exterminator", volume 320. Source titles: "Ant Exterminator Buffalo NY | Queen City Pest Solutions", "Ant Exterminator in Buffalo - Erie Ant Control", "Carpenter Ant Removal | Niagara Bug Guys". Current head term "ant control near me" (90).
+- Title suggestion, bed-bugs (buffalo-ny, thin read with 2 competitors): "bed bug treatment", volume 210. Source title: "Bed Bug Heat Treatment Buffalo | Heat Bros". Current head term "bed bug exterminator" (390).
+- No suggestion, wasps: `no_agreement`. Stripped titles "wasp nest removal", "hornet control services", "bee and yellow jacket help" share no term.
+- No suggestion, pests: `business_type_only`. Titles agree on "pest control", the bare business type.
+- No suggestion, fleas: `no_titles`. The read saved no titles.
+- Unread pages from the selection: `home` and `city/buffalo` (reason `missing`, no current read holds them).
+- No geo pages and no refused areas (`geo_areas` is empty).

@@ -1,0 +1,18 @@
+{
+  "session_id": "89efe2a3-0337-4b62-aa5d-89dcb6675f7a",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RxJ5r3-ia-spine-ia-nQbxFk-ia-ecommerce-consumer/89efe2a3-0337-4b62-aa5d-89dcb6675f7a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "ae223252-5ab7-4748-b131-5f3cb56ea597",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a493b6a45d178d14e",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-RxJ5r3-ia-spine-ia-nQbxFk-ia-ecommerce-consumer/89efe2a3-0337-4b62-aa5d-89dcb6675f7a/subagents/agent-a493b6a45d178d14e.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-ecommerce.md",
+  "background_tasks": [],
+  "session_crons": []
+}

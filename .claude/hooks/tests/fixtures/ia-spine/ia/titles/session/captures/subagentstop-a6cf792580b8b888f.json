@@ -1,0 +1,18 @@
+{
+  "session_id": "aaf1e850-8a67-49fd-a9e6-9f7fd6b3baf7",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-PiteAu-ia-spine-ia-iI8uwA-ia-titles-consumer/aaf1e850-8a67-49fd-a9e6-9f7fd6b3baf7.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9db7f422-e19d-472b-a20e-6c8040f7923b",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a6cf792580b8b888f",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-PiteAu-ia-spine-ia-iI8uwA-ia-titles-consumer/aaf1e850-8a67-49fd-a9e6-9f7fd6b3baf7/subagents/agent-a6cf792580b8b888f.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-titles.md",
+  "background_tasks": [],
+  "session_crons": []
+}

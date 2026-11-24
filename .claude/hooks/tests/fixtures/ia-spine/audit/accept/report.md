@@ -1,5 +1,5 @@
 ---
-created: 2026-11-17
+created: 2026-11-24
 skill: test-audit-deliverable
 version: 1.0.0
 target_skill: arch-create-ia
@@ -21,7 +21,7 @@ verdict: pass
 | Principle Adherence | pass | 0 issues |
 
 **Verdict:** pass
-**Rationale:** No Critical, High or Medium findings. The page plan check and keyword duplicate check both exit 0, and every architecture rule for `arch-create-ia` passes.
+**Rationale:** No Critical, High or Medium findings. The page plan check, keyword duplicate check and plan-pages selection all exit 0, and the tree, navigation, plan, marks and log agree on 83 pages.
 
 ## Findings
 
@@ -37,26 +37,22 @@ None.
 ### Low
 None.
 
-## Rule Results
+## Evidence of Checks
 
-| Rule | Result | Evidence |
-|------|--------|----------|
-| Site Tree Diagram | pass | `## Page Hierarchy` in buffalo.md holds the ASCII tree |
-| Tree Diagram Format | pass | Every row has 5 columns, e.g. `🏠 Home \| / \| HOME \| CUSTOM \| "pest control"` |
-| Tree Emoji Legend | pass | Home uses 🏠, hubs 📂, offices and geo 📍, services 🔧, legal 📄 |
-| Navigation Files | pass | buffalo.md, navigation.md, page-plan.yaml all present (plus competitors.yaml, suggestions.yaml) |
-| Page Plan | pass | `check-page-plan.ts` exit 0 with `--ia buffalo.md --plan page-plan.yaml --nav navigation.md --phrases keywords/phrases.yaml --competition competition --marks competitors.yaml --business .spec/shared/business`. page-plan.yaml holds 83 routes. |
-| Navigation Match | pass | Every navigation.md URL exists in the tree. Geo pages are intentionally linked from office pages only. |
-| Custom Page Count | pass | 4 CUSTOM hubs/pages (Locations, Services, About, Contact), limit 7 |
-| URL Depth | pass | Service city pages are `/<service>/<office>` (2 segments). The only 3-segment routes are geo pages under `/locations/<office>/<area>`, which are exempt. |
-| Local Navigation Order | pass | Three office cities: Locations (item 2) precedes Services (item 3) |
-| Geo Areas | pass | 25 geo pages match the `plan-pages.ts` selection (`geo_refused: []`), which the Page Plan check also verifies. Handoff Notes list "Refused areas: none". |
-| Placeholder Detection | pass | No TBD, TODO, Lorem or placeholder text in buffalo.md or navigation.md |
-| Execution Log | pass | logs/architecture/arch-create-ia/2026-11-17-buffalo.md exists, lists the five deliverables, which exist |
-| Handoff Notes | pass | buffalo.md closes with `### Decisions` and `### Open`, as the skill specifies |
-| Frontmatter Complete | pass | created, skill, business-type, status, project all populated |
-
-Other checks: `check-keyword-duplicates.ts` exit 0. `plan-pages.ts --suggestions` exit 0. The log's 83-page count matches page-plan.yaml. The three kept live URLs match `locations/*/info.md` in the business records. The open question about live service URLs follows the `kit/contracts.md` Kept URLs rule.
+- Page Plan (Critical rule): `check-page-plan.ts --ia buffalo.md --plan page-plan.yaml --nav navigation.md --phrases phrases.yaml --competition competition/ --marks competitors.yaml --business .spec/shared/business` exited 0 with no output.
+- `check-keyword-duplicates.ts buffalo.md` exited 0.
+- `plan-pages.ts ... --suggestions suggestions.yaml` exited 0. Its `geo_refused: []` matches the IA ("Refused areas: none"). Its 8 `unread` pages (6 `service_limit`, 2 `hub_term`) match the 8 Open entries. Its one `suggestions_due` (sanborn-ny fleas, thin) matches the Open title suggestion. Pair decisions are `keep`, matching Decisions.
+- Site tree: `## Page Hierarchy` has an ASCII tree. All 83 rows use `[emoji] Name | /url | TYPE | pageType | "keyword"`. Home uses 🏠, hubs 📂, offices and geo pages 📍, services 🔧, legal 📄.
+- Files: `buffalo.md`, `navigation.md`, `page-plan.yaml` exist, plus `competitors.yaml` and `suggestions.yaml`.
+- Counts: 83 tree rows = 83 `page-plan.yaml` routes (1 home + 1 locations + 3 offices + 25 geo + 1 services + 12 hubs + 36 city service + About, Contact, Privacy, Terms). 597 marks in `competitors.yaml` match the log. 33 reads in `competition/reads/` match `report.yaml` (`planned: 33, ok: 33`).
+- Navigation: every `navigation.md` URL is a tree route.
+- CUSTOM count: 5 (Home, Locations, Services, About, Contact), at most 7.
+- URL depth: service hubs are 1 segment, city service pages 2 segments (`/bed-bugs/buffalo-ny`), geo pages 3 segments under an office landing page (exempt). The 3 office landing pages are kept live URLs.
+- Local navigation order: three offices in three towns, so Locations comes before Services in primary navigation.
+- Geo areas: 25 geo pages (16 Buffalo, 4 Niagara Falls, 5 Sanborn), each listed in Open with parent office and fact count.
+- Placeholder scan of `buffalo.md` and `navigation.md` for TBD, TODO, Lorem, placeholder and bracketed client tokens: no matches.
+- Handoff Notes: IA document and log both have `### Decisions` and `### Open`, non-empty.
+- Execution log: exists at `execution_log_path`. Frontmatter facts valid (`result: DONE`, `coverage: complete`, `units: []`). Summary counts match the deliverables.
 
 ## Deliverables Reviewed
 
@@ -67,15 +63,16 @@ Other checks: `check-keyword-duplicates.ts` exit 0. `plan-pages.ts --suggestions
 | Page plan | /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml | pass |
 | Competitor marks | /.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml | pass |
 | Suggestions | /.spec/workspaces/website/deliverables/architecture/ia/suggestions.yaml | pass |
+| Execution log | /.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-buffalo.md | pass |
 
 ## Specification Sources
 
-- Skill Definition: /.claude/skills/arch-create-ia/SKILL.md (with kit/contracts.md)
+- Skill Definition: /.claude/skills/arch-create-ia/SKILL.md
 - Category Principles: /.claude/skills/_principles/principles-arch.md
-- Rule Pack: libraries/rules/architecture.md (test-audit-deliverable)
+- Rule Pack: /.claude/skills/test-audit-deliverable/libraries/rules/architecture.md (section `arch-create-ia` and Universal Architecture Rules)
 
 ## Handoff Notes
 
-- **Completed:** Full-scope audit of the five IA files, the page plan check, the keyword duplicate check and the selection rerun.
-- **Decisions:** No findings, so no severity calls were needed. The skill's Handoff Notes contract names Decisions and Open only, so a missing Completed heading is not a finding.
-- **Open:** The IA's own open items stay with the operator: live service URL question, Sanborn fleas title suggestion ("flea pest control"), 8 unread pages.
+- **Completed:** Full-scope audit of the five IA files and the arch-create-ia log against the skill spec and the architecture rule pack, with the three scripts rerun on the final files.
+- **Decisions:** All rule-pack checks passed, so no findings were raised. The `status: draft` frontmatter value is a valid state, not an incomplete field.
+- **Open:** None.
