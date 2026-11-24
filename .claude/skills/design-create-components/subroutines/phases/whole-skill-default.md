@@ -383,6 +383,15 @@ Scan the generated `_component-library.html` for styling. Components must be sty
 
 This gate prevents unstyled component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
 
+**Section Band Gate (BLOCKING):**
+Check every `comp-section-*` `comp-wrapper` keeps its `data-section` root as the wrapper's first element child (contracts.md Wrapper Rules). A band or wrap div outside the root is lost when dev-build-astro copies from the root (#842).
+
+```
+bun .claude/skills/design-create-components/scripts/verify-section-root-band.ts --library [output_path]/_component-library.html
+```
+
+- On any `SECTION_BAND_OUTSIDE_ROOT` line: `HALT: SECTION_BAND_OUTSIDE_ROOT: [component id] -- the band/wrap element sits outside the data-section root. Move the band inside the root, or merge the sections sharing the band into one section with two blocks, then re-run.`
+
 ### Final Step: Write Execution Log
 
 Write log exactly to: `handoff.outputs.log_path`
