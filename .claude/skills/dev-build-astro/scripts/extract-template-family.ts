@@ -113,6 +113,12 @@ function halt(code: string, detail: string): never {
   process.exit(1);
 }
 
+// Member-scoped halts name the member's writer page and the best anchor
+// line (<slug> <file>:<line>) so a review lane can attribute the failure.
+function memberHalt(page: WriterPage, code: string, line: number, detail: string): never {
+  halt(code, `${page.slug} ${page.relFile}:${line} ${detail}`);
+}
+
 function parseArgs(argv: string[]): CliArgs {
   const args: Record<string, string> = {};
   const flags = new Set<string>();
@@ -193,6 +199,16 @@ function normalizeRoute(route: string): string {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// Writer section ids a composition section declares, before
+// normalization (content_source/content_mapping; the "props" token is not
+// a source). Used to anchor member-scoped halts on sections whose
+// authority fails to normalize.
+function declaredSources(section: CompositionSection): string[] {
+  const raw = section.content_source ?? section.content_mapping;
+  const list = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw];
+  return list.filter((item): item is string => typeof item === 'string' && item !== 'props');
+}
 
 function declaredRoles(section: CompositionSection): string[] {
   if (Array.isArray(section.content_atoms)) {
@@ -313,7 +329,7 @@ function serializeData(data: unknown): string {
 function resolveSharedSourceSlices(
   sourceConsumers: Map<CompositionSection, string[]>,
   sectionsById: Map<string, WriterSection>,
-  slug: string
+  page: WriterPage
 ): Map<CompositionSection, Map<string, WriterUnit>> {
   const consumersBySource = new Map<string, CompositionSection[]>();
   const combinedSources = new Set<string>();
@@ -335,14 +351,14 @@ function resolveSharedSourceSlices(
         .map((heading) => units.filter((unit) => normalizeN1MatchText(unit.text) === normalizeN1MatchText(heading)))
         .find((candidates) => candidates.length > 0) ?? [];
       if (matches.length !== 1 || claimed.has(slugifyN1Heading(matches[0].text))) {
-        halt('N1_SOURCE_UNRESOLVED', `${slug}/${source}: order=${section.order}; available H3 headings: ${units.map((unit) => unit.text).join(', ')}`);
+        memberHalt(page, 'N1_SOURCE_UNRESOLVED', sectionsById.get(source)?.markerLine ?? 1, `${source}: order=${section.order}; available H3 headings: ${units.map((unit) => unit.text).join(', ')}`);
       }
       const unit = matches[0];
       claimed.add(slugifyN1Heading(unit.text));
       if (!bindings.has(section)) bindings.set(section, new Map());
       bindings.get(section)!.set(source, unit);
     }
-    console.log(`N1_SOURCE_SLICED: ${slug}/${source}: ${consumers.length} consumers`);
+    console.log(`N1_SOURCE_SLICED: ${page.slug}/${source}: ${consumers.length} consumers`);
   }
   return bindings;
 }
@@ -424,6 +440,16 @@ function derivePage(
 ): PageResult {
   const { sections: writerSections } = parseWriterSections(page.body, page.bodyOffset);
   const sectionById = new Map<string, WriterSection>(writerSections.map((s) => [s.id, s]));
+  const firstMarkerLine = writerSections[0]?.markerLine ?? 1;
+  // Anchor for member-scoped halts: the first present declared source's
+  // marker, else the page's first section marker (line 1 when unmarked).
+  const sectionAnchor = (sources: string[]): number => {
+    for (const source of sources) {
+      const markerLine = sectionById.get(source)?.markerLine;
+      if (markerLine !== undefined) return markerLine;
+    }
+    return firstMarkerLine;
+  };
   const misfits: Misfit[] = [];
   const fieldErrors: Array<{ cid: string; error: FieldError }> = [];
   const reported = new Set<string>();
@@ -453,14 +479,14 @@ function derivePage(
     } catch (error) {
       const cause = error as Error & { code?: string };
       if (cause.code === 'CONTENT_AUTHORITY_MISSING' && section.conditional) continue;
-      halt(cause.code ?? 'CONTENT_AUTHORITY_INVALID', `${page.slug}: ${cause.message}`);
+      memberHalt(page, cause.code ?? 'CONTENT_AUTHORITY_INVALID', sectionAnchor(declaredSources(section)), cause.message);
     }
     if (normalized.kind === 'writer') {
       for (const source of normalized.sources) referenced.add(source);
       sourceConsumers.set(section, normalized.sources);
     }
   }
-  const sliceBindings = resolveSharedSourceSlices(sourceConsumers, sectionById, page.slug);
+  const sliceBindings = resolveSharedSourceSlices(sourceConsumers, sectionById, page);
 
   const entries: Record<string, unknown> = {};
   const claimedConsumers = new Set<string>();
@@ -476,7 +502,7 @@ function derivePage(
         console.log(`INFO: conditional section (unmapped) absent on ${page.slug} - skipped`);
         continue;
       }
-      halt(cause.code ?? 'CONTENT_AUTHORITY_INVALID', `${page.slug}: ${cause.message}`);
+      memberHalt(page, cause.code ?? 'CONTENT_AUTHORITY_INVALID', sectionAnchor(declaredSources(section)), cause.message);
     }
     if (authority.kind === 'canonical') continue;
     const writerSources = authority.kind === 'writer' ? authority.sources : [];
@@ -487,7 +513,7 @@ function derivePage(
         console.log(`INFO: conditional section ${writerSources.join(', ')} absent on ${page.slug} - skipped`);
         continue;
       }
-      halt('UNRESOLVED_CONTENT_SOURCE', `${page.slug}: composition section order=${section.order} absent content source(s): ${absent.join(', ')}`);
+      memberHalt(page, 'UNRESOLVED_CONTENT_SOURCE', sectionAnchor(writerSources), `composition section order=${section.order} absent content source(s): ${absent.join(', ')}`);
     }
 
     let cid: string;
@@ -503,10 +529,10 @@ function derivePage(
         : consumerId(withSlice, authority);
     } catch (error) {
       const cause = error as Error & { code?: string };
-      halt(cause.code ?? 'CONSUMER_ID_INVALID', `${page.slug}: ${cause.message}`);
+      memberHalt(page, cause.code ?? 'CONSUMER_ID_INVALID', sectionAnchor(writerSources), cause.message);
     }
     if (claimedConsumers.has(cid)) {
-      halt('CONSUMER_ID_COLLISION', `${page.slug}: consumer ID "${cid}" resolves from more than one composition section`);
+      memberHalt(page, 'CONSUMER_ID_COLLISION', sectionAnchor(writerSources), `consumer ID "${cid}" resolves from more than one composition section`);
     }
     claimedConsumers.add(cid);
     if (typeof section.component !== 'string' || section.component.length === 0) {

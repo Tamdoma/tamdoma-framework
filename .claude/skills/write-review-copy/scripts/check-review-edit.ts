@@ -35,7 +35,7 @@ import { repoRelativePath, resolveRepoPathField, setRepoRootOverride } from '../
 export type ReviewLane = 'website' | 'landing' | 'pitch' | 'satellite';
 export type EditFinding = { kind: string; page: string; detail: string };
 
-type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; blank_sections: string[]; metadata_delimiters: number; approved_spans: string[] };
+type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; section_marker_lines: number[]; blank_sections: string[]; metadata_delimiters: number; approved_spans: string[] };
 type LandingPage = { kind: 'landing'; headings: string[]; page_titles: string[] };
 type PitchPage = { kind: 'pitch'; structure: JsonValue; empty_prose: string[] };
 type SatelliteBody = { kind: 'satellite-body'; sentinel_count: number; link_targets: string[] };
@@ -70,6 +70,7 @@ const websitePage = (text: string): WebsitePage => {
     sha256: createHash('sha256').update(text).digest('hex'),
     frontmatter: text.match(FRONTMATTER)?.[0] ?? '',
     section_ids: lines.flatMap((line) => line.match(SECTION_START)?.slice(1, 2) ?? []),
+    section_marker_lines: lines.flatMap((line, index) => (SECTION_START.test(line) ? [index + 1] : [])),
     blank_sections: splitSections(text).filter((section) => !hasSectionBody(section.body)).map((section) => section.id),
     metadata_delimiters: lines.filter((line) => line === METADATA_DELIMITER).length,
     approved_spans: text.match(APPROVED_SPAN) ?? [],
@@ -217,6 +218,15 @@ export function recordLane(lane: ReviewLane, target: string, selection?: Readonl
     : { lane, pages: Object.fromEntries(pages) };
 }
 
+// The marker line a section_markers_changed finding cites: the first
+// marker whose id moved (renames included), else the last marker in the
+// current page (line 1 when unmarked).
+const changedMarkerLine = (before: WebsitePage, after: WebsitePage): number => {
+  const at = after.section_ids.findIndex((id, index) => id !== before.section_ids[index]);
+  const index = at === -1 ? after.section_marker_lines.length - 1 : at;
+  return after.section_marker_lines[index] ?? 1;
+};
+
 const differ = (kind: string, page: string, before: unknown, after: unknown): EditFinding[] => {
   const b: string = JSON.stringify(before);
   const a: string = JSON.stringify(after);
@@ -239,7 +249,9 @@ const comparePage = (page: string, before: PageInvariants, after: PageInvariants
       const a = after as WebsitePage;
       return [
         ...differ('frontmatter_changed', page, before.frontmatter, a.frontmatter),
-        ...differ('section_markers_changed', page, before.section_ids, a.section_ids),
+        ...(JSON.stringify(before.section_ids) === JSON.stringify(a.section_ids)
+          ? []
+          : [{ kind: 'section_markers_changed', page: `${page}:${changedMarkerLine(before, a)}`, detail: `before=${JSON.stringify(before.section_ids)} after=${JSON.stringify(a.section_ids)}` }]),
         ...(a.metadata_delimiters === 1 ? [] : [{ kind: 'metadata_delimiter', page, detail: `count=${a.metadata_delimiters} expected=1` }]),
         ...differ('approved_text_changed', page, before.approved_spans, a.approved_spans),
         ...a.blank_sections.map((id) => ({ kind: 'section_blank', page, detail: id })),
@@ -331,6 +343,10 @@ const COPY_SHAPE_CODES: ReadonlySet<string> = new Set([
 ]);
 const PAGE_DATA_MISFIT: RegExp = /^PAGE_DATA_MISFIT (\S+) (\S+) (\S+):(\d+) ?(.*)$/;
 const SECTION_FIELD_EMPTY: RegExp = /^SECTION_FIELD_EMPTY: (\S+)\/(\S+):(\S+):(\S+)$/;
+// Member-scoped halts carry "<member-slug> <writer-file>:<line>" at the
+// start of the detail (extract-template-family memberHalt). A HALT line
+// without that prefix is family-wide.
+const MEMBER_HALT: RegExp = /^HALT: \S+: (\S+) (\S+:\d+)/;
 
 const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | undefined): EditFinding[] => {
   const workspace: string | undefined = workspaceRootFromTarget(target);
@@ -426,12 +442,19 @@ const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | 
         }
       }
       for (const memberFindings of misfitsByMember.values()) findings.push(...memberFindings);
-      // A structural halt is a HALT: line anywhere in stderr, or a non-zero run
-      // with zero parseable misfit lines at all: stderr passes through verbatim
-      // and the run lands as one binding_drift finding naming the family and
-      // its first HALT line.
+      // A member-scoped halt (HALT: CODE: <slug> <file>:<line> ...) becomes a
+      // binding_drift finding on the named member only when that member is
+      // reviewed; a halt on an unreviewed member adds nothing. Any other HALT
+      // line — or a non-zero run with zero parseable misfit lines at all — is
+      // family-wide: stderr passes through verbatim and the run lands as one
+      // binding_drift finding naming the family and its first HALT line.
       const haltLine: string | undefined = stderr.split('\n').find((line) => line.startsWith('HALT:'));
-      if (haltLine !== undefined || ((run.status ?? -1) !== 0 && misfitLines === 0)) {
+      const memberScopedHalt: RegExpMatchArray | null = haltLine?.match(MEMBER_HALT) ?? null;
+      if (memberScopedHalt !== null) {
+        if (reviewed(memberScopedHalt[1] ?? '')) {
+          findings.push({ kind: 'binding_drift', page: memberScopedHalt[1] ?? '', detail: haltLine ?? '' });
+        }
+      } else if (haltLine !== undefined || ((run.status ?? -1) !== 0 && misfitLines === 0)) {
         process.stderr.write(stderr);
         findings.push({ kind: 'binding_drift', page: template.key, detail: haltLine ?? `extractor exited ${run.status ?? 'spawn failure'}` });
       }
