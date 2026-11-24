@@ -750,7 +750,7 @@ test('a gate run without caps prints renewal quotes, prior spend and totals befo
   await writeRendererReviews();
   await addPriorRegisteredSite('45');
   openGate();
-  const stub = earlyCheckStub({ ok: true, verified: verifiedFor(RENDERER_SITES) });
+  const stub = earlyCheckStub({ ok: true, verified: verifiedFor(RENDERER_SITES, '25.00') });
   let thrown: Error | null = null;
   const text = await captureStdout(async () => {
     try {
@@ -762,18 +762,23 @@ test('a gate run without caps prints renewal quotes, prior spend and totals befo
   expect(thrown !== null && (thrown as Error).message.includes('PURCHASE_CAPS_MISSING'), 'expected PURCHASE_CAPS_MISSING, got: ' + String(thrown)).toBe(true);
   expect(getCheckpointGate() !== null, 'the gate stays unresolved').toBe(true);
   expect(stub.calls.length, 'the quote read ran once').toBe(1);
-  for (const siteId of RENDERER_SITES) {
-    expect(text.includes(siteId), 'the per-domain quote names ' + siteId).toBe(true);
-    expect(text.includes(siteId + '.renderer.example'), 'the per-domain quote names the domain').toBe(true);
+  const lines: string[] = text.split('\n');
+  const accounts: Array<{ siteId: string; accountId: string; registrationTotal: number }> = [
+    { siteId: 'site-1', accountId: '00000000000000000000000000000001', registrationTotal: 56.17 },
+    { siteId: 'site-2', accountId: '00000000000000000000000000000002', registrationTotal: 11.17 }
+  ];
+  for (const { siteId, accountId, registrationTotal } of accounts) {
+    const quote: string | undefined = lines.find((line) => line.startsWith(`quote: site_id=${siteId} `));
+    expect(quote).toContain(`name=${siteId}.renderer.example `);
+    expect(quote).toContain(`/${accountId} registration 11.17 renewal 25 USD`);
+    const total: string | undefined = lines.find((line) => line.startsWith(`account ${accountId}:`));
+    expect(total).toContain(`registration ${registrationTotal} USD, yearly renewal 25 USD`);
   }
-  expect(text.includes('registration'), 'registration is named').toBe(true);
-  expect(text.includes('renewal'), 'renewal is named').toBe(true);
-  expect(text.includes('11.17'), 'the quoted registration/renewal figure prints').toBe(true);
-  expect(text.includes('45'), 'the prior spend line prints').toBe(true);
-  expect(text.includes('67.34'), 'the registration total includes prior spend (45 + 11.17 + 11.17)').toBe(true);
-  expect(text.includes('22.34'), 'the renewal network total prints').toBe(true);
-  expect(text.includes('auto-renew') || text.includes('auto_renew'), 'the auto-renew line prints').toBe(true);
-  expect(text.includes('registry quote'), 'the line names today\'s registry quote').toBe(true);
+  expect(text).toContain('prior registration spend: 45 USD');
+  expect(text).toContain('registration total (prior spend included): 67.34 USD');
+  expect(text).toContain('yearly renewal total: 50 USD');
+  expect(text).toContain('auto-renew on');
+  expect(text).toContain("today's registry quote");
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
   expect(ledger.purchase_approval === undefined, 'no approval written').toBe(true);
   expect(ledger.current_state === 'awaiting_approval').toBe(true);
