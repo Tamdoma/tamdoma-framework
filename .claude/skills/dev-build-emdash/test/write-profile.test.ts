@@ -227,14 +227,17 @@ test("a layout-mounted overlay component keeps its mount in the converted layout
   expect(exitCode).toBe(0);
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
   // The fixture mounts ActionBar from a subdirectory import with props bound
-  // to an office value carrying an inline type specifier — Buffalo's real
-  // shape — but has no ContactPopup import: the converted layout keeps the
-  // real import specifier and the mount with its prop bindings, resolves the
-  // office const without treating its type annotation as a runtime need, and
-  // drops only the overlays the static layout did not mount.
+  // to an office value whose type specifier lives on the FOOTER import —
+  // Buffalo's real shape — but has no ContactPopup import: the converted
+  // layout keeps the real ActionBar specifier and the prop-bearing mount,
+  // carries the emitted declaration's type reference bound (the FooterOffice
+  // specifier must appear on the Footer import in emitted frontmatter, or
+  // astro check fails with TS2304), and drops only the overlays the static
+  // layout did not mount.
   expect(layout).toContain("from '../components/overlays/ActionBar.astro'");
   expect(layout).toContain("<ActionBar phone={barOffice.phone} phoneHref={barOffice.phoneHref} />");
   expect(layout).toContain("const barOffice");
+  expect(layout).toMatch(/import \{ type FooterOffice \} from '\.\.\/components\/Footer\.astro';/);
   expect(layout).not.toContain("ContactPopup");
 }, 120000);
 
@@ -249,15 +252,35 @@ test("an overlay mount bound through a src/data import refuses at the fit gate",
   const before = readFileSync(layoutPath, "utf8");
   await writeFile(layoutPath, before
     .replace("interface Props {", "import officeData from '../data/shared/office.json';\n\ninterface Props {")
-    .replace("const barOffice: BarOffice = { phone: '555-0100', phoneHref: 'tel:5550100' };",
-      "const barOffice: BarOffice = officeData as BarOffice;"));
+    .replace("const barOffice: FooterOffice = { phone: '555-0100', phoneHref: 'tel:5550100' };",
+      "const barOffice: FooterOffice = officeData as FooterOffice;"));
   const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
   // The office binding flows through src/data — data the converted layout
   // loses. The fit gate must refuse before any write; the mount must never
   // survive by copying the data import.
   expect(exitCode).toBe(1);
   expect(out).toContain("DATA_IMPORT_REMAINS");
-  expect(readFileSync(layoutPath, "utf8")).toContain("officeData as BarOffice");
+  expect(readFileSync(layoutPath, "utf8")).toContain("officeData as FooterOffice");
+}, 120000);
+
+test("an overlay mount bound through a dynamic src/data import refuses at the fit gate", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await mkdir(path.join(projectDir, "src", "data", "shared"), { recursive: true });
+  await writeFile(
+    path.join(projectDir, "src", "data", "shared", "office.json"),
+    JSON.stringify({ phone: "555-0199", phoneHref: "tel:5550199" }),
+  );
+  const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
+  const before = readFileSync(layoutPath, "utf8");
+  await writeFile(layoutPath, before.replace(
+    "const barOffice: FooterOffice = { phone: '555-0100', phoneHref: 'tel:5550100' };",
+    "const officeData = await import('../data/shared/office.json');\nconst barOffice: FooterOffice = officeData.default as FooterOffice;"));
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  // The documented await import('../data/...') pattern carries the same
+  // unsupported wiring as a declaration; the fit gate must refuse it too.
+  expect(exitCode).toBe(1);
+  expect(out).toContain("DATA_IMPORT_REMAINS");
+  expect(readFileSync(layoutPath, "utf8")).toContain("await import('../data/shared/office.json')");
 }, 120000);
 
 test("sender name and admin siteName fill from the site title, including $&, across reruns", async () => {

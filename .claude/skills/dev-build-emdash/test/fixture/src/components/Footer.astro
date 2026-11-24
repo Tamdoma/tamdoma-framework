@@ -1,6 +1,9 @@
 ---
 import siteChrome from '../data/shared/site-chrome.json';
 import navigation from '../data/shared/navigation.json';
+
+export type FooterOffice = { phone: string; phoneHref: string };
+
 const contact = siteChrome.contact;
 const items = navigation.desktop.items;
 const entryHref = (entry) => (typeof entry.href === 'string' ? entry.href : null);
