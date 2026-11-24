@@ -215,15 +215,17 @@ async function main(): Promise<void> {
               && held.conditions.every((condition) => condition.kind === 'child-not-terminal')
               && !held.conditions.some((condition) =>
                 (held.background_tasks ?? []).some((task) => task.id === condition.id));
-            const stopEvent = childOnly
-              ? ledgerEntry?.events.find((event, index) =>
-                  event.kind === 'stop' && lifecycleEventPosition(ledgerEntry, index) === held.stop_event_index)
+            const stopFact = childOnly
+              ? ledgerEntry?.events.map((event, index) => ({ event, position: lifecycleEventPosition(ledgerEntry, index) }))
+                  .find((fact) => fact.event.kind === 'stop' && fact.position === held.stop_event_index)
               : undefined;
-            const verdict = stopEvent !== undefined && freshState !== null && sessionId !== null
+            const verdict = stopFact !== undefined && freshState !== null && sessionId !== null
               ? rejudgeSuspendedWorkerStop(freshState, sessionId, forkedReceipt.agentId, {
-                  offer: stopEvent.offer,
+                  offer: stopFact.event.offer,
                   background_tasks: held.background_tasks,
-                  at: stopEvent.at
+                  at: stopFact.event.at,
+                  position: stopFact.position,
+                  child_positions: stopFact.event.child_positions
                 }, held.agent_transcript_path ?? null)
               : null;
             if (verdict !== null && verdict.outcome === 'terminal') {

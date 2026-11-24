@@ -608,6 +608,11 @@ export interface AgentLifecycleEvent {
   // The worker's last assistant message the judged stop carried; replay
   // feeds a not-offered worker's terminal evidence from it.
   message?: string;
+  // A stop's frozen child cut: for each child its agent had launched, the
+  // ledger position of that child's last event the judgment counted (-1
+  // when it counted none). Re-judging the stop counts exactly those child
+  // events, so ledger order decides and coinciding timestamps never do.
+  child_positions?: Record<string, number>;
 }
 
 export interface AgentLifecycleHandback {

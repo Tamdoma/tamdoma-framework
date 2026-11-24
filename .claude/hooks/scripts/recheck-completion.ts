@@ -342,7 +342,7 @@ function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch, 
   const verdict = evaluateAgentStopBefore(state, dispatch.session_id, agentId, {
     offer,
     background_tasks: tasks
-  }, latestStop.at, (childId, childEvents) =>
+  }, { position: stopIndex, at: latestStop.at, child_positions: latestStop.child_positions }, (childId, childEvents) =>
     proveAbsentChildTerminal(childId, dispatch.session_id, parentTranscript, latestStop.at, childEvents, tasks));
   if (verdict.outcome !== 'terminal') {
     return { refused: verdict.conditions.map(conditionReason).join('; ') };
