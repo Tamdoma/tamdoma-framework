@@ -1586,6 +1586,7 @@ describe('stage 5: candidate-binding function check', () => {
 // unit_id strings; routes come from the writer manifest unit or frontmatter.
 const EXTRACT_SCRIPT = path.join(ROOT, 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
 const DERIVED_PAGES = ['plumbing', 'drain-cleaning'];
+const DERIVATION_WRITER = path.join(FIXTURES, 'family', 'content');
 
 interface CompositionBindingSection {
   binding?: { props?: Record<string, unknown>; shown?: string[] };
@@ -1619,7 +1620,7 @@ function migratedServiceComposition(dir: string): string {
 // The derive script's fixed flag set minus mode: --check skips media-map
 // and component-map reads; write mode needs both (sections without
 // images[] declarations fold no media, so an empty media map is legal).
-function extractionArgs(root: string): string[] {
+function extractionArgs(root: string, writer: string): string[] {
   const members = path.join(root, 'members.json');
   fs.writeFileSync(members, JSON.stringify(DERIVED_PAGES));
   return [
@@ -1627,8 +1628,8 @@ function extractionArgs(root: string): string[] {
     '--family', 'services',
     '--composition', migratedServiceComposition(root),
     '--members', members,
-    '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
-    '--writer', path.join(FIXTURES, 'family', 'content'),
+    '--writer-manifest', path.join(writer, 'manifest.yaml'),
+    '--writer', writer,
   ];
 }
 
@@ -1641,7 +1642,7 @@ describe('stage 6: extract-template-family derivation', () => {
         $schema: 'site-media-map-v1', entries: {}, video_groups: {}, files: {},
       }));
       const result = spawnSync('bun', [
-        ...extractionArgs(tmp),
+        ...extractionArgs(tmp, DERIVATION_WRITER),
         '--site-media-map', siteMediaMap,
         '--component-map', COMPONENT_MAP_PATH,
         '--out', path.join(tmp, 'project'),
@@ -1686,10 +1687,29 @@ describe('stage 7: extract-template-family --check', () => {
   test('the derivation re-runs clean in check mode', () => {
     const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-derive-check-'));
     try {
-      const result = spawnSync('bun', [...extractionArgs(tmp), '--check'], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      const result = spawnSync('bun', [...extractionArgs(tmp, DERIVATION_WRITER), '--check'], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
       expect(result.stderr ?? '').not.toContain('PAGE_DATA_MISFIT');
       expect(result.stdout ?? '').not.toContain('PAGE_DATA_MISFIT');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('check mode rejects a missing bound writer section', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-derive-misfit-'));
+    try {
+      const writer: string = path.join(tmp, 'content');
+      fs.cpSync(DERIVATION_WRITER, writer, { recursive: true });
+      const plumbing: string = path.join(writer, 'writer', 'service-pages', 'plumbing.md');
+      const original: string = fs.readFileSync(plumbing, 'utf8');
+      const marker = '<!-- section: intro -->';
+      expect(original).toContain(marker);
+      fs.writeFileSync(plumbing, original.replace(marker, '<!-- section: unbound-intro -->'));
+
+      const result = spawnSync('bun', [...extractionArgs(tmp, writer), '--check'], { cwd: path.dirname(ROOT), encoding: 'utf8' });
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toMatch(/PAGE_DATA_MISFIT UNRESOLVED_CONTENT_SOURCE plumbing .*service-pages\/plumbing\.md:\d+ intro/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
