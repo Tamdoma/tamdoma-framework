@@ -10,7 +10,7 @@
 // refuses.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 export function assemblyBriefPath(contentDir: string, slug: string): string {
   const evidencePath = join(contentDir, 'evidence', `${slug}.json`);
@@ -32,7 +32,9 @@ export function main(args: string[]): number {
     process.stderr.write('usage: assembly-brief.ts <content_dir> <slug>\n');
     return 2;
   }
-  process.stdout.write(assemblyBriefPath(contentDir, slug) + '\n');
+  // Review handoffs carry repo-relative network paths; the printed command
+  // must work from any cwd, so the CLI resolves the result.
+  process.stdout.write(resolve(assemblyBriefPath(contentDir, slug)) + '\n');
   return 0;
 }
 
