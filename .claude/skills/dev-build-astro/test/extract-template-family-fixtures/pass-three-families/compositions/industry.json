@@ -4,9 +4,55 @@
   "pages": ["restaurants"],
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-hero-industry", "shape": "hero", "content_mapping": "hero", "props": { "eyebrow": "Acme Home Services" } },
-      { "order": 2, "component": "comp-section-process", "shape": "process-steps", "content_mapping": "process" },
-      { "order": 3, "component": "comp-section-links", "shape": "related-links", "content_mapping": "related" }
+      {
+        "order": 1,
+        "component": "comp-hero-industry",
+        "shape": "hero",
+        "content_mapping": "hero",
+        "props": { "eyebrow": "Acme Home Services" },
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-industry",
+          "props": {
+            "heading": { "ref": "hero" },
+            "content": { "ref": "hero" }
+          },
+          "shown": ["heading", "content"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-process",
+        "shape": "process-steps",
+        "content_mapping": "process",
+        "binding": {
+          "consumer_id": "process",
+          "sources": ["process"],
+          "component": "comp-section-process",
+          "props": {
+            "heading": { "ref": "process" },
+            "steps": { "ref": "process" }
+          },
+          "shown": ["heading", "steps"]
+        }
+      },
+      {
+        "order": 3,
+        "component": "comp-section-links",
+        "shape": "related-links",
+        "content_mapping": "related",
+        "binding": {
+          "consumer_id": "related",
+          "sources": ["related"],
+          "component": "comp-section-links",
+          "props": {
+            "heading": { "ref": "related" },
+            "items": { "ref": "related" }
+          },
+          "shown": ["heading", "items"]
+        }
+      }
     ]
   }
 }

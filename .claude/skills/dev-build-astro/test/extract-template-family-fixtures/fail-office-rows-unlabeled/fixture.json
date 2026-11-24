@@ -1,0 +1,10 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["OFFICE_ROWS_UNLABELED", "plumbing.md"]
+    }
+  ]
+}

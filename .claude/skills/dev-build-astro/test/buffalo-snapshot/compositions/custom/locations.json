@@ -1,0 +1,204 @@
+{
+  "$schema": "composition-v1",
+  "page": "/locations",
+  "pageType": "CUSTOM",
+  "title": "Our Offices and Service Areas",
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-hero-centered",
+      "variant": "image",
+      "rationale": "Hub page hero on the brand surface, centered H1, two paragraphs and one red CTA. The writer CTA (Call Now For Same-Day Service, tel link) fills the cta prop. The ghost phone button is verbatim component markup. Image variant with its existing scene photo.",
+      "content_source": "hero-centered",
+      "shape": "hero",
+      "binding": {
+        "consumer_id": "hero-centered",
+        "sources": [
+          "hero-centered"
+        ],
+        "component": "comp-section-hero-centered",
+        "props": {
+          "heading": {
+            "ref": "hero-centered"
+          },
+          "content": {
+            "ref": "hero-centered"
+          },
+          "cta": {
+            "ref": "hero-centered"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "cta",
+          "image"
+        ]
+      },
+      "background": {
+        "component_owned": {
+          "component": "comp-section-hero-centered",
+          "variant": "image"
+        }
+      },
+      "decorations": [],
+      "wrapper": null,
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+          "alt": "Branded pest control truck parked in a home driveway"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "component": "comp-section-office-directory",
+      "variant": "base",
+      "rationale": "Three office H3 blocks with address, phone, hours and rating map to the three-card office directory. The writer section has no intro paragraph, so intro is not shown.",
+      "content_source": "location-details",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "location-details",
+        "sources": [
+          "location-details"
+        ],
+        "component": "comp-section-office-directory",
+        "props": {
+          "heading": {
+            "ref": "location-details"
+          },
+          "items": {
+            "ref": "location-details"
+          }
+        },
+        "shown": [
+          "heading",
+          "items"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-section-cta-banner",
+      "variant": "base",
+      "rationale": "Deep centered banner from the approved design. This page mounts no inspection form, so the 'Request an inspection' button targets /contact, where the form lives, instead of #inspection-form. Flagged for review.",
+      "content_source": "cta-banner",
+      "shape": "cta",
+      "props": {
+        "ctaText": "Call 716-800-2847",
+        "ctaHref": "tel:+17168002847",
+        "secondaryCtaText": "Request an inspection",
+        "secondaryCtaHref": "/contact"
+      },
+      "binding": {
+        "consumer_id": "cta-banner",
+        "sources": [
+          "cta-banner"
+        ],
+        "component": "comp-section-cta-banner",
+        "props": {
+          "heading": {
+            "ref": "cta-banner"
+          },
+          "body": {
+            "ref": "cta-banner"
+          },
+          "ctaText": {
+            "literal": "Call 716-800-2847"
+          },
+          "ctaHref": {
+            "literal": "tel:+17168002847"
+          },
+          "secondaryCtaText": {
+            "literal": "Request an inspection"
+          },
+          "secondaryCtaHref": {
+            "literal": "/contact"
+          }
+        },
+        "shown": [
+          "heading",
+          "body",
+          "ctaText",
+          "ctaHref",
+          "secondaryCtaText",
+          "secondaryCtaHref"
+        ]
+      },
+      "background": "deep",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 4,
+      "component": "comp-section-service-area-map",
+      "variant": "base",
+      "rationale": "Office-grouped town tiles: one group per H3 (Served from Buffalo, Niagara Falls, Sanborn). Group mode only, so the flat items list and intro are not shown. Plain related-route listing, not a canonical geo surface.",
+      "content_source": "service-area-map",
+      "shape": "child-listing",
+      "binding": {
+        "consumer_id": "service-area-map",
+        "sources": [
+          "service-area-map"
+        ],
+        "component": "comp-section-service-area-map",
+        "props": {
+          "heading": {
+            "ref": "service-area-map"
+          },
+          "groups": {
+            "ref": "service-area-map"
+          }
+        },
+        "shown": [
+          "heading",
+          "groups"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

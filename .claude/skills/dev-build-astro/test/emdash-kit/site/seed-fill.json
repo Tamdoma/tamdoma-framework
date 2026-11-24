@@ -46,8 +46,8 @@
           "required": true
         },
         {
-          "slug": "body",
-          "label": "Body",
+          "slug": "content",
+          "label": "Content",
           "type": "text"
         },
         {
@@ -167,8 +167,8 @@
           "required": true
         },
         {
-          "slug": "body",
-          "label": "Body",
+          "slug": "content",
+          "label": "Content",
           "type": "text"
         },
         {
@@ -280,13 +280,13 @@
               "type": "text"
             },
             {
-              "slug": "body",
-              "label": "Body",
+              "slug": "content",
+              "label": "Content",
               "type": "text"
             },
             {
-              "slug": "blocks",
-              "label": "Blocks",
+              "slug": "items",
+              "label": "Items",
               "type": "repeater",
               "validation": {
                 "subFields": [
@@ -299,11 +299,6 @@
                     "slug": "content",
                     "label": "Content",
                     "type": "text"
-                  },
-                  {
-                    "slug": "shape",
-                    "label": "Shape",
-                    "type": "string"
                   }
                 ]
               }
@@ -321,13 +316,13 @@
           "version": 1,
           "fields": [
             {
-              "slug": "headline",
-              "label": "Headline",
+              "slug": "heading",
+              "label": "Heading",
               "type": "string"
             },
             {
-              "slug": "body",
-              "label": "Body",
+              "slug": "content",
+              "label": "Content",
               "type": "text"
             },
             {
@@ -389,71 +384,48 @@
           "version": 1,
           "fields": [
             {
-              "slug": "images",
-              "label": "Images",
+              "slug": "photos",
+              "label": "Photos",
               "type": "repeater",
               "validation": {
                 "subFields": [
                   {
-                    "slug": "slot",
-                    "label": "Slot",
-                    "type": "string"
+                    "slug": "heading",
+                    "label": "Heading",
+                    "type": "text"
                   },
                   {
-                    "slug": "media_path",
+                    "slug": "caption",
+                    "label": "Caption",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "src",
                     "label": "Image",
-                    "type": "image"
+                    "type": "string"
                   },
                   {
-                    "slug": "media_path_alt",
-                    "label": "Image alt text",
+                    "slug": "alt",
+                    "label": "Alt text",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "width",
+                    "label": "Width",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "height",
+                    "label": "Height",
+                    "type": "string"
+                  },
+                  {
+                    "slug": "candidates",
+                    "label": "Image candidates",
                     "type": "string"
                   }
                 ]
               }
-            },
-            {
-              "slug": "items",
-              "label": "Items",
-              "type": "repeater",
-              "validation": {
-                "subFields": [
-                  {
-                    "slug": "title",
-                    "label": "Title",
-                    "type": "string"
-                  },
-                  {
-                    "slug": "description",
-                    "label": "Description",
-                    "type": "text"
-                  }
-                ]
-              }
-            },
-            {
-              "slug": "blocks",
-              "label": "Blocks",
-              "type": "repeater",
-              "validation": {
-                "subFields": [
-                  {
-                    "slug": "content",
-                    "label": "Content",
-                    "type": "text"
-                  },
-                  {
-                    "slug": "shape",
-                    "label": "Shape",
-                    "type": "string"
-                  }
-                ]
-              }
-            },
-            {
-              "slug": "disclaimer",
-              "label": "Disclaimer",
-              "type": "text"
             }
           ]
         }
@@ -570,7 +542,6 @@
           "eyebrow": "Fixture eyebrow",
           "heading": "Fixture Site heading",
           "subheadline": "A fixture subheadline for the e2e run",
-          "body": "Fixture body copy.",
           "cta_text": "See the sale",
           "cta_href": "/spring-sale",
           "kind": "landing",
@@ -587,12 +558,11 @@
               "_type": "body_prose",
               "_key": "bp-home-1",
               "heading": "Fixture prose heading",
-              "body": "Fixture prose body.",
-              "blocks": [
+              "content": "Fixture prose body.",
+              "items": [
                 {
                   "heading": "Fixture sub-block heading",
-                  "content": "Fixture prose content.",
-                  "shape": "paragraphs"
+                  "content": "Fixture prose content."
                 }
               ]
             },
@@ -614,43 +584,20 @@
             {
               "_type": "client_gallery",
               "_key": "cg-home-1",
-              "images": [
+              "photos": [
                 {
-                  "slot": "logo",
-                  "media_path": {
-                    "$media": {
-                      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
-                      "alt": "Fixture dice",
-                      "filename": "dice.png"
-                    }
-                  },
-                  "media_path_alt": "Fixture dice"
+                  "heading": "Fixture client logo",
+                  "caption": "Fixture dice",
+                  "src": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                  "alt": "Fixture dice"
                 },
                 {
-                  "slot": "card",
-                  "media_path": {
-                    "$media": {
-                      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
-                      "alt": "Fixture dice two",
-                      "filename": "dice-two.png"
-                    }
-                  },
-                  "media_path_alt": "Fixture dice two"
+                  "heading": "Fixture client card",
+                  "caption": "Fixture dice two",
+                  "src": "https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png",
+                  "alt": "Fixture dice two"
                 }
-              ],
-              "items": [
-                {
-                  "title": "Fixture clients",
-                  "description": "Fixture client logos."
-                }
-              ],
-              "blocks": [
-                {
-                  "content": "Fixture client gallery content.",
-                  "shape": "cards"
-                }
-              ],
-              "disclaimer": "Fixture disclaimer."
+              ]
             },
             {
               "_type": "plain_image",
@@ -666,7 +613,8 @@
               "probe_path": "/_emdash/api/media/file/probe-string.png",
               "probe_path_alt": "Fixture probe string"
             }
-          ]
+          ],
+          "content": "Fixture body copy."
         }
       },
       {
@@ -684,11 +632,10 @@
               "_type": "body_prose",
               "_key": "bp-about-1",
               "heading": "About heading",
-              "body": "About body.",
-              "blocks": [
+              "content": "About body.",
+              "items": [
                 {
-                  "content": "About content.",
-                  "shape": "paragraphs"
+                  "content": "About content."
                 }
               ]
             }
@@ -731,11 +678,10 @@
               "_type": "body_prose",
               "_key": "bp-south-1",
               "heading": "South Town heading",
-              "body": "South Town body.",
-              "blocks": [
+              "content": "South Town body.",
+              "items": [
                 {
-                  "content": "South Town content.",
-                  "shape": "paragraphs"
+                  "content": "South Town content."
                 }
               ]
             }
@@ -753,19 +699,19 @@
           "eyebrow": "Offer",
           "heading": "Spring Sale headline",
           "subheadline": "Fixture offer subheadline",
-          "body": "Fixture offer body.",
           "cta_text": "Claim the offer",
           "cta_href": "/spring-sale",
           "blocks": [
             {
               "_type": "cta",
               "_key": "cta-offer-1",
-              "headline": "Sale ends soon",
-              "body": "Fixture offer CTA body.",
               "cta_text": "Claim now",
-              "cta_href": "/spring-sale"
+              "cta_href": "/spring-sale",
+              "heading": "Sale ends soon",
+              "content": "Fixture offer CTA body."
             }
-          ]
+          ],
+          "content": "Fixture offer body."
         }
       }
     ],

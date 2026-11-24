@@ -1,0 +1,16 @@
+{
+  "revision": "fix-manifest-1",
+  "pool_revision": "fix-pool-1",
+  "slots": [
+    {
+      "page": "plumbing",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": ".spec/shared/business/media/photos/hero-plumbing.jpg",
+        "derivative_hash": "oh-hero",
+        "pool_revision": "fix-pool-1"
+      }
+    }
+  ]
+}

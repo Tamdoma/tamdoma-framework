@@ -6,8 +6,16 @@
  *   fixture.json     — families to run, expected outputs, absent files, expected halt text
  *   writer/          — writer deliverable markdown (the runner derives writer-manifest.yaml from it)
  *   compositions/    — template-composition-v1 JSON per family; its pages[] becomes --members
+ *                      (compositions/assignment-manifest.json is passed via --assignment-manifest)
  *   meta-lookup.json — optional route-keyed meta lookup
+ *   site-media-map.json / _component-map.json — optional image-fold inputs; write-mode runs
+ *                      always pass both flags, and the runner writes empty stubs when the
+ *                      fixture lacks them so required-flag validation still exercises.
+ *                      A family run carrying "noFold": true skips the fold flags entirely.
  *   expected/        — golden data files (pass cases)
+ *
+ * A family run carrying "check": true spawns with --check instead of --out and
+ * asserts expectStatus/expectIncludes the same way; it never touches expected/.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,6 +33,8 @@ interface FamilyRun {
   composition: string;
   expectStatus: 'pass' | 'fail';
   expectIncludes?: string[];
+  check?: boolean;
+  noFold?: boolean;
 }
 
 interface Fixture {
@@ -78,8 +88,18 @@ function runExtraction(root: string, fixture: Fixture, run: FamilyRun): { status
     '--members', membersPath,
     '--writer-manifest', join(root, 'writer', 'manifest.yaml'),
     '--writer', join(root, 'writer'),
-    '--out', join(root, 'project'),
   ];
+  if (run.check === true) {
+    args.push('--check');
+  } else {
+    args.push('--out', join(root, 'project'));
+    if (run.noFold !== true) {
+      args.push('--site-media-map', join(root, 'site-media-map.json'));
+      args.push('--component-map', join(root, '_component-map.json'));
+      const assignmentManifest = join(root, 'compositions', 'assignment-manifest.json');
+      if (existsSync(assignmentManifest)) args.push('--assignment-manifest', assignmentManifest);
+    }
+  }
   if (fixture.metaLookup === true) args.push('--meta-lookup', join(root, 'meta-lookup.json'));
   const result = spawnSync('bun', args, { cwd: repoRoot, encoding: 'utf8' });
   return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
@@ -109,12 +129,36 @@ for (const name of readdirSync(fixtureRoot, { withFileTypes: true })
     const source = join(fixtureDir, dir);
     if (existsSync(source)) cpSync(source, join(root, dir), { recursive: true });
   }
+  for (const file of ['site-media-map.json', '_component-map.json']) {
+    const source = join(fixtureDir, file);
+    if (existsSync(source)) cpSync(source, join(root, file));
+  }
+  if (!existsSync(join(root, 'site-media-map.json'))) {
+    writeFileSync(join(root, 'site-media-map.json'), '{"schema":"site-media-map-v1","entries":{},"video_groups":{},"files":{}}');
+  }
+  if (!existsSync(join(root, '_component-map.json'))) {
+    writeFileSync(join(root, '_component-map.json'), '{"$schema":"component-map-v1","components":{}}');
+  }
   writeWriterManifest(join(root, 'writer'));
   const metaLookupSource = join(fixtureDir, 'meta-lookup.json');
   if (existsSync(metaLookupSource)) cpSync(metaLookupSource, join(root, 'meta-lookup.json'));
 
   for (const run of fixture.families) {
     const first = runExtraction(root, fixture, run);
+    if (run.check === true) {
+      if (run.expectStatus === 'fail') {
+        assert(first.status !== 0, `${name}/${run.family} expected non-zero exit\n${first.output}`);
+      } else {
+        assert(first.status === 0, `${name}/${run.family} expected exit 0\n${first.output}`);
+      }
+      for (const expected of run.expectIncludes ?? []) {
+        assert(
+          first.output.includes(expected),
+          `${name}/${run.family} expected output to include ${expected}\n${first.output}`
+        );
+      }
+      continue;
+    }
     if (run.expectStatus === 'fail') {
       assert(first.status !== 0, `${name}/${run.family} expected non-zero exit\n${first.output}`);
       for (const expected of run.expectIncludes ?? []) {

@@ -9,9 +9,8 @@ route: /services/plumbing/
 target_location: Harrison
 ---
 
-# Plumbing Services in Harrison
-
 <!-- section: hero -->
+# Plumbing Services in Harrison
 
 Fast, licensed plumbing for Harrison homes and businesses.
 
@@ -30,8 +29,6 @@ Water heaters, filtration systems, and full repiping.
 <!-- section: cta -->
 
 ## Ready When You Are
-
-### Schedule Service
 
 Call today for same-week plumbing appointments in Harrison.
 

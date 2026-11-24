@@ -3,7 +3,7 @@
   "slug": "homepage",
   "expectStatus": "fail",
   "expectIncludes": [
-    "SECTION_FIELD_EMPTY:homepage/related-links:related-links:links"
+    "SECTION_FIELD_EMPTY:homepage/related-links:related-links:items"
   ],
   "composition": {
     "$schema": "composition-v1",
@@ -27,7 +27,7 @@
         "sectionId": "related-links",
         "parseStatus": "structured",
         "component": "comp-related-links",
-        "links": [],
+        "items": [],
         "blocks": []
       }
     }

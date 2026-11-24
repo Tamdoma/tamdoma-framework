@@ -24,9 +24,9 @@
         "sectionId": "related-links",
         "parseStatus": "structured",
         "component": "comp-related-links",
-        "links": [
-          { "label": "Plumbing", "href": "/services/plumbing/" },
-          { "label": "Electrical", "href": "/services/electrical/" }
+        "items": [
+          { "title": "Plumbing", "href": "/services/plumbing/" },
+          { "title": "Electrical", "href": "/services/electrical/" }
         ],
         "blocks": []
       }

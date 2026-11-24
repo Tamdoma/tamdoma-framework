@@ -4,16 +4,72 @@
   "pages": ["harrison"],
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-hero-location", "shape": "hero", "content_mapping": "hero", "props": { "eyebrow": "Acme Home Services" } },
-      { "order": 2, "component": "comp-section-stats", "shape": "stats", "content_mapping": "stats" },
+      {
+        "order": 1,
+        "component": "comp-hero-location",
+        "shape": "hero",
+        "content_mapping": "hero",
+        "props": { "eyebrow": "Acme Home Services" },
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-location",
+          "props": {
+            "heading": { "ref": "hero" },
+            "content": { "ref": "hero" }
+          },
+          "shown": ["heading", "content"]
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-stats",
+        "shape": "stats",
+        "content_mapping": "stats",
+        "binding": {
+          "consumer_id": "stats",
+          "sources": ["stats"],
+          "component": "comp-section-stats",
+          "props": {
+            "stats": { "ref": "stats" }
+          },
+          "shown": ["stats"]
+        }
+      },
       {
         "order": 3,
         "component": "comp-section-gallery",
         "shape": "client-gallery",
         "content_mapping": "gallery",
+        "binding": {
+          "consumer_id": "gallery",
+          "sources": ["gallery"],
+          "component": "comp-section-gallery",
+          "props": {
+            "headline": { "ref": "gallery" },
+            "photos": { "ref": "gallery" }
+          },
+          "shown": ["headline", "photos"]
+        },
         "images": [
-          { "slot": "card-1", "media_path": "/.spec/shared/business/media/photos/harrison-1.jpg" },
-          { "slot": "card-2", "media_path": "/.spec/shared/business/media/photos/harrison-2.jpg" }
+          {
+            "slot": "card-1",
+            "by_page": {
+              "harrison": {
+                "media_path": ".spec/shared/business/media/photos/harrison-card-a.jpg",
+                "alt": "Kitchen repipe project in Harrison"
+              }
+            }
+          },
+          {
+            "slot": "card-2",
+            "by_page": {
+              "harrison": {
+                "media_path": ".spec/shared/business/media/photos/harrison-card-b.jpg",
+                "alt": "Bathroom remodel in Harrison"
+              }
+            }
+          }
         ]
       }
     ]

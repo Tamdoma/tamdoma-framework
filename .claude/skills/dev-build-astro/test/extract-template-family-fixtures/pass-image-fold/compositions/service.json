@@ -1,0 +1,37 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero-service",
+        "shape": "hero",
+        "variant": "image",
+        "content_mapping": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-service",
+          "props": {
+            "heading": { "ref": "hero" },
+            "content": { "ref": "hero" }
+          },
+          "shown": ["heading", "content"]
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "plumbing": {
+                "media_path": ".spec/shared/business/media/photos/hero-plumbing.jpg",
+                "alt": "Licensed plumber repairing a pipe under a Harrison sink"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

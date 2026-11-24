@@ -1,0 +1,22 @@
+{
+  "slug": "plumbing",
+  "route": "/services/plumbing",
+  "pageType": "TEMPLATE",
+  "service-body": {
+    "sectionId": "service-body",
+    "parseStatus": "structured",
+    "component": "comp-section-content",
+    "heading": "What We Cover",
+    "content": "Intro paragraph for the service body.",
+    "items": [
+      {
+        "heading": "Repairs",
+        "content": "Detail paragraph for repairs."
+      },
+      {
+        "heading": "Installations",
+        "content": "Detail paragraph for installations."
+      }
+    ]
+  }
+}

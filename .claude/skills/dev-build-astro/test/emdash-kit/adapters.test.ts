@@ -385,7 +385,7 @@ test("round trip: contract -> generated map -> seed-shaped stored values -> sect
   };
 
   const faq = mapRow("faq");
-  expect(faq.fields.map((field) => field.name)).toEqual(["heading", "items"]);
+  expect(faq.fields.map((field) => field.name)).toEqual(["heading", "items", "outro"]);
   const faqItems = faq.fields.find((field) => field.name === "items");
   expect(faqItems?.type).toBe("repeater");
   expect(faqItems?.items?.map((item) => item.name)).toEqual(["question", "answer"]);
@@ -398,6 +398,7 @@ test("round trip: contract -> generated map -> seed-shaped stored values -> sect
       { question: "First fixture question?", answer: "First fixture answer." },
       { question: "Second fixture question?", answer: "Second fixture answer." },
     ],
+    outro: "Fixture FAQ outro.",
   };
   const faqProps = blockToSectionProps(storedFaq);
   expect(faqProps).toEqual({
@@ -406,98 +407,109 @@ test("round trip: contract -> generated map -> seed-shaped stored values -> sect
       { question: "First fixture question?", answer: "First fixture answer." },
       { question: "Second fixture question?", answer: "Second fixture answer." },
     ],
+    outro: "Fixture FAQ outro.",
   });
   for (const key of Object.keys(faqProps)) {
     expect(
-      SECTION_SHAPE_BY_ROLE.faq.component_props as readonly string[],
+      Object.keys(SECTION_SHAPE_BY_ROLE.faq.component_props),
       `faq prop ${key}`,
     ).toContain(key);
   }
 
   const gallery = mapRow("client-gallery");
-  const images = gallery.fields.find((field) => field.name === "images");
-  expect(images?.type).toBe("repeater");
-  expect(images?.items?.map((item) => item.name)).toEqual([
-    "slot",
-    "media_path",
-    "media_path_alt",
+  const photos = gallery.fields.find((field) => field.name === "photos");
+  expect(photos?.type).toBe("repeater");
+  expect(photos?.items?.map((item) => item.name)).toEqual([
+    "heading",
+    "caption",
+    "src",
+    "alt",
+    "width",
+    "height",
+    "candidates",
   ]);
 
   const storedGallery = {
     _type: "client_gallery",
     _key: "cg-1",
-    images: [
+    headline: "Fixture gallery",
+    subhead: "Fixture gallery subhead.",
+    photos: [
       {
-        slot: "logo",
-        media_path: { provider: "cloudflare-images", id: "med_1", width: 800, height: 600 },
-        media_path_alt: "Fixture client logo",
+        heading: "Fixture client logo",
+        caption: "Fixture client logo caption.",
+        src: "/images/client-logo.png",
+        alt: "Fixture client logo",
+        width: "800",
+        height: "600",
+        candidates: "/images/client-logo.png 1x",
       },
       {
-        slot: "card",
-        media_path: { provider: "cloudflare-images", id: "med_2", width: 800, height: 600 },
-        media_path_alt: "Fixture client card",
+        heading: "Fixture client card",
+        caption: "Fixture client card caption.",
+        src: "/images/client-card.png",
+        alt: "Fixture client card",
+        width: "800",
+        height: "600",
+        candidates: "/images/client-card.png 1x",
       },
     ],
-    items: [{ title: "Fixture clients", description: "Fixture client logos." }],
-    blocks: [{ content: "Fixture gallery content.", shape: "cards" }],
-    disclaimer: "Fixture disclaimer.",
   };
   const galleryProps = blockToSectionProps(storedGallery);
   expect(galleryProps).toEqual({
-    images: [
+    headline: "Fixture gallery",
+    subhead: "Fixture gallery subhead.",
+    photos: [
       {
-        slot: "logo",
-        mediaPath: {
-          provider: "cloudflare-images",
-          id: "med_1",
-          width: 800,
-          height: 600,
-          alt: "Fixture client logo",
-        },
+        heading: "Fixture client logo",
+        caption: "Fixture client logo caption.",
+        src: "/images/client-logo.png",
+        alt: "Fixture client logo",
+        width: "800",
+        height: "600",
+        candidates: "/images/client-logo.png 1x",
       },
       {
-        slot: "card",
-        mediaPath: {
-          provider: "cloudflare-images",
-          id: "med_2",
-          width: 800,
-          height: 600,
-          alt: "Fixture client card",
-        },
+        heading: "Fixture client card",
+        caption: "Fixture client card caption.",
+        src: "/images/client-card.png",
+        alt: "Fixture client card",
+        width: "800",
+        height: "600",
+        candidates: "/images/client-card.png 1x",
       },
     ],
-    items: [{ title: "Fixture clients", description: "Fixture client logos." }],
-    blocks: [{ content: "Fixture gallery content.", shape: "cards" }],
-    disclaimer: "Fixture disclaimer.",
   });
   for (const key of Object.keys(galleryProps)) {
     expect(
-      SECTION_SHAPE_BY_ROLE["client-gallery"].component_props as readonly string[],
+      Object.keys(SECTION_SHAPE_BY_ROLE["client-gallery"].component_props),
       `gallery prop ${key}`,
     ).toContain(key);
   }
 
-  // body-prose sub-blocks round-trip with their shape sub-field.
+  // body-prose prose units round-trip under the items repeater.
   const proseProps = blockToSectionProps({
     _type: "body_prose",
     heading: "Prose",
-    body: "Body.",
-    blocks: [
-      { heading: "H3", content: "First.", shape: "paragraphs" },
-      { content: "Second.", shape: "paragraphs" },
+    content: "Body.",
+    intro: "Intro.",
+    items: [
+      { heading: "H3", content: "First." },
+      { content: "Second." },
     ],
   });
   expect(proseProps).toEqual({
     heading: "Prose",
-    body: "Body.",
-    blocks: [
-      { heading: "H3", content: "First.", shape: "paragraphs" },
-      { content: "Second.", shape: "paragraphs" },
+    content: "Body.",
+    intro: "Intro.",
+    items: [
+      { heading: "H3", content: "First." },
+      { content: "Second." },
     ],
   });
   for (const key of Object.keys(proseProps)) {
     expect(
-      SECTION_SHAPE_BY_ROLE["body-prose"].component_props as readonly string[],
+      Object.keys(SECTION_SHAPE_BY_ROLE["body-prose"].component_props),
       `prose prop ${key}`,
     ).toContain(key);
   }

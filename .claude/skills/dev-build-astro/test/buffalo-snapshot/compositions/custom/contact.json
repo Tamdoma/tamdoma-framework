@@ -1,0 +1,169 @@
+{
+  "$schema": "composition-v1",
+  "page": "/contact",
+  "pageType": "CUSTOM",
+  "title": "Contact Buffalo Exterminators",
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-hero-centered",
+      "variant": "image",
+      "rationale": "Hub hero image variant with the client photo of a technician treating a basement (operator Q7 b, 2026-11-22): he stays in frame at 1440 and 360 and the shirt logo sits left of the centered H1. hero-minimal has no image variant, so the hero moves to hero-centered. The writer call line (tel link) fills cta.",
+      "content_source": "hero-minimal",
+      "shape": "hero",
+      "binding": {
+        "consumer_id": "hero-minimal",
+        "sources": [
+          "hero-minimal"
+        ],
+        "component": "comp-section-hero-centered",
+        "props": {
+          "heading": {
+            "ref": "hero-minimal"
+          },
+          "cta": {
+            "ref": "hero-minimal"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp"
+          }
+        },
+        "shown": [
+          "heading",
+          "cta",
+          "image"
+        ]
+      },
+      "background": {
+        "component_owned": {
+          "component": "comp-section-hero-centered",
+          "variant": "image"
+        }
+      },
+      "decorations": [],
+      "wrapper": null,
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp",
+          "alt": "Buffalo Exterminators technician placing bait in a basement corner"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "component": "comp-section-cta-contact-form",
+      "variant": "base",
+      "rationale": "Form prose beside the inspection form card. On this page the card owns id=inspection-form. The copy names no delivery endpoint, so the form action is a self-post and delivery stays UNVERIFIED.",
+      "content_source": "cta-contact-form",
+      "shape": "cta",
+      "props": {
+        "formTitle": "Request an Inspection",
+        "submitLabel": "SUBMIT INFORMATION",
+        "action": "/contact#inspection-form"
+      },
+      "binding": {
+        "consumer_id": "cta-contact-form",
+        "sources": [
+          "cta-contact-form"
+        ],
+        "component": "comp-section-cta-contact-form",
+        "props": {
+          "heading": {
+            "ref": "cta-contact-form"
+          },
+          "content": {
+            "ref": "cta-contact-form"
+          },
+          "formTitle": {
+            "literal": "Request an Inspection"
+          },
+          "submitLabel": {
+            "literal": "SUBMIT INFORMATION"
+          },
+          "action": {
+            "literal": "/contact#inspection-form"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "formTitle",
+          "submitLabel",
+          "action"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-section-office-directory",
+      "variant": "base",
+      "rationale": "Intro paragraph plus three linked office H3 blocks map to the office directory head and three office cards. Title links go to each office page and phone links stay separate.",
+      "content_source": "location-details",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "location-details",
+        "sources": [
+          "location-details"
+        ],
+        "component": "comp-section-office-directory",
+        "props": {
+          "heading": {
+            "ref": "location-details"
+          },
+          "intro": {
+            "ref": "location-details"
+          },
+          "items": {
+            "ref": "location-details"
+          }
+        },
+        "shown": [
+          "heading",
+          "intro",
+          "items"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

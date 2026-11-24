@@ -1,0 +1,25 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "location",
+  "pages": ["harrison"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-services-grid",
+        "shape": "child-listing",
+        "content_mapping": "services-grid",
+        "binding": {
+          "consumer_id": "services-grid",
+          "sources": ["services-grid"],
+          "component": "comp-section-services-grid",
+          "props": {
+            "heading": { "ref": "services-grid" },
+            "items": { "ref": "services-grid" }
+          },
+          "shown": ["heading", "items"]
+        }
+      }
+    ]
+  }
+}

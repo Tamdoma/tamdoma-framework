@@ -146,13 +146,13 @@
       "sectionId": "footer-links",
       "parseStatus": "structured",
       "component": "comp-section-footer",
-      "links": [
+      "items": [
         {
-          "label": "Disclaimer",
+          "title": "Disclaimer",
           "href": "/disclaimer/"
         },
         {
-          "label": "Privacy Policy",
+          "title": "Privacy Policy",
           "href": "/privacy-policy/"
         }
       ]

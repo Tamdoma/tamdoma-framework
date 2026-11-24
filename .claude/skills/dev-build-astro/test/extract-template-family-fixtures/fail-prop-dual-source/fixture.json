@@ -1,0 +1,10 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["PROP_DUAL_SOURCE", "hero"]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+# buffalo-snapshot
+
+Checked-in snapshot of the Buffalo Exterminators deliverables for
+`extract-template-family.ts` and the page-data derivation tests
+(`buffalo-snapshot.test.ts`).
+
+## Source
+
+- Repo: `/home/ivan/Work/personal/Net Reach Consulting/Buffalo Exterminators`
+- HEAD: `6159d9942a53b51d57d6d82d58e14d5312ae4f24`
+- Copied: 2026-11-24 from the working tree. `.spec/` is gitignored at source,
+  so the deliverables below came from the untracked tree at that HEAD.
+
+## Layout
+
+- `writing/pages/buffalo-exterminators/` — full `manifest.yaml` (see edit c
+  below) plus the 46 member pages listed under "Members" and the two status
+  pages `custom-pages/thank-you.md`, `custom-pages/form-error.md`.
+- `compositions/` — all 10 `templates/*.json`, all 6 `custom/*.json`,
+  `assignment-manifest.json`, `_secondary-units.txt`. The planner
+  `compositions/manifest.yaml` is deliberately absent (stem gate off).
+- `site-media-map.json` — from `website/public/site-media-map.json`.
+- `_component-map.json` — from `design/components/buffalo-exterminators/`.
+- `meta-lookup.json` — from `website/src/data/shared/meta-lookup.json`.
+- `members/<family>.json` — `templates/<family>.json` `pages[]` restricted
+  to the members whose writer page is copied.
+- `expected-outcomes.yaml` — the locked misfit map: every copied member is
+  either under `derived` or carries a `misfits[]` row.
+
+## Members (46 writer pages)
+
+- `home` (16): alden, amherst, cheektowaga, clarence, depew, east-aurora,
+  eden, hamburg, kaisertown, kenmore, lackawanna, lancaster, north-buffalo,
+  orchard-park, west-seneca, williamsville
+- `industry` (8): government-buildings, healthcare-assisted-living,
+  industrial-manufacturing, multifamily-housing, restaurants-hospitality,
+  retail-offices, schools-public-facilities, warehouses-distribution
+- `location` (5): grand-island, lewiston, locations-niagara-falls-ny,
+  tonawanda, youngstown
+- `location-sanborn` (6): east-amherst, gasport, getzville,
+  locations-sanborn-ny, lockport, wheatfield
+- `service-location` (2): cockroaches-east-aurora-ny, wasps
+- `service-location-bed-bugs` (1): amherst-ny
+- `service-location-bed-bugs-sanborn` (6): bed-bugs-sanborn-ny,
+  east-amherst-ny, gasport-ny, getzville-ny, lockport-ny, wheatfield-ny
+- `service-location-bed-bugs-niagara-falls` (0): no member copied
+- `service-location-niagara-falls` (1): niagara-falls-ny (the ants page of
+  that family; route `/ants/niagara-falls-ny`)
+- `service-location-sanborn` (1): sanborn-ny (route `/ants/sanborn-ny`)
+
+## Fixture edits
+
+Every edit below was applied to the fixture copy only; the source tree is
+untouched.
+
+a) `shape: "list-items"` -> `"testimonials"` on every
+   `comp-section-testimonials` template section — 9 sections (home order 7,
+   location order 9, location-sanborn order 9, service-location order 13,
+   service-location-bed-bugs order 12, service-location-bed-bugs-niagara-falls
+   order 12, service-location-bed-bugs-sanborn order 12,
+   service-location-niagara-falls order 13, service-location-sanborn
+   order 13; industry has none).
+
+b) `images[].alt` filled on all 18 `images[]` slots that lacked it in
+   `compositions/custom/*.json`. All 18 alts were copied verbatim from the
+   page's live data file `website/src/data/pages/<page>.json`, matched by
+   `binding.consumer_id` + `slot` (about-us 10, homepage 4,
+   commercial-pest-control 1, contact 1, locations 1, services 1). The four
+   `about-us` client-gallery photos (photo-1..photo-4) had live alts on disk,
+   so no alts were hand-written.
+
+c) `manifest.yaml`: appended `thank-you` and `form-error` units
+   (`unit_type: status`, `path: custom-pages/<id>.md`, routes `/thank-you`
+   and `/form-error`, `status: complete`) and raised `total_units`
+   131 -> 133. Both writer pages exist in the source tree and were copied.
+
+## Locked misfits (plan D6)
+
+- `service-pages/cockroaches-east-aurora-ny.md:89` ITEM_FIELD_MISSING,
+  section `services-grid`
+- `location-pages/lancaster.md:27` GROUP_WITHOUT_PROP, section
+  `services-grid`
+- `service-pages/wasps.md:45` TABLE_COLUMNS, section `pest-facts` (the
+  writer section holding the 3-column table; `services-grid` in the brief was
+  a placeholder)
+- `location-pages/gasport.md:30` LINK_LED_BODY, section `services-grid`

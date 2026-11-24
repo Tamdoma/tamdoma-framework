@@ -1,0 +1,661 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "LOCATION",
+  "pageCount": 6,
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "pages": [
+    "locations-sanborn-ny",
+    "east-amherst",
+    "gasport",
+    "getzville",
+    "lockport",
+    "wheatfield"
+  ],
+  "chrome": {
+    "header": "comp-site-header",
+    "footer": "comp-site-footer",
+    "sidebar": null,
+    "breadcrumbs": null
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-hero",
+        "variant": "image",
+        "content_mapping": "hero",
+        "shape": "hero",
+        "rationale": "Sanborn office page and its towns follow the approved office-landing composition. Hero with the page's one form card (owns id=\"inspection-form\"). The form card binds the approved title and submit label; its action comes from form integration. Writer CTA lines vary (plain text with no link on locations-sanborn-ny and east-amherst), so the approved mockup call button is bound as a literal to 716-800-2847, which the ghost button also calls. Image variant: town members show the truck-at-house scene and office members their office scene (by_page, reviewed). The form action prop on the image variant is action.",
+        "background": {
+          "component_owned": {
+            "component": "comp-section-hero",
+            "variant": "image"
+          }
+        },
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false,
+        "binding": {
+          "consumer_id": "hero",
+          "sources": [
+            "hero"
+          ],
+          "component": "comp-section-hero",
+          "props": {
+            "ratingLabel": {
+              "literal": "4.9 stars from 1,500+ Google reviews"
+            },
+            "heading": {
+              "ref": "hero"
+            },
+            "content": {
+              "ref": "hero"
+            },
+            "ctaText": {
+              "literal": "Call Now For Same-Day Service"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "716-800-2847"
+            },
+            "secondaryCtaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "formTitle": {
+              "literal": "Fill Out Our Form To Request an Inspection!"
+            },
+            "submitLabel": {
+              "literal": "SUBMIT INFORMATION"
+            }
+          },
+          "shown": [
+            "ratingLabel",
+            "heading",
+            "content",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref",
+            "formTitle",
+            "submitLabel",
+            "action"
+          ],
+          "outside": {
+            "action": "form-integration"
+          }
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "locations-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp",
+                "alt": "Technician walking up a gravel drive past a red barn"
+              },
+              "east-amherst": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+                "alt": "Branded pest control truck parked in a home driveway"
+              },
+              "gasport": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+                "alt": "Branded pest control truck parked in a home driveway"
+              },
+              "getzville": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+                "alt": "Branded pest control truck parked in a home driveway"
+              },
+              "lockport": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+                "alt": "Branded pest control truck parked in a home driveway"
+              },
+              "wheatfield": {
+                "media_path": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+                "alt": "Branded pest control truck parked in a home driveway"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "component": "comp-section-about-story",
+        "variant": "image",
+        "content_mapping": "about-story",
+        "shape": "body-prose",
+        "rationale": "Owner-and-office paragraph; heading plus prose column, no stat rail since the writer gives no figures here. Image variant: owner headshot beside the owner paragraph (by_page, reviewed).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "about-story",
+          "sources": [
+            "about-story"
+          ],
+          "component": "comp-section-about-story",
+          "props": {
+            "heading": {
+              "ref": "about-story"
+            },
+            "content": {
+              "ref": "about-story"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "locations-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+                "alt": "Robert Mettal, owner of Buffalo Exterminators"
+              },
+              "east-amherst": {
+                "media_path": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+                "alt": "Robert Mettal, owner of Buffalo Exterminators"
+              },
+              "gasport": {
+                "media_path": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+                "alt": "Robert Mettal, owner of Buffalo Exterminators"
+              },
+              "getzville": {
+                "media_path": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+                "alt": "Robert Mettal, owner of Buffalo Exterminators"
+              },
+              "lockport": {
+                "media_path": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+                "alt": "Robert Mettal, owner of Buffalo Exterminators"
+              },
+              "wheatfield": {
+                "media_path": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+                "alt": "Robert Mettal, owner of Buffalo Exterminators"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "component": "comp-section-services-grid",
+        "variant": "base",
+        "content_mapping": "services-grid",
+        "shape": "child-listing",
+        "rationale": "Every member writes 2 or more items for services-grid, so the collection component renders them.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "services-grid",
+          "sources": [
+            "services-grid"
+          ],
+          "component": "comp-section-services-grid",
+          "props": {
+            "heading": {
+              "ref": "services-grid"
+            },
+            "intro": {
+              "ref": "services-grid"
+            },
+            "items": {
+              "ref": "services-grid"
+            },
+            "groups": {
+              "ref": "services-grid"
+            },
+            "outro": {
+              "ref": "services-grid"
+            }
+          },
+          "shown": [
+            "heading",
+            "items"
+          ]
+        }
+      },
+      {
+        "order": 4,
+        "component": "comp-section-local-pests",
+        "variant": "base",
+        "content_mapping": "local-pests",
+        "shape": "body-prose",
+        "rationale": "1 of 6 members write 2 or more items for local-pests, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "local-pests",
+          "sources": [
+            "local-pests"
+          ],
+          "component": "comp-section-local-pests",
+          "props": {
+            "heading": {
+              "ref": "local-pests"
+            },
+            "intro": {
+              "ref": "local-pests"
+            },
+            "items": {
+              "ref": "local-pests"
+            }
+          },
+          "shown": [
+            "heading",
+            "intro"
+          ]
+        }
+      },
+      {
+        "order": 5,
+        "component": "comp-section-process-steps",
+        "variant": "base",
+        "content_mapping": "process-steps",
+        "shape": "process-steps",
+        "rationale": "5 of 6 members write 2 or more steps for process-steps, so the stem keeps the collection component. shown leaves out steps (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "process-steps",
+          "sources": [
+            "process-steps"
+          ],
+          "component": "comp-section-process-steps",
+          "props": {
+            "heading": {
+              "ref": "process-steps"
+            },
+            "steps": {
+              "ref": "process-steps"
+            },
+            "content": {
+              "ref": "process-steps"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 6,
+        "component": "comp-section-prevention-plans",
+        "variant": "image",
+        "content_mapping": "prevention-plans",
+        "shape": "body-prose",
+        "rationale": "Every member writes prevention-plans with fewer than 2 items. The component renders its thin state (_component-notes.md thin-state rule), and the section keeps its image slot.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "prevention-plans",
+          "sources": [
+            "prevention-plans"
+          ],
+          "component": "comp-section-prevention-plans",
+          "props": {
+            "heading": {
+              "ref": "prevention-plans"
+            },
+            "content": {
+              "ref": "prevention-plans"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        },
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "locations-sanborn-ny": {
+                "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+                "alt": "Technician placing a bait station along a house foundation"
+              },
+              "east-amherst": {
+                "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+                "alt": "Technician placing a bait station along a house foundation"
+              },
+              "gasport": {
+                "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+                "alt": "Technician placing a bait station along a house foundation"
+              },
+              "getzville": {
+                "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+                "alt": "Technician placing a bait station along a house foundation"
+              },
+              "lockport": {
+                "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+                "alt": "Technician placing a bait station along a house foundation"
+              },
+              "wheatfield": {
+                "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+                "alt": "Technician placing a bait station along a house foundation"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "order": 7,
+        "component": "comp-section-split-prose",
+        "variant": "base",
+        "content_mapping": "cost-factors",
+        "shape": "body-prose",
+        "rationale": "Short estimate copy within the six-paragraph limit, approved split layout.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cost-factors",
+          "sources": [
+            "cost-factors"
+          ],
+          "component": "comp-section-split-prose",
+          "props": {
+            "heading": {
+              "ref": "cost-factors"
+            },
+            "content": {
+              "ref": "cost-factors"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 8,
+        "component": "comp-section-trust-signals",
+        "variant": "base",
+        "content_mapping": "trust-signals",
+        "shape": "list-items",
+        "rationale": "1 of 6 members write 2 or more items for trust-signals, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "trust-signals",
+          "sources": [
+            "trust-signals"
+          ],
+          "component": "comp-section-trust-signals",
+          "props": {
+            "heading": {
+              "ref": "trust-signals"
+            },
+            "intro": {
+              "ref": "trust-signals"
+            },
+            "items": {
+              "ref": "trust-signals"
+            }
+          },
+          "shown": [
+            "heading",
+            "intro"
+          ]
+        }
+      },
+      {
+        "order": 9,
+        "component": "comp-section-testimonials",
+        "variant": "base",
+        "content_mapping": "testimonials",
+        "shape": "testimonials",
+        "rationale": "Every member writes 2 or more items for testimonials, so the collection component renders them.",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "testimonials",
+          "sources": [
+            "testimonials"
+          ],
+          "component": "comp-section-testimonials",
+          "props": {
+            "heading": {
+              "ref": "testimonials"
+            },
+            "intro": {
+              "ref": "testimonials"
+            },
+            "items": {
+              "ref": "testimonials"
+            }
+          },
+          "shown": [
+            "heading",
+            "items"
+          ]
+        }
+      },
+      {
+        "order": 10,
+        "component": "comp-section-local-area",
+        "variant": "base",
+        "content_mapping": "local-area",
+        "shape": "body-prose",
+        "rationale": "Town-and-office prose beside the county map tile.",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "local-area",
+          "sources": [
+            "local-area"
+          ],
+          "component": "comp-section-local-area",
+          "props": {
+            "heading": {
+              "ref": "local-area"
+            },
+            "content": {
+              "ref": "local-area"
+            }
+          },
+          "shown": [
+            "heading",
+            "content"
+          ]
+        }
+      },
+      {
+        "order": 11,
+        "component": "comp-section-location-details",
+        "variant": "base",
+        "content_mapping": "location-details",
+        "shape": "list-items",
+        "rationale": "5 of 6 members write 2 or more items for location-details, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "location-details",
+          "sources": [
+            "location-details"
+          ],
+          "component": "comp-section-location-details",
+          "props": {
+            "heading": {
+              "ref": "location-details"
+            },
+            "items": {
+              "ref": "location-details"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 12,
+        "component": "comp-section-faq",
+        "variant": "base",
+        "content_mapping": "faq",
+        "shape": "faq",
+        "rationale": "5 of 6 members write 2 or more items for faq, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "canvas",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "faq",
+          "sources": [
+            "faq"
+          ],
+          "component": "comp-section-faq",
+          "props": {
+            "heading": {
+              "ref": "faq"
+            },
+            "items": {
+              "ref": "faq"
+            },
+            "outro": {
+              "ref": "faq"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      },
+      {
+        "order": 13,
+        "component": "comp-section-cta-banner",
+        "variant": "base",
+        "content_mapping": "cta-banner",
+        "shape": "cta",
+        "rationale": "Writer's closing booking section on the deep band. Approved action pair; the inspection button targets the hero form card (id=\"inspection-form\").",
+        "background": "deep",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "cta-banner",
+          "sources": [
+            "cta-banner"
+          ],
+          "component": "comp-section-cta-banner",
+          "props": {
+            "heading": {
+              "ref": "cta-banner"
+            },
+            "body": {
+              "ref": "cta-banner"
+            },
+            "ctaText": {
+              "literal": "Call 716-800-2847"
+            },
+            "ctaHref": {
+              "literal": "tel:+17168002847"
+            },
+            "secondaryCtaText": {
+              "literal": "Request an inspection"
+            },
+            "secondaryCtaHref": {
+              "literal": "#inspection-form"
+            }
+          },
+          "shown": [
+            "heading",
+            "body",
+            "ctaText",
+            "ctaHref",
+            "secondaryCtaText",
+            "secondaryCtaHref"
+          ]
+        }
+      },
+      {
+        "order": 14,
+        "component": "comp-section-service-area-map",
+        "variant": "base",
+        "content_mapping": "service-area-map",
+        "shape": "related-links",
+        "rationale": "1 of 6 members write 2 or more items for service-area-map, so the stem keeps the collection component. shown leaves out items (contracts.md candidate binding: list and prose members of one template both pass), and the component renders the thin state on the other members (_component-notes.md thin-state rule).",
+        "background": "mist",
+        "decorations": [],
+        "wrapper": "sheet",
+        "conditional": false,
+        "binding": {
+          "consumer_id": "service-area-map",
+          "sources": [
+            "service-area-map"
+          ],
+          "component": "comp-section-service-area-map",
+          "props": {
+            "heading": {
+              "ref": "service-area-map"
+            },
+            "intro": {
+              "ref": "service-area-map"
+            },
+            "items": {
+              "ref": "service-area-map"
+            }
+          },
+          "shown": [
+            "heading"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -4,7 +4,22 @@
   "templateType": "service",
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-section-intro", "content_mapping": "intro" },
+      {
+        "order": 1,
+        "component": "comp-section-intro",
+        "shape": "section-intro",
+        "content_mapping": "intro",
+        "binding": {
+          "consumer_id": "intro",
+          "sources": ["intro"],
+          "component": "comp-section-intro",
+          "props": {
+            "heading": { "ref": "intro" },
+            "body": { "ref": "intro" }
+          },
+          "shown": ["heading", "body"]
+        }
+      },
       { "order": 2, "component": "comp-section-stats", "shape": "stats", "content_mapping": "props", "consumer": "trust-stats", "props": { "heading": "By the numbers", "stats": [{ "value": "25+", "label": "Years serving Harrison" }] } }
     ]
   }

@@ -1,0 +1,26 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-faq",
+        "shape": "faq",
+        "content_mapping": "faq",
+        "binding": {
+          "consumer_id": "faq",
+          "sources": ["faq"],
+          "component": "comp-section-faq",
+          "props": {
+            "heading": { "ref": "faq" },
+            "items": { "ref": "faq" },
+            "zzz": { "ref": "faq" }
+          },
+          "shown": ["heading", "items"]
+        }
+      }
+    ]
+  }
+}

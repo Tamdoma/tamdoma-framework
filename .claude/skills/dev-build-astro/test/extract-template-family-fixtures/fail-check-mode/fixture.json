@@ -1,0 +1,11 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "check": true,
+      "expectStatus": "fail",
+      "expectIncludes": ["PAGE_DATA_MISFIT", "ITEM_FIELD_MISSING", "plumbing.md"]
+    }
+  ]
+}

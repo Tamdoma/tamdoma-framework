@@ -1,0 +1,31 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero-service",
+        "shape": "hero",
+        "content_mapping": "hero",
+        "props": {
+          "eyebrow": "Acme Home Services",
+          "images": [{ "slot": "image", "src": "/ignored.jpg" }]
+        },
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-service",
+          "props": {
+            "heading": { "ref": "hero" },
+            "content": { "ref": "hero" },
+            "ctaText": { "literal": "Call Now For Same-Day Service" },
+            "ctaHref": { "literal": "tel:+17168002847" }
+          },
+          "shown": ["heading", "content", "ctaText", "ctaHref"]
+        }
+      }
+    ]
+  }
+}

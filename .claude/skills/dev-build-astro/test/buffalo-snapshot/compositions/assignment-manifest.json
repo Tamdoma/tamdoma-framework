@@ -1,0 +1,2836 @@
+{
+  "revision": "6ec8d1926722b060",
+  "pool_revision": "abb13363e7f7024b",
+  "slots": [
+    {
+      "page": "about-us",
+      "section": "hero-minimal",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-about-team-49a39469.webp",
+        "derivative_hash": "a3c6f759d7a7c64d9dd5b24499a90f206181bd3f4d26e9353c1125afbac867aa",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "trust-signals",
+      "slot": "still-3",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/tv/daytime-buffalo-channel-4-rodent-segment-3dff5af8.webp",
+        "derivative_hash": "f36339ce333e9198b9fdc735efab1696cedab3469ea0a1564d0b46003695cda9",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "trust-signals",
+      "slot": "still-6",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/tv/wny-living-channel-2-studio-68b60f5e.webp",
+        "derivative_hash": "65d99b2dbc3846e2a55f9667250fc0ed48724c6644c436a490c2aacce072992e",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "trust-signals",
+      "slot": "still-9",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/tv/news-4-daytime-buffalo-banner-77d1b881.webp",
+        "derivative_hash": "a9264a9f79371e478f227031a4dbd00cffb04911b54f8734a06a5eca26b50e18",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "trust-signals",
+      "slot": "still-10",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/tv/wkbw-rat-problem-lasalle-1-e2308578.webp",
+        "derivative_hash": "d3379dcbb2c6f0489c6a6285e7b9dbda69368a69cb52c430f360c3e0957b3b93",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "client-gallery",
+      "slot": "photo-1",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/branded-car-47644815.webp",
+        "derivative_hash": "8cfc56f03741ca4e5b4199d361f13c3132ddcea1f9f94de38516839930df16fd",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "client-gallery",
+      "slot": "photo-2",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "client-gallery",
+      "slot": "photo-3",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp",
+        "derivative_hash": "3750928bf9cd3d75a79137be62460262d4379f54425b8e0369fa441f8aa37e7d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "about-us",
+      "section": "client-gallery",
+      "slot": "photo-4",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-protective-suit-5a0274c7.webp",
+        "derivative_hash": "e26089fb461160585ace8dd58acdd1cf860ee4ba66a32edcd8cd83c2342e0cb8",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "commercial-pest-control",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+        "derivative_hash": "4f9be5c8ea27d927ef337bf2c745e916b5bb3ad5c0ee06536ad658a43374d545",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "contact",
+      "section": "hero-minimal",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp",
+        "derivative_hash": "3750928bf9cd3d75a79137be62460262d4379f54425b8e0369fa441f8aa37e7d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "homepage",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+        "derivative_hash": "098d03d2427005617778141f29e7b1fb18470f718c3c538a559eb2547f431b42",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "homepage",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "homepage",
+      "section": "local-pests",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "homepage",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/company/branded-car-47644815.webp",
+        "derivative_hash": "8cfc56f03741ca4e5b4199d361f13c3132ddcea1f9f94de38516839930df16fd",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "locations",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "services",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "alden",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "alden",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "alden",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "amherst",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "amherst",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "amherst",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cheektowaga",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cheektowaga",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cheektowaga",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "clarence",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "clarence",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "clarence",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "depew",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "depew",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "depew",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-aurora",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-aurora",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-aurora",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "eden",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "eden",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "eden",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "hamburg",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "hamburg",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "hamburg",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kaisertown",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kaisertown",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kaisertown",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kenmore",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kenmore",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kenmore",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lackawanna",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lackawanna",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lackawanna",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lancaster",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lancaster",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lancaster",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "north-buffalo",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "north-buffalo",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "north-buffalo",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "orchard-park",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "orchard-park",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "orchard-park",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "west-seneca",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "west-seneca",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "west-seneca",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "williamsville",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "williamsville",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "williamsville",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "government-buildings",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-government-buildings-2ea80e7c.webp",
+        "derivative_hash": "cc75f6c607ceca3608b4d1090c7fdc1a0a2dec265e72768c5d240aefb7ffe7ef",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "healthcare-assisted-living",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-healthcare-2e960ad1.webp",
+        "derivative_hash": "0ef54f2794f8e702d962bea22550c2f2b5cea2a2e3d778799c39b66510898b0b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "industrial-manufacturing",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-industrial-932dc3b5.webp",
+        "derivative_hash": "7301a9b61810ed32e649aec5476aed287211c11bba1663ce1ab019fb73d75ac6",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "multifamily-housing",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-multifamily-housing-fc922ea4.webp",
+        "derivative_hash": "f01643f5e9d446f85c98c65f7b44c73e2abbc4490e7f20565ac3980564ef3dab",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "restaurants-hospitality",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-commercial-2121cdc6.webp",
+        "derivative_hash": "4f9be5c8ea27d927ef337bf2c745e916b5bb3ad5c0ee06536ad658a43374d545",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "retail-offices",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/hero-retail-offices-d5a24184.webp",
+        "derivative_hash": "a570f66a61acd2e296abd0b344c085ef6ebda6ef690e4988ecc79ce79bb20916",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "schools-public-facilities",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/institutional-school-dccfc0a6.webp",
+        "derivative_hash": "f316b937a58c6794b302701ad87d637256a5fa8341fa124acc8c854105e1f63c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "warehouses-distribution",
+      "section": "hero-centered",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/warehouse-monitoring-d5a1725a.webp",
+        "derivative_hash": "a58817ef28d6a325233ef75e62c228bec136cf694959f8862df17f695b2f4c14",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-amherst",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-amherst",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-amherst",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "gasport",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "gasport",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "gasport",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "getzville",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "getzville",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "getzville",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "locations-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/locations/sanborn-ny/hero-sanborn-9c18af52.webp",
+        "derivative_hash": "99a991da513cb2431b67b42538bb9ec1cf67641447bc9802342502cdca164b15",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "locations-sanborn-ny",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "locations-sanborn-ny",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lockport",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lockport",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lockport",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wheatfield",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wheatfield",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wheatfield",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "grand-island",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "grand-island",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "grand-island",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lewiston",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lewiston",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lewiston",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "locations-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/locations/niagara-falls-ny/hero-niagara-falls-d68f8857.webp",
+        "derivative_hash": "40db2450bc009895a87c8358706811071196ec15e0ab5f027de68d087ad91f25",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "locations-niagara-falls-ny",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "locations-niagara-falls-ny",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "tonawanda",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "tonawanda",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "tonawanda",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "youngstown",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/brand-scenes/truck-at-house-9b25e604.webp",
+        "derivative_hash": "4edecc0d50ebaed2400bfba3a64d104fa5bbb715bdf471498fbb018e02db96b5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "youngstown",
+      "section": "about-story",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+        "derivative_hash": "d35a6275a358d552785554c294e22dd085ce1691fd2ff54c1f8b0f08072f3955",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "youngstown",
+      "section": "prevention-plans",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+        "derivative_hash": "b6185f9ea640c92dbe574573397884955df3c121972404769fe7b8661158d7bb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs-niagara-falls-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "grand-island-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "grand-island-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lewiston-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lewiston-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "tonawanda-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "tonawanda-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "youngstown-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "youngstown-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs-sanborn-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-amherst-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-amherst-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "gasport-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "gasport-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "getzville-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "getzville-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lockport-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lockport-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wheatfield-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wheatfield-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "alden-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "alden-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "amherst-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "amherst-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs-north-buffalo-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bed-bugs-north-buffalo-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cheektowaga-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cheektowaga-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "clarence-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "clarence-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "depew-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "depew-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-aurora-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "east-aurora-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "eden-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "eden-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "hamburg-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "hamburg-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kaisertown-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kaisertown-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kenmore-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "kenmore-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lackawanna-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lackawanna-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lancaster-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "lancaster-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "orchard-park-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "orchard-park-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "west-seneca-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "west-seneca-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "williamsville-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bed-bugs/hero-bed-bugs-1a065c49.webp",
+        "derivative_hash": "0fb178a72af5ca5a594df6ba2fe7ce2414d78b9a9ad94a23318f473ee7e8849c",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "williamsville-ny",
+      "section": "service-intro",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/bed-bugs/bed-bug-on-fabric-wide-5e1b1b88.webp",
+        "derivative_hash": "414daa979a7e3788a2a1a4b3210426f6153eba5de3df28ec127034b8656fc0f2",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bees-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+        "derivative_hash": "89fe11722b70f1133a085116b3714e0f3ab1cb4ed2727666d8d05311e0e189ea",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bees-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+        "derivative_hash": "ae66575f0b9fe4b90b284e6843029308153b6ebf92303151884e1ed98086d746",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-grand-island-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-grand-island-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lewiston-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lewiston-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-tonawanda-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-tonawanda-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-youngstown-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-youngstown-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "fleas-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+        "derivative_hash": "11a7003605c7c2bcc7e58f828947eed45e60866cc2cef78a077909cb80b82f04",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "fleas-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+        "derivative_hash": "0eb20f68ac900b44dc432f6fe6d1f88569dc616e8ecf5a8e3e03a3e21292bf4d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "flies-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp",
+        "derivative_hash": "74fa0e8029477c79780de27baf95c6243a329872676363bd5a575cb91069e6b3",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "flies-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+        "derivative_hash": "90f950e0bf9214c7f1fdc0fbd0eb86aabe5fbbe89c1a793ffa7c07727e081667",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mice-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+        "derivative_hash": "7b049a1a2430d063e04a1541cfd7af00a56a8b5e126b5927fb32fd225f00fe1a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mice-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+        "derivative_hash": "2af83c9bedde551012b7c1953774535afa682fff400d1a19626d89ab53da604a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+        "derivative_hash": "25e1be7c647ad8f8b0861018b0eefe2fa61cf2241234c16d075ce7f70ed84719",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+        "derivative_hash": "83eff6db82e76c4aa32de94e4216535a17f20bdfe232fc6d091bc110ec14448f",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp",
+        "derivative_hash": "cb073c038765625f655eb2a0a637cbe6c55ed005dc4df8eb03254af5b0cef69e",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+        "derivative_hash": "ae291b27656322066f505c10897a2607278f187acdc54019be239ee166254877",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rats-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+        "derivative_hash": "9e6eac442ca3bd68c31f66d735a6ecfcc0925012759cb35e908c8952a0fb4030",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rats-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp",
+        "derivative_hash": "5cebb0fa03f64491591a81226086e34e674f0cf3a13698f24504f71e54bceffb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rodents-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+        "derivative_hash": "539d670275430b932901475bc6e62b1261d1d0da7e197a166c350970f66a2c4d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rodents-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+        "derivative_hash": "2a23627db705441f696005fd623f69ac82fe705b19856ec2453d36e09db7c42a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ticks-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+        "derivative_hash": "2715be44a4200ea2e3d6ed68ae9d960b9a9826a84c41c1355481789a2b1bc16a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ticks-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+        "derivative_hash": "abe758afc7c117cf861599d5febed3b820e4f603662855384d223647cec0bea5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wasps-niagara-falls-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+        "derivative_hash": "602abf42e1e3045ccf89a35650a4d619963e6004b112c5cd87e1acd6ba398424",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wasps-niagara-falls-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+        "derivative_hash": "0848b73ff9143c6365fb75e32223ee5c8932cf3b5f69d160642fd351e246fdfc",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bees-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+        "derivative_hash": "89fe11722b70f1133a085116b3714e0f3ab1cb4ed2727666d8d05311e0e189ea",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bees-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+        "derivative_hash": "ae66575f0b9fe4b90b284e6843029308153b6ebf92303151884e1ed98086d746",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-east-amherst-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-east-amherst-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-gasport-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-gasport-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-getzville-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-getzville-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lockport-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lockport-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-wheatfield-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-wheatfield-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "fleas-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+        "derivative_hash": "11a7003605c7c2bcc7e58f828947eed45e60866cc2cef78a077909cb80b82f04",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "fleas-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+        "derivative_hash": "0eb20f68ac900b44dc432f6fe6d1f88569dc616e8ecf5a8e3e03a3e21292bf4d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "flies-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp",
+        "derivative_hash": "74fa0e8029477c79780de27baf95c6243a329872676363bd5a575cb91069e6b3",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "flies-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+        "derivative_hash": "90f950e0bf9214c7f1fdc0fbd0eb86aabe5fbbe89c1a793ffa7c07727e081667",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mice-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+        "derivative_hash": "7b049a1a2430d063e04a1541cfd7af00a56a8b5e126b5927fb32fd225f00fe1a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mice-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+        "derivative_hash": "2af83c9bedde551012b7c1953774535afa682fff400d1a19626d89ab53da604a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+        "derivative_hash": "25e1be7c647ad8f8b0861018b0eefe2fa61cf2241234c16d075ce7f70ed84719",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+        "derivative_hash": "83eff6db82e76c4aa32de94e4216535a17f20bdfe232fc6d091bc110ec14448f",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rats-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+        "derivative_hash": "9e6eac442ca3bd68c31f66d735a6ecfcc0925012759cb35e908c8952a0fb4030",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rats-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp",
+        "derivative_hash": "5cebb0fa03f64491591a81226086e34e674f0cf3a13698f24504f71e54bceffb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rodents-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+        "derivative_hash": "539d670275430b932901475bc6e62b1261d1d0da7e197a166c350970f66a2c4d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rodents-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+        "derivative_hash": "2a23627db705441f696005fd623f69ac82fe705b19856ec2453d36e09db7c42a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp",
+        "derivative_hash": "cb073c038765625f655eb2a0a637cbe6c55ed005dc4df8eb03254af5b0cef69e",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+        "derivative_hash": "ae291b27656322066f505c10897a2607278f187acdc54019be239ee166254877",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ticks-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+        "derivative_hash": "2715be44a4200ea2e3d6ed68ae9d960b9a9826a84c41c1355481789a2b1bc16a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ticks-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+        "derivative_hash": "abe758afc7c117cf861599d5febed3b820e4f603662855384d223647cec0bea5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wasps-sanborn-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+        "derivative_hash": "602abf42e1e3045ccf89a35650a4d619963e6004b112c5cd87e1acd6ba398424",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wasps-sanborn-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+        "derivative_hash": "0848b73ff9143c6365fb75e32223ee5c8932cf3b5f69d160642fd351e246fdfc",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ants",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ants/hero-ants-8969cf18.webp",
+        "derivative_hash": "cb073c038765625f655eb2a0a637cbe6c55ed005dc4df8eb03254af5b0cef69e",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ants",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ants/ants-perimeter-spray-bfbced3c.webp",
+        "derivative_hash": "ae291b27656322066f505c10897a2607278f187acdc54019be239ee166254877",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bees",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bees/hero-bees-2534e4bb.webp",
+        "derivative_hash": "89fe11722b70f1133a085116b3714e0f3ab1cb4ed2727666d8d05311e0e189ea",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "bees",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/bees/bees-relocation-36a3436b.webp",
+        "derivative_hash": "ae66575f0b9fe4b90b284e6843029308153b6ebf92303151884e1ed98086d746",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-alden-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-alden-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-amherst-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-amherst-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-cheektowaga-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-cheektowaga-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-clarence-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-clarence-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-depew-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-depew-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-east-aurora-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-east-aurora-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-eden-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-eden-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-hamburg-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-hamburg-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-kaisertown-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-kaisertown-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-kenmore-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-kenmore-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lackawanna-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lackawanna-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lancaster-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-lancaster-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-north-buffalo-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-north-buffalo-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-orchard-park-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-orchard-park-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-west-seneca-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-west-seneca-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-williamsville-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/cockroaches/hero-cockroaches-3e2c7bad.webp",
+        "derivative_hash": "9828c98e5c673bbc88c3e3119ec874b14e96722746fe16afba43e8984922c287",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "cockroaches-williamsville-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/cockroaches/cockroach-crumbs-original-3f431e98.webp",
+        "derivative_hash": "f90acce27cc582b2fc4be2c707265eda08dea43c5dd723a80e9e48e3241e172b",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "fleas",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/fleas/hero-fleas-fb56f488.webp",
+        "derivative_hash": "11a7003605c7c2bcc7e58f828947eed45e60866cc2cef78a077909cb80b82f04",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "fleas",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/fleas/flea-on-skin-wide-75298822.webp",
+        "derivative_hash": "0eb20f68ac900b44dc432f6fe6d1f88569dc616e8ecf5a8e3e03a3e21292bf4d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "flies",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/flies/hero-flies-2438736f.webp",
+        "derivative_hash": "74fa0e8029477c79780de27baf95c6243a329872676363bd5a575cb91069e6b3",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "flies",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/flies/flies-commercial-light-245253f8.webp",
+        "derivative_hash": "90f950e0bf9214c7f1fdc0fbd0eb86aabe5fbbe89c1a793ffa7c07727e081667",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mice",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/mice/hero-mice-1d297b9e.webp",
+        "derivative_hash": "7b049a1a2430d063e04a1541cfd7af00a56a8b5e126b5927fb32fd225f00fe1a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mice",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/mice/mouse-kitchen-original-dade4297.webp",
+        "derivative_hash": "2af83c9bedde551012b7c1953774535afa682fff400d1a19626d89ab53da604a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+        "derivative_hash": "25e1be7c647ad8f8b0861018b0eefe2fa61cf2241234c16d075ce7f70ed84719",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+        "derivative_hash": "83eff6db82e76c4aa32de94e4216535a17f20bdfe232fc6d091bc110ec14448f",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes-amherst-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/mosquitoes/hero-mosquitoes-8e36be0c.webp",
+        "derivative_hash": "25e1be7c647ad8f8b0861018b0eefe2fa61cf2241234c16d075ce7f70ed84719",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "mosquitoes-amherst-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/mosquitoes/mosquito-on-arm-wide-84d3007e.webp",
+        "derivative_hash": "83eff6db82e76c4aa32de94e4216535a17f20bdfe232fc6d091bc110ec14448f",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "north-buffalo-ny",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+        "derivative_hash": "9e6eac442ca3bd68c31f66d735a6ecfcc0925012759cb35e908c8952a0fb4030",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "north-buffalo-ny",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/rats/rat-sack-original-ee5ad635.webp",
+        "derivative_hash": "5cebb0fa03f64491591a81226086e34e674f0cf3a13698f24504f71e54bceffb",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rats",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/rats/hero-rats-1b5c1824.webp",
+        "derivative_hash": "9e6eac442ca3bd68c31f66d735a6ecfcc0925012759cb35e908c8952a0fb4030",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rats",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/rats/rat-grain-original-1d8e126f.webp",
+        "derivative_hash": "306a032ee62543a42320937764812edd2f5a1c8f62cefd093b447add8cbd3b67",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rodents",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/rodents/hero-rodents-053ad984.webp",
+        "derivative_hash": "539d670275430b932901475bc6e62b1261d1d0da7e197a166c350970f66a2c4d",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "rodents",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/services/rodents/mouse-cable-original-a3138ec3.webp",
+        "derivative_hash": "2a23627db705441f696005fd623f69ac82fe705b19856ec2453d36e09db7c42a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ticks",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/hero-ticks-899bf768.webp",
+        "derivative_hash": "2715be44a4200ea2e3d6ed68ae9d960b9a9826a84c41c1355481789a2b1bc16a",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "ticks",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/ticks/ticks-yard-treatment-bc8a0a9c.webp",
+        "derivative_hash": "abe758afc7c117cf861599d5febed3b820e4f603662855384d223647cec0bea5",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wasps",
+      "section": "hero",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/hero-wasps-4a584228.webp",
+        "derivative_hash": "602abf42e1e3045ccf89a35650a4d619963e6004b112c5cd87e1acd6ba398424",
+        "pool_revision": "reviewed"
+      }
+    },
+    {
+      "page": "wasps",
+      "section": "pest-risks",
+      "slot": "image",
+      "assigned": {
+        "source_identity": "/.spec/shared/business/media/web/photos/generated/services/wasps/wasps-nest-removal-e32f09a6.webp",
+        "derivative_hash": "0848b73ff9143c6365fb75e32223ee5c8932cf3b5f69d160642fd351e246fdfc",
+        "pool_revision": "reviewed"
+      }
+    }
+  ]
+}

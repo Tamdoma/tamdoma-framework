@@ -15,10 +15,9 @@
           "component": "comp-hero-service",
           "props": {
             "heading": { "ref": "hero" },
-            "subheadline": { "ref": "hero" },
-            "body": { "ref": "hero" }
+            "content": { "ref": "hero" }
           },
-          "shown": ["heading", "subheadline", "body"]
+          "shown": ["heading", "content"]
         }
       }
     ]

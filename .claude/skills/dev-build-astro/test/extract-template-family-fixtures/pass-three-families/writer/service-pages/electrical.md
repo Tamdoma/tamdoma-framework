@@ -9,9 +9,8 @@ route: /services/electrical/
 target_location: Harrison
 ---
 
-# Electrical Services in Harrison
-
 <!-- section: hero -->
+# Electrical Services in Harrison
 
 Licensed electricians for Harrison homes, from panel upgrades to rewiring.
 
@@ -28,8 +27,6 @@ Panel upgrades, EV chargers, and whole-home surge protection.
 <!-- section: cta -->
 
 ## Ready When You Are
-
-### Schedule Service
 
 Book a licensed electrician for your Harrison home.
 

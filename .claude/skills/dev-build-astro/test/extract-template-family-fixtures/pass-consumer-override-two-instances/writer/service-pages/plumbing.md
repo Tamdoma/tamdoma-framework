@@ -10,8 +10,6 @@ route: /services/plumbing/
 
 ## Ready When You Are
 
-### Schedule Service
-
 Call today for same-week plumbing appointments.
 
 [Book a plumber](/contact/)

@@ -1,0 +1,505 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "pageType": "CUSTOM",
+  "title": "Buffalo's Locally Owned Pest Control, Open 24/7",
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-hero",
+      "variant": "image",
+      "rationale": "Approved final.html hero: sticky full-bleed Buffalo skyline photo (client-required homepage image), copy column with rating pill, H1, two paragraphs, red call button and ghost phone button, plus the page-level inspection form card that owns id=inspection-form. The rating pill and ghost phone button are verbatim component markup with no prop. Form delivery has no endpoint in the copy, so the form action is a self-post and delivery stays UNVERIFIED.",
+      "content_source": "hero",
+      "shape": "hero",
+      "props": {
+        "formTitle": "Fill Out Our Form To Request an Inspection!",
+        "submitLabel": "SUBMIT INFORMATION",
+        "action": "/#inspection-form"
+      },
+      "binding": {
+        "consumer_id": "hero",
+        "sources": [
+          "hero"
+        ],
+        "component": "comp-section-hero",
+        "props": {
+          "heading": {
+            "ref": "hero"
+          },
+          "content": {
+            "ref": "hero"
+          },
+          "cta": {
+            "ref": "hero"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp"
+          },
+          "formTitle": {
+            "literal": "Fill Out Our Form To Request an Inspection!"
+          },
+          "submitLabel": {
+            "literal": "SUBMIT INFORMATION"
+          },
+          "action": {
+            "literal": "/#inspection-form"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "cta",
+          "image",
+          "formTitle",
+          "submitLabel",
+          "action"
+        ]
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null,
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/hero/home-hero-buffalo-skyline-8b7d94f9.webp",
+          "alt": "Buffalo waterfront skyline"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "component": "comp-section-about-story",
+      "variant": "image",
+      "rationale": "Approved design pairs the owner headshot with the owner story prose. First section inside the page sheet that slides over the hero photo.",
+      "content_source": "about-story",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "about-story",
+        "sources": [
+          "about-story"
+        ],
+        "component": "comp-section-about-story",
+        "props": {
+          "heading": {
+            "ref": "about-story"
+          },
+          "content": {
+            "ref": "about-story"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/team/robert-mettal-headshot-66d9f7f1.webp"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "image"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": "sheet",
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/team/robert-mettal-headshot-66d9f7f1.webp",
+          "alt": "Robert (Rob) Mettal, owner of Buffalo Exterminators"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "component": "comp-section-services-grid",
+      "variant": "base",
+      "rationale": "Pest card mode from final.html: centered head with intro, twelve stretched-link pest cards (Bed Bugs is-wide-lg) and the commercial panel spanning the row from the 'Commercial pest control' H3. Wireframe order places it third; background moved to mist to keep the approved canvas/mist rhythm in wireframe order.",
+      "content_source": "services-grid",
+      "shape": "child-listing",
+      "binding": {
+        "consumer_id": "services-grid",
+        "sources": [
+          "services-grid"
+        ],
+        "component": "comp-section-services-grid",
+        "props": {
+          "heading": {
+            "ref": "services-grid"
+          },
+          "intro": {
+            "ref": "services-grid"
+          },
+          "items": {
+            "ref": "services-grid"
+          }
+        },
+        "shown": [
+          "heading",
+          "intro",
+          "items"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": "sheet"
+    },
+    {
+      "order": 4,
+      "component": "comp-section-local-pests",
+      "variant": "image",
+      "rationale": "Approved design: technician photo beside the seasonal intro and three season cards (spring, summer, fall and winter icons).",
+      "content_source": "local-pests",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "local-pests",
+        "sources": [
+          "local-pests"
+        ],
+        "component": "comp-section-local-pests",
+        "props": {
+          "heading": {
+            "ref": "local-pests"
+          },
+          "content": {
+            "ref": "local-pests"
+          },
+          "items": {
+            "ref": "local-pests"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "items",
+          "image"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": "sheet",
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/company/technician-exterior-treatment-66454bbc.webp",
+          "alt": "Buffalo Exterminators technician treating the outside of a home"
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "component": "comp-section-prevention-plans",
+      "variant": "image",
+      "rationale": "Approved design: branded service car photo split beside the no-contract prose.",
+      "content_source": "prevention-plans",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "prevention-plans",
+        "sources": [
+          "prevention-plans"
+        ],
+        "component": "comp-section-prevention-plans",
+        "props": {
+          "heading": {
+            "ref": "prevention-plans"
+          },
+          "content": {
+            "ref": "prevention-plans"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/company/branded-car-47644815.webp"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "image"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": "sheet",
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/workspaces/website/deliverables/design/mockups/assets/photos/company/branded-car-47644815.webp",
+          "alt": "Buffalo Exterminators branded service car"
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "component": "comp-section-trust-signals",
+      "variant": "base",
+      "rationale": "Approved design: centered head, four trust cards (shield, doc, award, tv icons) and the BBB/NPMA/NYPMA logo row, which is verbatim component markup. No intro paragraph in the mockup.",
+      "content_source": "trust-signals",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "trust-signals",
+        "sources": [
+          "trust-signals"
+        ],
+        "component": "comp-section-trust-signals",
+        "props": {
+          "heading": {
+            "ref": "trust-signals"
+          },
+          "items": {
+            "ref": "trust-signals"
+          }
+        },
+        "shown": [
+          "heading",
+          "items"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": "sheet"
+    },
+    {
+      "order": 7,
+      "component": "comp-section-testimonials",
+      "variant": "base",
+      "rationale": "Approved design: head with rating line, carousel arrows and four five-star review cards in a scroll-snap row.",
+      "content_source": "testimonials",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "testimonials",
+        "sources": [
+          "testimonials"
+        ],
+        "component": "comp-section-testimonials",
+        "props": {
+          "heading": {
+            "ref": "testimonials"
+          },
+          "intro": {
+            "ref": "testimonials"
+          },
+          "items": {
+            "ref": "testimonials"
+          }
+        },
+        "shown": [
+          "heading",
+          "intro",
+          "items"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": "sheet"
+    },
+    {
+      "order": 8,
+      "component": "comp-section-local-area",
+      "variant": "base",
+      "rationale": "Approved design: local-area prose with county map tile, sharing one band and area-grid with the Buffalo office card that follows.",
+      "content_source": "local-area",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "local-area",
+        "sources": [
+          "local-area"
+        ],
+        "component": "comp-section-local-area",
+        "props": {
+          "heading": {
+            "ref": "local-area"
+          },
+          "content": {
+            "ref": "local-area"
+          }
+        },
+        "shown": [
+          "heading",
+          "content"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": "sheet > area-grid"
+    },
+    {
+      "order": 9,
+      "component": "comp-section-location-details",
+      "variant": "base",
+      "rationale": "Approved design: Buffalo office card with address, phone, hours and Google rating facts, in the same area-grid band as local-area.",
+      "content_source": "location-details",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "location-details",
+        "sources": [
+          "location-details"
+        ],
+        "component": "comp-section-location-details",
+        "props": {
+          "heading": {
+            "ref": "location-details"
+          },
+          "items": {
+            "ref": "location-details"
+          }
+        },
+        "shown": [
+          "heading",
+          "items"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": "sheet > area-grid"
+    },
+    {
+      "order": 10,
+      "component": "comp-section-faq",
+      "variant": "base",
+      "rationale": "Approved design: centered head and six details/summary FAQ items. No outro paragraph in the mockup.",
+      "content_source": "faq",
+      "shape": "faq",
+      "binding": {
+        "consumer_id": "faq",
+        "sources": [
+          "faq"
+        ],
+        "component": "comp-section-faq",
+        "props": {
+          "heading": {
+            "ref": "faq"
+          },
+          "items": {
+            "ref": "faq"
+          }
+        },
+        "shown": [
+          "heading",
+          "items"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": "sheet"
+    },
+    {
+      "order": 11,
+      "component": "comp-section-cta-banner",
+      "variant": "base",
+      "rationale": "Approved deep centered banner with red call button and ghost 'Request an inspection' button targeting the hero form (#inspection-form on this page). Wireframe places it before service-area-map.",
+      "content_source": "cta-banner",
+      "shape": "cta",
+      "props": {
+        "ctaText": "Call 716-800-2847",
+        "ctaHref": "tel:+17168002847",
+        "secondaryCtaText": "Request an inspection",
+        "secondaryCtaHref": "#inspection-form"
+      },
+      "binding": {
+        "consumer_id": "cta-banner",
+        "sources": [
+          "cta-banner"
+        ],
+        "component": "comp-section-cta-banner",
+        "props": {
+          "heading": {
+            "ref": "cta-banner"
+          },
+          "body": {
+            "ref": "cta-banner"
+          },
+          "ctaText": {
+            "literal": "Call 716-800-2847"
+          },
+          "ctaHref": {
+            "literal": "tel:+17168002847"
+          },
+          "secondaryCtaText": {
+            "literal": "Request an inspection"
+          },
+          "secondaryCtaHref": {
+            "literal": "#inspection-form"
+          }
+        },
+        "shown": [
+          "heading",
+          "body",
+          "ctaText",
+          "ctaHref",
+          "secondaryCtaText",
+          "secondaryCtaHref"
+        ]
+      },
+      "background": "deep",
+      "decorations": [],
+      "wrapper": "sheet"
+    },
+    {
+      "order": 12,
+      "component": "comp-section-service-area-map",
+      "variant": "base",
+      "rationale": "Approved design: centered head with intro and sixteen Buffalo-office town link tiles. Plain related-route listing, not a canonical geo surface.",
+      "content_source": "service-area-map",
+      "shape": "child-listing",
+      "binding": {
+        "consumer_id": "service-area-map",
+        "sources": [
+          "service-area-map"
+        ],
+        "component": "comp-section-service-area-map",
+        "props": {
+          "heading": {
+            "ref": "service-area-map"
+          },
+          "intro": {
+            "ref": "service-area-map"
+          },
+          "items": {
+            "ref": "service-area-map"
+          }
+        },
+        "shown": [
+          "heading",
+          "intro",
+          "items"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": "sheet"
+    }
+  ]
+}

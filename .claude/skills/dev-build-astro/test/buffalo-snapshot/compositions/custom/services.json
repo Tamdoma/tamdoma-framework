@@ -1,0 +1,216 @@
+{
+  "$schema": "composition-v1",
+  "page": "/services",
+  "pageType": "CUSTOM",
+  "title": "Pest Control Services for Homes and Businesses in the Buffalo Metro Area",
+  "bodyBackground": "canvas",
+  "svgSymbols": [
+    "i-phone",
+    "i-chevron",
+    "i-menu",
+    "i-close",
+    "i-check",
+    "i-star",
+    "i-pin",
+    "i-clock",
+    "i-building",
+    "i-arrow",
+    "i-arrow-left",
+    "i-shield",
+    "i-doc",
+    "i-award",
+    "i-tv",
+    "i-sprout",
+    "i-sun",
+    "i-snow",
+    "i-ant",
+    "i-bedbug",
+    "i-bee",
+    "i-roach",
+    "i-flea",
+    "i-fly",
+    "i-mouse",
+    "i-rat",
+    "i-rodent",
+    "i-mosquito",
+    "i-tick",
+    "i-wasp"
+  ],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-hero-centered",
+      "variant": "image",
+      "rationale": "Hub page hero on the brand surface with centered H1, two paragraphs and the writer CTA (Call Now For Same-Day Service, tel link). Image variant with the client photo of a technician treating a house exterior (operator Q7 b, 2026-11-22): he stays in frame at 1440 and 360 and plain siding sits behind the centered H1.",
+      "content_source": "hero-centered",
+      "shape": "hero",
+      "binding": {
+        "consumer_id": "hero-centered",
+        "sources": [
+          "hero-centered"
+        ],
+        "component": "comp-section-hero-centered",
+        "props": {
+          "heading": {
+            "ref": "hero-centered"
+          },
+          "content": {
+            "ref": "hero-centered"
+          },
+          "cta": {
+            "ref": "hero-centered"
+          },
+          "image": {
+            "literal": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp"
+          }
+        },
+        "shown": [
+          "heading",
+          "content",
+          "cta",
+          "image"
+        ]
+      },
+      "background": {
+        "component_owned": {
+          "component": "comp-section-hero-centered",
+          "variant": "image"
+        }
+      },
+      "decorations": [],
+      "wrapper": null,
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
+          "alt": "Buffalo Exterminators technician placing a bait station along a house foundation"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "component": "comp-section-trust-signals",
+      "variant": "base",
+      "rationale": "Credential bullets with an intro line map to the trust card grid plus the verbatim logo row, as in the approved design evidence.",
+      "content_source": "trust-signals",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "trust-signals",
+        "sources": [
+          "trust-signals"
+        ],
+        "component": "comp-section-trust-signals",
+        "props": {
+          "heading": {
+            "ref": "trust-signals"
+          },
+          "intro": {
+            "ref": "trust-signals"
+          },
+          "items": {
+            "ref": "trust-signals"
+          }
+        },
+        "shown": [
+          "heading",
+          "intro",
+          "items"
+        ]
+      },
+      "background": "canvas",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-section-cta-banner",
+      "variant": "base",
+      "rationale": "Deep centered banner from the approved design. This page mounts no inspection form, so the 'Request an inspection' button targets /contact, which the writer copy names as the form's page. Flagged for review.",
+      "content_source": "cta-banner",
+      "shape": "cta",
+      "props": {
+        "ctaText": "Call 716-800-2847",
+        "ctaHref": "tel:+17168002847",
+        "secondaryCtaText": "Request an inspection",
+        "secondaryCtaHref": "/contact"
+      },
+      "binding": {
+        "consumer_id": "cta-banner",
+        "sources": [
+          "cta-banner"
+        ],
+        "component": "comp-section-cta-banner",
+        "props": {
+          "heading": {
+            "ref": "cta-banner"
+          },
+          "body": {
+            "ref": "cta-banner"
+          },
+          "ctaText": {
+            "literal": "Call 716-800-2847"
+          },
+          "ctaHref": {
+            "literal": "tel:+17168002847"
+          },
+          "secondaryCtaText": {
+            "literal": "Request an inspection"
+          },
+          "secondaryCtaHref": {
+            "literal": "/contact"
+          }
+        },
+        "shown": [
+          "heading",
+          "body",
+          "ctaText",
+          "ctaHref",
+          "secondaryCtaText",
+          "secondaryCtaHref"
+        ]
+      },
+      "background": "deep",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 4,
+      "component": "comp-section-services-grid",
+      "variant": "base",
+      "rationale": "Grouped link-tile mode: one group per H3 (Rodents, Insects, Other pests) and the two closing lines as the outro, matching the services-hub evidence in the component library.",
+      "content_source": "services-grid",
+      "shape": "child-listing",
+      "binding": {
+        "consumer_id": "services-grid",
+        "sources": [
+          "services-grid"
+        ],
+        "component": "comp-section-services-grid",
+        "props": {
+          "heading": {
+            "ref": "services-grid"
+          },
+          "intro": {
+            "ref": "services-grid"
+          },
+          "groups": {
+            "ref": "services-grid"
+          },
+          "outro": {
+            "ref": "services-grid"
+          }
+        },
+        "shown": [
+          "heading",
+          "intro",
+          "groups",
+          "outro"
+        ]
+      },
+      "background": "mist",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

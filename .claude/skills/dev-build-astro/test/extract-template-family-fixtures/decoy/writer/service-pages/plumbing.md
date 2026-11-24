@@ -8,9 +8,8 @@ slug: plumbing
 route: /services/plumbing/
 ---
 
-# Plumbing Services in Harrison
-
 <!-- section: hero -->
+# Plumbing Services in Harrison
 
 Fast, licensed plumbing for Harrison homes and businesses.
 
