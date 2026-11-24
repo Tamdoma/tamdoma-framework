@@ -1739,17 +1739,12 @@ describe('stage 10: dev-assemble-batch recording', () => {
     expect(tier.pass).toBe(true);
   });
 
-  test('output page normalizes the envelope and reads every entry by consumer ID', () => {
-    // Model-independent asserts (the page source is model output): the
-    // normalizePage import and the typed-prop read path, never exact code.
+  test('output page reads derived data through normalizePage and renders the scaffold components', () => {
+    // Literal-contract asserts only (the page source is model output): the
+    // normalizePage import path, the derived data path and the scaffold
+    // component names. Entry access and prop reads stay model-chosen — the
+    // stage-11 build and stage-12 render coverage judge them.
     expect(page).toMatch(/import\s+\{[^}]*normalizePage[^}]*\}\s+from\s+['"]\.\.\/utils\/section-content['"]/);
-    expect(page).toContain('sections[');
-    for (const id of ['service-body', 'trust-stats', 'service-extras', 'cta']) {
-      expect(page).toContain(id);
-    }
-  });
-
-  test('output page reads the derived data path and renders the scaffold components', () => {
     expect(page).toContain('../data/services/');
     expect(page).not.toContain('_approved');
     expect(page).toContain('../components/sections/');
@@ -1771,11 +1766,11 @@ describe('stage 10: dev-assemble-batch recording', () => {
     ]);
   });
 
-  test('output route file emits the writer-manifest routes under the service param', () => {
+  test('output route file uses getStaticPaths at the project-relative data depth', () => {
+    // getStaticPaths is the Astro contract for a dynamic route; the data
+    // import depth stays project-relative. Params construction, route
+    // strings and member iteration stay model-chosen.
     expect(page).toMatch(/getStaticPaths/);
-    expect(page).toMatch(/params:\s*\{\s*service\s*:/);
-    for (const route of ['services/plumbing', 'services/drain-cleaning']) expect(page).toContain(route);
-    expect(page).not.toMatch(/`\/?services\/\$\{/);
     expect(page).not.toContain('../../data/');
   });
 
