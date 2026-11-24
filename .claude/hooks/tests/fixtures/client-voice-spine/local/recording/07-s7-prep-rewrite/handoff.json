@@ -10,10 +10,10 @@
   "objective": "Run the prep route in rewrite mode for the units in rewrite_unit_ids only: extract-unit-specs, then init-manifest.",
   "inputs": {
     "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
-    "ia_path": "/.temp/website-inputs/rewrite/ia/ia.md",
+    "ia_path": "/.temp/local-inputs/ia.md",
     "wireframes_path": "/.temp/local-inputs/wireframes",
     "meta_mapping_path": "/.temp/website-inputs/rewrite/meta-mapping.md",
-    "page_plan_path": "/.temp/website-inputs/rewrite/page-plan.yaml",
+    "page_plan_path": "/.temp/local-inputs/page-plan.yaml",
     "spec_output_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/",
     "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/",
     "batch_assignments_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml",
@@ -41,6 +41,6 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-local-prep-rewrite.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-local-prep-rewrite.md"
   }
 }

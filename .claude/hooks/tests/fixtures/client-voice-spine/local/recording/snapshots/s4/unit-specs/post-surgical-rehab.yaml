@@ -19,24 +19,34 @@ inputs:
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
+        aliases:
+          - Dana
         credentials:
           - PT
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
         role: Owner. Orthopaedics and sports.
       - display_name: Maya Ortiz
+        aliases:
+          - Maya
         credentials:
           - PT
           - DPT
-        role: Pelvic floor and vestibular
+        affiliations: []
+        role: Pelvic floor and vestibular.
       - display_name: Sam Whitfield
-        role: Front desk and insurance
+        aliases:
+          - Sam
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -45,48 +55,48 @@ inputs:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
   content_research: null
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-    - to_route: /contact/
-      anchor_text: Contact
   primary_service: Post-Surgical Rehabilitation
   primary_location: Summit
-  service_record:
-    source_path: /.spec/shared/business/services/post-surgical-rehab.md
-    text: 'Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon''s protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.'
+  service_record: 'Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon''s protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.'
+  hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: Summit clinic
+    - to_route: /contact/
+      anchor_text: Contact
   area_facts:
     - origin: research
-      id: summit-04
+      id: summit-03
       place: Summit
-      type: geography
-      statement: Summit sits on a ridge in north-central New Jersey.
-      excerpt: Situated on a ridge in northern–central New Jersey, the city is located within the Raritan Valley and Rahway Valley regions
-      context: Wikipedia, Summit, New Jersey, lead section
+      type: landmark
+      statement: The house the Wisner family built at 165 Hobart Avenue in 1889 later became the Reeves-Reed Arboretum.
+      excerpt: In 1889, the Wisner family built a house at 165 Hobart Avenue, which later became the Reeves-Reed Arboretum.
+      context: Wikipedia, Summit, New Jersey, History section (19th century)
       url: https://en.wikipedia.org/wiki/Summit,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: Summit terrain
+      retrieved: '2026-11-24'
+      subject: Reeves-Reed Arboretum
       qualifications:
-        place: Summit, NJ
+        place: 165 Hobart Avenue, Summit
         time: current
     - origin: research
-      id: chatham-01
-      place: Chatham
-      type: history
-      statement: The community took the name Chatham in 1773, replacing John Day's Bridge.
-      excerpt: The residents of the English community changed its name from John Day's Bridge to Chatham, New Jersey in 1773.
-      context: Wikipedia, Chatham Borough, New Jersey, lead section
-      url: https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey
-      retrieved: '2026-11-20'
-      subject: town name
+      id: new-providence-03
+      place: New Providence
+      type: geography
+      statement: New Providence lies on the western slope of Second Watchung Mountain.
+      excerpt: The borough lies on the western slope of Second Watchung Mountain.
+      context: Wikipedia, New Providence, New Jersey, Geography section
+      url: https://en.wikipedia.org/wiki/New_Providence,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: terrain
       qualifications:
-        place: Chatham Borough, NJ
-        time: '1773'
+        place: Borough of New Providence
+        time: current
   sections:
     - hero
     - service-intro
     - what-to-expect
     - local-context
+    - local-area
     - faq
     - cta
   target_word_count: null
@@ -100,14 +110,12 @@ inputs:
         reason: operator
         source: overrides.yaml#service.prohibited_topics
     prohibited_sections: []
+  office_type: plb
   reviews: []
 source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Hierarchy: Post-Surgical Rehabilitation | /services/post-surgical-rehab/ | SERVICE'
+  path: /.temp/local-inputs/ia.md
+  section: Page Hierarchy
   notes: null
-batch:
-  batch_id: 1
-  sequence: 3
 status: pending
 reason: null
 sections:
@@ -115,39 +123,37 @@ sections:
     brief:
       required_topics: []
       resolution_brief: Name the service and who it helps in the first sentence.
-      word_ceiling: 70
+      word_ceiling: null
   service-intro:
     brief:
-      required_topics:
-        - topic: What the service treats
-          source:
-            kind: client_fact
-            ref: services/post-surgical-rehab.md
-        - topic: Following the surgeon's protocol
-          source:
-            kind: client_fact
-            ref: services/post-surgical-rehab.md
-      heading_directive: Say who the service helps
-      resolution_brief: Say who the service helps and what it covers, from the service record.
-      word_ceiling: 180
+      required_topics: []
+      resolution_brief: Say who the service helps and what it covers, from the page's service record.
+      word_ceiling: null
   what-to-expect:
     brief:
       required_topics: []
-      heading_directive: Show the path from evaluation to discharge
-      resolution_brief: Walk through three to five steps from evaluation to discharge.
-      word_ceiling: 150
+      resolution_brief: Walk through three to five steps from evaluation to discharge with the same therapist.
+      word_ceiling: null
   local-context:
     brief:
       required_topics: []
-      resolution_brief: Tie the service to a nearby town in one short paragraph, from the page's assigned area facts.
-      word_ceiling: 90
+      resolution_brief: Tie the service to one nearby town in one short paragraph, from the page's assigned area facts.
+      word_ceiling: null
+  local-area:
+    brief:
+      required_topics: []
+      resolution_brief: Give local area content about the nearby towns (neighbourhoods, landmarks, community, local history) where it bears on the service, using the page's assigned area facts.
+      word_ceiling: null
   faq:
     brief:
       required_topics: []
       resolution_brief: Answer two or three questions patients ask before booking.
-      word_ceiling: 180
+      word_ceiling: null
   cta:
     brief:
       required_topics: []
-      resolution_brief: Close with how to book a one-on-one visit.
-      word_ceiling: 60
+      resolution_brief: Close with how to book a one-on-one visit, using the phone and email from the business record.
+      word_ceiling: null
+batch:
+  batch_id: 1
+  sequence: 3

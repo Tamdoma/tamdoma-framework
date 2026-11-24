@@ -15,25 +15,37 @@ inputs:
   business:
     name: Hollow Brook Physical Therapy
     type: PLB
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running your exercises and no double-booking.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
     people:
       - display_name: Dana Kessler
+        aliases:
+          - Dana
         credentials:
           - PT
           - DPT
           - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
         role: Owner. Orthopaedics and sports.
       - display_name: Maya Ortiz
+        aliases:
+          - Maya
         credentials:
           - PT
           - DPT
-        role: Pelvic floor and vestibular
+        affiliations: []
+        role: Pelvic floor and vestibular.
       - display_name: Sam Whitfield
-        role: Front desk and insurance
+        aliases:
+          - Sam
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance.
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -42,14 +54,15 @@ inputs:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
   content_research: null
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
   phone: (908) 555-0142
   email: hello@hollowbrookpt.example
   address: 41 Maple Street, Suite 2, Summit, NJ 07901
   hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
   parking: Free lot behind the building, entrance on Maple Street
+  transit: Two blocks from Summit train station
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: Summit clinic
   sections:
     - hero
     - contact-methods
@@ -62,12 +75,9 @@ inputs:
     prohibited_sections: []
   reviews: []
 source:
-  path: /.temp/website-inputs/rewrite/ia/ia.md
-  section: 'Page Hierarchy: Contact | /contact/ | SECONDARY'
+  path: /.temp/local-inputs/ia.md
+  section: Page Hierarchy
   notes: null
-batch:
-  batch_id: 1
-  sequence: 5
 status: pending
 reason: null
 sections:
@@ -75,22 +85,17 @@ sections:
     brief:
       required_topics: []
       resolution_brief: Say how to reach the clinic in the first sentence.
-      word_ceiling: 70
+      word_ceiling: null
   contact-methods:
     brief:
-      required_topics:
-        - topic: Phone and email
-          source:
-            kind: client_fact
-            ref: business/info.md
+      required_topics: []
       resolution_brief: Give phone and email with one line on what happens next.
-      word_ceiling: 80
+      word_ceiling: null
   visit-info:
     brief:
-      required_topics:
-        - topic: Address, parking and hours
-          source:
-            kind: client_fact
-            ref: locations/summit/info.md
+      required_topics: []
       resolution_brief: Give the address, parking and hours.
-      word_ceiling: 80
+      word_ceiling: null
+batch:
+  batch_id: 1
+  sequence: 5

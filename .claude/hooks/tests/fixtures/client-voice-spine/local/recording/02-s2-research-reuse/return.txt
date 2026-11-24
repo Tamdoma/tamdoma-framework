@@ -1,9 +1,9 @@
-Both passes were reused, so nothing in the business folder changed. Their file hashes are the same before and after the run.
+I made no changes under the business folder. Both saved files are still current, so both decisions were `reuse`.
 
-1. **Customer quotes:** `research_decision: reuse`. The saved scope (built earlier today in run s1) has the same offer, audience and market as the current business folder, and `refresh` was not set. The check on the saved `voc/research.md` printed `usable` (25 entries). I searched no new sources.
-2. **Local facts:** `facts_decision: reuse`. The 5 places in `locations/summit/geo-areas.md` (Summit, New Providence, Chatham, Berkeley Heights, Madison) match the saved `scope.places`. The check on the saved `facts/local.md` printed `usable` with no `NO_AREA_FACTS` lines. I made no outside reads, so `facts_calls: 0`, and wrote no draft.
-3. **Log:** written to `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s2.md`. It has `result: DONE`, `coverage: complete` and all `facts_*` fields.
+- **Customer quotes (`voc/research.md`):** the offer, audience and market match the business records, and no refresh was asked for. I skipped gathering and saving quotes. The check on the saved file printed `usable`.
+- **Local facts (`facts/local.md`):** the five places in `locations/summit/geo-areas.md` (Summit, New Providence, Chatham, Berkeley Heights, Madison) match the saved file's places. I made no outside reads and wrote no draft. The check exited 0 with `usable` and no `NO_AREA_FACTS` lines, so every place has facts.
+- **Log:** `<consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s2.md`, with both decisions and their reasons, result `DONE`, and `facts_calls: 0`.
 
-One conflict from s1 is still open: the owner's folder says Chatham became a borough in 1927, and Wikipedia says March 1, 1897. It stays a `conflicts` row, and the folder was not edited.
+The saved facts file still holds one conflict. The owner says the borough of Chatham was incorporated in 1927, and Wikipedia says March 1, 1897. The owner's folder was not edited.
 
 OWNER_CONFLICT Chatham borough incorporation year

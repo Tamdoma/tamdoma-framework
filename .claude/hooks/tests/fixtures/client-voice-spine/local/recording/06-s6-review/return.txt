@@ -1,25 +1,17 @@
-I reviewed all 6 pages and made 13 fixes on 5 of them. The contact page had no problems and is untouched. The structure check (`check-review-edit.ts check website`) passed after the edits. No titles, frontmatter, section markers or approved text changed. There are no approved-text conflicts because there is no approved copy.
+I reviewed all 6 hollow-brook pages and made 6 edits on 4 of them. The structure check passes (exit 0) after the edits. There are no approved-text conflicts.
 
-The fixes, by type:
+**Edits**
+1. **Summit location page:** I removed the sentence saying New Providence became a borough on March 14, **1906**. The area fact (new-providence-01) says 1899. The writer's own notes also said this fact had no link to the clinic, so I cut it instead of fixing the year.
+2. **Pelvic floor page:** I removed "Self-pay is $**165** per visit." The business record says $145, and the page's insurance FAQ already gives the right price.
+3. **Homepage hero:** I removed the line "No aides running your exercises. No double-booking. The same therapist sees you from evaluation to discharge." The next section says the same three things.
+4. **Post-surgical page:** I cut three repeats. The intro paragraph and the "Will you work with my surgeon?" FAQ both said the same thing as the hero, the steps and other FAQs. I also took the plan-length sentence out of step 2 because the "How long does rehab take?" answer keeps it. The FAQ now has three questions, which fits the brief's "two or three".
 
-1. **Wrong facts**
-   - The pelvic floor page said self-pay was $165 per visit. The records say $145, and that page's FAQ already says so, so I removed the line.
-   - The Summit page said Chatham's Fishawack Festival was first held in 1978. The source says 1971. The fact also had nothing to do with the clinic, so I removed it.
-   - The Summit page named Quillmere Hollow as a town served. The only records about it say it is an invented place that no public source names, so I removed it.
+**Left unchanged**
+- The contact and sports-injury pages had no defects.
+- I kept the writer's choice to leave out area facts that don't relate to each page's topic. The brief says that doesn't count as a miss when the facts are listed under Open, as they are here.
+- Every H1, phone number, email, address, opening hours, credential and service matches the records.
 
-2. **Unlinked area fact:** on the Summit page, the Murray Hill sentence now says the area is covered because it lies inside New Providence and Berkeley Heights, which the clinic already serves.
-
-3. **Missing content:** the homepage services list left out vestibular and balance therapy, which the brief asked for. I added a short paragraph with no link, because there is no vestibular page.
-
-4. **Repeats within a page:** I removed sentences that repeated another sentence on the same page on the homepage hero, sports-injury (two), pelvic-floor (one) and post-surgical-rehab (three). Each fact stays in the section whose brief asks for it.
-
-Two judgment calls the next phase should know about:
-- FAQ answers that restate a fact from another section in their own words were left alone, because they answer a separate patient question.
-- I didn't judge repeats across pages, because no unit list was given. The verify phase decides those.
-
-Open items for the client:
-- **Invented places:** Quillmere Hollow and Larkspur Glen are both marked as invented in the records, so the client should confirm whether either exists.
-- **Taste notes:** the homepage hero only mentions surgery and injury, which undersells pelvic floor and balance care. The Summit areas list could name the patient groups the records give for each town. Both are logged as suggestions, not edits.
+For the writer and client, I flagged two items in the log. The pelvic-floor and post-surgical pages use none of the customer quotes from the voice-of-customer research. The owner's notes on which towns patients come from (in geo-areas.md) could link towns to service pages.
 
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md
+Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-24-hollow-brook-content-writing-review.md

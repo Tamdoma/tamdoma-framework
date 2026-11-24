@@ -1,5 +1,5 @@
 ---
-created: 2026-11-20
+created: 2026-11-24
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -12,56 +12,65 @@ target_location: "Summit"
 <!-- section: hero -->
 # Sports Injury Rehabilitation in Summit
 
-Sports injury rehabilitation for runners and recreational athletes, so you can get back to the thing you love.
+Hurt your ankle, hamstring or elbow? You work with one licensed physical therapist for the full hour, until you pass return-to-sport testing.
 
-One-on-one with the same licensed physical therapist for the full hour, with return-to-sport testing before discharge.
+Rehab for running injuries, tennis and golf elbow, ankle sprains and hamstring strains, with the same therapist from evaluation to discharge.
 
-Book a one-on-one visit
+[Book a one-on-one visit](/contact/)
 
 <!-- section: service-intro -->
-## Who Sports Injury Rehabilitation Helps
+## What Is Sports Injury Rehabilitation?
 
-Sports Injury Rehabilitation at Hollow Brook is for people with running injuries, tennis and golf elbow, ankle sprains and hamstring strains. We work with Summit High School athletes and adult recreational runners.
+Sports injury rehabilitation at Hollow Brook covers running injuries, tennis and golf elbow, ankle sprains and hamstring strains. It includes return-to-sport testing before discharge, so you leave knowing where you stand.
 
-Before discharge, we test you for return to sport.
-
-Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), owns the clinic and covers orthopaedics and sports.
+We work with Summit High School athletes and adult recreational runners. Dana Kessler, our owner, is a board-certified orthopaedic clinical specialist (PT, DPT, OCS) whose focus is orthopaedics and sports.
 
 <!-- section: what-to-expect -->
-## From Evaluation to Discharge
+## What to Expect
 
-**1. Evaluation.** Your therapist tells you what's going on and what it will take.
+**1. Evaluation**
+You start with a one-on-one evaluation with a licensed physical therapist. We tell you what's going on and what it will take.
 
-**2. Treatment visits.** Every visit is one-on-one for the full hour. No aides run your exercises and no one double-books your therapist.
+**2. Treatment, one therapist, the whole hour**
+Each visit is the full hour with the same therapist. No aide runs your exercises and you are not double-booked.
 
-**3. Discharge.** After return-to-sport testing, you finish with the same therapist who evaluated you.
+**3. Return-to-sport testing**
+Before discharge, we test whether you are ready to get back to your sport.
+
+**4. Discharge**
+You finish with the therapist who started with you.
 
 <!-- section: local-context -->
-## Rehab at Our Summit Clinic
+## Sports Rehab in Summit
 
-[Our Summit clinic](/locations/summit/) is two blocks from Summit train station, with a free parking lot behind the building.
+Our clinic is in Summit, and it is where we see Summit High School athletes and adult recreational runners. Find directions on our [Summit clinic](/locations/summit/) page.
+
+<!-- section: local-area -->
+## Fitting Visits Around Your Week
+
+We are open Monday to Thursday 7:00 am to 7:00 pm, Friday 7:00 am to 3:00 pm and Saturday 8:00 am to 12:00 pm. Early and evening hours leave room to schedule around work.
 
 <!-- section: faq -->
 ## Common Questions About Sports Injury Rehabilitation
 
-**Will I see the same therapist every visit?**
-Yes. You see the same licensed physical therapist from evaluation to discharge.
+### Will I do the same exercises by myself every time?
+No. Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises.
 
-**How do I know I'm ready to go back to my sport?**
-We test you for return to sport before discharge.
+### How do I know I am ready to go back to my sport?
+Return-to-sport testing is part of the plan before discharge.
 
-**Do you take insurance?**
-We accept most commercial plans. Self-pay is $145 per visit.
+### Do you take my insurance?
+Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
 
 <!-- section: cta -->
 ## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See [Contact](/contact/) for hours and directions.
+Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). See our [Summit clinic](/locations/summit/) or go to [Contact](/contact/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, what-to-expect, local-context, faq, cta.
-- Decisions: Dry needling left out per the page brief. Local-context is written from the service record because no assigned area row ties to sports injury rehab.
-- Open: Area rows left out (no tie to the page topic): summit-01 (railroad land gift, 1837, a founding fact with no bearing on rehab); new-providence-02 (Nokia Bell Labs location, no bearing on rehab).
+- Completed: hero, service-intro, what-to-expect, local-context, local-area, faq, cta.
+- Decisions: Hero H1 is `inputs.seo.h1` verbatim. Dry needling is a prohibited topic and is not mentioned. No review rows were assigned. Local sections are written from the service record and hours because no area row ties to sports rehab.
+- Open: Area rows left out, no tie to the page topic. summit-04 (distance to Manhattan) and new-providence-04 (named neighbourhoods of New Providence) say nothing about sports injury rehab or doing it in Summit.

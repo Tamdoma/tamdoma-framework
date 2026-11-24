@@ -14,7 +14,7 @@
     "business_data_path"
   ],
   "outputs": {
-    "log_path": "/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-20-hollow-brook-local-s1.md",
+    "log_path": "/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s1.md",
     "deliverable_dir": "/.spec/workspaces/website/user/research/hollow-brook/",
     "business_paths": [
       "/.spec/shared/business/voc/research.md",

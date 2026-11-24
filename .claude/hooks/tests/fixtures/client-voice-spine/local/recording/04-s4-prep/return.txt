@@ -1,12 +1,18 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-20-hollow-brook-local-prep.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-local-prep.md
 
-Prep is finished: 6 unit specs, a manifest with 6 pending units, and one published batch. `batch-lane.ts fit` passed, then I renamed the candidate to `_batch-assignments.yaml`. The old candidate held only `batches: []`, so I overwrote it. I confirmed the log's facts block parses as DONE with complete coverage.
+Prep ran to the end for hollow-brook. I did not validate the log's frontmatter with the log-facts parser. It needs a context argument I didn't pass.
 
-- **Units:** `homepage`, `sports-injury`, `pelvic-floor`, `post-surgical-rehab`, `summit` and `contact`, all in batch 1. Specs and the link map are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. The manifest is `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
-- **Gates:** Voice comes from `voice.md` only, since `approved-copy.md` doesn't exist. The customer-words check returned `usable`. Unit-type mapping, wireframe briefs and reviews carry all exited 0.
-- **Reviews:** `customers/google-reviews-by-page.md` doesn't exist, so every spec has `reviews: []`.
-- **Larkspur Glen has no area fact:** It is a row in `geo-areas.md` but isn't in `facts/local.md`, so the Summit location page gets no fact for it. Rerun `write-research-voc` on the local route to cover it.
-- **Quillmere Hollow has no research:** Every source tried came back empty, so the Summit page carries only its folder text, "FIXTURE invented place".
-- **Spec fields I added:** Unit writers can't read business files outside their spec, so the specs carry some fields the contract doesn't list. The homepage gets `services` and `testimonials`, the service pages get `service_record`, and the location and contact specs get parking and transit. The log lists them all.
-- **Fixture banners:** `testimonials.md` and `info.md` are marked "FIXTURE ... Never publish". The specs carry their content as recorded, so the operator should decide before anything is published.
+- **Specs:** 6 unit specs in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. They cover the homepage, sports-injury, pelvic-floor, post-surgical-rehab, summit and contact. I also wrote `internal-links.yaml`.
+- **Manifest and batches:** `manifest.yaml` is in `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`. It has 6 pending units in 1 batch. `batch-lane.ts fit` passed with exit 0, so the candidate was renamed to `_batch-assignments.yaml`.
+- **Voice and customer words:** The only voice source is `brand/voice.md`, since `approved-copy.md` doesn't exist. `voc/research.md` came back `usable`.
+- **Area facts:**
+  - The three service specs got 2 research rows each.
+  - The summit spec got 5 research rows plus a folder row for Quillmere Hollow (owner text "FIXTURE invented place").
+  - Larkspur Glen has no area row. It is in `geo-areas.md` but not in `facts/local.md`, and prep doesn't research. It needs a `write-research-voc` local run.
+  - The Chatham conflict is logged: the owner says 1927, Wikipedia says 1897. No allocated row states a Chatham incorporation year, so writers must not repeat the 1927 claim.
+- **Reviews:** `inputs.reviews` is `[]` on all specs because `customers/google-reviews-by-page.md` doesn't exist.
+- **Content research:** `inputs.content_research` is `null` on all specs because the handoff had no `content_research_path`.
+- **Extra spec fields:** The unit writers can't read business files, so I added fields the contract doesn't list. All six specs carry `business.phone` and `email`. Service pages carry `service_record`. The homepage carries `service_records` and `testimonials`. The location page carries `parking` and `transit`. The contact page carries flat contact fields.
+
+I generated the specs and manifest with throwaway scripts in `/tmp` and deleted them afterward.

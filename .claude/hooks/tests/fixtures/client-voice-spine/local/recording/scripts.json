@@ -125,8 +125,8 @@
       ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
       "record",
       "website",
-      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence-4/local-opus55-medium/consumer/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
-      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence-4/local-opus55-medium/consumer/.temp/review-website.before.json"
+      "/tmp/akr-run/run-LGOfG6/local-area-facts-tOECti/local-opus55-medium/consumer/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
+      "/tmp/akr-run/run-LGOfG6/local-area-facts-tOECti/local-opus55-medium/consumer/.temp/review-website.before.json"
     ],
     "status": 0,
     "stdout": "",
@@ -138,8 +138,8 @@
       ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
       "check",
       "website",
-      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence-4/local-opus55-medium/consumer/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
-      "/var/tmp/akr-1000/6855/b411943f/claude-1000/-home-ivan--akrogon-worktrees-framework-local-recording-tie-rerecord/7035e617-94be-48f4-9ab2-d9f76d5151dd/scratchpad/local-evidence-4/local-opus55-medium/consumer/.temp/review-website.before.json"
+      "/tmp/akr-run/run-LGOfG6/local-area-facts-tOECti/local-opus55-medium/consumer/.spec/workspaces/website/deliverables/writing/pages/hollow-brook",
+      "/tmp/akr-run/run-LGOfG6/local-area-facts-tOECti/local-opus55-medium/consumer/.temp/review-website.before.json"
     ],
     "status": 0,
     "stdout": "",

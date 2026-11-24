@@ -1,0 +1,18 @@
+{
+  "session_id": "b52eb137-60c1-4a51-817b-c948ab22283a",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/b52eb137-60c1-4a51-817b-c948ab22283a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "dc2ca4d2-6ff3-4569-9989-1d174680e0f7",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ab36723d0f352a327",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-LGOfG6-local-area-facts-tOECti-local-opus55-medium-consumer/b52eb137-60c1-4a51-817b-c948ab22283a/subagents/agent-ab36723d0f352a327.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-local-prep-rewrite.md\n\n- **Re-spec:** Prep ran in rewrite mode for `sports-injury` only. Only `sports-injury.yaml` was rewritten. It has the new `prep_run: local-prep-rewrite-002` and keeps its `batch:` block. I did not run Steps 6 and 8, so the other specs, `internal-links.yaml` and `_batch-assignments.yaml` are untouched.\n- **Scripts:** `map-unit-types`, `carry-wireframe-briefs` and `carry-page-reviews` all exited 0.\n- **Area facts:** 2 rows allocated (`summit-04`, `new-providence-04`). The page has `reviews: []` because `customers/google-reviews-by-page.md` does not exist.\n- **Manifest:** I added a top-level `rewrite: {unit_ids: [sports-injury], prep_run: local-prep-rewrite-002}` to `manifest.yaml` and left everything else alone. There were no retire or add ids, so I did not call reconcile. The dispatch set is `sports-injury`.\n- **Voice sources:** I read the voice-source check as comparing only the voice part of the manifest row's `source_paths`, because that list always ends with the voc path. They match, so there is no `REWRITE_SOURCES_CHANGED` halt.\n- **Missing source changes:** `/.temp/website-inputs/rewrite/objective.md` says `services/sports-injury.md` now names a return-to-run program and `locations/summit/info.md` adds a Saturday walk-in. The saved records contain neither. The spec carries only what the records say, so those two facts can't reach the page until the records hold them. Please check whether those record edits were saved.",
+  "background_tasks": [],
+  "session_crons": []
+}

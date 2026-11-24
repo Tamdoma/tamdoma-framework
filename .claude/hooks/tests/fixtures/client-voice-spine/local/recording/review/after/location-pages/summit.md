@@ -1,5 +1,5 @@
 ---
-created: 2026-11-20
+created: 2026-11-24
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -12,37 +12,52 @@ target_location: "Summit"
 <!-- section: hero -->
 # Our Physical Therapy Clinic in Summit, NJ
 
-Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.
+Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station, with free parking behind the building.
 
-We offer [Post-Surgical Rehabilitation](/services/post-surgical-rehab/), [Sports Injury Rehabilitation](/services/sports-injury/), [Pelvic Floor Therapy](/services/pelvic-floor/), and vestibular and balance therapy, all one-on-one for the full hour.
+We offer post-surgical rehabilitation, sports injury rehabilitation, pelvic floor therapy, and vestibular and balance therapy, all one-on-one with a licensed physical therapist for the full hour.
 
-Book a one-on-one visit
+[Book a one-on-one visit](/contact/)
 
 <!-- section: location-details -->
-## Visit Our Summit Clinic
+## Find the Clinic
 
-- **Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
-- **Parking:** Free lot behind the building, entrance on Maple Street
-- **Transit:** Two blocks from Summit train station
-- **Hours:** Monday to Thursday 7:00-19:00, Friday 7:00-15:00, Saturday 8:00-12:00
-- **Phone:** [(908) 555-0142](tel:9085550142)
+### Address
+41 Maple Street, Suite 2, Summit, NJ 07901
+
+### Parking
+Free lot behind the building, entrance on Maple Street.
+
+### Getting here by train
+Two blocks from Summit train station.
+
+### Hours
+Monday to Thursday 7:00 am to 7:00 pm. Friday 7:00 am to 3:00 pm. Saturday 8:00 am to 12:00 pm.
+
+### Phone
+[(908) 555-0142](tel:9085550142)
+
+### What we treat here
+- [Sports Injury Rehabilitation](/services/sports-injury/)
+- [Pelvic Floor Therapy](/services/pelvic-floor/)
+- [Post-Surgical Rehabilitation](/services/post-surgical-rehab/)
+- Vestibular and balance therapy
 
 <!-- section: areas-served -->
-## Nearby Towns We Serve
+## Summit and Nearby Towns
 
-We serve Summit and nearby towns, including New Providence, Chatham, Berkeley Heights and Madison.
+Nearby towns in our area include New Providence, Chatham, Berkeley Heights and Madison.
 
-That includes Murray Hill, a neighborhood that lies mostly in New Providence, with the rest in Berkeley Heights.
+If you come by train, the station is two blocks away. The railroad is also part of Summit's history: in the 19th century it let Summit outgrow neighboring New Providence, which had no train station.
 
 <!-- section: cta -->
 ## Book a One-on-One Visit
 
-Call [(908) 555-0142](tel:9085550142) to book. See [Contact](/contact/) for email and more ways to reach us.
+Call [(908) 555-0142](tel:9085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example). You can also go to [Contact](/contact/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, location-details, areas-served, cta.
-- Decisions: Used new-providence-01 because it tells a reader in Murray Hill which town it falls in. Quillmere Hollow is not named, because its only records say it is an invented place no public source names. Hours are given as the record states them, in 24-hour form.
-- Open: Area rows left out (no tie to the page topic): chatham-02 (Fishawack Festival, a community event with no bearing on the clinic); berkeley-heights-01 (township renamed in 1951, a name origin); madison-04 (Shakespeare Theatre of New Jersey, no bearing on the clinic); summit-03 (Reeves-Reed Arboretum, no bearing on the clinic). Folder row Quillmere Hollow (locations/summit/geo-areas.md) carries only the text "FIXTURE invented place", and facts/local.md finds no public source naming it, so it is left out. The client should confirm whether this place exists.
+- Decisions: Hero H1 is `inputs.seo.h1` verbatim. Only summit-02 is used, tied to the two-blocks-from-the-station transit fact and kept inside its qualifications (Summit and New Providence, 19th century). The town list comes from the market scope in the records and does not claim where patients come from.
+- Open: Area rows left out, no tie to the page topic. new-providence-01 (borough incorporation, March 14, 1899) only sets a date beside the clinic. chatham-01 (Chatham's county and river) says nothing about this clinic or reaching it. berkeley-heights-02 (Watchung Reservation trails) and madison-03 (Drew University, 1867) have no tie to physical therapy here. Folder row Quillmere Hollow (/.spec/shared/business/locations/summit/geo-areas.md) left out: its text is "FIXTURE invented place", which gives no usable statement about the place and ties to nothing on the page.

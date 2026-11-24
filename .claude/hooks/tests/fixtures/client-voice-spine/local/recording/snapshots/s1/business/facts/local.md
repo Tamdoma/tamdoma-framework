@@ -1,265 +1,299 @@
 ---
-built: 2026-11-20
+built: 2026-11-24
 route: local
 scope:
   places:
     - place: Summit
       location: summit
-      source_path: locations/summit/geo-areas.md
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
       folder_text: "home of the clinic"
     - place: New Providence
       location: summit
-      source_path: locations/summit/geo-areas.md
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
       folder_text: "many post-surgical patients from here"
     - place: Chatham
       location: summit
-      source_path: locations/summit/geo-areas.md
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
       folder_text: "runners and youth athletes. FIXTURE owner claim: the borough of Chatham was incorporated in 1927."
     - place: Berkeley Heights
       location: summit
-      source_path: locations/summit/geo-areas.md
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
       folder_text: "older adults, balance program"
     - place: Madison
       location: summit
-      source_path: locations/summit/geo-areas.md
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
       folder_text: "pelvic floor referrals"
 sources_tried:
-  - { place: Summit, source: Wikipedia, url: "https://en.wikipedia.org/wiki/Summit,_New_Jersey", result: found, reason: "article covers history, landmarks, parks and geography" }
-  - { place: New Providence, source: Wikipedia, url: "https://en.wikipedia.org/wiki/New_Providence,_New_Jersey", result: found, reason: "article covers history, Murray Hill and geography" }
-  - { place: Chatham, source: Wikipedia (The Chathams overview), url: "https://en.wikipedia.org/wiki/Chatham,_New_Jersey", result: found, reason: "overview page for the borough and township; borough article used for entries" }
-  - { place: Chatham, source: Wikipedia (Chatham Borough), url: "https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey", result: found, reason: "states borough incorporation on March 1, 1897, which disagrees with the owner's 1927 claim; logged as a conflict" }
-  - { place: Chatham, source: "Borough of Chatham code (eCode360), seal section", url: "https://www.ecode360.com/32782582", result: blocked, reason: "HTTP 403 to a plain HTTP client; web search snippet of this page quotes the seal as \"The Borough of Chatham, Incorporated 1897.\", agreeing with Wikipedia" }
-  - { place: Berkeley Heights, source: Wikipedia, url: "https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey", result: found, reason: "article covers history, Watchung Reservation, downtown and economy" }
-  - { place: Madison, source: Wikipedia, url: "https://en.wikipedia.org/wiki/Madison,_New_Jersey", result: found, reason: "article covers history, nickname, colleges and events" }
+  - { place: Summit, source: Wikipedia, url: "https://en.wikipedia.org/wiki/Summit,_New_Jersey", result: found, reason: "History, landmark and geography sentences; checked word for word against the plain-text extract." }
+  - { place: New Providence, source: Wikipedia, url: "https://en.wikipedia.org/wiki/New_Providence,_New_Jersey", result: found, reason: "Incorporation, museum, geography and neighbourhood sentences; checked word for word." }
+  - { place: Chatham, source: Wikipedia, url: "https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey", result: found, reason: "States borough incorporation on March 1, 1897, which disagrees with the owner's 1927 claim; logged as a conflict. Geography, rail and school sentences kept as entries." }
+  - { place: Berkeley Heights, source: Wikipedia, url: "https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey", result: found, reason: "Incorporation, park, geography and neighbourhood sentences; checked word for word." }
+  - { place: Madison, source: Wikipedia, url: "https://en.wikipedia.org/wiki/Madison,_New_Jersey", result: found, reason: "Incorporation, nickname, university and geography sentences; checked word for word." }
 conflicts:
   - place: Chatham
     subject: borough incorporation year
     owner_value: "the borough of Chatham was incorporated in 1927"
-    owner_source: locations/summit/geo-areas.md
-    outside_value: "the village of Chatham reincorporated as a borough by an act of the New Jersey Legislature on March 1, 1897"
+    owner_source: /.spec/shared/business/locations/summit/geo-areas.md
+    outside_value: "reincorporated for governance as a borough by an act of the New Jersey Legislature on March 1, 1897"
     outside_url: "https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey"
-    retrieved: 2026-11-20
+    retrieved: 2026-11-24
 entries:
   - id: summit-01
     place: Summit
     type: history
-    statement: "Jonathan Crane Bonnell, a local saw-mill owner, gave land for free to the Morris and Essex Railroad in 1837."
-    excerpt: "In 1837 Jonathan Crane Bonnell, a local saw-mill owner, donated some of his land for free to the Morris and Essex Railroad"
-    context: "Wikipedia, Summit, New Jersey, History, 19th century section"
+    statement: Summit was incorporated as the City of Summit on April 11, 1899.
+    excerpt: "The present-day incarnation of Summit, known formally as the City of Summit, was incorporated on April 11, 1899."
+    context: "Wikipedia, Summit, New Jersey, History section"
     url: "https://en.wikipedia.org/wiki/Summit,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Summit railroad origins
-    qualifications: { place: "Summit, NJ", time: "1837" }
+    retrieved: 2026-11-24
+    subject: city incorporation
+    qualifications:
+      place: City of Summit
+      time: "1899"
   - id: summit-02
     place: Summit
-    type: landmark
-    statement: "Overlook Medical Center opened in Summit in 1906."
-    excerpt: "In 1906 the Overlook Medical Center opened in the city while in 1912 a YMCA opened."
-    context: "Wikipedia, Summit, New Jersey, History, 20th century section"
+    type: history
+    statement: The railroad let Summit outgrow neighboring New Providence, which had no train station.
+    excerpt: "The railroad allowed Summit to outgrow neighboring New Providence, which didn't have a train station."
+    context: "Wikipedia, Summit, New Jersey, History section (19th century)"
     url: "https://en.wikipedia.org/wiki/Summit,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Overlook Medical Center
-    qualifications: { place: "Summit, NJ", time: "1906 to current" }
+    retrieved: 2026-11-24
+    subject: railroad and town growth
+    qualifications:
+      place: Summit and New Providence
+      time: 19th century
   - id: summit-03
     place: Summit
     type: landmark
-    statement: "Reeves-Reed Arboretum in Summit is a conservancy for environmental and horticultural education."
-    excerpt: "Reeves-Reed Arboretum is a suburban conservancy dedicated to environmental and horticultural education for children and adults"
-    context: "Wikipedia, Summit, New Jersey, Parks and recreation, Local parks and reserves section"
+    statement: The house the Wisner family built at 165 Hobart Avenue in 1889 later became the Reeves-Reed Arboretum.
+    excerpt: "In 1889, the Wisner family built a house at 165 Hobart Avenue, which later became the Reeves-Reed Arboretum."
+    context: "Wikipedia, Summit, New Jersey, History section (19th century)"
     url: "https://en.wikipedia.org/wiki/Summit,_New_Jersey"
-    retrieved: 2026-11-20
+    retrieved: 2026-11-24
     subject: Reeves-Reed Arboretum
-    qualifications: { place: "Summit, NJ", time: "current" }
+    qualifications:
+      place: 165 Hobart Avenue, Summit
+      time: current
   - id: summit-04
     place: Summit
     type: geography
-    statement: "Summit sits on a ridge in north-central New Jersey."
-    excerpt: "Situated on a ridge in northern–central New Jersey, the city is located within the Raritan Valley and Rahway Valley regions"
-    context: "Wikipedia, Summit, New Jersey, lead section"
+    statement: Summit is about 20 miles west of Manhattan.
+    excerpt: "It is about 20 miles (32 km) west of Manhattan."
+    context: "Wikipedia, Summit, New Jersey, Geography section"
     url: "https://en.wikipedia.org/wiki/Summit,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Summit terrain
-    qualifications: { place: "Summit, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: distance to Manhattan
+    qualifications:
+      place: Summit
+      time: current
   - id: new-providence-01
     place: New Providence
-    type: neighbourhood
-    statement: "Most of the Murray Hill neighborhood lies in New Providence, the rest in Berkeley Heights."
-    excerpt: "The borough is home to much of the Murray Hill neighborhood with the remainder lying in neighboring Berkeley Heights."
-    context: "Wikipedia, New Providence, New Jersey, lead section"
+    type: history
+    statement: New Providence left New Providence Township and was reincorporated as a borough on March 14, 1899.
+    excerpt: "On March 14, 1899, New Providence also withdrew from New Providence Township and was reincorporated as a borough."
+    context: "Wikipedia, New Providence, New Jersey, History section"
     url: "https://en.wikipedia.org/wiki/New_Providence,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Murray Hill
-    qualifications: { place: "New Providence, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: borough incorporation
+    qualifications:
+      place: Borough of New Providence
+      time: "1899"
   - id: new-providence-02
     place: New Providence
     type: landmark
-    statement: "Nokia Bell Labs is in the Murray Hill neighborhood of New Providence."
-    excerpt: "Nokia Bell Labs, formerly known as Bell Telephone Laboratories, is located in the New Providence neighborhood of Murray Hill."
-    context: "Wikipedia, New Providence, New Jersey, Landmarks section"
+    statement: The Salt Box Museum at 1350 Springfield Avenue is an 18th-century farmhouse owned by the New Providence Historical Society.
+    excerpt: "The Salt Box Museum, located at 1350 Springfield Avenue, is an 18th-century farmhouse owned by the New Providence Historical Society."
+    context: "Wikipedia, New Providence, New Jersey, landmarks"
     url: "https://en.wikipedia.org/wiki/New_Providence,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Bell Labs
-    qualifications: { place: "Murray Hill, New Providence, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: Salt Box Museum
+    qualifications:
+      place: 1350 Springfield Avenue, New Providence
+      time: current
   - id: new-providence-03
     place: New Providence
-    type: history
-    statement: "The settlement that became New Providence was first called Turkey or Turkey Town."
-    excerpt: "The settlement was originally called \"Turkey\" or \"Turkey Town\", due to the presence of wild turkeys in the area."
-    context: "Wikipedia, New Providence, New Jersey, History section"
+    type: geography
+    statement: New Providence lies on the western slope of Second Watchung Mountain.
+    excerpt: "The borough lies on the western slope of Second Watchung Mountain."
+    context: "Wikipedia, New Providence, New Jersey, Geography section"
     url: "https://en.wikipedia.org/wiki/New_Providence,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: original name
-    qualifications: { place: "New Providence, NJ", time: "colonial era" }
+    retrieved: 2026-11-24
+    subject: terrain
+    qualifications:
+      place: Borough of New Providence
+      time: current
   - id: new-providence-04
     place: New Providence
-    type: geography
-    statement: "Salt Brook runs through New Providence."
-    excerpt: "Salt Brook winds through town, starting near the eponymous Salt Brook Elementary School."
-    context: "Wikipedia, New Providence, New Jersey, History section"
+    type: neighbourhood
+    statement: Most of the Murray Hill neighborhood is in New Providence, and other named places in the borough include Tall Oaks, Johnsons Bridge and West Summit.
+    excerpt: "Much of the Murray Hill neighborhood lies in New Providence, with the remainder in Berkeley Heights; Other unincorporated communities, localities and place names within the borough include Tall Oaks, Johnsons Bridge, and West Summit."
+    context: "Wikipedia, New Providence, New Jersey, Geography section"
     url: "https://en.wikipedia.org/wiki/New_Providence,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Salt Brook
-    qualifications: { place: "New Providence, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: named neighbourhoods
+    qualifications:
+      place: Borough of New Providence
+      time: current
   - id: chatham-01
     place: Chatham
-    type: history
-    statement: "The community took the name Chatham in 1773, replacing John Day's Bridge."
-    excerpt: "The residents of the English community changed its name from John Day's Bridge to Chatham, New Jersey in 1773."
+    type: geography
+    statement: Chatham sits in southeastern Morris County along the Passaic River, bordering Essex and Union counties.
+    excerpt: "The borough is situated in southeastern Morris County bordering both Essex and Union counties along the Passaic River."
     context: "Wikipedia, Chatham Borough, New Jersey, lead section"
     url: "https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: town name
-    qualifications: { place: "Chatham Borough, NJ", time: "1773" }
+    retrieved: 2026-11-24
+    subject: location and river
+    qualifications:
+      place: Borough of Chatham
+      time: current
   - id: chatham-02
     place: Chatham
-    type: community
-    statement: "Chatham holds the Fishawack Festival at the start of summer, first held in 1971."
-    excerpt: "First celebrated in 1971, the Fishawack Festival is held in the beginning of summer, on South Passaic Avenue and Fire House Plaza"
-    context: "Wikipedia, Chatham Borough, New Jersey, Fishawack Festival section"
+    type: history
+    statement: Chatham had a stop on the Morris and Essex Lines, one of America's first commuter railroads, which drew people from Manhattan.
+    excerpt: "An early railroad located along the Morris and Essex Lines that had become well established by the start of the Civil War as one of America's first commuter railroads, had a stop at Chatham, which attracted many from nearby Manhattan, 20 miles to the east."
+    context: "Wikipedia, Chatham Borough, New Jersey, lead section"
     url: "https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Fishawack Festival
-    qualifications: { place: "Chatham Borough, NJ", time: "1971 to current" }
+    retrieved: 2026-11-24
+    subject: commuter railroad
+    qualifications:
+      place: Chatham
+      time: by the Civil War
   - id: chatham-03
     place: Chatham
-    type: geography
-    statement: "The Passaic River runs along Chatham's eastern boundary."
-    excerpt: "The Passaic River, which rises at Millington Gorge in Long Hill Township and defines the Great Swamp, flows north along the eastern boundary of Chatham."
-    context: "Wikipedia, Chatham Borough, New Jersey, Geography section"
+    type: community
+    statement: Saint Patrick School, founded in 1872, serves pre-kindergarten through eighth grade.
+    excerpt: "Saint Patrick School, founded in 1872, serves students in pre-kindergarten through eighth grade"
+    context: "Wikipedia, Chatham Borough, New Jersey, Education section (private schools)"
     url: "https://en.wikipedia.org/wiki/Chatham_Borough,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Passaic River
-    qualifications: { place: "Chatham Borough, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: Saint Patrick School
+    qualifications:
+      place: Chatham
+      time: current
   - id: berkeley-heights-01
     place: Berkeley Heights
     type: history
-    statement: "The township took the name Berkeley Heights by referendum on November 6, 1951."
-    excerpt: "On November 6, 1951, the name of the township was changed to Berkeley Heights, based on the results of a referendum held that day."
-    context: "Wikipedia, Berkeley Heights, New Jersey, lead section"
+    statement: The township was first incorporated as New Providence Township on November 8, 1809.
+    excerpt: "The township was originally incorporated as New Providence Township by the New Jersey Legislature on November 8, 1809, from portions of Springfield Township, while the area was still part of Essex County."
+    context: "Wikipedia, Berkeley Heights, New Jersey, History section"
     url: "https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: township name
-    qualifications: { place: "Berkeley Heights, NJ", time: "1951" }
+    retrieved: 2026-11-24
+    subject: township incorporation
+    qualifications:
+      place: Berkeley Heights Township
+      time: "1809"
   - id: berkeley-heights-02
     place: Berkeley Heights
     type: landmark
-    statement: "Deserted Village in Berkeley Heights is on the National Register of Historic Places and is being restored by Union County Parks."
-    excerpt: "Deserted Village is listed on the National Register of Historic Places and is undergoing restoration by the Union County Parks Department."
-    context: "Wikipedia, Berkeley Heights, New Jersey, History section"
+    statement: The Watchung Reservation has hiking and horseback trails, Lake Surprise and the deserted community of Feltville.
+    excerpt: "The Watchung Reservation has hiking trails, horseback riding trails, a large lake (Lake Surprise), the deserted community of Feltville and picnic areas."
+    context: "Wikipedia, Berkeley Heights, New Jersey, Parks and recreation section"
     url: "https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Deserted Village
-    qualifications: { place: "Watchung Reservation, Berkeley Heights, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: Watchung Reservation
+    qualifications:
+      place: Watchung Reservation
+      time: current
   - id: berkeley-heights-03
     place: Berkeley Heights
-    type: community
-    statement: "Downtown Berkeley Heights restaurants hold a Restaurant Week each September."
-    excerpt: "Downtown is home to more than 20 restaurants which join with the Downtown Beautification Committee to hold an annual Restaurant Week each September."
-    context: "Wikipedia, Berkeley Heights, New Jersey, Downtown section"
+    type: geography
+    statement: The township sits partly on the crest of Second Watchung Mountain, and the Passaic River forms its northern border.
+    excerpt: "The township is located partially on the crest of the Second Watchung Mountain and in the Passaic River Valley, aptly named as the Passaic River forms the township's northern border."
+    context: "Wikipedia, Berkeley Heights, New Jersey, Geography section"
     url: "https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Restaurant Week
-    qualifications: { place: "downtown Berkeley Heights, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: terrain and river
+    qualifications:
+      place: Berkeley Heights Township
+      time: current
   - id: berkeley-heights-04
     place: Berkeley Heights
-    type: market
-    statement: "Summit Medical Group built its main campus on Diamond Hill Road in Berkeley Heights."
-    excerpt: "In 2003, Summit Medical Group signed a lease to build its main campus on the site of the former D&B Corporation headquarters located on Diamond Hill Road."
-    context: "Wikipedia, Berkeley Heights, New Jersey, Economy section"
+    type: neighbourhood
+    statement: Named places in the township include Benders Corners, Glenside Park, Stony Hill and Union Village.
+    excerpt: "Unincorporated communities, localities and place names located partially or completely within the township include Benders Corners, Glenside Park, Stony Hill and Union Village."
+    context: "Wikipedia, Berkeley Heights, New Jersey, Geography section"
     url: "https://en.wikipedia.org/wiki/Berkeley_Heights,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Summit Medical Group campus
-    qualifications: { place: "Diamond Hill Road, Berkeley Heights, NJ", time: "2003" }
+    retrieved: 2026-11-24
+    subject: named neighbourhoods
+    qualifications:
+      place: Berkeley Heights Township
+      time: current
   - id: madison-01
     place: Madison
     type: history
-    statement: "Madison is known as the Rose City and is named for President James Madison."
+    statement: Madison seceded from Chatham Township and became a borough on December 27, 1889.
+    excerpt: "On December 27, 1889, based on the results of a referendum passed on December 24, 1889, the village seceded from Chatham Township and adopted the newly created borough government (when it first became available) to develop a local water supply system for its population of 3,250."
+    context: "Wikipedia, Madison, New Jersey, History section"
+    url: "https://en.wikipedia.org/wiki/Madison,_New_Jersey"
+    retrieved: 2026-11-24
+    subject: borough incorporation
+    qualifications:
+      place: Borough of Madison
+      time: "1889"
+  - id: madison-02
+    place: Madison
+    type: history
+    statement: Madison is known as the Rose City and is named for President James Madison.
     excerpt: "Madison is known as \"the Rose City\" and was named in honor of President James Madison."
     context: "Wikipedia, Madison, New Jersey, lead section"
     url: "https://en.wikipedia.org/wiki/Madison,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: nickname and name
-    qualifications: { place: "Madison, NJ", time: "current" }
-  - id: madison-02
-    place: Madison
-    type: community
-    statement: "Madison is home to Drew University and Fairleigh Dickinson University."
-    excerpt: "Madison is a college town, the home of both Drew University and Fairleigh Dickinson University"
-    context: "Wikipedia, Madison, New Jersey, lead section"
-    url: "https://en.wikipedia.org/wiki/Madison,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: colleges
-    qualifications: { place: "Madison, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: nickname and name origin
+    qualifications:
+      place: Madison
+      time: current
   - id: madison-03
     place: Madison
     type: community
-    statement: "Madison holds Bottle Hill Day each year, with up to 20,000 participants."
-    excerpt: "Madison holds an annual event, Bottle Hill Day, during which the community is able to celebrate with games, food, music, and a variety of activities for as many as 20,000 participants."
-    context: "Wikipedia, Madison, New Jersey, Arts and culture section"
+    statement: Drew University, founded in 1867, operates on a wooded campus near downtown Madison.
+    excerpt: "Drew University was founded in 1867 and continues to operate in Madison, on a wooded campus near downtown that was previously a private residence."
+    context: "Wikipedia, Madison, New Jersey, Education section"
     url: "https://en.wikipedia.org/wiki/Madison,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Bottle Hill Day
-    qualifications: { place: "Madison, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: Drew University
+    qualifications:
+      place: Madison
+      time: current
   - id: madison-04
     place: Madison
-    type: landmark
-    statement: "The Shakespeare Theatre of New Jersey is based in Madison."
-    excerpt: "Madison is also home to the Shakespeare Theatre of New Jersey, one of the largest professional Shakespeare companies in North America."
-    context: "Wikipedia, Madison, New Jersey, lead section"
+    type: geography
+    statement: Madison is about 25 miles west of downtown Manhattan.
+    excerpt: "Madison is located about 25 miles (40 km) west of downtown Manhattan, and is a suburban town of New York City."
+    context: "Wikipedia, Madison, New Jersey, Geography section"
     url: "https://en.wikipedia.org/wiki/Madison,_New_Jersey"
-    retrieved: 2026-11-20
-    subject: Shakespeare Theatre of New Jersey
-    qualifications: { place: "Madison, NJ", time: "current" }
+    retrieved: 2026-11-24
+    subject: distance to Manhattan
+    qualifications:
+      place: Madison
+      time: current
 ---
 
-# Local facts: Hollow Brook Physical Therapy service area
-
 ## Summit
-- Jonathan Crane Bonnell, a local saw-mill owner, gave land for free to the Morris and Essex Railroad in 1837.
-- Overlook Medical Center opened in Summit in 1906.
-- Reeves-Reed Arboretum in Summit is a conservancy for environmental and horticultural education.
-- Summit sits on a ridge in north-central New Jersey.
+- Incorporated as the City of Summit on April 11, 1899.
+- The railroad let Summit outgrow New Providence, which had no train station.
+- The Reeves-Reed Arboretum began as the Wisner house at 165 Hobart Avenue (1889).
+- About 20 miles west of Manhattan.
 
 ## New Providence
-- Most of the Murray Hill neighborhood lies in New Providence, the rest in Berkeley Heights.
-- Nokia Bell Labs is in the Murray Hill neighborhood of New Providence.
-- The settlement that became New Providence was first called Turkey or Turkey Town.
-- Salt Brook runs through New Providence.
+- Reincorporated as a borough on March 14, 1899.
+- The Salt Box Museum at 1350 Springfield Avenue is an 18th-century farmhouse.
+- Lies on the western slope of Second Watchung Mountain.
+- Holds most of Murray Hill, plus Tall Oaks, Johnsons Bridge and West Summit.
 
 ## Chatham
-- The community took the name Chatham in 1773, replacing John Day's Bridge.
-- Chatham holds the Fishawack Festival at the start of summer, first held in 1971.
-- The Passaic River runs along Chatham's eastern boundary.
-- Conflict: the owner's folder says the borough was incorporated in 1927. Wikipedia says it became a borough on March 1, 1897. The folder is unchanged.
+- Along the Passaic River in southeastern Morris County.
+- Early stop on the Morris and Essex Lines, one of America's first commuter railroads.
+- Saint Patrick School, founded 1872.
+- Conflict: the owner says the borough was incorporated in 1927. Wikipedia says March 1, 1897.
 
 ## Berkeley Heights
-- The township took the name Berkeley Heights by referendum on November 6, 1951.
-- Deserted Village in Berkeley Heights is on the National Register of Historic Places and is being restored by Union County Parks.
-- Downtown Berkeley Heights restaurants hold a Restaurant Week each September.
-- Summit Medical Group built its main campus on Diamond Hill Road in Berkeley Heights.
+- First incorporated as New Providence Township on November 8, 1809.
+- Watchung Reservation: trails, Lake Surprise and the deserted community of Feltville.
+- Partly on the crest of Second Watchung Mountain, with the Passaic River as its northern border.
+- Named places: Benders Corners, Glenside Park, Stony Hill, Union Village.
 
 ## Madison
-- Madison is known as the Rose City and is named for President James Madison.
-- Madison is home to Drew University and Fairleigh Dickinson University.
-- Madison holds Bottle Hill Day each year, with up to 20,000 participants.
-- The Shakespeare Theatre of New Jersey is based in Madison.
+- Became a borough on December 27, 1889.
+- Known as the Rose City, named for President James Madison.
+- Drew University, founded 1867.
+- About 25 miles west of downtown Manhattan.
