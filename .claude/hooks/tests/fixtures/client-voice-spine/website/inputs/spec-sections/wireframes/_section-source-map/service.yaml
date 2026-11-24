@@ -80,7 +80,7 @@ sections:
   resolution_brief: Say how payment works, from the business record.
 - id: testimonials
   source_tier: client_fact
-  source_name: customers/testimonials.md
+  source_name: customers/google-reviews-by-page.md
   topics:
   - Sourced patient quotes
   resolution_brief: Use one sourced patient quote as written.
@@ -89,9 +89,8 @@ sections:
   source_name: locations/summit/info.md
   topics:
   - Address
-  - Parking
-  - Distance from the train station
-  resolution_brief: Give the clinic address, parking and how to get there.
+  - Phone
+  resolution_brief: Give the clinic address and phone number.
 - id: hours
   source_tier: client_fact
   source_name: business/info.md

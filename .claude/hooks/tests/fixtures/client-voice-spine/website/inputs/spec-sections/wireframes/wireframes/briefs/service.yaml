@@ -122,7 +122,7 @@ required_sections:
 - section_id: testimonials
   source: &id009
     kind: client_fact
-    ref: customers/testimonials.md
+    ref: customers/google-reviews-by-page.md
   required_topics:
   - topic: Sourced patient quotes
     source: *id009
@@ -135,11 +135,9 @@ required_sections:
   required_topics:
   - topic: Address
     source: *id010
-  - topic: Parking
+  - topic: Phone
     source: *id010
-  - topic: Distance from the train station
-    source: *id010
-  resolution_brief: Give the clinic address, parking and how to get there.
+  resolution_brief: Give the clinic address and phone number.
   word_ceiling: 100
 - section_id: hours
   source: &id011
