@@ -93,10 +93,10 @@ inputs:
   optional:
     - key: business_scope
       type: string
-      description: "Project business scope. PLB and SAB trigger the Local-Business Coverage Contract when paired with supported industry and pageType inputs."
+      description: "Project business scope. PLB and SAB plus a SERVICE page trigger the client-gallery row of the Local-Business Coverage Contract regardless of industry; plumbing, hvac, electrical, and roofing also satisfy the service-area-grid row."
     - key: industry
       type: string
-      description: "Project industry. plumbing, hvac, electrical, and roofing trigger the Local-Business Coverage Contract when paired with supported scope and pageType inputs."
+      description: "Project industry. plumbing, hvac, electrical, and roofing trigger the service-area-grid row of the Local-Business Coverage Contract when paired with PLB/SAB scope and a SERVICE page; the client-gallery row applies regardless of industry."
     - key: brand_assets_path
       type: path
       description: "Path to logo/images"

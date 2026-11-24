@@ -27,7 +27,7 @@ interface HandoffPage {
 interface Handoff {
   inputs: {
     business_scope: string;
-    industry: string;
+    industry?: string;
     pages: HandoffPage[];
   };
 }
@@ -56,7 +56,6 @@ const expectedHeaders = [
 ];
 
 const localBusinessScopes = new Set<BusinessScope>(["PLB", "SAB"]);
-const localBusinessIndustries = new Set<string>(["plumbing", "hvac", "electrical", "roofing"]);
 const localBusinessComponentIds = new Set<string>([
   "comp-section-client-gallery",
   "comp-section-service-area-grid",
@@ -129,16 +128,18 @@ function triggerContains(trigger: string, value: string): boolean {
   return trigger.split("|").includes(value);
 }
 
+function industrySatisfied(row: ContractRow, industry: string | undefined): boolean {
+  return row.industryTrigger === "Any" || (typeof industry === "string" && triggerContains(row.industryTrigger, industry.toLowerCase()));
+}
+
 function rowIsSatisfied(row: ContractRow, handoff: Handoff): boolean {
   const businessScope = handoff.inputs.business_scope.toUpperCase();
-  const industry = handoff.inputs.industry.toLowerCase();
   const pageTypes = pageTypeSet(handoff.inputs.pages);
 
   return (
     localBusinessScopes.has(businessScope as BusinessScope) &&
     triggerContains(row.businessScopeTrigger, businessScope) &&
-    localBusinessIndustries.has(industry) &&
-    triggerContains(row.industryTrigger, industry) &&
+    industrySatisfied(row, handoff.inputs.industry) &&
     normalizePageType(row.pageTypeTrigger) === "service" &&
     pageTypes.has("service")
   );

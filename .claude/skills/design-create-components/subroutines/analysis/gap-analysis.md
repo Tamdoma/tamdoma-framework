@@ -21,10 +21,10 @@ inputs:
   optional:
   - key: business_scope
     type: string
-    description: Project business scope. PLB and SAB trigger the Local-Business Coverage Contract when paired with supported industry and pageType inputs.
+    description: Project business scope. PLB and SAB plus a SERVICE page trigger the client-gallery row of the Local-Business Coverage Contract regardless of industry; plumbing, hvac, electrical, and roofing also satisfy the service-area-grid row.
   - key: industry
     type: string
-    description: Project industry. plumbing, hvac, electrical, and roofing trigger the Local-Business Coverage Contract when paired with supported scope and pageType inputs.
+    description: Project industry. plumbing, hvac, electrical, and roofing trigger the service-area-grid row of the Local-Business Coverage Contract when paired with PLB/SAB scope and a SERVICE page; the client-gallery row applies regardless of industry.
   - key: brand_assets_path
     type: path
     description: Path to logo/images
@@ -61,7 +61,7 @@ Round 2 of the design-create-components process. Runs after section-extraction a
 | `ia_navigation_requirements` | array | No | Navigation component types required by IA (from Step 4e). Each entry specifies a nav pattern type (`dropdown`, `mega-menu`, `mobile-drawer`) and its source annotation |
 | `ecommerce_page_types` | array | No | E-commerce page type records derived from IA page metadata. Each entry specifies a normalized token (`product`, `category`, `collection`, `functional`) and source URL |
 | `business_scope` | string | No | Local-business scope from handoff inputs (`PLB` or `SAB` triggers local-business coverage) |
-| `industry` | string | No | Project industry from handoff inputs (`plumbing`, `hvac`, `electrical`, or `roofing` triggers local-business coverage) |
+| `industry` | string | No | Project industry from handoff inputs (`plumbing`, `hvac`, `electrical`, or `roofing` satisfies the service-area-grid row; the client-gallery row needs PLB/SAB scope plus a SERVICE page regardless of industry) |
 
 ## Process
 
@@ -165,13 +165,12 @@ If `ecommerce_page_types` contains any records:
 
 If `business_scope` is not `PLB` or `SAB`, skip this validation.
 
-If `industry` is not `plumbing`, `hvac`, `electrical`, or `roofing`, skip this validation.
-
 If `pages` does not include at least one page with pageType `SERVICE`, skip this validation.
 
-When all three trigger groups match:
+If `industry` is not `plumbing`, `hvac`, `electrical`, or `roofing`, the `comp-section-service-area-grid` row is unsatisfied; the `comp-section-client-gallery` row still applies.
 
-- Re-evaluate the Local-Business Coverage Contract rows from `kit/contracts.md`.
+Evaluate each Local-Business Coverage Contract row from `kit/contracts.md` against its own trigger cells:
+
 - Confirm every satisfied row's `Required Component ID` appears in the gap table.
 - Confirm every satisfied row's public `consumes_shape` value is carried into the gap table and later into `_component-map.json`.
 - If any required component ID is missing, HALT with:
