@@ -169,7 +169,10 @@ export function officeItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramma
 // Quote unit -> {content, attribution}. The last quote line is the
 // attribution when the quote holds two or more text lines; a one-line quote
 // takes its attribution from the following paragraph when present.
-export function quoteItem(unit: WriterUnit, nextUnit: WriterUnit | undefined): { item: Item; consumesNext: boolean } {
+export function quoteItem(
+  unit: WriterUnit,
+  nextUnit: WriterUnit | undefined,
+): { item: { content: string; attribution?: string }; consumesNext: boolean } {
   const lines = (unit.lines ?? [unit.text]).filter((line) => line.trim() !== '');
   if (lines.length >= 2) {
     const last = lines[lines.length - 1];
