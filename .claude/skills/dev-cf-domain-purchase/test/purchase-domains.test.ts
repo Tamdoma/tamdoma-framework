@@ -563,7 +563,7 @@ test('C4: a domain_ready log ahead of the ledger writes purchased only, current_
   // current_state domain_ready is the route's write-site-state step.
   const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
   try {
-    purchaseLog(net, 'site-1', { status: 'domain_ready', zone: { branch: 'explicit', id: 'z-fixture', name_servers: ['a.ns.example', 'b.ns.example'] } });
+    purchaseLog(net, 'site-1', { status: 'domain_ready', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' }, zone: { branch: 'explicit', id: 'z-fixture', name_servers: ['a.ns.example', 'b.ns.example'] } });
     const stub = registrarStub({});
     await run(net, stub);
     expect(stub.calls.length).toBe(0);
@@ -666,7 +666,7 @@ test('C4: hand-edited registered log gets purchased with no call; schema failure
 test('C5: log naming another domain or account halts PURCHASE_LOG_OCCUPIED', async () => {
   const foreign = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
   try {
-    purchaseLog(foreign, 'site-1', { status: 'registered', domain: 'other-domain.example' });
+    purchaseLog(foreign, 'site-1', { status: 'registered', domain: 'other-domain.example', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' } });
     const stub = registrarStub({});
     await runHalt(foreign, stub, 'PURCHASE_LOG_OCCUPIED');
     expect(stub.calls.length).toBe(0);
@@ -675,7 +675,7 @@ test('C5: log naming another domain or account halts PURCHASE_LOG_OCCUPIED', asy
   }
   const otherAccount = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
   try {
-    purchaseLog(otherAccount, 'site-1', { status: 'registering', cf_assigned_hosting_account_id: 'acct-other' });
+    purchaseLog(otherAccount, 'site-1', { status: 'registering', cf_assigned_hosting_account_id: 'acct-other', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' } });
     const stub = registrarStub({});
     await runHalt(otherAccount, stub, 'PURCHASE_LOG_OCCUPIED');
     expect(stub.calls.length).toBe(0);
@@ -1323,7 +1323,9 @@ test('PB2a: the preflight registration total carries prior spend and the breach 
     const halt = await runHalt(net, { ...stub, earlyCheck: realEarlyCheck(stub) }, 'NETWORK_TOTAL_SPEND_CAP_EXCEEDED');
     expect(registrationPosts(stub.calls)).toHaveLength(0);
     expect(String(halt.context.total_cost)).toContain('102.34');
-    expect(stub.calls.filter((call) => call.url.includes('/registrar/domain-check'))).toHaveLength(1);
+    // checkEarlyDomains POSTs once per assigned account: site-1→acct-a,
+    // site-2→acct-b in this fixture.
+    expect(stub.calls.filter((call) => call.url.includes('/registrar/domain-check'))).toHaveLength(2);
     expect((halt.site_outcomes ?? []).map((outcome) => [outcome.site_id, outcome.result])).toEqual([
       ['site-1', 'not_run'],
       ['site-2', 'not_run'],
