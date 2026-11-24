@@ -174,7 +174,6 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
       "status": "matched | inline | needs-creation",
       "source": "variant | content | ia",
       "category": "<taxonomy-category>",
-      "mount": "layout",
       "notes": "Optional notes"
     }
   }
