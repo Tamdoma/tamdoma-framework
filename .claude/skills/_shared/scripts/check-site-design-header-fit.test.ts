@@ -62,7 +62,9 @@ const cleanup = (): void => {
 };
 
 // #863's shape: a fixed-width logo (wider than any phone width) beside a
-// long menu label — the pair that misfitted phone headers on live sites.
+// long menu label in a nowrap flex header — the pair that misfitted phone
+// headers on live sites. The chrome CSS is part of the shape: without it
+// the package header wraps and the judge rightly accepts the fit.
 const stageMisfit = (siteRoot: string): void => {
 	writeFileSync(
 		join(siteRoot, '05-design-system', 'site-design', 'logo.svg'),
@@ -72,6 +74,13 @@ const stageMisfit = (siteRoot: string): void => {
 	const chrome = JSON.parse(readFileSync(chromePath, 'utf8')) as { menu_label?: unknown };
 	chrome.menu_label = 'Browse every plumbing service and seasonal offer';
 	writeFileSync(chromePath, JSON.stringify(chrome, null, 2) + '\n');
+	writeFileSync(
+		join(siteRoot, '05-design-system', 'site-design', 'site.css'),
+		readFileSync(join(siteRoot, '05-design-system', 'site-design', 'site.css'), 'utf8') +
+		'header { display: flex; flex-wrap: nowrap; align-items: center; }\n' +
+		'.site-logo { max-width: none; flex-shrink: 0; }\n' +
+		'.menu-label { white-space: nowrap; }\n',
+	);
 };
 
 describe('check-site-design header fit measure', () => {
