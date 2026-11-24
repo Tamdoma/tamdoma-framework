@@ -77,7 +77,7 @@ On the `default` route, use `business_scope` (LOCAL, NATIONAL or ECOMMERCE) from
 | NATIONAL | true | `planning/national-meta-tag-generation` + `planning/ecommerce-meta-tag-generation` | `planning/national-schema-recommendation` + `planning/ecommerce-schema-recommendation` |
 | ECOMMERCE | — | `planning/ecommerce-meta-tag-generation` | `planning/ecommerce-schema-recommendation` |
 
-Execute the subroutines for the detected scope. Each subroutine contains the full title format tables, meta description patterns, and schema type mappings.
+Execute the subroutines for the detected scope. Title tags follow the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines". Each subroutine contains its scope's title tag slot values, meta description patterns, and schema type mappings.
 
 **LOCAL scope additional requirement:** `business_schema_type` must be provided (e.g., Electrician, Dentist) for JSON-LD schema generation.
 

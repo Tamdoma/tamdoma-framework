@@ -149,11 +149,11 @@ When a user selects a variant (e.g., changes color), the product images should u
 
 ### Title Tag Formula
 
-`[Product Name] - [Key Attribute] | [Brand/Store Name]`
+`[Product Name] - [Store Name]`, product name first, no price, no category name.
 
 **Examples:**
-- "Sony WH-1000XM5 Wireless Headphones | AudioShop"
-- "Classic Cotton T-Shirt - Organic | EcoWear"
+- "Sony WH-1000XM5 Wireless Headphones - AudioShop"
+- "Organic Classic Cotton T-Shirt - EcoWear"
 
 ### Meta Description Formula
 

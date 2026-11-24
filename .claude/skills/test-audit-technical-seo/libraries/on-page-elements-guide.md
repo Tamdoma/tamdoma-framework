@@ -13,14 +13,7 @@ Audit title tags, meta descriptions, and heading hierarchy. Generate title/meta 
 | Present on all pages | High |
 | Unique per page | High |
 | Contains primary keyword | Medium |
-| Not truncated in SERPs | Low |
 | No duplicate titles | High |
-
-### Character Limits
-
-- **Maximum display:** ~60 characters (600px width)
-- **Too short:** Under 30 characters (missed opportunity)
-- **Too long:** Over 60 characters (will be truncated)
 
 ### Common Issues
 
@@ -28,8 +21,6 @@ Audit title tags, meta descriptions, and heading hierarchy. Generate title/meta 
 |-------|----------|---------|
 | Missing title | High | No `<title>` tag |
 | Duplicate title | High | Same title on multiple pages |
-| Too long | Medium | "Best Professional Plumbing Services in Springfield Illinois Area - Acme Plumbing Company" |
-| Too short | Low | "Home" |
 | Keyword stuffing | Medium | "Plumber Plumbing Plumbers Pipe Plumber" |
 | Boilerplate only | Medium | "Acme Plumbing" on every page |
 
@@ -117,17 +108,23 @@ Generate a table of all pages with current and recommended titles/descriptions:
 ```markdown
 | Page URL | Current Title | Recommended Title | Current Meta | Recommended Meta |
 |----------|---------------|-------------------|--------------|------------------|
-| / | Home - Acme | Acme Plumbing - 24/7 Emergency Plumber in Springfield | (none) | Professional plumbing services in Springfield, IL. 24/7 emergency repairs, drain cleaning, water heater installation. Call (555) 123-4567 |
-| /services | Services | Plumbing Services - Acme Plumbing Springfield | Our services | Full-service plumbing: repairs, installations, maintenance. Licensed plumbers serving Springfield and surrounding areas. |
-| /about | About | About Acme Plumbing - 20 Years Serving Springfield | About us | Family-owned plumbing company since 2004. Licensed, insured, and committed to quality service in Springfield, IL. |
+| / | Home - Acme | Plumber - Springfield, IL - Call Us Today! | (none) | Professional plumbing services in Springfield, IL. 24/7 emergency repairs, drain cleaning, water heater installation. Call (555) 123-4567 |
+| /services | Services | Plumbing Services - Springfield, IL - Call Us Today! | Our services | Full-service plumbing: repairs, installations, maintenance. Licensed plumbers serving Springfield and surrounding areas. |
+| /about | About | About Us - Acme Plumbing | About us | Family-owned plumbing company since 2004. Licensed, insured, and committed to quality service in Springfield, IL. |
 ```
 
 ### Mapping Guidelines
 
-**For Title Recommendations:**
-- Name the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and make it persuasive
-- Include brand name
-- Make unique and descriptive
+**For Title Tag Recommendations (the one title tag rule):**
+- Separator, every title tag on every page of every website type: segments are joined by ` - ` (hyphen with one space each side). Never `|`, `:`, `•` or brackets.
+- Commercial pages are strict: `[IA keyword words in keyword order] - [City, ST] - [ending]`.
+  - Local commercial (home/office landing, service, service-in-location, geo, commercial and industry hubs): place is `City, ST`, written once, never twice. The ending is one site-wide short call to action, e.g. `Bed Bug Exterminator - Lockport, NY - Call Us Today!`.
+  - National commercial (service, solution, industry, comparison, pricing): no place, ending is the brand.
+  - Ecommerce product: product name first, no price, no category name, ending is the store. Category and collection: category keyword, ending is the store.
+- The place words of the page plan keyword form the place segment, written `City, ST` once.
+- Non-commercial pages (about, contact, blog or guide, legal, functional), all scopes: loose, `[page name or headline] - [Brand]`.
+- Length: no length limit. Put everything that matters (keyword and place) in the first 50 characters. The ending may run past that, and truncation is acceptable.
+- The keyword is the page plan entry's `keyword` for the route.
 
 **For Meta Description Recommendations:**
 - Include primary keyword naturally
@@ -139,6 +136,7 @@ Generate a table of all pages with current and recommended titles/descriptions:
 **For H1 Recommendations:**
 - Write each page's exact on-page H1. It names the page's main subject in plain words. Wireframes carry no H1 directive, so this row is the only H1 source for the page.
 - Write H1s family by family: a family is the pages that share a page-plan role and a service or a place. Members do not share one sentence form with only names swapped. Each keeps its target keyword words and its place, and every qualifier comes from a business record.
+- H1 is loose, aimed at the audience and persuasion. It contains every IA keyword word with the same meaning, in any order and word form. A two-letter state code is optional in the H1. Never claim what no business record backs. Operator examples are examples, not templates. H1 quality is model judgment, with no script check.
 
 ## Recommendations Format
 
@@ -161,8 +159,8 @@ Generate a table of all pages with current and recommended titles/descriptions:
   ```
 - **Impact:** Search engines may not distinguish between pages
 - **Recommendation:** Make titles unique and descriptive:
-  - `/services/plumbing`: "Plumbing Repairs & Installation - Acme Plumbing Springfield"
-  - `/services/drain-cleaning`: "Drain Cleaning Services - Acme Plumbing Springfield"
+  - `/services/plumbing`: "Plumbing Repair - Springfield, IL - Call Us Today!"
+  - `/services/drain-cleaning`: "Drain Cleaning - Springfield, IL - Call Us Today!"
 - **Implementation Skill:** dev-build-astro
 ```
 
@@ -175,7 +173,6 @@ Generate a table of all pages with current and recommended titles/descriptions:
 - Unique: X
 - Duplicates: X
 - Missing: X
-- Too long: X
 
 **Meta Descriptions:** [X pages audited]
 - Present: X

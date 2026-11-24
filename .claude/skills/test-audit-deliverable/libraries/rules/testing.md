@@ -46,8 +46,8 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Severity:** Critical (if planning mode)
 
 ### Planning Mode: Length Guidance Met
-- **Rule:** Titles 50-60 chars, descriptions 150-160 chars
-- **Check:** Sample check title/description lengths
+- **Rule:** Descriptions 150-160 chars
+- **Check:** Sample check description lengths
 - **Severity:** High (if planning mode)
 
 ### Validation Mode: Findings Have Evidence

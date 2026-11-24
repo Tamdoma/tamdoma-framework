@@ -888,7 +888,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
 
 **Generates:**
-- Title tags for all pages (50-60 characters)
+- Title tags for all pages
 - Meta descriptions for all pages (150-160 characters)
 - JSON-LD schema templates per page type
 - Implementation notes for developer

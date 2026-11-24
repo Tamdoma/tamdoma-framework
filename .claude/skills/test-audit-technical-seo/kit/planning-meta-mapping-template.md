@@ -52,7 +52,7 @@ This document provides the title tag, meta description and H1 for every route in
 |-------|-------|-------|
 | **URL** | / | - |
 | **Template** | HOME | - |
-| **Target Keyword** | [page brief evidence.read.query, or -] | - |
+| **Target Keyword** | [page plan keyword, or -] | page-plan.yaml keyword |
 | **Title Tag** | [title] | [character count] |
 | **Meta Description** | [description] | [character count] |
 | **H1** | [h1] | - |
@@ -65,7 +65,7 @@ This document provides the title tag, meta description and H1 for every route in
 |-------|-------|-------|
 | **URL** | [url] | - |
 | **Template** | [type] | - |
-| **Target Keyword** | [page brief evidence.read.query, or -] | - |
+| **Target Keyword** | [page plan keyword, or -] | page-plan.yaml keyword |
 | **Title Tag** | [title] | [character count] |
 | **Meta Description** | [description] | [character count] |
 | **H1** | [h1] | - |
@@ -74,10 +74,7 @@ This document provides the title tag, meta description and H1 for every route in
 
 ## Title Tag Guidelines Applied
 
-The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
-
-- **Brand:** Included at end with separator (` - ` or ` | `)
-- **Uniqueness:** Each page has distinct title
+Every title tag follows the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines".
 
 ---
 

@@ -169,7 +169,6 @@ Before completing, verify:
 - [ ] IA deliverable was successfully parsed
 - [ ] Every page from IA has title tag generated
 - [ ] Every page from IA has meta description generated
-- [ ] Title lengths are 50-60 characters
 - [ ] Description lengths are 150-160 characters
 - [ ] All titles are unique
 - [ ] All descriptions are unique
@@ -206,9 +205,9 @@ Before completing, verify:
 ### Planning Mode
 
 **Good planning output:**
-- Title tags use primary keyword near beginning
+- Title tags follow the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines"
 - Meta descriptions include call-to-action
-- Lengths are within optimal ranges (50-60 / 150-160)
+- Description lengths are within 150-160 characters
 - Every page has unique title and description
 - Schema recommendations match business type
 - Format consistent across all pages

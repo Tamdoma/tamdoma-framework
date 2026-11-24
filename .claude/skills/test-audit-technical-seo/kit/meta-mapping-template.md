@@ -25,8 +25,6 @@ This document provides a page-by-page mapping of current title tags and meta des
 |-------|-------|----------------|
 | Missing title | [n] | [list page URLs] |
 | Duplicate title | [n] | [list page URLs] |
-| Title too long (>60 chars) | [n] | [list page URLs] |
-| Title too short (<30 chars) | [n] | [list page URLs] |
 | Missing meta description | [n] | [list page URLs] |
 | Duplicate meta description | [n] | [list page URLs] |
 | Description too long (>160 chars) | [n] | [list page URLs] |
@@ -70,11 +68,7 @@ This document provides a page-by-page mapping of current title tags and meta des
 
 ## Title Tag Guidelines Used
 
-The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
-
-- **Brand:** Included at end with separator (| or -)
-- **Uniqueness:** Each page has distinct title
-- **Accuracy:** Title matches page content
+Every title tag follows the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines".
 
 ---
 

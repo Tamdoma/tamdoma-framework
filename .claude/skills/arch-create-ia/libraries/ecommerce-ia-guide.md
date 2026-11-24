@@ -56,7 +56,7 @@ Category pages often rank better than individual product pages for generic keywo
 
 | Element | Guideline |
 |---------|-----------|
-| **Title tag** | "[Category Name] - Shop [Brand/Store]" |
+| **Title tag** | "[Category Keyword] - [Store Name]" |
 | **H1** | Category name, clear and descriptive |
 | **Description text** | 150-300 words of unique category description above or below products |
 | **Product count** | Display number of products ("Showing 48 running shoes") — signals breadth to search engines |
