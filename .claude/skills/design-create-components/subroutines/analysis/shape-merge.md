@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Merge and deduplicate content shape manifests from all pages into a unified section inventory. Selects the best representative sample per shape type and counts frequency across pages.
+Merge and deduplicate the sampled content shape manifests into a unified section inventory. Select the best representative sample per shape type and count frequency across sampled pages.
 
 ## When to Use
 
@@ -12,8 +12,9 @@ Invoke during Step 4c of design-create-components. Runs after the inline `prep/c
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `shape_manifests` | array | Yes | All per-page shape manifests from content-shape-extraction |
+| `shape_manifests` | array | Yes | Per-page manifests from the sample set |
 | `variant_sections` | array | Yes | Sections extracted from variant HTML (Step 4a) |
+| `block_shapes` | object | No | Block-shape evidence for every completed unit, supplied by Step 4b |
 
 ## Process
 
@@ -62,6 +63,16 @@ Output `_section-inventory.yaml`:
 version: 1
 total_shapes: N
 total_unique: N
+block_shapes:
+  plumbing-services:
+    stem: SERVICE
+    sections:
+      service-intro: [heading-plus-prose, feature-list]
+      faq: [faq]
+  electrical-services:
+    stem: SERVICE
+    sections:
+      service-intro: [heading-plus-prose, heading-plus-prose]
 shapes:
   - type: faq
     frequency: 9
@@ -91,10 +102,12 @@ shapes:
       rows: 8
 ```
 
+Carry `block_shapes` into the inventory when Step 4b supplies it. Key it by unit ID and retain the resolved stem and the ordered labels for each writer section. Step 6 uses it as evidence for `consumes_shape` declarations. Frequency, matching, and sample selection use the sampled manifests.
+
 ## Output
 
 - `_section-inventory.yaml` written to the component output directory
-- Contains all unique content shapes with frequency, page type distribution, variant match status, and best sample
+- Contains all unique content shapes with frequency, page type distribution, variant match status, `block_shapes` evidence, and best sample
 
 ## Validation
 

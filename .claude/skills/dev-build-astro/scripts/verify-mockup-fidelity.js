@@ -66,8 +66,7 @@ const ALLOWED_CATEGORIES = [
 ];
 // Section roles come from the shared contract, the one source (#642): a private
 // copy drifted to 12 roles and rejected a contract-declared "hero".
-const { SECTION_SHAPE_BY_ROLE } = require(path.resolve(__dirname, '..', '..', '_shared', 'schemas', 'section-shape-contract.ts'));
-const SHAPE_OPTIONAL_CATEGORIES = ['atoms', 'navigation', 'form-elements', 'layout', 'overlays'];
+const { SECTION_SHAPE_BY_ROLE, componentRequiresShape } = require(path.resolve(__dirname, '..', '..', '_shared', 'schemas', 'section-shape-contract.ts'));
 
 function normalizeWhitespace(value) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value;
@@ -88,12 +87,6 @@ function parseArgs(argv) {
     if (a === '--component-library-path') out.componentLibraryPath = args[i + 1];
   }
   return out;
-}
-
-function requiresConsumesShape(compId, entry) {
-  if (!compId.startsWith('comp-section-') && !compId.startsWith('comp-block-')) return false;
-  if (SHAPE_OPTIONAL_CATEGORIES.includes(entry.category)) return false;
-  return entry.source === 'content' || Boolean(entry.contentArea) || Array.isArray(entry.consumes_shape);
 }
 
 // Descendant elements carrying a data-section value inside a comp element's
@@ -457,7 +450,7 @@ function main() {
             warnings.push(`_component-map.json: "${compId}" has no category assigned`);
           }
 
-          if (requiresConsumesShape(compId, entry)) {
+          if (componentRequiresShape(compId, entry)) {
             if (!Array.isArray(entry.consumes_shape) || entry.consumes_shape.length === 0) {
               errors.push(`COMPONENT_SHAPE_UNDECLARED: _component-map.json "${compId}" must declare consumes_shape: string[] with public section roles`);
             } else {

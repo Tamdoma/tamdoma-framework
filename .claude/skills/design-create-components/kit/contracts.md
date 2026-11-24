@@ -197,7 +197,7 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 | `requiresImage` | boolean | No | `true` for image variant components that need a photo to render correctly |
 | `imageTreatment` | object | No | Photo treatment metadata: `{ objectFit, overlay, filter, aspectRatio, cropGravity }` |
 | `contentArea` | object | No | Content rendering specs for section-level components that render writer markdown (see below) |
-| `consumes_shape` | string[] | Conditional | Public section roles consumed by this component. Required for content-rendering `comp-section-*` and `comp-block-*` entries; optional for layout, atom, and navigation entries. Array-always: single shape uses `["body-prose"]`; multiple accepted roles use `["body-prose", "list-items"]`. |
+| `consumes_shape` | string[] | Conditional | Public section roles consumed by this component. Required for content-rendering `comp-section-*` and `comp-block-*` entries; optional for layout, atom, and navigation entries. Array-always: single shape uses `["body-prose"]`; multiple accepted roles use `["body-prose", "list-items"]`. Every component built for a hero section declares `["hero"]`. |
 | `markdownFields` | string[] | No | Props on this component interface that contain writer-authored markdown and must render through `md()` or `mdInline()`. Independent from `contentArea`: `markdownFields` declares markdown-typed props; `contentArea` declares long-form prose container styling and overflow behavior. |
 
 ### Layout Mount Contract

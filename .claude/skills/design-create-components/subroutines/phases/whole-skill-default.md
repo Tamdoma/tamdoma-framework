@@ -153,7 +153,7 @@ Parse the variant HTML to extract every reusable section:
 - For each section, also capture composition metadata: background class from parent/adjacent elements, decorative elements (SVGs, overlays) adjacent to the section, and wrapper pattern if any (grid, carousel, etc.)
 
 **Step 4b -- Content Shape Extraction (stem-sampled, inline):**
-Compute the sample set from `content_path/manifest.yaml` completed units, then execute `prep/content-shape-extraction` logic inline over the sampled pages only.
+Compute the sample set from `content_path/manifest.yaml` completed units. Build representative manifests for those samples and collect block-shape labels from every completed unit.
 
 1. **Resolve each completed unit's stem** -- the first resolvable of:
    - `handoff.inputs.pages[i].pageType`, joined to the manifest unit by matching `inputs.pages[i].contentPath` to the unit's `path` (normalized, basename fallback)
@@ -190,14 +190,16 @@ unstemmed: own-stem
    - Identify content shapes by semantic purpose -- both structural patterns (heading-plus-prose, FAQ, numbered-steps) AND domain-specific content types (pricing-table, credentials-list, team-profile-grid, treatment-options)
    - Name shapes by what the content IS, not just its layout structure (e.g., `pricing-table` not `comparison-table` when the content is pricing)
    - Produce per-page shape manifests with one representative sample per shape
+5. **Collect block-shape evidence for every completed unit.** For sampled units, take the `blocks[].type` labels by section ID from their manifests. For the other units, use the same section splitting and block classification in `prep/content-shape-extraction` Steps 2–3 to collect labels by section ID. Pass each unit's ID, resolved stem (its own ID if unresolved), and labels to Step 4c as `block_shapes`.
 
 > **Note:** `prep/content-shape-extraction` is internal logic the skill agent executes inline over the sampled set -- it must NOT be spawned directly as an orchestrator entry point.
 
 **Step 4c -- Shape Merge:**
 Execute `analysis/shape-merge` subroutine:
-- Deduplicate shapes across all pages (FAQ appearing on 9 pages -> 1 entry)
+- Deduplicate shapes across the sampled manifests (FAQ appearing on 9 sampled pages -> 1 entry)
 - Select best sample per shape, count frequency
 - Output: `_section-inventory.yaml`
+- Include `block_shapes` from Step 4b in `_section-inventory.yaml` and carry it through Step 4d.
 
 **Step 4d -- Merge and Deduplicate:**
 - Combine variant-extracted sections and content-originated shapes into one inventory
@@ -270,6 +272,8 @@ Non-eligible sections produce one version, unchanged from current behavior.
 
 Build `_component-library.html` as the isolated component definition file. It is the authoritative reference for component internal structure.
 
+Read `block_shapes` from `_section-inventory.yaml` to see the written block shapes across every member of each stem when deciding what a component can render and declare in `consumes_shape`. Use it as evidence only. It never triggers a halt.
+
 For each component identified in the gap analysis:
 
 1. **Create wrapper:** `<div id="comp-section-{root}" class="comp-wrapper">` (or `comp-block-{root}` for blocks, `comp-{root}` for standalone)
@@ -332,7 +336,7 @@ Generate `_component-map.json` with:
 }
 ```
 
-The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` -- see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields. Marked chrome entries may carry `"mount": "layout"` — the layout-mount contract in contracts.md.
+The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` -- see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields. Every component built for a hero section declares `consumes_shape: ["hero"]` in its map entry (see contracts.md). Marked chrome entries may carry `"mount": "layout"` — the layout-mount contract in contracts.md.
 
 ### Step 8: Add Content Specimen
 

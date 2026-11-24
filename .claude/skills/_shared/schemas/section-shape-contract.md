@@ -87,3 +87,5 @@ Composition files declare public roles, not internal shape names. Atom mode bind
 Extractor fallback `prose` is translated to the canonical `body-prose` role before shape cross-checking. Public framework surfaces should use `body-prose`.
 
 A canonical `dataSource` projection from `_vocabulary-manifest.json` that lands on a content-rendering `comp-section-*` or `comp-block-*` MUST still declare `consumes_shape` against a public role. The projection maps to or registers a role. Non-content-rendering receivers such as navigation and atom layout components are exempt; there is no blanket canonical-only bypass.
+
+`componentRequiresShape(componentId, entry)` in `section-shape-contract.ts` is the one declaration rule deciding whether a component-map entry must carry `consumes_shape`: every consumer calls it instead of keeping a private copy. An entry in a `SHAPE_OPTIONAL_CATEGORIES` category is exempt; otherwise any signal (a `comp-section-`/`comp-block-` prefix, `content_rendering`, `source: 'content'`, a `contentArea`, or an existing `consumes_shape` array) makes the declaration required.

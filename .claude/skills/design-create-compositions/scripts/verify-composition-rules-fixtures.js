@@ -19,6 +19,9 @@ const contentAuthorityPath = path.join(
 );
 const { normalizeContentAuthority } = require(contentAuthorityPath);
 const { propsOnlyFieldErrors } = require(path.join(path.dirname(contentAuthorityPath), 'section-contract.js'));
+const { shapeMembershipHalt } = require(
+  path.join(__dirname, 'check-section-shape-membership.js'),
+);
 
 function assert(condition, message) {
   if (!condition) {
@@ -226,7 +229,24 @@ function validateCompositionRules(fixture) {
   const backgroundHalt = validateBackgrounds(fixture);
   if (backgroundHalt) return backgroundHalt;
 
+  const shapeHalt = validateShapeMembership(fixture);
+  if (shapeHalt) return shapeHalt;
+
   return null;
+}
+
+function sectionLabel(section) {
+  return section.consumer || section.content_mapping || section.content_source || `order:${section.order}`;
+}
+
+function validateShapeMembership(fixture) {
+  // No component map in the fixture: membership cannot be resolved. In the live
+  // gate the website lane always passes --component-library, and an unknown
+  // component inside a resolved map is the bindings check's refusal, not this
+  // one's.
+  const componentMap = fixture.componentMap;
+  if (!componentMap) return null;
+  return shapeMembershipHalt(fixture.compositions, componentMap.components);
 }
 
 function assertFixture(name) {
@@ -257,6 +277,8 @@ for (const code of [
   'BACKGROUND_UNDECLARED',
   'CONTENT_AUTHORITY_AMBIGUOUS',
   'CONTENT_SOURCE_UNKNOWN',
+  'COMPONENT_SHAPE_UNDECLARED',
+  'COMPONENT_SHAPE_MISMATCH',
 ]) {
   if (collectCase(`docs: ${code} documented`, () =>
     assert(
@@ -313,6 +335,11 @@ for (const name of [
   'props-only-item-field-negative',
   'pages-required-negative',
   'shown-unbound-negative',
+  'shape-membership-negative',
+  'shape-membership-undeclared-negative',
+  'shape-membership-positive',
+  'shape-membership-atom-negative',
+  'shape-membership-atom-positive',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }

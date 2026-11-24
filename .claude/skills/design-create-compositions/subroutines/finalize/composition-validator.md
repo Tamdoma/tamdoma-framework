@@ -80,7 +80,7 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `output_path` | string | Yes | Path to composition deliverables directory |
-| `component_map` | object | Yes | Parsed `_component-map.json` |
+| `component_map` | path | Yes | Path to `_component-map.json` |
 | `ia_path` | path | Yes on the website blueprints | Path to the IA architecture.md; its page table carries the pageType classifications |
 | `content_path` | string | Yes on the website blueprints | Writer deliverables root containing `manifest.yaml` and written page files |
 | `landing_copy_path` | path | Yes on `advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA page table and the writer manifest |
@@ -199,6 +199,23 @@ For every content-rendering composition section:
 2. In legacy non-atom mode, the section must declare top-level `shape: "<role>"`.
 3. Every declared role must resolve to `.claude/skills/_shared/schemas/section-shape-contract.ts`.
 4. Missing or unresolved roles → `HALT: SECTION_SHAPE_UNDECLARED: [page]/[sectionId] role=[missing-or-value]`.
+
+### Gate 4.7: Component Shape Membership
+
+Runs as its own command beside Gates 12/13 — never inside `check-candidate-bindings.js`:
+
+```
+bun .claude/skills/design-create-compositions/scripts/check-section-shape-membership.js <compositions> <component_map>
+```
+
+`<compositions>` is one composition file or the compositions output directory (compositions are read from its `custom/` and `templates/` directories). Pass the resolved `component_map` file path from the finalize handoff as `<component_map>`.
+
+1. **Section pass:** For every section, collect role↔component pairs — `content_atoms[].{role, atom}` when the array is present (each role checks its own `atom` component, never the section wrapper's `component`), else `{roles: [shape], component: section.component}`; role-less or component-less pairs defer. For each pair whose component resolves to an entry in that map:
+   - The entry must declare a non-empty `consumes_shape`; absent or empty → `HALT: COMPONENT_SHAPE_UNDECLARED: [page]/[sectionId] shape=[declared roles] component=[component]`.
+   - Every declared role must appear in the entry's `consumes_shape`; any missing role → `HALT: COMPONENT_SHAPE_MISMATCH: [page]/[sectionId] shape=[missing roles] component=[component]`.
+   - `[sectionId]` is the section's `consumer` id, else its scalar `content_mapping`/`content_source`, else `order:<n>`.
+2. **Map sweep:** For every entry in the `_component-map.json` (the `component_map` input) that `componentRequiresShape` in `.claude/skills/_shared/schemas/section-shape-contract.ts` rules shape-required, `consumes_shape` must be present and non-empty. An absent or empty `consumes_shape` → `HALT: COMPONENT_SHAPE_UNDECLARED: [component]`.
+3. **Deferrals:** An absent `_component-map.json` or a `component` with no map entry defers to the bindings check — this gate issues no refusal for them.
 
 ### Gate 5: Navigation Spec Validation
 

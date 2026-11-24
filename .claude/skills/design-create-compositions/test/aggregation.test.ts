@@ -44,7 +44,7 @@ function copiedSkillRoot(): string {
 }
 
 function runVerifier(scriptPath: string): RunResult {
-  const proc = Bun.spawnSync(['node', scriptPath], { stdout: 'pipe', stderr: 'pipe' });
+  const proc = Bun.spawnSync(['bun', scriptPath], { stdout: 'pipe', stderr: 'pipe' });
   return { status: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
 }
 
