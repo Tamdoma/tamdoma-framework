@@ -67,7 +67,7 @@ Record `same_design` plus a non-empty reason for each aspect:
 - `composition`: the section stack and layout structure of the page.
 - `type`: the type pairing and text treatment.
 - `colour`: the palette and how colour is distributed.
-- `imagery`: the photo or graphic treatment.
+- `imagery`: how photos are framed and placed (crop, shape, size, position) plus the site's own artwork (logo, mark). Photo subject, colour and tone are not part of it; subject keeps its Step 4 route.
 
 A reason names what the captures show on both `same_design: true` and `same_design: false`. Same-look is decided on the renders: when the compared pages read as the same design, `same_design` is true regardless of what either site's records claim. When `sites` holds one member, `pairs` is `[]`.
 
