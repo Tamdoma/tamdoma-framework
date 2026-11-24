@@ -108,3 +108,119 @@ test('record --units with an id absent from the manifest refuses before scanning
   expect(rec.code !== 0, 'must refuse: ' + rec.stdout).toBe(true);
   expect(fs.existsSync(s.record), 'no record file written').toBe(false);
 });
+
+/**
+ * copy-review-record criterion 4: satellite --units <site>/<slug> resolved
+ * against 04-content files and weave-manifest.json stores the scope and a
+ * hash for every body; check reports a changed body outside the scope and
+ * passes an in-scope edit; an unknown unit fails at record.
+ */
+
+interface SatelliteNet { dir: string; target: string; record: string }
+
+const satelliteBodyText = (name: string): string => [
+  'Cold mornings strain old pipe joints in Tucson homes, and ' + name + ' explains the first checks.',
+  '',
+  'See [the permit checklist](https://gov.example/permits) before starting any repair.',
+  '',
+  'Crews photograph each shutoff. [[BODY_LINK_HOST]]',
+  '',
+].join('\n');
+
+const satellitePageText = (slug: string): string => [
+  '---',
+  'slug: ' + slug,
+  'title: Notes on ' + slug,
+  '---',
+  '',
+  'Assembled body placeholder for ' + slug + '.',
+  '',
+].join('\n');
+
+// Four-page satellite network fixture: bodies and pages under
+// site-1/04-content plus a weave-manifest listing the four slugs, matching
+// the layout record satellite scans. No assembly needed: record and check
+// read the raw files only.
+function buildSatelliteNet(name: string): SatelliteNet {
+  const dir = path.join(fixtureRoot, name);
+  fs.rmSync(dir, { recursive: true, force: true });
+  const target = path.join(dir, 'net');
+  const contentDir = path.join(target, 'site-1', '04-content');
+  fs.mkdirSync(path.join(contentDir, 'bodies'), { recursive: true });
+  fs.mkdirSync(path.join(contentDir, 'pages'), { recursive: true });
+  for (const slug of ['a', 'b', 'c', 'd']) {
+    fs.writeFileSync(path.join(contentDir, 'bodies', slug + '.body.md'), satelliteBodyText(slug));
+    fs.writeFileSync(path.join(contentDir, 'pages', slug + '.md'), satellitePageText(slug));
+  }
+  fs.writeFileSync(path.join(contentDir, 'weave-manifest.json'), JSON.stringify({
+    _schema_version: '1.0.0',
+    site_id: 'site-1',
+    placed_dilutor_urls: [],
+    pages: ['a', 'b', 'c', 'd'].map((slug) => ({
+      slug,
+      kind: 'article',
+      generation: { source: 'session', body_sha256: '0'.repeat(64) },
+      links: [],
+      anchor_judgments_body_sha256: '0'.repeat(64),
+      anchor_judgments: [],
+    })),
+  }, null, 2) + '\n');
+  return { dir, target, record: path.join(dir, 'before.json') };
+}
+
+test('satellite record --units stores the scope and every body hash; check reports an out-of-scope edit and passes an in-scope edit', () => {
+  const s = buildSatelliteNet('sat-scoped');
+  const rec = run(['record', 'satellite', s.target, s.record, '--units', 'site-1/a,site-1/b']);
+  expect(rec.code, 'record exited ' + rec.code + ': ' + rec.stderr).toBe(0);
+  const record = JSON.parse(fs.readFileSync(s.record, 'utf8')) as {
+    scope?: string[];
+    pages: Record<string, { kind: string; body_sha256?: string }>;
+  };
+  expect(record.scope).toEqual(['site-1/a', 'site-1/b']);
+  // Every scanned body carries a hash, in scope or not: out-of-scope
+  // detection compares them.
+  for (const slug of ['a', 'b', 'c', 'd']) {
+    const entry = record.pages['site-1/bodies/' + slug];
+    expect(entry, 'missing body entry for ' + slug).toBeDefined();
+    expect(entry.body_sha256).toMatch(/^[0-9a-f]{64}$/);
+  }
+
+  // A prose edit on out-of-scope body c keeps its sentinel and targets but
+  // changes the bytes: the scope comparison must report it.
+  const bodyC = path.join(s.target, 'site-1', '04-content', 'bodies', 'c.body.md');
+  fs.writeFileSync(bodyC, fs.readFileSync(bodyC, 'utf8').replace('the first checks', 'the early checks'));
+  const outside = run(['check', 'satellite', s.target, s.record, '--units', 'site-1/a,site-1/b']);
+  expect(outside.code, 'check must flag the out-of-scope edit: ' + outside.stdout).toBe(1);
+  expect(outside.stdout).toContain('REVIEW_EDIT_FINDING body_changed_outside_scope site-1/bodies/c');
+
+  // The same prose edit inside the scope is the review's own work: clean.
+  const s2 = buildSatelliteNet('sat-inscope');
+  const rec2 = run(['record', 'satellite', s2.target, s2.record, '--units', 'site-1/a,site-1/b']);
+  expect(rec2.code, 'record exited ' + rec2.code + ': ' + rec2.stderr).toBe(0);
+  const bodyA = path.join(s2.target, 'site-1', '04-content', 'bodies', 'a.body.md');
+  fs.writeFileSync(bodyA, fs.readFileSync(bodyA, 'utf8').replace('the first checks', 'the early checks'));
+  const inside = run(['check', 'satellite', s2.target, s2.record, '--units', 'site-1/a,site-1/b']);
+  expect(inside.code, 'check must pass the in-scope edit: ' + inside.stdout).toBe(0);
+  expect(inside.stdout).not.toContain('REVIEW_EDIT_FINDING');
+});
+
+test('satellite record --units with an unknown unit refuses before scanning', () => {
+  const unknownSlug = buildSatelliteNet('sat-unknown-slug');
+  const rec = run(['record', 'satellite', unknownSlug.target, unknownSlug.record, '--units', 'site-1/zzz']);
+  expect(rec.code !== 0, 'must refuse a slug absent from the manifest: ' + rec.stdout).toBe(true);
+  expect(fs.existsSync(unknownSlug.record), 'no record file written').toBe(false);
+
+  const unknownSite = buildSatelliteNet('sat-unknown-site');
+  const rec2 = run(['record', 'satellite', unknownSite.target, unknownSite.record, '--units', 'site-9/a']);
+  expect(rec2.code !== 0, 'must refuse a site with no weave-manifest: ' + rec2.stdout).toBe(true);
+  expect(fs.existsSync(unknownSite.record), 'no record file written').toBe(false);
+});
+
+test('satellite check --units differing from the record scope refuses', () => {
+  const s = buildSatelliteNet('sat-check-units');
+  const rec = run(['record', 'satellite', s.target, s.record, '--units', 'site-1/a,site-1/b']);
+  expect(rec.code, 'record exited ' + rec.code + ': ' + rec.stderr).toBe(0);
+  const narrowed = run(['check', 'satellite', s.target, s.record, '--units', 'site-1/a']);
+  expect(narrowed.code !== 0, 'a narrower check scope must refuse: ' + narrowed.stdout).toBe(true);
+  expect(narrowed.stdout).not.toContain('REVIEW_EDIT_FINDING');
+});
