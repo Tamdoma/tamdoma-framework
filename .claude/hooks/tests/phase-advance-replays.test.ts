@@ -1130,7 +1130,7 @@ function seedDeferredRecord(skill: string, phase: string, blueprintName: string,
 // (offer evidence: the tool_use counts as an offer signal) or an end_turn
 // text tail with no offer signal. Labelled synthetic; the recorded
 // p6/p10/p11/p12 transcripts above are used unmodified where proof needs them.
-function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model?: string; handbackMessage?: string; ending?: { kind: 'handback' } | { kind: 'text'; text: string } } = {}): string {
+function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model?: string; handbackMessage?: string; ending?: { kind: 'handback' } | { kind: 'text'; text: string }; terminalAt?: string } = {}): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('synth-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const pin = { model: opts.model ?? HAIKU_PIN.model, effort: HAIKU_PIN.effort };
@@ -1145,6 +1145,7 @@ function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model
       }),
       JSON.stringify({
         type: 'user', agentId, sessionId,
+        ...(opts.terminalAt !== undefined ? { timestamp: opts.terminalAt } : {}),
         toolUseResult: { success: true, message: 'Report delivered to your caller.' },
         toolEndsTurn: true,
         message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Report delivered to your caller.' }] }
@@ -1153,6 +1154,7 @@ function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model
   } else {
     lines.push(JSON.stringify({
       type: 'assistant', agentId, sessionId, version: '2.1.295', effort: pin.effort,
+      ...(opts.terminalAt !== undefined ? { timestamp: opts.terminalAt } : {}),
       message: { role: 'assistant', model: pin.model, stop_reason: 'end_turn', content: [{ type: 'text', text: ending.text }] }
     }));
   }
@@ -2292,6 +2294,31 @@ test('replay: an async Agent launch stays unresolved even with a completed notic
 // the still-referenced children, the resumed stop records suspended, and the
 // replay refuses at ledgerRefusal; with retention the children survive the
 // prune and the deferred progression drains.
+// close-lost-stop (#865) criterion 1, deferred route: a finished worker
+// whose ledger holds only its start closes through the same transcript
+// terminal rule as a pre-ledger record. The handback terminal carries the
+// pinned stamp the resume guard reads; the deferred route stays
+// handback-only. Synthetic transcript, pinned start `at`.
+test('lost-stop c1: a deferred record whose worker ledger holds only its start replays from a stamped handback transcript', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const startAt = Date.parse('2027-01-10T12:00:00.000Z');
+  const worker = 'agent-loststop-def';
+  const transcript = synthPinnedTranscript(worker, 'sess-loststop', {
+    ending: { kind: 'handback' },
+    terminalAt: '2027-01-10T12:00:05.000Z'
+  });
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-loststop', agent_id: worker, transcript_path: transcript });
+  recordAgentStart('sess-loststop', worker, startAt);
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
+}, 90000);
+
 test('replay: lifecycle-prune keeps referenced children so a deferred record replays (#361 shape)', () => {
   resetAll();
   blueprintState('test-adv-haiku', 'hp1', 0);

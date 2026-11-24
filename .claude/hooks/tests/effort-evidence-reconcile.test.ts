@@ -350,12 +350,18 @@ test('reconcile binds deferred gates and completion to the exact handoff attempt
   }).toEqual({ replacement, liveOutcome: 'passed' });
 });
 
-test('TaskStop recheck uses the handback transcript when the ledger has a start but no stop', () => {
+test('lost-stop: the deferred route closes a start-only ledger from a stamped handback transcript', () => {
+  // close-lost-stop (#865) criterion 1, deferred leg: the taskstop-only
+  // branch is gone; a finished worker whose ledger holds only its start is
+  // judged by the one transcript rule, which needs the terminal stamp the
+  // resume guard reads. Pinned start `at`, terminal stamped after it.
   const label = 'taskstop-start-only';
+  const startAt = Date.parse('2027-01-10T12:00:00.000Z');
   const transcript = writeForkTranscript(label, AGENT, SESSION, [
-    forkPromptEntry(AGENT, SESSION), ...handbackTailEntries(AGENT, SESSION)
+    forkPromptEntry(AGENT, SESSION),
+    ...handbackTailEntries(AGENT, SESSION).map((entry, index) => index === 1 ? { ...entry, timestamp: '2027-01-10T12:00:05.000Z' } : entry)
   ]);
-  recordAgentStart(SESSION, AGENT);
+  recordAgentStart(SESSION, AGENT, startAt);
   const dispatch = seedMismatchDeferral(label, transcript);
   const dispatchId: string = SESSION + ':tu-' + label;
   const priorRecordId: string = readHookState(true).effort_failures![dispatchId].record_id;

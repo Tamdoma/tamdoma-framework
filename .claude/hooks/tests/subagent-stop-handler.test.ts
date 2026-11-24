@@ -4,6 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
 import { forkPromptEntry } from './harness/paged-prompt';
+import { convertForTest, ledgerAgentDir } from './harness/ledger-harness';
 
 /**
  * subagent-stop-handler Test
@@ -1023,6 +1024,53 @@ function seedPositionalDispatch(sessionId: string, toolUseId: string, agentId: s
   if (bound.status !== 'bound') throw new Error('seedPositionalDispatch rejected: ' + bound.reason);
   stampDispatchForked(normalizeRepoRelative(POSITIONAL_ARGS), true);
 }
+
+test('lost-stop c4: a bound worker\'s stop fact file exists before the lease-refresh skip warning with the lock held', async () => {
+  // close-lost-stop (#865) criterion 4: the refresh must wait until the
+  // stop is recorded. The proof runs in converted (file) mode so the
+  // completed write is a fact on disk: the stop event file's mtime is
+  // recorded by the filesystem at publish, the WARN's instant by the
+  // handler — today the file lands ~5 s after the warning.
+  await inTempRoot(async () => {
+    const run = await seedForkedRun('lease-order');
+    convertForTest();
+    writeSuccessLog(run.log);
+    const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-lease-order.jsonl');
+    writeVerifiedForkTranscript(forkTranscript, 'a1', run.sessionId);
+    recordHandback(run.sessionId, 'a1', 'toolu_leaseorder_handback', 'DONE');
+
+    // The owner lease is due for a refresh and its lock is held by a
+    // foreign process: refreshLease spins on the lock, then warns.
+    const leaseFilePath = path.join(STATE_DIR, 'session-lease.json');
+    writeFile(leaseFilePath, JSON.stringify({ session_id: run.sessionId, last_seen: leaseNow() - 90_000 }));
+    fs.writeFileSync(leaseFilePath + '.lock', '999999');
+
+    let warnAt: number | undefined;
+    const originalError = console.error;
+    console.error = (...args: unknown[]) => {
+      if (args.some((arg) => typeof arg === 'string' && arg.includes('Skipped lease refresh: lock acquisition timed out')) && warnAt === undefined) {
+        warnAt = Date.now();
+      }
+      originalError.apply(console, args);
+    };
+    try {
+      await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
+    } finally {
+      console.error = originalError;
+    }
+
+    const eventsDir = path.join(ledgerAgentDir(run.sessionId, 'a1'), 'events');
+    const stopFiles = fs.readdirSync(eventsDir).filter((name) => name.endsWith('.json'));
+    const stopFile = stopFiles
+      .map((name) => ({ name, event: JSON.parse(fs.readFileSync(path.join(eventsDir, name), 'utf8')) as { kind: string } }))
+      .filter(({ event }) => event.kind === 'stop')
+      .map(({ name }) => name)[0];
+    expect(stopFile, 'the stop reached the ledger').not.toBeUndefined();
+    expect(warnAt, 'the lock-held refresh emitted its skip warning').not.toBeUndefined();
+    const stopWrittenAt = fs.statSync(path.join(eventsDir, stopFile)).mtimeMs;
+    expect(stopWrittenAt, 'the recorded stop fact precedes the skip warning').toBeLessThanOrEqual(warnAt!);
+  });
+}, { timeout: 60000 });
 
 test('effort-k: forked positional dispatch records guarded verified evidence', async () => {
   await inTempRoot(async () => {

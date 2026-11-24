@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
-import { ledgerConvertedEnv, convertForTest, pushLedgerEvent, readLedgerForTest } from './harness/ledger-harness';
+import { ledgerConvertedEnv, convertForTest, pushLedgerEvent, readLedgerForTest, seedLedgerEntry } from './harness/ledger-harness';
 import type { HookStateData } from '../infrastructure/hook-state';
 
 /**
@@ -517,23 +517,56 @@ function receiptLine(toolUseId: string, agentId: string, opts: { sessionId?: str
 // Synthetic pinned fork transcript (labelled synthetic): fingerprinted
 // first prompt for context delivery, matching model/effort, ending on an
 // end_turn text reply with no handback offer so the ledger stop judges
-// terminal.
-function workerTranscript(agentId: string, lastText = 'done'): string {
+// terminal. `terminalTimestamp` stamps the terminal reply line — required
+// whenever the resume guard reads it (the seeded ledger holds a start).
+function workerTranscript(agentId: string, lastText = 'done', terminalTimestamp?: string): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('worker-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const terminal: Record<string, unknown> = {
+    type: 'assistant',
+    agentId,
+    sessionId: SESSION,
+    version: '2.1.295',
+    effort: HAIKU_PIN.effort,
+    message: { role: 'assistant', model: HAIKU_PIN.model, stop_reason: 'end_turn', content: [{ type: 'text', text: lastText }] }
+  };
+  if (terminalTimestamp !== undefined) terminal.timestamp = terminalTimestamp;
   const lines = [
     JSON.stringify(forkPromptEntry(agentId, SESSION)),
-    JSON.stringify({
-      type: 'assistant',
-      agentId,
-      sessionId: SESSION,
-      version: '2.1.295',
-      effort: HAIKU_PIN.effort,
-      message: { role: 'assistant', model: HAIKU_PIN.model, stop_reason: 'end_turn', content: [{ type: 'text', text: lastText }] }
-    })
+    JSON.stringify(terminal)
   ];
   fs.writeFileSync(abs, lines.join('\n') + '\n');
   return abs;
+}
+
+// A forkPromptEntry + handback-exchange transcript at a caller-chosen path,
+// the terminal result stamped for the resume guard. Attributed offer
+// evidence comes from the SubagentHandback call itself.
+function handbackWorkerTranscript(dest: string, agentId: string, terminalTimestamp?: string): void {
+  const hb = nextId('toolu-hb');
+  const result: Record<string, unknown> = {
+    type: 'user', agentId, sessionId: SESSION,
+    toolUseResult: { success: true, message: 'Report delivered to your caller.' },
+    toolEndsTurn: true,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: hb, content: 'Report delivered to your caller.' }] }
+  };
+  if (terminalTimestamp !== undefined) result.timestamp = terminalTimestamp;
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, [
+    JSON.stringify(forkPromptEntry(agentId, SESSION)),
+    JSON.stringify({
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: HAIKU_PIN.effort,
+      message: { role: 'assistant', model: HAIKU_PIN.model, stop_reason: 'tool_use',
+        content: [{ type: 'tool_use', id: hb, name: 'SubagentHandback', input: { message: 'done' } }] }
+    }),
+    JSON.stringify(result)
+  ].join('\n') + '\n');
+}
+
+// The path workerTranscript()/deriveAgentTranscriptPath resolves for a
+// record whose caller transcript is mainT: <dir>/<session>/subagents/.
+function derivedWorkerPath(mainT: string, agentId: string): string {
+  return path.join(path.dirname(mainT), SESSION, 'subagents', 'agent-' + agentId + '.jsonl');
 }
 
 // A passed sibling batch: real admission, facts log, real forked receipt,
@@ -764,16 +797,20 @@ test('criterion 2: a non-fork tool_result refuses', () => {
   expectUnfinished(seed.key);
 }, 90000);
 
-test('criterion 2: a worker start with no recorded stop refuses', () => {
+test('criterion 2: a ledger start after the untimed transcript refuses still running', () => {
   resetAll();
   unitsPhase();
   const manifest = specRef(writeManifest('m-lrr-c2f.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const startAt = Date.parse('2027-01-10T12:00:00.000Z');
   const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
-  recordAgentStart(SESSION, seed.worker);
+  // Unstamped terminal reply: the start-only ledger's resume guard cannot
+  // prove the ending precedes the start, so the worker reads still running.
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker);
+  recordAgentStart(SESSION, seed.worker, startAt);
   const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('unresolved');
-  expect(r.stdout + r.stderr).toContain('no recorded stop');
+  expect(r.stdout + r.stderr).toContain('still running');
   expectUnfinished(seed.key);
 }, 90000);
 
@@ -787,6 +824,250 @@ test('criterion 2: a worker start after the latest stop refuses', () => {
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(r.stdout + r.stderr).toMatch(/still running/);
   expectUnfinished(seed.key);
+}, 90000);
+
+// ============================================================================
+// close-lost-stop (#865): a finished worker whose ledger holds only its
+// start — or an entry with no events — closes through the one transcript
+// terminal rule on every replay route. The resume guard adds: the
+// transcript's terminal entry must carry a parseable timestamp strictly
+// later than every ledger start, else 'still running'. Each unstamped
+// fixture stays valid only where the guard never reads it (no ledger
+// start). Transcripts labelled synthetic; stamps pinned to the seeded
+// start `at`.
+// ============================================================================
+
+const START_AT = Date.parse('2027-01-10T12:00:00.000Z');
+const TERMINAL_TS = '2027-01-10T12:00:05.000Z';
+const TERMINAL_BEFORE_TS = '2027-01-10T11:59:59.000Z';
+
+test('lost-stop c1: an unbound record whose ledger holds only its start completes on a handback transcript and closes the phase', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c1a.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  completePassedBatch(['u1'], manifest);
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none', taskId: 'task-ls-c1a' });
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBe(seed.worker);
+  expect(after.task_id).toBe('task-ls-c1a');
+  expect(after.claimed_at).not.toBeUndefined();
+  expect(after.completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
+}, 90000);
+
+test('lost-stop c1: a claimed record whose ledger holds only its start completes on a handback transcript', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c1b.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  completePassedBatch(['u1'], manifest);
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none' });
+  const wt = workerTranscript(seed.worker, 'done', TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[seed.key];
+    record.agent_id = seed.worker;
+    record.forked = true;
+    record.claimed_at = Date.now() - 600_001;
+    record.suspended_stop = { at: START_AT - 1, agent_transcript_path: wt, last_assistant_message: 'done' };
+  });
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
+}, 90000);
+
+test('lost-stop c1: an unbound record whose ledger holds only its start completes on a never-offered final reply with a hook_cancelled trailer (#533 shape)', () => {
+  resetAll();
+  reviewPhase();
+  const manifest = writeReviewManifest('m-ls-c1c.yaml', [{ unit_id: 'site-a' }]);
+  const seed = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, taskId: 'task-ls-c1c', terminalTimestamp: TERMINAL_TS });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+
+  const r = runRecheck(selectorArgs('review', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBe(seed.worker);
+  expect(after.completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'site-a' })).toBe('complete');
+
+  const close = advance(['--from', 'review', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('review -> done');
+}, 90000);
+
+test('lost-stop c1: a ledger entry with no events needs no timestamp and completes', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c1d.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  completePassedBatch(['u1'], manifest);
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none' });
+  // The resume guard only reads a timestamp when the ledger holds a start:
+  // an empty event list leaves the unstamped terminal valid.
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker);
+  seedLedgerEntry({
+    session_id: SESSION, agent_id: seed.worker,
+    launched_agents: [], launched_shells: [], events: [], updated_at: Date.now()
+  });
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+}, 90000);
+
+test('lost-stop c2: a start at the terminal millisecond refuses, and a start after the terminal in [start,stop,start] refuses', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2a.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, Date.parse(TERMINAL_TS));
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('still running');
+  expectUnfinished(seed.key);
+
+  resetAll();
+  unitsPhase();
+  const seed2 = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  handbackWorkerTranscript(derivedWorkerPath(seed2.mainT, seed2.worker), seed2.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed2.worker, START_AT);
+  recordAgentStop(SESSION, seed2.worker, { offer: { state: 'not-offered', detail: null }, last_assistant_message: 'done' }, Date.parse(TERMINAL_TS) - 1);
+  recordAgentStart(SESSION, seed2.worker, Date.parse(TERMINAL_TS) + 1);
+  const r2 = runRecheck(selectorArgs('units', dispatches()[seed2.key]));
+  expect(r2.status, r2.stdout + r2.stderr).toBe(1);
+  expect(r2.stdout + r2.stderr).toContain('still running');
+  expectUnfinished(seed2.key);
+}, 90000);
+
+test('lost-stop c2: a start-only ledger whose transcript ends on a tool call or holds an open launch refuses', () => {
+  resetAll();
+  reviewPhase();
+  const manifest = writeReviewManifest('m-ls-c2b.yaml', [{ unit_id: 'site-a' }]);
+  const seed = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, ending: 'tool-call' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  const r = runRecheck(selectorArgs('review', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(r.stdout + r.stderr).toContain('worker transcript does not end on a handback or final reply');
+  expectUnfinished(seed.key);
+
+  resetAll();
+  reviewPhase();
+  const seed2 = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, openLaunch: true });
+  recordAgentStart(SESSION, seed2.worker, START_AT);
+  writeFactsLog(seed2.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  const r2 = runRecheck(selectorArgs('review', dispatches()[seed2.key]));
+  expect(r2.status, r2.stdout + r2.stderr).toBe(1);
+  expect(r2.stdout + r2.stderr).toContain('unresolved');
+  expect(r2.stdout + r2.stderr).toContain('recorded launches still open');
+  expectUnfinished(seed2.key);
+}, 90000);
+
+test('lost-stop c2: a ledger event appended between the judged read and the write refuses the bind-claim', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2d.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+
+  const record = dispatches()[seed.key];
+  const expected = {
+    session_id: record.session_id,
+    opened_at: record.opened_at,
+    tool_use_id: record.tool_use_id,
+    agent_id: seed.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record.claimed_at,
+    completed_at: record.completed_at
+  };
+  // A stop appended after the judged read moved the last event position.
+  pushLedgerEvent(SESSION, seed.worker, { kind: 'stop', at: START_AT + 5, outcome: 'terminal' });
+  const write = bindAndClaimDispatchAttempt(seed.key, expected);
+  expect(write.status).toBe('rejected');
+  expect(write.reason).toContain('ledger advanced');
+
+  // The no-append arm: the same judged position binds and claims.
+  const seed2 = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed2.worker, START_AT);
+  const record2 = dispatches()[seed2.key];
+  const write2 = bindAndClaimDispatchAttempt(seed2.key, {
+    session_id: record2.session_id,
+    opened_at: record2.opened_at,
+    tool_use_id: record2.tool_use_id,
+    agent_id: seed2.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record2.claimed_at,
+    completed_at: record2.completed_at
+  });
+  expect(write2.status, JSON.stringify(write2)).toBe('bound-claimed');
+  expect(dispatches()[seed2.key].agent_id).toBe(seed2.worker);
+}, 90000);
+
+test('lost-stop c3: closing the first attempt after a second attempt passed keeps units complete and closes the phase', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c3.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none' });
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+  // The second attempt over the same units passes first.
+  completePassedBatch(['u1', 'u2'], manifest);
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u1' })).toBe('complete');
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
 }, 90000);
 
 test('criterion 2: a suspended latest stop with launched shells and no task snapshot refuses', () => {
@@ -937,6 +1218,9 @@ interface FfrTranscriptOpts {
   openLaunch?: boolean;
   hookTrailer?: boolean;
   lastText?: string;
+  // Stamps the terminal entry for the resume guard — required whenever the
+  // seeded ledger holds a start (the lost-stop leaf's start-only cases).
+  terminalTimestamp?: string;
 }
 
 // Synthetic pinned worker transcript (labelled synthetic), written at the
@@ -990,6 +1274,7 @@ function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptO
   } else {
     lines.push({
       type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
+      ...(opts.terminalTimestamp !== undefined ? { timestamp: opts.terminalTimestamp } : {}),
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'end_turn',
         content: [{ type: 'text', text: opts.lastText ?? 'done' }] }
     });
@@ -1173,7 +1458,7 @@ test('criterion 2: a competing claim or completion after the judged read stands 
       opened_at: record.opened_at,
       tool_use_id: record.tool_use_id,
       agent_id: worker,
-      judged_latest_stop_index: stopIndex,
+      judged_latest_event_index: stopIndex,
       claimed_at: record.claimed_at,
       completed_at: record.completed_at
     };
