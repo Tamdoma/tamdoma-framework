@@ -289,9 +289,10 @@ export function formatCheckpointApprovalCommand(gate: CheckpointGateState, bindi
     const args = values.length > 0 ? ' ' + values.join(' ') : '';
     // The launch line's <framework>/.env resolves here: import.meta.dir walks
     // through a consumer's .claude symlink to the framework checkout, so
-    // three levels up is the real root and the printed command runs as is.
+    // three levels up is the real root. It is quoted because a checkout under
+    // a path containing spaces must stay one shell argument.
     const frameworkRoot = path.resolve(import.meta.dir, '..', '..', '..');
-    return `bun --env-file=${frameworkRoot}/.env --env-file=.env --env-file=.env.local .claude/skills/${gate.approval_skill}/scripts/resolve-gate.ts${args}\n` +
+    return `bun --env-file="${frameworkRoot}/.env" --env-file=.env --env-file=.env.local .claude/skills/${gate.approval_skill}/scripts/resolve-gate.ts${args}\n` +
       'Run that command with no caps first to read quotes and totals; then pass --max-network-spend and --max-account-spend on it to approve.';
   }
   return `bun .claude/workflow/scripts/approve-checkpoint.ts --phase ${gate.phase}`;
