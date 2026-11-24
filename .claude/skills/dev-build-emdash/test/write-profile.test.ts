@@ -232,7 +232,7 @@ test("a layout-mounted overlay component keeps its mount in the converted layout
   // real import specifier and the mount with its prop bindings, resolves the
   // office const without treating its type annotation as a runtime need, and
   // drops only the overlays the static layout did not mount.
-  expect(layout).toContain("ActionBar.astro'");
+  expect(layout).toContain("from '../components/overlays/ActionBar.astro'");
   expect(layout).toContain("<ActionBar phone={barOffice.phone} phoneHref={barOffice.phoneHref} />");
   expect(layout).toContain("const barOffice");
   expect(layout).not.toContain("ContactPopup");
