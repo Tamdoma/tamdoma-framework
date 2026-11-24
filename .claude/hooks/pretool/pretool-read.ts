@@ -69,9 +69,12 @@ function expandHome(p: string): string {
   return p;
 }
 
+// Directory identity is byte-exact after separator normalization: case-insensitive
+// folding would read a case-variant sibling directory as inside the root on
+// case-sensitive filesystems (review-B F1).
 function underDir(dir: string, target: string): boolean {
-  const d: string = dir.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
-  const t: string = target.replace(/\\/g, '/').toLowerCase();
+  const d: string = dir.replace(/\\/g, '/').replace(/\/+$/, '');
+  const t: string = target.replace(/\\/g, '/');
   return t === d || t.startsWith(d + '/');
 }
 
