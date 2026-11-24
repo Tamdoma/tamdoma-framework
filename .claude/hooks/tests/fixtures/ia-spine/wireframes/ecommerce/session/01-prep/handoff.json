@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "b578198a-8580-4493-b66e-294e436ee298",
+  "id": "8c92deef-6d05-486c-a16b-a0b248957a03",
   "mode": "blueprint",
   "skill": "arch-create-wireframe",
   "inputs": {
@@ -18,7 +18,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/",
-    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-ecommerce-prep.md"
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-ecommerce-prep.md"
   },
   "blueprint": "ecommerce-website",
   "phase": "wireframing-prep",

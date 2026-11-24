@@ -1,10 +1,10 @@
 reads:
   - read: united-states--sencha-green-tea
     topics:
-      - topic: Product overview
+      - topic: Tea overview and tasting notes
         usable_page1: 5
         usable_page2: 5
-        winners_with: 2
+        winners_with: 4
         page2_with: 5
         punished: false
         inconclusive: false
@@ -12,16 +12,8 @@ reads:
       - topic: What sencha is
         usable_page1: 5
         usable_page2: 5
-        winners_with: 4
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Flavor profile
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 2
-        page2_with: 1
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
@@ -49,15 +41,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Organic certification
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 2
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Brewing instructions
+      - topic: How to brew sencha
         usable_page1: 5
         usable_page2: 5
         winners_with: 2
@@ -73,11 +57,35 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Health benefits and caffeine
+      - topic: Caffeine content
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
-        page2_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Health benefits
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Organic certification
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Organic and decaf options
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
@@ -89,7 +97,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Producer story and tradition
+      - topic: Brand history and heritage
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -105,7 +113,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Sencha questions
+      - topic: Common sencha questions
         usable_page1: 5
         usable_page2: 5
         winners_with: 0

@@ -2,8 +2,8 @@
 
 ## Stems
 
-- home (HOME): 0 routes, evidence default
 - category (CATEGORY): 1 routes, evidence read
+- home (HOME): 0 routes, evidence default
 
 ## Evidence
 
@@ -12,17 +12,19 @@
 - Facts-only pages: none
 - Locks not offered: none
 - Borrowed bans: none
+- Punished bans: none
 
 ## Custom Patterns
 
-- category > flavor-profile: no library id covers a tea's taste profile
-- category > origin-and-harvest: no library id covers growing region, cultivar and harvest
-- category > tea-processing: `process-steps` describes a customer-facing service process, not how the tea is made
-- category > brewing-guide: no library id covers preparation instructions
-- category > health-and-caffeine: no library id covers caffeine and health framing with its required disclosure
+- category > what-is-sencha: no library id covers a definition of the category's product style.
+- category > origin-and-production: no library id covers growing region, cultivar and processing education.
+- category > brewing-guide: no library id covers preparation instructions; `buying-guide-layout` is for buying guide pages.
+- category > health-benefits: no library id covers sourced health research with its disclosure.
 
 ## Omission Waivers
 
-- CATEGORY > product-reviews: rare Customer reviews: No winning page holds reviews (0 of 5 page-1 results) and the business records hold no customer reviews to quote, so the section would have no sourced content.
-- CATEGORY > about-story: rare Producer story and tradition: Only 1 of 5 winning pages holds a producer story, and the business records name no grower, selector or tradition behind the tea, so the story cannot be written from records.
-- CATEGORY > credentials: rare Organic certification: Only 1 of 5 winning pages states organic status, and the business records hold no organic certification. An organic claim without a certifier record is a false label claim.
+- CATEGORY > trust-signal-bar: rare Organic certification: On the shop's own category page the topic implies its sencha is organic certified. No business record states an organic certification, and products/sample-products/sencha-100g.md lists only price and department.
+- CATEGORY > product-card-grid: rare Organic and decaf options: The topic asserts the shop offers organic or decaf sencha. No record lists either variant; products/departments/green-tea.md and products/sample-products/sencha-100g.md name only Sencha 100 g.
+- CATEGORY > product-card-grid: rare Loose leaf or tea bags: Its sub-point "Which format suits whom" asks the shopper to pick between loose leaf and bags, implying the shop sells both. business/info.md records a loose-leaf tea shop and no record lists a bagged format.
+- CATEGORY > about-story: rare Brand history and heritage: Its sub-points "Origin story" and "Years of experience" are claims about the business. No record states a founding story or years of experience; business/info.md holds only the name, model and shipping country.
+- CATEGORY > product-reviews: rare Customer reviews: The topic presents what buyers say about the shop's tea. No business record holds customer reviews or ratings to back it.

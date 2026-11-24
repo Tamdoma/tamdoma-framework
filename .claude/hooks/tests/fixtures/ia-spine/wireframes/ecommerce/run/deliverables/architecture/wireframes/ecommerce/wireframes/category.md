@@ -8,10 +8,11 @@ status: final
 ## Sections
 
 1. hero
-2. product-card-grid
-3. flavor-profile
-4. origin-and-harvest
-5. tea-processing
-6. brewing-guide
-7. health-and-caffeine
-8. faq
+2. category-sidebar
+3. product-card-grid
+4. trust-signal-bar
+5. what-is-sencha
+6. origin-and-production
+7. brewing-guide
+8. health-benefits
+9. faq

@@ -9,57 +9,64 @@ required_sections:
   - section_id: hero
     source:
       kind: consensus
-      ref: united-states--sencha-green-tea#What sencha is
+      ref: united-states--sencha-green-tea#Tea overview and tasting notes
     required_topics: []
-    resolution_brief: Sencha is Japan's everyday steamed green tea. Resolve what the name means and how it differs from other green teas, so the shopper knows what this category holds.
+    resolution_brief: Names the sencha category and tells a shopper what sencha as a style tastes and smells like, its body, liquor colour and leaf look, and when in the day it suits. No business record states the tasting notes of the shop's own sencha, so the section describes the style, not a specific product.
+    word_ceiling: null
+  - section_id: category-sidebar
+    source:
+      kind: client_fact
+      ref: products/departments/green-tea.md
+    required_topics: []
+    resolution_brief: Lets a shopper move between the categories of the Green tea department, which the record lists as Sencha and Matcha.
     word_ceiling: null
   - section_id: product-card-grid
     source:
-      kind: rare
-      ref: united-states--sencha-green-tea#Product overview
+      kind: client_fact
+      ref: products/sample-products/sencha-100g.md
     required_topics: []
-    resolution_brief: These are the sencha teas for sale, each with its format, size and price. Resolve what each product is, the formats offered and the short taste summary that helps a shopper pick one.
+    resolution_brief: Shows the shop's sencha products as cards a shopper can scan and open. The record lists Sencha 100 g at 14.00 USD in the Green tea department.
     word_ceiling: null
-  - section_id: flavor-profile
+  - section_id: trust-signal-bar
+    source:
+      kind: client_fact
+      ref: facts/trust.yaml#guarantees
+    required_topics: []
+    resolution_brief: Lowers purchase doubt with the shop's recorded terms, 30-day returns on unopened tea and US dollar prices with no hidden fees at checkout, plus shipping to the United States only in 3-5 business days per policies/shipping.md.
+    word_ceiling: null
+  - section_id: what-is-sencha
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Flavor profile
+      ref: united-states--sencha-green-tea#What sencha is
     required_topics: []
-    resolution_brief: Sencha tastes fresh and grassy with sweetness, umami and mild bitterness. Resolve what it tastes like and what shapes that taste.
+    resolution_brief: Answers what the word sencha means, where it sits in Japanese tea culture and how it differs from other Japanese green teas.
     word_ceiling: null
-  - section_id: origin-and-harvest
+  - section_id: origin-and-production
     source:
       kind: rare
       ref: united-states--sencha-green-tea#Origin and growing region
     required_topics: []
-    resolution_brief: Sencha comes from named Japanese growing regions and harvests. Resolve where the tea is grown, which cultivar and flush it uses, and why that matters in the cup.
-    word_ceiling: null
-  - section_id: tea-processing
-    source:
-      kind: rare
-      ref: united-states--sencha-green-tea#Processing and steaming level
-    required_topics: []
-    resolution_brief: Sencha is steamed, rolled and dried, and the steaming time sets its color and taste. Resolve the processing steps and the steaming level from light to deep.
+    resolution_brief: Explains where sencha is grown in Japan and how region, cultivar, harvest flush and steaming level shape the cup, with light, medium and deep steaming compared side by side. No business record states the origin, cultivar or steaming level of the shop's own sencha, so the section covers sencha in general.
     word_ceiling: null
   - section_id: brewing-guide
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Brewing instructions
+      ref: united-states--sencha-green-tea#How to brew sencha
     required_topics: []
-    resolution_brief: Brew sencha below boiling for one to two minutes. Resolve leaf amount, water temperature, steep time and re-steeps, then how to cold brew or ice it.
+    resolution_brief: Tells a shopper how much leaf, what water temperature and how long to steep for a good hot cup, whether to re-steep or add milk, and how to cold brew or ice sencha and how that changes the taste.
     word_ceiling: null
-  - section_id: health-and-caffeine
+  - section_id: health-benefits
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Health benefits and caffeine
+      ref: united-states--sencha-green-tea#Health benefits
     required_topics: []
-    resolution_brief: Sencha has less caffeine than coffee and contains catechins. Resolve caffeine per cup and the commonly cited benefits without medical claims, and carry the required FDA disclosure.
+    resolution_brief: Summarises what sourced research says about green tea compounds, cited and without medical claims, and carries the recorded FDA disclosure next to that content.
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
-      ref: united-states--sencha-green-tea#Sencha questions
+      ref: united-states--sencha-green-tea#Caffeine content
     required_topics: []
-    resolution_brief: Common sencha questions get one short answer each. Resolve storage, shelf life and any brewing or taste question the other sections leave open.
+    resolution_brief: Answers the separate questions shoppers ask before buying sencha, how much caffeine a cup holds compared with coffee and other teas, and how to store it, how long it keeps and how to serve it.
     word_ceiling: null
 prohibited_sections: []
