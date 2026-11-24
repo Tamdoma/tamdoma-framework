@@ -100,7 +100,7 @@ When you run `pull`, the integration creates this structure in your project:
 ```
 seo/
   your-site-com/
-    latest.json                          <- points to the most recent crawl
+    latest.json                          <- points to the last spider crawl pulled or reused, if any
     crawls/
       <run-id>/
         manifest.json                    <- crawl metadata (date, file list, URL count)
