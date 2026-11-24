@@ -219,6 +219,8 @@ context_loading:
         libraries: []
       prep/compute-content-batch-assignments:
         libraries: []
+      prep/derive-page-data:
+        libraries: []
       prep/forms-provision:
         libraries: []
       prep/offer-reservation:
@@ -254,15 +256,6 @@ docs:
 routes:
   default:
     - phases/whole-skill-default
-  data-extraction-prep:
-    - phases/environment-check
-    - phases/setup
-    - phases/tailwind-setup
-    - phases/font-setup
-    - phases/content-collections
-    - phases/site-media-map
-    - prep/shared-data-prepass
-    - prep/compute-content-batch-assignments
   offer-data-extraction-prep:
     - phases/environment-check
     - phases/setup
@@ -309,6 +302,16 @@ routes:
   analytics: [analytics/consent-lifecycle, analytics/gtm, analytics/ga4-direct, analytics/apply-config]
   rebuild: [phases/rebuild]
   build-verify: [phases/build-verify, phases/post-build-gate]
+  data-extraction-prep:
+    - phases/environment-check
+    - phases/setup
+    - phases/tailwind-setup
+    - phases/font-setup
+    - phases/content-collections
+    - phases/site-media-map
+    - prep/shared-data-prepass
+    - prep/compute-content-batch-assignments
+    - prep/derive-page-data
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS" --page 1`
@@ -376,7 +379,8 @@ Phase ownership and evidence: [kit/ownership-record.md](kit/ownership-record.md)
 | `phases/version-migration` | Migrate an existing Astro project to the skill baseline as a byte-safe transaction: preflight, baseline capture, migrate steps on a temp copy, candidate build plus comparison, then a reviewed-patch apply. | The local plan needs the phases/version-migration phase. | yes |
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes |
-| `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes |
+| `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction; emits the zero-unit manifest on the website lane. | Preparation is needed before bounded batch work. | yes |
+| `prep/derive-page-data` | Derives every resolved page set's data files via `extract-template-family.ts` (families, custom, secondary, status) at the end of website extraction prep. Skips when `offer_slug` is bound. | The local plan needs the data-extraction-prep route's last entry on the website lane. | ordered-only |
 | `prep/forms-provision` | Derives Formspark provision keys for rendered forms, runs the provision integration once, and publishes form-keys.yaml (form-keys-v1) for batch workers — an empty `forms: []` map when no forms render. | The local plan needs the prep/forms-provision route entry before pre-page-gate. | ordered-only |
 | `prep/offer-reservation` | Single-writer reservation of one offer's slug, folders and routes into offers.yaml (offers-v1) before any offer artifact is written. Refuses collisions with other offers or the built site. | Join-mode handoff binds offer_slug before content extraction. | ordered-only |
 | `prep/shared-data-prepass` | Single-writer pre-pass producing all shared data artifacts (navigation, site chrome, canonical datasets, meta-lookup) before any extraction batch runs. | Preparation is needed before bounded batch work. | yes |

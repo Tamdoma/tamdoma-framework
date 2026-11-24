@@ -110,11 +110,11 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 ### section-content.ts
 
-**Purpose:** Single reader for `{shape, content}` section blocks (`sectionParts` / `sectionBody` / `sectionProse` / `itemText` / `firstLink`).
+**Purpose:** Single normalization pass for derived page data: `normalizePage(data)` returns the `{slug, route, pageType, sections: {<consumer-id>: {…typed props…}}}` envelope with every section entry normalized, so components read typed props (`items`, `stats`, `heading`, `body`, …) directly.
 
-**Usage:** Copy `section-content.ts` to `./src/utils/section-content.ts`. Page files and components read section entries only through its helpers; never hand-parse `block.items`, `block.intro`, or `entry.body`.
+**Usage:** Copy `section-content.ts` to `./src/utils/section-content.ts`. Page files run imported page data through `normalizePage` once and read `page.sections[<consumer-id>]` typed props; never hand-roll alternate entry shapes.
 
-**When to use:** Every page file or component that reads a structured section entry's `blocks[]`, item text, or link fields.
+**When to use:** Every page file or component that reads a structured section entry's typed props, item text, or link fields.
 
 ### markdown-guard.ts
 

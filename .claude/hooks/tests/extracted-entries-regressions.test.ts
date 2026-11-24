@@ -4,9 +4,13 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+// The checker still exercises the legacy blocks-era page-data shape; the
+// corpus moved out of recordings/ with the extraction stage and now lives
+// as committed fixtures under extracted-entries/ (page-data + the dispatch
+// manifest and log the check gates on).
 const ROOT: string = resolve(import.meta.dir, '../../..');
 const FAMILY: string = join(import.meta.dir, 'fixtures/composition-spine');
-const STAGE6: string = join(FAMILY, 'recordings/stage-6');
+const EXTRACTED_ENTRIES: string = join(FAMILY, 'extracted-entries');
 const COMPOSITION: string = join(FAMILY, 'recordings/stage-2/output/templates/service.json');
 
 interface RecordedPage {
@@ -30,8 +34,8 @@ function checkEntries(data: string, composition: string): SpawnSyncReturns<strin
     '--composition', composition,
     '--component-map', join(FAMILY, 'family/component-library/_component-map.json'),
     '--component-root', join(FAMILY, 'family/component-library'),
-    '--manifest', join(STAGE6, 'inputs/manifest.json'),
-    '--log', join(STAGE6, 'output/log.md'),
+    '--manifest', join(EXTRACTED_ENTRIES, 'manifest.json'),
+    '--log', join(EXTRACTED_ENTRIES, 'log.md'),
     '--asset-root', join(FAMILY, 'family'),
     '--ia', join(FAMILY, 'family/ia/architecture.md'),
   ], { cwd: ROOT, encoding: 'utf8' });
@@ -147,7 +151,7 @@ test('canonical published SectionImage targets and aliases resolve without check
 test('source-backed blocks must fit the actual array Props', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-props-'));
   try {
-    cpSync(join(STAGE6, 'output/page-data/services'), root, { recursive: true });
+    cpSync(join(EXTRACTED_ENTRIES, 'page-data/services'), root, { recursive: true });
     const file: string = join(root, 'plumbing.json');
     const page: RecordedPage = JSON.parse(readFileSync(file, 'utf8')) as RecordedPage;
     writeFileSync(file, JSON.stringify({
@@ -169,7 +173,7 @@ test('source-backed blocks must fit the actual array Props', () => {
 test('a source paragraph cannot be certified by a truncated substring', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-truncation-'));
   try {
-    cpSync(join(STAGE6, 'output/page-data/services'), root, { recursive: true });
+    cpSync(join(EXTRACTED_ENTRIES, 'page-data/services'), root, { recursive: true });
     const file: string = join(root, 'plumbing.json');
     const page: RecordedPage = JSON.parse(readFileSync(file, 'utf8')) as RecordedPage;
     writeFileSync(file, JSON.stringify({
@@ -193,7 +197,7 @@ test('CUSTOM entries are read from the documented sections envelope', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-custom-'));
   try {
     const data: string = join(root, 'data');
-    cpSync(join(STAGE6, 'output/page-data/services'), data, { recursive: true });
+    cpSync(join(EXTRACTED_ENTRIES, 'page-data/services'), data, { recursive: true });
     for (const slug of ['plumbing', 'drain-cleaning']) {
       const file: string = join(data, slug + '.json');
       const page: RecordedPage = JSON.parse(readFileSync(file, 'utf8')) as RecordedPage;

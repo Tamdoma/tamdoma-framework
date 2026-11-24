@@ -39,18 +39,19 @@
 // Purpose: [What this page displays]
 
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { sectionParts } from '../utils/section-content';
+import { normalizePage } from '../utils/section-content';
 // Import components as needed
 // import Hero from '../components/Hero.astro';
 // import CardGrid from '../components/CardGrid.astro';
 // import InteractiveWidget from '../components/InteractiveWidget.tsx';
 
-// Page data - imported from content extraction output (contracts.md Section A)
+// Page data - imported from derived extraction output (contracts.md Section A)
 import data from '../data/pages/[slug].json';
 
-// Section blocks are read only through src/utils/section-content.ts helpers.
-// CUSTOM pages read data.sections[key]; template pages read data[key].
-const storyBlocks = sectionParts(data.sections.story);
+// Normalize once, then read each section entry's typed props.
+// Every page type reads page.sections[key]; key is the section's consumer ID.
+const page = normalizePage(data);
+const story = page.sections.story;
 
 // Example: Fetch data at build time
 // const response = await fetch('https://api.example.com/data');
@@ -72,18 +73,18 @@ const storyBlocks = sectionParts(data.sections.story);
     </div>
   </section>
 
-  <!-- Main Content Section — every block renders -->
+  <!-- Main Content Section — every item of each collection prop renders -->
   <section class="py-16 px-4">
     <div class="max-w-[1200px] mx-auto">
-      {storyBlocks.map((block) => (
+      {(story.items ?? []).map((item) => (
         <>
-          {block.heading && <h2>{block.heading}</h2>}
-          <p>{block.content}</p>
+          {item.heading && <h2>{item.heading}</h2>}
+          <p>{item.content}</p>
         </>
       ))}
 
       <!-- Example: Component usage -->
-      <!-- <CardGrid items={data.cards} /> -->
+      <!-- <CardGrid {...page.sections.cards} /> -->
 
       <!-- Example: Island component (only if interactivity needed) -->
       <!-- <InteractiveWidget client:visible initialValue="hello" /> -->

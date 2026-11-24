@@ -13,7 +13,7 @@ inputs:
   required:
     - key: data_files_path
       type: path
-      description: "Path to src/data/ populated by phases/content-extraction"
+      description: "Path to src/data/ populated by website derivation or phases/content-extraction"
     - key: component_map
       type: object
       description: "Parsed _component-map.json from component-library analysis"
@@ -56,8 +56,8 @@ The phase does not create a top-level skill and does not call sibling subroutine
 
 Walk every structured section entry under:
 
-- CUSTOM pages: `src/data/pages/<slug>.json` -> `data.sections[*]`
-- TEMPLATE pages: `src/data/<family>/<slug>.json` -> `data[*]`
+- Derived website pages: `src/data/pages/<slug>.json` for custom pages and `src/data/<family>/<slug>.json` for template members. Both use `data.sections[*]`.
+- Batch-extracted pages: custom files use `data.sections[*]` and template files use `data[*]`.
 
 Inventory entries that either:
 
@@ -79,11 +79,13 @@ For each inventoried entry, look up `entry.component` in the parsed `_component-
 
 Resolve sources in this order:
 
-1. Composition-explicit `images[]` preserved by `phases/content-extraction` Step 3b.
+1. Composition-explicit `images[]` from website derivation or preserved by `phases/content-extraction` Step 3b.
 2. Media-manifest fields already written by `phases/media-asset-integration` Step 4 / Step 4B.
 3. Satellite slots from `image_slots_path`.
 
 #### Website And Landing-Page Adapter
+
+For derived website entries, an `images[]` item with `source: "composition"` is already resolved. Use its `src` as the resolved URL for that slot in Steps 4 and 5. Derivation already looked up the assignment identity in the site media map.
 
 Composition `media_path` values and manifest-derived fields (`heroImage`, `backgroundImage`, `galleryImages`) are source identities. Resolve each to its published URL by lookup in the committed `site-media-map.json` (`site_media_map_path`, default `<project>/public/site-media-map.json`): a `.spec/shared/business/media/…` or pool `source_path` matches `entries[identity]`, a bundle `delivered_path` matches `entries[identity]`, and a video `use_id` matches `video_groups[use_id]`. The resolved `src` is that entry's `url`; never a hand-derived `/images/` or `assets/` literal. An identity absent from the map is unresolved: treat it as no resolved source for the Step 4 predicate.
 
@@ -137,6 +139,7 @@ Build each image as:
 
 Rules:
 
+- Keep each already resolved composition image from website derivation with its original fields. Apply the same path safety and published-file checks below.
 - `src` for composition and media-manifest sources is the `site-media-map.json` `url` resolved in Step 3 (`/media/…` or `/offers/<slug>/media/…`); satellite sources keep their `public/images/` staged path.
 - A `src` resolved through `site-media-map.json` gains `width`, `height` and `candidates` copied verbatim from the resolved map entry when the entry carries them; satellite `image-manifest-v1` images keep their current shape and carry none of the three.
 - `source` is one of `"composition"`, `"media-manifest-v1"`, `"image-manifest-v1"`.

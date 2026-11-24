@@ -93,25 +93,21 @@ When `offer_slug` is bound, the offer data root is `src/offers/<slug>/data/` and
 
 Coverage scope is the resolved member set from `family-membership.ts check` — every `custom`, `families`, and `secondary` unit the resolver returned. A data file for a unit outside the resolved set never counts as coverage: a stale file left behind by a member moved to another family does not cover that member.
 
-After all media and team integrations complete, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the final working files across the resolved member set (not per-page): independent source inventory with relationships, resolved N:1 bindings, Props fit, and the [required-field rule](../../kit/contracts.md#g-required-section-fields). The old 90%/50% key census is retired; a dropped block or broken relationship fails as a named finding instead of a percentage.
+#### Website lane
 
-On a website run (`writer_content_path` bound), run exactly:
+When `offer_slug` is absent, derivation misfits gate page data writes in `prep/derive-page-data`. Use the producer-defect branch below for findings from a repair round. After all media and team integrations, diff any existing approved revision with `scripts/approved-page-data.js diff --root <output_path>/src/data`, resolve the reported drift, and save the integrated snapshot with `scripts/approved-page-data.js save --root <output_path>/src/data`. Continue to Step 4.1.
 
-```
-bun .claude/skills/dev-build-astro/scripts/check-extracted-entries.js --data <output_path> --writer <writer_content_path> --writer-manifest <writer_content_path>/manifest.yaml --component-map <component_map> --manifest <manifest_path> --asset-root <output_path> --component-root <output_path>/src/components [--ia <ia_path>] --secondary <composition_maps_path>/_secondary-units.txt
-```
+#### Offer lane
 
-On an offer run (`offer_slug` bound), the landing census replaces the writer manifest and secondary list (landing prep writes neither), and the component root scopes to the offer:
+When `offer_slug` is bound, run the post-extraction function check across the resolved member set after media and team integrations. It checks source inventory, relationships, N:1 bindings, Props fit and the [required-field rule](../../kit/contracts.md#g-required-section-fields). Use the landing census and the offer's component root:
 
 ```
 bun .claude/skills/dev-build-astro/scripts/check-extracted-entries.js --data <output_path> --writer <landing_copy_path> --landing-census <landing_copy_path> --offer-slug <offer_slug> --component-map <component_map> --manifest <manifest_path> --asset-root <output_path> --component-root <output_path>/src/offers/<offer_slug>/components
 ```
 
-Every flag binds a declared input or named handoff field: `--data` and `--asset-root` are the Astro project root `<output_path>` (manifest `units[].path` resolves under it, and a published `/media/x` value resolves to `<output_path>/public/media/x`); `--component-map` is `component_map`; `--manifest` is `manifest_path`; `--secondary` is the planner `secondary_pages.pages` unit-ID file (`_secondary-units.txt` beside the composition maps). Each manifest unit's composition resolves from the unit's own `context_paths` row (`custom/<unit_id>.json` or `templates/<family>.json`), so one command covers a manifest mixing custom and template units; each unit's batch log resolves from `unit-outcomes.json` beside the manifest. Pass the resolved secondary list so secondary units check against their own `{meta, content}` extraction contract instead of a composition.
+Manifest `units[].path` resolves under `<output_path>`. Each unit's composition resolves from its `context_paths` row, and its batch log resolves from `unit-outcomes.json` beside the manifest.
 
 Each finding line ends with the producer of the wrong artifact, and the branch reads that label, never the running skill's name. Only `dev-extract-batch` findings are data this finalize repairs: fix the page data and rerun the check under the repair rule. For a finding naming another producer, `design-create-compositions` names the composition operation and `dev-build-astro` names the component-build operation.
-
-Before halting for a producer defect, write the following signal and every non-data finding line verbatim in the body of the existing `handoff.outputs.log_path`. Return the signal on one line with the actual producer and log path: `HALT: BLOCKING_ERROR: producer <producer>: read the finding lines in Log: <log_path>`. The orchestrator's `## Producer-Defect HALT` reads the log and carries the lines for the named producer on its repair handoff. After the producer's repair, rerun this coverage operation before saving the approved revision.
 
 Writer units the data does not claim print as `EVIDENCE <page> <consumer> unbound-unit <target> <producer>` lines, never findings: the check exits 0 on evidence alone. Read those lines and decide per page whether content is actually missing. Record the choice for every page that had evidence as one line in `log_path`:
 
@@ -123,7 +119,11 @@ EVIDENCE-CHOICE <page> choice=<kept|missing> reason=<why> evidence=<comma-separa
 
 After writing the records, rerun the same `check-extracted-entries.js` command with `--coverage-log <log_path>`. This validates record presence, allowed keys and choice states, nonblank reasons and evidence references for pages that still have evidence. A validation error must be repaired before saving approved data. It never judges the choice or the reason’s wording.
 
-When a prior approved revision exists, run `scripts/approved-page-data.js diff --root <data-root>`, resolve the reported drift, and rerun the check. After the final files pass with zero findings (evidence lines are not findings), save the approved revision with `scripts/approved-page-data.js save --root <data-root>` (`src/data/`, or `src/offers/<slug>/data/` when `offer_slug` is bound). This snapshot includes the integrated gallery, hero-image and provider data. Downstream assembly reads `<data-root>/_approved/`.
+When a prior approved revision exists, run `scripts/approved-page-data.js diff --root <output_path>/src/offers/<slug>/data`, resolve the reported drift, and rerun the offer check. After the final files pass with zero findings, save the offer's integrated snapshot with `scripts/approved-page-data.js save --root <output_path>/src/offers/<slug>/data`.
+
+#### Producer defects
+
+Before halting for a producer defect on either lane, write the following signal and every non-data finding line verbatim in the body of the existing `handoff.outputs.log_path`. Return the signal on one line with the actual producer and log path: `HALT: BLOCKING_ERROR: producer <producer>: read the finding lines in Log: <log_path>`. The orchestrator's `## Producer-Defect HALT` reads the log and carries the lines for the named producer on its repair handoff. After the producer's repair, rerun the applicable lane checks before saving the approved revision.
 
 ### Step 4.1: Hero Data Gate
 

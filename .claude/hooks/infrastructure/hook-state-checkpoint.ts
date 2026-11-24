@@ -1077,7 +1077,9 @@ function closingSweep(blueprint: string, phases: ParsedPhase[], nextPhaseName: s
 
 // One swept record's declared root: outputs.deliverable_dir. Item paths
 // are step-commit candidacy, never sweep roots; a handoff with no declared
-// directory contributes no roots.
+// directory contributes no roots. Route-declared written paths commit
+// through the frozen candidacy list (the admission baseline records them),
+// never the sweep, so conditional outputs stay unclaimed.
 function closingRecordRoots(_record: SkillDispatch, handoff: ParsedHandoff): string[] {
   const dir = handoff.outputs?.deliverable_dir;
   return typeof dir === 'string' && dir.trim() !== '' ? [dir] : [];

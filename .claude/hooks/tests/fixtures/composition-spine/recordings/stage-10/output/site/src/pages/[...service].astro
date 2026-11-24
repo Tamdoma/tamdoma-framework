@@ -1,68 +1,16 @@
 ---
-// src/pages/[...service].astro — family key `service` (SERVICE template)
+// src/pages/[...service].astro — family key `service`
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionContent from '../components/sections/SectionContent.astro';
 import SectionStats from '../components/sections/SectionStats.astro';
 import SectionCta from '../components/sections/SectionCta.astro';
-import { sectionParts } from '../utils/section-content';
-import { md, mdInline } from '../utils/markdown';
-import plumbing from '../data/_approved/services/plumbing.json';
-import drainCleaning from '../data/_approved/services/drain-cleaning.json';
-
-interface PriceItem {
-  service: string;
-  price: string;
-}
-
-interface GalleryImage {
-  slot: string;
-  src: string;
-  alt: string;
-  source: string;
-  caption: string;
-}
-
-interface Stat {
-  value: string;
-  label: string;
-}
-
-interface ContentEntry {
-  blocks: { heading?: string; content?: string }[];
-  items?: PriceItem[];
-  rows?: string[][];
-  images?: GalleryImage[];
-}
-
-interface StatsEntry {
-  blocks: { heading?: string; content?: string }[];
-  stats: Stat[];
-}
-
-interface CtaEntry {
-  blocks: { heading?: string; content?: string }[];
-  headline: string;
-  body: string;
-  ctaText: string;
-  ctaHref: string;
-}
-
-interface ServicePageData {
-  'service-body': ContentEntry;
-  'trust-stats': StatsEntry;
-  'service-extras'?: ContentEntry;
-  cta: CtaEntry;
-}
-
-interface Props {
-  unit_id: string;
-  data: ServicePageData;
-}
+import { normalizePage } from '../utils/section-content';
+import plumbing from '../data/services/plumbing.json';
+import drainCleaning from '../data/services/drain-cleaning.json';
 
 export function getStaticPaths() {
-  // Resolved members from the template composition's pages[], each at its
-  // writer-manifest route.
-  const members: { unit_id: string; route: string; data: ServicePageData }[] = [
+  // Resolved members from the template composition's pages[], each at its writer-manifest route.
+  const members = [
     { unit_id: 'plumbing', route: '/services/plumbing', data: plumbing },
     { unit_id: 'drain-cleaning', route: '/services/drain-cleaning', data: drainCleaning },
   ];
@@ -72,116 +20,16 @@ export function getStaticPaths() {
   }));
 }
 
-const { data } = Astro.props as Props;
-
-const serviceBody = data['service-body'];
-const serviceBodyBlocks = sectionParts(serviceBody);
-const trustStats = data['trust-stats'];
-const trustStatsBlocks = sectionParts(trustStats);
-const serviceExtras = data['service-extras'];
-const serviceExtrasBlocks = serviceExtras ? sectionParts(serviceExtras) : [];
-const cta = data.cta;
-const ctaBlocks = sectionParts(cta);
+const { data } = Astro.props;
+const page = normalizePage(data);
+const serviceBody = page.sections['service-body'];
+const trustStats = page.sections['trust-stats'];
+const serviceExtras = page.sections['service-extras'];
+const cta = page.sections['cta'];
 ---
 <BaseLayout>
-  <SectionContent background="base" data-consumer="service-body">
-    {serviceBodyBlocks.map((block) => (
-      <div class="content-block">
-        {block.heading && <h2>{block.heading}</h2>}
-        {block.content && <div set:html={md(block.content)} />}
-      </div>
-    ))}
-    {serviceBody.items && (
-      <dl class="price-list">
-        {serviceBody.items.map((item) => (
-          <div class="price-item">
-            <dt>{item.service}</dt>
-            <dd>{item.price}</dd>
-          </div>
-        ))}
-      </dl>
-    )}
-    {serviceBody.rows && (
-      <table class="spec-table">
-        <tbody>
-          {serviceBody.rows.map((row) => (
-            <tr>
-              {row.map((cell) => <td set:html={mdInline(cell)} />)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )}
-  </SectionContent>
-
-  <SectionStats background="card" data-consumer="trust-stats">
-    {trustStatsBlocks.map((block) => (
-      <div class="content-block">
-        {block.heading && <h2>{block.heading}</h2>}
-        {block.content && <div set:html={md(block.content)} />}
-      </div>
-    ))}
-    <dl class="stats">
-      {trustStats.stats.map((stat) => (
-        <div class="stat">
-          <dt>{stat.value}</dt>
-          <dd>{stat.label}</dd>
-        </div>
-      ))}
-    </dl>
-  </SectionStats>
-
-  {serviceExtras && (
-    <SectionContent background="base" data-consumer="service-extras">
-      {serviceExtrasBlocks.map((block) => (
-        <div class="content-block">
-          {block.heading && <h2>{block.heading}</h2>}
-          {block.content && <div set:html={md(block.content)} />}
-        </div>
-      ))}
-      {serviceExtras.items && (
-        <dl class="price-list">
-          {serviceExtras.items.map((item) => (
-            <div class="price-item">
-              <dt>{item.service}</dt>
-              <dd>{item.price}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {serviceExtras.rows && (
-        <table class="spec-table">
-          <tbody>
-            {serviceExtras.rows.map((row) => (
-              <tr>
-                {row.map((cell) => <td set:html={mdInline(cell)} />)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {serviceExtras.images && (
-        <div class="gallery">
-          {serviceExtras.images.map((image) => (
-            <figure data-slot={image.slot} data-source={image.source}>
-              <img src={image.src} alt={image.alt} loading="lazy" />
-              <figcaption>{image.caption}</figcaption>
-            </figure>
-          ))}
-        </div>
-      )}
-    </SectionContent>
-  )}
-
-  <SectionCta background="elevated" data-consumer="cta">
-    <h2>{cta.headline}</h2>
-    <div set:html={md(cta.body)} />
-    {ctaBlocks.map((block) => (
-      <div class="content-block">
-        {block.heading && <h3>{block.heading}</h3>}
-        {block.content && <div set:html={md(block.content)} />}
-      </div>
-    ))}
-    <a href={cta.ctaHref}>{cta.ctaText}</a>
-  </SectionCta>
+  <SectionContent {...serviceBody} className="bg-surface-base text-role-body" />
+  <SectionStats {...trustStats} className="bg-surface-card text-role-body" />
+  {serviceExtras && <SectionContent {...serviceExtras} className="bg-surface-base text-role-body" />}
+  <SectionCta {...cta} className="bg-surface-elevated text-role-body" />
 </BaseLayout>

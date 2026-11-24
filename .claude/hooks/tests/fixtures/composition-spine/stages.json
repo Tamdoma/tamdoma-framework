@@ -34,15 +34,15 @@
     },
     {
       "n": 6,
-      "name": "page-data extraction (dev-extract-batch)",
-      "mode": "recording",
-      "provenance": "recordings/stage-6/ — one real claude -p run (parent claude-sonnet-5-5, child pin claude-sonnet-5-5/high from SKILL.md) over family/content/writer + recorded stage-2 composition; structured entries feed recordings/stage-10/inputs/page-data/"
+      "name": "page-data derivation (extract-template-family.ts)",
+      "mode": "real",
+      "provenance": "composition-spine.test.ts stage 6 describe: dev-build-astro/scripts/extract-template-family.ts over the committed typed-prop composition (recordings/stage-10/inputs/composition.json, proven byte-equal to the migrated stage-2 recording) + family/content writer copy; the derived files are committed verbatim at recordings/stage-10/inputs/page-data/services/"
     },
     {
       "n": 7,
-      "name": "post-extraction function check",
+      "name": "derivation check (extract-template-family.ts --check)",
       "mode": "real",
-      "provenance": "composition-spine.test.ts stage-7 describe: dev-build-astro/scripts/check-extracted-entries.js over the recorded stage-6 output (zero findings) plus the worker log-facts gate"
+      "provenance": "composition-spine.test.ts stage-7 describe: extract-template-family.ts --check over the same inputs (zero PAGE_DATA_MISFIT)"
     },
     {
       "n": 8,
@@ -60,7 +60,7 @@
       "n": 10,
       "name": "page assembly (dev-assemble-batch)",
       "mode": "recording",
-      "provenance": "recordings/stage-10/ — one real claude -p run over the stage-6 recorded page-data; worker joined entries by consumer ID into output/site/src/pages/services/[...slug].astro and rendered every entry field"
+      "provenance": "recordings/stage-10/ — one real claude -p run over the committed typed-prop composition (recordings/stage-10/inputs/composition.json) and the derived page data committed under recordings/stage-10/inputs/page-data/; worker writes the SERVICE family's root rest route into output/site/src/pages/[...service].astro, reads each entry through the typed-prop envelope, and renders every typed-prop field"
     },
     {
       "n": 11,

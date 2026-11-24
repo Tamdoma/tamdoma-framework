@@ -38,7 +38,7 @@ function check(dir: string): RunResult {
     '--secondary', path.join(dir, 'secondary.txt')]);
 }
 
-interface Sets { families: Record<string, string[]>; custom: string[]; secondary: string[] }
+interface Sets { families: Record<string, string[]>; custom: string[]; secondary: string[]; status: string[] }
 
 function parseErrors(r: RunResult): AssignmentError[] {
   const errors = JSON.parse(r.stdout) as AssignmentError[];
@@ -60,6 +60,7 @@ test('happy spine resolves the service family, one custom and one secondary unit
   ]);
   expect(out.custom).toEqual(['about']);
   expect(out.secondary).toEqual(['privacy']);
+  expect(out.status).toEqual(['form-error', 'thank-you']);
 });
 
 test('stopsol decoy: page_type matching the family type does not make a custom page a member', () => {
@@ -88,6 +89,7 @@ const NEGATIVES: { dir: string; errors: [string, string][] }[] = [
   { dir: 'family-member-no-writer-page', errors: [['FAMILY_MEMBER_NO_WRITER_PAGE', 'ghost-page']] },
   { dir: 'unassigned-page', errors: [['UNASSIGNED_PAGE', 'not-found']] },
   { dir: 'unit-no-artifact-no-assignment', errors: [['UNIT_NO_ARTIFACT_NO_ASSIGNMENT', 'missing-page']] },
+  { dir: 'status-unit-no-artifact', errors: [['UNIT_NO_ARTIFACT', 'thank-you']] },
   { dir: 'page-in-two-families', errors: [['PAGE_IN_TWO_FAMILIES', 'contested-page']] },
   { dir: 'custom-and-family', errors: [['CUSTOM_AND_FAMILY', 'claimed-twice']] },
   { dir: 'duplicate-unit-id', errors: [['DUPLICATE_UNIT_ID', 'dup-unit']] },

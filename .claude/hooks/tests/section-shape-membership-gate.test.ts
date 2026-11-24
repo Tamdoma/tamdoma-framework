@@ -71,6 +71,13 @@ describe('finalize membership checker at the CLI boundary', () => {
     }
   });
 
+  test('one passing case per member-item role (criterion 3)', () => {
+    for (const role of ['testimonials', 'office-directory', 'tv-appearances']) {
+      const r = runFixture(`shape-membership-role-${role}`);
+      expect(r.status, `${role}: ${r.output}`).toBe(0);
+    }
+  });
+
   test('the recorded composer output dir with companion artifacts refuses the undeclared hero', () => {
     // Recorded pair: declared-surfaces/recordings/composer/output (custom/home.json
     // binds hero -> comp-hero-home; output/component-library/_component-map.json

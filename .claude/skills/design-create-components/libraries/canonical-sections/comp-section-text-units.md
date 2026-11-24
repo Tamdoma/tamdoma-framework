@@ -17,7 +17,7 @@ type TextUnitsProps = {
 };
 ```
 
-All three props bind from the same writer section by `ref`; `items` carries the section's sub-headed units (`blocks[].heading` / `blocks[].content` in `body-prose` vocabulary).
+All three props bind from the same writer section by `ref`; `items` carries the section's sub-headed units (the `heading` and `content` item sub-fields in `body-prose` vocabulary). A text item renders as its text; a record item renders its sub-fields.
 
 ## Accessibility Contract
 

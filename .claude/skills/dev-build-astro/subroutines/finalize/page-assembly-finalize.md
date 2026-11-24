@@ -182,8 +182,9 @@ the design uses on its plainest pages (for example the one `privacy` or `terms`
 starts with), so a status page sits under the header exactly as every other
 page does. Never use a generic light panel: a header that is transparent over
 the hero would be invisible on it. The panel takes one `data` prop and renders
-`data.hero` (`eyebrow`, `title`, `lead`), `data.block` (`heading`, `body`) and
-`data.home` as the home link label. Use only defined design tokens and
+`data.hero` (`eyebrow`, `title`, `lead`), `data.home` as the home link label
+and `data.homeHref` as its href. `data.block` (`heading`, `body`) is optional —
+the data file carries it only when a second writer section exists. Use only defined design tokens and
 existing components. The generator halts `STATUS_PANEL_MISSING` and writes
 nothing when the panel is absent. On offer-bound runs the entries still
 come from the per-offer collection in Step 6, tagged with `offer_slug`; only
@@ -222,7 +223,8 @@ default 404 is emitted.
    project-authored and left byte-identical; a required prop it lacks keeps
    the `STATUS_PROP_UNSATISFIED` skip.
    They render `src/components/StatusPanel.astro` fed by the data file's `meta`,
-   `hero`, `block` and optional `home` copy.
+   `hero`, `home` and `homeHref` copy, plus the optional `block` (present only
+   when a second writer section exists).
    Thank-you pages inline `kit/status-lead.js` in `slot="head"` ahead of an
    `initStatusLead({transport, forms})` call — `transport` stamped from
    `analytics.public.json`, `forms` the collected `{key, name}` pairs
@@ -334,7 +336,7 @@ non-zero instead of shipping a missing page.
 
 ### Step 13: Install Section Content Reader
 
-Copy `../../kit/section-content.ts` to `[output_path]/src/utils/section-content.ts`. It is the single reader for all section block access in generated pages and components; page batches consume it as the mandated API but cannot read kit files themselves.
+Copy `../../kit/section-content.ts` to `[output_path]/src/utils/section-content.ts`. Its `normalizePage` is the mandated read for all section entries in generated pages and components; page batches consume it as the mandated API but cannot read kit files themselves.
 
 ### Step 14: Return
 

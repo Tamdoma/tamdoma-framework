@@ -146,7 +146,7 @@ const DISCLAIMER_PHRASES = ['privacy policy', 'opt out', 'personal information',
 // Narrative string paths the purity walk inspects, per role. Role-local by design:
 // vocabulary `fields` arrays include non-narrative paths (slugs, hrefs, shape enums),
 // so classification lives here while the vocabulary owns path existence. New narrative
-// roles must register their paths here (see section-shape-contract.md § Field-Type Purity).
+// roles must register their paths here (see section-shape-contract.ts).
 const NARRATIVE_FIELD_PATHS_BY_ROLE = {
   'body-prose': ['content', 'intro', 'items[].content'],
   'section-intro': ['body'],
@@ -402,7 +402,7 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
       for (const value of narrativeValuesAtPath(entry, fieldPath)) {
         if (isFullyParenthesized(value) || containsDisclaimerPhrase(value)) {
           recordMessage(
-            `${scope}: SECTION_DISCLAIMER_IN_NARRATIVE:${page}/${sectionId}:${role}:${fieldPath} — disclaimer/legal copy in a narrative field; move it to the section's "disclaimer" field (section-shape-contract.md § Field-Type Purity) or de-parenthesize genuine narrative`,
+            `${scope}: SECTION_DISCLAIMER_IN_NARRATIVE:${page}/${sectionId}:${role}:${fieldPath} — disclaimer/legal copy in a narrative field; move it to the section's "disclaimer" field (section-shape-contract.ts) or de-parenthesize genuine narrative`,
             strict, violations, warnings
           );
         }

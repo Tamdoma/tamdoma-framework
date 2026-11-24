@@ -8,7 +8,9 @@ units:
     result: done
     outputs:
       - .temp/proof-34b/spine/site/src/pages/[...service].astro
-    findings: []
+    findings:
+      - "cta entries carry no ctaText key; binding.shown lists ctaText, link label lives inside cta.body markdown"
+      - "page data carries no meta; BaseLayout rendered without title/description props"
 inventory:
   - .temp/proof-34b/spine/site/src/pages/[...service].astro
 local_plans:
@@ -17,29 +19,26 @@ local_plans:
 
 # dev-assemble-batch b1
 
-Turns: 2 (no lookup rounds).
+Turns: 2 (no lookup rounds)
 
-## service-template
+## Unit service-template
 
-Root rest route `src/pages/[...service].astro`, param `service` (family key `service`). Members inlined inside `getStaticPaths`: plumbing at `/services/plumbing`, drain-cleaning at `/services/drain-cleaning`. Page data imported directly from `../data/_approved/services/<slug>.json` and passed as props. No content collections, no module-level member constants.
+Root rest route `src/pages/[...service].astro` for family key `service` (param `service`).
 
-Sections in composition order, joined by consumer ID on `data[consumerId]`:
+- Members inlined in `getStaticPaths`: plumbing at `/services/plumbing`, drain-cleaning at `/services/drain-cleaning`. Page data imported directly from `../data/services/<slug>.json` and passed as a prop, so no module-level constants are shared across code-split chunks.
+- Each data file passes once through `normalizePage`, then sections read by consumer ID.
+- Composition order: service-body (SectionContent, bg base), trust-stats (SectionStats, bg card), service-extras (SectionContent, bg base, gated on presence because drain-cleaning has no entry), cta (SectionCta, bg elevated).
+- Entries are spread whole into their components, so every stored field (items heading/title/content and string items, stats value/label, cta heading/body/ctaHref, sectionId) reaches the component unchanged. No derived helpers.
 
-1. `service-body` via SectionContent (background base): blocks heading + content, items service/price, rows cells.
-2. `trust-stats` via SectionStats (background card): stored `stats` value/label pairs from page data, blocks (empty).
-3. `service-extras` via SectionContent (background base), gated on presence (absent on drain-cleaning): blocks, plus images as figure/img/figcaption with caption, slot and source as data attributes.
-4. `cta` via SectionCta (background elevated): headline, body, ctaText, ctaHref, plus blocks.
+## Bindings
 
-Block access goes through `sectionParts` from `src/utils/section-content.ts`. Prose renders through `md()`, table cells through `mdInline()`.
+- {route: /services/plumbing, data_file: src/data/services/plumbing.json, template: src/layouts/BaseLayout.astro, sources: [src/data/services/plumbing.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: plumbing}
+- {route: /services/drain-cleaning, data_file: src/data/services/drain-cleaning.json, template: src/layouts/BaseLayout.astro, sources: [src/data/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: drain-cleaning}
 
-Bindings:
+## Unrendered keys
 
-- `{route: /services/plumbing, data_file: src/data/_approved/services/plumbing.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/plumbing.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: plumbing}`
-- `{route: /services/drain-cleaning, data_file: src/data/_approved/services/drain-cleaning.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: drain-cleaning}`
+- cta.ctaText (prop `ctaText` on SectionCta): absent from both member data files; nothing to render at page level.
 
-Assumptions (component sources were not in the read set):
+## Orphan keys
 
-- SectionContent, SectionStats and SectionCta accept a `background` prop and render the default slot. Section markup is passed as slot children.
-- BaseLayout is called with no props. The page data has no `meta` entry to supply a title.
-
-Unrendered keys: none. `sectionId`, `parseStatus` and `component` are metadata.
+None. Every `sections.*` key in both data files maps to a composition section.

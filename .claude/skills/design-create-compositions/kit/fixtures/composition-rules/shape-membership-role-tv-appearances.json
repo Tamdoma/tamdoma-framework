@@ -1,0 +1,36 @@
+{
+  "name": "shape-membership-role-tv-appearances",
+  "expectedHalt": null,
+  "compositions": {
+    "custom/home.json": {
+      "$schema": "composition-v1",
+      "page": "/",
+      "pageType": "CUSTOM",
+      "title": "Home",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-section-tv-appearances",
+          "variant": "base",
+          "shape": "tv-appearances",
+          "content_source": "members",
+          "background": "base"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "home": ["members"]
+  },
+  "componentMap": {
+    "components": {
+      "comp-section-tv-appearances": {
+        "status": "matched",
+        "astroComponent": "Members.astro",
+        "source": "content",
+        "category": "content-blocks",
+        "consumes_shape": ["tv-appearances"]
+      }
+    }
+  }
+}

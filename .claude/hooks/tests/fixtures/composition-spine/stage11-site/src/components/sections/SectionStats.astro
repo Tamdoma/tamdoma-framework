@@ -1,9 +1,26 @@
 ---
-interface Props {
-  background?: string;
-  consumer?: string;
+interface Stat {
+  value: string;
+  label: string;
 }
 
-const { background } = Astro.props;
+interface Props {
+  className?: string;
+  stats?: Stat[];
+}
+
+const { className, stats } = Astro.props;
 ---
-<section class={background}><slot /></section>
+<section class={className}>
+  <slot />
+  {stats && (
+    <dl class="stats">
+      {stats.map((stat) => (
+        <div class="stat">
+          <dt>{stat.value}</dt>
+          <dd>{stat.label}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+</section>

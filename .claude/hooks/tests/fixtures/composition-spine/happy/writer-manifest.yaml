@@ -48,3 +48,15 @@ units:
     route: /404/
     status: pending
     generated: dev-build-astro
+  - unit_id: thank-you
+    unit_type: status-page
+    path: content/thank-you.md
+    route: /thank-you/
+    status: complete
+    page_type: status
+  - unit_id: form-error
+    unit_type: status-page
+    path: content/form-error.md
+    route: /form-error/
+    status: complete
+    page_type: status

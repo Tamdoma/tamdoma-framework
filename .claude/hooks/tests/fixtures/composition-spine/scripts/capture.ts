@@ -14,10 +14,11 @@
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 2
- *   bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 6
  *   bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10
- *   (run --stage 2 before --stage 6; stage 6 consumes the stage-2 output.
- *    run --stage 6 before --stage 10; stage 10 consumes the stage-6 output)
+ *   (run --stage 2 before --stage 10; stage 10 consumes the committed
+ *    derived page data under recordings/stage-10/inputs/page-data/, which
+ *    extract-template-family.ts writes — see the spine test's stage 6
+ *    describe; re-deriving it is a test step, not a recorded stage)
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -103,22 +104,34 @@ async function buildConsumer(): Promise<AcceptanceConsumer> {
 // Stage-10's session inputs land under the committed recordings dir because
 // the handoff names them as REC_REL/stage-10/inputs/... paths. The wipe and
 // restage must run only after the consumer build's clean-tree check — this
-// dir holds committed recordings. Exported for recording-driver-inputs.test.
+// dir holds committed recordings. inputs/page-data/ and inputs/composition.json
+// are already committed (derived output and the migrated typed composition),
+// so the wipe preserves them and stages only the family inputs. Exported for
+// recording-driver-inputs.test.
 export function stage10Inputs(root: string): void {
   const recDir = path.join(root, REC_REL, 'stage-10');
-  fs.rmSync(recDir, { recursive: true, force: true });
-  fs.mkdirSync(recDir, { recursive: true });
-  fs.cpSync(path.join(root, REC_REL, 'stage-6', 'output', 'page-data', 'services'), path.join(recDir, 'inputs', 'page-data', 'services'), { recursive: true });
-  copyFile(path.join(root, REC_REL, 'stage-2', 'output', 'templates', 'service.json'), path.join(recDir, 'inputs', 'composition.json'));
+  const inputsDir = path.join(recDir, 'inputs');
+  if (fs.existsSync(recDir)) {
+    for (const entry of fs.readdirSync(recDir)) {
+      if (entry !== 'inputs') fs.rmSync(path.join(recDir, entry), { recursive: true, force: true });
+    }
+  }
+  if (fs.existsSync(inputsDir)) {
+    for (const entry of fs.readdirSync(inputsDir)) {
+      if (entry !== 'page-data' && entry !== 'composition.json') fs.rmSync(path.join(inputsDir, entry), { recursive: true, force: true });
+    }
+  } else {
+    fs.mkdirSync(inputsDir, { recursive: true });
+  }
   const familyAbs = path.join(root, FAMILY_REL);
   copyFile(path.join(familyAbs, 'assembly', 'manifest.yaml'), path.join(recDir, 'inputs', 'manifest.yaml'));
   copyFile(path.join(familyAbs, 'assembly', '_batch-assignments.yaml'), path.join(recDir, 'inputs', '_batch-assignments.yaml'));
   copyFile(path.join(familyAbs, 'assembly', 'unit-specs', 'service-template.yaml'), path.join(recDir, 'inputs', 'service-template.spec.yaml'));
 }
 
-// The committed HEAD archive already carries these inputs; this copy seeds
-// the just-staged ones into the consumer so the run's REC_REL/stage-10/inputs
-// handoff paths resolve even before the restage is committed. Exported for
+// The committed HEAD archive predates the just-staged inputs; this copy
+// seeds them into the consumer so the run's REC_REL/stage-10/inputs handoff
+// paths resolve even before the restage is committed. Exported for
 // recording-driver-inputs.test.
 export function seedStage10Consumer(root: string, consumer: string): void {
   fs.cpSync(path.join(root, REC_REL, 'stage-10', 'inputs'), path.join(consumer, REC_REL, 'stage-10', 'inputs'), { recursive: true });
@@ -129,17 +142,6 @@ export function seedStage10Consumer(root: string, consumer: string): void {
 // checkout after the build. Exported for recording-driver-inputs.test.
 export function seedFamilyConsumer(root: string, consumer: string): void {
   copyDir(path.join(root, FAMILY_REL), path.join(consumer, FAMILY_REL));
-}
-
-// Stage-6's handoff adds the recorded stage-2 composition under REC_REL on
-// top of the same FAMILY_REL inputs. Exported for
-// recording-driver-inputs.test.
-export function seedStage6Consumer(root: string, consumer: string): void {
-  seedFamilyConsumer(root, consumer);
-  copyFile(
-    path.join(root, REC_REL, 'stage-2', 'output', 'templates', 'service.json'),
-    path.join(consumer, REC_REL, 'stage-2', 'output', 'templates', 'service.json'),
-  );
 }
 
 function skillPin(skill: string): { model: string; effort: string } {
@@ -272,101 +274,20 @@ async function stage2(): Promise<void> {
   }
 }
 
-async function stage6(): Promise<void> {
-  const stage2Out = path.join(ROOT, REC_REL, 'stage-2', 'output', 'templates', 'service.json');
-  if (!fs.existsSync(stage2Out)) fail('stage-2 output missing; run --stage 2 first');
-  const consumer = await buildConsumer();
-  try {
-    seedStage6Consumer(ROOT, CONSUMER);
-    const recDir = path.join(ROOT, REC_REL, 'stage-6');
-    fs.rmSync(recDir, { recursive: true, force: true });
-    fs.mkdirSync(recDir, { recursive: true });
-
-    const compositionRel = REC_REL + '/stage-2/output/templates/service.json';
-    const componentMapRel = FAMILY_REL + '/component-library/_component-map.json';
-    const componentRels = [
-      FAMILY_REL + '/component-library/sections/SectionContent.astro',
-      FAMILY_REL + '/component-library/sections/SectionStats.astro',
-      FAMILY_REL + '/component-library/sections/SectionCta.astro',
-    ];
-    const outDirRel = SPINE_TMP + '/out-extract';
-    const logRel = SPINE_TMP + '/logs/dev-extract-batch-b1.log.md';
-    const units = ['plumbing', 'drain-cleaning'].map((slug) => ({
-      unit_id: slug,
-      unit_type: 'page',
-      path: outDirRel + '/services/' + slug + '.json',
-      output_path: outDirRel + '/services/' + slug + '.json',
-      spec_path: FAMILY_REL + '/content/writer/service-pages/' + slug + '.md',
-      context_paths: [compositionRel, componentMapRel, ...componentRels],
-    }));
-    // Dispatch manifest in JSON (valid YAML on the wire): the stage-7 check
-    // reads it with the same YAML loader as production manifests.
-    writeJson(path.join(recDir, 'inputs', 'manifest.json'), {
-      blueprint: 'composition-spine',
-      units: units.map((u) => ({ unit_id: u.unit_id, path: u.path, spec_path: u.spec_path })),
-    });
-
-    const handoff = {
-      $schema: 'handoff-v1',
-      id: 'spine-extract-b1',
-      mode: 'direct',
-      skill: 'dev-extract-batch',
-      objective: [
-        'Extract page-local content for the composition-spine fixture family (plumbing, drain-cleaning).',
-        'Write one JSON page-data file per unit keyed by consumer ID (service-body, trust-stats, service-extras, cta).',
-        'Every entry carries sectionId (the consumer ID), parseStatus "structured", component (the composition comp-* id), and a blocks array (possibly empty).',
-        'Parse each listed writer source separately keeping heading and unit boundaries; truncate writer files at the METADATA boundary; project the ordered groups into one entry per consumer.',
-        'Preserve structure, never flatten into prose: price tables become items [{service, price}]; feature H3 rows become blocks [{heading, content}]; spec tables become rows [[cell, ...]]; gallery images become images [{slot, src, alt, source, caption}] in the canonical SectionImage shape (slot names the image role in the section, source is "composition").',
-        'Allowed entry keys per consumer: service-body and service-extras use blocks, items, rows, images; trust-stats uses stats (copy the composition resolved props.stats verbatim); cta uses headline, body, ctaText, ctaHref (the section H2 maps to headline and each H3 plus its body maps to blocks [{heading, content}]). Use no other content keys.',
-        'service-extras is conditional: emit it only for plumbing (drain-cleaning has no extras/promise sources). Keep section H2s; HTML comments never enter entries.',
-        'Record per-unit results in the log frontmatter units[] (result done/failed/not_run with findings).',
-      ].join(' '),
-      inputs: { batch_id: 1, output_path: outDirRel + '/' },
-      verified_inputs: ['output_path'],
-      outputs: { deliverable_dir: outDirRel + '/', log_path: logRel },
-      work: { batchId: 'b1', parallel_max: 1, items: units },
-      user_confirmation: { proceed: true },
-    };
-    const handoffRel = SPINE_TMP + '/handoffs/extract.json';
-    writeJson(path.join(CONSUMER, handoffRel), handoff);
-    writeJson(path.join(recDir, 'handoff.json'), handoff);
-
-    const prompt = 'Invoke the Skill tool with skill "dev-extract-batch" and args "' + handoffRel + '". Then stop.';
-    await runSession(prompt, recDir, 'dev-extract-batch');
-
-    for (const slug of ['plumbing', 'drain-cleaning']) {
-      const produced = path.join(CONSUMER, outDirRel, 'services', slug + '.json');
-      if (!fs.existsSync(produced)) fail('worker did not write ' + produced);
-      copyFile(produced, path.join(recDir, 'output', 'page-data', 'services', slug + '.json'));
-    }
-    const log = path.join(CONSUMER, logRel);
-    if (!fs.existsSync(log)) fail('worker did not write log ' + log);
-    copyFile(log, path.join(recDir, 'output', 'log.md'));
-    writeJson(path.join(recDir, 'meta.json'), {
-      stage: 6,
-      skill: 'dev-extract-batch',
-      captured_at: new Date().toISOString(),
-      claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim(),
-      revision_hint: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
-      launch: { ...LAUNCH, prompt },
-    });
-    console.log('stage-6 captured: ' + path.join(recDir, 'output', 'page-data'));
-  } finally {
-    consumer.dispose();
-  }
-}
-
 async function stage10(): Promise<void> {
   const recDir = path.join(ROOT, REC_REL, 'stage-10');
-  const stage2Out = path.join(ROOT, REC_REL, 'stage-2', 'output', 'templates', 'service.json');
-  if (!fs.existsSync(stage2Out)) fail('stage-2 output missing; run --stage 2 first');
 
-  // Stage-6 recorded input: page-data produced by the real extraction run
-  // over the recorded stage-2 composition + fixture writer markdown.
-  const stage6Data = path.join(ROOT, REC_REL, 'stage-6', 'output', 'page-data', 'services');
-  if (!fs.existsSync(path.join(stage6Data, 'plumbing.json')) ||
-      !fs.existsSync(path.join(stage6Data, 'drain-cleaning.json'))) {
-    fail('stage-6 output missing; run --stage 6 first');
+  // Committed inputs: the typed-prop composition the handoff's
+  // composition_path names (the migrated stage-2 recording; the spine
+  // test's stage 6 describe derives page data from its bytes) and the
+  // derived page data produced from it.
+  if (!fs.existsSync(path.join(recDir, 'inputs', 'composition.json'))) {
+    fail('committed typed composition missing at stage-10 inputs/composition.json');
+  }
+  const pageData = path.join(ROOT, REC_REL, 'stage-10', 'inputs', 'page-data', 'services');
+  if (!fs.existsSync(path.join(pageData, 'plumbing.json')) ||
+      !fs.existsSync(path.join(pageData, 'drain-cleaning.json'))) {
+    fail('derived stage-10 page-data inputs missing; regenerate via the extract-template-family derive');
   }
   const consumer = await buildConsumer();
   try {
@@ -395,7 +316,7 @@ async function stage10(): Promise<void> {
       id: 'spine-assembly-b1',
       mode: 'direct',
       skill: 'dev-assemble-batch',
-      objective: 'Assemble the SERVICE family\'s root rest route file for the composition-spine fixture family. Emit each member at its route from the spec\'s members list (the writer-manifest routes). Page-data entries are keyed by consumer ID (service-body, trust-stats, service-extras, cta): place each entry in its declared composition section by joining data[consumerId], and gate service-extras behind a presence check (drain-cleaning has no service-extras entry). Render every entry field as visible markup with no silent omissions: blocks headings and content, items service/price pairs, table rows cells, gallery images as figure/img/figcaption elements showing their captions, stats value/label pairs, and all CTA fields (headline, body, ctaText, ctaHref). Render stored entry fields directly; never substitute a derived helper for a stored field. Inline the resolved member list inside getStaticPaths (no shared module-level constants); the route must survive astro build code-splitting. Read each member page-data JSON directly (import statements against ../data/_approved/services/<slug>.json, never astro:content getCollection — the project has no content collections). Wrap the route in BaseLayout from ../layouts/BaseLayout.astro and render each section through the matching component in ../components/sections/ (SectionContent, SectionStats, SectionCta).',
+      objective: 'Assemble the SERVICE family\'s root rest route file for the composition-spine fixture family. Emit each member at its route from the spec\'s members list (the writer-manifest routes). Each member page-data file is the derived TEMPLATE envelope ({slug, route, pageType, sections}): read the JSON directly with import statements against ../data/services/<slug>.json, never astro:content getCollection — the project has no content collections. Normalize each file once with normalizePage from ../utils/section-content, then read each entry as page.sections[consumerId] for the consumer IDs service-body, trust-stats, service-extras and cta; each entry carries its component\'s typed props (items, stats, body, heading, ctaHref and their item fields). Place each entry in its declared composition section, gate service-extras behind a presence check (drain-cleaning has no service-extras entry), and render every typed-prop field as visible markup with no silent omissions — render stored fields directly, never substitute a derived helper for a stored field. Inline the resolved member list inside getStaticPaths (no shared module-level constants); the route must survive astro build code-splitting. Wrap the route in BaseLayout from ../layouts/BaseLayout.astro and render each section through the matching component in ../components/sections/ (SectionContent, SectionStats, SectionCta).',
       inputs: {
         batch_id: 1,
         manifest_path: REC_REL + '/stage-10/inputs/manifest.yaml',
@@ -437,9 +358,8 @@ if (import.meta.main) {
   const stage = process.argv[process.argv.indexOf('--stage') + 1];
   try {
     if (stage === '2') await stage2();
-    else if (stage === '6') await stage6();
     else if (stage === '10') await stage10();
-    else fail('usage: capture.ts --stage 2|6|10');
+    else fail('usage: capture.ts --stage 2|10');
   } catch (error) {
     console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
     process.exit(1);

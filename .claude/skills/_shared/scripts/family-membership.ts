@@ -17,8 +17,10 @@
 // check resolves the writer census (manifest units[]) against the compositions
 // dir (custom/*.json + templates/*.json) and the secondary unit list. Every
 // non-generated census unit must land in exactly one of {custom, family,
-// secondary}; units with generated: set are excluded from assignment checks.
-// Prints {families, custom, secondary} as JSON on stdout and exits 0, or
+// secondary, status}; a unit whose route maps through _shared/scripts/
+// status-kind.js fills the status bucket, and units with generated: set are
+// excluded from assignment checks. Prints {families, custom, secondary,
+// status} as JSON on stdout and exits 0, or
 // prints the AssignmentError[] JSON array sorted by unit then error and
 // exits 1. A census unit with no written artifact (path missing relative to
 // the writer manifest's directory) fails UNIT_NO_ARTIFACT when assigned,
@@ -46,6 +48,11 @@ import { joinRoute, readWireframes, WireframeError } from '../libraries/wirefram
 import type { Wireframes } from '../libraries/wireframe/wireframe';
 import { offerRoutes } from './offer-routes';
 import { routeKey } from './route-key';
+import statusKindModule from './status-kind.js';
+
+const { statusKindForRoute } = statusKindModule as {
+  statusKindForRoute: (route: string) => string | null;
+};
 
 export type Producer = 'composer' | 'planner' | 'writer';
 
@@ -103,7 +110,7 @@ export interface AssignmentError {
 }
 
 export type ResolveResult =
-  | { ok: true; families: Record<string, string[]>; custom: string[]; secondary: string[] }
+  | { ok: true; families: Record<string, string[]>; custom: string[]; secondary: string[]; status: string[] }
   | { ok: false; errors: AssignmentError[] };
 
 const err = (error: string, unit: string, producer: Producer, detail: string): AssignmentError =>
@@ -199,11 +206,14 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
     }
   }
 
+  const statusUnits = new Set<string>();
   for (const u of units) {
     if (u.generated !== undefined) continue;
+    const isStatus = u.route !== null && statusKindForRoute(u.route) !== null;
+    if (isStatus) statusUnits.add(u.unit_id);
     const fams = (familyOf.get(u.unit_id) ?? []).sort();
     const isCustom = customSlugs.has(u.unit_id);
-    const assigned: boolean = isCustom || fams.length > 0 || secondary.has(u.unit_id);
+    const assigned: boolean = isCustom || fams.length > 0 || secondary.has(u.unit_id) || isStatus;
     const artifact: boolean = u.path !== null && fileExists(join(input.writerManifest.dir, u.path));
     if (assigned && !artifact) {
       errors.push(err('UNIT_NO_ARTIFACT', u.unit_id, 'writer',
@@ -225,7 +235,7 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
         u.unit_id + ' appears in pages[] of families ' + fams.join(' ')));
       continue;
     }
-    if (isCustom || fams.length === 1 || secondary.has(u.unit_id)) continue;
+    if (isCustom || fams.length === 1 || secondary.has(u.unit_id) || isStatus) continue;
     if (artifact) {
       errors.push(err('UNASSIGNED_PAGE', u.unit_id, 'planner',
         'written page ' + u.unit_id + ' has no custom composition, family pages[] listing or secondary assignment'));
@@ -240,14 +250,17 @@ export const resolveFamilies = (input: ResolveInput): ResolveResult => {
     return { ok: false, errors };
   }
 
-  // secondary emits only census units with no composition claim, so the three
+  // secondary emits only census units with no composition claim, and status
+  // only census units no family/custom/secondary claim covers, so the four
   // output sets partition every assigned unit into exactly one bucket.
   const claimed = new Set<string>([...customSlugs, ...familyOf.keys()]);
+  const statusClaimed = new Set<string>([...claimed, ...secondary]);
   return {
     ok: true,
     families: Object.fromEntries(templates.map((t) => [t.key, [...t.pages].sort()])),
     custom: [...customSlugs].sort(),
     secondary: [...secondary].filter((id) => census.has(id) && !claimed.has(id)).sort(),
+    status: [...statusUnits].filter((id) => !statusClaimed.has(id)).sort(),
   };
 };
 
@@ -444,7 +457,7 @@ const check = (args: string[]): void => {
     process.exit(1);
   }
   process.stdout.write(JSON.stringify(
-    { families: result.families, custom: result.custom, secondary: result.secondary },
+    { families: result.families, custom: result.custom, secondary: result.secondary, status: result.status },
     null,
     2,
   ) + '\n');
