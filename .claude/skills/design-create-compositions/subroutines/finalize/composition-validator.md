@@ -113,7 +113,7 @@ bun .claude/skills/_shared/scripts/family-membership.ts check --compositions <ou
 
 The census reader is `read-landing-census.ts` (`bun .claude/skills/_shared/scripts/read-landing-census.ts <landing_copy_path>`); never re-derive its rules. The base page must resolve through `custom/landing-page.json` and both legal pages must resolve SECONDARY.
 
-Exit 0 prints `{families, custom, secondary}` on stdout. Exit 1 prints a JSON error list `{error, unit, producer, detail}[]` on stderr — any error is a **HALT** naming the error and routing to its producer:
+Exit 0 prints `{families, custom, secondary, status}` on stdout. Exit 1 prints a JSON error list `{error, unit, producer, detail}[]` on stderr — any error is a **HALT** naming the error and routing to its producer:
 
 | Error | Producer |
 |-------|----------|
@@ -128,7 +128,7 @@ Exit 0 prints `{families, custom, secondary}` on stdout. Exit 1 prints a JSON er
 | `DUPLICATE_ROUTE` | writer |
 | `EMPTY_FAMILY` | composer |
 
-The resolver's census is the writer `units[]`. A missing composition never counts as SECONDARY — only the explicit `--secondary` list assigns a page as SECONDARY. Writer units marked `generated:` (404/thank-you/form-error) are excluded from the census and keep their finalize producer; a writer-authored page without `generated` and without a custom/family/secondary assignment fails `UNASSIGNED_PAGE`.
+The resolver's census is the writer `units[]`. Only the explicit `--secondary` list assigns a page as SECONDARY. Units marked `generated:`, such as `/404`, are excluded from assignment checks. Writer-authored `/thank-you` and `/form-error` routes with no family, custom, or secondary claim belong to `status` and need a writer artifact. An unassigned writer-authored page with an artifact fails `UNASSIGNED_PAGE`.
 
 ### Gate 1: Coverage Check
 
