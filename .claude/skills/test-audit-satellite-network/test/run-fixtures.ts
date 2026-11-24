@@ -5286,13 +5286,22 @@ async function run(): Promise<CaseResult[]> {
         if (parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
         rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
         rebindRecordDist(join(networkRoot, 'site-1'));
+        let haltMessage = '';
         try {
           await prepareRenderedReview(networkId, handoffPath);
           fail('rerun did not halt');
         } catch (error) {
-          if (!(error instanceof Error) || !error.message.includes('SITEMAP_PAGE_MISSING')) throw error;
+          haltMessage = error instanceof Error ? error.message : String(error);
+          if (!haltMessage.includes('SITEMAP_PAGE_MISSING')) throw error;
         }
-        if (existsSync(logAbs)) fail('halted rerun retained the previous DONE log');
+        // halt-record planner correction: the rerun's halt writes a FAILED
+        // log at the same path — initializePrepLog clears the DONE log, the
+        // exit path writes the halt log — so the file exists carrying
+        // outcome FAILED and halt SITEMAP_PAGE_MISSING, never the stale DONE.
+        const rerunFacts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
+        if (rerunFacts.outcome !== 'FAILED') fail('halted rerun log outcome ' + String(rerunFacts.outcome));
+        if (rerunFacts.halt !== 'SITEMAP_PAGE_MISSING') fail('halted rerun log halt ' + String(rerunFacts.halt));
+        if (!readFileSync(logAbs, 'utf8').includes(haltMessage)) fail('halted rerun log body misses the halt message');
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
@@ -6788,12 +6797,15 @@ async function run(): Promise<CaseResult[]> {
         message = (error as Error).message;
       }
       if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
-      // halt-record: the design merge runs before the collected halt, so the
-      // same_design pair's requests exist (the pair touches no convergence
-      // group); only repairs.json stays unwritten.
-      for (const siteId of ['site-1', 'site-2']) {
-        if (!existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request not written before the photo halt: ' + siteId);
-      }
+      // halt-record: the design merge runs before the collected halt, so
+      // the same_design pair's request exists (the pair touches no
+      // convergence group); only repairs.json stays unwritten.
+      // planner correction: a same_design pair yields ONE request on the
+      // picked member (the merge unit case pins requests.get('site-2') for
+      // an ordered pair) — pair.sites[0] site-1 is picked here and site-2
+      // carries no request of its own.
+      if (!existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request not written before the photo halt: site-1');
+      if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('unexpected request on unpicked member site-2');
       if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
       return 'pass' as const;
     } finally {
@@ -7236,7 +7248,12 @@ async function run(): Promise<CaseResult[]> {
       if (!message.includes('REPAIR_REQUIRED')) fail('halt code ' + message);
       if (!message.includes('PAGE_CONTENT_REPAIR_REQUIRED')) fail('halt misses page_content class ' + message);
       if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt misses photo class ' + message);
-      for (const token of ['site-1', 'entry=1', '--placements', '--site site-1', 'design-review-request.json written for site-3']) {
+      // planner correction: the staged '--site site-1' token names no real
+      // flag — photo-gate takes '--sites' (plural), the unit-pinned class
+      // details carry neither form, and 'site-1'/'entry=1' already pin the
+      // site specifics. 'PHOTO_REPAIR_REQUIRED' is strictly stronger: the
+      // combined halt must carry both class labels.
+      for (const token of ['site-1', 'entry=1', '--placements', 'PHOTO_REPAIR_REQUIRED', 'design-review-request.json written for site-3']) {
         if (!message.includes(token)) fail('halt message misses ' + token + ': ' + message);
       }
       // The design request landed before the halt threw; the photo-finding
