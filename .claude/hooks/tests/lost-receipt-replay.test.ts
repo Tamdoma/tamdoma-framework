@@ -872,7 +872,7 @@ test('lost-stop c1: an unbound record whose ledger holds only its start complete
   expect(close.stdout + close.stderr).toContain('units -> done');
 }, 90000);
 
-test('lost-stop c1: a claimed record whose ledger holds only its start completes on a handback transcript', () => {
+test.each(['handback', 'final reply'] as const)('lost-stop c1: a claimed start-only record completes on a %s', (ending) => {
   resetAll();
   unitsPhase();
   const manifest = specRef(writeManifest('m-ls-c1b.json', [
@@ -881,7 +881,10 @@ test('lost-stop c1: a claimed record whose ledger holds only its start completes
   ]));
   completePassedBatch(['u1'], manifest);
   const seed = seedLostReceipt(['u2'], manifest, { stop: 'none' });
-  const wt = workerTranscript(seed.worker, 'done', TERMINAL_TS);
+  const wt: string = ending === 'handback'
+    ? derivedWorkerPath(seed.mainT, seed.worker)
+    : workerTranscript(seed.worker, 'done', TERMINAL_TS);
+  if (ending === 'handback') handbackWorkerTranscript(wt, seed.worker, TERMINAL_TS);
   recordAgentStart(SESSION, seed.worker, START_AT);
   writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
   setHookField((s: any) => {
@@ -905,13 +908,19 @@ test('lost-stop c1: a claimed record whose ledger holds only its start completes
   expect(close.stdout + close.stderr).toContain('units -> done');
 }, 90000);
 
-test('lost-stop c1: an unbound record whose ledger holds only its start completes on a never-offered final reply with a hook_cancelled trailer (#533 shape)', () => {
+test.each(['unbound', 'claimed'] as const)('lost-stop c1: a %s start-only record completes on a never-offered final reply with a hook_cancelled trailer (#533 shape)', (binding) => {
   resetAll();
   reviewPhase();
   const manifest = writeReviewManifest('m-ls-c1c.yaml', [{ unit_id: 'site-a' }]);
   const seed = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, taskId: 'task-ls-c1c', terminalTimestamp: TERMINAL_TS });
   recordAgentStart(SESSION, seed.worker, START_AT);
   writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  if (binding === 'claimed') {
+    const receipt = forkedReceipt(seed.worker, 'test-rendered-satellite-batch', seed.abs, seed.toolUseId);
+    expect(receipt.status, receipt.stdout + receipt.stderr).toBe(0);
+    expect(dispatches()[seed.key].agent_id).toBe(seed.worker);
+    expect(claimDispatch(seed.key, Date.now() - 600_001)).toBe(true);
+  }
 
   const r = runRecheck(selectorArgs('review', dispatches()[seed.key]));
   expect(r.status, r.stdout + r.stderr).toBe(0);
@@ -951,6 +960,13 @@ test('lost-stop c1: a ledger entry with no events needs no timestamp and complet
   expect(r.status, r.stdout + r.stderr).toBe(0);
   expect(r.stdout + r.stderr).toContain('completed');
   expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
 }, 90000);
 
 test('lost-stop c2: a start at the terminal millisecond refuses, and a start after the terminal in [start,stop,start] refuses', () => {
