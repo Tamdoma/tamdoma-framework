@@ -1239,3 +1239,18 @@ describe('Lens closure mockup replacements (11-string hand manifest)', () => {
     expect(requests.filter((request) => request.method === 'PATCH')).toEqual([]);
   });
 });
+
+describe('Lens closure pre-upgrade mockup manifest', () => {
+  // The base Hollow Brook refine capture (6efc2e8d47), copied verbatim: a real round written before `replacements`.
+  const PRE_UPGRADE = path.join(import.meta.dir, 'fixtures/lens-closure/pre-upgrade-refine-manifest.json');
+  // The current round-1 refine recording from the same chosen variant: the output of the restart the refusal names.
+  const RESTARTED = path.join(process.cwd(), '.claude/hooks/tests/fixtures/client-voice-spine/website/refine/artifacts/workspaces/website/deliverables/design/mockups/hollow-brook/_applied-annotations.json');
+
+  test('an appended round cannot clear the refusal, which names the round-1 restart that can', () => {
+    const preUpgrade = JSON.parse(fs.readFileSync(PRE_UPGRADE, 'utf8')) as { $schema: string; rounds: Array<Record<string, unknown>> };
+    const restarted = JSON.parse(fs.readFileSync(RESTARTED, 'utf8')) as { rounds: Array<Record<string, unknown>> };
+    const appended = JSON.stringify({ ...preUpgrade, rounds: [...preUpgrade.rounds, { ...restarted.rounds[0], round: 2 }] });
+    expect(() => parseAppliedAnnotationsManifest(appended, 'appended')).toThrow(/final\.html[\s\S]*_applied-annotations\.json/);
+    expect(parseAppliedAnnotationsManifest(fs.readFileSync(RESTARTED, 'utf8'), RESTARTED).rounds.map((round) => round.round)).toEqual([1]);
+  });
+});
