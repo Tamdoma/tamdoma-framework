@@ -1,0 +1,39 @@
+stem: legal
+template_type: LEGAL
+routes:
+- /privacy/
+blocks: []
+sections:
+- id: hero-minimal
+  source_tier: default
+  source_name: hero-minimal
+  topics: []
+  resolution_brief: Show the page title and the date the policy takes effect, and nothing else.
+- id: information-we-collect
+  source_tier: default
+  source_name: information-we-collect
+  topics: []
+  resolution_brief: Say what information the clinic collects through the website and when patients contact it.
+- id: how-we-use-information
+  source_tier: default
+  source_name: how-we-use-information
+  topics: []
+  resolution_brief: Say how that information is used.
+- id: sharing
+  source_tier: default
+  source_name: sharing
+  topics: []
+  resolution_brief: Say when information is shared with others.
+- id: your-choices
+  source_tier: default
+  source_name: your-choices
+  topics: []
+  resolution_brief: Say what choices a visitor has about their information.
+- id: contact-us
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - Phone and email
+  resolution_brief: Say how to reach the clinic about this policy.
+borrowed_bans: []
+omission_waivers: []

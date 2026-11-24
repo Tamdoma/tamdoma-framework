@@ -55,7 +55,7 @@ inputs:
 
 ## Purpose
 
-Writes a single location page based on a pre-generated unit spec. Emphasizes local landmarks and service area details from the records.
+Writes a single location page based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -107,20 +107,22 @@ If required data is missing from unit spec:
 - `unit_id`: Location slug
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (used when present)
 - `inputs.business.name`: Business name
-- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
-- `inputs.sections`: Required sections list
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles (used when present)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include
 - `inputs.primary_location`: Location being described
-- `inputs.location_details.services`: Services available at this location
+- `inputs.location_details.services`: Services available at this location (used when present)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 - `inputs.area_facts`: Area rows for this location's places, from prep Step 5b (optional)
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
-- `kit/templates.md`: Location page skeleton
 
 ## Process
 
@@ -129,6 +131,20 @@ If required data is missing from unit spec:
 Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Verify:
 1. `unit_type` is `location-page`
 2. All required `inputs.*` fields are present
+
+**Required fields check:**
+```yaml
+required:
+  - inputs.seo.title
+  - inputs.seo.h1
+  - inputs.business.name
+  - inputs.voice
+  - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
+  - inputs.internal_links
+  - inputs.primary_location
+```
 
 **If any required field is missing or null:**
 1. Update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
@@ -147,82 +163,9 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Hero Section
+### Step 4: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# [Location]
-
-[Location-first hook]
-
-[Services available statement]
-
-[CTA line: the spec's next step, as the button label]
-```
-
-**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
-
-**Display-line mapping:** the hook paragraph is the display line, the services-available statement the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
-
-### Step 5: Write Location Intro Section
-
-```markdown
-<!-- section: location-intro -->
-
-## Serving [Location] and Surrounding Areas
-
-[Area facts from `inputs.area_facts` tied to the page subject, per writer-brief § 5]
-
-[Service area boundaries - what's included]
-
-[Local expertise with trust signals - years serving area]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Area rows:** area content (neighbourhoods, landmarks, community, local history, local market) comes only from `inputs.area_facts`: a `research` row's `statement` is used only within its `qualifications` (place and time), and a `folder` row's `text` is the owner's own words, used as written. Make no area claim beyond those rows.
-
-### Step 6: Write Services Available Section
-
-```markdown
-<!-- section: services-available -->
-
-## Our Services in [Location]
-
-### [Service Category 1]
-[Brief description with location-specific note]
-[Internal link to service page]
-
-### [Service Category 2]
-[Brief description with local context]
-[Internal link to service page]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 7: Write Local Trust Section
-
-```markdown
-<!-- section: local-trust -->
-
-## Why [Location] Homeowners Choose [Brand]
-
-| What We Provide | Why It Matters |
-|-----------------|----------------|
-| [Local offering] | [Location-specific benefit] |
-| [Local offering] | [Location-specific benefit] |
-
-[Community involvement paragraph - local awards, sponsorships]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 8: Add Internal Links
-
-- Link to all service pages
-- Link to adjacent location pages
-- Minimum 3 internal links
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 8b: Output Metadata Delimiter
 
@@ -238,9 +181,8 @@ Standard format with local-specific decisions noted.
 
 ### Step 11: Validate Output
 
-- [ ] Every area claim comes from an `inputs.area_facts` row
-- [ ] Service links present
-- [ ] Local trust signals included
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 12: Write Output File
 
@@ -257,8 +199,7 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
-- [ ] Internal links to services
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
 

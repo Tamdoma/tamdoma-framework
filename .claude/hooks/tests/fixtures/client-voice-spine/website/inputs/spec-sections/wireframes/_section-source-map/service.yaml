@@ -1,0 +1,117 @@
+stem: service
+template_type: SERVICE
+routes:
+- /services/sports-injury/
+blocks: []
+sections:
+- id: hero-centered
+  source_tier: default
+  source_name: hero-centered
+  topics: []
+  resolution_brief: Name the service and who it helps in the first sentence.
+- id: common-injuries
+  source_tier: client_fact
+  source_name: services/sports-injury.md
+  topics:
+  - Running injuries
+  - Tennis and golf elbow
+  - Ankle sprains
+  - Hamstring strains
+  resolution_brief: Name the injuries the clinic treats, from the service record.
+- id: injury-signs
+  source_tier: default
+  source_name: injury-signs
+  topics: []
+  resolution_brief: Describe the signs that a sports injury needs a physical therapist rather than rest alone.
+- id: service-intro
+  source_tier: client_fact
+  source_name: services/sports-injury.md
+  topics:
+  - Who the service helps
+  resolution_brief: Say who the service helps and what it covers, from the service record.
+- id: evaluation
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - One-on-one evaluation for the full hour
+  resolution_brief: Explain what the first evaluation covers and that it is one-on-one for the full hour.
+- id: process-steps
+  source_tier: default
+  source_name: process-steps
+  topics: []
+  resolution_brief: Walk through the steps from evaluation to discharge.
+- id: one-on-one-care
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - Same licensed therapist for the full hour
+  - Same therapist from evaluation to discharge
+  resolution_brief: Explain that the same licensed therapist works with the patient for the full hour at every visit.
+- id: return-to-sport
+  source_tier: client_fact
+  source_name: services/sports-injury.md
+  topics:
+  - Return-to-sport testing before discharge
+  resolution_brief: Explain return-to-sport testing before discharge.
+- id: self-care-vs-therapy
+  source_tier: default
+  source_name: self-care-vs-therapy
+  topics: []
+  resolution_brief: Compare resting an injury at home with guided rehabilitation, without claims about this clinic.
+- id: who-we-treat
+  source_tier: client_fact
+  source_name: services/sports-injury.md
+  topics:
+  - Summit High School athletes
+  - Adult recreational runners
+  resolution_brief: Name the athletes the clinic works with, from the service record.
+- id: therapist
+  source_tier: client_fact
+  source_name: team/overview.md
+  topics:
+  - Orthopaedics and sports therapist
+  resolution_brief: Introduce the therapist who leads sports rehabilitation, from the team record.
+- id: insurance-and-cost
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - Most commercial plans accepted
+  - Self-pay price per visit
+  resolution_brief: Say how payment works, from the business record.
+- id: testimonials
+  source_tier: client_fact
+  source_name: customers/google-reviews-by-page.md
+  topics:
+  - Sourced patient quotes
+  resolution_brief: Use one sourced patient quote as written.
+- id: location
+  source_tier: client_fact
+  source_name: locations/summit/info.md
+  topics:
+  - Address
+  - Phone
+  resolution_brief: Give the clinic address and phone number.
+- id: hours
+  source_tier: client_fact
+  source_name: business/info.md
+  topics:
+  - Clinic hours
+  resolution_brief: Give the clinic hours.
+- id: faq
+  source_tier: default
+  source_name: faq
+  topics: []
+  resolution_brief: Answer two or three questions athletes ask before booking.
+- id: related-services
+  source_tier: client_fact
+  source_name: services/categories.md
+  topics:
+  - Other services the clinic offers
+  resolution_brief: Name the clinic's other services in one short paragraph.
+- id: cta-banner
+  source_tier: default
+  source_name: cta-banner
+  topics: []
+  resolution_brief: Close with how to book a one-on-one visit.
+borrowed_bans: []
+omission_waivers: []

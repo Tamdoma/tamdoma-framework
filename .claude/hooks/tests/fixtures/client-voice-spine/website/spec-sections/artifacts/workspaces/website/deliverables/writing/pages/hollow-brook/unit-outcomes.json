@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1": {
+      "phase": "content-writing",
+      "manifest_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
+      "units": {
+        "homepage": {
+          "unit_id": "homepage",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
+          "attempt_id": "website-writing-r1-b1",
+          "artifact_revision": {
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ea3112285824659255f426651167eebb0b71e946a274d870777b537db1aac828"
+          },
+          "input_revision": "sha256:980c2bb2a9ce8e2169f9868d9bdf2c90ce187a376b9abe4d96961a7e4f028f78",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+            ],
+            "findings": [
+              "No booking method (phone, email, form) in the homepage spec; CTA names none."
+            ]
+          },
+          "recorded_at": "2026-11-24T23:13:25.721Z",
+          "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-writing-r1-b1",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ea3112285824659255f426651167eebb0b71e946a274d870777b537db1aac828"
+              },
+              "input_revision": "sha256:980c2bb2a9ce8e2169f9868d9bdf2c90ce187a376b9abe4d96961a7e4f028f78",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+                ],
+                "findings": [
+                  "No booking method (phone, email, form) in the homepage spec; CTA names none."
+                ]
+              },
+              "recorded_at": "2026-11-24T23:13:25.721Z",
+              "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3"
+            }
+          ]
+        },
+        "sports-injury": {
+          "unit_id": "sports-injury",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
+          "attempt_id": "website-writing-r1-b1",
+          "artifact_revision": {
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "905442eb38c05125610daf30f3b5a737cb1cef069fb24cdd72b3e74731dc8e16"
+          },
+          "input_revision": "sha256:392e923b5b5942fc71c2e28d108a48b54e010f380c98330ce41b55c1f55bae44",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
+            ],
+            "findings": [
+              "Records do not say what the evaluation covers or what return-to-sport testing measures; none stated.",
+              "injury-signs and self-care-vs-therapy are generic education with no record behind them; owner or clinician check advised.",
+              "No area_facts in spec; no area claim written."
+            ]
+          },
+          "recorded_at": "2026-11-24T23:13:25.721Z",
+          "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-writing-r1-b1",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "905442eb38c05125610daf30f3b5a737cb1cef069fb24cdd72b3e74731dc8e16"
+              },
+              "input_revision": "sha256:392e923b5b5942fc71c2e28d108a48b54e010f380c98330ce41b55c1f55bae44",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
+                ],
+                "findings": [
+                  "Records do not say what the evaluation covers or what return-to-sport testing measures; none stated.",
+                  "injury-signs and self-care-vs-therapy are generic education with no record behind them; owner or clinician check advised.",
+                  "No area_facts in spec; no area claim written."
+                ]
+              },
+              "recorded_at": "2026-11-24T23:13:25.721Z",
+              "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3"
+            }
+          ]
+        },
+        "privacy": {
+          "unit_id": "privacy",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
+          "attempt_id": "website-writing-r1-b1",
+          "artifact_revision": {
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "715a19e22cb2eae343fc5e6ee53ee09ff4a3cf19dfd4ee1f4ec800f88ceb2efe"
+          },
+          "input_revision": "sha256:4af48258627a10c961a692c9dc4ab98e802331781236e95857b58c285a48f417",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md"
+            ],
+            "findings": [
+              "No legal_source or privacy_context; standard wording kept to spec facts. Owner or counsel review advised before publishing."
+            ]
+          },
+          "recorded_at": "2026-11-24T23:13:25.721Z",
+          "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-writing-r1-b1",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "715a19e22cb2eae343fc5e6ee53ee09ff4a3cf19dfd4ee1f4ec800f88ceb2efe"
+              },
+              "input_revision": "sha256:4af48258627a10c961a692c9dc4ab98e802331781236e95857b58c285a48f417",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md"
+                ],
+                "findings": [
+                  "No legal_source or privacy_context; standard wording kept to spec facts. Owner or counsel review advised before publishing."
+                ]
+              },
+              "recorded_at": "2026-11-24T23:13:25.721Z",
+              "log_fingerprint": "e5f9c87a7bf4493c7082b8b92019aa168afe3652792614463564a8d00d6e43a3"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

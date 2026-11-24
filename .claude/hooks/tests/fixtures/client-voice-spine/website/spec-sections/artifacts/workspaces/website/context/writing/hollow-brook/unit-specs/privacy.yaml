@@ -1,0 +1,113 @@
+unit_id: privacy
+unit_type: legal-page
+content_origin: authored
+prep_run: website-spec-sections-prep-001
+output_relpath: legal-pages/privacy.md
+route: /privacy/
+inputs:
+  seo:
+    title: Privacy Policy
+    description: How Hollow Brook Physical Therapy collects, uses and protects information shared through its website.
+    keywords:
+      - hollow brook physical therapy privacy policy
+      - clinic privacy policy
+    h1: Privacy Policy
+  business:
+    name: Hollow Brook Physical Therapy
+    type: PLB
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
+        role: Owner. Orthopaedics and sports
+      - display_name: Maya Ortiz
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular
+      - display_name: Sam Whitfield
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  business_address: 41 Maple Street, Suite 2, Summit, NJ 07901
+  contact_email: hello@hollowbrookpt.example
+  contact_phone: (908) 555-0142
+  effective_date: '2026-11-01'
+  internal_links: []
+  sections:
+    - hero-minimal
+    - information-we-collect
+    - how-we-use-information
+    - sharing
+    - your-choices
+    - contact-us
+  target_word_count: null
+  page_brief:
+    stem: legal
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
+source:
+  path: /.temp/website-inputs/spec-sections/ia/ia.md
+  section: 'Page Hierarchy: Privacy Policy'
+  notes: null
+status: pending
+reason: null
+sections:
+  hero-minimal:
+    brief:
+      required_topics: []
+      resolution_brief: Show the page title and the date the policy takes effect, and nothing else.
+      word_ceiling: 30
+  information-we-collect:
+    brief:
+      required_topics: []
+      resolution_brief: Say what information the clinic collects through the website and when patients contact it.
+      word_ceiling: 200
+  how-we-use-information:
+    brief:
+      required_topics: []
+      resolution_brief: Say how that information is used.
+      word_ceiling: 200
+  sharing:
+    brief:
+      required_topics: []
+      resolution_brief: Say when information is shared with others.
+      word_ceiling: 160
+  your-choices:
+    brief:
+      required_topics: []
+      resolution_brief: Say what choices a visitor has about their information.
+      word_ceiling: 160
+  contact-us:
+    brief:
+      required_topics:
+        - topic: Phone and email
+          source:
+            kind: client_fact
+            ref: business/info.md
+      resolution_brief: Say how to reach the clinic about this policy.
+      word_ceiling: 80
+batch:
+  batch_id: 1
+  sequence: 2

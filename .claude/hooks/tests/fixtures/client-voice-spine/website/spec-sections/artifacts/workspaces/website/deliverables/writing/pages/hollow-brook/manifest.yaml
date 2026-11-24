@@ -1,0 +1,43 @@
+blueprint: "local-business-website"
+project: "hollow-brook"
+created: "2026-11-25"
+updated: '2026-11-24T23:13:27Z'
+skill: write-content
+status: in_progress
+total_units: 3
+
+batching:
+  parallel_max: 5
+  total_batches: 1
+
+units:
+  - unit_id: homepage
+    unit_type: core-homepage
+    path: core-pages/homepage.md
+    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml"
+    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    route: /
+    title: "Physical Therapy in Summit, NJ"
+    status: complete
+    batch_id: 1
+    batch_sequence: 0
+  - unit_id: sports-injury
+    unit_type: service-page
+    path: service-pages/sports-injury.md
+    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml"
+    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    route: /services/sports-injury/
+    title: "Sports Injury Rehabilitation"
+    status: complete
+    batch_id: 1
+    batch_sequence: 1
+  - unit_id: privacy
+    unit_type: legal-page
+    path: legal-pages/privacy.md
+    spec_path: "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/privacy.yaml"
+    source_paths: ["/.spec/shared/business/brand/voice.md", "/.spec/shared/business/voc/research.md"]
+    route: /privacy/
+    title: "Privacy Policy"
+    status: complete
+    batch_id: 1
+    batch_sequence: 2

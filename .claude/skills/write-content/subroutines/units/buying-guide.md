@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single buying guide page ("Best X for Y" or "How to choose X") based on a pre-generated unit spec. Produces one markdown file that blends informational and transactional intent, linking to at least 3 product pages with comparison criteria and expert recommendations.
+Writes a single buying guide page ("Best X for Y" or "How to choose X") based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -109,23 +109,25 @@ If required data is missing from unit spec:
 - `unit_id`: Guide slug (e.g. "best-running-shoes-for-flat-feet")
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords (e.g. "best [category] for [use case]", "how to choose [product type]")
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
+- `inputs.seo.keywords`: Target keywords (used when present)
 - `inputs.business.name`: Brand/store name
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.guide_topic`: Topic of the guide
-- `inputs.target_audience`: Who this guide is for (use case or persona)
-- `inputs.comparison_criteria`: Factors that matter when choosing (e.g. durability, price, comfort)
-- `inputs.top_picks`: Product recommendations (at least 3), each with name, route, key strengths, and key weaknesses
-- `inputs.verdict`: Overall recommendation summary
+- `inputs.guide_topic`: Topic of the guide (render-ready display label)
+- `inputs.target_audience`: Who this guide is for (use case or persona) (used when present)
+- `inputs.comparison_criteria`: Factors that matter when choosing (e.g. durability, price, comfort) (used when present)
+- `inputs.top_picks`: Product recommendations, each with name, route, key strengths, and key weaknesses (used when present)
+- `inputs.verdict`: Overall recommendation summary (used when present)
 - `inputs.faq_items`: FAQ items about the topic (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
-- `kit/templates.md`: Buying guide skeleton
 
 ## Process
 
@@ -134,32 +136,25 @@ If required data is missing from unit spec:
 Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Verify:
 1. `unit_type` is `buying-guide`
 2. All required `inputs.*` fields are present
-3. `inputs.top_picks` contains at least 3 products
 
 **Required fields check:**
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
-  - inputs.seo.keywords
+  - inputs.seo.h1
   - inputs.business.name
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
   - inputs.guide_topic
-  - inputs.target_audience
-  - inputs.comparison_criteria
-  - inputs.top_picks
-  - inputs.verdict
 ```
 
 **If any required field is missing or null:**
 1. Update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
 2. Exit immediately (do NOT read shared files to find it)
 3. Return: `FAILED: Missing inputs.[field] in unit spec`
-
-**If `inputs.top_picks` contains fewer than 3 products:**
-1. Update manifest (direct dispatch only): `status: failed`, `reason: "Fewer than 3 products in inputs.top_picks"`
-2. Exit immediately
 
 ### Step 2: Update Manifest (In Progress, direct dispatch only)
 
@@ -173,142 +168,9 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Hero Section
+### Step 4: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# [Guide Title: "Best [Category] for [Use Case]" or "How to Choose [Product Type]"]
-
-[Hook: empathize with the reader's decision — why this choice matters]
-
-[Promise: what they will learn and how it helps them decide]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 5: Write Introduction Section
-
-```markdown
-<!-- section: introduction -->
-
-## What to Look For in [Product Type]
-
-[Factual overview of the product category]
-
-[Why this guide exists: the buying decision is complex, here is how to simplify it]
-
-[Quick preview of top picks for scanners]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 6: Write Comparison Criteria Section
-
-```markdown
-<!-- section: comparison-criteria -->
-
-## What Matters Most When Choosing [Product Type]
-
-### [Criterion 1: e.g. Durability]
-[Why this matters for [target audience]]
-
-### [Criterion 2: e.g. Price/Value]
-[Why this matters]
-
-### [Criterion 3: e.g. Comfort]
-[Why this matters]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 7: Write Top Picks Section
-
-```markdown
-<!-- section: top-picks -->
-
-## Our Top Picks
-
-### 1. [Product Name] — Best Overall
-[Why it is the top pick]
-[Link to product page]
-
-### 2. [Product Name] — Best for [Use Case]
-[Why it excels at this use case]
-[Link to product page]
-
-### 3. [Product Name] — Best Value
-[Why it is the best value]
-[Link to product page]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 8: Write Detailed Reviews Section
-
-```markdown
-<!-- section: detailed-reviews -->
-
-## Detailed Look at Each Pick
-
-### [Product Name 1]
-**Pros:**
-- [Pro 1]
-- [Pro 2]
-
-**Cons:**
-- [Con 1]
-- [Con 2]
-
-**Our Take:** [Summary assessment]
-[Link to product page]
-
-### [Product Name 2]
-[Same structure]
-
-### [Product Name 3]
-[Same structure]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 9: Write Verdict/Recommendation Section
-
-```markdown
-<!-- section: verdict -->
-
-## Final Verdict
-
-[Overall recommendation: which pick for which buyer]
-
-[Quick decision matrix: "If you want X, choose Y"]
-
-[CTA: "Shop [top pick]" or "View all [category]"]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 10: Write FAQ Section (If Applicable)
-
-```markdown
-<!-- section: faq -->
-
-## Buying Guide FAQ
-
-**[Question about the category]?**
-[Helpful, concise answer]
-
-**[Question about choosing]?**
-[Actionable guidance]
-```
-
-### Step 11: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- All recommended product pages (at least 3)
-- Category page for this product type
-- Related buying guides
-- Minimum 4 internal links (3 products + 1 category)
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 11b: Output Metadata Delimiter
 
@@ -331,9 +193,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] At least 3 product pages linked
-- [ ] Each pick has genuine pros AND cons
-- [ ] Blends informational + transactional intent
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 15: Write Output File
 
@@ -350,15 +211,11 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
-- [ ] At least 3 product pages linked
-- [ ] Pros and cons included for each pick
 
 ## Notes
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Must link to at least 3 product pages
-- Blends informational + transactional intent

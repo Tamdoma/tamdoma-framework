@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes micro-copy and supporting content for functional commerce pages based on a pre-generated unit spec. Content varies by page type (cart, checkout, account, wishlist, order tracking). These pages are UI-driven with minimal SEO weight -- the focus is on trust signals, clear guidance, and conversion optimization.
+Writes micro-copy and supporting content for functional commerce pages (cart, checkout, account, wishlist, order tracking) based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -110,13 +110,16 @@ This surfaces the problem to prep phase where it belongs.
 - `unit_id`: Functional page identifier -- one of: "cart", "checkout", "account", "wishlist", "order-tracking"
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
 - `inputs.business.name`: Brand/store name
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.page_function`: The functional page type (cart | checkout | account | wishlist | order-tracking)
-- `inputs.trust_signals`: Trust elements to include (e.g. secure checkout badge, return policy, shipping guarantee)
-- `inputs.support_contact`: Customer support info (email, phone, or chat link)
+- `inputs.trust_signals`: Trust elements to include (e.g. secure checkout badge, return policy, shipping guarantee) (used when present)
+- `inputs.support_contact`: Customer support info (email, phone, or chat link) (used when present)
 - `inputs.shipping_info`: Shipping policy summary (optional)
 - `inputs.return_policy`: Return/refund policy summary (optional)
 - `inputs.payment_methods`: Accepted payment methods (optional)
@@ -139,13 +142,14 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
+  - inputs.seo.h1
   - inputs.business.name
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
   - inputs.page_function
-  - inputs.trust_signals
-  - inputs.support_contact
 ```
 
 **If any required field is missing or null:**
@@ -169,157 +173,11 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Page Content by Function Type
+### Step 4: Write the Page
 
-Branch on `inputs.page_function`:
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-#### Cart Page (`cart`)
-
-```markdown
-<!-- section: cart-hero -->
-
-# Your Cart
-
-### Empty Cart State
-
-Your cart is empty. [Encouraging message to browse products]
-
-[CTA: "Continue Shopping" with link to homepage or category]
-
-### Cart Summary Labels
-
-- Subtotal
-- Shipping (calculated at checkout)
-- Estimated Tax
-- **Order Total**
-
-### Checkout CTA
-
-[Primary CTA: "Proceed to Checkout"]
-[Secondary: "Continue Shopping"]
-
-### Trust Signals
-
-[Secure checkout badge text]
-[Return policy reassurance -- e.g. "Free returns within 30 days"]
-```
-
-#### Checkout Page (`checkout`)
-
-```markdown
-<!-- section: checkout-hero -->
-
-# Checkout
-
-### Step Labels
-
-1. Shipping Information
-2. Payment Method
-3. Review & Place Order
-
-<!-- section: trust-signals -->
-
-[Security messaging: "Your payment information is encrypted and secure"]
-[Accepted payment methods: Visa, Mastercard, etc.]
-[Money-back guarantee or satisfaction promise if applicable]
-
-### Security Messaging
-
-[SSL/encryption reassurance]
-[Privacy note: "We never share your information"]
-
-<!-- section: support -->
-
-Need help? [Support contact info]
-```
-
-#### Account Page (`account`)
-
-```markdown
-<!-- section: account-hero -->
-
-# My Account
-
-### Welcome Message
-
-Welcome back, [customer]. Manage your orders, addresses, and preferences.
-
-### Section Labels
-
-- **Order History** — View and track your past orders
-- **Addresses** — Manage shipping and billing addresses
-- **Payment Methods** — Update saved payment options
-- **Account Settings** — Update email, password, and preferences
-- **Wishlist** — View your saved items
-
-<!-- section: support -->
-
-Need help with your account? [Support contact info]
-```
-
-#### Wishlist Page (`wishlist`)
-
-```markdown
-<!-- section: wishlist-hero -->
-
-# My Wishlist
-
-### Empty State Message
-
-You have not saved any items yet. Browse our products and tap the heart icon to add favorites.
-
-[CTA: "Start Shopping"]
-
-### Sharing Prompt
-
-Share your wishlist with friends and family. [Share link guidance]
-
-### Move to Cart CTA
-
-[CTA: "Add to Cart" for individual items]
-[CTA: "Add All to Cart" for bulk action]
-```
-
-#### Order Tracking Page (`order-tracking`)
-
-```markdown
-<!-- section: order-tracking-hero -->
-
-# Track Your Order
-
-### Status Labels
-
-- **Order Placed** — We have received your order
-- **Processing** — Your order is being prepared
-- **Shipped** — Your order is on its way
-- **Out for Delivery** — Your order is arriving today
-- **Delivered** — Your order has been delivered
-
-### Support Info
-
-Having trouble with your order? [Support contact info]
-
-[Link to return/exchange policy]
-[Link to FAQ]
-```
-
-### Step 5: Add Trust Signals (All Page Types)
-
-Insert trust signals from `inputs.trust_signals`:
-- Secure checkout / SSL indicators
-- Return policy summary
-- Shipping guarantee
-- Payment method icons guidance
-- Customer support availability
-
-### Step 6: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- Homepage or main category (for empty/browse states)
-- Support/FAQ page
-- Return policy page
-- Shipping info page
-- Minimum 2 internal links
+Cover the `inputs.page_function` items listed in `kit/contracts.md` § Commerce Functional Pages inside the spec's sections. They add no section.
 
 ### Step 6b: Output Metadata Delimiter
 
@@ -342,14 +200,9 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 9: Validate Output
 
 Run validation shortcuts:
-- [ ] Page function type handled correctly
-- [ ] Brand name present
-- [ ] Trust signals included
-- [ ] Support contact info present
-- [ ] Empty/default states addressed (where applicable)
-- [ ] CTAs clear and action-oriented
-- [ ] At least 2 internal links
-- [ ] Tone is reassuring and clear
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
+- [ ] `inputs.page_function` items covered inside the spec's sections
 
 ### Step 10: Write Output File
 
@@ -366,17 +219,11 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections for page function present
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
-- [ ] Trust signals present
-- [ ] Support contact info included
 
 ## Notes
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Content is lighter than product or category pages -- mostly UI micro-copy and guidance
-- Trust signals are the highest priority for checkout and cart pages
-- Empty states must be addressed with encouraging messaging and clear CTAs
-- Payment and shipping specifics may need developer integration -- mark as handoff items

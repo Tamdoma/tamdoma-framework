@@ -1,0 +1,30 @@
+stem: home
+template_type: HOME
+routes:
+- /
+blocks: []
+required_sections:
+- section_id: hero
+  source:
+    kind: default
+    ref: hero
+  required_topics: []
+  resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+  word_ceiling: 70
+- section_id: services-overview
+  source: &id001
+    kind: client_fact
+    ref: services/categories.md
+  required_topics:
+  - topic: Each service the clinic offers
+    source: *id001
+  resolution_brief: One short paragraph per service page, each linking to it.
+  word_ceiling: 200
+- section_id: cta
+  source:
+    kind: default
+    ref: cta
+  required_topics: []
+  resolution_brief: Close with how to book a one-on-one visit.
+  word_ceiling: 60
+prohibited_sections: []

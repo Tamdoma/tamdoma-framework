@@ -1,0 +1,51 @@
+stem: legal
+template_type: LEGAL
+routes:
+- /privacy/
+blocks: []
+required_sections:
+- section_id: hero-minimal
+  source:
+    kind: default
+    ref: hero-minimal
+  required_topics: []
+  resolution_brief: Show the page title and the date the policy takes effect, and nothing else.
+  word_ceiling: 30
+- section_id: information-we-collect
+  source:
+    kind: default
+    ref: information-we-collect
+  required_topics: []
+  resolution_brief: Say what information the clinic collects through the website and when patients contact it.
+  word_ceiling: 200
+- section_id: how-we-use-information
+  source:
+    kind: default
+    ref: how-we-use-information
+  required_topics: []
+  resolution_brief: Say how that information is used.
+  word_ceiling: 200
+- section_id: sharing
+  source:
+    kind: default
+    ref: sharing
+  required_topics: []
+  resolution_brief: Say when information is shared with others.
+  word_ceiling: 160
+- section_id: your-choices
+  source:
+    kind: default
+    ref: your-choices
+  required_topics: []
+  resolution_brief: Say what choices a visitor has about their information.
+  word_ceiling: 160
+- section_id: contact-us
+  source: &id001
+    kind: client_fact
+    ref: business/info.md
+  required_topics:
+  - topic: Phone and email
+    source: *id001
+  resolution_brief: Say how to reach the clinic about this policy.
+  word_ceiling: 80
+prohibited_sections: []

@@ -1,0 +1,106 @@
+unit_id: homepage
+unit_type: core-homepage
+content_origin: authored
+prep_run: website-spec-sections-prep-001
+output_relpath: core-pages/homepage.md
+route: /
+inputs:
+  seo:
+    title: Physical Therapy in Summit, NJ
+    description: One-on-one physical therapy in Summit, NJ. The same licensed therapist for the full hour, from evaluation to discharge.
+    keywords:
+      - physical therapy summit nj
+      - physical therapist summit
+      - one-on-one physical therapy
+    h1: One-on-One Physical Therapy in Summit, NJ
+  business:
+    name: Hollow Brook Physical Therapy
+    type: PLB
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
+        role: Owner. Orthopaedics and sports
+      - display_name: Maya Ortiz
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular
+      - display_name: Sam Whitfield
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  primary_service: null
+  primary_location: Summit, NJ
+  services:
+    - name: Post-surgical rehabilitation
+      summary: 'Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon''s protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.'
+    - name: Sports injury rehabilitation
+      summary: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
+    - name: Pelvic floor therapy
+      summary: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+    - name: Vestibular and balance therapy
+      summary: For dizziness, vertigo (including BPPV), and fall risk in older adults. Includes a balance assessment at the first visit.
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: Sports Injury Rehabilitation
+      section: services-overview
+  sections:
+    - hero
+    - services-overview
+    - cta
+  target_word_count: null
+  page_brief:
+    stem: home
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
+source:
+  path: /.temp/website-inputs/spec-sections/ia/ia.md
+  section: 'Page Hierarchy: Home'
+  notes: null
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+      word_ceiling: 70
+  services-overview:
+    brief:
+      required_topics:
+        - topic: Each service the clinic offers
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: One short paragraph per service page, each linking to it.
+      word_ceiling: 200
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
+batch:
+  batch_id: 1
+  sequence: 0

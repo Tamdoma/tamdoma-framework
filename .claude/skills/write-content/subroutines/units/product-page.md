@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single product page based on a pre-generated unit spec. Produces one markdown file with compelling product descriptions, specifications, features/benefits. Includes schema markup guidance and variant handling.
+Writes a single product page based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -111,19 +111,22 @@ This surfaces the problem to prep phase where it belongs.
 - `unit_id`: Product slug
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords (e.g. "[product name]", "buy [product name]")
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
+- `inputs.seo.keywords`: Target keywords (used when present)
 - `inputs.business.name`: Brand/store name
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.product_name`: Product name
-- `inputs.product_category`: Category the product belongs to
-- `inputs.product_description_brief`: Short product description (for above-the-fold)
-- `inputs.product_features`: Feature list with benefits
-- `inputs.product_specifications`: Technical specifications (dimensions, materials, weight, etc.)
-- `inputs.product_price`: Price or price range
+- `inputs.product_name`: Product name (render-ready display label)
+- `inputs.product_category`: Category the product belongs to (render-ready display label) (used when present)
+- `inputs.product_description_brief`: Short product description (used when present)
+- `inputs.product_features`: Feature list with benefits (used when present)
+- `inputs.product_specifications`: Technical specifications (dimensions, materials, weight, etc.) (used when present)
+- `inputs.product_price`: Price or price range (used when present)
 - `inputs.purchase_facts`: The record's sale quantity, storage and handling, and bundle fulfilment entries (verbatim)
-- `inputs.product_record_path`: Repo-rooted product record path (provenance only; the record is never read)
+- `inputs.product_record_path`: Repo-rooted product record path (provenance only; the record is never read) (used when present)
 - `inputs.product_variants`: Variant options — color, size, etc. (optional)
 - `inputs.usage_instructions`: Usage or care instructions (optional)
 - `inputs.cross_sell`: Related products for cross-sell/upsell (optional)
@@ -134,7 +137,6 @@ This surfaces the problem to prep phase where it belongs.
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
-- `kit/templates.md`: Product page skeleton
 
 ## Process
 
@@ -148,19 +150,15 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
-  - inputs.seo.keywords
+  - inputs.seo.h1
   - inputs.business.name
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
   - inputs.product_name
-  - inputs.product_category
-  - inputs.product_description_brief
-  - inputs.product_features
-  - inputs.product_specifications
-  - inputs.product_price
   - inputs.purchase_facts
-  - inputs.product_record_path
 ```
 
 **If any required field is missing or null:**
@@ -180,161 +178,16 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Product Title and Primary Description
+### Step 4: Write the Page
 
-```markdown
-<!-- section: product-title -->
-
-# [Product Name]
-
-[Short description, benefit-led]
-
-[Price display: $[price] or "From $[price]"]
-
-[Primary CTA: "Add to Cart" / "Buy Now"]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 5: Write Product Description Section
-
-```markdown
-<!-- section: product-description -->
-
-## About [Product Name]
-
-[Extended product description]
-
-[Key differentiator: what makes this product stand out]
-
-[Use context: who is this product for, when to use it]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 6: Write Specifications Table
-
-```markdown
-<!-- section: specifications -->
-
-## Specifications
-
-| Attribute | Detail |
-|-----------|--------|
-| Material | [specific material] |
-| Dimensions | [L x W x H] |
-| Weight | [weight with unit] |
-| Color Options | [colors available] |
-| [Spec N] | [detail] |
-```
-
-### Step 7: Write Features/Benefits Section
-
-```markdown
-<!-- section: features-benefits -->
-
-## Features & Benefits
-
-### [Feature 1]
-[What it is] — [Why it matters to the buyer]
-
-### [Feature 2]
-[What it is] — [Why it matters to the buyer]
-
-### [Feature 3]
-[What it is] — [Why it matters to the buyer]
-```
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 **Purchase-fact rule:** every `inputs.purchase_facts` entry with `state: known` MUST be stated in the page's visible copy before `<!-- METADATA -->`, in the writer's own words with the entry's `value` meaning preserved verbatim. The record text is the sanctioned statement of the fact; sentence framing and wording are the writer's. An entry with `state: not_applicable` is never surfaced as a copy claim.
-
-### Step 8: Write Usage/Care Instructions (If Applicable)
-
-```markdown
-<!-- section: usage -->
-
-## How to Use [Product Name]
-
-[Step-by-step usage instructions or care guidelines]
-
-[Storage or maintenance notes]
-
-[Warranty or guarantee mention if applicable]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 9: Write Reviews Integration Guidance
-
-```markdown
-<!-- section: reviews -->
-
-## Customer Reviews
-
-[Guidance for review widget integration]
-
-[Placeholder for aggregate rating display]
-
-[Schema markup note: AggregateRating with reviewCount and ratingValue]
-```
-
-### Step 10: Write Cross-Sell/Upsell Section
-
-```markdown
-<!-- section: cross-sell -->
-
-## You May Also Like
-
-[Related product 1 with link and brief description]
-
-[Related product 2 with link and brief description]
-
-[Complementary product with "Frequently bought together" framing]
-```
-
-### Step 11: Write FAQ Section
-
-```markdown
-<!-- section: faq -->
-
-## Product Questions
-
-**[Question about product use]?**
-[Concise, helpful answer]
-
-**[Question about shipping/returns]?**
-[Clear policy reference]
-
-**[Question about compatibility/sizing]?**
-[Specific guidance]
-```
-
-### Step 12: Variant Handling Notes
 
 If `inputs.product_variants` is provided:
 - One canonical URL for the product
 - Variant selector guidance (color, size dropdowns)
 - Each variant shares the same page — no separate URLs
-- SEO title and H1 use the base product name (not variant-specific)
-
-### Step 13: Schema Markup Guidance Block
-
-```markdown
-### Schema Markup Notes
-
-<!-- Schema guidance for developer handoff -->
-- Product: name, description, brand, sku, image
-- Offer: price, priceCurrency, availability, url
-- AggregateRating: ratingValue, reviewCount (when reviews available)
-- Breadcrumb: category hierarchy
-```
-
-### Step 14: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- Category page this product belongs to
-- Related product pages (cross-sell)
-- Buying guide that features this product
-- Minimum 3 internal links per page
 
 ### Step 14b: Output Metadata Delimiter
 
@@ -357,10 +210,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 17: Validate Output
 
 Run validation shortcuts:
-- [ ] Primary CTA present (Add to Cart / Buy Now)
-- [ ] Specifications table complete
-- [ ] Schema markup guidance included
-- [ ] At least 3 internal links present
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 18: Write Output File
 
@@ -377,10 +228,9 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
-- [ ] Schema markup guidance present (Product, Offer, AggregateRating)
 - [ ] Variant handling follows one-canonical-URL rule
 
 ## Notes
@@ -388,4 +238,3 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
 - One canonical page per product, variant selector for options
-- Schema markup: Product, Offer, AggregateRating

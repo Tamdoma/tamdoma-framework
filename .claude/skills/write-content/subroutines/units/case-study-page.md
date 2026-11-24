@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single customer case study page based on a pre-generated unit spec. Follows the challenge-solution-result narrative arc with mandatory measurable metrics. Produces one markdown file with all required sections.
+Writes a single customer case study page based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -109,18 +109,21 @@ If required data is missing from unit spec:
 - `unit_id`: Case study slug (e.g. "acme-corp-case-study")
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords (e.g. "[customer name] case study")
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
+- `inputs.seo.keywords`: Target keywords (used when present)
 - `inputs.business.name`: Brand name
 - `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles when the case study names people
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.customer_name`: Customer/company name
-- `inputs.customer_industry`: Customer's industry
-- `inputs.customer_description`: Brief about the customer (size, type, market)
-- `inputs.challenge`: The problem the customer faced (before state)
-- `inputs.solution`: How the product was implemented
-- `inputs.results`: Measurable outcomes (at least 2 metrics required)
+- `inputs.customer_name`: Customer/company name (render-ready display label)
+- `inputs.customer_industry`: Customer's industry (render-ready display label)
+- `inputs.customer_description`: Brief about the customer (size, type, market) (used when present)
+- `inputs.challenge`: The problem the customer faced (before state) (used when present)
+- `inputs.solution`: How the product was implemented (used when present)
+- `inputs.results`: Measurable outcomes (used when present)
 - `inputs.customer_quote`: Customer testimonial (optional)
 - `inputs.implementation_details`: Timeline, team size, rollout notes (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
@@ -128,7 +131,6 @@ If required data is missing from unit spec:
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
-- `kit/templates.md`: Case study page skeleton
 
 ## Process
 
@@ -137,33 +139,26 @@ If required data is missing from unit spec:
 Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Verify:
 1. `unit_type` is `case-study-page`
 2. All required `inputs.*` fields are present
-3. `inputs.results` contains at least 2 measurable metrics
 
 **Required fields check:**
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
-  - inputs.seo.keywords
+  - inputs.seo.h1
   - inputs.business.name
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
   - inputs.customer_name
   - inputs.customer_industry
-  - inputs.customer_description
-  - inputs.challenge
-  - inputs.solution
-  - inputs.results
 ```
 
 **If any required field is missing or null:**
 1. Update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
 2. Exit immediately (do NOT read shared files to find it)
 3. Return: `FAILED: Missing inputs.[field] in unit spec`
-
-**If `inputs.results` contains fewer than 2 measurable metrics:**
-1. Update manifest (direct dispatch only): `status: failed`, `reason: "Fewer than 2 measurable metrics in inputs.results"`
-2. Exit immediately
 
 ### Step 2: Update Manifest (In Progress, direct dispatch only)
 
@@ -177,113 +172,9 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Hero Section
+### Step 4: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# How [Customer Name] [Achieved Headline Result] with [Brand]
-
-[Impact summary with key metric and industry context]
-
-[Quick stats bar: 2-3 headline metrics]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 5: Write Challenge Section
-
-```markdown
-<!-- section: challenge -->
-
-## The Challenge
-
-[Before state: what was the customer's situation before [Brand]]
-
-[Pain point specifics: operational, financial, or strategic problems]
-
-[Stakes: what was at risk if the problem persisted]
-```
-
-### Step 6: Write Solution Section
-
-```markdown
-<!-- section: solution -->
-
-## The Solution
-
-[Why [Brand]: what led the customer to choose [Brand]]
-
-[Implementation: how [Brand] was deployed or adopted]
-
-[Key capabilities used: specific features or configurations]
-```
-
-### Step 7: Write Results Section
-
-```markdown
-<!-- section: results -->
-
-## The Results
-
-**[Metric 1 headline]**: [specific number with context]
-[What this metric means and why it matters]
-
-**[Metric 2 headline]**: [specific number with context]
-[What this metric means and why it matters]
-
-[Additional qualitative outcomes]
-```
-
-**Requirement:** At least 2 measurable metrics with specific numbers.
-
-### Step 8: Write Customer Quote Section
-
-```markdown
-<!-- section: customer-quote -->
-
-> "[Customer quote about their experience with [Brand]]"
->
-> — [Name], [Title], [Customer Name]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-If `inputs.customer_quote` is not provided, omit this section entirely. Do not fabricate quotes.
-
-### Step 9: Write About the Customer Section
-
-```markdown
-<!-- section: about-the-customer -->
-
-## About [Customer Name]
-
-[Brief company description: industry, size, market, notable details]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 10: Write CTA Section
-
-```markdown
-<!-- section: cta -->
-
-## See Similar Results for Your [Industry] Team
-
-[Conversion-focused closing connecting reader to customer's success]
-
-[Primary CTA: "Schedule a Demo" / "Talk to Sales" / "Read More Case Studies"]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 11: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- Solution page for the product featured
-- Industry page matching the customer's vertical
-- Related case studies
-- Minimum 2 internal links
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 11b: Output Metadata Delimiter
 
@@ -306,8 +197,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] At least 2 measurable metrics with specific numbers
-- [ ] No fabricated quotes (only use provided quote or omit)
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 15: Write Output File
 
@@ -324,15 +215,11 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
-- [ ] At least 2 measurable metrics included
-- [ ] Customer quote not fabricated
 
 ## Notes
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Must include at least 2 measurable metrics
-- Never fabricate customer quotes — use provided or omit

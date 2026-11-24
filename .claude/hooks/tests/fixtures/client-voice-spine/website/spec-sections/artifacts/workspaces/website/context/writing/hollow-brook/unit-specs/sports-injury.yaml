@@ -1,0 +1,274 @@
+unit_id: sports-injury
+unit_type: service-page
+content_origin: authored
+prep_run: website-spec-sections-prep-001
+output_relpath: service-pages/sports-injury.md
+route: /services/sports-injury/
+inputs:
+  seo:
+    title: Sports Injury Rehabilitation
+    description: Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge.
+    keywords:
+      - sports injury physical therapy summit
+      - running injury rehab
+      - ankle sprain therapy
+    h1: Sports Injury Rehabilitation in Summit
+  business:
+    name: Hollow Brook Physical Therapy
+    type: PLB
+    usps:
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+          - OCS (board-certified orthopaedic clinical specialist)
+        affiliations: []
+        role: Owner. Orthopaedics and sports
+      - display_name: Maya Ortiz
+        aliases: []
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Pelvic floor and vestibular
+      - display_name: Sam Whitfield
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  primary_service: Sports Injury Rehabilitation
+  primary_location: Summit, NJ
+  location_details:
+    address: 41 Maple Street, Suite 2, Summit, NJ 07901
+    phone: (908) 555-0142
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    services:
+      - Post-surgical rehabilitation
+      - Sports injury rehabilitation
+      - Pelvic floor therapy
+      - Vestibular and balance therapy
+  internal_links:
+    - to_route: /
+      anchor_text: Hollow Brook Physical Therapy
+  sections:
+    - hero-centered
+    - common-injuries
+    - injury-signs
+    - service-intro
+    - evaluation
+    - process-steps
+    - one-on-one-care
+    - return-to-sport
+    - self-care-vs-therapy
+    - who-we-treat
+    - therapist
+    - insurance-and-cost
+    - testimonials
+    - location
+    - hours
+    - faq
+    - related-services
+    - cta-banner
+  target_word_count: null
+  page_brief:
+    stem: service
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews:
+    - reviewer: J.T.
+      stars: 5
+      quote: Every other place handed me off to an aide. Here it was the same therapist, every time, the whole hour.
+      source: Google review, Chatham
+source:
+  path: /.temp/website-inputs/spec-sections/ia/ia.md
+  section: 'Page Hierarchy: Sports Injury Rehabilitation'
+  notes: null
+status: pending
+reason: null
+sections:
+  hero-centered:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service and who it helps in the first sentence.
+      word_ceiling: 70
+  common-injuries:
+    brief:
+      required_topics:
+        - topic: Running injuries
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+        - topic: Tennis and golf elbow
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+        - topic: Ankle sprains
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+        - topic: Hamstring strains
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+      heading_directive: Name the injuries treated
+      resolution_brief: Name the injuries the clinic treats, from the service record.
+      word_ceiling: 190
+  injury-signs:
+    brief:
+      required_topics: []
+      resolution_brief: Describe the signs that a sports injury needs a physical therapist rather than rest alone.
+      word_ceiling: 190
+  service-intro:
+    brief:
+      required_topics:
+        - topic: Who the service helps
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+      heading_directive: Say who the service helps
+      resolution_brief: Say who the service helps and what it covers, from the service record.
+      word_ceiling: 180
+  evaluation:
+    brief:
+      required_topics:
+        - topic: One-on-one evaluation for the full hour
+          source:
+            kind: client_fact
+            ref: business/info.md
+      resolution_brief: Explain what the first evaluation covers and that it is one-on-one for the full hour.
+      word_ceiling: 150
+  process-steps:
+    brief:
+      required_topics: []
+      heading_directive: Show the path from evaluation to discharge
+      resolution_brief: Walk through the steps from evaluation to discharge.
+      word_ceiling: 230
+  one-on-one-care:
+    brief:
+      required_topics:
+        - topic: Same licensed therapist for the full hour
+          source:
+            kind: client_fact
+            ref: business/info.md
+        - topic: Same therapist from evaluation to discharge
+          source:
+            kind: client_fact
+            ref: business/info.md
+      resolution_brief: Explain that the same licensed therapist works with the patient for the full hour at every visit.
+      word_ceiling: 160
+  return-to-sport:
+    brief:
+      required_topics:
+        - topic: Return-to-sport testing before discharge
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+      resolution_brief: Explain return-to-sport testing before discharge.
+      word_ceiling: 160
+  self-care-vs-therapy:
+    brief:
+      required_topics: []
+      resolution_brief: Compare resting an injury at home with guided rehabilitation, without claims about this clinic.
+      word_ceiling: 190
+  who-we-treat:
+    brief:
+      required_topics:
+        - topic: Summit High School athletes
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+        - topic: Adult recreational runners
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+      resolution_brief: Name the athletes the clinic works with, from the service record.
+      word_ceiling: 120
+  therapist:
+    brief:
+      required_topics:
+        - topic: Orthopaedics and sports therapist
+          source:
+            kind: client_fact
+            ref: team/overview.md
+      resolution_brief: Introduce the therapist who leads sports rehabilitation, from the team record.
+      word_ceiling: 120
+  insurance-and-cost:
+    brief:
+      required_topics:
+        - topic: Most commercial plans accepted
+          source:
+            kind: client_fact
+            ref: business/info.md
+        - topic: Self-pay price per visit
+          source:
+            kind: client_fact
+            ref: business/info.md
+      resolution_brief: Say how payment works, from the business record.
+      word_ceiling: 100
+  testimonials:
+    brief:
+      required_topics:
+        - topic: Sourced patient quotes
+          source:
+            kind: client_fact
+            ref: customers/google-reviews-by-page.md
+      resolution_brief: Use one sourced patient quote as written.
+      word_ceiling: 120
+  location:
+    brief:
+      required_topics:
+        - topic: Address
+          source:
+            kind: client_fact
+            ref: locations/summit/info.md
+        - topic: Phone
+          source:
+            kind: client_fact
+            ref: locations/summit/info.md
+      resolution_brief: Give the clinic address and phone number.
+      word_ceiling: 100
+  hours:
+    brief:
+      required_topics:
+        - topic: Clinic hours
+          source:
+            kind: client_fact
+            ref: business/info.md
+      resolution_brief: Give the clinic hours.
+      word_ceiling: 60
+  faq:
+    brief:
+      required_topics: []
+      resolution_brief: Answer two or three questions athletes ask before booking.
+      word_ceiling: 220
+  related-services:
+    brief:
+      required_topics:
+        - topic: Other services the clinic offers
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: Name the clinic's other services in one short paragraph.
+      word_ceiling: 90
+  cta-banner:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 40
+batch:
+  batch_id: 1
+  sequence: 1

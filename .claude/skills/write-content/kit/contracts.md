@@ -242,17 +242,19 @@ Prep failure: a product in scope with no record, or a record with an absent fact
 
 #### For `unit_type: legal-page` (All scopes)
 
-Required inputs: `seo.title`, `business.name`, `business_address`, `contact_email`, `effective_date`. Optional: `legal_source`, `legal_source_path`.
+Required inputs: `seo.title`, `seo.h1`, `business.name`, `business_address`, `contact_email`, `effective_date`, `sections`. Optional: `legal_source`, `legal_source_path`.
 
 ```yaml
 inputs:
   seo:
     title: string            # Required
+    h1: string               # Required
   business:
     name: string             # Required
   business_address: string   # Required
   contact_email: string      # Required
   effective_date: string     # Required
+  sections: [string]         # Required
   legal_source: string       # Optional: verbatim legal text, byte-identical to the source file
   legal_source_path: string  # Optional: repo-rooted source path, provenance only
 ```
@@ -302,7 +304,7 @@ Hero H1 canonical source: `inputs.seo.h1` (the meta-mapping H1) for every unit t
 
 H1 hygiene: the hero H1 is the bare canonical entity or title string from its canonical source, never prefixed by category, service-family, eyebrow, breadcrumb, route-family, or section-label text. Labels live in their own fields (`eyebrow`, `category`, `serviceCategory`); duplicating a label into the H1 (`Commercial Cleaning — Office Cleaning`) is a defect even when the label is accurate.
 
-Hero display line: on a detail page whose approved design picks the small-H1 hero, the H1 above renders small and the first post-H1 paragraph is the display line, rendered as a large paragraph (optionally inside hgroup, never an H2). The hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. A missing hook, value, or CTA line is reported as a named missing value; props never fill a missing writer line.
+Hero display line: on a detail page whose approved design picks the small-H1 hero, the H1 above renders small and the first post-H1 paragraph is the display line, rendered as a large paragraph (optionally inside hgroup, never an H2). The hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. A missing hook, value, or CTA line is reported as a named missing value; props never fill a missing writer line. A `hero-minimal` hero is exempt: it holds the H1 and only what its brief asks for, so a hook, value or CTA line missing there is absent by design and is not reported missing.
 
 Prep enforces source quality in `prep/extract-unit-specs.md` Step 2.6d. If the IA source is slug-only or lacks a render-ready editorial display label for a primary-entity field, prep halts with `RENDER_READY_SOURCE_VIOLATION` instead of normalizing, title-casing, or stripping route particles.
 
@@ -325,44 +327,11 @@ route: "/[path]"             # Required: final route in the form the project's U
 target_location: "[Location]" # Required for service/location pages
 ```
 
-### Required Sections (All Pages)
+### Sections
 
-Every page MUST include these sections in order:
-
-1. **Section markers** — `<!-- section: {id} -->` before each section (see below)
-2. **Content sections** — Section heading (H2) + content blocks (H3/H4)
-3. **`<!-- METADATA -->`** delimiter (REQUIRED — hard boundary between content and metadata)
-4. **Handoff Notes** - `## Handoff Notes` with Completed, Decisions, Open
+Sections follow `libraries/writer-brief.md` § 4: one `<!-- section: {id} -->` marker per `inputs.sections` id, in spec order. Section ids follow the format in `/.claude/skills/_shared/constants/section-markers.json`. After the last section comes the `<!-- METADATA -->` delimiter, then `## Handoff Notes` with Completed, Decisions, Open.
 
 > **Note:** The `<!-- METADATA -->` delimiter is a parser contract. Everything after this line is writer-internal metadata and MUST NOT appear in rendered pages.
-
-### Section Markers
-
-Use `<!-- section: {id} -->` metadata markers to delimit sections. The `{id}` is the kebab-case section identifier from the wireframe. Place the marker on its own line before the hero H1 or the section's H2 heading.
-
-```markdown
-<!-- section: hero -->
-# [Page Title]
-
-[Hero content...]
-
-<!-- section: service-intro -->
-## [Section Heading]
-
-### [Content Block Heading]
-[Content...]
-
-### [Content Block Heading]
-[Content...]
-
-<!-- section: faq -->
-## Frequently Asked Questions
-
-### [Question]
-[Answer...]
-```
-
-Section IDs are defined in the wireframe deliverable and follow the format specified in `/.claude/skills/_shared/constants/section-markers.json`.
 
 ### Heading Hierarchy
 
@@ -377,7 +346,7 @@ Writers fill wireframe-defined sections with as many or as few H3 blocks as the 
 
 The writer chooses the markdown structure each section's content needs: tables, feature rows, gallery framing, lists, or plain prose. The section's wireframe role is a hint, not a selector; the writer does not add `expected_shape` to unit spec frontmatter.
 
-Canonical examples live in `kit/templates.md`. They illustrate the range, not a closed set: match the structure to the content, and keep every source block, price pairing, step order, link target, and image caption intact for extraction.
+These structures are a range, not a closed set: match the structure to the content, and keep every source block, price pairing, step order, link target, and image caption intact for extraction.
 
 No verifier checks the chosen structure against the composition role. A form question (structure choice, mapping, position) is an agent finding the owning agent fixes or asks about, never a halt.
 
@@ -506,6 +475,7 @@ Voice, customer words and approved text follow `libraries/writer-brief.md`.
 - Resource pages: pillar-spoke linking (pillar → all spokes, spoke → pillar)
 
 #### Legal Pages (All Scopes)
+- The H1 (`inputs.seo.h1`) in the hero section and the legal text in the remaining `inputs.sections` sections
 - Business name and address
 - Effective date
 - Contact information

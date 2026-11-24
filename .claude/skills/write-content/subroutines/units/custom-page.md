@@ -100,8 +100,8 @@ This surfaces the problem to prep phase where it belongs.
 - `unit_id`: Page slug
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords, used when present; `[]` or no key is valid
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
+- `inputs.seo.keywords`: Target keywords (used when present); `[]` or no key is valid
 - `inputs.business.name`: Business name
 - `inputs.seo.h1`: Hero H1 (meta-mapping)
 - `inputs.page_title`: Render-ready display label
@@ -130,16 +130,18 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` input (direc
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
   - inputs.seo.h1
-  - inputs.sections
   - inputs.business.name
+  - inputs.voice
+  - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
+  - inputs.internal_links
   - inputs.page_title
   - inputs.has_child_pages
-  - inputs.internal_links
 ```
 
-`inputs.seo.keywords` is used when present. `[]` or no key passes.
+`inputs.seo.description` and `inputs.seo.keywords` are used when present. `[]` or no key passes.
 
 **If any required field is missing or null:**
 1. Update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
@@ -158,29 +160,11 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Sections
+### Step 4: Write the Page
 
-Write one section per `inputs.sections` id, in order, each opened by `<!-- section: {id} -->` on its own line. Each section covers its `sections.<id>.brief`: the `required_topics`, what `resolution_brief` says it must resolve, `heading_directive` when present, and at most `word_ceiling` words when it is a number. Write nothing on `inputs.page_brief.prohibited_topics` and no section named in `prohibited_sections`. Every claim comes from spec fields or the voice/research sources. No invented facts, no filler.
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-The hero section opens with the H1, then the hook, the value proposition and the CTA line:
-
-```markdown
-<!-- section: hero -->
-
-# [inputs.seo.h1]
-
-[Hook: what this page gives the reader]
-
-[Value proposition]
-
-[CTA line: the spec's next step, as the button label]
-```
-
-**Render-ready interpolation rule:** The hero H1 is `inputs.seo.h1` verbatim, the canonical source per `kit/contracts.md` §Render-Ready Field Contract. Never derive the H1 from `route`, `unit_id`, or any slug; never title-case.
-
-**Display-line mapping:** the hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
-
-**Status pages.** This block applies when the section briefs ask the page to report an outcome: a form confirmation, a form error, a 404 or an unsubscribe. For these pages, the hero rules below take precedence over the hero template and display-line mapping above, the hero copy requirements in `libraries/writer-brief.md` § Structural outputs checked in Step 8, and the missing-line rule in `kit/contracts.md` § Render-Ready Field Contract.
+**Status pages.** This block applies when the section briefs ask the page to report an outcome: a form confirmation, a form error, a 404 or an unsubscribe. For these pages, the hero rules below take precedence over the hero form in `libraries/writer-brief.md` § 4 and the missing-line rule in `kit/contracts.md` § Render-Ready Field Contract.
 
 - Write 40-80 words for the page. No hook, no sales copy.
 - The hero is the H1 (`inputs.seo.h1` verbatim) and the outcome lines only, whatever the hero id. It has no hook, no value proposition and no CTA button line. These lines are absent by design, so do not report them missing.
@@ -192,9 +176,7 @@ The hero section opens with the H1, then the hook, the value proposition and the
 
 When `inputs.has_child_pages` is true, framing copy may say what the pages under this one cover and how they group. Never list child pages: child-page enumeration is a canonical source violation, and composition owns child listings.
 
-### Step 5: Add Internal Links
-
-Insert links from `inputs.internal_links` where they fit the sections, linking to `href` when present, else `to_route`.
+A section whose brief asks for a line or link per child page gets framing copy only. Composition renders that list from the IA.
 
 ### Step 6: Output Metadata Delimiter
 

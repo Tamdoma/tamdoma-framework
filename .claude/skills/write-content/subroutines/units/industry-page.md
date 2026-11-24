@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single industry vertical page based on a pre-generated unit spec. Targets "[solution] for [industry]" keywords, uses industry-specific terminology, and must include at least one case study reference.
+Writes a single industry vertical page based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -108,16 +108,19 @@ If required data is missing from unit spec:
 - `unit_id`: Industry slug (e.g. "healthcare", "financial-services")
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords (e.g. "[solution] for [industry]")
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
+- `inputs.seo.keywords`: Target keywords (used when present)
 - `inputs.business.name`: Brand name
-- `inputs.business.usps`: Unique selling points
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.business.usps`: Unique selling points (used when present)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.industry_name`: Industry vertical name
-- `inputs.industry_challenges`: Key pain points for this industry
-- `inputs.solution_fit`: How the product solves industry problems
-- `inputs.case_study_ref`: At least one case study reference (customer, result, metric)
+- `inputs.industry_name`: Industry vertical name (render-ready display label)
+- `inputs.industry_challenges`: Key pain points for this industry (used when present)
+- `inputs.solution_fit`: How the product solves industry problems (used when present)
+- `inputs.case_study_ref`: Case study reference (customer, result, metric) (used when present)
 - `inputs.industry_features`: Industry-specific features or configurations (optional)
 - `inputs.compliance_notes`: Compliance, regulatory, or integration requirements (optional)
 - `inputs.voice`: Voice sources (`sources`, `neutral_draft_approval`)
@@ -125,7 +128,6 @@ If required data is missing from unit spec:
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
-- `kit/templates.md`: Industry page skeleton
 
 ## Process
 
@@ -139,16 +141,14 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
-  - inputs.seo.keywords
+  - inputs.seo.h1
   - inputs.business.name
-  - inputs.business.usps
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
   - inputs.industry_name
-  - inputs.industry_challenges
-  - inputs.solution_fit
-  - inputs.case_study_ref
 ```
 
 **If any required field is missing or null:**
@@ -168,133 +168,9 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Industry Hero Section
+### Step 4: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# [Industry]
-
-[Industry-first hook]
-
-[Value proposition: how [Brand] solves this for [industry] teams]
-
-[CTA line: the spec's next step, as the button label]
-```
-
-**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
-
-**Display-line mapping:** the hook paragraph is the display line, the value-proposition paragraph the supporting text, and the CTA line the button label when the design shows a button. The display line may be short and may contain keywords; it must be persuasive, never bland. Never fill a missing line from props; report it missing.
-
-### Step 5: Write Industry Challenges Section
-
-```markdown
-<!-- section: industry-challenges -->
-
-## Challenges Facing [Industry] Teams
-
-### [Challenge 1]
-[Pain point description using industry terminology]
-
-### [Challenge 2]
-[Pain point with specific operational or regulatory context]
-
-### [Challenge 3]
-[Pain point with measurable cost or risk if unresolved]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 6: Write Solution Fit Section
-
-```markdown
-<!-- section: solution-fit -->
-
-## How [Brand] Solves [Industry] Problems
-
-[Solution mapping: each challenge from Step 5 paired with how the product addresses it]
-
-[Workflow description specific to industry use cases]
-
-[Differentiation: what makes this approach unique for [industry]]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 7: Write Case Study Highlight Section
-
-```markdown
-<!-- section: case-study-highlight -->
-
-## [Customer Name] Achieves [Key Result] with [Brand]
-
-[Challenge: what the customer faced]
-
-[Solution: how they implemented [Brand]]
-
-[Result: measurable metric + qualitative outcome]
-
-[Customer quote if available]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Requirement:** At least one case study reference with at least one measurable metric.
-
-### Step 8: Write Industry-Specific Features Section
-
-```markdown
-<!-- section: industry-features -->
-
-## Built for [Industry]
-
-[Feature 1 with industry-specific context]
-
-[Feature 2 with compliance/regulatory relevance if applicable]
-
-[Feature 3 with integration or workflow detail]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 9: Write Compliance/Integration Section (If Applicable)
-
-```markdown
-<!-- section: compliance -->
-
-## [Industry] Compliance & Integrations
-
-[Regulatory compliance details relevant to the industry]
-
-[Key integrations used in the industry]
-
-[Security or data handling assurances]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 10: Write CTA Section
-
-```markdown
-<!-- section: cta -->
-
-## Ready to Transform Your [Industry] Operations?
-
-[Conversion-focused closing with industry-specific benefit summary]
-
-[Primary CTA: "Schedule an [industry] demo" / "Talk to an [industry] specialist"]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 11: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- Solution pages that serve this industry
-- Related industry pages
-- Case study full page (if exists)
-- Resource pages relevant to the industry
-- Minimum 3 internal links per page
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 11b: Output Metadata Delimiter
 
@@ -317,8 +193,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] At least 1 case study reference with measurable metric
-- [ ] Industry terminology used throughout (not generic language)
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 15: Write Output File
 
@@ -335,14 +211,11 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
-- [ ] Case study reference present with metric
-- [ ] Industry-specific terminology used
 
 ## Notes
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Must include at least one case study reference

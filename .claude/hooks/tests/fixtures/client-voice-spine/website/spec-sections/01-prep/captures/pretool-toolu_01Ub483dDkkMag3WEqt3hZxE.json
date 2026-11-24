@@ -1,0 +1,17 @@
+{
+  "session_id": "5cae65df-e26b-4f0f-8bed-1fb41660b633",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-1Nss9u-website-writing-brief-aZ0cEW-spec-sections-sonnet-5-5-high-consumer/5cae65df-e26b-4f0f-8bed-1fb41660b633.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "b0e27aa4-05b5-4586-a22b-0bf2af5cc5ae",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-spec-sections-prep-001.json"
+  },
+  "tool_use_id": "toolu_01Ub483dDkkMag3WEqt3hZxE"
+}
