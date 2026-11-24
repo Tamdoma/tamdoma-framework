@@ -243,7 +243,7 @@ function assertClaimInEvidence(claim: ContentClaim, present: readonly string[], 
 
 function parseReplacements(value: JsonValue | undefined, field: string, path: string): Replacement[] {
   if (!Array.isArray(value) || value.length === 0) {
-    throw invalid(path, `${field} must be a non-empty array of {replaced_text, applied_text}; the single applied_text/replaced_text pair is the retired mockup shape. An appended round cannot clear it, because refine marks known annotations already_applied: move final.html and _applied-annotations.json out of the mockup folder, then rerun refine at round 1 from the original chosen variant with the newest round snapshot`);
+    throw invalid(path, `${field} must be a non-empty array of {replaced_text, applied_text}. For a retired single-pair mockup manifest, keep final.html, _applied-annotations.json and the writer files in place. Follow .claude/skills/dev-lens-connector/subroutines/connectors/resolve.md#pre-upgrade-mockup-recovery to prepare a round-1 restart`);
   }
   return value.map((item, index) => {
     if (!isJsonObject(item)) throw invalid(path, `${field}[${index}] must be an object`);

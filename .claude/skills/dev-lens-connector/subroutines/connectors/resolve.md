@@ -75,10 +75,18 @@ The runner returns a typed halt code when evidence is missing or fails validatio
 - `LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT` — an asserted-present literal is missing from the named files under a required root. For mockup content, it must occur in at least one file under each root. Check the paths in the error detail and re-apply the edit on the affected surface before re-running the producer round.
 - `LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT` — an asserted-absent literal still occurs in a named file. The replaced original survives on at least one surface; finish the replacement, then re-run the producer round.
 - `LENS_CLOSURE_EVIDENCE_UNREADABLE` — a named evidence file is missing or is not valid UTF-8. Correct `deliverable_dir`, `content_dir`, or the evidence paths, then re-run the producer round.
-- `LENS_CLOSURE_PROOF_INVALID` naming `replacements` — a mockup round predates the `replacements` list. Another refine round cannot fix it, because refine records every known annotation as `already_applied` and the old round stays in the manifest. Move `final.html` and `_applied-annotations.json` out of the mockup folder. Then rerun refine at round 1 from the original chosen variant with the newest round snapshot, and resolve against the new manifest. Never convert the old entry by hand.
+- `LENS_CLOSURE_PROOF_INVALID` naming `replacements` for a retired single-pair mockup manifest — report [Pre-upgrade mockup recovery](#pre-upgrade-mockup-recovery). Leave the mockup, manifest and writer files in place.
 - `LENS_CLOSURE_PROOF_REQUIRED` naming `--content-dir` — an `applied_content` entry pairs the rendered mockup with a writer file and the handoff carries no `content_dir`. Set `inputs.content_dir` to the folder refine received as `content_path` and re-dispatch. Never move the writer file into the deliverable or edit the manifest.
 
 Idempotent re-run: proof validation is mandatory on every attempt. A 2xx replay is success. Every non-2xx replay remains a typed failure unless one exact already-resolved response code is live-verified and added with a fixture; never classify by message substring or broad 4xx status.
+
+### Pre-upgrade mockup recovery
+
+Appending a round leaves the rejected round in the manifest. Restart from round 1 in a separate copy of the workspace.
+
+1. Locate the original chosen variant with its accepted review and assets, the matching pre-refine writer files and manifest, and the saved annotation snapshots for every round through the one being recovered. The current writer page may already contain the replacements, and a new pull can omit closed annotations. If any required input is missing or its version cannot be matched, keep the active artifacts in place and stop.
+2. Start the copy with those inputs and no `final.html` or `_applied-annotations.json` beside the variant. Replay the saved snapshots in round order using refine and writer sync for each round. Use the original variant for round 1 and the rebuilt `final.html` for subsequent rounds.
+3. Check coverage and closure evidence on both rebuilt surfaces. Compare the result with the active files to confirm all intended edits, including later writer changes, are preserved. If the checks or comparison fail, keep the active artifacts in place and report the mismatch. Once verified, hand the rebuilt artifacts and the corresponding saved snapshot back to the normal review flow. Never hand-edit the manifest.
 
 ### Step 4: Per-Id Outcomes Write
 
