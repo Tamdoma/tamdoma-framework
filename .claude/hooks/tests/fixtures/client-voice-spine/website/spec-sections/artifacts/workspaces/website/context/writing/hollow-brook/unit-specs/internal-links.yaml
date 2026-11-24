@@ -1,0 +1,7 @@
+rules:
+  service_to_location: true
+  location_to_services: true
+links:
+  - from_slug: "homepage"
+    to_route: "/services/sports-injury/"
+    anchor_text: "Sports Injury Rehabilitation"

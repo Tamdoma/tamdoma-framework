@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1": {
+      "phase": "content-writing",
+      "manifest_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
+      "units": {
+        "homepage": {
+          "unit_id": "homepage",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
+          "attempt_id": "website-writing-r1-b1",
+          "artifact_revision": {
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "5d8cfd04f06fc27acf5150c02864af82c9aec12796e4255f18845dfeb23f3c94"
+          },
+          "input_revision": "sha256:3be44b99d39b31a3ab405c0be6fc595eb8c317e434a20f5b26bbebae6b873b3e",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+            ],
+            "findings": []
+          },
+          "recorded_at": "2026-11-24T18:03:31.783Z",
+          "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-writing-r1-b1",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "5d8cfd04f06fc27acf5150c02864af82c9aec12796e4255f18845dfeb23f3c94"
+              },
+              "input_revision": "sha256:3be44b99d39b31a3ab405c0be6fc595eb8c317e434a20f5b26bbebae6b873b3e",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+                ],
+                "findings": []
+              },
+              "recorded_at": "2026-11-24T18:03:31.783Z",
+              "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae"
+            }
+          ]
+        },
+        "sports-injury": {
+          "unit_id": "sports-injury",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
+          "attempt_id": "website-writing-r1-b1",
+          "artifact_revision": {
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "ed49f92c1e27bc803789f2f686bbaa6f49bc6379f4f3bc2a2fb75be4a87bbfb0"
+          },
+          "input_revision": "sha256:723656650d0563fa5ec05f920460291f2f15c1dd25f6e80a5d3ebd92587f9e97",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
+            ],
+            "findings": [
+              "location: parking and distance from the train station are not in the spec, so they are left out",
+              "testimonials: no quote written because inputs.reviews is empty"
+            ]
+          },
+          "recorded_at": "2026-11-24T18:03:31.783Z",
+          "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-writing-r1-b1",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md": "ed49f92c1e27bc803789f2f686bbaa6f49bc6379f4f3bc2a2fb75be4a87bbfb0"
+              },
+              "input_revision": "sha256:723656650d0563fa5ec05f920460291f2f15c1dd25f6e80a5d3ebd92587f9e97",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
+                ],
+                "findings": [
+                  "location: parking and distance from the train station are not in the spec, so they are left out",
+                  "testimonials: no quote written because inputs.reviews is empty"
+                ]
+              },
+              "recorded_at": "2026-11-24T18:03:31.783Z",
+              "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae"
+            }
+          ]
+        },
+        "privacy": {
+          "unit_id": "privacy",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:c7bf5d0372638c0a4bcbb32e408856469b64a87615a9c3da6b84b963cd3be7e1",
+          "attempt_id": "website-writing-r1-b1",
+          "artifact_revision": {
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "c6ebd853be7ae0a532f3f1487650b1d3814686ad08fb353bb9137d28c43e6fb5"
+          },
+          "input_revision": "sha256:17e4f568a8d19f53d33d68385c1096ca724a50e15cad2617fcbdf9b7fbb7095d",
+          "evidence": {
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md"
+            ],
+            "findings": [
+              "Standard privacy wording needs owner or counsel confirmation. No privacy_context present."
+            ]
+          },
+          "recorded_at": "2026-11-24T18:03:31.783Z",
+          "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "website-writing-r1-b1",
+              "artifact_revision": {
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md": "c6ebd853be7ae0a532f3f1487650b1d3814686ad08fb353bb9137d28c43e6fb5"
+              },
+              "input_revision": "sha256:17e4f568a8d19f53d33d68385c1096ca724a50e15cad2617fcbdf9b7fbb7095d",
+              "evidence": {
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-writing-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/legal-pages/privacy.md"
+                ],
+                "findings": [
+                  "Standard privacy wording needs owner or counsel confirmation. No privacy_context present."
+                ]
+              },
+              "recorded_at": "2026-11-24T18:03:31.783Z",
+              "log_fingerprint": "ad2ecfd00cc15cc60278dd5cd409172c50bd42bc4eab4740116c1484054ceaae"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-spec-sections-prep.md
+
+I ran the prep route: `extract-unit-specs`, then `init-manifest`. It produced 3 unit specs, 1 batch and a manifest with all units pending. `batch-lane.ts fit` passed, so I published `_batch-assignments.yaml`.
+
+- **Units:** `homepage` (core-homepage), `sports-injury` (service-page) and `privacy` (legal-page). Specs and `internal-links.yaml` are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`.
+- **Manifest:** `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+- **Voice and customer words:** `voice.md` is the only voice source, and there is no `approved-copy.md`. `voc/research.md` checked as usable.
+
+Open items, all recorded in the log:
+- **F2, upstream gap:** `wireframes/overrides.yaml` bans "Dry needling" on service pages, but the `/services/sports-injury/` page brief comes back null. So `prohibited_topics` is empty on `sports-injury`. I did not hand-add it, because prep doesn't edit wireframe data. The wireframe step needs to carry the override into the page brief, then step 5c reruns. No business record mentions dry needling, so a writer has nothing to draw on.
+- **F3:** The `testimonials` section on `sports-injury` has no quote source. `inputs.reviews` is empty because `google-reviews-by-page.md` is absent, and the spec contract has no field for `customers/testimonials.md`.
+- **F1:** `facts/local.md` is missing, so no area facts were allocated. No section brief asks for local area content anyway.
+- **F5:** I did not emit `client-gallery` framing. No wireframe has that section, and the writer brief forbids sections outside the wireframe list.
+- **F6:** The `privacy` spec carries a `contact_phone` field. The `contact-us` brief needs phone and email, and the writer can't read the business info record.
