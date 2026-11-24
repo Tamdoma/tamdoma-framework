@@ -26,6 +26,9 @@ inputs:
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md. When bound, shared-data-prepass wrote src/data/shared/meta-lookup.json; required for status units"
+outputs_written:
+  - path: "[output_path]/src/data/"
+    description: "Derived page data tree the writing phase's close commits"
 outputs:
   - key: data_directory
     type: path

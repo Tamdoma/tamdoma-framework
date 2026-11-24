@@ -1075,12 +1075,19 @@ function closingSweep(blueprint: string, phases: ParsedPhase[], nextPhaseName: s
   return { sweeps, attributed };
 }
 
-// One swept record's declared root: outputs.deliverable_dir. Item paths
-// are step-commit candidacy, never sweep roots; a handoff with no declared
-// directory contributes no roots.
-function closingRecordRoots(_record: SkillDispatch, handoff: ParsedHandoff): string[] {
+// One swept record's declared roots: outputs.deliverable_dir plus the
+// route's outputs_written declarations. Item paths are step-commit
+// candidacy, never sweep roots. The route extension covers outputs a
+// routed subroutine writes under the workspace artifact root (derived
+// src/data), which deliverable_dir cannot cover; blocklisted .spec/.temp
+// declarations drop out in normalizeDeclared like every other root.
+function closingRecordRoots(record: SkillDispatch, handoff: ParsedHandoff): string[] {
   const dir = handoff.outputs?.deliverable_dir;
-  return typeof dir === 'string' && dir.trim() !== '' ? [dir] : [];
+  const roots: string[] = typeof dir === 'string' && dir.trim() !== '' ? [dir] : [];
+  const { collectRouteWrittenRoots } =
+    require('./deliverable-verification') as typeof import('./deliverable-verification');
+  roots.push(...collectRouteWrittenRoots(handoff as unknown as Record<string, unknown>, record.skill ?? ''));
+  return roots;
 }
 
 export function deleteBlueprintPhaseRecords(
