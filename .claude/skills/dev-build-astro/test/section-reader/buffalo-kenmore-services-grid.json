@@ -1,0 +1,155 @@
+{
+  "meta": {
+    "title": "Pest Control - Kenmore, NY - Call us TODAY!",
+    "description": "Pest control in Kenmore, NY from our Buffalo office. Locally owned and open 24/7. Same-day service available. Call 716-800-2847 to book an inspection."
+  },
+  "slug": "kenmore",
+  "pageType": "TEMPLATE",
+  "route": "/locations/buffalo-ny/kenmore",
+  "services-grid": {
+    "sectionId": "services-grid",
+    "parseStatus": "structured",
+    "component": "comp-section-services-grid",
+    "heading": "Pests we treat in Kenmore",
+    "intro": "Businesses, institutions and municipalities in Kenmore get the same inspection, written estimate and treatment plan as homes.",
+    "items": [
+      {
+        "title": "Ants",
+        "href": "/ants",
+        "description": "ants follow food into kitchens and nest inside walls."
+      },
+      {
+        "title": "Bed Bugs in Kenmore",
+        "href": "/bed-bugs/kenmore-ny",
+        "description": "bed bugs travel in luggage and furniture and bite at night."
+      },
+      {
+        "title": "Bees",
+        "href": "/bees",
+        "description": "bees nest in walls, soffits and trees near the house."
+      },
+      {
+        "title": "Cockroaches in Kenmore",
+        "href": "/cockroaches/kenmore-ny",
+        "description": "cockroaches hide in kitchens and bathrooms and spread fast."
+      },
+      {
+        "title": "Fleas",
+        "href": "/fleas",
+        "description": "fleas ride in on pets and settle in carpet."
+      },
+      {
+        "title": "Flies",
+        "href": "/flies",
+        "description": "flies breed in garbage, drains and spoiled food."
+      },
+      {
+        "title": "Mice",
+        "href": "/mice",
+        "description": "mice get in through small gaps and chew wiring."
+      },
+      {
+        "title": "Mosquitoes",
+        "href": "/mosquitoes",
+        "description": "mosquitoes breed in standing water around the yard."
+      },
+      {
+        "title": "Rats",
+        "href": "/rats",
+        "description": "rats burrow, gnaw and look for food and shelter."
+      },
+      {
+        "title": "Rodents",
+        "href": "/rodents",
+        "description": "the overview of mouse and rat problems in one place."
+      },
+      {
+        "title": "Ticks",
+        "href": "/ticks",
+        "description": "ticks wait in tall grass and latch onto pets."
+      },
+      {
+        "title": "Wasps",
+        "href": "/wasps",
+        "description": "wasps build nests under eaves, in attics and below decks."
+      }
+    ],
+    "outro": "You can browse the [full list of our services](/services).",
+    "blocks": [
+      {
+        "heading": "Pests we treat in Kenmore",
+        "content": "Businesses, institutions and municipalities in Kenmore get the same inspection, written estimate and treatment plan as homes.",
+        "shape": "body-prose"
+      },
+      {
+        "shape": "link-list",
+        "items": [
+          {
+            "title": "Ants",
+            "href": "/ants",
+            "description": "ants follow food into kitchens and nest inside walls."
+          },
+          {
+            "title": "Bed Bugs in Kenmore",
+            "href": "/bed-bugs/kenmore-ny",
+            "description": "bed bugs travel in luggage and furniture and bite at night."
+          },
+          {
+            "title": "Bees",
+            "href": "/bees",
+            "description": "bees nest in walls, soffits and trees near the house."
+          },
+          {
+            "title": "Cockroaches in Kenmore",
+            "href": "/cockroaches/kenmore-ny",
+            "description": "cockroaches hide in kitchens and bathrooms and spread fast."
+          },
+          {
+            "title": "Fleas",
+            "href": "/fleas",
+            "description": "fleas ride in on pets and settle in carpet."
+          },
+          {
+            "title": "Flies",
+            "href": "/flies",
+            "description": "flies breed in garbage, drains and spoiled food."
+          },
+          {
+            "title": "Mice",
+            "href": "/mice",
+            "description": "mice get in through small gaps and chew wiring."
+          },
+          {
+            "title": "Mosquitoes",
+            "href": "/mosquitoes",
+            "description": "mosquitoes breed in standing water around the yard."
+          },
+          {
+            "title": "Rats",
+            "href": "/rats",
+            "description": "rats burrow, gnaw and look for food and shelter."
+          },
+          {
+            "title": "Rodents",
+            "href": "/rodents",
+            "description": "the overview of mouse and rat problems in one place."
+          },
+          {
+            "title": "Ticks",
+            "href": "/ticks",
+            "description": "ticks wait in tall grass and latch onto pets."
+          },
+          {
+            "title": "Wasps",
+            "href": "/wasps",
+            "description": "wasps build nests under eaves, in attics and below decks."
+          }
+        ]
+      },
+      {
+        "content": "You can browse the [full list of our services](/services).",
+        "shape": "body-prose"
+      }
+    ]
+  }
+}

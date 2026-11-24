@@ -1,0 +1,158 @@
+{
+  "meta": {
+    "title": "Pest Control - Kaisertown, NY - Call us TODAY!",
+    "description": "Pest control in Kaisertown, NY from our Buffalo office. Bed bug, rodent, roach and ant control. Rated 4.9 on Google. Call 716-800-2847 to book an inspection."
+  },
+  "slug": "kaisertown",
+  "pageType": "TEMPLATE",
+  "route": "/locations/buffalo-ny/kaisertown",
+  "services-grid": {
+    "sectionId": "services-grid",
+    "parseStatus": "structured",
+    "component": "comp-section-services-grid",
+    "heading": "Kaisertown pest list",
+    "intro": "Kaisertown homes, businesses and institutions are covered for every pest we treat. A landlord wrote:",
+    "items": [
+      {
+        "title": "Ants",
+        "href": "/ants",
+        "description": "Ants follow food into kitchens and nest inside walls."
+      },
+      {
+        "title": "Bed Bugs",
+        "href": "/bed-bugs/kaisertown-ny",
+        "description": "Bed bugs travel in luggage and furniture and bite at night."
+      },
+      {
+        "title": "Bees",
+        "href": "/bees",
+        "description": "Bees nest in walls, soffits and trees near the house."
+      },
+      {
+        "title": "Cockroaches",
+        "href": "/cockroaches/kaisertown-ny",
+        "description": "Cockroaches hide in kitchens and bathrooms and spread fast."
+      },
+      {
+        "title": "Fleas",
+        "href": "/fleas",
+        "description": "Fleas ride in on pets and settle in carpet."
+      },
+      {
+        "title": "Flies",
+        "href": "/flies",
+        "description": "Flies breed in garbage, drains and spoiled food."
+      },
+      {
+        "title": "Mice",
+        "href": "/mice",
+        "description": "Mice get in through small gaps and chew wiring."
+      },
+      {
+        "title": "Mosquitoes",
+        "href": "/mosquitoes",
+        "description": "Mosquitoes breed in standing water around the yard."
+      },
+      {
+        "title": "Rats",
+        "href": "/rats",
+        "description": "Rats burrow, gnaw and look for food and shelter."
+      },
+      {
+        "title": "Rodents",
+        "href": "/rodents",
+        "description": "Mice and rats, and how they get into a building."
+      },
+      {
+        "title": "Ticks",
+        "href": "/ticks",
+        "description": "Ticks wait in tall grass and latch onto pets."
+      },
+      {
+        "title": "Wasps",
+        "href": "/wasps",
+        "description": "Wasps build nests under eaves, in attics and below decks."
+      }
+    ],
+    "outro": "You can browse the [full list of our services](/services).",
+    "blocks": [
+      {
+        "content": "Kaisertown homes, businesses and institutions are covered for every pest we treat. A landlord wrote:",
+        "shape": "prose"
+      },
+      {
+        "shape": "quote",
+        "quote": "Technician was great and knowledgeable and really help our tenants with their issues",
+        "attribution": "Tonio Bennett, Google review"
+      },
+      {
+        "content": "You can browse the [full list of our services](/services).",
+        "shape": "prose"
+      }
+    ]
+  },
+  "testimonials": {
+    "sectionId": "testimonials",
+    "parseStatus": "structured",
+    "component": "comp-section-testimonials",
+    "heading": "In customers' words",
+    "intro": "The Buffalo office's Google rating is 4.9 stars, based on more than 1,400 reviews.",
+    "items": [
+      {
+        "quote": "Joshua was very professional, explained everything along the way, cleaned up after himself, and was a very nice young man. I was very pleased. Hopefully, that is the end of our Ant issue.",
+        "attribution": "Shannon Keen, Google review"
+      },
+      {
+        "quote": "I hired Buffalo exterminators to take care of a recurrent mouse problem at my house. They have been very professional and gotten the situation under control. Thank you!",
+        "attribution": "Jillian Kent, Google review"
+      }
+    ],
+    "blocks": [
+      {
+        "content": "The Buffalo office's Google rating is 4.9 stars, based on more than 1,400 reviews.",
+        "shape": "prose"
+      }
+    ]
+  },
+  "service-intro": {
+    "sectionId": "service-intro",
+    "parseStatus": "structured",
+    "component": "comp-section-split-prose",
+    "heading": "Sealing Entry Points Is What Stops Mice From Coming Back",
+    "content": "Mice can squeeze through a gap about the width of a pencil, around a quarter inch. Catching mice without closing those gaps means new ones move in.\n\n### Where mice get in\n\n- Gaps around pipes and utility lines where they enter the house\n- Cracks in the foundation and gaps along the sill\n- Worn door sweeps and gaps under garage doors\n- Vents, dryer exhausts and openings around chimneys and siding\n- Holes along rooflines and in soffits\n\n### What closes them\n\nSteel wool or copper mesh pressed into a gap and sealed in place, hardware cloth over larger openings, metal flashing and concrete patch all hold up to chewing. Foam and soft caulk alone do not.\n\n### What mouse control cannot do\n\nIt cannot make a house mouse-proof forever. Gaps open up as buildings age and settle, so homeowner upkeep matters: store food in sealed containers, clear clutter and stored boxes, trim back plants against the house and fix any new gap early.\n\nAsk your technician what your treatment plan covers and what is left for you.",
+    "blocks": [
+      {
+        "content": "Mice can squeeze through a gap about the width of a pencil, around a quarter inch. Catching mice without closing those gaps means new ones move in.",
+        "shape": "prose"
+      },
+      {
+        "heading": "Where mice get in",
+        "content": "",
+        "shape": "h3-unit",
+        "blocks": [
+          {
+            "content": "",
+            "shape": "list",
+            "items": [
+              "Gaps around pipes and utility lines where they enter the house",
+              "Cracks in the foundation and gaps along the sill",
+              "Worn door sweeps and gaps under garage doors",
+              "Vents, dryer exhausts and openings around chimneys and siding",
+              "Holes along rooflines and in soffits"
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "What closes them",
+        "content": "Steel wool or copper mesh pressed into a gap and sealed in place, hardware cloth over larger openings, metal flashing and concrete patch all hold up to chewing. Foam and soft caulk alone do not.",
+        "shape": "h3-unit"
+      },
+      {
+        "heading": "What mouse control cannot do",
+        "content": "It cannot make a house mouse-proof forever. Gaps open up as buildings age and settle, so homeowner upkeep matters: store food in sealed containers, clear clutter and stored boxes, trim back plants against the house and fix any new gap early.\n\nAsk your technician what your treatment plan covers and what is left for you.",
+        "shape": "h3-unit"
+      }
+    ]
+  }
+}
