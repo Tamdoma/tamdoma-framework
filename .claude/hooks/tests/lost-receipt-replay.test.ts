@@ -1161,6 +1161,65 @@ test('lost-stop c2: a resumed worker racing the claim keeps its claim atomic and
   expect(events).toEqual(['start', 'start', 'stop']);
 }, 120000);
 
+test('lost-stop c2: a claim waiting on the state lock holds no append lock; a live resume refuses the stale read', async () => {
+  // B check.review round 4 F1 (#865): a claimant that held the append
+  // lock while it waited on the state lock blocked the resumed worker's
+  // SubagentStart past its 3 s deadline, then claimed on a superseded
+  // read. The real hook must publish inside its deadline while the
+  // claimant waits, and the claimant must refuse once it owns the lock.
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2g.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  convertForTest();
+
+  const record = dispatches()[seed.key];
+  const expected = {
+    session_id: record.session_id,
+    opened_at: record.opened_at,
+    tool_use_id: record.tool_use_id,
+    agent_id: seed.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record.claimed_at,
+    completed_at: record.completed_at
+  };
+  const locker = spawn('bun', [path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/agent-ledger/lock-holder.ts')], {
+    env: childEnv(), cwd: TEMP_ROOT, stdio: ['ignore', 'pipe', 'inherit']
+  });
+  await new Promise<void>((resolve) => locker.stdout.on('data', () => resolve()));
+  const claimant = spawn('bun', [
+    path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/agent-ledger/claim-attempt.ts'),
+    seed.key, JSON.stringify(expected)
+  ], { env: childEnv(), cwd: TEMP_ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
+  let claimantOut = '';
+  claimant.stdout.on('data', (d) => { claimantOut += d; });
+
+  const stateLock = path.join(orchestratorDir(), '.hook-state.json.lock');
+  try {
+    // The claimant is queued on the state lock; the real resume must
+    // still publish inside the SubagentStart deadline. A claimant
+    // holding the append lock through its 5 s state-lock wait keeps the
+    // hook waiting past it.
+    const start = runHook(START_HOOK, { session_id: SESSION, agent_id: seed.worker }, 4000);
+    expect(start.error, `SubagentStart ran inside its deadline: ${start.error ?? ''}`).toBeUndefined();
+    expect(start.status, String(start.stdout) + String(start.stderr)).toBe(0);
+    const events = readLedgerForTest(SESSION, seed.worker)?.events.map((e) => e.kind) ?? [];
+    expect(events, 'the resumed start published while the claimant waited').toEqual(['start', 'start']);
+  } finally {
+    // The killed holder leaves its lock file; removing it frees the
+    // claimant's pending acquisition so the verdict runs.
+    locker.kill('SIGKILL');
+    fs.rmSync(stateLock, { force: true });
+  }
+  expect(await new Promise<number>((resolve) => claimant.on('exit', (code) => resolve(code ?? 1)))).toBe(0);
+  expect(claimantOut, claimantOut).toContain('status=rejected');
+  expect(claimantOut).toContain('ledger advanced');
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBeUndefined();
+  expect(after.claimed_at).toBeUndefined();
+}, 90000);
+
 test('lost-stop c3: closing the first attempt after a second attempt passed keeps units complete and closes the phase', () => {
   resetAll();
   unitsPhase();
