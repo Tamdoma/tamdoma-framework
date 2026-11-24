@@ -1009,7 +1009,7 @@ test('lost-stop c2: a start-only ledger whose transcript ends on a tool call or 
 
   resetAll();
   reviewPhase();
-  const seed2 = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, openLaunch: true });
+  const seed2 = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, openLaunch: 'Bash' });
   recordAgentStart(SESSION, seed2.worker, START_AT);
   writeFactsLog(seed2.handoff, [{ unit_id: 'site-a', result: 'done' }]);
   const r2 = runRecheck(selectorArgs('review', dispatches()[seed2.key]));
@@ -1017,6 +1017,23 @@ test('lost-stop c2: a start-only ledger whose transcript ends on a tool call or 
   expect(r2.stdout + r2.stderr).toContain('unresolved');
   expect(r2.stdout + r2.stderr).toContain('recorded launches still open');
   expectUnfinished(seed2.key);
+}, 90000);
+
+test('lost-stop c2: a start-only ledger with an open async Agent launch refuses without binding', () => {
+  resetAll();
+  reviewPhase();
+  const manifest: string = writeReviewManifest('m-ls-c2-agent.yaml', [{ unit_id: 'site-a' }]);
+  const seed: ReturnType<typeof seedForkedNoLedger> = seedForkedNoLedger({
+    units: ['site-a'], manifestRef: manifest, openLaunch: 'Agent', terminalTimestamp: TERMINAL_TS
+  });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+
+  const r: ReturnType<typeof runRecheck> = runRecheck(selectorArgs('review', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('recorded launches still open: Agent child toolu-ffr-launch');
+  expect(dispatches()[seed.key].agent_id).toBeUndefined();
+  expectUnfinished(seed.key);
 }, 90000);
 
 test('lost-stop c2: a ledger event appended between the judged read and the write refuses the bind-claim', () => {
@@ -1231,7 +1248,7 @@ function writeReviewManifest(name: string, units: Array<{ unit_id: string }>): s
 interface FfrTranscriptOpts {
   ending?: 'final-reply' | 'handback' | 'tool-call' | 'ended';
   offer?: 'none' | 'offered' | 'unknown';
-  openLaunch?: boolean;
+  openLaunch?: 'Agent' | 'Bash';
   hookTrailer?: boolean;
   lastText?: string;
   // Stamps the terminal entry for the resume guard — required whenever the
@@ -1258,11 +1275,14 @@ function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptO
       message: { role: 'user', content: 'Your final report is delivered through SubagentHandback' }
     });
   }
-  if (opts.openLaunch === true) {
+  if (opts.openLaunch !== undefined) {
+    const input: { prompt: string; run_in_background: true } | { command: string; run_in_background: true } = opts.openLaunch === 'Agent'
+      ? { prompt: 'Review the draft', run_in_background: true }
+      : { command: 'sleep 30', run_in_background: true };
     lines.push({
       type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: null,
-        content: [{ type: 'tool_use', id: 'toolu-ffr-launch', name: 'Bash', input: { command: 'sleep 30', run_in_background: true } }] }
+        content: [{ type: 'tool_use', id: 'toolu-ffr-launch', name: opts.openLaunch, input }] }
     });
   }
   if (ending === 'handback') {
@@ -1420,7 +1440,7 @@ test('forked-final-reply criterion 2: a harness-ended transcript stays unresolve
 }, 90000);
 
 test('forked-final-reply criterion 2: an open background launch stays unresolved', () => {
-  expectRefused('open launch', 'recorded launches still open', { openLaunch: true });
+  expectRefused('open launch', 'recorded launches still open', { openLaunch: 'Bash' });
 }, 90000);
 
 test('B-F1: an expired direct replay refuses without replacing or claiming the attempt', () => {
