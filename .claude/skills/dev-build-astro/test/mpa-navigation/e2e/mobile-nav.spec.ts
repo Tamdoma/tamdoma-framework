@@ -80,8 +80,12 @@ test.describe('mobile nav drawer', () => {
   });
 
   test('backdrop click and the close button close the drawer and return focus', async ({ page }) => {
-    const btn = await openDrawer(page);
+    const btn = page.locator(MENU_BTN).first();
+    // Establish the nonzero scroll position before opening so the close
+    // restores what the user had, not what a later request asked for.
     await page.evaluate(() => window.scrollTo(0, 420));
+    await btn.click();
+    await expect(page.locator('#mobile-nav')).toHaveAttribute('data-state', 'open');
     // Real pointer click near the top of the exposed backdrop strip: the
     // toggle must sit beneath the backdrop, never intercept the click, and
     // the close must restore the pre-open scroll position.
@@ -136,7 +140,12 @@ test.describe('mobile nav drawer', () => {
   test('body does not scroll while the drawer is open', async ({ page }) => {
     expect(await page.evaluate(() => document.body.scrollHeight)).toBeGreaterThan(640);
     await openDrawer(page);
+    // A scroll request while locked is a no-op and stays a no-op after
+    // dismissal: it may not be replayed as the restored position.
     await page.evaluate(() => window.scrollTo(0, 500));
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#mobile-nav')).toHaveAttribute('data-state', 'closed');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
