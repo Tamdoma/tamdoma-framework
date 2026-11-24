@@ -34,7 +34,6 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { parse, type HTMLElement } from "node-html-parser";
-import ts from "typescript";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
 import { loadAnalyticsHeaders } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { resolveEmdashAccount } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
@@ -57,7 +56,13 @@ import {
   writeConvertWrittenHashes,
 } from "./lib/convert-shared";
 import { CodedError } from "./lib/offer-content";
-import { OVERLAY_NAMES, overlayDataImportSpecifier, scanLayoutOverlays, type OverlayAnalysis } from "./lib/overlay-bindings";
+import {
+  OVERLAY_NAMES,
+  overlayDataImportSpecifier,
+  scanLayoutOverlays,
+  type HoistedStatement,
+  type OverlayAnalysis,
+} from "./lib/overlay-bindings";
 import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
 import { ensurePrerender, existingRouteIsSsr, rewriteStaticRoute, scanRouteFamilies } from "./lib/route-families";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
@@ -417,9 +422,10 @@ async function main(): Promise<void> {
   // that reaches src/data before any write; the writer drop below is the
   // backstop for a gate bypass.
   const scan = scanLayoutOverlays(oldLayout);
-  const srcFrontmatter = scan.frontmatter;
-  const srcFile = scan.file;
-  const hoisted = new Set<ts.Statement>();
+  // Keyed by source position: two overlays can share a hoisted statement,
+  // and a verbatim hoist always supersedes a reduced type clause for the
+  // same source statement.
+  const hoisted = new Map<number, HoistedStatement>();
   for (let overlayIndex = 0; overlayIndex < OVERLAY_NAMES.length; overlayIndex++) {
     const name = OVERLAY_NAMES[overlayIndex] as string;
     const analysis = scan.overlays[overlayIndex] as OverlayAnalysis;
@@ -441,13 +447,15 @@ async function main(): Promise<void> {
     layout = layout
       .replace(new RegExp("import\\s+" + name + "\\s+from[^\\n]*;"), () => analysis.importLine)
       .replace(new RegExp("<" + name + "\\s*/>"), () => analysis.mountText);
-    for (const stmt of analysis.hoistedStatements) hoisted.add(stmt);
+    for (const stmt of analysis.hoistedStatements) {
+      const existing = hoisted.get(stmt.pos);
+      if (existing === undefined || (existing.reduced && !stmt.reduced)) hoisted.set(stmt.pos, stmt);
+    }
   }
   if (hoisted.size > 0) {
-    const ordered = [...hoisted].sort((a, b) => a.pos - b.pos);
-    const verbatim = (stmt: ts.Statement): string => srcFrontmatter.slice(stmt.getStart(srcFile), stmt.getEnd());
-    const importLines = ordered.filter(ts.isImportDeclaration).map(verbatim);
-    const declLines = ordered.filter((stmt) => !ts.isImportDeclaration(stmt)).map(verbatim);
+    const ordered = [...hoisted.values()].sort((a, b) => a.pos - b.pos);
+    const importLines = ordered.filter((stmt) => stmt.isImport).map((stmt) => stmt.text);
+    const declLines = ordered.filter((stmt) => !stmt.isImport).map((stmt) => stmt.text);
     const importMatches = [...layout.matchAll(/^import[\s'"][^\n]*$/gm)];
     const lastImport = importMatches[importMatches.length - 1];
     if (importLines.length > 0 && lastImport !== undefined && lastImport.index !== undefined) {
