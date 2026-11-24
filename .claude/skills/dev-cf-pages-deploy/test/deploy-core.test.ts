@@ -11,7 +11,7 @@ import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { assertTransition, transitionSite, updateLedgerAtomic, updateSite } from "../scripts/libraries/ledger";
 import { renderProjectName } from "../scripts/libraries/project-name";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
-import { parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
+import { assertWranglerVersion, parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
 import { runPerPitchDeploy, runPerSiteDeploy, runSingleSiteDeploy, reconcilePendingSite, updateDeployIndex } from "../scripts/deploy-core";
 import { logFactsContextForLogPath, readLogFacts } from "../../../hooks/infrastructure/log-facts";
 import { openDeclaredOutputWindow } from "../../../hooks/infrastructure/hook-state";
@@ -1781,40 +1781,11 @@ test("preflight halts WRANGLER_NOT_INSTALLED naming the project-local path", asy
     const halt = error as DeployHalt;
     expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
     expect(halt.message).toContain(path.join(fixture.binDir, "wrangler"));
-    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + pagesWranglerToolDir(fixture.root));
+    // The fixture tool folder ships no manifest, so no install runs and the
+    // halt names the missing package.json instead of an install command.
+    expect(halt.message).toContain(path.join(pagesWranglerToolDir(fixture.root), "package.json"));
+    expect(halt.message).not.toContain("bun install");
   }
-});
-
-test("the named install command installs the real 4.54.0 pin from another directory", async () => {
-  const fixture = await createFixture("wrangler-real-install", { wrangler: { kind: "none" } });
-  const toolDir = pagesWranglerToolDir(fixture.root);
-  await mkdir(toolDir, { recursive: true });
-  // Manifest and lockfile generate in the fixture root so the case holds in
-  // a checkout without .claude/tools (criterion 6's absent-folder condition);
-  // the shipped files' frozen install is proven by criterion 4's consumer.
-  await writeFile(path.join(toolDir, "package.json"), '{"private": true, "devDependencies": {"wrangler": "4.54.0"}}\n');
-  const lock = Bun.spawnSync({
-    cmd: ["bun", "install", "--lockfile-only", "--cwd", toolDir],
-    cwd: fixture.root,
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  expect(lock.exitCode).toBe(0);
-  const install = Bun.spawnSync({
-    cmd: ["bun", "install", "--frozen-lockfile", "--cwd", toolDir],
-    cwd: fixture.root,
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  expect(install.exitCode).toBe(0);
-  const probe = Bun.spawnSync({
-    cmd: [path.join(toolDir, "node_modules", ".bin", "wrangler"), "--version"],
-    stdout: "pipe",
-    stderr: "pipe",
-    env: { PATH: pathWithoutWrangler() },
-  });
-  expect(probe.exitCode).toBe(0);
-  expect(probe.stdout.toString()).toContain("4.54.0");
 });
 
 test("preflight halts WRANGLER_VERSION_MISMATCH on a wrong local version", async () => {
@@ -1828,7 +1799,8 @@ test("preflight halts WRANGLER_VERSION_MISMATCH on a wrong local version", async
     expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
     expect(halt.context.expected).toBe("4.54.0");
     expect(halt.context.actual).toBe("9.9.9");
-    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + pagesWranglerToolDir(fixture.root));
+    expect(halt.message).toContain(path.join(pagesWranglerToolDir(fixture.root), "package.json"));
+    expect(halt.message).not.toContain("bun install");
   }
 });
 
@@ -1850,7 +1822,101 @@ test("preflight halts WRANGLER_VERSION_MISMATCH carrying stderr and exit code", 
     const halt = error as DeployHalt;
     expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
     expect(halt.message).toContain("wrangler exploded");
+    expect(halt.message).toContain(path.join(pagesWranglerToolDir(fixture.root), "package.json"));
+    expect(halt.message).not.toContain("bun install");
     expect(halt.context.exit_code).toBe(3);
+  }
+});
+
+// wrangler-self-install criteria 2 and 3: a non-ok probe with a manifest
+// present runs one installer call and re-probes; the recording installer
+// returns failure so the second probe's status picks the halt code. With no
+// manifest no installer call is made and the halt names package.json.
+const writeToolManifest = async (fixture: Fixture): Promise<string> => {
+  const toolDir = pagesWranglerToolDir(fixture.root);
+  await writeFile(path.join(toolDir, "package.json"), '{"private": true, "devDependencies": {"wrangler": "4.54.0"}}\n');
+  return toolDir;
+};
+
+const recordingInstaller = (calls: string[], exitCode: number, output: string) =>
+  (root: string): { exitCode: number; output: string } => {
+    calls.push(root);
+    return { exitCode, output };
+  };
+
+test("install on a missing wrangler runs the installer then halts WRANGLER_NOT_INSTALLED with its output", async () => {
+  const fixture = await createFixture("self-install-missing", { wrangler: { kind: "none" } });
+  const toolDir = await writeToolManifest(fixture);
+  const calls: string[] = [];
+  try {
+    await withFixtureWranglerRoot(fixture, () =>
+      assertWranglerVersion("4.54.0", recordingInstaller(calls, 1, "install exploded")));
+    throw new Error("expected DeployHalt");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    const halt = error as DeployHalt;
+    expect(calls).toEqual([toolDir]);
+    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
+    expect(halt.message).toContain("install exploded");
+    expect(halt.message).toContain(path.join(fixture.binDir, "wrangler"));
+    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
+  }
+});
+
+test("install on a version mismatch runs the installer then halts WRANGLER_VERSION_MISMATCH with versions and output", async () => {
+  const fixture = await createFixture("self-install-mismatch", { wrangler: { kind: "static", stdout: "wrangler 9.9.9\n" } });
+  const toolDir = await writeToolManifest(fixture);
+  const calls: string[] = [];
+  try {
+    await withFixtureWranglerRoot(fixture, () =>
+      assertWranglerVersion("4.54.0", recordingInstaller(calls, 1, "install exploded")));
+    throw new Error("expected DeployHalt");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    const halt = error as DeployHalt;
+    expect(calls).toEqual([toolDir]);
+    expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
+    expect(halt.context.expected).toBe("4.54.0");
+    expect(halt.context.actual).toBe("9.9.9");
+    expect(halt.message).toContain("install exploded");
+    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
+  }
+});
+
+test("install on a crashed wrangler runs the installer then halts WRANGLER_VERSION_MISMATCH with probe stderr and output", async () => {
+  const fixture = await createFixture("self-install-failed", { wrangler: { kind: "static", stdout: "", stderr: "wrangler exploded", exit: 3 } });
+  const toolDir = await writeToolManifest(fixture);
+  const calls: string[] = [];
+  try {
+    await withFixtureWranglerRoot(fixture, () =>
+      assertWranglerVersion("4.54.0", recordingInstaller(calls, 1, "install exploded")));
+    throw new Error("expected DeployHalt");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    const halt = error as DeployHalt;
+    expect(calls).toEqual([toolDir]);
+    expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
+    expect(halt.context.exit_code).toBe(3);
+    expect(halt.message).toContain("wrangler exploded");
+    expect(halt.message).toContain("install exploded");
+    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
+  }
+});
+
+test("a tool folder without package.json makes no install call and halts naming the missing package.json", async () => {
+  const fixture = await createFixture("self-install-no-manifest", { wrangler: { kind: "none" } });
+  const calls: string[] = [];
+  try {
+    await withFixtureWranglerRoot(fixture, () =>
+      assertWranglerVersion("4.54.0", recordingInstaller(calls, 0, "unexpected install")));
+    throw new Error("expected DeployHalt");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    const halt = error as DeployHalt;
+    expect(calls).toHaveLength(0);
+    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
+    expect(halt.message).toContain(path.join(pagesWranglerToolDir(fixture.root), "package.json"));
+    expect(halt.message).not.toContain("bun install");
   }
 });
 

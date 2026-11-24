@@ -6,12 +6,14 @@
 // the leaf release — exit 0 with the site's own spec kept (before this
 // leaf: exit 1 on the dep.wrangler owned-name refusal, issue #692).
 //
-// C4: the same consumer's first pages preflight after the update halts
-// WRANGLER_NOT_INSTALLED naming `bun install --frozen-lockfile --cwd
-// <consumer>/.claude/tools/pages-wrangler`; the command run from another
-// directory installs the real 4.54.0 pin under a wrangler-free PATH; the
-// site's own node_modules/wrangler/bin/wrangler.js is byte-identical
-// across the update; a second `framework:update --check` exits 0.
+// C4 (rewritten by wrangler-self-install): the same consumer's first pages
+// preflight after the update installs the tool folder from the shipped
+// manifest and lock with no operator step — `assertWranglerVersion` exits
+// 0, the install line names the folder and the pinned version, and
+// node_modules/.bin/wrangler --version reports the real 4.54.0 pin under a
+// wrangler-free PATH; the site's own node_modules/wrangler/bin/wrangler.js
+// is byte-identical across the update; a second `framework:update --check`
+// exits 0.
 //
 // C6 scratch: a clone of the leaf head with the tool folder's
 // node_modules installed passes `skills:scan` and `lint`.
@@ -107,34 +109,38 @@ if (updatedPkg.devDependencies["wrangler"] !== "^4.125.0") {
 }
 process.stdout.write("consumer-updated-ok release=" + releaseSha + NL);
 
-// Criterion 4a: the first pages preflight on the updated consumer halts
-// naming the tool-folder install command. The probe imports the consumer's
-// own updated libraries, bound by CLAUDE_PROJECT_DIR.
+// Criterion 4a (rewritten by wrangler-self-install): the updated consumer's
+// tool folder holds the shipped package.json and bun.lock but no
+// node_modules. The first pages preflight installs from them itself and
+// passes: the probe imports the consumer's own updated libraries, bound by
+// CLAUDE_PROJECT_DIR, and must exit 0 after printing the install line that
+// names the folder and the pinned version. The hand-run install of the old
+// 4b is gone: the self-install is the one real registry install of the tool
+// folder.
+const toolDirAbs = path.join(consumerDir, TOOL_REL);
+if (!existsSync(path.join(toolDirAbs, "package.json"))) {
+  throw new Error("updated consumer missing the tool folder manifest");
+}
+if (!existsSync(path.join(toolDirAbs, "bun.lock"))) {
+  throw new Error("updated consumer missing the tool folder lockfile");
+}
+if (existsSync(path.join(toolDirAbs, "node_modules"))) {
+  throw new Error("fixture setup wrong: tool node_modules present before the preflight");
+}
 const probeScript =
   'const { assertWranglerVersion } = await import("./.claude/skills/dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts");\n' +
   'await assertWranglerVersion("4.54.0");\n';
 const preflight = spawnBun(["bun", "-e", probeScript], consumerDir, { CLAUDE_PROJECT_DIR: consumerDir });
-if (preflight.exitCode === 0) {
-  throw new Error("preflight passed with no tool-folder binary installed");
+if (preflight.exitCode !== 0) {
+  throw new Error("preflight failed to self-install and pass: exit=" + String(preflight.exitCode) + " out=" + preflight.stdout.slice(0, 500) + " err=" + preflight.stderr.slice(0, 800));
 }
-if (!preflight.stdout.includes("WRANGLER_NOT_INSTALLED") && !preflight.stderr.includes("WRANGLER_NOT_INSTALLED")) {
-  throw new Error("preflight halt missing WRANGLER_NOT_INSTALLED: " + (preflight.stdout + preflight.stderr).slice(0, 800));
-}
-const toolDirAbs = path.join(consumerDir, TOOL_REL);
-const installCmd = "bun install --frozen-lockfile --cwd " + toolDirAbs;
-if (!preflight.stdout.includes(installCmd) && !preflight.stderr.includes(installCmd)) {
-  throw new Error("preflight halt missing the named command " + JSON.stringify(installCmd) + ": " + (preflight.stdout + preflight.stderr).slice(0, 800));
-}
-
-// Criterion 4b: the named command runs from another directory and delivers
-// the real 4.54.0 pin.
-const install = spawnBun(["bun", "install", "--frozen-lockfile", "--cwd", toolDirAbs], tmpRoot);
-if (install.exitCode !== 0) {
-  throw new Error("tool-folder install failed: " + install.stderr.slice(0, 1000));
+const installLine = "installing wrangler 4.54.0 into " + toolDirAbs;
+if (!preflight.stdout.includes(installLine) && !preflight.stderr.includes(installLine)) {
+  throw new Error("preflight passed without the install line " + JSON.stringify(installLine) + ": " + (preflight.stdout + preflight.stderr).slice(0, 800));
 }
 const toolBin = path.join(toolDirAbs, "node_modules", ".bin", "wrangler");
 if (!existsSync(toolBin)) {
-  throw new Error("tool install produced no node_modules/.bin/wrangler");
+  throw new Error("self-install produced no node_modules/.bin/wrangler");
 }
 const version = spawnSync("/usr/bin/env", ["-i", "PATH=" + wranglerlessPath, toolBin, "--version"], { encoding: "utf8", timeout: SPAWN_TIMEOUT_MS });
 if ((version.status === null ? 1 : version.status) !== 0 || !(version.stdout ?? "").includes("4.54.0")) {
