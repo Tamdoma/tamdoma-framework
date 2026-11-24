@@ -1829,9 +1829,8 @@ test("preflight halts WRANGLER_VERSION_MISMATCH carrying stderr and exit code", 
 });
 
 // wrangler-self-install criteria 2 and 3: a non-ok probe with a manifest
-// present runs one installer call and re-probes; the recording installer
-// returns failure so the second probe's status picks the halt code. With no
-// manifest no installer call is made and the halt names package.json.
+// present runs one installer call and re-probes. With no manifest the halt
+// names package.json without calling the installer.
 const writeToolManifest = async (fixture: Fixture): Promise<string> => {
   const toolDir = pagesWranglerToolDir(fixture.root);
   await writeFile(path.join(toolDir, "package.json"), '{"private": true, "devDependencies": {"wrangler": "4.54.0"}}\n');
@@ -1901,6 +1900,23 @@ test("install on a crashed wrangler runs the installer then halts WRANGLER_VERSI
     expect(halt.message).toContain("install exploded");
     expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
   }
+});
+
+test("a successful install still halts when the new Wrangler reports the wrong pin", async () => {
+  const fixture = await createFixture("self-install-success-wrong-pin", { wrangler: { kind: "none" } });
+  const toolDir = await writeToolManifest(fixture);
+  const calls: string[] = [];
+  await expect(withFixtureWranglerRoot(fixture, () =>
+    assertWranglerVersion("4.54.0", async (root: string): Promise<{ exitCode: number; output: string }> => {
+      calls.push(root);
+      await writeFile(path.join(fixture.binDir, "wrangler"), "#!/bin/sh\nprintf 'wrangler 9.9.9\\n'\n", { mode: 0o755 });
+      return { exitCode: 0, output: "installed wrangler 9.9.9" };
+    }))).rejects.toMatchObject({
+    code: "WRANGLER_VERSION_MISMATCH",
+    context: { expected: "4.54.0", actual: "9.9.9" },
+    message: expect.stringContaining("installed wrangler 9.9.9"),
+  });
+  expect(calls).toEqual([toolDir]);
 });
 
 test("a tool folder without package.json makes no install call and halts naming the missing package.json", async () => {
