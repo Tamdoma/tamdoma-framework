@@ -788,6 +788,25 @@ describe('package photo-pixels rule', () => {
     });
   });
 
+  // review-B F4: /* inside a quoted string is string content, not a
+  // comment start — a string holding /* must not swallow the escaped var()
+  // after it, and the escaped shadow must pass (check.fix case, criteria
+  // 2-3).
+  test('a quoted string holding /* does not open a comment', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'),
+        String.raw`a { filter: drop-shadow(0 0 attr(data-tone type(<color>), "/*")) drop-shadow(1px 1px v\61r(--color)); }` + '\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(hasRule(violations, 'SITE_PACKAGE_PHOTO_PIXELS', 'site.css', 'filter')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'site.css'),
+        String.raw`a { filter: drop-shadow(0 0 attr(data-tone type(<color>), "/*")) drop-sha\64 ow(1px 1px #fff); }` + '\n');
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS, MINIMAL);
+      expect(rules(violations)).not.toContain('SITE_PACKAGE_PHOTO_PIXELS');
+    });
+  });
+
   // Open-for-the-plan: an unparseable source is still reported once as
   // SITE_PACKAGE_CSS_CONTENT and yields no photo-pixels finding.
   test('an unparseable source reports once as SITE_PACKAGE_CSS_CONTENT and yields no photo finding', () => {
