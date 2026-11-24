@@ -975,15 +975,29 @@ describe('stage 3: prep', () => {
       });
     }
 
+    const s4Replay = memoized(() => replayAreaAllocation({
+      request: s4Full(),
+      facts: localBusiness('s3', 'facts', 'local.md'),
+      wireframes: LOCAL_WIREFRAMES,
+      specs: S4_SPECS,
+      clear: specNames(S4_SPECS),
+    }));
+
     test('the real allocator on the recorded S4 request and S3 facts reproduces every recorded spec area_facts', () => {
-      const { specDir } = replayAreaAllocation({
-        request: s4Full(),
-        facts: localBusiness('s3', 'facts', 'local.md'),
-        wireframes: LOCAL_WIREFRAMES,
-        specs: S4_SPECS,
-        clear: specNames(S4_SPECS),
-      });
-      expectAreaAllocations(specDir, S4_SPECS);
+      expectAreaAllocations(s4Replay().specDir, S4_SPECS);
+    });
+
+    test('the recorded S4 Step 7 AREA FACTS block preserves the allocator output', () => {
+      const rec: RecordedSession = localSession('04-s4-prep');
+      const logPath: string = readJson<{ outputs: { log_path: string } }>(path.join(rec.dir, 'handoff.json')).outputs.log_path;
+      const logWrite: string = toolUsesOf(rec)
+        .filter(({ name }) => name === 'Bash')
+        .map(({ input }) => input.command ?? '')
+        .find((command) => command.split('\n', 1)[0].includes(logPath.slice(1))) ?? '';
+      const areaFacts: string = logWrite.split(/^#{1,6} /m)
+        .find((section) => section.split('\n', 1)[0].trim().toUpperCase() === 'AREA FACTS') ?? '';
+      const lines: string[] = areaFacts.split('\n').filter((line) => /^(SERVICE_ENTRY|ALLOCATED|EXHAUSTED|UNRESEARCHED) /.test(line));
+      expect(lines, logPath).toEqual(s4Replay().stdout.replace(/\n$/, '').split('\n'));
     });
 
     test('the real allocator on the recorded S7 request reproduces the rewrite with the held specs', () => {
