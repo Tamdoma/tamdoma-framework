@@ -717,18 +717,21 @@ test('C5: fresh-registration logs carry auto_renew_requested and approval.renewa
     try {
       let sentBody: { domain_name: string; auto_renew?: boolean } | null = null;
       const stub = registrarStub({
+        check: ([domain]) => ({
+          status: 200,
+          body: domainCheckFor(domain, { pricing: { currency: 'USD', registration_cost: '11.17', renewal_cost: '19.95' } })
+        }),
         post: (body) => { sentBody = body; return { status: 202, body: { success: true, result: { id: 'reg-fixture' } } }; },
         status: (domain) => scenario.statusReply(domain)
       });
-      try {
+      if (scenario.expected === 'succeeded') {
         await run(net, stub);
-      } catch {
-        // 'failed', 'action_required' and 'timeout' write the log then throw
-        // their own code; the log assertions below are the point.
+      } else {
+        await expect(run(net, stub)).rejects.toBeInstanceOf(DomainPurchaseHalt);
       }
       const log = readJson(logPath(net, 'site-1'));
       const approval = log.approval as Record<string, unknown>;
-      expect(approval.renewal_cost, scenario.name + ': approval.renewal_cost rides the quote').toBeCloseTo(11.17, 2);
+      expect(approval.renewal_cost, scenario.name + ': approval.renewal_cost rides the quote').toBe(19.95);
       const rr = log.registration_response as Record<string, unknown>;
       expect(rr !== null && typeof rr === 'object', scenario.name + ': registration_response written').toBe(true);
       expect(rr.terminal_status, scenario.name + ': terminal_status').toBe(scenario.expected);
@@ -736,24 +739,23 @@ test('C5: fresh-registration logs carry auto_renew_requested and approval.renewa
       expect(rr.auto_renew_requested, scenario.name + ': auto_renew_requested equals the sent body').toBe(sentBody!.auto_renew);
       expect('auto_renew_returned' in rr, scenario.name + ': auto_renew_returned is not written').toBe(false);
       expect('expires_at' in rr, scenario.name + ': expires_at is not written').toBe(false);
+
+      if (scenario.expected === 'timeout') {
+        const reconcile = registrarStub({});
+        await run(net, reconcile);
+        expect(registrationPosts(reconcile.calls)).toHaveLength(0);
+        const reconciledLog: Record<string, unknown> = readJson(logPath(net, 'site-1'));
+        expect(reconciledLog.approval).toMatchObject({ renewal_cost: 19.95 });
+        const reconciledResponse = reconciledLog.registration_response as Record<string, unknown>;
+        expect(reconciledResponse.terminal_status).toBe('succeeded');
+        expect(reconciledResponse.auto_renew_requested).toBe(true);
+        expect(reconciledResponse.auto_renew_requested).toBe(sentBody!.auto_renew);
+        expect('auto_renew_returned' in reconciledResponse).toBe(false);
+        expect('expires_at' in reconciledResponse).toBe(false);
+      }
     } finally {
       rmSync(net.root, { recursive: true, force: true });
     }
-  }
-  const reconcile = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' }]);
-  try {
-    purchaseLog(reconcile, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:gate-fixture-1', registration_cost: 11.17, renewal_cost: 11.17, currency: 'USD' } });
-    const stub = registrarStub({});
-    await run(reconcile, stub);
-    const rr = readJson(logPath(reconcile, 'site-1')).registration_response as Record<string, unknown>;
-    expect(rr.terminal_status).toBe('succeeded');
-    expect(rr.auto_renew_requested, 'the reconciled write carries the requested flag').toBe(true);
-    expect('auto_renew_returned' in rr).toBe(false);
-    expect('expires_at' in rr).toBe(false);
-    const approval = readJson(logPath(reconcile, 'site-1')).approval as Record<string, unknown>;
-    expect(approval.renewal_cost, 'the reconciled log keeps its recorded renewal_cost').toBeCloseTo(11.17, 2);
-  } finally {
-    rmSync(reconcile.root, { recursive: true, force: true });
   }
 });
 
