@@ -87,11 +87,15 @@ export async function checkEarlyDomains(input: EarlyCheckInput, deps: EarlyCheck
   }
 
   // Step 1, before any call: one token read per distinct assigned pool
-  // entry. A missing token is a problem for every site that account serves;
-  // all accounts stop before any call when a token is missing.
+  // entry that serves a new-mode name. A missing token is a problem for
+  // every site that account serves; all accounts stop before any call when
+  // a token is missing. Accounts serving only existing-mode sites never
+  // read a token: adoption makes no Registrar call, so a mixed network is
+  // not failed on an account whose names need no check.
   const assignments = assignedHostingAccounts(input.config, input.ledger, workSet.map((site) => site.site_id));
   const byAccount = new Map<CfHostingPoolEntry, typeof workSet>();
   for (const site of workSet) {
+    if (site.domain.mode !== 'new') continue;
     const entry = assignments.get(site.site_id) as CfHostingPoolEntry;
     const bucket = byAccount.get(entry);
     if (bucket === undefined) byAccount.set(entry, [site]);
