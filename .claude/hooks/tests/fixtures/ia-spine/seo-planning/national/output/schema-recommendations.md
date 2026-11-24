@@ -3,34 +3,36 @@ created: 2026-11-24
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
-project: Ledgerline Payroll national website
+project: national
 business_type: B2B
 business_schema_type: Organization
 status: complete
 ---
 
-# Schema Recommendations: Ledgerline Payroll national website
+# Schema Recommendations: Ledgerline Payroll (national)
 
-> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md` (version 1.0.2).
+> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md` (version 1.0.2). See that file for the authoritative templates.
 
 ## Overview
 
-This document provides JSON-LD structured data recommendations for each national template type. Every page includes the Organization entity alongside page-specific schemas in a single `@graph` array, so all `@id` references resolve on the same page.
+This document provides JSON-LD structured data recommendations for each national template type. Every page carries the Organization entity alongside its page-specific schema in a single `@graph` array, so every `@id` reference resolves on the same page.
 
-**Business Type:** B2B (`facts/market.yaml#business_model`)
+**Business Type:** B2B (`facts/market.yaml#business_model`, `business/info.md`)
 **Page Plan:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
 **Wireframes:** /.spec/workspaces/website/deliverables/architecture/wireframes/national/
 
-| Route | template_type | Bound template | Schema types |
-|-------|---------------|----------------|--------------|
-| / | HOME | HOME | Organization (full), WebSite, WebPage, BreadcrumbList |
-| /solutions/payroll-processing | SOLUTION | SOLUTION | Organization (compact), WebPage, BreadcrumbList, SoftwareApplication |
+| Route | Template type | Bound template | Primary schema |
+|-------|---------------|----------------|----------------|
+| / | HOME | HOME | Organization (full), WebSite |
+| /solutions/payroll-processing | SOLUTION | SOLUTION | SoftwareApplication |
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page carries the Organization entity with the same `@id` (`[site-url]#organization`). Only the property depth varies: full on HOME, compact (name, url) elsewhere. National scope uses Organization, never a LocalBusiness subtype.
+Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page therefore includes the Organization entity. The `@id` stays `[site-url]#organization` on every page. Only the property depth varies: full on HOME, compact (`name`, `url`) elsewhere.
+
+National scope uses `Organization`, never a LocalBusiness subtype. FAQPage is not used: FAQ rich results stopped 2026-05, so the home page `faq` section gets no FAQPage entity.
 
 ---
 
@@ -38,9 +40,9 @@ Google processes structured data page by page and cannot resolve cross-page `@id
 
 ### HOME Template
 
-**Schema Type:** Organization (full) + WebSite + WebPage + BreadcrumbList
+**Schema Type:** Organization (full) + WebSite + WebPage + BreadcrumbList in `@graph`
 
-WebSite carries no `potentialAction` SearchAction: no site search exists in the page plan. Add one only when site search ships.
+The WebSite entity carries no `potentialAction` (SearchAction). No business record or page plan route describes site search.
 
 ```json
 {
@@ -53,7 +55,11 @@ WebSite carries no `potentialAction` SearchAction: no site search exists in the 
       "url": "[site-url]",
       "logo": { "@type": "ImageObject", "url": "[logo-url]" },
       "sameAs": ["[social-urls]"],
-      "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer service",
+        "availableLanguage": "English"
+      }
     },
     {
       "@type": "WebSite",
@@ -64,14 +70,16 @@ WebSite carries no `potentialAction` SearchAction: no site search exists in the 
     },
     {
       "@type": "WebPage",
-      "@id": "[site-url]#webpage",
-      "url": "[site-url]",
+      "@id": "[current-url]#webpage",
+      "url": "[current-url]",
+      "name": "[page-name]",
       "isPartOf": { "@id": "[site-url]#website" },
-      "about": { "@id": "[site-url]#organization" }
+      "about": { "@id": "[site-url]#organization" },
+      "breadcrumb": { "@id": "[current-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "[site-url]#breadcrumb",
+      "@id": "[current-url]#breadcrumb",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
       ]
@@ -84,9 +92,9 @@ WebSite carries no `potentialAction` SearchAction: no site search exists in the 
 
 ### SOLUTION Template
 
-**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication in `@graph`
 
-B2B rule: SoftwareApplication, since `business/info.md` names Ledgerline Payroll as payroll and HR software. `applicationCategory` is the schema.org value `BusinessApplication`. The provider link uses `publisher`, because `brand` is not a SoftwareApplication property. The breadcrumb has two levels: the page plan has no `/solutions` route, so a middle item would link to a page that does not exist.
+B2B software (`business/info.md`: payroll and HR software), so SoftwareApplication, not Product. The trail is Home > page: `/solutions` is the page plan's `tree_parent` but is not a planned route, so it gets no breadcrumb item.
 
 ```json
 {
@@ -102,14 +110,16 @@ B2B rule: SoftwareApplication, since `business/info.md` names Ledgerline Payroll
       "@type": "WebPage",
       "@id": "[current-url]#webpage",
       "url": "[current-url]",
-      "mainEntity": { "@id": "[current-url]#product" }
+      "name": "[page-name]",
+      "mainEntity": { "@id": "[current-url]#product" },
+      "breadcrumb": { "@id": "[current-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[current-url]#breadcrumb",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[solution-name]", "item": "[current-url]" }
+        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
       ]
     },
     {
@@ -118,8 +128,7 @@ B2B rule: SoftwareApplication, since `business/info.md` names Ledgerline Payroll
       "name": "[solution-name]",
       "description": "[solution-description]",
       "url": "[current-url]",
-      "applicationCategory": "BusinessApplication",
-      "publisher": { "@id": "[site-url]#organization" }
+      "brand": { "@id": "[site-url]#organization" }
     }
   ]
 }
@@ -127,132 +136,27 @@ B2B rule: SoftwareApplication, since `business/info.md` names Ledgerline Payroll
 
 ---
 
-### INDUSTRY Template (no planned route)
+### Other National Templates
 
-**Schema Type:** Organization (compact) + WebPage with `about` + BreadcrumbList
+No page plan route binds these yet. Their full graphs are in the machine plan below.
 
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-    { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "about": { "@type": "Thing", "name": "[industry-name]" } },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[current-url]#breadcrumb",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
-        { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
-      ]
-    }
-  ]
-}
-```
+| Template | Primary schema | Secondary schema | Notes |
+|----------|----------------|------------------|-------|
+| INDUSTRY | WebPage | BreadcrumbList, Organization (compact) | WebPage `about` names the industry |
+| RESOURCE | Article | WebPage, BreadcrumbList, Organization (compact) | Use BlogPosting instead of Article for date-driven blog posts. Company author is acceptable for B2B. |
+| CASE-STUDY | Article | WebPage, BreadcrumbList, Organization (compact) | `about` names the customer |
+| PRICING | WebPage | BreadcrumbList, Organization (compact) | No Product schema on a pricing overview |
+| SECONDARY-ABOUT | AboutPage | BreadcrumbList, Organization (compact) | `about` references the on-page Organization |
+| SECONDARY-CONTACT | ContactPage | BreadcrumbList, Organization (compact) | Organization mirrors the HOME `contactPoint` |
+| SECONDARY-OTHER | WebPage | BreadcrumbList, Organization (compact) | Legal, careers and similar pages |
 
-### RESOURCE Template (no planned route)
-
-**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + Article. Use BlogPosting for date-driven posts.
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-    { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "mainEntity": { "@id": "[current-url]#article" } },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[current-url]#breadcrumb",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
-        { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
-      ]
-    },
-    {
-      "@type": "Article",
-      "@id": "[current-url]#article",
-      "headline": "[headline]",
-      "author": { "@id": "[site-url]#organization" },
-      "publisher": { "@id": "[site-url]#organization" },
-      "datePublished": "[date-published]",
-      "dateModified": "[date-modified]"
-    }
-  ]
-}
-```
-
-### CASE-STUDY Template (no planned route)
-
-**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + Article with `about` naming the customer
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-    { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "mainEntity": { "@id": "[current-url]#article" } },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[current-url]#breadcrumb",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
-        { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
-      ]
-    },
-    {
-      "@type": "Article",
-      "@id": "[current-url]#article",
-      "headline": "[headline]",
-      "author": { "@id": "[site-url]#organization" },
-      "datePublished": "[date-published]",
-      "about": { "@type": "Organization", "name": "[customer-name]" }
-    }
-  ]
-}
-```
-
-### PRICING Template (no planned route)
-
-**Schema Type:** Organization (compact) + WebPage + BreadcrumbList. No Product schema on a pricing overview.
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-    { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "about": { "@id": "[site-url]#organization" } },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[current-url]#breadcrumb",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
-      ]
-    }
-  ]
-}
-```
-
-### SECONDARY Templates (no planned route)
-
-**About (SECONDARY-ABOUT):** Organization (compact) + AboutPage + BreadcrumbList. **Contact (SECONDARY-CONTACT):** Organization (compact, with `contactPoint`) + ContactPage + BreadcrumbList. **Other (SECONDARY-OTHER):** Organization (compact) + WebPage + BreadcrumbList. The exact graphs are in the machine plan below.
-
----
-
-## Not Recommended
-
-- **FAQPage:** not used. FAQ rich results stopped in 2026-05, so the HOME `faq` section gets no FAQPage entity.
-- **Offers on SoftwareApplication:** omitted. `facts/trust.yaml#pricing_stance` states per-employee monthly pricing with no figure, and no pricing route is planned. Add an `offers` entity once a published price exists. Without `offers` the SoftwareApplication is semantic only and not eligible for a software rich result.
-- **Review / AggregateRating:** not used (B2B rule, and no record holds reviews).
-- **LocalBusiness:** not used (national scope). The served states in `business/info.md` do not change the root type.
+No AggregateRating or Review schema on any template: B2B, and no business record holds reviews.
 
 ---
 
 ## Machine Plan
 
-The marked block below is the only machine-read region of this document. The examples above are human documentation.
+This artifact carries exactly one marked machine plan block, placed after the prose and before the sources block. The block between the marker and its closing fence is the only machine-read region of this document.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -266,12 +170,12 @@ The marked block below is the only machine-read region of this document. The exa
     "logo-url",
     "social-urls",
     "current-url",
+    "page-name",
     "solution-name",
     "solution-description",
-    "page-name",
-    "parent-name",
-    "parent-url",
     "industry-name",
+    "parent-section",
+    "parent-url",
     "headline",
     "date-published",
     "date-modified",
@@ -298,14 +202,16 @@ The marked block below is the only machine-read region of this document. The exa
         },
         {
           "@type": "WebPage",
-          "@id": "[site-url]#webpage",
-          "url": "[site-url]",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
           "isPartOf": { "@id": "[site-url]#website" },
-          "about": { "@id": "[site-url]#organization" }
+          "about": { "@id": "[site-url]#organization" },
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
-          "@id": "[site-url]#breadcrumb",
+          "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
           ]
@@ -315,13 +221,20 @@ The marked block below is the only machine-read region of this document. The exa
     "SOLUTION": {
       "graph": [
         { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-        { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "mainEntity": { "@id": "[current-url]#product" } },
+        {
+          "@type": "WebPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "mainEntity": { "@id": "[current-url]#product" },
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[solution-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
           ]
         },
         {
@@ -330,21 +243,27 @@ The marked block below is the only machine-read region of this document. The exa
           "name": "[solution-name]",
           "description": "[solution-description]",
           "url": "[current-url]",
-          "applicationCategory": "BusinessApplication",
-          "publisher": { "@id": "[site-url]#organization" }
+          "brand": { "@id": "[site-url]#organization" }
         }
       ]
     },
     "INDUSTRY": {
       "graph": [
         { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-        { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "about": { "@type": "Thing", "name": "[industry-name]" } },
+        {
+          "@type": "WebPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "about": { "@type": "Thing", "name": "[industry-name]" },
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
             { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
           ]
         }
@@ -353,13 +272,20 @@ The marked block below is the only machine-read region of this document. The exa
     "RESOURCE": {
       "graph": [
         { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-        { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "mainEntity": { "@id": "[current-url]#article" } },
+        {
+          "@type": "WebPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "mainEntity": { "@id": "[current-url]#article" },
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
             { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
           ]
         },
@@ -377,13 +303,20 @@ The marked block below is the only machine-read region of this document. The exa
     "CASE-STUDY": {
       "graph": [
         { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-        { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "mainEntity": { "@id": "[current-url]#article" } },
+        {
+          "@type": "WebPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "mainEntity": { "@id": "[current-url]#article" },
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
             { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
           ]
         },
@@ -400,7 +333,13 @@ The marked block below is the only machine-read region of this document. The exa
     "PRICING": {
       "graph": [
         { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-        { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]", "about": { "@id": "[site-url]#organization" } },
+        {
+          "@type": "WebPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
@@ -414,7 +353,14 @@ The marked block below is the only machine-read region of this document. The exa
     "SECONDARY-ABOUT": {
       "graph": [
         { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-        { "@type": "AboutPage", "@id": "[current-url]#webpage", "url": "[current-url]", "about": { "@id": "[site-url]#organization" } },
+        {
+          "@type": "AboutPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "about": { "@id": "[site-url]#organization" },
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
@@ -434,7 +380,14 @@ The marked block below is the only machine-read region of this document. The exa
           "url": "[site-url]",
           "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
         },
-        { "@type": "ContactPage", "@id": "[current-url]#webpage", "url": "[current-url]", "about": { "@id": "[site-url]#organization" } },
+        {
+          "@type": "ContactPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "about": { "@id": "[site-url]#organization" },
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
@@ -448,7 +401,13 @@ The marked block below is the only machine-read region of this document. The exa
     "SECONDARY-OTHER": {
       "graph": [
         { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
-        { "@type": "WebPage", "@id": "[current-url]#webpage", "url": "[current-url]" },
+        {
+          "@type": "WebPage",
+          "@id": "[current-url]#webpage",
+          "url": "[current-url]",
+          "name": "[page-name]",
+          "breadcrumb": { "@id": "[current-url]#breadcrumb" }
+        },
         {
           "@type": "BreadcrumbList",
           "@id": "[current-url]#breadcrumb",
@@ -463,14 +422,15 @@ The marked block below is the only machine-read region of this document. The exa
   "routes": {
     "/": {
       "template": "HOME",
-      "tokens": { "business-name": "Ledgerline Payroll" }
+      "tokens": { "business-name": "Ledgerline Payroll", "page-name": "Home" }
     },
     "/solutions/payroll-processing": {
       "template": "SOLUTION",
       "tokens": {
         "business-name": "Ledgerline Payroll",
+        "page-name": "Payroll Processing",
         "solution-name": "Payroll Processing",
-        "solution-description": "Runs weekly, biweekly and monthly payroll with direct deposit."
+        "solution-description": "Weekly, biweekly and monthly payroll with direct deposit."
       }
     }
   }
@@ -481,8 +441,6 @@ The marked block below is the only machine-read region of this document. The exa
 
 ## Schema Sources
 
-Each top-level entity of each planned route's template cites a section of that route or a business record.
-
 <!-- schema-sources:v1 -->
 ```json
 {
@@ -490,8 +448,8 @@ Each top-level entity of each planned route's template cites a section of that r
     "/": {
       "[site-url]#organization": { "fact": "business/info.md" },
       "[site-url]#website": { "fact": "business/info.md" },
-      "[site-url]#webpage": { "section": "hero" },
-      "[site-url]#breadcrumb": { "section": "hero" }
+      "[current-url]#webpage": { "section": "hero" },
+      "[current-url]#breadcrumb": { "section": "hero" }
     },
     "/solutions/payroll-processing": {
       "[site-url]#organization": { "fact": "business/info.md" },
@@ -509,16 +467,17 @@ Each top-level entity of each planned route's template cites a section of that r
 
 1. **Self-contained pages:** Every page includes the Organization entity and its page-specific schema in one `@graph`.
 2. **Machine plan:** `templates.<NAME>.graph` is the entity array downstream tooling emits for routes bound to that template.
-3. **Consistent @id:** The Organization `@id` is always `[site-url]#organization`.
+3. **Consistent @id:** The Organization `@id` is always `[site-url]#organization`. On HOME, `[current-url]` equals `[site-url]`.
 4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
-5. **Entity ordering:** Organization first, then the entities that reference it.
-6. **Validation:** After substituting all tokens, JSON-encode values and validate with `JSON.parse()`, the [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
+5. **Entity ordering:** The Organization comes first in every `@graph`, then the entities that reference it.
+6. **Validation:** After substituting all tokens, JSON-encode values and validate with `JSON.parse()`, the [Google Rich Results Test](https://search.google.com/test/rich-results) or the [Schema.org Validator](https://validator.schema.org/).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 9 national template types, 2 bound routes
+- **Deliverable:** Schema recommendations for all national template types, two bound routes
 - **Next Skill:** dev-build-astro
 - **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Open token values:** No business record holds the site URL (`site-url`, `current-url`), a logo URL (`logo-url`) or social profiles (`social-urls`). Supply them at build. If no social profiles exist, drop `sameAs` rather than fill it.
+- **Unfilled tokens:** No business record gives the site URL, logo URL or social profile URLs. `[site-url]`, `[current-url]`, `[logo-url]` and `[social-urls]` must be supplied before build. If the client has no social profiles, drop `sameAs` from the HOME Organization rather than fill it.
+- **No offers on SoftwareApplication:** `facts/trust.yaml#pricing_stance` states per-employee monthly pricing with no figures, so the SOLUTION graph carries no `offers`. Add `offers` once a price record exists.

@@ -3,13 +3,13 @@ created: 2026-11-24
 skill: test-audit-technical-seo
 mode: planning
 version: 2.0.0
-project: Ledgerline Payroll national website
+project: national
 business_name: Ledgerline Payroll
 business_type: B2B
 status: complete
 ---
 
-# SEO Meta Mapping: Ledgerline Payroll national website
+# SEO Meta Mapping: Ledgerline Payroll (national)
 
 ## Overview
 
@@ -36,8 +36,8 @@ This document provides the title tag, meta description and H1 for every route in
 
 | Page URL | Title Tag | Meta Description | H1 |
 |----------|-----------|------------------|----|
-| / | Payroll Services for Small Business \| Ledgerline Payroll | Payroll services for small business from Ledgerline. A registered IRS reporting agent that pays any tax penalty its own filing error causes. Book a demo. | Payroll Services and HR Software for Small Businesses |
-| /solutions/payroll-processing | Payroll Processing for Small Employers \| Ledgerline Payroll | Discover Ledgerline payroll processing features: weekly, biweekly or monthly pay runs with direct deposit, plus payroll tax filing. Book your demo today. | Small Business Payroll Processing Services With Direct Deposit |
+| / | Payroll Services for Small Business \| Ledgerline Payroll | Payroll services and HR software for small business, from a registered IRS reporting agent that pays any tax penalty its own filing error causes. Book a demo. | Small Business Payroll Services and HR Software |
+| /solutions/payroll-processing | Payroll Processing for Small Business \| Ledgerline Payroll | Discover payroll processing features for small business: weekly, biweekly or monthly pay runs with direct deposit and payroll tax filing. Request a demo. | Payroll Processing Services for Small Business |
 
 ---
 
@@ -49,12 +49,10 @@ This document provides the title tag, meta description and H1 for every route in
 |-------|-------|-------|
 | **URL** | / | - |
 | **Template** | HOME | - |
-| **Target Keyword** | payroll services for small business | - |
+| **Target Keyword** | payroll services for small business | page brief read `united-states--payroll-services-for-small-business` |
 | **Title Tag** | Payroll Services for Small Business \| Ledgerline Payroll | 56 |
-| **Meta Description** | Payroll services for small business from Ledgerline. A registered IRS reporting agent that pays any tax penalty its own filing error causes. Book a demo. | 153 |
-| **H1** | Payroll Services and HR Software for Small Businesses | - |
-
-Sources: "HR software" and "small employers" from `business/info.md`. Reporting agent and penalty guarantee from `facts/trust.yaml` (`licences`, `guarantees`). "Book a demo" is the `demo-cta` section, the site's primary conversion.
+| **Meta Description** | Payroll services and HR software for small business, from a registered IRS reporting agent that pays any tax penalty its own filing error causes. Book a demo. | 158 |
+| **H1** | Small Business Payroll Services and HR Software | - |
 
 ---
 
@@ -64,22 +62,31 @@ Sources: "HR software" and "small employers" from `business/info.md`. Reporting 
 |-------|-------|-------|
 | **URL** | /solutions/payroll-processing | - |
 | **Template** | SOLUTION | - |
-| **Target Keyword** | payroll services for small business | - |
-| **Title Tag** | Payroll Processing for Small Employers \| Ledgerline Payroll | 59 |
-| **Meta Description** | Discover Ledgerline payroll processing features: weekly, biweekly or monthly pay runs with direct deposit, plus payroll tax filing. Book your demo today. | 153 |
-| **H1** | Small Business Payroll Processing Services With Direct Deposit | - |
+| **Target Keyword** | payroll services for small business | page brief read `united-states--payroll-services-for-small-business`; page plan keyword is `payroll processing services` |
+| **Title Tag** | Payroll Processing for Small Business \| Ledgerline Payroll | 58 |
+| **Meta Description** | Discover payroll processing features for small business: weekly, biweekly or monthly pay runs with direct deposit and payroll tax filing. Request a demo. | 153 |
+| **H1** | Payroll Processing Services for Small Business | - |
 
-Sources: pay schedules and direct deposit from `solutions/payroll-processing.md`. Payroll tax filing from `solutions/payroll-tax-filing.md`, which the `feature-grid` section links. The target keyword is the page brief's read query. The page plan's `keyword` for this route is "payroll processing services", which the title and H1 also cover.
+---
+
+## Summary
+
+| Measure | Value |
+|---------|-------|
+| Plan records | 2 (`/`, `/solutions/payroll-processing`) |
+| Title lengths | `/` 56, `/solutions/payroll-processing` 58 (cap 60) |
+| Description lengths | `/` 158, `/solutions/payroll-processing` 153 (cap 160) |
+| plan_violations | none |
 
 ---
 
 ## Title Tag Guidelines Applied
 
-The SEO title names the page's main concepts and entities, not necessarily as an exact match, and is persuasive.
+The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
 
 - **Brand:** Included at end with separator (` | `)
 - **Uniqueness:** Each page has distinct title
-- **No geographic modifiers:** The served states in `business/info.md` stay out of titles, descriptions and H1s (national scope)
+- **No geographic modifiers:** National scope. The New York, New Jersey and Pennsylvania service area stays out of titles, descriptions and H1s.
 
 ---
 
@@ -88,23 +95,10 @@ The SEO title names the page's main concepts and entities, not necessarily as an
 All descriptions follow these principles:
 
 1. **Length:** 150-160 characters (optimal for SERP display)
-2. **Call to action:** Each ends with the demo call to action
+2. **Call to action:** Book or request a demo, the site's primary conversion (`demo-cta` section)
 3. **Keywords:** Included naturally, not stuffed
 4. **Uniqueness:** Each page has distinct description
-5. **Compelling:** Each states a record-backed fact (IRS reporting agent and penalty guarantee on HOME, pay schedules and direct deposit on SOLUTION)
-
----
-
-## Summary
-
-Generated by `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>`.
-
-| Route | Title Chars | Description Chars | H1 | Target Keyword |
-|-------|-------------|-------------------|----|----------------|
-| / | 56 | 153 | Payroll Services and HR Software for Small Businesses | payroll services for small business |
-| /solutions/payroll-processing | 59 | 153 | Small Business Payroll Processing Services With Direct Deposit | payroll services for small business |
-
-**Plan violations:** none (`plan_violations: []`)
+5. **Facts only:** Every claim comes from a business record (`business/info.md`, `facts/trust.yaml`, `solutions/payroll-processing.md`, `solutions/payroll-tax-filing.md`)
 
 ---
 
@@ -113,4 +107,4 @@ Generated by `node .claude/skills/test-verify/scripts/meta-plan-summary.js --map
 - **Deliverable:** Meta mapping for 2 pages
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** H1 families: the two routes have different page-plan roles (`home`, `offering`), so each is its own family of one. Pipes inside titles are escaped (`\|`) for the markdown table; the rendered title uses a plain ` | `.
+- **Notes:** Both routes share the target keyword `payroll services for small business` because both page briefs cite the same read. The solution page's title and H1 lead with payroll processing, the page plan keyword, so the two pages do not compete for the same head term.
