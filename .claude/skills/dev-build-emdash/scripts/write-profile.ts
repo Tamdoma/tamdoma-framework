@@ -34,6 +34,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { parse, type HTMLElement } from "node-html-parser";
+import ts from "typescript";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
 import { loadAnalyticsHeaders } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { resolveEmdashAccount } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
@@ -203,6 +204,195 @@ function extractLayoutMarkup(staticDir: string | null): { head: string; body: st
   const join = (tags: Map<string, string>, common: Set<string>): string =>
     [...tags.entries()].filter(([sig]) => common.has(sig)).map(([, html]) => html).join("");
   return { head: join(indexTags.head, commonHead), body: join(indexTags.body, commonBody), banner: commonBanner ?? "" };
+}
+
+/** Names the generated pattern frontmatter already binds, including its
+ *  imported locals: overlay mount expressions may reference them without
+ *  hoisting a source statement. */
+const PATTERN_FRONTMATTER_BOUND = new Set<string>([
+  "seo", "siteName", "nav", "footerNav", "chrome", "favicon", "lang",
+  "JSON_LD_BY_ROUTE", "jsonLdBlocks", "ANALYTICS_HEAD", "ANALYTICS_BODY",
+  "ANALYTICS_BANNER", "SOCIAL_IMAGE_ORIGIN", "socialBase", "socialImage",
+  "Header", "MobileNav", "Footer", "ActionBar", "ContactPopup", "Fragment",
+  "SeoMeta", "NavigationSpec", "SiteChrome",
+]);
+
+/** Ambient identifiers available without any binding. */
+const AMBIENT_NAMES = new Set<string>([
+  "Astro", "URL", "Date", "process", "console", "JSON", "Math", "String",
+  "Number", "Boolean", "Array", "Object", "Promise", "encodeURIComponent",
+  "Map", "Set", "RegExp", "Error", "Symbol", "Intl", "structuredClone",
+  "BigInt", "NaN", "Infinity", "undefined", "import",
+]);
+
+/** Split an .astro source on its first two `---` fence lines. */
+function splitAstroFrontmatter(source: string): { frontmatter: string; body: string } {
+  const fences = [...source.matchAll(/^---[ \t]*$/gm)];
+  const open = fences[0];
+  const close = fences[1];
+  if (open === undefined || close === undefined || open.index === undefined || close.index === undefined) {
+    return { frontmatter: "", body: source };
+  }
+  return {
+    frontmatter: source.slice(open.index + open[0].length, close.index),
+    body: source.slice(close.index + close[0].length),
+  };
+}
+
+/** Every local name a frontmatter statement binds. */
+function statementBoundNames(stmt: ts.Statement, out: Set<string>): void {
+  if (ts.isImportDeclaration(stmt)) {
+    const clause = stmt.importClause;
+    if (clause === undefined) return;
+    if (clause.name !== undefined) out.add(clause.name.text);
+    const bindings = clause.namedBindings;
+    if (bindings === undefined) return;
+    if (ts.isNamespaceImport(bindings)) {
+      out.add(bindings.name.text);
+      return;
+    }
+    for (const spec of bindings.elements) {
+      if (!spec.isTypeOnly) out.add(spec.name.text);
+    }
+    return;
+  }
+  if (ts.isVariableStatement(stmt)) {
+    for (const decl of stmt.declarationList.declarations) bindingNameIdentifiers(decl.name, out);
+    return;
+  }
+  if ((ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt) || ts.isInterfaceDeclaration(stmt)
+    || ts.isTypeAliasDeclaration(stmt) || ts.isEnumDeclaration(stmt)) && stmt.name !== undefined) {
+    out.add(stmt.name.text);
+  }
+}
+
+/** Every name a binding pattern binds, destructured paths included. */
+function bindingNameIdentifiers(name: ts.BindingName, out: Set<string>): void {
+  if (ts.isIdentifier(name)) {
+    out.add(name.text);
+    return;
+  }
+  for (const el of name.elements) {
+    if (ts.isBindingElement(el)) bindingNameIdentifiers(el.name, out);
+  }
+}
+
+/** Names bound anywhere inside a subtree: declarations and parameters. */
+function subtreeBoundNames(node: ts.Node, out: Set<string>): void {
+  const visit = (n: ts.Node): void => {
+    if (ts.isVariableDeclaration(n) || ts.isParameter(n)) {
+      bindingNameIdentifiers(n.name, out);
+    } else if (ts.isImportDeclaration(n)) {
+      statementBoundNames(n, out);
+    } else if ((ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n) || ts.isInterfaceDeclaration(n)
+      || ts.isTypeAliasDeclaration(n) || ts.isEnumDeclaration(n) || ts.isModuleDeclaration(n)) && n.name !== undefined) {
+      out.add(n.name.text);
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(node);
+}
+
+/** An identifier is a use unless its parent puts it in a non-value
+ *  position: property name, object key, label, binding name, or the name
+ *  slot of any declaration node. */
+function isNonUsePosition(id: ts.Identifier): boolean {
+  const p = id.parent;
+  if (p === undefined) return false;
+  if (ts.isShorthandPropertyAssignment(p)) return false;
+  if (ts.isPropertyAccessExpression(p)) return p.name === id;
+  if (ts.isQualifiedName(p)) return p.right === id;
+  if (ts.isBreakOrContinueStatement(p) || ts.isLabeledStatement(p)) return p.label === id;
+  if (ts.isBindingElement(p) || ts.isImportSpecifier(p)) return true;
+  if (ts.isExportSpecifier(p)) return p.name === id;
+  return (p as { name?: ts.Node }).name === id;
+}
+
+/** Identifiers a subtree reads but does not itself bind. */
+function freeIdentifiers(node: ts.Node): Set<string> {
+  const bound = new Set<string>();
+  subtreeBoundNames(node, bound);
+  const free = new Set<string>();
+  const visit = (n: ts.Node): void => {
+    if (ts.isIdentifier(n) && !bound.has(n.text) && !isNonUsePosition(n)) free.add(n.text);
+    ts.forEachChild(n, visit);
+  };
+  visit(node);
+  return free;
+}
+
+/** Index just past the tag's closing `>` for the tag opening at `start`,
+ *  skipping `>` inside quoted attributes and `{...}` expressions; -1 when
+ *  the tag never terminates. */
+function tagEndIndex(text: string, start: number): number {
+  let quote: string | null = null;
+  let depth = 0;
+  for (let i = start + 1; i < text.length; i++) {
+    const c = text.charAt(i);
+    if (quote !== null) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") { quote = c; continue; }
+    if (c === "{") { depth++; continue; }
+    if (c === "}") { depth--; continue; }
+    if (c === ">" && depth === 0) return i + 1;
+  }
+  return -1;
+}
+
+/** Contents of every top-level `{...}` in text[start, end). Quoted spans
+ *  are skipped when skipQuotes (inside a tag) or inside any expression. */
+function braceExpressions(text: string, start: number, end: number, skipQuotes: boolean): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let exprStart = -1;
+  let quote: string | null = null;
+  for (let i = start; i < end; i++) {
+    const c = text.charAt(i);
+    if (quote !== null) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if ((skipQuotes || depth > 0) && (c === '"' || c === "'" || c === "`")) { quote = c; continue; }
+    if (c === "{") {
+      if (depth === 0) exprStart = i;
+      depth++;
+      continue;
+    }
+    if (c === "}") {
+      depth--;
+      if (depth === 0 && exprStart !== -1) {
+        out.push(text.slice(exprStart + 1, i));
+        exprStart = -1;
+      }
+    }
+  }
+  return out;
+}
+
+/** The first `<local .../>` (or paired `<local>...</local>`) element in a
+ *  layout body, plus the `{...}` expression texts it carries. */
+function findMountElement(body: string, local: string): { text: string; expressions: string[] } | null {
+  const open = new RegExp("<" + local + "\\b").exec(body);
+  if (open === null) return null;
+  const openEnd = tagEndIndex(body, open.index);
+  if (openEnd === -1) return null;
+  const selfClosed = body.charAt(openEnd - 2) === "/";
+  let end = openEnd;
+  if (!selfClosed) {
+    const closeRe = new RegExp("</" + local + "\\s*>", "g");
+    closeRe.lastIndex = openEnd;
+    const close = closeRe.exec(body);
+    if (close === null) return null;
+    end = close.index + close[0].length;
+  }
+  const text = body.slice(open.index, end);
+  const expressions = braceExpressions(text, 0, openEnd - open.index, true);
+  if (!selfClosed) expressions.push(...braceExpressions(text, openEnd - open.index, text.length, false));
+  return { text, expressions };
 }
 
 /** JS string literal for frontmatter; "</" escapes keep Astro's parser out of the payload. */
@@ -406,13 +596,110 @@ async function main(): Promise<void> {
     .replace('"[ANALYTICS_BODY]"', jsStringLiteral(markup.body))
     .replace('"[ANALYTICS_BANNER]"', jsStringLiteral(markup.banner))
     .replace('lang = "en"', 'lang = "' + htmlLang.replace(/"/g, "") + '"');
-  // The pattern mounts both layout overlays; drop each one the source layout
-  // did not import so a site without it keeps no dead mount.
+  // The pattern mounts both layout overlays. Each overlay the source layout
+  // imported and mounted is carried over with the source's own import
+  // specifier, mount element (props kept), and every frontmatter statement
+  // the mount's expressions reach; an overlay the source did not import —
+  // or whose mount or bindings cannot be resolved — drops out entirely.
+  const { frontmatter: srcFrontmatter, body: srcBody } = splitAstroFrontmatter(oldLayout);
+  const srcFile = ts.createSourceFile("source-layout-frontmatter.ts", srcFrontmatter, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const srcBindings = new Map<string, ts.Statement>();
+  for (const stmt of srcFile.statements) {
+    const names = new Set<string>();
+    statementBoundNames(stmt, names);
+    for (const bound of names) {
+      if (!srcBindings.has(bound)) srcBindings.set(bound, stmt);
+    }
+  }
+  const hoisted = new Set<ts.Statement>();
   for (const name of ["ActionBar", "ContactPopup"]) {
-    if (!new RegExp("import[^\\n]*components/(?:[^\\n]*?/)?" + name + "\\.astro['\"];").test(oldLayout)) {
+    const drop = (reason: string | null): void => {
       layout = layout
         .replace(new RegExp("\\s*import\\s+" + name + "\\s+from[^\\n]*;"), "")
-        .replace(new RegExp("\\s*<" + name + " />"), "");
+        .replace(new RegExp("\\s*<" + name + "\\s*/>"), "");
+      if (reason !== null) console.log("write-profile: dropped " + name + " overlay: " + reason);
+    };
+    const isOverlayImport = (stmt: ts.Statement): stmt is ts.ImportDeclaration =>
+      ts.isImportDeclaration(stmt)
+      && stmt.importClause !== undefined
+      && !stmt.importClause.isTypeOnly
+      && (ts.isStringLiteral(stmt.moduleSpecifier) || ts.isNoSubstitutionTemplateLiteral(stmt.moduleSpecifier))
+      && (stmt.moduleSpecifier.text.endsWith("/" + name + ".astro") || stmt.moduleSpecifier.text.endsWith("/" + name));
+    const srcImport = srcFile.statements.find(isOverlayImport);
+    if (srcImport === undefined) {
+      drop(null);
+      continue;
+    }
+    const clause = srcImport.importClause as ts.ImportClause;
+    const local = clause.name?.text
+      ?? (clause.namedBindings !== undefined && ts.isNamedImports(clause.namedBindings)
+        ? clause.namedBindings.elements[0]?.name.text : undefined)
+      ?? (clause.namedBindings !== undefined && ts.isNamespaceImport(clause.namedBindings)
+        ? clause.namedBindings.name.text : undefined);
+    if (local === undefined) {
+      drop("source import binds no mount local");
+      continue;
+    }
+    const mount = findMountElement(srcBody, local);
+    if (mount === null) {
+      drop("no <" + local + " ... /> mount in source body");
+      continue;
+    }
+    const missing: string[] = [];
+    const picked = new Set<ts.Statement>();
+    const seen = new Set<string>();
+    const queue: string[] = [];
+    for (const expr of mount.expressions) {
+      const exprFile = ts.createSourceFile("mount-expression.ts", "const __x = (\n" + expr + "\n);", ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+      for (const id of freeIdentifiers(exprFile)) {
+        if (!PATTERN_FRONTMATTER_BOUND.has(id) && !AMBIENT_NAMES.has(id) && !seen.has(id)) {
+          seen.add(id);
+          queue.push(id);
+        }
+      }
+    }
+    while (queue.length > 0) {
+      const id = queue.pop() as string;
+      const stmt = srcBindings.get(id);
+      if (stmt === undefined) {
+        missing.push(id);
+        continue;
+      }
+      if (stmt === srcImport || picked.has(stmt)) continue;
+      picked.add(stmt);
+      for (const dep of freeIdentifiers(stmt)) {
+        if (!PATTERN_FRONTMATTER_BOUND.has(dep) && !AMBIENT_NAMES.has(dep) && !seen.has(dep)) {
+          seen.add(dep);
+          queue.push(dep);
+        }
+      }
+    }
+    if (missing.length > 0) {
+      drop("unbound identifier" + (missing.length > 1 ? "s" : "") + ": " + missing.join(", "));
+      continue;
+    }
+    layout = layout
+      .replace(new RegExp("import\\s+" + name + "\\s+from[^\\n]*;"), () => srcFrontmatter.slice(srcImport.getStart(srcFile), srcImport.getEnd()))
+      .replace(new RegExp("<" + name + "\\s*/>"), () => mount.text);
+    for (const stmt of picked) hoisted.add(stmt);
+  }
+  if (hoisted.size > 0) {
+    const ordered = [...hoisted].sort((a, b) => a.pos - b.pos);
+    const verbatim = (stmt: ts.Statement): string => srcFrontmatter.slice(stmt.getStart(srcFile), stmt.getEnd());
+    const importLines = ordered.filter(ts.isImportDeclaration).map(verbatim);
+    const declLines = ordered.filter((stmt) => !ts.isImportDeclaration(stmt)).map(verbatim);
+    const importMatches = [...layout.matchAll(/^import[\s'"][^\n]*$/gm)];
+    const lastImport = importMatches[importMatches.length - 1];
+    if (importLines.length > 0 && lastImport !== undefined && lastImport.index !== undefined) {
+      const at = lastImport.index + lastImport[0].length;
+      layout = layout.slice(0, at) + "\n" + importLines.join("\n") + layout.slice(at);
+    } else {
+      declLines.unshift(...importLines);
+    }
+    const fences = [...layout.matchAll(/^---[ \t]*$/gm)];
+    const closer = fences[1];
+    if (declLines.length > 0 && closer !== undefined && closer.index !== undefined) {
+      layout = layout.slice(0, closer.index) + declLines.join("\n") + "\n" + layout.slice(closer.index);
     }
   }
   put(path.join("src", "layouts", "BaseLayout.astro"), layout);
