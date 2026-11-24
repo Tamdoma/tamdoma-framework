@@ -193,7 +193,7 @@ describe('seo-spider shared helpers', () => {
     expect(manifest.run_id).toBe('2026-04-04T13-00-00Z-ab12cd34');
   });
 
-  test('parseRunProvenance returns the nine fields and rejects malformed input', () => {
+  test('parseRunProvenance returns the ten fields and rejects malformed input', () => {
     const parsed = parseRunProvenance(
       JSON.stringify({
         run_id: 'r1',
@@ -204,11 +204,31 @@ describe('seo-spider shared helpers', () => {
         config_profile: null,
         config_sha256: 'f'.repeat(64),
         export_tier: 'core',
-        auth_config: null
+        auth_config: null,
+        crawl_list: 'urls.txt'
       })
     );
     expect(parsed.run_id).toBe('r1');
     expect(parsed.export_tier).toBe('core');
+    expect(parsed.crawl_list).toBe('urls.txt');
+
+    const base = {
+      run_id: 'r1',
+      site: 'https://example.com',
+      crawl_start: 's',
+      crawl_end: 'e',
+      sf_version: '24.3',
+      config_profile: null,
+      config_sha256: null,
+      export_tier: 'core',
+      auth_config: null
+    };
+    // crawl_list absent or null reads as null (runs recorded before the field);
+    // only a non-empty string carries the list name.
+    expect(parseRunProvenance(JSON.stringify(base)).crawl_list).toBeNull();
+    expect(parseRunProvenance(JSON.stringify({ ...base, crawl_list: null })).crawl_list).toBeNull();
+    expect(() => parseRunProvenance(JSON.stringify({ ...base, crawl_list: 42 }))).toThrow(/crawl_list/);
+    expect(() => parseRunProvenance(JSON.stringify({ ...base, crawl_list: '' }))).toThrow(/crawl_list/);
 
     expect(() => parseRunProvenance('not json')).toThrow(/provenance/i);
     expect(() => parseRunProvenance('{}')).toThrow(/run_id/);
