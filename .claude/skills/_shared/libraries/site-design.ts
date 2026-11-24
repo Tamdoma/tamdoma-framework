@@ -931,12 +931,12 @@ const PHOTO_PIXEL_PROPS = ['filter', 'backdrop-filter', 'mix-blend-mode', 'backg
 const cssPropName = (prop: string): string =>
   cssUnescape(prop).toLowerCase().replace(/^-webkit-/, '');
 
-// Escapes resolve outside comments before parsing — the browser
-// tokenizes comments before it resolves identifier escapes, so an
-// escaped var() still refuses, escaped allowed names still pass
-// (check.review F1) and an escape inside a comment can never decode a
-// comment delimiter (check.review F3); comment nodes carry no meaning
-// between functions (check.review F2).
+// Strings and comments atomize before escapes resolve — the browser's
+// tokenization order, so an escaped var() still refuses, escaped allowed
+// names still pass (check.review F1), an escape inside a comment can
+// never decode a comment delimiter (check.review F3) and a /* inside
+// quotes is string content, never a comment start (check.review F4);
+// comment nodes carry no meaning between functions (check.review F2).
 const skipCssEscape = (value: string, i: number): number => {
   // value[i] === '\'; consume the atom cssUnescape decodes: 1-6 hex
   // digits plus optional whitespace, a \r?\n continuation, or one char.
@@ -955,6 +955,21 @@ const skipCssEscape = (value: string, i: number): number => {
   return j;
 };
 
+const skipCssString = (value: string, i: number): number => {
+  // value[i] is a quote; a string ends at its unescaped matching quote.
+  const quote = value[i];
+  let j = i + 1;
+  while (j < value.length) {
+    if (value[j] === '\\') {
+      j = skipCssEscape(value, j);
+      continue;
+    }
+    if (value[j] === quote) return j + 1;
+    j++;
+  }
+  return value.length;
+};
+
 const cssUnescapeOutsideComments = (value: string): string => {
   let out = '';
   let runStart = 0;
@@ -968,6 +983,16 @@ const cssUnescapeOutsideComments = (value: string): string => {
       out += cssUnescape(value.slice(runStart, i));
       const close = value.indexOf('*/', i + 2);
       const end = close === -1 ? value.length : close + 2;
+      out += value.slice(i, end);
+      i = end;
+      runStart = i;
+      continue;
+    }
+    if (value[i] === '"' || value[i] === "'") {
+      // Strings atomize before comments, so a /* inside quotes is content
+      // (check.review F4); the raw slice stays for valueParser.
+      const end = skipCssString(value, i);
+      out += cssUnescape(value.slice(runStart, i));
       out += value.slice(i, end);
       i = end;
       runStart = i;
