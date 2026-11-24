@@ -1,0 +1,46 @@
+{
+  "name": "shape-membership-atom-positive",
+  "expectedHalt": null,
+  "compositions": {
+    "custom/industry.json": {
+      "$schema": "composition-v1",
+      "page": "/industry/",
+      "pageType": "CUSTOM",
+      "title": "Industry",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-section-content-body",
+          "variant": "base",
+          "content_source": "service-intro",
+          "background": "base",
+          "content_atoms": [
+            { "role": "body-prose", "atom": "comp-section-content-body", "condition": "always" },
+            { "role": "callout", "atom": "comp-block-callout-box", "condition": "when_present" }
+          ]
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "industry": ["service-intro"]
+  },
+  "componentMap": {
+    "components": {
+      "comp-section-content-body": {
+        "status": "matched",
+        "astroComponent": "ContentBody.astro",
+        "source": "content",
+        "category": "content-blocks",
+        "consumes_shape": ["body-prose"]
+      },
+      "comp-block-callout-box": {
+        "status": "matched",
+        "astroComponent": "CalloutBox.astro",
+        "source": "content",
+        "category": "content-blocks",
+        "consumes_shape": ["callout"]
+      }
+    }
+  }
+}

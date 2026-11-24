@@ -1,6 +1,6 @@
 {
   "name": "shape-membership-undeclared-negative",
-  "expectedHalt": "COMPONENT_SHAPE_UNDECLARED",
+  "expectedHalt": "COMPONENT_SHAPE_UNDECLARED: //hero shape=hero component=comp-hero",
   "compositions": {
     "custom/home.json": {
       "$schema": "composition-v1",

@@ -363,6 +363,8 @@ for (const name of [
   'shape-membership-negative',
   'shape-membership-undeclared-negative',
   'shape-membership-positive',
+  'shape-membership-atom-negative',
+  'shape-membership-atom-positive',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }
