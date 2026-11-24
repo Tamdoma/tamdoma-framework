@@ -107,7 +107,7 @@ Group pages into three buckets by `page_type`:
 | `page_type` | Strategy | Output |
 |----------|----------|--------|
 | `CUSTOM` | Bespoke composition — unique section order per page | `custom/[slug].json` |
-| Named template (SERVICE, LOCATION, PRODUCT, etc.) | Template composition — shared chrome + content area | `templates/[type].json` |
+| Named template (SERVICE, LOCATION, PRODUCT, etc.) | Template composition — shared content area | `templates/[type].json` |
 | `SECONDARY` | Prose wrapper — no composition file needed | Noted in `_composition-notes.md` |
 
 ### Step 2b: Name Each Unit's Wireframe Stem List

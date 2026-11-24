@@ -6,12 +6,6 @@
       "$schema": "template-composition-v1",
       "templateType": "SERVICE",
       "pageCount": 2,
-      "chrome": {
-        "header": "comp-header-main",
-        "footer": "comp-footer-main",
-        "sidebar": null,
-        "breadcrumbs": null
-      },
       "contentArea": {
         "sections": [
           {

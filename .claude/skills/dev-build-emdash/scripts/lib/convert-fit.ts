@@ -36,6 +36,7 @@ import {
   staticDistDir,
 } from "./convert-shared";
 import { CodedError, type CompositionSection, sectionRole } from "./offer-content";
+import { OVERLAY_NAMES, overlayDataImportSpecifier, scanLayoutOverlays } from "./overlay-bindings";
 import { scanRouteFamilies, type RouteFamilyScan } from "./route-families";
 import { fileURLToPath } from "node:url";
 
@@ -127,6 +128,7 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
     ...sorted(uploadFindings(projectDir, input.deployConfigPath)),
     ...(rerun ? [] : sorted(astroConfigFindings(projectDir))),
     ...(rerun ? [] : sorted(replacedFileFindings(projectDir, compositions.entryComponents, scan))),
+    ...sorted(overlayBindingFindings(projectDir)),
     ...(rerun ? sorted(generatedFileFindings(projectDir)) : []),
   ];
 }
@@ -910,6 +912,36 @@ function basenameOf(specifier: string): string {
   const parts = specifier.split("/");
   const last = parts[parts.length - 1];
   return last === undefined || last.length === 0 ? specifier : last;
+}
+
+/**
+ * The fit gate's half of the overlay carry: write-profile mounts an overlay
+ * only when its binding closure resolves, and a hoisted binding that reaches
+ * a src/data import would copy a source-data dependency into the generated
+ * layout surface. importFindings never sees it (BaseLayout.astro is a
+ * converter write, so its data imports are skipped for the replacement),
+ * and the writer drops the overlay as a backstop — but silently losing the
+ * mount is not acceptable either, so the gate refuses conversion first.
+ */
+function overlayBindingFindings(projectDir: string): FitFinding[] {
+  const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
+  if (!existsSync(layoutPath)) return [];
+  const scan = scanLayoutOverlays(readFileSync(layoutPath, "utf8"));
+  const findings: FitFinding[] = [];
+  for (let index = 0; index < OVERLAY_NAMES.length; index++) {
+    const name = OVERLAY_NAMES[index] as string;
+    const analysis = scan.overlays[index];
+    if (analysis === undefined || analysis.kind !== "carry") continue;
+    const spec = overlayDataImportSpecifier(analysis, projectDir);
+    if (spec === null) continue;
+    findings.push({
+      code: "DATA_IMPORT_REMAINS",
+      path: "src/layouts/BaseLayout.astro",
+      detail: "overlay " + name + " mount " + analysis.mountText + " binds import " + spec + " under src/data",
+      fix: "move the content into the EmDash seed and drop the import",
+    });
+  }
+  return findings;
 }
 
 function generatedFileFindings(projectDir: string): FitFinding[] {

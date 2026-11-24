@@ -5,10 +5,6 @@
     "plumbing",
     "ghost"
   ],
-  "chrome": {
-    "header": "comp-header-main",
-    "footer": null
-  },
   "contentArea": {
     "sections": [
       {

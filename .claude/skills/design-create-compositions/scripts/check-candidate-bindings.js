@@ -63,10 +63,10 @@
  *
  * --component-library <file> binds the component library HTML for a template
  * composition: each member page's fragment anchors additionally gain the
- * inner ids of the components that member mounts — non-null chrome
- * components, each active section's component (conditional sections only
- * where they resolve), and each active section's content_atoms whose
- * condition is 'always'. Inner ids are the id attributes inside a comp-*
+ * inner ids of the components that member mounts — components whose map
+ * entry carries mount: "layout", each active section's component
+ * (conditional sections only where they resolve), and each active section's
+ * content_atoms whose condition is 'always'. Inner ids are the id attributes inside a comp-*
  * block's range, excluding the block's own wrapper id; an atom under any
  * other condition and a component no member mounts approve nothing. Members
  * without a writer page or route fall back to /<slug> for both the anchor
@@ -541,6 +541,7 @@ function main() {
     const { normalized, consumer, authorityError } = authorityOf(section);
     const resolvedEntry = typeof section.component === 'string'
       ? sectionComponent(section.component, section, components) : null;
+    const layoutMounted = resolvedEntry !== null && resolvedEntry.mount === 'layout';
     // A resolver finding names the resolved id; the loader reports that entry.
     const mapEntry = resolvedEntry && resolvedEntry.finding
       ? components[resolvedEntry.component] : resolvedEntry;
@@ -552,7 +553,7 @@ function main() {
       component: typeof section.component === 'string' ? section.component : undefined,
       sources: normalized && normalized.kind === 'writer' ? normalized.sources : [],
     };
-    return { section, label, normalized, consumer, authorityError, componentProps, unreadableComponent, authority };
+    return { section, label, normalized, consumer, authorityError, layoutMounted, componentProps, unreadableComponent, authority };
   });
 
   // Pages a composition renders: each template member on its writer route, or
@@ -591,11 +592,12 @@ function main() {
   }
 
   // With a bound component library a pre-pass joins the inner ids of the
-  // components each member actually mounts — non-null chrome components, each
-  // active section's component (conditional sections count only where they
-  // resolve), and each active section's content_atoms whose condition is
-  // 'always' — into that member route's anchor list before any member check
-  // runs, so same-page and cross-route fragment refs resolve per member.
+  // components each member actually mounts — components whose map entry
+  // carries mount: "layout", each active section's component (conditional
+  // sections count only where they resolve), and each active section's
+  // content_atoms whose condition is 'always' — into that member route's
+  // anchor list before any member check runs, so same-page and cross-route
+  // fragment refs resolve per member.
   // Members without a writer route also gain that route as their own so
   // '#frag' resolves against it. The mounted ids that are not
   // a data-section root are the member's bound markup for id-collision.
@@ -603,10 +605,8 @@ function main() {
   if (isTemplate && libraryAnchors !== null) {
     for (const { slug, writerPage: memberWriterPage, route: memberRoute } of pages) {
       const mounted = new Set();
-      if (composition.chrome && typeof composition.chrome === 'object') {
-        for (const value of Object.values(composition.chrome)) {
-          if (typeof value === 'string' && value.length > 0) mounted.add(value);
-        }
+      for (const [id, mapEntry] of Object.entries(components)) {
+        if (mapEntry && mapEntry.mount === 'layout') mounted.add(id);
       }
       for (const entry of normalizedSections) {
         if (!activeOn(entry, memberWriterPage)) continue;
@@ -669,6 +669,10 @@ function main() {
         entry.section.component || 'unknown';
       if (entry.authorityError) {
         report(slug, consumer, 'error', entry.authorityError.code + ': ' + entry.authorityError.message);
+        continue;
+      }
+      if (entry.layoutMounted) {
+        report(slug, consumer, 'layout-mounted', entry.section.component);
         continue;
       }
       if (entry.unreadableComponent !== null) {

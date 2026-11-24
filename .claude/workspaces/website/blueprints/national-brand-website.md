@@ -1091,7 +1091,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
   - `custom/[page-slug].json` — per-page composition for CUSTOM pages
-  - `templates/[template-type].json` — composition for template types (chrome zones + content area)
+  - `templates/[template-type].json` — shared content area composition for each template type
 
 **Parallelizable:** Yes (up to 5 agents)
 

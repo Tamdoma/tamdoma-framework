@@ -151,7 +151,7 @@ execution_log_entry:
 
 ## Purpose
 
-Creates the authoritative specification for how each page in the website is composed from the component library. For CUSTOM pages (homepage, about, pricing, etc.), each page gets a bespoke composition JSON defining section order, component assignments, image slots, and rationale. For template types (SERVICE, LOCATION, PRODUCT, etc.), a shared template composition defines chrome zones and content area structure.
+Creates the authoritative specification for how each page in the website is composed from the component library. For CUSTOM pages (homepage, about, pricing, etc.), each page gets a bespoke composition JSON defining section order, component assignments, image slots, and rationale. For template types (SERVICE, LOCATION, PRODUCT, etc.), a shared template composition defines the content area structure.
 
 ## Input Specification
 
@@ -288,11 +288,6 @@ For each named template type, produce a template composition JSON:
 {
   "$schema": "template-composition-v1",
   "templateType": "SERVICE",
-  "chrome": {
-    "header": "comp-header-main",
-    "footer": "comp-footer-main",
-    "sidebar": null
-  },
   "contentArea": {
     "sections": [
       {

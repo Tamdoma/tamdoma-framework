@@ -5,19 +5,22 @@
       "astroComponent": "chrome/HeaderMain.astro",
       "status": "matched",
       "source": "library",
-      "category": "chrome"
+      "category": "chrome",
+      "mount": "layout"
     },
     "comp-footer-main": {
       "astroComponent": "chrome/FooterMain.astro",
       "status": "matched",
       "source": "library",
-      "category": "chrome"
+      "category": "chrome",
+      "mount": "layout"
     },
     "comp-breadcrumb": {
       "astroComponent": "chrome/Breadcrumb.astro",
       "status": "matched",
       "source": "library",
-      "category": "chrome"
+      "category": "chrome",
+      "mount": "layout"
     },
     "comp-hero": {
       "astroComponent": "sections/SectionHero.astro",

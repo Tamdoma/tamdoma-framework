@@ -36,8 +36,6 @@ Extracts authoritative component library from chosen mockup variant for develope
 - **Dual-variant independence:** Image-eligible components produce two STRUCTURALLY DIFFERENT variants: base (typography/pattern/color -- no image wells) and image (photo-integral layout). Same layout with image swapped for gradient = VIOLATION.
 - **Content gap analysis:** Content-only sections (no variant equivalent) enter the gap table with `needs-creation` + `source: content`. The content shape provides structural intent; the variant provides aesthetic language. Missing content coverage at completion = **HALT**.
 - **Content area specs:** Section-level components that render writer markdown include `contentArea` in the map with `proseClasses` and optional `overflow` subsection classes (`wrapperClasses`, `containerClasses`, `contentClasses`). `prose` classes require the pinned preview CDN `https://cdn.tailwindcss.com/3.4.17?plugins=typography`. Dev skill applies these verbatim -- no dev-side design judgment for content rendering.
-- **Page composition specs:** Component map includes `pageComposition` per template type -- ordered section list with backgrounds, decorations, SVG symbols, global page styling. **Legacy:** for website blueprint flows, the authoritative page-assembly source is `composition_maps_path` from `design-create-compositions`. The `pageComposition` key is retained for standalone/direct-mode compatibility.
-
 ## Return Format
 ```
 DONE
