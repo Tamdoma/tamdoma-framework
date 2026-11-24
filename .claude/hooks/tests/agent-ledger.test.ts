@@ -219,6 +219,20 @@ describe('criterion 2: recording while the state lock is held', () => {
       }
     });
   }, 90000);
+
+  test('F7: a recorder exiting while it holds the append lock frees it inside the hook deadline', () => {
+    convertForTest();
+    const held = runDriver('append-lock-holder.ts', [], 15000);
+    expect(held.status, `holder exited holding the lock: ${held.stderr}`).toBe(0);
+    // The configured SubagentStop deadline is 8s (settings.json); kernel
+    // cleanup frees the lock the moment its owner exits, so this stop in
+    // a different session must publish well inside it.
+    const r = runDriver('recorder-once.ts', ['--kind', 'stop', '--session', 'sess-f7', '--agent', 'w1', '--offer', 'not-offered'], 8000);
+    expect(r.error, `stop driver ran inside the deadline: ${r.error ?? ''}`).toBeUndefined();
+    expect(r.status, `stop exited ${r.status}: ${r.stderr}`).toBe(0);
+    const events = factNames(path.join(ledgerAgentDir('sess-f7', 'w1'), 'events')).filter((n) => /^\d+\.json$/.test(n));
+    expect(events).toEqual(['00000000.json']);
+  }, 30000);
 });
 
 // ============================================================================
