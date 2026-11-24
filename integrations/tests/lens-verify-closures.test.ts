@@ -309,7 +309,7 @@ function mockupContentEntry(id: string, fingerprint: string): object {
     id,
     fingerprint,
     disposition: 'applied_content',
-    applied_text: APPLIED_TEXT,
+    replacements: [{ replaced_text: REPLACED_TEXT, applied_text: APPLIED_TEXT }],
     edit_evidence: { paths: ['final.html', 'homepage.md'], present: [APPLIED_TEXT], absent: [REPLACED_TEXT] }
   };
 }
