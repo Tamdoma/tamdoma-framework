@@ -446,6 +446,8 @@ describe('assemble parity (criterion 4)', () => {
       };
     }
 
+    // A reviewer's draft edit preserves the stamp the last assembly wrote;
+    // wiping generation would lose the recorded brief entirely.
     function writeSwapDraft(fx: SwapFixture, finalBody: string, extra: Record<string, unknown> = {}): void {
       writeJson(fx.evidencePath, {
         _schema_version: '1.0.0',
@@ -457,6 +459,13 @@ describe('assemble parity (criterion 4)', () => {
         applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
         session_id: 'session-1',
         tool_use_id: 'toolu-1',
+        generation: {
+          source: 'session',
+          session_id: 'session-1',
+          tool_use_id: 'toolu-1',
+          body_sha256: sha256(finalBody),
+          brief: 'briefs/repairs/' + SLUG + '.json',
+        },
         ...extra,
       });
     }
