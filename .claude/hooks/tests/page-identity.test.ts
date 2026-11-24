@@ -150,7 +150,9 @@ describe('[pci-c1] the stamp writes each recorded plan from its tree (criterion 
 
   test('known rows: the pageType column is not the TYPE column, nesting comes from the tree, not the URL, and the emoji and quotes are not the value', () => {
     const entryOf = (name: Case, route: string): Entry => readYaml<Plan>(path.join(iaRun(name), 'page-plan.yaml')).routes.find((entry: Entry) => entry.route === route)!;
-    expect(entryOf('buffalo', '/')).toMatchObject({ name: 'Home', type: 'HOME', page_type: 'CUSTOM', keyword: 'pest control' });
+    const phrases = readYaml<{ homepage: { term: string }; market_regions?: { phrase: string; covers_all: boolean }[] }>(phrasesOf('buffalo'));
+    const region = phrases.market_regions?.[0];
+    expect(entryOf('buffalo', '/')).toMatchObject({ name: 'Home', type: 'HOME', page_type: 'CUSTOM', keyword: region?.covers_all === true ? region.phrase : phrases.homepage.term });
     expect(entryOf('buffalo', '/').tree_parent).toBeUndefined();
     expect(entryOf('buffalo', '/locations').tree_parent).toBe('/');
     expect(entryOf('buffalo', '/locations/buffalo-ny/alden')).toMatchObject({ name: 'Alden', type: 'SERVICE-AREA', tree_parent: '/locations/buffalo-ny' });
@@ -237,7 +239,10 @@ describe('[pci-c2] check-page-plan refuses a stamped field that differs from the
     const { dir, stamp } = stampedCopy('buffalo', 'c2-tree-edit');
     expect(stamp.status, stamp.stderr).toBe(0);
     const ia = path.join(dir, 'ia.md');
-    fs.writeFileSync(ia, fs.readFileSync(ia, 'utf8').replace('| /bed-bugs | SERVICE | SERVICE | "bed bug exterminator"', '| /bed-bugs | SERVICE | SERVICE | "bed bug treatment"'));
+    const tree = fs.readFileSync(ia, 'utf8');
+    const edit = /(\| \/bed-bugs \| SERVICE \| SERVICE \| )"[^"]*"/;
+    expect(edit.test(tree), 'the /bed-bugs tree row').toBe(true);
+    fs.writeFileSync(ia, tree.replace(edit, '$1"bed bug treatment"'));
     expectRefused(dir, 'keyword edited in the tree');
     const restamp = run(STAMP, ['--ia', ia, '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf('buffalo')]);
     expect(restamp.status, restamp.stderr).toBe(0);

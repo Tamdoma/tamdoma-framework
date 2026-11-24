@@ -3232,7 +3232,8 @@ describe('stage 4: IA tree and plan', () => {
     for (const service of phrases.offices[0]!.services) expect(plan.routes.some((entry: PlanEntry) => entry.pages?.includes(`service/${service.service}`)), `service/${service.service}`).toBe(true);
     const home = plan.routes.find((entry: PlanEntry) => routeKey(entry.route) === '/')!;
     expect(home.pages).toContain('home');
-    expect(rows.find((row: TreeRow) => routeKey(row.route) === '/')!.keyword).toBe(phrases.homepage.term);
+    const region = phrases.market_regions?.[0];
+    expect(rows.find((row: TreeRow) => routeKey(row.route) === '/')!.keyword).toBe(region?.covers_all === true ? region.phrase : phrases.homepage.term);
   });
 
   test('[ia-c13a] Buffalo plan and marks keep their keys: plural lists, one read per geo page, known services and page keys, marks cover every current read position once, and nested unknown keys are refused naming IA (criterion 13a)', () => {
