@@ -54,7 +54,7 @@ Use dry-run availability (`phases/dry-run-availability`, `scripts/check-domains.
 
 ## Approval And Spend
 
-The sole approval is the `purchase_approval` record the human gate writes into the network ledger (sites, names, modes, assigned accounts, currency, spend caps). The purchase command re-checks it before any site spends and re-sums spend caps from the purchase logs immediately before every registration POST.
+The sole approval is the `purchase_approval` record the human gate writes into the network ledger (sites, names, modes, assigned accounts, currency, spend caps). The purchase command re-checks it before any site spends, re-quotes the pending work set through `checkEarlyDomains` and checks prior spend plus quotes against the recorded caps inside its lock before the first registration POST, and re-sums spend caps from the purchase logs immediately before every POST.
 
 ## Billable Smoke Test
 
