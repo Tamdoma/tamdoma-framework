@@ -105,12 +105,6 @@ Used for named template types — shared structure for all pages of that type.
   "svgSymbols": [],
   "globalDecorations": [],
   "pages": ["plumbing-services", "electrical-services", "hvac-services"],
-  "chrome": {
-    "header": "comp-header-main",
-    "footer": "comp-footer-main",
-    "sidebar": null,
-    "breadcrumbs": "comp-breadcrumb"
-  },
   "contentArea": {
     "sections": [
       {
@@ -177,19 +171,12 @@ Used for named template types — shared structure for all pages of that type.
 - `templateType`: Named template type (e.g., `"SERVICE"`, `"LOCATION"`)
 - `pageCount`: Number of pages using this template
 - `pages`: Array of writer `units[].unit_id` values that use this template composition — the authoritative family membership joined on the writer manifest, copied from the planner's `members` list. Entries are writer unit IDs, not arbitrary slugs
-- `chrome`: Chrome zone component assignments
 - `contentArea`: Content area with ordered sections
 
 ### Optional Fields (template-level)
 - `bodyBackground`: Exactly one declared background name for the page body/outermost wrapper; must match a background the design system declares (emitted as `bg-surface-<name>`)
 - `svgSymbols`: SVG symbol IDs to include in the page's `<svg>` sprite block
 - `globalDecorations`: Page-level decorative elements (texture overlays, grain filters)
-
-### Chrome Zone Fields
-- `header`: Component ID for page header (required)
-- `footer`: Component ID for page footer (required)
-- `sidebar`: Component ID for sidebar or `null` (optional)
-- `breadcrumbs`: Component ID for breadcrumbs or `null` (optional)
 
 ### Content Area Section Fields
 - Same as composition-v1 section fields, plus:
@@ -264,7 +251,7 @@ Every content-area section in both schemas carries a `binding` object recording 
 
 **CTA rule:** a link CTA needs a bound label prop and a resolvable target prop; a form CTA needs a submit-label prop and an action. A literal href value on a form CTA is a fake href and fails as `unresolved-ref`.
 
-**Fragment rule:** a `#frag` or `/route#frag` target resolves on the page's writer heading slugs and, on CUSTOM pages with a bound mockup, every `id` attribute in the approved mockup markup. On template compositions the finalize gates bind `_component-library.html` by flag and each member page's anchors additionally cover the inner `id`s of the components that member mounts: non-null `chrome` components, each active section's `component`, and each active section's `content_atoms` under `condition: "always"`. A `when_present` atom, a conditionally absent section, and a component no member mounts approve nothing; the `comp-*` wrapper id itself is never an anchor.
+**Fragment rule:** a `#frag` or `/route#frag` target resolves on the page's writer heading slugs and, on CUSTOM pages with a bound mockup, every `id` attribute in the approved mockup markup. On template compositions the finalize gates bind `_component-library.html` by flag and each member page's anchors additionally cover the inner `id`s of the components that member mounts: the component map's `mount: "layout"` components, each active section's `component`, and each active section's `content_atoms` under `condition: "always"`. A `when_present` atom, a conditionally absent section, and a component no member mounts approve nothing; the `comp-*` wrapper id itself is never an anchor.
 
 **Action-function rule:** every action the approved design shows works wherever it sits: label and target kept as a pair, no blank or placeholder target, internal routes and fragments resolve, phone and email match the business source, forms follow the form-integration stages with unproven delivery recorded as unverified (never a provider call at finalize), and conditional actions checked where their condition applies. Position and presence follow the approved evidence. The composer never invents a closing CTA: a missing or conflicting action is reported in the section rationale, never filled in.
 

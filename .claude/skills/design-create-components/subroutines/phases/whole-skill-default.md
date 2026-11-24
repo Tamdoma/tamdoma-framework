@@ -332,36 +332,7 @@ Generate `_component-map.json` with:
 }
 ```
 
-The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` -- see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields.
-
-### Step 7b: Build Page Composition Specs (Legacy -- Superseded by `design-create-compositions`)
-
-> **Note:** For website blueprint flows, the authoritative source for page composition is the separate composition map JSON files produced by `design-create-compositions` (referenced via `composition_maps_path`). The `pageComposition` key below is retained for backward compatibility and standalone/direct-mode workflows where the full composition skill is not run.
-
-Generate the `pageComposition` key as a sibling of `components` in `_component-map.json`:
-
-```json
-"pageComposition": {
-  "[template-type]": {
-    "bodyBackground": "base",
-    "svgSymbols": ["leaf-1", "petal-cluster"],
-    "globalDecorations": ["linen-texture-overlay"],
-    "pages": ["homepage"],
-    "sections": [
-      { "component": "comp-hero-home-image", "background": "", "decorations": ["bg-blob-1"], "wrapper": null },
-      { "component": "comp-section-services", "background": "linen", "decorations": [], "wrapper": null },
-      { "component": "comp-section-about-preview", "background": { "component_owned": { "component": "comp-section-about-preview", "variant": "banded" } }, "decorations": ["leaf-accent-right"], "wrapper": null },
-      { "component": "comp-cta-banner", "background": "forest", "decorations": [], "wrapper": null }
-    ]
-  }
-}
-```
-
-**Composition generation rules:**
-- **Homepage composition:** Extract directly from the variant HTML section order -- each `data-section` element becomes a `sections` entry, preserving the exact sequence from the variant. Background and decoration metadata come from the composition metadata captured in Step 4a.
-- **Non-homepage compositions:** Derive from content shape analysis combined with the variant's aesthetic rhythm and decoration density from the variant vocabulary. Section order follows the content structure.
-- **One entry per IA template type:** Every template type defined in the IA gets exactly one `pageComposition` entry.
-- **`pages` array:** Lists all page slugs that use each template composition (e.g., `"service"` template may list `["plumbing", "electrical", "hvac"]`).
+The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` -- see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields. Marked chrome entries may carry `"mount": "layout"` — the layout-mount contract in contracts.md.
 
 ### Step 8: Add Content Specimen
 

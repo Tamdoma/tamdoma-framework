@@ -174,18 +174,8 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
       "status": "matched | inline | needs-creation",
       "source": "variant | content | ia",
       "category": "<taxonomy-category>",
+      "mount": "layout",
       "notes": "Optional notes"
-    }
-  },
-  "pageComposition": {
-    "[template-type]": {
-      "bodyBackground": "base",
-      "svgSymbols": ["leaf-1", "petal-cluster"],
-      "globalDecorations": ["linen-texture-overlay"],
-      "pages": ["homepage"],
-      "sections": [
-        { "component": "comp-hero-home-image", "background": "", "decorations": ["bg-blob-1"], "wrapper": null }
-      ]
     }
   }
 }
@@ -197,11 +187,11 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 |-------|------|----------|-------------|
 | `$schema` | string | Yes | Must be `"component-map-v1"` |
 | `components` | object | Yes | Map of `comp-*` IDs to component metadata |
-| `pageComposition` | object | No | Per-template-type page composition specs (see Page Composition Schema below). **Legacy** -- for website blueprint flows, the authoritative source is `composition_maps_path` from `design-create-compositions`. |
 | `astroComponent` | string | Conditional | Astro filename -- required when `status: "matched"` |
 | `status` | enum | Yes | `matched`, `inline`, or `needs-creation` |
 | `source` | enum | Yes | `variant`, `content`, or `ia` -- tracks component origin through pipeline |
 | `category` | enum | Yes | One of 10 allowed taxonomy values |
+| `mount` | string | No | `"layout"` marks a component the kit layout mounts once on every page — the site-wide chrome the components step marks from the mockup: header, footer, mobile nav, action bar, contact popup |
 | `notes` | string | No | Freeform notes |
 | `imageVariant` | string | No | For base components: ID of the image variant (e.g., `"comp-hero-home-image"`) |
 | `imageVariantOf` | string | No | For image components: ID of the base variant (e.g., `"comp-hero-home"`) |
@@ -210,6 +200,12 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 | `contentArea` | object | No | Content rendering specs for section-level components that render writer markdown (see below) |
 | `consumes_shape` | string[] | Conditional | Public section roles consumed by this component. Required for content-rendering `comp-section-*` and `comp-block-*` entries; optional for layout, atom, and navigation entries. Array-always: single shape uses `["body-prose"]`; multiple accepted roles use `["body-prose", "list-items"]`. |
 | `markdownFields` | string[] | No | Props on this component interface that contain writer-authored markdown and must render through `md()` or `mdInline()`. Independent from `contentArea`: `markdownFields` declares markdown-typed props; `contentArea` declares long-form prose container styling and overflow behavior. |
+
+### Layout Mount Contract
+
+`mount: "layout"` entries are mounted exactly once by the dev-build-astro kit layout on every page (template and CUSTOM alike). Its consumers are `design-create-compositions/scripts/check-candidate-bindings.js` (fragment anchors, id-collision, and refusal of a section binding a layout-mounted component) and the dev-build-astro kit layout patterns.
+
+A contact popup component, when the mockup has one, posts the site quote form's `form_name` — the `form_name` the `forms/formspark` subroutine resolves for `form_key site/quote` (provision receipt `/.spec/shared/business/integrations/formspark.yaml`), verified on Buffalo Exterminators.
 
 ### Image Prop Contract
 
@@ -337,7 +333,7 @@ When building components from source content, the rendered HTML must contain eve
 - Rendered count must equal or exceed source count (no drops -- splits may legitimately restructure content into more `<p>` elements)
 - HALT condition: any section with fewer rendered paragraphs than source paragraphs -- `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered`
 
-**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `pageComposition`) are accepted when present or absent. `consumes_shape` is schema-optional but verifier-required for content-rendering `comp-section-*` and `comp-block-*` entries. Missing, non-array, empty, `unknown`, or unregistered values halt with `COMPONENT_SHAPE_UNDECLARED`.
+**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `mount`) are accepted when present or absent. `consumes_shape` is schema-optional but verifier-required for content-rendering `comp-section-*` and `comp-block-*` entries. Missing, non-array, empty, `unknown`, or unregistered values halt with `COMPONENT_SHAPE_UNDECLARED`.
 
 ### Container + Block Component Pattern
 
@@ -421,52 +417,6 @@ Components that render writer-authored prose declare those props in `markdownFie
 ```
 
 `comp-section-service-grid` omits `markdownFields` because it only arranges block children. The child block declares its own markdown props.
-
-### Page Composition Schema (`pageComposition`) -- Legacy
-
-> **Note:** For website blueprint flows, the authoritative source for page composition is the separate composition map JSON files produced by `design-create-compositions` (referenced via `composition_maps_path`). The `pageComposition` key is retained for backward compatibility and standalone/direct-mode workflows.
-
-Structured page-assembly specs that tell the dev skill how to compose components into complete pages. One entry per IA template type. This is a top-level key in `_component-map.json`, sibling to `components`.
-
-```json
-{
-  "pageComposition": {
-    "homepage": {
-      "bodyBackground": "base",
-      "svgSymbols": ["leaf-1", "petal-cluster"],
-      "globalDecorations": ["linen-texture-overlay"],
-      "pages": ["homepage"],
-      "sections": [
-        { "component": "comp-hero-home-image", "background": "", "decorations": ["bg-blob-1"], "wrapper": null },
-        { "component": "comp-section-services", "background": "linen", "decorations": [], "wrapper": null },
-        { "component": "comp-section-about-preview", "background": { "component_owned": { "component": "comp-section-about-preview", "variant": "banded" } }, "decorations": ["leaf-accent-right"], "wrapper": null },
-        { "component": "comp-cta-banner", "background": "forest", "decorations": [], "wrapper": null }
-      ]
-    }
-  }
-}
-```
-
-#### Template-Type Entry Fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `bodyBackground` | string | Yes | A background name the design system declares (emitted as `bg-surface-<name>`) for the page `<body>` or outermost wrapper |
-| `svgSymbols` | string[] | No | SVG symbol IDs that must be included in the page's `<svg>` sprite block |
-| `globalDecorations` | string[] | No | Page-level decorative elements applied outside any section (texture overlays, grain filters) |
-| `pages` | string[] | Yes | Page slugs that use this template composition (e.g., `["homepage"]`, `["about", "team"]`) |
-| `sections` | array | Yes | Ordered array of section entries -- defines section render order for this template |
-
-#### Section Entry Fields
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `component` | string | Yes | `comp-*` ID referencing a component in the `components` map |
-| `background` | string \| object | No | Three states: omitted or `""` inherits the body surface; `"<name>"` applies the `bg-surface-<name>` class of a background the design system declares; `{"component_owned": {"component": "<comp-*>", "variant": "<variant>"}}` records the component and variant that paint the section's surface -- the build adds nothing |
-| `decorations` | string[] | No | Decoration identifiers adjacent to or overlaying this section |
-| `wrapper` | string | No | Wrapper pattern if section uses one (e.g., `"grid-3col"`, `"carousel"`, `null` for none) |
-
-**Eligibility:** Every IA template type should have one `pageComposition` entry. Homepage composition is extracted from the variant HTML section order. Non-homepage compositions are derived from content shape / IA section contracts combined with the variant's aesthetic rhythm (the background rhythm chosen by the design, decoration density). In website blueprint flows, `design-create-compositions` produces expanded composition maps that supersede these entries.
 
 ## Naming Convention
 

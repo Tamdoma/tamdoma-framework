@@ -37,7 +37,7 @@ inputs:
 
 ## Purpose
 
-Build template composition JSON for named template types (SERVICE, LOCATION, PRODUCT, etc.). Defines shared chrome zones and content area structure that all pages of that type will use.
+Build template composition JSON for named template types (SERVICE, LOCATION, PRODUCT, etc.). Defines the content area structure all pages of that type will use.
 
 ## When to Use
 
@@ -74,24 +74,6 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 - What content unit patterns recur?
 
 Section names and order come from the wireframe. Sample pages inform content shape and depth, not section structure.
-
-#### Step 2: Define Chrome Zones
-
-Determine the page chrome (elements outside the content area):
-
-```json
-"chrome": {
-  "header": "comp-header-main",
-  "footer": "comp-footer-main",
-  "sidebar": null,
-  "breadcrumbs": "comp-breadcrumb"
-}
-```
-
-- Header: which header variant (main, minimal, transparent)
-- Footer: which footer variant (full, minimal)
-- Sidebar: present or null (service pages may have sidebar, blog pages typically do)
-- Breadcrumbs: whether breadcrumb component is included
 
 #### Step 3: Define Content Area Structure
 
@@ -204,12 +186,6 @@ Write to `output_path/templates/[type].json`:
   "templateType": "SERVICE",
   "pageCount": 3,
   "pages": ["plumbing-services", "electrical-services", "hvac-services"],
-  "chrome": {
-    "header": "comp-header-main",
-    "footer": "comp-footer-main",
-    "sidebar": null,
-    "breadcrumbs": "comp-breadcrumb"
-  },
   "contentArea": {
     "sections": [
       {
@@ -267,7 +243,6 @@ One template composition JSON file per template type at `output_path/templates/[
 
 - [ ] Every template type in the batch has a composition JSON written
 - [ ] `pages[]` lists every `unit_id` from the unit's `members` list, and `pageCount` equals `pages.length`
-- [ ] Chrome zones reference valid components
 - [ ] Content area sections reference valid components from `_component-map.json`
 - [ ] Section ordering is sequential
 - [ ] Variable sections marked as `conditional: true`
