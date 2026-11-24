@@ -37,12 +37,12 @@ function listFiles(dir: string): string[] {
   return out;
 }
 
-// Scratch stand-in for the committed tree the helper reads: the recorded
-// stage-2 output, the committed derived stage-10 page-data inputs, and the
-// family assembly files.
+// Scratch stand-in for the committed tree the helper reads: the committed
+// typed composition and derived stage-10 page-data inputs, plus the family
+// assembly files staged on top.
 function fakeRoot(name: string): string {
   const root: string = path.join(scratch, name);
-  writeFile(path.join(root, REC_REL, 'stage-2', 'output', 'templates', 'service.json'), '{"template":"service"}\n');
+  writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'composition.json'), '{"template":"service"}\n');
   writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'page-data', 'services', 'plumbing.json'), '{"page":"plumbing"}\n');
   writeFile(path.join(root, REC_REL, 'stage-10', 'inputs', 'page-data', 'services', 'drain-cleaning.json'), '{"page":"drain"}\n');
   writeFile(path.join(root, FAMILY_REL, 'assembly', 'manifest.yaml'), 'units: []\n');
@@ -65,8 +65,10 @@ test('stage10Inputs resolves every staged input under the worktree recordings di
   for (const file of created) {
     expect(file.startsWith(inputs + path.sep), file).toBe(true);
   }
-  // The committed derived page-data inputs are staged files, never written.
+  // The committed composition and derived page-data inputs are preserved
+  // files, never written by staging.
   expect(created).not.toContain(path.join(inputs, 'page-data', 'services', 'plumbing.json'));
+  expect(created).not.toContain(path.join(inputs, 'composition.json'));
   expect(fs.readFileSync(path.join(inputs, 'composition.json'), 'utf8')).toBe('{"template":"service"}\n');
   expect(fs.readFileSync(path.join(inputs, 'page-data', 'services', 'plumbing.json'), 'utf8')).toBe('{"page":"plumbing"}\n');
   expect(fs.readFileSync(path.join(inputs, 'page-data', 'services', 'drain-cleaning.json'), 'utf8')).toBe('{"page":"drain"}\n');

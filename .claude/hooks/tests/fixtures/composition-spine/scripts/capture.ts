@@ -104,9 +104,10 @@ async function buildConsumer(): Promise<AcceptanceConsumer> {
 // Stage-10's session inputs land under the committed recordings dir because
 // the handoff names them as REC_REL/stage-10/inputs/... paths. The wipe and
 // restage must run only after the consumer build's clean-tree check — this
-// dir holds committed recordings. inputs/page-data/ is already committed
-// derived output, so the wipe preserves it and stages only the family and
-// stage-2 inputs. Exported for recording-driver-inputs.test.
+// dir holds committed recordings. inputs/page-data/ and inputs/composition.json
+// are already committed (derived output and the migrated typed composition),
+// so the wipe preserves them and stages only the family inputs. Exported for
+// recording-driver-inputs.test.
 export function stage10Inputs(root: string): void {
   const recDir = path.join(root, REC_REL, 'stage-10');
   const inputsDir = path.join(recDir, 'inputs');
@@ -117,12 +118,11 @@ export function stage10Inputs(root: string): void {
   }
   if (fs.existsSync(inputsDir)) {
     for (const entry of fs.readdirSync(inputsDir)) {
-      if (entry !== 'page-data') fs.rmSync(path.join(inputsDir, entry), { recursive: true, force: true });
+      if (entry !== 'page-data' && entry !== 'composition.json') fs.rmSync(path.join(inputsDir, entry), { recursive: true, force: true });
     }
   } else {
     fs.mkdirSync(inputsDir, { recursive: true });
   }
-  copyFile(path.join(root, REC_REL, 'stage-2', 'output', 'templates', 'service.json'), path.join(recDir, 'inputs', 'composition.json'));
   const familyAbs = path.join(root, FAMILY_REL);
   copyFile(path.join(familyAbs, 'assembly', 'manifest.yaml'), path.join(recDir, 'inputs', 'manifest.yaml'));
   copyFile(path.join(familyAbs, 'assembly', '_batch-assignments.yaml'), path.join(recDir, 'inputs', '_batch-assignments.yaml'));
@@ -276,12 +276,14 @@ async function stage2(): Promise<void> {
 
 async function stage10(): Promise<void> {
   const recDir = path.join(ROOT, REC_REL, 'stage-10');
-  const stage2Out = path.join(ROOT, REC_REL, 'stage-2', 'output', 'templates', 'service.json');
-  if (!fs.existsSync(stage2Out)) fail('stage-2 output missing; run --stage 2 first');
 
-  // Committed input: page-data derived by extract-template-family.ts over
-  // the recorded stage-2 composition + fixture writer markdown (the spine
-  // test's stage 6 describe derives it byte-for-byte).
+  // Committed inputs: the typed-prop composition the handoff's
+  // composition_path names (the migrated stage-2 recording; the spine
+  // test's stage 6 describe derives page data from its bytes) and the
+  // derived page data produced from it.
+  if (!fs.existsSync(path.join(recDir, 'inputs', 'composition.json'))) {
+    fail('committed typed composition missing at stage-10 inputs/composition.json');
+  }
   const pageData = path.join(ROOT, REC_REL, 'stage-10', 'inputs', 'page-data', 'services');
   if (!fs.existsSync(path.join(pageData, 'plumbing.json')) ||
       !fs.existsSync(path.join(pageData, 'drain-cleaning.json'))) {

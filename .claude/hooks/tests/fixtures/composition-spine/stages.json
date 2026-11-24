@@ -36,7 +36,7 @@
       "n": 6,
       "name": "page-data derivation (extract-template-family.ts)",
       "mode": "real",
-      "provenance": "composition-spine.test.ts stage 6 describe: dev-build-astro/scripts/extract-template-family.ts over the recorded stage-2 composition (binding vocabulary migrated to typed props on a tmp copy) + family/content writer copy; the derived files are committed verbatim at recordings/stage-10/inputs/page-data/services/"
+      "provenance": "composition-spine.test.ts stage 6 describe: dev-build-astro/scripts/extract-template-family.ts over the committed typed-prop composition (recordings/stage-10/inputs/composition.json, proven byte-equal to the migrated stage-2 recording) + family/content writer copy; the derived files are committed verbatim at recordings/stage-10/inputs/page-data/services/"
     },
     {
       "n": 7,
@@ -60,7 +60,7 @@
       "n": 10,
       "name": "page assembly (dev-assemble-batch)",
       "mode": "recording",
-      "provenance": "recordings/stage-10/ — one real claude -p run over the derived page data committed under recordings/stage-10/inputs/page-data/; worker writes the SERVICE family's root rest route into output/site/src/pages/[...service].astro, reads each entry through sections[consumerId], and renders every typed-prop field"
+      "provenance": "recordings/stage-10/ — one real claude -p run over the committed typed-prop composition (recordings/stage-10/inputs/composition.json) and the derived page data committed under recordings/stage-10/inputs/page-data/; worker writes the SERVICE family's root rest route into output/site/src/pages/[...service].astro, reads each entry through the typed-prop envelope, and renders every typed-prop field"
     },
     {
       "n": 11,

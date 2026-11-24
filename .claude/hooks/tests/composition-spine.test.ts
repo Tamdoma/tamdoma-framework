@@ -1592,6 +1592,14 @@ interface CompositionBindingSection {
   binding?: { props?: Record<string, unknown>; shown?: string[] };
 }
 
+// Committed typed-prop composition the recorded stage-10 handoff names:
+// the stage-2 recording migrated (blocks -> items, headline -> heading).
+// Stage 6 derives page data from these bytes and the byte-equality proof
+// below keeps the committed file equal to the migration of the recording,
+// so the captured assembly handoff and the derivation consume one
+// composition.
+const STAGE10_COMPOSITION = path.join(STAGE10, 'inputs', 'composition.json');
+
 // Same migration as extract-template-family-spine.test.ts: the recorded
 // stage-2 composition pins the pre-derivation binding vocabulary
 // (blocks/headline props); the derivation consumes the typed-prop
@@ -1626,7 +1634,7 @@ function extractionArgs(root: string, writer: string): string[] {
   return [
     EXTRACT_SCRIPT,
     '--family', 'services',
-    '--composition', migratedServiceComposition(root),
+    '--composition', STAGE10_COMPOSITION,
     '--members', members,
     '--writer-manifest', path.join(writer, 'manifest.yaml'),
     '--writer', writer,
@@ -1634,6 +1642,17 @@ function extractionArgs(root: string, writer: string): string[] {
 }
 
 describe('stage 6: extract-template-family derivation', () => {
+  test('committed stage-10 composition byte-equals the migrated stage-2 recording', () => {
+    const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-composition-'));
+    try {
+      const committed: string = fs.readFileSync(STAGE10_COMPOSITION, 'utf8');
+      const migrated: string = fs.readFileSync(migratedServiceComposition(tmp), 'utf8');
+      expect(committed).toBe(migrated);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   test('derived page data byte-equals the committed stage-10 inputs', () => {
     const tmp: string = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-derive-'));
     try {
