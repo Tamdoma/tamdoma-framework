@@ -229,6 +229,34 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
     expect(refused.stderr + refused.stdout).toContain('photo_map_path');
   });
 
+  test('a unit without photo inputs can open its declared read window', () => {
+    const manifest = 'create/no-photos.yaml';
+    const handoffs = 'handoffs-no-photos';
+    writeFixture(manifest, yaml.dump({
+      blueprint: 'fixture',
+      skill: 'design-create-compositions',
+      output_dir: compositionOut,
+      units: [{
+        ...createUnit('home'),
+        photo_map_path: null,
+        photo_notes_path: null,
+        source_paths: [],
+      }],
+    }));
+    const result = run([
+      'bun', batchLane, 'create', manifest, 'create/assignments.yaml', handoffs,
+      'cpr', '1', 'objective.txt', '.spec/testing/logs/design-compose-batch', 'composition-maps', 'design-compose-batch',
+    ]);
+    expect(result.code, result.stderr + result.stdout).toBe(0);
+
+    const dir = path.join(scratch.root, handoffs);
+    const files = fs.readdirSync(dir).filter((file) => file.endsWith('.json'));
+    expect(files).toHaveLength(1);
+    const file = path.join(dir, files[0]!);
+    const handoff = JSON.parse(fs.readFileSync(file, 'utf8')) as Parameters<typeof buildDeclaredOutputAuthority>[1];
+    expect(buildDeclaredOutputAuthority(rel(file), handoff).read_business_paths).toEqual([]);
+  });
+
   test('a missing_slots repair unit carries the photo keys through batch-lane repair', () => {
     const gateId = 'gate-cpr-1';
     writeFixture('.temp/composer-photo-reads/gate/gate.log.md',
