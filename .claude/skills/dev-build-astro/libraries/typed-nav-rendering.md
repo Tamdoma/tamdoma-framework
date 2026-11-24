@@ -58,7 +58,7 @@ The layout-level motion mount remains governed by `.claude/skills/dev-build-astr
 
 ## Mobile Contract
 
-`typed-mobile-nav-template.astro` renders the same data source with native `<details>/<summary>` accordions. When `mobile.items` is `"inherit"`, mobile rendering uses `desktop.items`. Nested dropdown groups and mega-menu categories render as nested `<details>` sections. The `drawer` strategy may wrap the same accordion body in a drawer shell, but it must not require a separate mobile-only data source.
+`typed-mobile-nav-template.astro` renders the same data source as one drawer: a `.menu-btn` toggle (`aria-expanded`, `aria-controls="mobile-nav-panel"`, `aria-haspopup="dialog"`) opens `#mobile-nav-panel` (`role="dialog"`, `aria-modal="true"`) sliding in from the right over a `data-nav-backdrop`. The kit inline script closes on Escape, backdrop click, `data-nav-close`, and panel links; it traps Tab inside the panel, returns focus to the toggle, locks body scroll while open, and honors reduced motion. Nested dropdown groups and mega-menu categories render as nested `<details>` bodies carrying `data-nav-panel-type`/`data-nav-panel-label` markers. When `mobile.items` is `"inherit"`, mobile rendering uses `desktop.items`; there is no `mobile.strategy` field and no separate mobile-only data source.
 
 ## Footer Contract
 

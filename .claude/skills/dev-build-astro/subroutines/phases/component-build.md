@@ -112,7 +112,7 @@ Rules:
 
 ### Step 3: Typed Navigation Shell
 
-Instantiate `kit/typed-header-template.astro` and `kit/typed-mobile-nav-template.astro` per `libraries/typed-nav-rendering.md` Slot Recipe. Never rebuild the nav shell or mobile accordion from mockup HTML; only the panel content components come from the component library.
+Instantiate `kit/typed-header-template.astro` and `kit/typed-mobile-nav-template.astro` per `libraries/typed-nav-rendering.md` Slot Recipe. Never rebuild the nav shell or mobile drawer from mockup HTML; only the panel content components come from the component library.
 
 The generated `Header.astro` imports `src/data/shared/navigation.json`, statically imports the matching `comp-dropdown-*`/`comp-mega-menu-*` panel content components, builds the `components` map, and passes both into the kit template. Mobile nav follows the same pattern through `kit/typed-mobile-nav-template.astro`.
 
