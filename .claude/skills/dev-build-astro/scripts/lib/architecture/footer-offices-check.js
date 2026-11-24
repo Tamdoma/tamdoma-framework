@@ -50,29 +50,35 @@ function resolveBusinessLane(projectPath) {
   }
 }
 
-// `- Address: <value> (source: ...)` under `## Facts` -> the recorded value,
-// source note stripped and whitespace collapsed. null when absent.
+// `## Facts` bullets `- Label: <value> (source: ...)` -> {label -> value},
+// duplicate labels last-wins, source note stripped. Mirrors factBullets in
+// _shared/libraries/business-records/index.ts. `- Address: ...` -> the
+// recorded value whitespace collapsed, null when absent.
 function recordedAddress(infoPath) {
-  if (!fs.existsSync(infoPath)) return null;
-  let inFacts = false;
-  for (const line of fs.readFileSync(infoPath, 'utf8').split('\n')) {
-    if (/^##\s+Facts/.test(line)) {
-      inFacts = true;
-      continue;
+  const facts = new Map();
+  if (fs.existsSync(infoPath)) {
+    let inFacts = false;
+    for (const line of fs.readFileSync(infoPath, 'utf8').split('\n')) {
+      if (/^##\s+Facts/.test(line)) {
+        inFacts = true;
+        continue;
+      }
+      if (inFacts && /^##\s/.test(line)) break;
+      if (!inFacts) continue;
+      const match = /^-\s+([^:]+):\s*(.+)$/.exec(line.trim());
+      if (match === null) continue;
+      const value = match[2].replace(/\s*\(source:[^)]*\)\s*$/, '').trim();
+      facts.set(match[1].trim(), value);
     }
-    if (inFacts && /^##\s/.test(line)) break;
-    if (!inFacts) continue;
-    const match = /^-\s+Address\s*:\s*(.+)$/.exec(line.trim());
-    if (match === null) continue;
-    const value = match[1].replace(/\s*\(source:[^)]*\)\s*$/, '').replace(/\s+/g, ' ').trim();
-    return value === '' ? null : value;
   }
-  return null;
+  const address = facts.get('Address');
+  if (address === undefined || address === '') return null;
+  return address.replace(/\s+/g, ' ').trim();
 }
 
 function recordedOffices(lane) {
   const locationsDir = path.join(lane, 'locations');
-  if (!isDirectory(locationsDir)) return null;
+  if (!isDirectory(locationsDir)) return [];
   const offices = [];
   for (const name of fs.readdirSync(locationsDir).sort()) {
     if (!isDirectory(path.join(locationsDir, name))) continue;
@@ -86,7 +92,6 @@ function checkFooterOffices(projectPath, distRoot) {
   const lane = resolveBusinessLane(projectPath);
   if (lane === null) return null;
   const offices = recordedOffices(lane);
-  if (offices === null) return null;
   if (offices.length === 0) {
     return { ok: true, message: 'no recorded office addresses', files: [] };
   }
