@@ -136,6 +136,10 @@ Generate a table of all pages with current and recommended titles/descriptions:
 - Include location if relevant
 - Stay within 150-160 characters
 
+**For H1 Recommendations:**
+- Write each page's exact on-page H1. It names the page's main subject in plain words. Wireframes carry no H1 directive, so this row is the only H1 source for the page.
+- Write H1s family by family: a family is the pages that share a page-plan role and a service or a place. Members do not share one sentence form with only names swapped. Each keeps its target keyword words and its place, and every qualifier comes from a business record.
+
 ## Recommendations Format
 
 ```markdown

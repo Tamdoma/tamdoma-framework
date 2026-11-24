@@ -116,6 +116,7 @@ function routeFaults(
   plan: SchemaPlan,
   bindings: Map<string, { template: string }>,
   sources: Map<string, Record<string, SchemaSource>>,
+  dupH1: Map<string, string[]>,
   wireframes: Wireframes,
   business: string
 ): string[] {
@@ -133,6 +134,8 @@ function routeFaults(
         )
           .filter(([, , value]) => value.trim() === '')
           .map(([code, field]) => `${code} ${route} blank ${field} in ${META_FILE}`);
+  const peers = dupH1.get(key);
+  if (peers !== undefined && record !== undefined) metaFaults.push(`SEO_PLAN_H1_DUPLICATE ${route} h1 "${record.h1}" is shared with ${peers.join(', ')}`);
   const binding = bindings.get(key);
   if (binding === undefined) return metaFaults;
   const routeSources = sources.get(key) ?? {};
@@ -162,7 +165,16 @@ function check(files: { plan: string; wireframes: string; business: string; deli
   if ('error' in parsed) throw new SeoPlanError(`${schemaFile}: ${parsed.error.code}: ${parsed.error.message}`);
   const bindings = byRoute(parsed.plan.routes, `${schemaFile} schema-plan`);
   const sources = byRoute(readSources(markdown, schemaFile).routes, `${schemaFile} schema-sources`);
-  return { pages: routes.length, faults: routes.flatMap((route: string) => routeFaults(route, meta, parsed.plan, bindings, sources, wireframes, business)) };
+  const byH1 = new Map<string, string[]>();
+  for (const route of routes) {
+    const h1 = meta.get(normalizeRouteKey(route))?.h1.trim() ?? '';
+    if (h1 === '') continue;
+    byH1.set(h1, [...(byH1.get(h1) ?? []), route]);
+  }
+  const dupH1 = new Map<string, string[]>();
+  for (const members of byH1.values())
+    for (const route of members) if (members.length > 1) dupH1.set(normalizeRouteKey(route), members.filter((member: string) => member !== route));
+  return { pages: routes.length, faults: routes.flatMap((route: string) => routeFaults(route, meta, parsed.plan, bindings, sources, dupH1, wireframes, business)) };
 }
 
 const { values } = parseArgs({
