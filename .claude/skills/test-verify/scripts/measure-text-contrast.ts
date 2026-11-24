@@ -586,9 +586,9 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
                 });
                 continue;
               }
-              const ratio = Number(contrastRatio(linkColor, blockColor).toFixed(3));
-              if (!link.textDecorationLine.includes('underline') && ratio < 3) {
-                findings.push(fail('WCAG 1.4.1: body link lacks underline and contrasts ' + ratio + ':1 (< 3:1) against its block text', ratio));
+              const rawRatio = contrastRatio(linkColor, blockColor);
+              if (!link.textDecorationLine.includes('underline') && rawRatio < 3) {
+                findings.push(fail('WCAG 1.4.1: body link lacks underline and contrasts ' + rawRatio.toFixed(4) + ':1 (< 3:1) against its block text', rawRatio));
               }
             }
           }

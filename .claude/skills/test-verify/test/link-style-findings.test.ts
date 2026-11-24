@@ -70,7 +70,7 @@ test('link finding: only non-underlined low-contrast body links fail', () => {
       expect(f.threshold).toBe(3);
       expect(f.ratio).toBeLessThan(3);
       expect(f.reason).toContain('underline');
-      expect(f.producer).toBe('emit-section-components');
+      expect(f.producer).toBe('dev-build-astro');
     }
     expect(fails.length).toBe(6);
     for (const finding of fails) {
