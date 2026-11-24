@@ -2,23 +2,25 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "service-body": {
-    "sectionId": "service-body",
-    "parseStatus": "structured",
-    "component": "comp-section-content",
-    "heading": "Welcome",
-    "content": "Intro paragraph for service body.",
-    "items": [
-      {
-        "heading": "Repairs",
-        "content": "Detail paragraph for repairs."
-      }
-    ]
-  },
-  "cta": {
-    "sectionId": "cta",
-    "parseStatus": "structured",
-    "component": "comp-section-cta",
-    "body": "Call today."
+  "sections": {
+    "service-body": {
+      "sectionId": "service-body",
+      "parseStatus": "structured",
+      "component": "comp-section-content",
+      "heading": "Welcome",
+      "content": "Intro paragraph for service body.",
+      "items": [
+        {
+          "heading": "Repairs",
+          "content": "Detail paragraph for repairs."
+        }
+      ]
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "body": "Call today."
+    }
   }
 }

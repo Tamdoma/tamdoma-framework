@@ -2,44 +2,46 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "facts": {
-    "sectionId": "facts",
-    "parseStatus": "structured",
-    "component": "comp-section-facts",
-    "heading": "Service Facts",
-    "items": [
-      {
-        "label": "Response",
-        "value": "same day across Harrison"
-      },
-      {
-        "label": "Warranty",
-        "value": "two years on labor"
-      },
-      {
-        "label": "Licenses",
-        "value": "state licensed and insured"
-      }
-    ]
-  },
-  "coverage": {
-    "sectionId": "coverage",
-    "parseStatus": "structured",
-    "component": "comp-section-coverage",
-    "heading": "Coverage Notes",
-    "items": [
-      {
-        "label": "Weekdays",
-        "value": "7 a.m. to 7 p.m."
-      },
-      {
-        "label": "Weekends",
-        "value": "emergency calls only"
-      },
-      {
-        "label": "Holidays",
-        "value": "on-call technician"
-      }
-    ]
+  "sections": {
+    "facts": {
+      "sectionId": "facts",
+      "parseStatus": "structured",
+      "component": "comp-section-facts",
+      "heading": "Service Facts",
+      "items": [
+        {
+          "label": "Response",
+          "value": "same day across Harrison"
+        },
+        {
+          "label": "Warranty",
+          "value": "two years on labor"
+        },
+        {
+          "label": "Licenses",
+          "value": "state licensed and insured"
+        }
+      ]
+    },
+    "coverage": {
+      "sectionId": "coverage",
+      "parseStatus": "structured",
+      "component": "comp-section-coverage",
+      "heading": "Coverage Notes",
+      "items": [
+        {
+          "label": "Weekdays",
+          "value": "7 a.m. to 7 p.m."
+        },
+        {
+          "label": "Weekends",
+          "value": "emergency calls only"
+        },
+        {
+          "label": "Holidays",
+          "value": "on-call technician"
+        }
+      ]
+    }
   }
 }

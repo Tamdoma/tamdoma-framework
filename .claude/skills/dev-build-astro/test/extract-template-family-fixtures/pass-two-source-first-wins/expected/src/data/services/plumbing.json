@@ -2,11 +2,13 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "service-body": {
-    "sectionId": "service-body",
-    "parseStatus": "structured",
-    "component": "comp-section-intro",
-    "heading": "Intro Heading\nDetail Heading",
-    "body": "Intro lead paragraph.\n\nDetail lead paragraph."
+  "sections": {
+    "service-body": {
+      "sectionId": "service-body",
+      "parseStatus": "structured",
+      "component": "comp-section-intro",
+      "heading": "Intro Heading\nDetail Heading",
+      "body": "Intro lead paragraph.\n\nDetail lead paragraph."
+    }
   }
 }

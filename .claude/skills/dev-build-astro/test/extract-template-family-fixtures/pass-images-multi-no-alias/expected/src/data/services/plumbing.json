@@ -2,43 +2,45 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-service",
-    "heading": "Plumbing Services in Harrison",
-    "content": "Fast, licensed plumbing for Harrison homes and businesses.",
-    "images": [
-      {
-        "slot": "image",
-        "src": "/media/photos/hero-plumbing.jpg",
-        "alt": "Licensed plumber repairing a pipe under a Harrison sink",
-        "width": 1536,
-        "height": 1024,
-        "treatment": {
-          "objectFit": "cover",
-          "overlay": "none",
-          "filter": "none",
-          "aspectRatio": "100svh full-bleed",
-          "cropGravity": "center"
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "Plumbing Services in Harrison",
+      "content": "Fast, licensed plumbing for Harrison homes and businesses.",
+      "images": [
+        {
+          "slot": "image",
+          "src": "/media/photos/hero-plumbing.jpg",
+          "alt": "Licensed plumber repairing a pipe under a Harrison sink",
+          "width": 1536,
+          "height": 1024,
+          "treatment": {
+            "objectFit": "cover",
+            "overlay": "none",
+            "filter": "none",
+            "aspectRatio": "100svh full-bleed",
+            "cropGravity": "center"
+          },
+          "source": "composition"
         },
-        "source": "composition"
-      },
-      {
-        "slot": "backdrop",
-        "src": "/media/photos/hero-plumbing-alt.jpg",
-        "alt": "Harrison street where the service van parks",
-        "width": 1200,
-        "height": 900,
-        "treatment": {
-          "objectFit": "cover",
-          "overlay": "none",
-          "filter": "none",
-          "aspectRatio": "100svh full-bleed",
-          "cropGravity": "center"
-        },
-        "source": "composition"
-      }
-    ]
+        {
+          "slot": "backdrop",
+          "src": "/media/photos/hero-plumbing-alt.jpg",
+          "alt": "Harrison street where the service van parks",
+          "width": 1200,
+          "height": 900,
+          "treatment": {
+            "objectFit": "cover",
+            "overlay": "none",
+            "filter": "none",
+            "aspectRatio": "100svh full-bleed",
+            "cropGravity": "center"
+          },
+          "source": "composition"
+        }
+      ]
+    }
   }
 }

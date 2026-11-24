@@ -6,79 +6,81 @@
     "title": "Acme in Harrison | Home Services",
     "description": "Home services for Harrison homeowners since 2009."
   },
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-location",
-    "heading": "Acme Home Services in Harrison",
-    "content": "Serving Harrison homeowners since 2009.",
-    "eyebrow": "Acme Home Services"
-  },
-  "stats": {
-    "sectionId": "stats",
-    "parseStatus": "structured",
-    "component": "comp-section-stats",
-    "stats": [
-      {
-        "title": "1,200",
-        "content": "Jobs Completed"
-      },
-      {
-        "title": "15",
-        "content": "Years in Business"
-      },
-      {
-        "title": "4.9",
-        "content": "Average Rating"
-      }
-    ]
-  },
-  "gallery": {
-    "sectionId": "gallery",
-    "parseStatus": "structured",
-    "component": "comp-section-gallery",
-    "headline": "Recent Work in Harrison",
-    "photos": [
-      {
-        "heading": "Kitchen Repipe",
-        "caption": "Full repipe of a Harrison kitchen."
-      },
-      {
-        "heading": "Bathroom Remodel",
-        "caption": "Bathroom remodel finished on schedule."
-      }
-    ],
-    "images": [
-      {
-        "slot": "card-1",
-        "src": "/media/photos/harrison-card-a.jpg",
-        "alt": "Kitchen repipe project in Harrison",
-        "width": 1200,
-        "height": 800,
-        "treatment": {
-          "objectFit": "cover",
-          "overlay": "none",
-          "filter": "none",
-          "aspectRatio": "4/3",
-          "cropGravity": "center"
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-location",
+      "heading": "Acme Home Services in Harrison",
+      "content": "Serving Harrison homeowners since 2009.",
+      "eyebrow": "Acme Home Services"
+    },
+    "stats": {
+      "sectionId": "stats",
+      "parseStatus": "structured",
+      "component": "comp-section-stats",
+      "stats": [
+        {
+          "title": "1,200",
+          "content": "Jobs Completed"
         },
-        "source": "composition"
-      },
-      {
-        "slot": "card-2",
-        "src": "/media/photos/harrison-card-b.jpg",
-        "alt": "Bathroom remodel in Harrison",
-        "width": 1200,
-        "height": 800,
-        "treatment": {
-          "objectFit": "cover",
-          "overlay": "none",
-          "filter": "none",
-          "aspectRatio": "4/3",
-          "cropGravity": "center"
+        {
+          "title": "15",
+          "content": "Years in Business"
         },
-        "source": "composition"
-      }
-    ]
+        {
+          "title": "4.9",
+          "content": "Average Rating"
+        }
+      ]
+    },
+    "gallery": {
+      "sectionId": "gallery",
+      "parseStatus": "structured",
+      "component": "comp-section-gallery",
+      "headline": "Recent Work in Harrison",
+      "photos": [
+        {
+          "heading": "Kitchen Repipe",
+          "caption": "Full repipe of a Harrison kitchen."
+        },
+        {
+          "heading": "Bathroom Remodel",
+          "caption": "Bathroom remodel finished on schedule."
+        }
+      ],
+      "images": [
+        {
+          "slot": "card-1",
+          "src": "/media/photos/harrison-card-a.jpg",
+          "alt": "Kitchen repipe project in Harrison",
+          "width": 1200,
+          "height": 800,
+          "treatment": {
+            "objectFit": "cover",
+            "overlay": "none",
+            "filter": "none",
+            "aspectRatio": "4/3",
+            "cropGravity": "center"
+          },
+          "source": "composition"
+        },
+        {
+          "slot": "card-2",
+          "src": "/media/photos/harrison-card-b.jpg",
+          "alt": "Bathroom remodel in Harrison",
+          "width": 1200,
+          "height": 800,
+          "treatment": {
+            "objectFit": "cover",
+            "overlay": "none",
+            "filter": "none",
+            "aspectRatio": "4/3",
+            "cropGravity": "center"
+          },
+          "source": "composition"
+        }
+      ]
+    }
   }
 }

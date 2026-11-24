@@ -80,7 +80,7 @@ interface MisfitLine {
   line: number;
   section?: string;
 }
-const MISFIT_RE = /^PAGE_DATA_MISFITs+([A-Z_]+)s+(S+)s+(S+?):(d+)(?:s+(S+))?/;
+const MISFIT_RE = /^PAGE_DATA_MISFIT\s+([A-Z_]+)\s+(\S+)\s+(\S+?):(\d+)(?:\s+(\S+))?/;
 const parseMisfits = (out: string): MisfitLine[] =>
   out.split('\n').flatMap((l) => {
     const m = l.match(MISFIT_RE);
@@ -92,7 +92,7 @@ const escapeRegExp = (s: string): string => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&
 // Non-copy fields: never part of a writer text leaf.
 const NON_COPY = new Set([
   'href', 'phoneHref', 'src', 'alt', 'slot', 'width', 'height', 'candidates',
-  'treatment', 'source', 'media_path', 'thumbnail', 'ordered', 'rating',
+  'treatment', 'source', 'media_path', 'thumbnail', 'ordered',
   'sectionId', 'component', 'parseStatus', 'pageType', 'variant', 'shape',
 ]);
 
@@ -181,8 +181,11 @@ const unitLine = (raw: string): string | null => {
 const isTableSeparator = (line: string): boolean =>
   /^\s*\|?[\s:|-]*-{3,}/.test(line) && line.includes('-');
 
-const textLines = (lines: string[]): string[] => {
-  const out: string[] = [];
+// Heading lines land as title/question/name fields, which may legitimately
+// echo inside sibling prose; text lines must land verbatim exactly once.
+interface OracleLine { text: string; heading: boolean }
+const textLines = (lines: string[]): OracleLine[] => {
+  const out: OracleLine[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     if (isTableSeparator(line)) {
@@ -190,7 +193,7 @@ const textLines = (lines: string[]): string[] => {
       continue;
     }
     const u = unitLine(line);
-    if (u !== null) out.push(u);
+    if (u !== null) out.push({ text: u, heading: /^#{2,6}\s/.test(line.trim()) });
   }
   return out;
 };
@@ -356,12 +359,18 @@ describe('buffalo snapshot: write mode', () => {
             const v = entry[p] as JsonValue | undefined;
             return v === undefined ? [] : leavesOf(v);
           });
+          // office-directory splits `Label: value` lines into named item
+          // fields; the oracle line for it is the value alone (other row
+          // forms keep the raw line and carry `{label, value}` items).
+          const officeRow = (section.shape as string | undefined) === 'office-directory';
           for (const source of boundSourcesOf(section)) {
             const body = page.get(source);
             if (body === undefined) continue;
-            for (const line of textLines(body)) {
+            for (const { text, heading } of textLines(body)) {
+              const line = officeRow ? text.replace(/^[^:]+:\s*/, '') : text;
               const count = leaves.filter((leaf) => containsNorm(leaf, line)).length;
-              expect(count).toBe(1);
+              if (heading) expect(count).toBeGreaterThanOrEqual(1);
+              else expect(count).toBe(1);
             }
           }
         }

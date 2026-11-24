@@ -2,10 +2,12 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "features": {
-    "sectionId": "features",
-    "parseStatus": "structured",
-    "component": "comp-section-features",
-    "heading": "Visit Features"
+  "sections": {
+    "features": {
+      "sectionId": "features",
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "heading": "Visit Features"
+    }
   }
 }

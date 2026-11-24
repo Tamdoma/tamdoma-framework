@@ -2,31 +2,33 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "offices": {
-    "sectionId": "offices",
-    "parseStatus": "structured",
-    "component": "comp-section-office-directory",
-    "heading": "Our Offices",
-    "intro": "Two offices serve Harrison and the towns around it.",
-    "items": [
-      {
-        "name": "Harrison Office",
-        "href": "/locations/harrison/",
-        "address": "100 Main St, Harrison, NY 14075",
-        "phone": "716-800-2847",
-        "phoneHref": "tel:+17168002847",
-        "hours": "Open 24/7",
-        "rating": "4.9 stars"
-      },
-      {
-        "name": "Fairbrook Office",
-        "href": "/locations/fairbrook/",
-        "address": "22 Church St, Fairbrook, NY 14020",
-        "phone": "716-555-0100",
-        "phoneHref": "tel:+17165550100",
-        "hours": "Weekdays 7 a.m. to 7 p.m."
-      }
-    ],
-    "outro": "Call either office for same-week plumbing appointments."
+  "sections": {
+    "offices": {
+      "sectionId": "offices",
+      "parseStatus": "structured",
+      "component": "comp-section-office-directory",
+      "heading": "Our Offices",
+      "intro": "Two offices serve Harrison and the towns around it.",
+      "items": [
+        {
+          "name": "Harrison Office",
+          "href": "/locations/harrison/",
+          "address": "100 Main St, Harrison, NY 14075",
+          "phone": "716-800-2847",
+          "phoneHref": "tel:+17168002847",
+          "hours": "Open 24/7",
+          "rating": "4.9 stars"
+        },
+        {
+          "name": "Fairbrook Office",
+          "href": "/locations/fairbrook/",
+          "address": "22 Church St, Fairbrook, NY 14020",
+          "phone": "716-555-0100",
+          "phoneHref": "tel:+17165550100",
+          "hours": "Weekdays 7 a.m. to 7 p.m."
+        }
+      ],
+      "outro": "Call either office for same-week plumbing appointments."
+    }
   }
 }

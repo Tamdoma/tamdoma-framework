@@ -2,56 +2,58 @@
   "slug": "harrison",
   "route": "/locations/harrison",
   "pageType": "TEMPLATE",
-  "services-grid": {
-    "sectionId": "services-grid",
-    "parseStatus": "structured",
-    "component": "comp-section-services-grid",
-    "heading": "Pests We Treat in Harrison",
-    "groups": [
-      {
-        "heading": "Insects that live in the home",
-        "items": [
-          {
-            "title": "Ants",
-            "href": "/ants"
-          },
-          {
-            "title": "Bed bugs",
-            "href": "/bed-bugs"
-          },
-          {
-            "title": "Cockroaches",
-            "href": "/cockroaches"
-          }
-        ]
-      },
-      {
-        "heading": "Insects outdoors",
-        "items": [
-          {
-            "title": "Mosquitoes",
-            "href": "/mosquitoes"
-          },
-          {
-            "title": "Wasps",
-            "href": "/wasps"
-          },
-          {
-            "title": "Ticks",
-            "href": "/ticks"
-          }
-        ]
-      },
-      {
-        "heading": "Pests that gnaw",
-        "items": [
-          {
-            "title": "Rodents",
-            "href": "/rodents"
-          }
-        ]
-      }
-    ],
-    "outro": "Each one starts with an inspection."
+  "sections": {
+    "services-grid": {
+      "sectionId": "services-grid",
+      "parseStatus": "structured",
+      "component": "comp-section-services-grid",
+      "heading": "Pests We Treat in Harrison",
+      "groups": [
+        {
+          "heading": "Insects that live in the home",
+          "items": [
+            {
+              "title": "Ants",
+              "href": "/ants"
+            },
+            {
+              "title": "Bed bugs",
+              "href": "/bed-bugs"
+            },
+            {
+              "title": "Cockroaches",
+              "href": "/cockroaches"
+            }
+          ]
+        },
+        {
+          "heading": "Insects outdoors",
+          "items": [
+            {
+              "title": "Mosquitoes",
+              "href": "/mosquitoes"
+            },
+            {
+              "title": "Wasps",
+              "href": "/wasps"
+            },
+            {
+              "title": "Ticks",
+              "href": "/ticks"
+            }
+          ]
+        },
+        {
+          "heading": "Pests that gnaw",
+          "items": [
+            {
+              "title": "Rodents",
+              "href": "/rodents"
+            }
+          ]
+        }
+      ],
+      "outro": "Each one starts with an inspection."
+    }
   }
 }

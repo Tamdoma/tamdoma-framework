@@ -2,140 +2,142 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "features": {
-    "sectionId": "features",
-    "parseStatus": "structured",
-    "component": "comp-section-features",
-    "heading": "Visit Features",
-    "items": [
-      {
-        "title": "Same-day arrival.",
-        "content": "A licensed plumber reaches your door the day you call."
-      },
-      {
-        "title": "Book a plumber",
-        "href": "/contact/"
-      },
-      {
-        "title": "Free estimate",
-        "href": "/estimate/",
-        "content": "every visit starts with a written quote."
-      },
-      "Written service record."
-    ]
-  },
-  "related": {
-    "sectionId": "related",
-    "parseStatus": "structured",
-    "component": "comp-section-links",
-    "heading": "Related Pages",
-    "items": [
-      {
-        "title": "Drain Cleaning",
-        "href": "/services/drain-cleaning/"
-      },
-      {
-        "title": "Water Heaters",
-        "href": "/services/water-heaters/"
-      }
-    ]
-  },
-  "rates": {
-    "sectionId": "rates",
-    "parseStatus": "structured",
-    "component": "comp-section-rates",
-    "heading": "Flat Rates",
-    "items": [
-      {
-        "label": "Dispatch",
-        "value": "$49 waived with repair"
-      },
-      {
-        "label": "Hourly",
-        "value": "$120 after the first hour"
-      }
-    ]
-  },
-  "towns": {
-    "sectionId": "towns",
-    "parseStatus": "structured",
-    "component": "comp-section-towns",
-    "heading": "Towns We Serve",
-    "items": [
-      {
-        "title": "Harrison",
-        "href": "/locations/harrison/",
-        "content": "Same-week appointments"
-      },
-      {
-        "title": "Fairbrook",
-        "href": "/locations/fairbrook/",
-        "content": "Next-day service"
-      }
-    ]
-  },
-  "details": {
-    "sectionId": "details",
-    "parseStatus": "structured",
-    "component": "comp-section-details",
-    "heading": "Service Details",
-    "items": [
-      {
-        "heading": "Repairs",
-        "content": "Leak detection, pipe repair, and fixture replacement."
-      },
-      {
-        "heading": "Installations",
-        "content": "Water heaters, filtration systems, and full repiping."
-      }
-    ]
-  },
-  "process": {
-    "sectionId": "process",
-    "parseStatus": "structured",
-    "component": "comp-section-process",
-    "heading": "How a Visit Runs",
-    "steps": [
-      {
-        "title": "Assessment",
-        "content": "We inspect the problem and price the repair."
-      },
-      {
-        "title": "Repair",
-        "content": "Licensed work with a written record."
-      }
-    ]
-  },
-  "faq": {
-    "sectionId": "faq",
-    "parseStatus": "structured",
-    "component": "comp-section-faq",
-    "heading": "Plumbing FAQs",
-    "items": [
-      {
-        "question": "Do you offer emergency service?",
-        "answer": "Yes, we dispatch emergency plumbers around the clock."
-      },
-      {
-        "question": "Are estimates free?",
-        "answer": "Every written estimate is free and itemized."
-      }
-    ]
-  },
-  "reviews": {
-    "sectionId": "reviews",
-    "parseStatus": "structured",
-    "component": "comp-section-testimonials",
-    "heading": "What Customers Say",
-    "items": [
-      {
-        "content": "A pipe burst at 6 a.m. and a plumber was at the door by seven. Careful work and a fair price.",
-        "attribution": "Dana Reyes, 5 stars"
-      },
-      {
-        "content": "Fixed the leak on the first visit.",
-        "attribution": "Marta Kline, 5 stars"
-      }
-    ]
+  "sections": {
+    "features": {
+      "sectionId": "features",
+      "parseStatus": "structured",
+      "component": "comp-section-features",
+      "heading": "Visit Features",
+      "items": [
+        {
+          "title": "Same-day arrival.",
+          "content": "A licensed plumber reaches your door the day you call."
+        },
+        {
+          "title": "Book a plumber",
+          "href": "/contact/"
+        },
+        {
+          "title": "Free estimate",
+          "href": "/estimate/",
+          "content": "every visit starts with a written quote."
+        },
+        "Written service record."
+      ]
+    },
+    "related": {
+      "sectionId": "related",
+      "parseStatus": "structured",
+      "component": "comp-section-links",
+      "heading": "Related Pages",
+      "items": [
+        {
+          "title": "Drain Cleaning",
+          "href": "/services/drain-cleaning/"
+        },
+        {
+          "title": "Water Heaters",
+          "href": "/services/water-heaters/"
+        }
+      ]
+    },
+    "rates": {
+      "sectionId": "rates",
+      "parseStatus": "structured",
+      "component": "comp-section-rates",
+      "heading": "Flat Rates",
+      "items": [
+        {
+          "label": "Dispatch",
+          "value": "$49 waived with repair"
+        },
+        {
+          "label": "Hourly",
+          "value": "$120 after the first hour"
+        }
+      ]
+    },
+    "towns": {
+      "sectionId": "towns",
+      "parseStatus": "structured",
+      "component": "comp-section-towns",
+      "heading": "Towns We Serve",
+      "items": [
+        {
+          "title": "Harrison",
+          "href": "/locations/harrison/",
+          "content": "Same-week appointments"
+        },
+        {
+          "title": "Fairbrook",
+          "href": "/locations/fairbrook/",
+          "content": "Next-day service"
+        }
+      ]
+    },
+    "details": {
+      "sectionId": "details",
+      "parseStatus": "structured",
+      "component": "comp-section-details",
+      "heading": "Service Details",
+      "items": [
+        {
+          "heading": "Repairs",
+          "content": "Leak detection, pipe repair, and fixture replacement."
+        },
+        {
+          "heading": "Installations",
+          "content": "Water heaters, filtration systems, and full repiping."
+        }
+      ]
+    },
+    "process": {
+      "sectionId": "process",
+      "parseStatus": "structured",
+      "component": "comp-section-process",
+      "heading": "How a Visit Runs",
+      "steps": [
+        {
+          "title": "Assessment",
+          "content": "We inspect the problem and price the repair."
+        },
+        {
+          "title": "Repair",
+          "content": "Licensed work with a written record."
+        }
+      ]
+    },
+    "faq": {
+      "sectionId": "faq",
+      "parseStatus": "structured",
+      "component": "comp-section-faq",
+      "heading": "Plumbing FAQs",
+      "items": [
+        {
+          "question": "Do you offer emergency service?",
+          "answer": "Yes, we dispatch emergency plumbers around the clock."
+        },
+        {
+          "question": "Are estimates free?",
+          "answer": "Every written estimate is free and itemized."
+        }
+      ]
+    },
+    "reviews": {
+      "sectionId": "reviews",
+      "parseStatus": "structured",
+      "component": "comp-section-testimonials",
+      "heading": "What Customers Say",
+      "items": [
+        {
+          "content": "A pipe burst at 6 a.m. and a plumber was at the door by seven. Careful work and a fair price.",
+          "attribution": "Dana Reyes, 5 stars"
+        },
+        {
+          "content": "Fixed the leak on the first visit.",
+          "attribution": "Marta Kline, 5 stars"
+        }
+      ]
+    }
   }
 }

@@ -6,37 +6,39 @@
     "title": "Plumbing Services in Harrison | Acme",
     "description": "Licensed plumbers serving Harrison with same-week appointments."
   },
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-service",
-    "heading": "Plumbing Services in Harrison",
-    "content": "Fast, licensed plumbing for Harrison homes and businesses.\n\nSame-week appointments across Harrison and nearby towns.",
-    "eyebrow": "Acme Home Services"
-  },
-  "service-intro": {
-    "sectionId": "service-intro",
-    "parseStatus": "structured",
-    "component": "comp-section-intro",
-    "heading": "What We Cover",
-    "items": [
-      {
-        "heading": "Repairs",
-        "content": "Leak detection, pipe repair, and fixture replacement for every room."
-      },
-      {
-        "heading": "Installations",
-        "content": "Water heaters, filtration systems, and full repiping."
-      }
-    ]
-  },
-  "cta": {
-    "sectionId": "cta",
-    "parseStatus": "structured",
-    "component": "comp-section-cta",
-    "heading": "Ready When You Are",
-    "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
-    "ctaHref": "/contact/",
-    "eyebrow": "Same-week appointments"
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "Plumbing Services in Harrison",
+      "content": "Fast, licensed plumbing for Harrison homes and businesses.\n\nSame-week appointments across Harrison and nearby towns.",
+      "eyebrow": "Acme Home Services"
+    },
+    "service-intro": {
+      "sectionId": "service-intro",
+      "parseStatus": "structured",
+      "component": "comp-section-intro",
+      "heading": "What We Cover",
+      "items": [
+        {
+          "heading": "Repairs",
+          "content": "Leak detection, pipe repair, and fixture replacement for every room."
+        },
+        {
+          "heading": "Installations",
+          "content": "Water heaters, filtration systems, and full repiping."
+        }
+      ]
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "heading": "Ready When You Are",
+      "body": "Call today for same-week plumbing appointments in Harrison.\n\n[Book a plumber](/contact/)",
+      "ctaHref": "/contact/",
+      "eyebrow": "Same-week appointments"
+    }
   }
 }

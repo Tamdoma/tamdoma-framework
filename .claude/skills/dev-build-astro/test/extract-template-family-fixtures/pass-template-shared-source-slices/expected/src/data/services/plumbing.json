@@ -2,39 +2,41 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "service-body": {
-    "sectionId": "service-body",
-    "parseStatus": "structured",
-    "component": "comp-section-content",
-    "items": [
-      {
-        "heading": "First Topic",
-        "content": "First slice."
-      },
-      {
-        "heading": "Repairs",
-        "content": "Detail paragraph for repairs."
-      }
-    ],
-    "eyebrow": "First Topic"
-  },
-  "intro-again": {
-    "sectionId": "intro-again",
-    "parseStatus": "structured",
-    "component": "comp-section-content",
-    "heading": "Welcome",
-    "items": [
-      {
-        "heading": "Second Topic",
-        "content": "Second slice."
-      }
-    ],
-    "eyebrow": "Second Topic"
-  },
-  "cta": {
-    "sectionId": "cta",
-    "parseStatus": "structured",
-    "component": "comp-section-cta",
-    "body": "Call today."
+  "sections": {
+    "service-body": {
+      "sectionId": "service-body",
+      "parseStatus": "structured",
+      "component": "comp-section-content",
+      "items": [
+        {
+          "heading": "First Topic",
+          "content": "First slice."
+        },
+        {
+          "heading": "Repairs",
+          "content": "Detail paragraph for repairs."
+        }
+      ],
+      "eyebrow": "First Topic"
+    },
+    "intro-again": {
+      "sectionId": "intro-again",
+      "parseStatus": "structured",
+      "component": "comp-section-content",
+      "heading": "Welcome",
+      "items": [
+        {
+          "heading": "Second Topic",
+          "content": "Second slice."
+        }
+      ],
+      "eyebrow": "Second Topic"
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "body": "Call today."
+    }
   }
 }

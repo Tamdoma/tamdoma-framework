@@ -2,48 +2,50 @@
   "slug": "restaurants",
   "route": "/industries/restaurants",
   "pageType": "TEMPLATE",
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-industry",
-    "heading": "Cleaning Services for Restaurants",
-    "content": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
-    "eyebrow": "Acme Home Services"
-  },
-  "process": {
-    "sectionId": "process",
-    "parseStatus": "structured",
-    "component": "comp-section-process",
-    "heading": "Our Restaurant Process",
-    "steps": [
-      {
-        "title": "Assessment",
-        "content": "We walk your kitchen and document problem areas."
-      },
-      {
-        "title": "Deep Clean",
-        "content": "Degreasing, sanitizing, and floor work after hours."
-      },
-      {
-        "title": "Maintenance",
-        "content": "Scheduled recurring service with inspection reports."
-      }
-    ]
-  },
-  "related": {
-    "sectionId": "related",
-    "parseStatus": "structured",
-    "component": "comp-section-links",
-    "heading": "Related Pages",
-    "items": [
-      {
-        "title": "Restaurant Kitchen Cleaning",
-        "href": "/services/kitchen-cleaning/"
-      },
-      {
-        "title": "Health Inspection Prep",
-        "href": "/services/inspection-prep/"
-      }
-    ]
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-industry",
+      "heading": "Cleaning Services for Restaurants",
+      "content": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
+      "eyebrow": "Acme Home Services"
+    },
+    "process": {
+      "sectionId": "process",
+      "parseStatus": "structured",
+      "component": "comp-section-process",
+      "heading": "Our Restaurant Process",
+      "steps": [
+        {
+          "title": "Assessment",
+          "content": "We walk your kitchen and document problem areas."
+        },
+        {
+          "title": "Deep Clean",
+          "content": "Degreasing, sanitizing, and floor work after hours."
+        },
+        {
+          "title": "Maintenance",
+          "content": "Scheduled recurring service with inspection reports."
+        }
+      ]
+    },
+    "related": {
+      "sectionId": "related",
+      "parseStatus": "structured",
+      "component": "comp-section-links",
+      "heading": "Related Pages",
+      "items": [
+        {
+          "title": "Restaurant Kitchen Cleaning",
+          "href": "/services/kitchen-cleaning/"
+        },
+        {
+          "title": "Health Inspection Prep",
+          "href": "/services/inspection-prep/"
+        }
+      ]
+    }
   }
 }

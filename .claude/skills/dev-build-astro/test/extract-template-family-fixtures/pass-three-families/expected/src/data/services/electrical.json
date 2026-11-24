@@ -2,53 +2,55 @@
   "slug": "electrical",
   "route": "/services/electrical",
   "pageType": "TEMPLATE",
-  "hero": {
-    "sectionId": "hero",
-    "parseStatus": "structured",
-    "component": "comp-hero-service",
-    "heading": "Electrical Services in Harrison",
-    "content": "Licensed electricians for Harrison homes, from panel upgrades to rewiring.",
-    "eyebrow": "Acme Home Services"
-  },
-  "service-intro": {
-    "sectionId": "service-intro",
-    "parseStatus": "structured",
-    "component": "comp-section-intro",
-    "heading": "What We Cover",
-    "items": [
-      {
-        "heading": "Repairs",
-        "content": "Troubleshooting, outlet repair, and breaker replacement."
-      },
-      {
-        "heading": "Upgrades",
-        "content": "Panel upgrades, EV chargers, and whole-home surge protection."
-      }
-    ]
-  },
-  "cta": {
-    "sectionId": "cta",
-    "parseStatus": "structured",
-    "component": "comp-section-cta",
-    "heading": "Ready When You Are",
-    "body": "Book a licensed electrician for your Harrison home.\n\n[Book an electrician](/contact/)",
-    "ctaHref": "/contact/",
-    "eyebrow": "Same-week appointments"
-  },
-  "faq": {
-    "sectionId": "faq",
-    "parseStatus": "structured",
-    "component": "comp-section-faq",
-    "heading": "Electrical FAQs",
-    "items": [
-      {
-        "question": "Do you offer emergency service?",
-        "answer": "Yes, we dispatch emergency electricians around the clock."
-      },
-      {
-        "question": "Are you licensed?",
-        "answer": "Fully licensed and insured in New York."
-      }
-    ]
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "Electrical Services in Harrison",
+      "content": "Licensed electricians for Harrison homes, from panel upgrades to rewiring.",
+      "eyebrow": "Acme Home Services"
+    },
+    "service-intro": {
+      "sectionId": "service-intro",
+      "parseStatus": "structured",
+      "component": "comp-section-intro",
+      "heading": "What We Cover",
+      "items": [
+        {
+          "heading": "Repairs",
+          "content": "Troubleshooting, outlet repair, and breaker replacement."
+        },
+        {
+          "heading": "Upgrades",
+          "content": "Panel upgrades, EV chargers, and whole-home surge protection."
+        }
+      ]
+    },
+    "cta": {
+      "sectionId": "cta",
+      "parseStatus": "structured",
+      "component": "comp-section-cta",
+      "heading": "Ready When You Are",
+      "body": "Book a licensed electrician for your Harrison home.\n\n[Book an electrician](/contact/)",
+      "ctaHref": "/contact/",
+      "eyebrow": "Same-week appointments"
+    },
+    "faq": {
+      "sectionId": "faq",
+      "parseStatus": "structured",
+      "component": "comp-section-faq",
+      "heading": "Electrical FAQs",
+      "items": [
+        {
+          "question": "Do you offer emergency service?",
+          "answer": "Yes, we dispatch emergency electricians around the clock."
+        },
+        {
+          "question": "Are you licensed?",
+          "answer": "Fully licensed and insured in New York."
+        }
+      ]
+    }
   }
 }

@@ -2,23 +2,25 @@
   "slug": "plumbing",
   "route": "/services/plumbing",
   "pageType": "TEMPLATE",
-  "intro": {
-    "sectionId": "intro",
-    "parseStatus": "structured",
-    "component": "comp-section-intro",
-    "heading": "Welcome",
-    "body": "Intro paragraph for the service."
-  },
-  "trust-stats": {
-    "sectionId": "trust-stats",
-    "parseStatus": "structured",
-    "component": "comp-section-stats",
-    "heading": "By the numbers",
-    "stats": [
-      {
-        "value": "25+",
-        "label": "Years serving Harrison"
-      }
-    ]
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-intro",
+      "heading": "Welcome",
+      "body": "Intro paragraph for the service."
+    },
+    "trust-stats": {
+      "sectionId": "trust-stats",
+      "parseStatus": "structured",
+      "component": "comp-section-stats",
+      "heading": "By the numbers",
+      "stats": [
+        {
+          "value": "25+",
+          "label": "Years serving Harrison"
+        }
+      ]
+    }
   }
 }
