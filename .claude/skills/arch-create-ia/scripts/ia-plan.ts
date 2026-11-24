@@ -336,10 +336,12 @@ export function placeCells(inputs: Inputs, geo: readonly GeoPage[], phrasesFile:
   const main = new Map(mains.map((entry: ServiceTerm): [string, string] => [entry.service, entry.term]));
   const cities = new Map(offices.map((office: OfficePhrases): [string, string] => [officeCity(office), cityOf(office.read_place)]));
   const landings = pages.filter((page) => /^city\/[^/]+$/.test(page.page)).length;
+  // Market region (seed decision #697): `/` and the service hubs take the region only when the first market_regions entry covers every office.
+  const region = inputs.phrases.market_regions?.[0]?.covers_all ? inputs.phrases.market_regions[0].name : null;
   const keyword = (page: string): string | undefined => {
     const [kind, first, second] = page.split('/');
-    if (kind === 'home') return landings > 1 ? placed(homepage.term, homepage.region) : undefined;
-    if (kind === 'service') return placed(main.get(first!)!, homepage.region);
+    if (kind === 'home') return landings > 1 ? placed(homepage.term, region) : undefined;
+    if (kind === 'service') return placed(main.get(first!)!, region);
     return second === undefined ? placed(homepage.term, cities.get(first!)!) : placed(main.get(second)!, cities.get(first!)!);
   };
   return {

@@ -1684,7 +1684,7 @@ describe('stage 2: phrases', () => {
 
   test('market region pick on hand fixtures [mr-c1][mr-c4]', async () => {
     const lists = await saveLists();
-    const bizWith = (regions: object[]): string => {
+    const bizWith = (regions: (string | object)[]): string => {
       const business = path.join(tempDir('mr-biz'), 'business');
       fs.cpSync(CASES.buffalo.business, business, { recursive: true });
       fs.writeFileSync(path.join(business, 'facts', 'market.yaml'), dump({ regions }), 'utf8');
@@ -1770,7 +1770,7 @@ describe('stage 2: phrases', () => {
 
   test('market.yaml region offices name real offices or the plan halts [mr-c2]', async () => {
     const lists = await saveLists();
-    const bizWith = (regions: object[]): string => {
+    const bizWith = (regions: (string | object)[]): string => {
       const business = path.join(tempDir('mr-office'), 'business');
       fs.cpSync(CASES.buffalo.business, business, { recursive: true });
       fs.writeFileSync(path.join(business, 'facts', 'market.yaml'), dump({ regions }), 'utf8');
@@ -3569,7 +3569,7 @@ describe('stage 4: IA tree and plan', () => {
     expect(mixed.cells).toContainEqual({ page: 'service/bees', keyword: 'bees exterminator' });
 
     // Absent market_regions prints the bare terms.
-    const none = selectionOf(planPages(handInputs(services)), 'no market_regions');
+    const none = selectionOf(planPages(handInputs(services, [])), 'no market_regions');
     expect(none.cells).toContainEqual({ page: 'home', keyword: MAIN_TERM });
     expect(none.cells).toContainEqual({ page: 'service/ants', keyword: 'ants exterminator' });
 

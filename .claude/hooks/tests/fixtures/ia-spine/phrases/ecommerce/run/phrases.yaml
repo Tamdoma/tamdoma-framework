@@ -237,7 +237,7 @@ offices:
             volume: 5400
 homepage:
   term: matcha
-  region: null
+market_regions: []
 geo_areas: []
 pages:
   - page: home

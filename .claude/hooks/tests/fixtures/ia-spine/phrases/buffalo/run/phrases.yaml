@@ -2363,7 +2363,11 @@ offices:
             volume: 10
 homepage:
   term: pest control
-  region: null
+market_regions:
+  - name: Western New York
+    phrase: pest control western new york
+    volume: null
+    covers_all: true
 main_keywords:
   - service: ants
     term: ant exterminator

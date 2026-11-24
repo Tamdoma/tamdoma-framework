@@ -71,7 +71,7 @@ offices:
             volume: null
 homepage:
   term: pest control
-  region: null
+market_regions: []
 main_keywords:
   - service: ants
     term: ant exterminator

@@ -156,9 +156,16 @@ offices:
 regions:
   - region: Western New York
     phrase: pest control western new york
-refused_regions:
+    offices:
+      - buffalo-ny
+      - niagara-falls-ny
+      - sanborn-ny
   - region: Buffalo Niagara
-    office_city: Buffalo
+    phrase: pest control buffalo niagara
+    offices:
+      - buffalo-ny
+      - niagara-falls-ny
+      - sanborn-ny
 geo_areas:
   - office: buffalo-ny
     area: Alden

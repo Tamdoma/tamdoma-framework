@@ -160,8 +160,7 @@ const PLAN_SHAPE = object({
   main_term: str,
   offerings: list(OFFERING_SHAPE),
   offices: list(PLAN_OFFICE_SHAPE),
-  regions: list(object({ region: text, phrase: text })),
-  refused_regions: list(object({ region: text, office_city: text })),
+  regions: list(object({ region: text, phrase: text, offices: list(text) })),
   geo_areas: list(GEO_SHAPE),
   pins: list(PIN_SHAPE),
   main_keyword_pins: optional(list(SERVICE_TERM_SHAPE))
@@ -404,20 +403,23 @@ function localPlan(input: PlanInput): Plan {
   const areaName = areaStates.length === 1 ? areaStates[0]! : areaCountries[0]!;
   const area: Area = { name: areaName, ads_location_code: adsCode(lists, areaName, GBP_FILE, 'offices area'), location_honored: true };
   const term = mainTerm(gbp, settings);
-  const cities = unique(gbp.map((office: GbpOffice) => cityOf(office.read_place)));
-  const candidates = (readMarketFacts(business).regions ?? []).slice(0, settings.region_limit.value);
-  const refusedBy = (region: string): string | undefined => cities.find((city: string) => hasWord(region, city));
+  const chosenNames = chosen.map((office: GbpOffice) => office.name);
+  const allNames = gbp.map((office: GbpOffice) => office.name);
+  // market.yaml regions (seed decision #697): a bare name covers every office; {name, offices} covers only the named offices.
+  // A named office must exist in gbp-profiles; a region covering none of the chosen offices is dropped before region_limit slices.
+  const candidates = (readMarketFacts(business).regions ?? []).map((entry: string | { name: string; offices: string[] }): { region: string; offices: string[] } => {
+    if (typeof entry === 'string') return { region: entry, offices: allNames };
+    const unknown = entry.offices.find((name: string) => !allNames.includes(name));
+    if (unknown !== undefined) throw new KeywordResearchError('OFFICE_UNKNOWN', `${GBP_FILE}: no office named "${unknown}"`);
+    return { region: entry.name, offices: entry.offices };
+  }).filter((entry) => entry.offices.some((name: string) => chosenNames.includes(name)));
   return {
     route: 'local',
     area,
     main_term: term,
     offerings: planOfferings,
     offices,
-    regions: candidates.filter((region: string) => refusedBy(region) === undefined).map((region: string) => ({ region, phrase: `${term} ${region.toLowerCase()}` })),
-    refused_regions: candidates.flatMap((region: string) => {
-      const city = refusedBy(region);
-      return city === undefined ? [] : [{ region, office_city: city }];
-    }),
+    regions: candidates.slice(0, settings.region_limit.value).map((entry) => ({ region: entry.region, phrase: `${term} ${entry.region.toLowerCase()}`, offices: entry.offices })),
     geo_areas: offices.flatMap((office: PlanOffice) => officeTowns(business, office.office, office.read_place)),
     pins: []
   };
@@ -435,7 +437,6 @@ function areaPlan(input: PlanInput): Plan {
     offerings: offerings(business, route, settings, readServicesFacts(business), []),
     offices: [{ office: name, read_place: name, ads_location_code: code, city_phrases: [] }],
     regions: [],
-    refused_regions: [],
     geo_areas: [],
     pins: []
   };
@@ -717,10 +718,12 @@ const SERVICE_SHAPE = object({
 });
 const OFFICE_PHRASES_SHAPE = object({ office: text, read_place: text, uule: optional(text), services: list(SERVICE_SHAPE) });
 const PAGE_SHAPE = object({ page: text, queries: list(text) });
+const MARKET_REGION_SHAPE = object({ name: text, phrase: text, volume: nullableNum, covers_all: bool });
 const PHRASES_SHAPE = object({
   area: AREA_SHAPE,
   offices: list(OFFICE_PHRASES_SHAPE),
-  homepage: object({ term: text, region: nullableText }),
+  homepage: object({ term: text, region: optional(nullableText) }),
+  market_regions: optional(list(MARKET_REGION_SHAPE)),
   main_keywords: optional(list(SERVICE_TERM_SHAPE)),
   geo_areas: list(GEO_SHAPE),
   pages: list(PAGE_SHAPE)
@@ -784,13 +787,18 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
     .sort(byValueDesc((entry) => officeTotal(entry.phrases)));
   const offices = ranked.map((entry): OfficePhrases => entry.phrases);
   const regionVolume = (phrase: string): number | null => requiredVolume(volumes, plan.area.ads_location_code, phrase, VOLUME_TASKS_FILE);
-  const region = [...plan.regions].sort((a, b) => byVolume(regionVolume)(a.phrase, b.phrase))[0];
+  // Market region pick (seed decision #697): rank by volume desc with nulls last, record-order ties (stable sort).
+  // market_regions holds only the winner when it covers every office; otherwise every candidate in rank order.
+  const officeNames = plan.offices.map((office: PlanOffice) => office.office);
+  const rankedRegions = [...plan.regions].sort(byValueDesc((entry) => regionVolume(entry.phrase)));
+  const covering = (entry: { offices: string[] }): boolean => officeNames.every((name: string) => entry.offices.includes(name));
+  const marketRegions = rankedRegions[0] !== undefined && covering(rankedRegions[0])
+    ? [{ name: rankedRegions[0].region, phrase: rankedRegions[0].phrase, volume: regionVolume(rankedRegions[0].phrase), covers_all: true }]
+    : rankedRegions.map((entry) => ({ name: entry.region, phrase: entry.phrase, volume: regionVolume(entry.phrase), covers_all: covering(entry) }));
   const heads = offices[0]!.services.map((service: ServicePhrase) => ({ term: service.head_term, volume: service.volume }));
   const homepage = local
-    ? region !== undefined && regionVolume(region.phrase) !== null
-      ? { term: region.phrase, region: region.region }
-      : { term: plan.main_term, region: null }
-    : { term: [...heads].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1) || compareText(a.term, b.term))[0]!.term, region: null };
+    ? { term: plan.main_term }
+    : { term: [...heads].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1) || compareText(a.term, b.term))[0]!.term };
   const cityOffices = ranked
     .map((entry) => ({ city: slugify(cityOf(entry.plan.read_place)), phrases: entry.phrases }))
     .filter((entry, index: number, all) => all.findIndex((other) => other.city === entry.city) === index);
@@ -833,7 +841,7 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
         ]
       : offices[0]!.services.map((service: ServicePhrase): Page => ({ page: `offering/${service.service}`, queries: [service.head_term] })))
   ];
-  return { area: plan.area, offices, homepage, ...(local ? { main_keywords: plan.offerings.map(mainKeyword) } : {}), geo_areas: plan.geo_areas, pages };
+  return { area: plan.area, offices, homepage, market_regions: marketRegions, ...(local ? { main_keywords: plan.offerings.map(mainKeyword) } : {}), geo_areas: plan.geo_areas, pages };
 }
 
 export const readPhrases = (file: string): Phrases => PHRASES_SHAPE(readYamlFile(file), '', fieldInvalid(file));
@@ -845,11 +853,31 @@ export function requireMainKeywords(phrases: Phrases, file: string): ServiceTerm
   return phrases.main_keywords;
 }
 
-// Lines the skill copies into its log.
-export function noteLines(plan: Plan, groups: Groups | null): string[] {
+// Lines the skill copies into its log (build-phrases entry point only).
+export function noteLines(groups: Groups): string[] {
+  return groups.unfit.map((entry) => `unfit: ${entry.term} (${entry.reason})`);
+}
+
+// The one stdout line reporting the market region pick (seed decision #697): the winner and its reason,
+// or that nothing covers every office so all candidates stay in rank order.
+export function regionPickLines(plan: Plan, phrases: Phrases, volumes: Volumes): string[] {
+  const entries = phrases.market_regions ?? [];
+  if (entries.length === 0 || plan.regions.length === 0) return [];
+  const officeNames = plan.offices.map((office: PlanOffice) => office.office);
+  const volumeOf = (phrase: string): number | null => groupVolume(volumes, plan.area.ads_location_code, phrase);
+  // The line enumerates every ranked candidate, losers included, so the pick is auditable from stdout alone.
+  const list = [...plan.regions]
+    .sort(byValueDesc((entry) => volumeOf(entry.phrase)))
+    .map((entry) => {
+      const covers = officeNames.every((name: string) => entry.offices.includes(name));
+      return `${entry.region}: ${covers ? 'every office' : `offices ${entry.offices.join(', ')}`}, volume ${volumeOf(entry.phrase) ?? 'null'}`;
+    })
+    .join('; ');
+  const winner = entries[0]!;
   return [
-    ...(groups === null ? [] : groups.unfit.map((entry) => `unfit: ${entry.term} (${entry.reason})`)),
-    ...plan.refused_regions.map((entry) => `refused region: ${entry.region} (contains office city ${entry.office_city})`)
+    winner.covers_all
+      ? `region pick: ${winner.name} — ${list} — covers every office, picked by volume, record order on ties`
+      : `region pick: none covers every office — ${list} — all kept in rank order`
   ];
 }
 

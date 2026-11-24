@@ -16,6 +16,7 @@ import {
   checkGbpProfiles,
   checkMarketFacts,
   factsFileExists,
+  parseGbpProfiles,
   parseServicesFacts,
   parseTrustFacts,
   readFactsYaml,
@@ -31,9 +32,12 @@ const isScope = (value: string | undefined): value is Scope => (SCOPES as readon
 const CHECKS: { file: string; run: (businessDir: string, lists: LocationLists) => void }[] = [
   { file: GBP_FILE, run: (dir: string, lists: LocationLists) => void checkGbpProfiles(readFactsYaml(dir, GBP_FILE), lists) },
   { file: SERVICES_FILE, run: (dir: string) => void parseServicesFacts(readFactsYaml(dir, SERVICES_FILE)) },
-  { file: MARKET_FILE, run: (dir: string, lists: LocationLists) => void checkMarketFacts(readFactsYaml(dir, MARKET_FILE), lists) },
+  { file: MARKET_FILE, run: (dir: string, lists: LocationLists) => void checkMarketFacts(readFactsYaml(dir, MARKET_FILE), lists, officeNames(dir)) },
   { file: TRUST_FILE, run: (dir: string) => void parseTrustFacts(readFactsYaml(dir, TRUST_FILE)) }
 ];
+
+const officeNames = (businessDir: string): string[] =>
+  factsFileExists(businessDir, GBP_FILE) ? parseGbpProfiles(readFactsYaml(businessDir, GBP_FILE)).offices.map((office) => office.name) : [];
 
 export function checkBusinessFacts(businessDir: string, scope: Scope, lists: LocationLists): string[] {
   if (scope === 'local' && !factsFileExists(businessDir, GBP_FILE)) throw new BusinessFactsError('MISSING_BUSINESS_DATA', GBP_FILE);
