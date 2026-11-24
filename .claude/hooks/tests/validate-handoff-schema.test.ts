@@ -4155,7 +4155,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'dev-cf-domain-purchase', entry: 'phases/per-network', required: ['network_config_path', 'ledger_path', 'network_root'] },
   { skill: 'dev-cf-domain-purchase', entry: 'phases/per-site', required: ['network_config_path', 'ledger_path', 'network_root', 'site_id'] },
   { skill: 'dev-cf-domain-purchase', entry: 'prep/adopt-existing-zone', required: ['ledger_path'] },
-  { skill: 'dev-cf-domain-purchase', entry: 'validation/preflight', required: ['network_config_path', 'ledger_path'] },
   { skill: 'dev-cf-pages-deploy', entry: 'phases/per-pitch', required: ['pitch_root'], optional: ['pitch_ledger_path'] },
   { skill: 'dev-cf-pages-deploy', entry: 'phases/per-network', required: ['network_config_path', 'ledger_path', 'network_root'] },
   { skill: 'dev-cf-pages-deploy', entry: 'phases/per-site', required: ['site_root', 'network_config_path', 'ledger_path'] },

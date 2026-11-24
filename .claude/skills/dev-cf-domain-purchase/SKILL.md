@@ -84,7 +84,6 @@ Operator setup must be beginner-friendly and repeatable. For dashboard-only setu
 | `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes |
 | `connectors/cf-registrar-register` | Start registration and poll registration status. | A selected domain is approved for billable registration. | yes |
 | `connectors/cf-zone-resolve` | Look up the same-account zone after registration through `scripts/domain-ready.ts`. | Registered domain needs a usable zone id and nameservers. | yes |
-| `validation/preflight` | Validate accounts, locks, registrar readiness, billing, and token scope. | Before any domain purchase pass. | yes |
 | `validation/verify-activation` | Check once per run in `scripts/domain-ready.ts` that DNS nameservers match the zone. | After registration and zone resolution. | yes |
 | `validation/post-purchase` | Validate purchase log, purchase index, and ledger advancement in `scripts/domain-ready.ts`. | After each terminal site purchase. | yes |
 
@@ -119,7 +118,7 @@ Optional handoff inputs:
 
 ### Step 1: Validate Runtime Boundaries
 
-Verify the network config, ledger, Cloudflare account token environment names, and per-account settings exist before mutation. Do not log tokens. Do not use central purchasing-account fields.
+The purchase command validates the network config and checks the recorded approval for pending work before acquiring the purchase lock. If a `new` site in scope still needs purchase work, the command runs the early domain check and checks the spend totals under the lock before any registration POST. Do not log tokens or use central purchasing-account fields.
 
 For dashboard-only Cloudflare setup, invoke the shared `connectors/browser-automation` subroutine. Use Browser Core through the framework connector, not as a raw subprocess. Legal acceptance, payment-method changes, and the final billable registration POST each require a parent-recorded operator approval; this skill HALTs instead of asking.
 
@@ -137,7 +136,6 @@ Write the execution log exactly to `handoff.outputs.log_path`.
 - [ ] Explicit subroutine arrays executed exactly in order.
 - [ ] Token-reading script launch lines carry `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local`.
 - [ ] Browser Core dashboard automation routes through `connectors/browser-automation` or a framework browser recipe, not raw adapter calls.
-- [ ] Account preflight completes before registration.
 - [ ] Availability is re-checked immediately before every registration POST.
 - [ ] Only the recorded `standard` tier is purchasable; no other tier is auto-registered.
 - [ ] The purchase log is written `registering` before every POST and indexes are rebuilt from live logs.
