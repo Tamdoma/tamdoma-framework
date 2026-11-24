@@ -49,6 +49,7 @@ import {
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { currentBuildInputHashesSync } from "../../_shared/libraries/build-record";
+import { treeHash } from "../../_shared/libraries/tree-hash";
 import {
 	activateRunRoot,
 	appendSitePagesCoverage,
@@ -531,7 +532,7 @@ async function writeFabricatedHeldSite(
 		site_id: siteId,
 		renderer_version: "1.0.0",
 		site_url: pinnedSiteUrl(ctx, siteId),
-		dist_tree_hash: "pending",
+		dist_tree_hash: await treeHash(dist, []),
 		input_hashes: currentBuildInputHashesSync(siteRoot),
 	});
 	writeJson(join(siteRoot, "07-build", "favicon-assignment.json"), {
