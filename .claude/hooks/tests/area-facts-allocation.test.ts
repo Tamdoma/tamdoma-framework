@@ -2,15 +2,18 @@
  * area-facts-allocation.test.ts
  *
  * Proves allocate-area-facts.ts gives each requested unit spec its own
- * inputs.area_facts rows: no entry in two units, sibling pages of one place
- * spread across types, owner text when entries run out, and specs outside the
- * request left byte-identical.
- *
- * Inputs come from the local-area-facts recording (scripts/capture-local.ts
- * --case local): the S3 facts file, the S4 spec names and unit types, and the
- * request S4 prep piped into the allocator. The entry-less location case keeps
- * a FIXTURE facts file: it needs a place that has scope but no entries and is
- * requested alone.
+ * inputs.area_facts rows, from a synthetic facts file, synthetic unit specs and
+ * a synthetic wireframes folder whose page briefs carry office, area, services
+ * and page_role:
+ * - a single-place unit draws only from its own place, with no quota;
+ * - an entry in service_entries reaches only a unit holding that service or a
+ *   unit with no service, and the request's service_entries print verbatim;
+ * - within each round single-place units draw before multi-place units;
+ * - a landing takes one row per place and an office service page two;
+ * - a place's folder row reaches at most one unit across requested and held specs;
+ * - a single-place unit with no research row prints EXHAUSTED <unit> <place> once;
+ * - an unknown tagged id and an unknown service key each exit 1 and write nothing;
+ * - specs outside the request stay byte-identical and their ids are never reassigned.
  */
 
 import * as fs from 'fs';
@@ -18,8 +21,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { CORE_SCHEMA, dump, load } from 'js-yaml';
-import { allocateRequestOf, sessionAt } from './fixtures/client-voice-spine/replay';
-import { parseLocalFacts, placesWithoutEntries, type LocalFacts } from '../../skills/write-research-voc/scripts/check-local-facts';
+import { wireframeLayout } from '../../skills/_shared/libraries/wireframe/wireframe';
 
 const REPO_ROOT: string = path.resolve(import.meta.dir, '..', '..', '..');
 const SCRIPT: string = path.join(REPO_ROOT, '.claude', 'skills', 'write-content', 'scripts', 'allocate-area-facts.ts');
@@ -28,77 +30,21 @@ const TEMP: string = fs.mkdtempSync(path.join(os.tmpdir(), 'area-facts-allocatio
 afterAll(() => fs.rmSync(TEMP, { recursive: true, force: true }));
 
 type Row = { origin: 'research' | 'folder'; id?: string; place: string; type?: string; text?: string; source_path?: string };
-type Request = { unit_id: string; places: string[] };
+type Unit = { unit_id: string; places: string[] };
+type Request = { units: Unit[]; service_entries: Record<string, string> };
 type Run = { exitCode: number; stdout: string[]; stderr: string };
-type RecordedSpec = { unit_id: string; unit_type: string; inputs: { area_facts?: Row[] } };
+type Spec = { unit_id: string; route: string; area_facts?: Row[] };
+type Brief = { route: string; stem: string; page_role: string; services: string[]; office?: string; area?: string };
+type Case = { facts: string; specDir: string; wireframes: string };
 
-const RECORDING: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'recording');
-const RECORDED_SPECS: string = path.join(RECORDING, 'snapshots', 's4', 'unit-specs');
-const FACTS_TEXT: string = fs.readFileSync(path.join(RECORDING, 'snapshots', 's3', 'business', 'facts', 'local.md'), 'utf8');
-const FACTS: LocalFacts = parseLocalFacts(FACTS_TEXT);
+// ---------- synthetic facts ----------
 
-const RECORDED: RecordedSpec[] = fs.readdirSync(RECORDED_SPECS)
-  .filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml')
-  .sort()
-  .map((name) => load(fs.readFileSync(path.join(RECORDED_SPECS, name), 'utf8'), { schema: CORE_SCHEMA }) as RecordedSpec);
-const SPECS: Record<string, string> = Object.fromEntries(RECORDED.map((spec): [string, string] => [spec.unit_id, spec.unit_type]));
-const unitsOfType = (unitType: string): string[] => RECORDED.filter((spec) => spec.unit_type === unitType).map((spec) => spec.unit_id);
-const [LOCATION] = unitsOfType('location-page');
-const [HOMEPAGE] = unitsOfType('core-homepage');
-// The request S4 prep piped into the allocator.
-const REQUEST: Request[] = allocateRequestOf(sessionAt(RECORDING, '04-s4-prep')).units;
-const SERVICES: string[] = REQUEST.map((unit) => unit.unit_id).filter((unitId) => SPECS[unitId] === 'service-page');
-const recordedResearchCount = (unitId: string): number =>
-  (RECORDED.find((spec) => spec.unit_id === unitId)?.inputs.area_facts ?? []).filter((row) => row.origin === 'research').length;
-const folderRow = (place: string): Row => {
-  const scope = FACTS.scope.places.find((row) => row.place === place);
-  if (scope === undefined) throw new Error('recorded scope has no place ' + place);
-  return { origin: 'folder', place, text: scope.folder_text, source_path: scope.source_path };
-};
-
-// Recorded scope places with no entries (Quillmere Hollow in the recording).
-const ENTRY_LESS: string[] = placesWithoutEntries(FACTS);
-// Requested places the facts file has no scope row for: the allocator reports each once.
-const unresearchedIn = (units: Request[]): string[] =>
-  [...new Set(units.flatMap((unit) => unit.places))].filter((place) => !FACTS.scope.places.some((row) => row.place === place));
-const firstEntryId = (place: string): string => {
-  const found = FACTS.entries.find((row) => row.place === place);
-  if (found === undefined) throw new Error('recorded facts have no entry for ' + place);
-  return found.id;
-};
-
-// Recorded facts text with only the named entries kept.
-function trimmedFacts(ids: string[]): string {
-  const [, frontmatter, ...body] = FACTS_TEXT.split(/^---$/m);
-  const record = load(frontmatter, { schema: CORE_SCHEMA }) as { entries: { id: string }[] };
-  return ['---', dump({ ...record, entries: record.entries.filter((row) => ids.includes(row.id)) }).trimEnd(), '---' + body.join('---')].join('\n');
-}
-
-function writeSpecs(specDir: string, specs: Record<string, string>): void {
-  fs.mkdirSync(specDir, { recursive: true });
-  for (const [unit_id, unit_type] of Object.entries(specs)) {
-    const spec = { unit_id, unit_type, inputs: { seo: { title: `${unit_id} title` }, sections: ['hero', 'faq'] } };
-    fs.writeFileSync(path.join(specDir, `${unit_id}.yaml`), `# prep comment\n${dump(spec)}`);
-  }
-  fs.writeFileSync(path.join(specDir, 'internal-links.yaml'), dump({ links: [] }));
-}
-
-function setupRecorded(name: string, factsText: string): { facts: string; specDir: string } {
-  const dir = path.join(TEMP, name);
-  const specDir = path.join(dir, 'unit-specs');
-  writeSpecs(specDir, SPECS);
-  const facts = path.join(dir, 'local.md');
-  fs.writeFileSync(facts, factsText);
-  return { facts, specDir };
-}
-
-// FIXTURE input for the entry-less location case.
-const PLACES = [
+const PLACES: { place: string; location: string; source_path: string; folder_text: string }[] = [
   { place: 'Summit', location: 'summit', source_path: 'locations/summit/geo-areas.md', folder_text: 'home of the clinic' },
   { place: 'Chatham', location: 'summit', source_path: 'locations/summit/geo-areas.md', folder_text: 'runners and youth athletes' },
-  { place: 'Madison', location: 'madison', source_path: 'locations/madison/geo-areas.md', folder_text: 'college town patients' },
-  { place: 'New Providence', location: 'madison', source_path: 'locations/madison/geo-areas.md', folder_text: 'families near the high school' },
-  { place: 'Berkeley Heights', location: 'madison', source_path: 'locations/madison/geo-areas.md', folder_text: 'commuters off Route 78' }
+  { place: 'Madison', location: 'summit', source_path: 'locations/summit/geo-areas.md', folder_text: 'college town patients' },
+  { place: 'New Providence', location: 'summit', source_path: 'locations/summit/geo-areas.md', folder_text: 'families near the high school' },
+  { place: 'Berkeley Heights', location: 'summit', source_path: 'locations/summit/geo-areas.md', folder_text: 'commuters off Route 78' }
 ];
 
 const entry = (id: string, place: string, type: string): object => ({
@@ -112,211 +58,295 @@ const entry = (id: string, place: string, type: string): object => ({
   qualifications: { place: `${place}, NJ`, time: 'current' }
 });
 
+// Order matters: the allocator breaks score ties by entry index. Madison's only entry comes first so an
+// office service page, whose unit_id sorts before the town page's, would take it if it drew first.
+// New Providence and Berkeley Heights have no entries.
 const ENTRIES: object[] = [
-  entry('summit-01', 'Summit', 'history'),
-  entry('summit-02', 'Summit', 'history'),
-  entry('summit-03', 'Summit', 'landmark'),
-  entry('summit-04', 'Summit', 'landmark'),
-  entry('summit-05', 'Summit', 'neighbourhood'),
-  entry('summit-06', 'Summit', 'community'),
-  entry('summit-07', 'Summit', 'geography'),
-  entry('summit-08', 'Summit', 'market'),
-  entry('chatham-01', 'Chatham', 'history'),
-  entry('chatham-02', 'Chatham', 'community'),
-  entry('new-providence-01', 'New Providence', 'geography'),
-  entry('new-providence-02', 'New Providence', 'market'),
-  entry('berkeley-heights-01', 'Berkeley Heights', 'community'),
-  entry('berkeley-heights-02', 'Berkeley Heights', 'history'),
   entry('madison-01', 'Madison', 'history'),
-  entry('madison-02', 'Madison', 'landmark'),
-  entry('madison-03', 'Madison', 'neighbourhood'),
-  entry('madison-04', 'Madison', 'community'),
-  entry('madison-05', 'Madison', 'geography'),
-  entry('madison-06', 'Madison', 'market')
+  entry('summit-01', 'Summit', 'history'),
+  entry('summit-02', 'Summit', 'landmark'),
+  entry('summit-03', 'Summit', 'community'),
+  entry('summit-04', 'Summit', 'market'),
+  entry('chatham-01', 'Chatham', 'history'),
+  entry('chatham-02', 'Chatham', 'landmark'),
+  entry('chatham-03', 'Chatham', 'community'),
+  entry('chatham-04', 'Chatham', 'market'),
+  entry('chatham-05', 'Chatham', 'geography'),
+  entry('chatham-06', 'Chatham', 'neighbourhood'),
+  entry('summit-05', 'Summit', 'geography')
+];
+const CHATHAM_IDS: string[] = ['chatham-01', 'chatham-02', 'chatham-03', 'chatham-04', 'chatham-05', 'chatham-06'];
+
+// summit-01 is about sports injuries, chatham-04 about pelvic floor care.
+const SERVICE_ENTRIES: Record<string, string> = { 'summit-01': 'sports-injury', 'chatham-04': 'pelvic-floor' };
+
+// ---------- synthetic wireframes ----------
+
+const SECTIONS: string[] = ['hero', 'local-area', 'faq'];
+const ALL_PLACES: string[] = PLACES.map((row) => row.place);
+const LANDING = '/locations/summit/';
+const TOWNS: { unit_id: string; area: string }[] = [
+  { unit_id: 'town-berkeley-heights', area: 'Berkeley Heights' },
+  { unit_id: 'town-chatham', area: 'Chatham' },
+  { unit_id: 'town-madison', area: 'Madison' },
+  { unit_id: 'town-new-providence', area: 'New Providence' }
+];
+const townRoute = (area: string): string => `/locations/summit/${area.toLowerCase().replace(/ /g, '-')}/`;
+const serviceRoute = (service: string): string => `/locations/summit/${service}/`;
+
+// The homepage route has a stem but no page brief.
+const BRIEFS: Brief[] = [
+  { route: LANDING, stem: 'landing', page_role: 'gbp_landing_page', services: [], office: 'summit' },
+  ...['pelvic-floor', 'sports-injury', 'massage'].map((service): Brief => ({ route: serviceRoute(service), stem: 'city-service', page_role: 'city_service', services: [service], office: 'summit' })),
+  ...TOWNS.map((town): Brief => ({ route: townRoute(town.area), stem: 'geo', page_role: 'geo_area', services: [], office: 'summit', area: town.area }))
+];
+const STEMS: { stem: string; type: string; routes: string[] }[] = [
+  { stem: 'home', type: 'HOME', routes: ['/'] },
+  { stem: 'landing', type: 'LOCATION', routes: [LANDING] },
+  { stem: 'city-service', type: 'SERVICE-LOCATION', routes: BRIEFS.filter((brief) => brief.stem === 'city-service').map((brief) => brief.route) },
+  { stem: 'geo', type: 'SERVICE-AREA', routes: TOWNS.map((town) => townRoute(town.area)) },
+  { stem: 'contact', type: 'SECONDARY', routes: ['/contact/'] }
 ];
 
-const FIXTURE_SPECS: Record<string, string> = {
-  summit: 'location-page',
-  'drain-cleaning': 'service-page',
-  'water-heater': 'service-page',
-  'sewer-repair': 'service-page',
-  homepage: 'core-homepage',
-  contact: 'core-contact'
-};
+const section = (id: string): object => ({ section_id: id, source: { kind: 'default', ref: id }, required_topics: [], resolution_brief: `Resolve the ${id} section.`, word_ceiling: null });
 
-function setup(name: string, entries: object[]): { facts: string; specDir: string } {
-  const dir = path.join(TEMP, name);
-  const specDir = path.join(dir, 'unit-specs');
-  writeSpecs(specDir, FIXTURE_SPECS);
-  const facts = path.join(dir, 'local.md');
-  const frontmatter = { built: '2026-10-09', route: 'local', scope: { places: PLACES }, sources_tried: [], conflicts: [], entries };
-  fs.writeFileSync(facts, ['---', dump(frontmatter).trimEnd(), '---', '', '# Local facts', ''].join('\n'));
-  return { facts, specDir };
+function write(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content, 'utf8');
 }
 
-function allocate(facts: string, specDir: string, units: Request[]): Run {
-  const result = Bun.spawnSync(['bun', SCRIPT, facts, specDir], {
-    cwd: REPO_ROOT, stdin: Buffer.from(JSON.stringify({ units })), stdout: 'pipe', stderr: 'pipe'
+function writeWireframes(w: string): void {
+  const paths = wireframeLayout(w);
+  for (const { stem, type, routes } of STEMS) {
+    write(paths.stemList(stem), ['---', `template-type: ${type}`, '---', '', `# ${type} Wireframe`, '', '## Sections', '', ...SECTIONS.map((id, index) => `${index + 1}. ${id}`), ''].join('\n'));
+    write(paths.stemBrief(stem), dump({ stem, template_type: type, routes, blocks: [], required_sections: SECTIONS.map(section), prohibited_sections: [] }));
+    write(paths.sidecar(stem), dump({
+      stem, template_type: type, routes, blocks: [],
+      sections: SECTIONS.map((id) => ({ id, source_tier: 'default', source_name: id, topics: [], resolution_brief: `Stem prose for ${id}.` })),
+      omission_waivers: [], borrowed_bans: []
+    }));
+  }
+  for (const brief of BRIEFS) {
+    write(paths.pageBrief(brief.stem, brief.route), dump({
+      ...brief,
+      evidence: { kind: 'facts_only', reason: 'no_read' },
+      required_sections: SECTIONS.map(section), prohibited_topics: [], prohibited_sections: [], locks: []
+    }));
+  }
+}
+
+// ---------- synthetic specs ----------
+
+const researchRow = (id: string): Row => {
+  const found = ENTRIES.find((row) => (row as { id: string }).id === id) as { id: string; place: string };
+  return { origin: 'research', ...found };
+};
+const folderRow = (place: string): Row => {
+  const scope = PLACES.find((row) => row.place === place)!;
+  return { origin: 'folder', place, text: scope.folder_text, source_path: scope.source_path };
+};
+
+// massage is held: written by an earlier run and not in the request. It holds summit-05 and New Providence's folder row.
+const SPECS: Spec[] = [
+  { unit_id: 'contact', route: '/contact/' },
+  { unit_id: 'homepage', route: '/' },
+  { unit_id: 'massage', route: serviceRoute('massage'), area_facts: [researchRow('summit-05'), folderRow('New Providence')] },
+  { unit_id: 'pelvic-floor', route: serviceRoute('pelvic-floor') },
+  { unit_id: 'sports-injury', route: serviceRoute('sports-injury') },
+  { unit_id: 'summit', route: LANDING },
+  ...TOWNS.map((town): Spec => ({ unit_id: town.unit_id, route: townRoute(town.area) }))
+];
+
+// Request order is deliberately not unit_id order.
+const UNITS: Unit[] = [
+  { unit_id: 'summit', places: [...ALL_PLACES, 'Springfield'] },
+  { unit_id: 'sports-injury', places: ALL_PLACES },
+  { unit_id: 'pelvic-floor', places: ALL_PLACES },
+  ...TOWNS.map((town): Unit => ({ unit_id: town.unit_id, places: [town.area] }))
+];
+const REQUEST: Request = { units: UNITS, service_entries: SERVICE_ENTRIES };
+
+function setup(name: string): Case {
+  const dir = path.join(TEMP, name);
+  const specDir = path.join(dir, 'unit-specs');
+  for (const spec of SPECS) {
+    const inputs = { seo: { title: `${spec.unit_id} title` }, ...(spec.area_facts === undefined ? {} : { area_facts: spec.area_facts }) };
+    write(path.join(specDir, `${spec.unit_id}.yaml`), `# prep comment\n${dump({ unit_id: spec.unit_id, unit_type: 'service-page', route: spec.route, inputs })}`);
+  }
+  write(path.join(specDir, 'internal-links.yaml'), dump({ links: [] }));
+  const facts = path.join(dir, 'local.md');
+  const frontmatter = { built: '2026-10-09', route: 'local', scope: { places: PLACES }, sources_tried: [], conflicts: [], entries: ENTRIES };
+  write(facts, ['---', dump(frontmatter).trimEnd(), '---', '', '# Local facts', ''].join('\n'));
+  const wireframes = path.join(dir, 'wireframes');
+  writeWireframes(wireframes);
+  return { facts, specDir, wireframes };
+}
+
+function allocate(c: Case, request: Request): Run {
+  const result = Bun.spawnSync(['bun', SCRIPT, c.facts, c.specDir, c.wireframes], {
+    cwd: REPO_ROOT, stdin: Buffer.from(JSON.stringify(request)), stdout: 'pipe', stderr: 'pipe'
   });
   const stdout = result.stdout.toString().trim();
   return { exitCode: result.exitCode, stdout: stdout === '' ? [] : stdout.split('\n'), stderr: result.stderr.toString() };
 }
 
 const specText = (specDir: string, unitId: string): string => fs.readFileSync(path.join(specDir, `${unitId}.yaml`), 'utf8');
-
-function rows(specDir: string, unitId: string): Row[] {
-  const spec = load(specText(specDir, unitId), { schema: CORE_SCHEMA }) as { inputs: { area_facts?: Row[] } };
-  return spec.inputs.area_facts ?? [];
-}
-
+const rows = (specDir: string, unitId: string): Row[] =>
+  (load(specText(specDir, unitId), { schema: CORE_SCHEMA }) as { inputs: { area_facts?: Row[] } }).inputs.area_facts ?? [];
+const research = (specDir: string, unitId: string): Row[] => rows(specDir, unitId).filter((row) => row.origin === 'research');
+const folders = (specDir: string, unitId: string): Row[] => rows(specDir, unitId).filter((row) => row.origin === 'folder');
 const snapshot = (specDir: string): Record<string, string> =>
   Object.fromEntries(fs.readdirSync(specDir).map((name) => [name, fs.readFileSync(path.join(specDir, name), 'utf8')]));
+const servicesOf = (unitId: string): string[] => {
+  const spec = SPECS.find((row) => row.unit_id === unitId)!;
+  return BRIEFS.find((brief) => brief.route === spec.route)?.services ?? [];
+};
+const holders = (specDir: string, id: string): string[] =>
+  SPECS.map((spec) => spec.unit_id).filter((unitId) => research(specDir, unitId).some((row) => row.id === id));
 
-const researchIds = (specDir: string, unitIds: string[]): string[] =>
-  unitIds.flatMap((unitId) => rows(specDir, unitId).filter((row) => row.origin === 'research').map((row) => row.id as string));
+describe('[af-c1] allocate-area-facts create run on page briefs', () => {
+  const c = setup('create');
+  const before = snapshot(c.specDir);
+  const run = allocate(c, REQUEST);
 
-describe('allocate-area-facts create run', () => {
-  const { facts, specDir } = setupRecorded('create', FACTS_TEXT);
-  const before = snapshot(specDir);
-  const run = allocate(facts, specDir, REQUEST);
-
-  test('exits 0 and prints one ALLOCATED line per requested unit', () => {
+  test('exits 0', () => {
     expect(run.stderr).toBe('');
     expect(run.exitCode).toBe(0);
-    expect(run.stdout).toEqual([
-      ...REQUEST.map((unit) => `ALLOCATED ${unit.unit_id} ${recordedResearchCount(unit.unit_id)}`),
-      ...ENTRY_LESS.map((place) => `EXHAUSTED ${LOCATION} ${place}`),
-      ...unresearchedIn(REQUEST).map((place) => `UNRESEARCHED ${place}`)
-    ]);
   });
 
-  test('no entry id appears in two units', () => {
-    const ids = researchIds(specDir, REQUEST.map((unit) => unit.unit_id));
-    expect(ids.length).toBe(REQUEST.reduce((sum, unit) => sum + recordedResearchCount(unit.unit_id), 0));
-    expect(new Set(ids).size).toBe(ids.length);
+  test('every single-place unit holds research rows from its own area only, and no id appears on two specs', () => {
+    for (const town of TOWNS) for (const row of rows(c.specDir, town.unit_id)) expect(row.place, town.unit_id).toBe(town.area);
+    const ids: string[] = SPECS.flatMap((spec) => research(c.specDir, spec.unit_id).map((row) => row.id as string));
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
   });
 
-  test('sibling service pages of one place hold different types where the place has enough types', () => {
-    const serviceRows: Row[] = SERVICES.flatMap((unitId) => rows(specDir, unitId));
-    expect(serviceRows.length).toBe(2 * SERVICES.length);
-    for (const place of new Set(serviceRows.map((row) => row.place))) {
-      const types = serviceRows.filter((row) => row.place === place).map((row) => row.type);
-      const available: number = new Set(FACTS.entries.filter((entry) => entry.place === place).map((entry) => entry.type)).size;
-      expect(new Set(types).size, place).toBe(Math.min(types.length, available));
+  test('a single-place unit has no quota: it keeps drawing until its place has no eligible entry left', () => {
+    expect(research(c.specDir, 'town-chatham').length).toBeGreaterThan(2);
+    for (const id of CHATHAM_IDS) expect(holders(c.specDir, id), id).toHaveLength(1);
+  });
+
+  test('an entry tagged for one service reaches only that service\'s unit or a unit with no service', () => {
+    for (const [id, service] of Object.entries(SERVICE_ENTRIES)) {
+      const held: string[] = holders(c.specDir, id);
+      expect(held, id).toHaveLength(1);
+      expect(servicesOf(held[0]).length === 0 || servicesOf(held[0]).includes(service), `${id} sits on ${held[0]}`).toBe(true);
     }
+    expect(research(c.specDir, 'pelvic-floor').map((row) => row.id)).not.toContain('summit-01');
+    expect(research(c.specDir, 'sports-injury').map((row) => row.id)).not.toContain('chatham-04');
   });
 
-  test('a location page takes one entry per covered place and other units spread across places', () => {
-    const requested: string[] = REQUEST.find((unit) => unit.unit_id === LOCATION)?.places ?? [];
-    const gaps: string[] = ENTRY_LESS.filter((place) => requested.includes(place));
-    expect(gaps.length).toBeGreaterThan(0);
-    const locationRows: Row[] = rows(specDir, LOCATION);
-    expect(locationRows.filter((row) => row.origin === 'research').map((row) => row.place).sort())
-      .toEqual(requested.filter((place) => FACTS.entries.some((row) => row.place === place)).sort());
-    expect(locationRows.filter((row) => row.origin === 'folder')).toEqual(gaps.map(folderRow));
-    expect(run.stdout.filter((line) => line.startsWith(`EXHAUSTED ${LOCATION} `))).toEqual(gaps.map((place) => `EXHAUSTED ${LOCATION} ${place}`));
-    for (const unitId of SERVICES) expect(new Set(rows(specDir, unitId).map((row) => row.place)).size, unitId).toBe(2);
+  test('the request\'s service_entries print verbatim as SERVICE_ENTRY lines', () => {
+    expect(run.stdout.filter((line) => line.startsWith('SERVICE_ENTRY ')).sort())
+      .toEqual(Object.entries(SERVICE_ENTRIES).map(([id, service]) => `SERVICE_ENTRY ${id} ${service}`).sort());
   });
 
-  test('a spec not in the request stays byte-identical with no area_facts key', () => {
-    const unrequested: string[] = Object.keys(SPECS).filter((unitId) => !REQUEST.some((unit) => unit.unit_id === unitId));
-    expect(unrequested.length).toBeGreaterThan(0);
-    for (const unitId of unrequested) {
-      expect(specText(specDir, unitId)).toBe(before[`${unitId}.yaml`]);
-      expect(specText(specDir, unitId)).not.toContain('area_facts');
-    }
-    expect(fs.readFileSync(path.join(specDir, 'internal-links.yaml'), 'utf8')).toBe(before['internal-links.yaml']);
-  });
-});
-
-describe('allocate-area-facts exhaustion', () => {
-  // Keep only the first recorded entry of the first two scope places.
-  const [placeA, placeB] = FACTS.scope.places.map((row) => row.place);
-  const { facts, specDir } = setupRecorded('exhausted', trimmedFacts([firstEntryId(placeA), firstEntryId(placeB)]));
-  const run = allocate(facts, specDir, REQUEST);
-  const [first, second, third] = SERVICES;
-
-  test('prints EXHAUSTED per folder row', () => {
-    expect(run.exitCode).toBe(0);
-    expect(run.stdout.filter((line) => line.startsWith('EXHAUSTED '))).toEqual([
-      `EXHAUSTED ${first} ${placeB}`,
-      `EXHAUSTED ${second} ${placeA}`,
-      `EXHAUSTED ${third} ${placeA}`,
-      `EXHAUSTED ${third} ${placeB}`,
-      ...FACTS.scope.places.map((row) => `EXHAUSTED ${LOCATION} ${row.place}`)
-    ]);
+  test('a town\'s only entry goes to its own page before a multi-place unit', () => {
+    expect(research(c.specDir, 'town-madison').map((row) => row.id)).toEqual(['madison-01']);
   });
 
-  test('folder rows carry the scope folder_text and source_path', () => {
-    expect(rows(specDir, first)).toEqual([
-      expect.objectContaining({ origin: 'research', id: firstEntryId(placeA) }),
-      folderRow(placeB)
-    ]);
-    expect(rows(specDir, third)).toEqual([folderRow(placeA), folderRow(placeB)]);
+  test('a landing gets one row per place and an office service page two', () => {
+    const landing: Row[] = rows(c.specDir, 'summit');
+    expect(landing.length).toBeGreaterThan(0);
+    expect(new Set(landing.map((row) => row.place)).size).toBe(landing.length);
+    for (const row of landing) expect(ALL_PLACES).toContain(row.place);
+    expect(research(c.specDir, 'summit').map((row) => row.place).sort()).toEqual(['Chatham', 'Summit']);
+    expect(rows(c.specDir, 'pelvic-floor')).toHaveLength(2);
+    expect(rows(c.specDir, 'sports-injury')).toHaveLength(2);
   });
-});
 
-describe('allocate-area-facts location page with an entry-less place', () => {
-  const { facts, specDir } = setup('entry-less', ENTRIES.filter((row) => (row as { place: string }).place !== 'Chatham'));
-  const run = allocate(facts, specDir, [{ unit_id: 'summit', places: ['Summit', 'Chatham'] }]);
+  test('a place\'s folder row reaches at most one unit across requested and held specs', () => {
+    const folderHolders = (place: string): string[] => SPECS.map((spec) => spec.unit_id).filter((unitId) => folders(c.specDir, unitId).some((row) => row.place === place));
+    for (const place of ALL_PLACES) expect(folderHolders(place).length, place).toBeLessThanOrEqual(1);
+    expect(folderHolders('New Providence')).toEqual(['massage']);
+    expect(folders(c.specDir, 'town-berkeley-heights')).toEqual([folderRow('Berkeley Heights')]);
+    expect(folders(c.specDir, 'summit')).toEqual([folderRow('Madison')]);
+  });
 
-  test('takes no second entry from another place and gives the empty place a folder row', () => {
-    expect(run.exitCode).toBe(0);
-    expect(run.stdout).toEqual(['ALLOCATED summit 1', 'EXHAUSTED summit Chatham']);
-    expect(rows(specDir, 'summit')).toEqual([
-      expect.objectContaining({ origin: 'research', place: 'Summit' }),
-      { origin: 'folder', place: 'Chatham', text: 'runners and youth athletes', source_path: 'locations/summit/geo-areas.md' }
-    ]);
+  test('a single-place unit left without research rows prints EXHAUSTED <unit> <place> exactly once', () => {
+    const exhausted = (unitId: string, place: string): number => run.stdout.filter((line) => line === `EXHAUSTED ${unitId} ${place}`).length;
+    expect(research(c.specDir, 'town-new-providence')).toEqual([]);
+    expect(rows(c.specDir, 'town-new-providence')).toEqual([]);
+    expect(exhausted('town-new-providence', 'New Providence')).toBe(1);
+    expect(research(c.specDir, 'town-berkeley-heights')).toEqual([]);
+    expect(exhausted('town-berkeley-heights', 'Berkeley Heights')).toBe(1);
+    expect(exhausted('summit', 'Madison')).toBe(1);
+    for (const town of ['town-chatham', 'town-madison']) expect(run.stdout.filter((line) => line.startsWith(`EXHAUSTED ${town} `)), town).toEqual([]);
+  });
+
+  test('prints one ALLOCATED line per requested unit with its research count and UNRESEARCHED once per unknown place', () => {
+    expect(run.stdout.filter((line) => line.startsWith('ALLOCATED ')).sort())
+      .toEqual(UNITS.map((unit) => `ALLOCATED ${unit.unit_id} ${research(c.specDir, unit.unit_id).length}`).sort());
+    expect(run.stdout.filter((line) => line.startsWith('UNRESEARCHED '))).toEqual(['UNRESEARCHED Springfield']);
+  });
+
+  test('specs outside the request stay byte-identical', () => {
+    for (const unitId of ['contact', 'homepage', 'massage']) expect(specText(c.specDir, unitId), unitId).toBe(before[`${unitId}.yaml`]);
+    expect(fs.readFileSync(path.join(c.specDir, 'internal-links.yaml'), 'utf8')).toBe(before['internal-links.yaml']);
   });
 });
 
-describe('allocate-area-facts rewrite run', () => {
-  // The unit S7 rewrote in the recording.
-  const [rewritten] = (JSON.parse(fs.readFileSync(path.join(RECORDING, '07-s7-prep-rewrite', 'handoff.json'), 'utf8')) as { inputs: { rewrite_unit_ids: string[] } }).inputs.rewrite_unit_ids;
-  const { facts, specDir } = setupRecorded('rewrite', FACTS_TEXT);
-  const first = allocate(facts, specDir, REQUEST);
-  const before = snapshot(specDir);
-  const second = allocate(facts, specDir, REQUEST.filter((unit) => unit.unit_id === rewritten));
-  const after = snapshot(specDir);
+describe('[af-c1] allocate-area-facts rewrite run', () => {
+  const c = setup('rewrite');
+  const first = allocate(c, REQUEST);
+  const before = snapshot(c.specDir);
+  // Rewrite Mode names one unit. Its service_entries key is a service only the held massage page brief holds.
+  const second = allocate(c, { units: [{ unit_id: 'town-chatham', places: ['Chatham'] }], service_entries: { 'chatham-05': 'massage' } });
+  const after = snapshot(c.specDir);
 
-  test('leaves every other spec byte-identical', () => {
-    expect([first.exitCode, second.exitCode]).toEqual([0, 0]);
-    expect(second.stdout).toEqual([
-      `ALLOCATED ${rewritten} 2`,
-      ...unresearchedIn(REQUEST.filter((unit) => unit.unit_id === rewritten)).map((place) => `UNRESEARCHED ${place}`)
-    ]);
-    const { [`${rewritten}.yaml`]: _rewritten, ...others } = after;
-    const { [`${rewritten}.yaml`]: _earlier, ...othersBefore } = before;
-    expect(others).toEqual(othersBefore);
+  test('a key held only by an unrequested unit\'s page brief is accepted, and every other spec stays byte-identical', () => {
+    expect([first.exitCode, second.exitCode, second.stderr]).toEqual([0, 0, '']);
+    const { ['town-chatham.yaml']: _after, ...othersAfter } = after;
+    const { ['town-chatham.yaml']: _before, ...othersBefore } = before;
+    expect(othersAfter).toEqual(othersBefore);
   });
 
   test('never assigns an id another spec holds', () => {
-    const held = new Set(researchIds(specDir, Object.keys(SPECS).filter((id) => id !== rewritten)));
-    const mine = researchIds(specDir, [rewritten]);
-    expect(mine.length).toBe(2);
+    const held = new Set(SPECS.filter((spec) => spec.unit_id !== 'town-chatham').flatMap((spec) => research(c.specDir, spec.unit_id).map((row) => row.id)));
+    const mine: string[] = research(c.specDir, 'town-chatham').map((row) => row.id as string);
+    expect(mine.length).toBeGreaterThan(0);
     expect(mine.filter((id) => held.has(id))).toEqual([]);
   });
 });
 
-describe('allocate-area-facts request errors', () => {
+describe('[af-c1] allocate-area-facts unit with no page brief', () => {
+  test('has no services, so a tagged entry may reach it', () => {
+    const c = setup('no-brief');
+    const run = allocate(c, { units: [{ unit_id: 'homepage', places: ['Summit', 'Chatham'] }], service_entries: SERVICE_ENTRIES });
+    expect([run.exitCode, run.stderr]).toEqual([0, '']);
+    expect(research(c.specDir, 'homepage').map((row) => row.id)).toContain('summit-01');
+    expect(rows(c.specDir, 'homepage')).toHaveLength(2);
+  });
+});
+
+describe('[af-c1] allocate-area-facts request errors', () => {
+  test('a service_entries id absent from facts/local.md exits 1 and writes no spec', () => {
+    const c = setup('unknown-entry');
+    const before = snapshot(c.specDir);
+    const run = allocate(c, { units: UNITS, service_entries: { ...SERVICE_ENTRIES, 'summit-99': 'sports-injury' } });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain('allocate-area-facts: ');
+    expect(run.stderr).toContain('summit-99');
+    expect(snapshot(c.specDir)).toEqual(before);
+  });
+
+  test('a service_entries key in no page brief exits 1 and writes no spec', () => {
+    const c = setup('unknown-service');
+    const before = snapshot(c.specDir);
+    const run = allocate(c, { units: UNITS, service_entries: { ...SERVICE_ENTRIES, 'summit-02': 'dry-needling' } });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain('allocate-area-facts: ');
+    expect(run.stderr).toContain('dry-needling');
+    expect(snapshot(c.specDir)).toEqual(before);
+  });
+
   test('an unknown unit id exits 1 with UNIT_UNKNOWN', () => {
-    const { facts, specDir } = setupRecorded('unknown', FACTS_TEXT);
-    const before = snapshot(specDir);
-    const run = allocate(facts, specDir, [{ unit_id: LOCATION, places: ['Summit'] }, { unit_id: 'nope', places: ['Summit'] }]);
+    const c = setup('unknown-unit');
+    const before = snapshot(c.specDir);
+    const run = allocate(c, { units: [{ unit_id: 'summit', places: ['Summit'] }, { unit_id: 'nope', places: ['Summit'] }], service_entries: {} });
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain('allocate-area-facts: UNIT_UNKNOWN: ');
     expect(run.stderr).toContain('nope');
-    expect(snapshot(specDir)).toEqual(before);
-  });
-
-  test('a place absent from scope.places prints UNRESEARCHED once', () => {
-    const { facts, specDir } = setupRecorded('unresearched', FACTS_TEXT);
-    const run = allocate(facts, specDir, [
-      { unit_id: LOCATION, places: ['Summit', 'Springfield'] },
-      { unit_id: HOMEPAGE, places: ['Springfield', 'Madison'] }
-    ]);
-    expect(run.exitCode).toBe(0);
-    expect(run.stdout.filter((line) => line.startsWith('UNRESEARCHED '))).toEqual(['UNRESEARCHED Springfield']);
-    expect(rows(specDir, LOCATION).map((row) => row.place)).toEqual(['Summit']);
+    expect(snapshot(c.specDir)).toEqual(before);
   });
 });

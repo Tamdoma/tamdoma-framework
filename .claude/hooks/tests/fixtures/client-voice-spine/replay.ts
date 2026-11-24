@@ -74,7 +74,7 @@ export function tierOf(rec: RecordedSession, expected: Pin): TierCheck {
   );
 }
 
-export interface AllocateRequest { units: { unit_id: string; places: string[] }[] }
+export interface AllocateRequest { units: { unit_id: string; places: string[] }[]; service_entries: Record<string, string> }
 
 export class AllocateRequestError extends Error {
   override name = 'AllocateRequestError';

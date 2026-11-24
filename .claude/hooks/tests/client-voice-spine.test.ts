@@ -892,6 +892,7 @@ describe('stage 3: prep', () => {
   describe('area_facts allocation (replayed local prep and rewrite)', () => {
     const ALLOCATE: string = path.join(repoRoot, SKILLS, 'write-content/scripts/allocate-area-facts.ts');
     const S4_SPECS: string = path.join(LOCAL_REC, 'snapshots', 's4', 'unit-specs');
+    const LOCAL_WIREFRAMES: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'inputs', 'wireframes');
     const S7_BEFORE: string = path.join(LOCAL_REC, 'snapshots', 's7', 'unit-specs-before');
     const S7_AFTER: string = path.join(LOCAL_REC, 'snapshots', 's7', 'unit-specs-after');
     interface AreaRow { origin: 'research' | 'folder'; id?: string; place: string }
@@ -919,7 +920,8 @@ describe('stage 3: prep', () => {
     };
     const researchIdsOf = (spec: LocalSpec): string[] => (spec.inputs.area_facts ?? []).filter((row) => row.origin === 'research').map((row) => row.id as string);
     // S4's allocate request and tool-result texts feed three sibling tests; parse once.
-    const s4Request = memoized((): AllocateRequest['units'] => allocateRequestOf(localSession('04-s4-prep')).units);
+    const s4Full = memoized((): AllocateRequest => allocateRequestOf(localSession('04-s4-prep')));
+    const s4Request = (): AllocateRequest['units'] => s4Full().units;
     const s4Results = memoized((): string[] =>
       (entriesOf(localSession('04-s4-prep')) as { type: string; message?: { content?: string | ToolResult[] } }[])
         .filter((entry) => entry.type === 'user' && Array.isArray(entry.message?.content))
@@ -947,9 +949,9 @@ describe('stage 3: prep', () => {
         writeText(path.join(specDir, name), stripped);
       }
       const run = Bun.spawnSync({
-        cmd: [process.execPath, ALLOCATE, localBusiness('s3', 'facts', 'local.md'), specDir],
+        cmd: [process.execPath, ALLOCATE, localBusiness('s3', 'facts', 'local.md'), specDir, LOCAL_WIREFRAMES],
         cwd: repoRoot,
-        stdin: Buffer.from(JSON.stringify({ units: s4Request() })),
+        stdin: Buffer.from(JSON.stringify(s4Full())),
         stdout: 'pipe',
         stderr: 'pipe',
       });
