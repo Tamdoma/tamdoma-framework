@@ -2129,6 +2129,45 @@ describe('verify-network', () => {
     expect((repairs[0].items as string[]).some((item) => item === 'evidence_slug_mismatch: other-page')).toBe(true);
   });
 
+  // The #800 overwrite writes a whole schema-valid sibling evidence file:
+  // slug, generation hash and judgments all belong to another page. Its
+  // foreign judgment list must not displace the recipient's manifest
+  // judgments, so no anchor_judgment finding can appear beside the
+  // slug/hash findings.
+  test('a sibling evidence overwrite emits slug and hash findings, never a judgment finding', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    const foreignBody = 'Foreign body judging [a link](https://foreign.example/x).\n';
+    const foreignHash = sha256(foreignBody);
+    const evidencePath = path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json');
+    const evidence = JSON.parse(fs.readFileSync(evidencePath, 'utf8')) as Record<string, unknown>;
+    evidence.slug = 'foreign-page';
+    evidence.anchor_judgments = judgmentsFor(foreignBody);
+    evidence.anchor_judgments_body_sha256 = foreignHash;
+    (evidence.generation as Record<string, unknown>).body_sha256 = foreignHash;
+    writeJson(evidencePath, evidence);
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/page-01']);
+    const items = repairs[0].items as string[];
+    const fresh = pageHash(repo, 'site-1', 'page-01');
+    expect(items).toEqual([
+      'evidence_slug_mismatch: foreign-page',
+      'body_hash_mismatch: evidence body_sha256 stale: body=' + fresh,
+      'anchor_judgment_body_mismatch: evidence anchor_judgments_body_sha256 stale: body=' + fresh
+    ]);
+  });
+
   test('criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body carries only the kept link refusal', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
