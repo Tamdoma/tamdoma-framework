@@ -804,6 +804,84 @@ test('a pending new site with a live purchase log stays out of the gate quote re
   expect(liveLogSet?.has('site-2'), 'the unlogged pending site is not in the live-log set').toBe(false);
 });
 
+// B-F1 (mixed networks): an existing-mode site rides the same pending work
+// set as a new one but must never cost a token read — adoption makes no
+// Registrar call. The real checkEarlyDomains is wired in with a token
+// reader that serves only account A and a fetcher that records the posted
+// names, so the gate's pending-new narrowing is exercised end to end.
+// site-2 carries no live purchase log, so before the fix it landed in the
+// reader's account pass and failed the whole read on CF_PAGES_B_API_TOKEN;
+// after the fix site-1's quote is read on account A and the adoption stays
+// pending with no problem.
+const { checkEarlyDomains } = require('../../skills/dev-cf-domain-purchase/libraries/early-check') as typeof import('../../skills/dev-cf-domain-purchase/libraries/early-check');
+type SecretRead = import('../../skills/_shared/libraries/secret-env').SecretRead;
+type StubResponse = import('../../skills/dev-cf-domain-purchase/libraries/domain-purchase-core').FetchLikeResponse;
+
+test('a mixed network reads only the pending-new account token; a pending adoption costs no token', async () => {
+  await writeRendererNetwork({ 'site-2': 'existing' });
+  await writeRendererReviews();
+  // Bind site-2 to account B on the ledger row so the pre-fix reader picks
+  // B for it (unlabelled sites round-robin onto A and would hide the bug).
+  const ledgerPath = networkLedgerPath(networkId);
+  const bound = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { sites: Array<{ site_id: string; cf_hosting_label?: string; cf_account_id?: string }> };
+  const existing = bound.sites.find((site) => site.site_id === 'site-2');
+  if (existing === undefined) throw new Error('fixture site-2 missing');
+  existing.cf_hosting_label = 'cf-pages-b';
+  existing.cf_account_id = '00000000000000000000000000000002';
+  writeJson(ledgerPath, bound);
+  openGate();
+  const tokensRead: string[] = [];
+  const postedDomains: string[][] = [];
+  const readToken = (envVar: string): SecretRead => {
+    tokensRead.push(envVar);
+    return envVar === 'CF_PAGES_A_API_TOKEN'
+      ? { ok: true, value: 'token-a' }
+      : { ok: false, envVar, remediation: '.env' };
+  };
+  const stubResponse = (status: number, body: unknown): StubResponse => ({
+    status,
+    ok: status >= 200 && status < 300,
+    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+    json: async () => body,
+    headers: { get: () => null }
+  });
+  const fetcher = async (url: string, init: RequestInit): Promise<StubResponse> => {
+    if (!url.includes('/registrar/domain-check')) {
+      return stubResponse(404, { success: false, errors: [{ code: 404, message: 'no route' }] });
+    }
+    postedDomains.push((JSON.parse(String(init.body)) as { domains: string[] }).domains);
+    return stubResponse(200, {
+      result: {
+        domains: [{
+          name: 'site-1.renderer.example',
+          registrable: true,
+          tier: 'standard',
+          pricing: { currency: 'USD', registration_cost: '11.17', renewal_cost: '25.00' }
+        }]
+      },
+      success: true
+    });
+  };
+  let thrown: Error | null = null;
+  const text = await captureStdout(async () => {
+    try {
+      await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT, {
+        earlyCheck: (input) => checkEarlyDomains(input, { fetcher, readToken })
+      });
+    } catch (error) {
+      thrown = error as Error;
+    }
+  });
+  const halt = thrown as { message?: string } | null;
+  expect(halt !== null && String(halt.message).includes('PURCHASE_CAPS_MISSING'), 'the quote read passes and caps are asked, got: ' + String(thrown)).toBe(true);
+  expect(String(halt!.message).includes('CF_PAGES_B_API_TOKEN'), 'no token is demanded of the adoption-only account').toBe(false);
+  expect(tokensRead, 'only the pending-new account token is read').toEqual(['CF_PAGES_A_API_TOKEN']);
+  expect(postedDomains, 'only the pending new name is quoted').toEqual([['site-1.renderer.example']]);
+  const quoted = text.split('\n').filter((line) => line.startsWith('quote: site_id='));
+  expect(quoted, 'one quote line prints').toHaveLength(1);
+  expect(quoted[0]).toContain('name=site-1.renderer.example ');
+});
+
 test('an early-check problem halts EARLY_CHECK_FAILED with no totals printed', async () => {
   await writeRendererNetwork();
   await writeRendererReviews();
@@ -1071,7 +1149,11 @@ test('the resolve refusal prints a runnable approve command, which resolves the 
   const line = message.split('\n').find((candidate) => candidate.startsWith('bun '));
   expect(line, 'the refusal prints the runnable command on its own line: ' + message).toBeDefined();
   expect(line!.includes('--max-'), 'the command line itself carries no caps placeholders').toBe(false);
+  expect(line!.includes(`--env-file=${sourceRoot}/.env`), 'the command carries the resolved framework env-file flag').toBe(true);
+  expect(line!.includes('--env-file=.env '), 'the command carries the checkout env-file flag').toBe(true);
+  expect(line!.includes('--env-file=.env.local'), 'the command carries the local env-file flag').toBe(true);
   expect(message.includes('--max-network-spend'), 'the refusal names the caps flags in prose').toBe(true);
+  expect(message.includes('no caps first'), 'the refusal sends the operator through the quote read first').toBe(true);
 
   const ran = spawnSync(line!, { shell: true, env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
   expect(ran.status, 'the printed command resolves the gate when run: ' + ran.stderr).toBe(0);
@@ -1104,6 +1186,8 @@ const runRejectCli = (args: string[]): { exitCode: number; stderr: string } => {
 for (const [label, args] of [
   ['one flag alone', ['--max-network-spend', '100']],
   ['non-numeric value', ['--max-network-spend', 'abc', '--max-account-spend', '20']],
+  ['lone flag without value', ['--max-network-spend']],
+  ['lone account flag without value', ['--max-account-spend']],
   ['trailing flag without value', ['--max-network-spend', '100', '--max-account-spend']],
   ['negative value', ['--max-network-spend', '-5', '--max-account-spend', '20']],
   ['zero value', ['--max-network-spend', '0', '--max-account-spend', '20']]
