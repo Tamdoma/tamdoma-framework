@@ -1,0 +1,21 @@
+# Closing #830 and #831
+
+## Question
+
+1. How are #830 and #831 closed? (1a) The door replays each on the seed's own evidence during charting, records the observation here and closes both naming the delivering commit. No leaf. (1b) A leaf commits both replays as real-size fixtures.
+
+### Carries
+
+- Locks: seed-830.md and seed-831.md `## Taken` (fix in the framework; cheaper and earlier by removing or simplifying a step, not adding a check). Signposts 5a, 6a. slots/forks-merged.md K7.
+
+## Findings
+
+Observation O1 (#830), free, read-only. Command: `bun <scratchpad>/held-replay.ts /home/ivan/Work/infra/tamdoma/framework <Buffalo saved hook output>`; the script parses each `held:` line of `~/.claude/projects/-home-ivan-Work-personal-Net-Reach-Consulting-Buffalo-Exterminators/3b1c7061-d985-437f-a0c4-53da791f3c4e/tool-results/hook-9b36a5bb-2800-4f44-9d0a-1df0d0faf05a-UserPromptSubmit-93dda0be-2-additionalContext.txt` into (reason, path, step, skill) and passes them to main's `step-commit.ts` `renderHeldPrint`. Identity: local user, framework main 79ddb36cf2, 2026-11-22. Result: 191 lines, 48,980 bytes in; 5 lines, 526 bytes out (4 group lines plus `full list: bun .claude/hooks/scripts/held-files.ts`). Cleanup: scratch script deleted after the pass. Limits: exercises the renderer on the real entries, not the live hook path that reads `held_files` from hook state; the callers (`userprompt-controls.ts` checkpoint paths, `hook-state-tracking.ts` notice drain, `advance-phase.ts`) all call `renderHeldPrint` (A, B, C). Delivered by 053cbb7f3a (#699 leaf `held-print-summary`), not in Buffalo's 1533d719d7.
+
+Observation O2 (#831), free, read-only, by code resolution. Inputs: main's `verification-gates.ts` `gateInputs` (file inputs only: path-typed args resolving to files, declared artifacts, the gate script, `verification-gates.json`, the window file), the 19 gates of `.claude/skills/dev-build-astro/verification-gates.json`, and Buffalo's own gate handoff `.spec/workspaces/website/orchestrator/handoffs/871ba43a-5b14-4856-a6f9-7f9ee346a0a2.json` (the window named in the build log line 103). Resolution: `project_path` `/website`, `component_library_path` and `composition_maps_path` and `dist_root` are directories and are dropped; `analytics_config_path`, `schema_recommendations_path`, `forms_path` resolve to files under `.spec/workspaces/website/deliverables/`; artifacts `website/.render-coverage-report.json` (architecture-compliance) and `website/.page-map.json` (lighthouse-floor) are build outputs; dist gates also bind the published build by tree hash (`residue-triage.ts` `buildCurrent`). Result: no bound input sits under `website/src/`, so the 06:31 to 06:35 writes under `website/src/data` leave every record current. Date 2026-11-22, main 79ddb36cf2. Limits: `gateInputs` is not exported and was not executed; the gate scripts were not run; a gate that reads source without declaring it is not covered (directory-only gates now bind script and config only, the opposite fault, outside #831; B, C). Delivered by bfa99cc5bd (#691 leaf `gate-input-scope`), not in Buffalo's 1533d719d7.
+
+Research: better-than-training · closed leaves `issues/closed/held-print-summary`, `issues/closed/gate-input-scope` and their tests (`held-files.test.ts` 318-path case, `gate-input-scope.test.ts` c1, c2, c6), read 2026-11-22 (A, B, C) · both fixes have mechanical tests already · a leaf would add tests for behavior that is already tested and unchanged, with no red-first case possible.
+
+## Taken
+
+A's pick under full autopilot, 2026-11-22: 1a. Both fixes are on main with their own tests; standing design admits a test only as a done-criterion proof or a red-first reproduction, and neither exists for unchanged code; a leaf adds work without a product change (speed, price). Rejected 1b. Standing dissent: C (forks-rebuttal-C.md K7) holds that P8 calls for committing both real-size replays; B accepted 1a. Close commands: `akrogon close Tamdoma/tamdoma-framework#830 --by "053cbb7f3a (held-print-summary), replayed on the seed's saved hook output"` and `akrogon close Tamdoma/tamdoma-framework#831 --by "bfa99cc5bd (gate-input-scope), gate inputs resolved on the seed's handoff"`.

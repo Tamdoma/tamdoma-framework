@@ -1,0 +1,53 @@
+slug: review-edit-guards
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#808"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak97d52174bec072bcb157f568953bea
+env_names: []
+env_generation: 3
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t32t
+  B:
+    session: infra
+    address: t33j
+prompted:
+  B:
+    turn: 5
+    address: t33j
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T19:28:33.187Z
+broadcast:
+  kind: issue
+  name: review-edit-guards
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/review-edit-guards
+  pushed: cfc6951fa73c09d3763e600ef9f8ea448dea32c4
+  sources:
+    - "Tamdoma/tamdoma-framework#808"
+frozen:
+  .claude/hooks/tests/check-review-edit-selection.test.ts: e7d889ef40a31792c1297423c923da21909d03a7
+  .claude/hooks/tests/check-writing-pages.test.ts: 6b499a1b767e3ab9f3c50d6ea3dc821a0e472a14
+  .claude/hooks/tests/client-voice-spine.test.ts: 8949d430f9a6e2df3f66eecbc775d94f208a8bef
+  .claude/hooks/tests/local-area-facts.test.ts: f547d51382386e0a954773e157d94198725b8cea
+  .claude/hooks/tests/review-copy-edit.test.ts: 8d15eca1f190c7f02b66943d734455fa3ebf893d
+  .claude/hooks/tests/review-edit-guards.test.ts: dced694e5c202528c39df1c2c04d2893e1174b1e
+  .claude/hooks/tests/website-rewrite.test.ts: 32f3af64335636dafaaaedcf1181fc6f24b62708
+frozen_cited: []

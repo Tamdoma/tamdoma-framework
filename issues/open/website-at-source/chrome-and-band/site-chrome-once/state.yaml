@@ -1,0 +1,62 @@
+slug: site-chrome-once
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#842"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: akafb3d941ca8e82224d80b4127f17fe
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3b0
+  B:
+    session: infra
+    address: t3b7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T04:01:48.646Z
+frozen:
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-id-collision/case.json: 50f1ef4b41da8fc102e2a59994fd00e8bfa58f0b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-id-collision/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-id-collision/composition.json: 756e611df20750aefce18b534190677eacae49ca
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-id-collision/library.html: 4be2a207b690ad9af8333c9dd2fb1f201e38bbc8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-id-collision/writer/drain-cleaning.md: 955c26900b356e043bc8d1ba578766266058e836
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-id-collision/writer/plumbing.md: 0b164371381c4f7d0637e3143d8b1df2ad9cdc16
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-mounted-refused/case.json: dc4df81b4558d365efb0e37c0112cb59cb192afd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-mounted-refused/component-map.json: 1b11aa284a975267bc0ca7cb843ed8d7e9e1357c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-mounted-refused/composition.json: acd565877a617055a0d6ee4aa24721e8b21de573
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/layout-mounted-refused/writer/home.md: 518cc745500b17b383e51d81456f3cd33de2a67b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-conditional-absent/composition.json: 758977a3bae7fbddfa30cfed070d46b1c7871045
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-missing-library/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-missing-library/composition.json: 4170eb59fc5dbfaaf1319398a34ade2e38b840ec
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-orphan-member/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-orphan-member/composition.json: 6056501214bee60d3786e498ff5c3f2d3709474e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-pass/composition.json: 758977a3bae7fbddfa30cfed070d46b1c7871045
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-routeless-heading/component-map.json: 38e98d8c9840afdae81cc3bd4b9dd33cf98270bd
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-routeless-heading/composition.json: 722cd58b0538875caf2b6e79ea860da14eabcb53
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-unmounted/composition.json: 5e5c7226c83de0ddd8f8f9d0b5fade0d52a86b1f
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-when-present/composition.json: 40c71bca7ca7ca37453ce4909a4615fc8fbed6f8
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/component-map.json: 8a506c84464ce64349ecefabc18dca9cf870007c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/template-anchor-wrapper-only/composition.json: 55f28e8486cdbed60b8dc1baddc69c91f5bb4301
+frozen_cited: []

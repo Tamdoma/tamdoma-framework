@@ -1,0 +1,57 @@
+slug: csp-finds-fonts-and-outputs
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#825"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak9dad47716cd03211c5bfd90c0bb2b0
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t32p
+  B:
+    session: infra
+    address: t32w
+prompted:
+  B:
+    turn: 7
+    address: t32w
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T22:12:41.082Z
+broadcast:
+  kind: issue
+  name: csp-finds-fonts-and-outputs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/csp-finds-fonts-and-outputs
+  pushed: 096a8c680b2604f5db70ac92ca2794666f6515e6
+  sources:
+    - "Tamdoma/tamdoma-framework#825"
+frozen:
+  .claude/hooks/tests/blueprint-phase-split.test.ts: fc11993f24ef38970e4886c9f040d0ca15a9f060
+  .claude/hooks/tests/csp-build-materialization.test.ts: 79068772bff0b8106ac6414cc2f8c6ae374b16fa
+  .claude/hooks/tests/csp-compiler.test.ts: 1ac606f7d15c6229561000b5db263736a5185f7f
+  .claude/hooks/tests/csp-headers-freshness.test.ts: 8708651b762e123043f82c240f7fa7b90917d926
+  .claude/hooks/tests/csp-headers-region.test.ts: fc8aef4f540502ba65ba29129830a46cf8b4bdfa
+  .claude/hooks/tests/csp-spine.test.ts: c13b2167edc71a151775d2dc73dd84af43dfaf44
+  .claude/hooks/tests/fixtures/csp-spine/scripts/live-worker-proof.ts: 4b05445efc7cbe7885fd73eb389e15e83f28dc13
+  .claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts: 9ae605e62ba0dafe5ae6e8f01ccde1e2a869bf9a
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: 9a98b95164d0ca8f2082582551bab259317b8f8a
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 8b3f9f7079cea05e5e17449674ab64837e7117df
+  .claude/workflow/scripts/lib/blueprint-fixture.ts: 5d23f923854d591f881bccb158ab064b0bcbb40f
+frozen_cited: []

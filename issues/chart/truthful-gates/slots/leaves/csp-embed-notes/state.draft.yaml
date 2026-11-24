@@ -1,0 +1,8 @@
+slug: csp-embed-notes
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by:
+  - csp-finds-fonts-and-outputs
+sources:
+  - Tamdoma/tamdoma-framework#810

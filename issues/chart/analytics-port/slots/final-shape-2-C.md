@@ -1,0 +1,7 @@
+# Final-shape check 2: analytics-port (Slot C)
+
+Defect in the CHANGED lines:
+
+1. **`CHANGED live-clause 1a` steps (2) and (4) call `contentDiff` on a raw import file, but `expectedOf` is unexported**: In `SK/scripts/apply-gtm-api.ts`, `contentDiff(expected, version)` is exported, whereas `expectedOf(container, measurementId)` and `importFileSchema` are module-private (`SK/test/apply-gtm-api.test.ts` imports only `builtInApiType`, `runApply`, `SIGNATURE`, `toApiResource`). Because `analytics-live-readback` may run before `apply-proves-its-run` (when `apply-gtm-api.ts` is still R1-identical), step (2)'s pre-check and step (4)'s replay test cannot construct `Expected` from Buffalo's saved `gtm-container-import.json` without duplicating `expectedOf` (violating 3a) or editing `apply-gtm-api.ts`. Consequence: step (2)/(4) as worded is not directly runnable against R1's exports. Fix: either run steps (2) and (4) through exported `runApply` with a read-only `GoogleClient` stub (throwing on any non-`GET` method, returning the recorded `versions:live` and `keyEvents`) — zero edits to `apply-gtm-api.ts` and tests the exact `readback-only` + key-event path — or have `analytics-live-readback` export `expectedOf` explicitly as part of its diff.
+
+(`CHANGED apply-proof-gaps 1a`: no defect — verified `apply/execute-run.md` Step 3b invokes `apply/declined-import`, no hook test asserts `DESIRED_STATE_MISMATCH`/`Step 3a`, and R1 `dev-build-astro/subroutines/analytics/gtm.md` still contains stale GA4 Config / Page View tag comment lines.)

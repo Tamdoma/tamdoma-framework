@@ -1,0 +1,9 @@
+slug: h1-from-seo-plan
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by:
+  - page-data-build-entry
+sources:
+  - Tamdoma/tamdoma-framework#819
+  - Tamdoma/tamdoma-framework#832

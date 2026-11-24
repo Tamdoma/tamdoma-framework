@@ -1,0 +1,51 @@
+slug: render-coverage-inline-html
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#815"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akc278b4fd043036463e150115c02f17
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t31m
+  B:
+    session: infra
+    address: t31s
+prompted:
+  B:
+    turn: 3
+    address: t31s
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T11:24:50.465Z
+broadcast:
+  kind: issue
+  name: render-coverage-inline-html
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/render-coverage-inline-html
+  pushed: 9c9a9f63d7109ee40fedd2ba5fa72f1d278fcd01
+  sources:
+    - "Tamdoma/tamdoma-framework#815"
+frozen:
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-inline-html/composition-maps/templates/home.json: 0e5fd0deea888c304db7c60f8cfa25f7c27d37bb
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-inline-html/expected.json: 06c78165e963203a8a7c01dfd7ee58f3d0e2d4f8
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-inline-html/project/.page-bindings.json: 54e2e8931f07dcd2acf03ac222f3df04379289e8
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-inline-html/project/dist/index.html: 8ec6ef6495776078b2e853b6168566c202674718
+  .claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-inline-html/project/src/data/pages/home.json: 2c0deb6e15d4312111f2550a86a48d098c88ccb8
+frozen_cited: []

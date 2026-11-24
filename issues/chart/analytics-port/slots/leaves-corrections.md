@@ -1,0 +1,8 @@
+# Leaf review corrections, analytics-port, 2026-11-22
+
+Sources: leaves-review-B.md, leaves-review-C.md. Tags name the seats whose line the correction adopts. A applied all under autopilot.
+
+- Designs paste each fork whole; the earlier paste cut at a `## Taken` mention inside Carries (C).
+- reference-apply-port: criterion 5 scoped to `.claude/` minus fixtures and `*.jsonl` (B, C); criteria 3 and 4 named by `package.json` scripts and a `SK/test/` directory script, no test files, no `framework:verify:cheap` as a result (B, C); `.env.example` moved from adaptations to the drifted set (B); `walk-gates-carry-phase` added to the rebase list (C).
+- apply-proves-its-run: `outputs.json` removed as `runApply`'s first statement and before `createGoogleClient()` in the CLI, "open for the plan" deleted (B, C); summary text from one exported function used by console and `api-log.md` (B); `DESIRED_STATE_UNREADABLE` and the guard-order checklist row deleted too (B); absence scoped to `.claude/`, `learnings/history/` kept (B, C); criteria state outcomes, red-first method moved to design (C); exact own-resource check cut, recorded off route, apply-proof-gaps correction dated (B; C dissent stands).
+- buffalo-live-readback: `holder: framework` (B); `bun --env-file=<framework>/.env` in the worktree (B); recording written only when `redact(text) === text`, per-value grep dropped (B, C); grant `effects` names the committed client data (B); B's `fixtures` edit not taken: akrogon `src/readiness.ts` `fixtureSchema` holds live resources created on the target with cleanup, and this leaf creates none; replay test placed under `SK/test/` and reached by reference-apply-port's directory script (B, C); criterion 4 stated as the replay property (C).

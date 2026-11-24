@@ -69,6 +69,34 @@ Replaces point 1 and the proof hand plan in point 4:
 4a. The hand page plan holds a merged service-and-city entry, a `city_service` town page, a `geo_area` page with a parent and one without (exit 1). The real-run specs carry no `inputs.reviews`, so the leaf does not wait on page-assigned-reviews.
 Consequence recorded for the local-page-plan chart: Buffalo's live `geo_area` entries need `parent` before its prep passes this step.
 
+#### Correction 2026-11-24 (A's, applying the accepted #844 pick; forks/town-pages.md correction 2026-11-24)
+
+- Point 2: "with a pointer to `parent_route`" becomes "inside a sentence about the subject that carries the `parent_route` link"; copy never mentions pages, the site, lists or where to click.
+- Point 2a: the batch repeat exception drops "the spec's internal link anchors"; it reads "except the hero CTA line and verbatim client-fact text".
+- Point 1, Open for the plan on the added link's anchor text source: closed. The added link's `anchor_text` is the parent route's IA name (the page-plan entry's `name`, as the carry script's child-links rows already use), a hint, never the link text.
+
+### Seed decision: Tamdoma/tamdoma-framework#844 (issues/chart/website-at-source/forks/seed-844.md, Taken)
+
+#### Operator decision (Ivan Juras, 2026-11-22)
+
+- This fix was verified on Buffalo Exterminators during the client-review mini-blueprint and becomes canonical in the framework, so the next site does not ship the same defect.
+- Fix it at the step that makes the defect, so it is caught before the final browser review.
+
+seed decision from Tamdoma/tamdoma-framework#844, taken at import on 2026-11-23, not asked, decided by ivanjuras
+
+### #844 required links read as sentences (issues/chart/website-at-source/forks/page-copy.md, Taken 2a)
+
+A's pick under full autopilot, 2026-11-23 (signposts 1a, 3a of the 2026-11-23 session; operator's "remove before adding"). 1a of that fork is the `h1-family-rule` leaf, not this leaf's.
+
+2a. #844 joins writer-follows-spec's `writers-write-full-unique-pages` draft (#722) before its handoff, as that chart accepted the place-pages carve-out: the same leaf adds one rule to `writer-brief.md` § 7 (links sit on the words that name their subject inside a sentence about the service or place; `anchor_text` is a hint, never the link text; copy never mentions pages, the site, lists or where to click; one link is a sentence, never a table, while a section whose brief asks for a list of links stays a list), rewords #722's own "points to the parent page for the rest" line to a sentence about the subject, deletes the 14 per-unit link steps and minimums left on HEAD (11 "Insert links" steps, `location-page.md` Step 8 and its own-line links, the `custom-page.md` and `core-homepage.md` placement lines), and rewords the `kit/templates.md` "Canonical Service Area Grid Framing" subheads that talk about the site. `Tamdoma/tamdoma-framework#844` goes into that leaf's `sources`. Reason: Buffalo verified the fix on the #721/#722 brief, a HEAD leaf would be partly undone by #722, a leaf here cannot be `blocked-by` an unhanded draft, and #721's pending paid proof re-records the same writer session.
+Rejected: a leaf here against HEAD (C, A's blind pick: #722 reverses it); a leaf here blocked by #722 (no leaf to resolve until that chart hands off); porting the `meta_page_copy` regex; a lone-line or `anchor_text`-equality script; renaming `anchor_text`; a rule copy in write-review-copy.
+Out: item 12's lone bottom section from town pages reusing the home section list (B K7, no fork here owns it).
+Standing dissent (C): #844 should stay a leaf in this chart, blocked by #722, to keep its scope visible.
+
+Correction 2026-11-23 (A, after the leaf review slots/leaf-review-B.md and -C.md):
+- 2a rule adds the placement clause: place every `inputs.internal_links` entry, in its `section` when named, at `href` else `to_route` (B J1).
+- 2a in the `writers-write-full-unique-pages` draft, applied by the door before writer-follows-spec's handoff: a dated correction in writer-follows-spec `forks/town-pages.md` rewords "with a pointer to `parent_route`" to a sentence about the subject (B J2); the spec's internal link anchors leave the batch repeat exception (B J3, C D1); the open question on the parent link's anchor text source closes as the IA name, a hint (B J4, C D1); owned surfaces add the 11 national and ecommerce unit files, `core-homepage.md` and `kit/templates.md`, and the design says the `client-voice-spine/ecommerce` writer recordings go stale in content with no re-record (B J5); `#844` joins `sources`, and this fork's Taken and its standing dissent are copied into the design (C D1).
+
 ### Exclusions
 
 - From seed #721 and forks/writer-spec-lock-findings.md, this leaf owns nothing: the section rule, G1-G3 and T8 land in writers-write-the-spec-sections, which this leaf is blocked by.
@@ -77,18 +105,25 @@ Consequence recorded for the local-page-plan chart: Buffalo's live `geo_area` en
 - forks/write-batch-budget.md is Off route; U9 is recorded there.
 - Decision 6 (rewrite old pages) and T11 are consumer-side.
 
-/home/ivan/.akrogon/releases/f0f853a5974e0214db353ee44d2e846ad2e5c67c/skills/chart-issues/assets/standing-design.md
+/home/ivan/.akrogon/releases/34742d42810db4ac257792bf4c8db06ad0e419f1/skills/chart-issues/assets/standing-design.md
 
 Interpretation for this leaf: the mark is mechanical (page-plan role and keys, one right answer) and is proven by the carry script's own CLI test with a deliberate break, and a missing parent stops loud (signpost 7a). Everything about the writing is the model's choice: the reviewing seat reads one real write-batch run, recorded once under the grant as a committed client-voice-spine case, and records whether each section got its room, whether trade knowledge was written, whether the unbacked claim was left out and named under Open, and whether each town page is its own page and why. A shared-sentence count may be computed as evidence, never as the verdict (signpost 3a, seed decision 5 names no number). No script checks claims. The run is one capture invocation.
 
 ## Leaf architecture
 
-Owned surfaces: `.claude/skills/write-content/libraries/writer-brief.md` § 4 (T1 subject paragraph, town-page rule), § 5 (T2 claim rule, record definition, served place, place itself), § 7 (T6 names); `.claude/skills/write-content/subroutines/units/location-page.md` and every unit file that restates the pre-T2 area rule (point to § 5); `.claude/skills/write-content/kit/contracts.md` (`target_word_count` comment, T3; `inputs.sibling_place`; the `child-links` carve-out in the child-page ban, accepted from place-pages forks/child-links.md correction after the leaf review, 2026-11-19), `subroutines/units/custom-page.md` (the same carve-out); the prep spec template comment in `subroutines/prep/extract-unit-specs.md` and its Step 2.6b allowlist; `.claude/skills/write-content/scripts/carry-wireframe-briefs.ts` and its CLI test; `.claude/skills/write-review-copy/subroutines/lanes/website.md` (T9: claims against § 5, loaded fields); `.claude/skills/test-verify/subroutines/verify/content-writing-coverage.md` (T10 length line); a client-voice-spine website capture case with the sibling pair, recorded once under the grant.
+Sources: Tamdoma/tamdoma-framework#722, Tamdoma/tamdoma-framework#844.
+
+
+Owned surfaces: `.claude/skills/write-content/libraries/writer-brief.md` § 4 (T1 subject paragraph, town-page rule), § 5 (T2 claim rule, record definition, served place, place itself), § 7 (T6 names); `.claude/skills/write-content/subroutines/units/location-page.md` and every unit file that restates the pre-T2 area rule (point to § 5); `.claude/skills/write-content/kit/contracts.md` (`target_word_count` comment, T3; `inputs.sibling_place`; the `child-links` carve-out in the child-page ban, accepted from place-pages forks/child-links.md correction after the leaf review, 2026-11-19), `subroutines/units/custom-page.md` (the same carve-out); the prep spec template comment in `subroutines/prep/extract-unit-specs.md` and its Step 2.6b allowlist; `.claude/skills/write-content/scripts/carry-wireframe-briefs.ts` and its CLI test; `.claude/skills/write-review-copy/subroutines/lanes/website.md` (T9: claims against § 5, loaded fields); `.claude/skills/test-verify/subroutines/verify/content-writing-coverage.md` (T10 length line); for #844: writer-brief § 7 (link rule), the 11 "Insert links" steps in `subroutines/units/` `service-page.md`, `industry-page.md`, `solution-page.md`, `core-pricing.md`, `category-page.md`, `buying-guide.md`, `resource-page.md`, `comparison-page.md`, `commerce-functional.md`, `case-study-page.md` and `product-page.md`, `location-page.md` Step 8 and its own-line link placeholders, the `custom-page.md` Step 5 and `core-homepage.md` placement lines, and the `kit/templates.md` "Canonical Service Area Grid Framing" subheads; a client-voice-spine website capture case with the sibling pair, recorded once under the grant.
 
 Interfaces: `inputs.sibling_place: {parent_route: <route>}`. Marked: `page_role: geo_area` (parent from `parent.route`) and `page_role: city_service` whose `pages` hold no `service/<slug>` (parent: the route whose `pages` hold `service/<slug>` for its `services` entry). A marked entry with no parent: exit 1 naming the route and the IA rerun. The parent route is added to `inputs.internal_links` when absent. Place is the spec's existing `inputs.primary_location`; no office value (#710 adds it to this field later).
 
-State changes and consumers: `carry-wireframe-briefs.ts` is run by prep Step 5c; a new exit 1 on Buffalo-shaped plans with parentless `geo_area` entries halts prep there (recorded for local-page-plan). The internal-links list it adds to is read by § 7 and by the review lane's link checks; Open for the plan: the anchor text source for the added link, which must be a render-ready IA label. Prep Step 2.6b's `CANONICAL_SOURCE_VIOLATION` check reads the allowlist this leaf extends. The write-batch render (`_shared/scripts/inject-context.ts`) carries writer-brief to every worker, so every render changes; Open for the plan: which committed client-voice-spine recordings replay writer output whose writer-brief input this leaf changes, and which are re-recorded under the grant.
+State changes and consumers: `carry-wireframe-briefs.ts` is run by prep Step 5c; a new exit 1 on Buffalo-shaped plans with parentless `geo_area` entries halts prep there (recorded for local-page-plan). The internal-links list it adds to is read by § 7 and by the review lane's link checks; The added link's `anchor_text` is the parent route's page-plan `name`, a hint (#844 correction). Prep Step 2.6b's `CANONICAL_SOURCE_VIOLATION` check reads the allowlist this leaf extends. The write-batch render (`_shared/scripts/inject-context.ts`) carries writer-brief to every worker, so every render changes; Open for the plan: which committed client-voice-spine recordings replay writer output whose writer-brief input this leaf changes, and which are re-recorded under the grant. The `client-voice-spine/ecommerce` writer recordings go stale in content with no re-record (#844, B J5).
 
 Blocked by writers-write-the-spec-sections: consumes its § 4 section rule (every spec section written) and its § 5 placement of the area rule, which this leaf replaces.
 
 Exclusions: T8 hero-minimal exemptions (writers-write-the-spec-sections); `inputs.reviews` production (page-assigned-reviews); `pest_town_facts`, per-sibling section sets and per-route office (place-pages chart); U1-U5 (wireframe-brief-control intake); the press-release library (outside writer-brief's website scope); pages already written (decision 6, consumer-side rewrite).
+
+## Held disagreements
+
+- #844 (website-at-source page-copy.md 2a, C): #844 should stay a leaf of its own, blocked by this one, to keep its scope visible.

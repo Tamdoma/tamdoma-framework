@@ -1,0 +1,70 @@
+slug: build-record-no-clock
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#860"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak8b3dcc022e5ba90c1f34940f8eb574
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t39b
+  B:
+    session: infra
+    address: t39c
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T22:49:00.436Z
+frozen:
+  .claude/hooks/tests/check-satellite-live-replay.test.ts: c0e8af95c4ad3a6b537d4967eb027f2ef10bcb14
+  .claude/hooks/tests/manual-gate-entry.test.ts: c3699e1fc3941037470bc25efb089d917853a06c
+  .claude/hooks/tests/record-design-step-timing.test.ts: 173bc3a1c3093bfad79960d6d35e057bc4960dae
+  .claude/hooks/tests/resolve-gate.test.ts: 3613613703f908394bca72d4bab8111f053999a7
+  .claude/hooks/tests/unit-path-authority.test.ts: 3091c82755ad5a6dc30f9b3d0c9df4c438399ee1
+  .claude/skills/_shared/libraries/build-record.test.ts: 6b3561c9041bbeea0b57244ff6eafc2bd99946ae
+  .claude/skills/_shared/libraries/homepage-design.test.ts: 9526e6bfe65f6ded8c1902d95bcaad86b801dbfb
+  .claude/skills/_shared/scripts/check-site-design-network.test.ts: 891b678155fcdc3bf616f3df1c4cde7aa96e2082
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 56f0c05432d5f89b7744b7967c555edf38a1b02d
+  .claude/skills/admin-satellite-discard/test/fixture.ts: 1437d1c63eefcaeb1544747fffca0708cb345de2
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: cb8b634a4ce30cd1e3dc4065f97c6e182e0690a6
+  .claude/skills/cast-satellite-status-report/test/run-fixtures.ts: 9cd3e646cb709a65849a27b104c7468cacbb88e2
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: c7f6ae56f1bce82d0e54ce26112be5b41d9d05c4
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts: eb82ea4ae8f19b2cb46eab0e11aba391ec8d41d2
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts: 8bea10839d4f7e3f41633c3a533ea1a358c58aa1
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: f9eb60002db5c52d2026e1c5b1806236f550ccfb
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: dac94493e90815551d29250cbfd039b204d3a151
+  .claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts: 81c1129bb5855b9b52fecbcf6dfece2b2f7a2bc4
+  .claude/skills/dev-render-satellite/test/dilutor-liveness-prepass.test.ts: d45e34eb1fcee485edf70ec89f63da61f55d05b4
+  .claude/skills/dev-render-satellite/test/home-display-freshness.test.ts: c3af0d0091344cbb519a16278e5490fa90e1ca3e
+  .claude/skills/dev-render-satellite/test/jsonld-slot-fill.test.ts: 39c847a45e42f0ec3ddfaea5f4579c7f2a808c46
+  .claude/skills/dev-render-satellite/test/local-qa-answer-attribution.test.ts: 1141de0c26d22fd4fefe03eea1eddbd2e3c0aba4
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: f10a86bb334f88b43ed60fa0e6cc09d61da0dcef
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: 9f0deb53db9fe2d30390b3158e9264567906dc1c
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 9c8a3dd65c7c4228bdb11a7df224829e33da5a29
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: e0f2e9ad0b257725481015c2e61019c3285c7802
+  .claude/skills/dev-render-satellite/test/site-address-binding.test.ts: cf495534ef124f4aa3f37a7f34d0f6c6ed7ba048
+  .claude/skills/dev-render-satellite/test/text-gate-fixture.ts: f697a95ea7d94af6144d8d872e2f1d4e2604dc1e
+  .claude/skills/dev-render-satellite/test/variant-assignment.test.ts: ee93d96f6ae34cd1f981c3cac100aa4bdbe280d9
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 4b806463ef579ad17aaf2f45319af4061bc6dd28
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: 1109a32a992a7cf642c707ab6788d8b1b1c7f324
+  .claude/skills/write-satellite-publish-cadence/test/run-real-inputs.ts: fda8d3b08361a7e9b18b26eacef2b7cda27df7a0
+  .claude/workspaces/seo/satellite-network/test/fixture-network/phases/rendered-pairs-test.ts: b976492d8702ad1724982557a4a8f3930d5acd47
+  .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts: e41ea6093797271d868ddf9d3af930b3f35beee8
+frozen_cited: []

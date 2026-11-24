@@ -3,6 +3,7 @@ default_branch: main
 setup: bun install --frozen-lockfile --backend=copyfile
 rebuttal: true
 fix_rounds: 8
+max_active: 3
 pass_env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 implement: subagents
 checks:
@@ -10,6 +11,8 @@ checks:
 merge_checks:
   verify: bun run framework:verify
 merge_covers: [cheap]
+rerun:
+  verify: bun run framework:rerun
 grounding:
   index: docs/reference-index.md
 broadcast: 

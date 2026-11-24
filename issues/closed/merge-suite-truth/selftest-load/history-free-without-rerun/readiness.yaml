@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: schema producer gate skip in a marker-only consumer repo
+    command: bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts with cwd a scratch repo (git init -b main, one site commit, origin/main, origin/HEAD, .claude/installed-release of 40 zeros), with origin/HEAD, without it, and with blank AKROGON_BASE
+    identity: door t1xr, local user
+    target: local scratch repo
+    version: framework HEAD cd021adb3d, bun 1.4.5
+    date: '2026-11-23'
+    result: exit 0 and skipped true in all three cases
+    cleanup: scratch removed
+    limits: does not prove the test's final scratch shape; B's leaf review probe adds that the marker committed or on disk both skip, and an absent marker fails every case
+    record: issues/chart/merge-suite-truth/forks/verify-load.md
+  - operation: gate skip depends on the marker, committed or on disk
+    command: bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts in the minimal scratch repo, marker on disk, committed and absent, three env cases each
+    identity: consultant B t38c, local user
+    target: local scratch repo
+    version: framework HEAD cd021adb3d, bun 1.4.5
+    date: '2026-11-23'
+    result: on disk or committed skip in all six; absent gives no skip
+    cleanup: scratch removed
+    limits: gate script only (P-gate-marker)
+    record: issues/chart/merge-suite-truth/forks/verify-load.md

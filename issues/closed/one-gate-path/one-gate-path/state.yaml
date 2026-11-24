@@ -1,0 +1,50 @@
+slug: one-gate-path
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#824"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akdf4e3a6c4e7f514e96cd378e751818
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t32n
+  B:
+    session: infra
+    address: t332
+prompted:
+  B:
+    turn: 13
+    address: t332
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T00:50:24.382Z
+broadcast:
+  kind: issue
+  name: one-gate-path
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/one-gate-path
+  pushed: 3d375c9c905fa39237748f36feb38bb04496bce8
+  sources:
+    - "Tamdoma/tamdoma-framework#824"
+frozen:
+  .claude/hooks/tests/gate-route-binding-replay.test.ts: 0546d5dd58eb153e13863213a069880828bc74a1
+  .claude/hooks/tests/gate-runs-outside-hooks.test.ts: cd6b8e447c31ce7b3de1001454ce9d755a8d2d85
+  .claude/hooks/tests/one-gate-path.test.ts: 0c313fb96b0ba8e82dcfff6809bcb1d3210f9012
+  .claude/hooks/tests/phase-advance-replays.test.ts: a3a0ff1fd5da67539dd4894ef0d6cee494f281eb
+frozen_cited: []

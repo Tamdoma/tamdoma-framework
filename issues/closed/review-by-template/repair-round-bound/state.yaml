@@ -1,0 +1,38 @@
+slug: repair-round-bound
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#829"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak2e63cab92121c3cc5154a0760b8a8e
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t31n
+  B:
+    session: infra
+    address: t31t
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T22:55:27.598Z
+frozen:
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: 83af08178ef8373a896aae926ce7082cb89e590e
+  .claude/skills/_shared/scripts/gate-repairs.ts: 2444255f545482661347921efd4d91fb1b78c6b5
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read Buffalo capture manifests, measured JSON fields and page map
+    command: find <Buffalo>/.spec/workspaces/website/logs/testing/test-verify -name capture-manifest.json, then a python read of routes, reused and png_sha256, and of one *-360.json key set; ls <Buffalo>/website/.page-map.json
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators repo, read only
+    version: Buffalo working tree 2026-11-22, framework main 154753429c
+    date: 2026-11-22
+    result: 9 manifests, 134 routes each, 0 reused, png_sha256 on every capture; measured JSON holds structure_signature, overflow_x_px, first_screen, action_inventory, section_surfaces, timings; .page-map.json present
+    cleanup: none needed, nothing written
+    limits: first-screen PNG hashes only; 8 of 9 dists are gone, so they cannot replay the new render key; selection counts (B's 24 looks) not recomputed by A
+    record: issues/chart/review-by-template/forks/review-unit.md

@@ -1,0 +1,7 @@
+slug: buffalo-live-readback
+phase: plan.synthesis
+created: 2026-11-22
+repo: framework
+blocked-by: [reference-apply-port]
+sources:
+  - "Tamdoma/tamdoma-framework#795"

@@ -48,3 +48,7 @@ Paid operation proof for the leaf's real write-batch run: `bun .claude/hooks/tes
 ### Correction 2026-11-19, after the #718 leaf review (A's)
 
 This leaf also owns prep's copy of `inputs.offices[]` (`{label, phone}`, forks/status-page-order.md correction after the leaf review) onto core-contact units, beside core-contact's read of it; status-pages-get-a-writer writes the custom-page copy, and whichever lands second keeps one instruction.
+
+### Charting observation 2026-11-24 (A, framework cd021adb3d)
+
+Free part only: `claude --version` answers 2.1.331; `capture-website.ts` still takes `--case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite|ecommerce>`; the committed `website/happy` recording's three sessions ran on claude-sonnet-5-5 at 2.0 USD total. Cleanup: none needed. Limits: no model session launched. The paid launch was not retried: N5 stays observed denied for this door session (merge-suite-truth signposts `## Needs`), so the capture command, pin, dispatch and cleanup remain unproven at this head.

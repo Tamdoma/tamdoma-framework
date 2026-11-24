@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing parity self-test
+    command: "bun run test:variant-parity"
+    identity: local operator shell, no credential
+    target: framework repo, or the Buffalo repo read only
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: "exit 0"
+    cleanup: none, read only
+    limits: main fixtures only, not the walk six
+    record: issues/chart/truthful-gates/forks/parity.md

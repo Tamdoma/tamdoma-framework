@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read how review-capture-by-unit measures structure and selects members
+    command: read issues/open/review-by-template/review-capture-by-unit/brief.md and plan.md D2, step 4, D6, D7
+    identity: local operator shell, no credential
+    target: framework main, read only
+    version: framework main 154753429c
+    date: 2026-11-22
+    result: selection covers structure_signature section names per page file and template; D6 compares structure_signature; a thin member has the same names as a full one
+    cleanup: none needed
+    limits: review-capture-by-unit is at plan stage; final code names are read at this leaf's base
+    record: issues/chart/thin-and-geo-templates/forks/thin-state.md

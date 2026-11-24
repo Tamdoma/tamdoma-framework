@@ -1,0 +1,51 @@
+slug: template-files-are-stems
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak284d55ff15546696789134eaff6f8f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t31z
+  B:
+    session: infra
+    address: t320
+prompted:
+  B:
+    turn: 4
+    address: t320
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T12:23:05.170Z
+broadcast:
+  kind: issue
+  name: template-files-are-stems
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/template-files-are-stems
+  pushed: 79ddb36cf274e794dc52a7617dc735103143c688
+  sources: []
+frozen:
+  .claude/hooks/tests/family-resolver.test.ts: 1713090c8cf97e715e3074562d927268a25087b9
+  .claude/hooks/tests/fixtures/composition-spine/wireframes/stem-set/_section-source-map/service-location.yaml: 592118440321b6ccddb54f56e90a04d06042fd5b
+  .claude/hooks/tests/fixtures/composition-spine/wireframes/stem-set/_section-source-map/service.yaml: 03d81cf6c3630c8b88ab456287e5dffa137deefb
+  .claude/hooks/tests/fixtures/composition-spine/wireframes/stem-set/wireframes/briefs/service-location.yaml: 8159120f2bbfd151209c4eca51e9d35b7cb8ff1b
+  .claude/hooks/tests/fixtures/composition-spine/wireframes/stem-set/wireframes/briefs/service.yaml: 7319036ebe61d09e066a52469edcf068a8545443
+  .claude/hooks/tests/fixtures/composition-spine/wireframes/stem-set/wireframes/service-location.md: 24d2f72ac634d0ad08c6bd0c05ece18488a70965
+  .claude/hooks/tests/fixtures/composition-spine/wireframes/stem-set/wireframes/service.md: e22eea7748a83f6f48c30491ed03e90599176c3d
+frozen_cited: []

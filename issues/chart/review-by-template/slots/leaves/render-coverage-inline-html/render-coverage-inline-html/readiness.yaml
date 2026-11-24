@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: node-html-parser structuredText plus decodeHtml over the leaf's case strings
+    command: bun <scratchpad>/nhp.ts (parse(s).structuredText through shared/html-entities.ts decodeHtml for five strings)
+    identity: local operator shell, no credential
+    target: framework node_modules node-html-parser and shared/html-entities.ts, in memory
+    version: node-html-parser 6.1.13, framework main 154753429c
+    date: 2026-11-22
+    result: tel link, num span and &amp; strings give their rendered text; "Arrives in < 5 minutes" unchanged; "a<b then text" gives "a"
+    cleanup: scratch script deleted, nothing written to the repo
+    limits: in-memory strings only; does not run render coverage or its fixtures
+    record: issues/chart/review-by-template/forks/inline-html.md

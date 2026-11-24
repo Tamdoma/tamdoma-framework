@@ -1,0 +1,11 @@
+# Final-shape check 2 — slot C
+
+Two corrections contradict framework main (`79ddb36cf2`):
+
+1. **Grant `targets` and `stop_line` (Correction 3) vs `capture-wireframes.ts` batch-slot parent pin.**
+   Correction 3 states `capture-wireframes.ts --case buffalo` launches parents on `claude-opus-5-5` medium and puts "another model pin" on `stop_line`. On main, `.claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts` `stage` passes `WF_PARENT` (`claude-opus-5-5` / `medium`) to `captureStage` (`prep`, `finalize`, `finalize-rerun`), but `dispatchSlots` calls `runSession` in `.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-shared.ts`, which ignores `target.parent` and launches `cards-1`, `cards-2`, and `cards-added-1` with `PARENT` from `.claude/workflow/scripts/lib/phase-capture.ts` (`claude-sonnet-5-5` / `high`; confirmed in `.claude/hooks/tests/fixtures/ia-spine/wireframes/buffalo/meta.json` `sessions[1,2,4].launch_command`). Either name `claude-sonnet-5-5` high for the batch-slot parents in `targets` or fix `runSession` to honor `target.parent`.
+
+2. **Criterion 4 `base_stem` check (Correction 1) vs unsplit `Sidecar` shape.**
+   Correction 1 rewrites Criterion 4 to require "every geo page sitting in a sidecar whose `base_stem` is `service-area`". On main, `.claude/skills/_shared/libraries/wireframe/wireframe.ts` `Sidecar` / `SIDECAR` makes `base_stem` optional, and `.claude/skills/arch-create-wireframe/kit/contracts.md` `## Sidecar` restricts `base_stem` to split stems only (unsplit sidecars such as `location.yaml` omit it; `.claude/skills/arch-create-wireframe/scripts/assemble-wireframes.ts` and `verify-section-traceability.ts` resolve `sidecar.base_stem ?? sidecar.stem`). If `service-area` is not split, `base_stem` is absent; Criterion 4 should require `sidecar.base_stem ?? sidecar.stem` to be `service-area` (and update "re-recorded finalize sessions" to the re-recorded stage 6 Buffalo case per Correction 2).
+
+Checked with no disagreement: no invalidated re-record is omitted (stage 8 and stage 9 have no recordings of their own; national and e-commerce hold no geo pages; stage 4 stamp-only changes need no re-record), session bounds (8 vs 6 actual for stage 6 Buffalo; 1 vs 1 for stage 7 Buffalo) are sufficient, and criteria 1–4 have one right answer (criterion 5 takes no test).

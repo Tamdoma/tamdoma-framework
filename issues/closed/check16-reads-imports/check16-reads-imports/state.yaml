@@ -1,0 +1,47 @@
+slug: check16-reads-imports
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#813"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0ab80a65c310dff9b37638ca2429f4
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t32k
+  B:
+    session: infra
+    address: t32r
+prompted:
+  B:
+    turn: 7
+    address: t32r
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T19:30:11.703Z
+broadcast:
+  kind: issue
+  name: check16-reads-imports
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/check16-reads-imports
+  pushed: f71e77aeb8943943693c6b755a4e565698646337
+  sources:
+    - "Tamdoma/tamdoma-framework#813"
+frozen:
+  .claude/skills/dev-build-astro/test/composition-page-map.test.ts: 76160420987318e031238d142c27beb303e908af
+frozen_cited: []

@@ -1,0 +1,40 @@
+=== rg criterion-4 command, all remaining hits ===
+.claude/skills/dev-cf-pages-deploy/test/wrangler-replay.test.ts:180:    expect(status.stdout).toContain('"strategy": "percentage"');
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:11:          "strategy": "percentage",
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:27:          "strategy": "percentage",
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:43:          "strategy": "percentage",
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:59:          "strategy": "percentage",
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:75:          "strategy": "percentage",
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:91:          "strategy": "percentage",
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:107:          "strategy": "percentage",
+.claude/skills/dev-cf-workers-deploy/test/fixtures/workers-deployments/response-2026-09-30.json:123:          "strategy": "percentage",
+.claude/skills/arch-differentiate-satellite-anatomy/test/fixtures/page-records/control/satellite-network-config.json:26:  "strategy": {
+.claude/skills/arch-differentiate-satellite-anatomy/test/fixtures/page-records/control/satellite-network-config.json:96:    "strategy": "generated",
+.claude/skills/arch-differentiate-satellite-anatomy/test/fixtures/page-records/control/satellite-network-config.json:105:    "strategy": "cloudflare_workers",
+.claude/skills/cast-satellite-status-report/test/fixtures/frozen-0-5-0.network-config.json:27:  "strategy": {
+.claude/skills/cast-satellite-status-report/test/fixtures/frozen-0-5-0.network-config.json:133:    "strategy": "generated",
+.claude/skills/cast-satellite-status-report/test/fixtures/frozen-0-5-0.network-config.json:142:    "strategy": "cloudflare_workers",
+.claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/satellite-network-config.json:21:  "strategy": {
+.claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/satellite-network-config.json:71:    "strategy": "stock_curated",
+.claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/satellite-network-config.json:80:    "strategy": "manual_static",
+.claude/skills/write-satellite-content/test/fixtures/readable-outbound-links/network-config.json:26:  "strategy": {
+.claude/skills/write-satellite-content/test/fixtures/readable-outbound-links/network-config.json:94:    "strategy": "generated",
+.claude/skills/write-satellite-content/test/fixtures/readable-outbound-links/network-config.json:103:    "strategy": "cloudflare_workers",
+
+=== mobile\.strategy hits only ===
+.claude/skills/dev-build-astro/test/mpa-navigation/src/components/TypedMobileNav.astro:63:const strategy = nav.mobile?.strategy ?? 'accordion';
+.claude/skills/dev-build-astro/kit/typed-mobile-nav-template.astro:63:const strategy = nav.mobile?.strategy ?? 'accordion';
+
+=== git show --stat ===
+Date:   Tue Nov 24 07:40:46 2026 +0100
+
+    refactor(one-mobile-nav): remove mobile.strategy from framework surfaces
+
+ .claude/skills/design-create-compositions/SKILL.md                | 1 -
+ .claude/skills/design-create-compositions/kit/contracts.md        | 5 -----
+ .../dev-build-astro/libraries/content-separation-patterns.md      | 1 -
+ .../dev-build-astro/subroutines/prep/shared-data-prepass.md       | 8 +++-----
+ .../canonical-data-source-fixtures/fail-empty-source/fixture.json | 1 -
+ .claude/workflow/orchestrator/kit/input-verification-prompts.md   | 2 +-
+ .claude/workflow/scripts/run-extract-worker-reads-proof.ts        | 2 +-
+ 7 files changed, 5 insertions(+), 15 deletions(-)

@@ -1,0 +1,40 @@
+slug: link-style-rule
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#841"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak7367eed7c56d44fab8101c929a7355
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3by
+  B:
+    session: infra
+    address: t3c0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T06:33:44.565Z
+frozen:
+  .claude/skills/dev-build-astro/test/link-style-rule.test.ts: 4d2e03b6c7c583d3d07c3f1b21f881a5d7092f85
+  .claude/skills/test-verify/scripts/fixtures/text-contrast/link-style/dist/index.html: b5dceb282ca785de477790ca6a7129788c57bbcf
+  .claude/skills/test-verify/test/link-style-findings.test.ts: 6990ea5666b4567b8e23b23022d901e14f292869
+  package.json: 540f4b7fcc13cadd248da2c815ca15877f8b16c2
+frozen_cited: []

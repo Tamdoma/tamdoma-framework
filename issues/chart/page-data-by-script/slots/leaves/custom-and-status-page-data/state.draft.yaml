@@ -1,0 +1,14 @@
+slug: custom-and-status-page-data
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by:
+  - page-data-derivation
+sources:
+  - Tamdoma/tamdoma-framework#826
+  - Tamdoma/tamdoma-framework#823
+  - Tamdoma/tamdoma-framework#817
+  - Tamdoma/tamdoma-framework#834
+  - Tamdoma/tamdoma-framework#807
+  - Tamdoma/tamdoma-framework#835
+  - Tamdoma/tamdoma-framework#837

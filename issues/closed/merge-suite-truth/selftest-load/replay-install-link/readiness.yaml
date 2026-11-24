@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: link-install bun shim on the print-plan spawn
+    command: PATH=<scratch>/bin:$PATH TMPDIR=<scratch>/tmp bun .claude/workflow/scripts/run-satellite-live-replay.ts --print-plan --evidence-dir <scratch>/ev
+    identity: door t1xr, local user
+    target: local checkout, dirty tree
+    version: framework HEAD cd021adb3d, bun 1.4.5
+    date: '2026-11-23'
+    result: exit 0, no plan folder left, checkout node_modules intact, git status unchanged
+    cleanup: scratch removed
+    limits: T3 spawn only (P-shim)
+    record: issues/chart/merge-suite-truth/forks/replay-consumer-cost.md
+  - operation: link-install bun shim on T1, T2 and T3
+    command: scratch copies of the three tests with the shim first on the driver spawn PATH; T2 in a git clone --local --no-hardlinks of HEAD with a real frozen install, committed in the clone
+    identity: consultants B t38c and C t38d, local user
+    target: local checkout and a local clone
+    version: framework HEAD cd021adb3d, bun 1.4.5
+    date: '2026-11-23'
+    result: T1 1 pass 2.1-2.2 s, T2 1 pass 21 expects 1.7 s clean branch, T3 exit 0; find node_modules -newer empty in every run
+    cleanup: scratch and clone removed
+    limits: scratch copies, not the leaf's edited files (P-shim-all)
+    record: issues/chart/merge-suite-truth/forks/replay-consumer-cost.md
+  - operation: decoy observation of shim interception
+    command: T3 driver started by absolute bun path with a decoy bun (logs arguments, execs real bun) first on the outer PATH, without and with the link shim
+    identity: consultant B t38c, local user
+    target: local checkout
+    version: framework HEAD cd021adb3d, bun 1.4.5
+    date: '2026-11-23'
+    result: without shim the decoy logs install --frozen-lockfile; with the shim no decoy log
+    cleanup: scratch removed
+    limits: T3 only (P-decoy)
+    record: issues/chart/merge-suite-truth/forks/replay-consumer-cost.md

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read where every repair exit returns and where emit runs, on main
+    command: read parallel.md Repair Lane "Exits by cause", test-verify/SKILL.md Repairs epilogue, gate-repairs.ts gateRunDir and emitRepairs, handoff-route.ts resolveHandoffPhaseDetailed
+    identity: local operator shell, no credential
+    target: framework main, read only
+    version: framework main 154753429c
+    date: 2026-11-22
+    result: every exit ends with a gate rerun; the epilogue runs run-dir then write-findings then emit; run-dir refuses mode direct; gateRunDir log form is dirname(log_path)/<id>
+    cleanup: none needed
+    limits: does not run emit over sibling envelopes; direct-mode coverage depends on the mini-blueprint-path chart
+    record: issues/chart/review-by-template/forks/findings-and-exit.md

@@ -1,6 +1,21 @@
 inputs: []
 produces: []
-grants: []
+grants:
+  - approved:
+      by: standing
+      date: '2026-11-23'
+      answer: "3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval"
+    principal: lifecycle seat running the leaf on this host (claude CLI)
+    account: the operator's Claude account on this host
+    credential:
+      name: claude CLI login on this host
+      holder: host
+    targets: [Claude model sessions started by capture-local.ts; parents at claude-sonnet-5-5 high (phase-capture.ts PARENT) and children at their recorded pins]
+    fixtures: []
+    operations: [bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-local.ts --case local|sab wrapped in akrogon run-check --name cvs-rec-<case>]
+    effects: billing only, about 26 USD at the last recordings (sum of recorded total_cost_usd, local 16.68, sab 9.09); writes only the scratch evidence root, its ~/.claude.json trust entries (removed by the driver's cleanup) and the client-voice-spine recording folders
+    bounds: none
+    stop_line: no consumer repo write, no recording hand-patched; a failed case stops the leaf, which reports the failed case and its kept workspace
 retained: []
 proofs:
   - operation: local key-part observation of the stage 6 replays, stage 8 carry and stage 9 the leaf builds on (no external system)

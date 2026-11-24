@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Screaming Frog CLI --crawl-list <file> with --headless --save-crawl --output-folder
+    command: none at charting (signpost 7a, no VPS identity on this host); the reporting consumer's three list runs on 2026-11-03 through seo-spider pull --list on its own VPS, and the Screaming Frog user guide CLI section
+    identity: the consumer's VPS identity (operator-reported); no door call
+    target: Screaming Frog SEO Spider on the consumer's Windows VPS
+    version: SF version not stated by the seed
+    date: '2026-11-24'
+    result: the guide documents --crawl-list "list file" as starting a list-mode crawl of the specified URLs; the seed reports three list runs completing with exports
+    cleanup: none
+    limits: not run by the door; operator-reported runs are unverified; SF's handling of a saved profile in list mode and the current SF version are unobserved
+    record: issues/chart/consumer-tooling/forks/list-mode.md

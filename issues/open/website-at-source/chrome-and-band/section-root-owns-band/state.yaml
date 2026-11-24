@@ -1,0 +1,41 @@
+slug: section-root-owns-band
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#842"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak16d1de931733e44df9b4c3719194af
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t39x
+  B:
+    session: infra
+    address: t39y
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T00:36:56.687Z
+frozen:
+  .claude/skills/design-create-components/kit/fixtures/section-root-band/negative.html: beeb91bb88a7a9f2067e968d30abea8c5fd6c3e7
+  .claude/skills/design-create-components/kit/fixtures/section-root-band/positive.html: 2607c50faff52dfbaca7a8011ad9e5de14ee65a7
+  .claude/skills/design-create-components/kit/fixtures/section-root-band/scope.html: 01947ba12f58051245a9328ac79d2f27b81d4f70
+  .claude/skills/design-create-components/test/section-root-band.test.ts: 685d803c7d81310713a42861a4ebf3412203caec
+  package.json: 3d35d6c742cf4bca9d6ab12b83dc75a766ad35a2
+frozen_cited: []

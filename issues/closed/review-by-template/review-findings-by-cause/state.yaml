@@ -1,0 +1,59 @@
+slug: review-findings-by-cause
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - review-capture-by-unit
+sources:
+  - "Tamdoma/tamdoma-framework#804"
+  - "Tamdoma/tamdoma-framework#827"
+  - "Tamdoma/tamdoma-framework#828"
+  - "Tamdoma/tamdoma-framework#829"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak31dc6b22a0c84260213b664292b0cc
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t380
+  B:
+    session: infra
+    address: t384
+prompted:
+  B:
+    turn: 5
+    address: t384
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T10:40:55.984Z
+broadcast:
+  kind: issue
+  name: review-by-template
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/review-by-template
+  pushed: 093980a491389ecea929508622a8f7195a79c978
+  sources:
+    - "Tamdoma/tamdoma-framework#804"
+    - "Tamdoma/tamdoma-framework#827"
+    - "Tamdoma/tamdoma-framework#828"
+    - "Tamdoma/tamdoma-framework#829"
+frozen:
+  .claude/hooks/tests/finished-site-review.test.ts: bc2db6a63450bb972e857ce7e0f12587968d85fb
+  .claude/hooks/tests/gate-repairs-adapter.test.ts: e6f3cf1ac4268da68534f5981cdf106224ee8285
+  .claude/skills/test-verify/test/operator-dispositions.test.ts: 9e1a5609a0bec571f9d6ea06e7edf6650bf9dcd5
+frozen_cited:
+  - ".claude/hooks/tests/gate-repairs-adapter.test.ts rendered_review fixtures gain cause/judgment/routes under the new emit contract; new refusal, sanctions and malformed-register cases prove criteria 1 and 3"
+  - .claude/skills/test-verify/test/operator-dispositions.test.ts fixture gains cause/routes and the site-review:<cause> token per the new rendered_review entry contract
+  - .claude/hooks/tests/finished-site-review.test.ts replay assertions on the old per-route findings shape deleted as outdated (re-record leaf re-records); doc-statement and cause fan-out cases prove criteria 2 and 4

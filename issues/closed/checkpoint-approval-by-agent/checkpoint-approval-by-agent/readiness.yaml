@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing checkpoint, skip, satellite gate, prompt-hook and bash-lease tests
+    command: "bun test ./.claude/hooks/tests/checkpoint-approval-skill.test.ts ./.claude/hooks/tests/checkpoint-skip.test.ts ./.claude/hooks/tests/manual-phase-close.test.ts ./.claude/hooks/tests/resolve-gate.test.ts ./.claude/hooks/tests/userprompt-controls.test.ts ./.claude/hooks/tests/userprompt-deliverable-gate.test.ts ./.claude/hooks/tests/pretool-bash-lease.test.ts; bun test ./.claude/hooks/tests/blueprint-checkpoint-cadence.test.ts"
+    identity: local operator shell, no credential
+    target: framework repo
+    version: framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "seven files 92 pass, 0 fail; cadence file alone 12 pass, 0 fail (it fails 6 when run in one process with the others, a cross-file interaction on main)"
+    cleanup: none, read only
+    limits: proves the harness criterion 4 relies on runs green on main; not the new behavior
+    record: issues/chart/hook-guards/forks/approval-record.md

@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing analytics tests and self-tests on framework main
+    command: "bun run test:open-event-items; bun run test:consent-jurisdiction; bun test SK/test/declined-import.test.ts SK/test/click-selector.test.ts .claude/hooks/tests/analytics-config-contracts.test.ts .claude/hooks/tests/analytics-preflight-election.test.ts; node SK/scripts/{verify-gtm-import,verify-analytics-apply,prepare-offer-import,verify-offer-import}.js --self-test"
+    identity: local operator shell, no credential
+    target: framework repo
+    version: framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "open-event-items 8 pass 0 fail; consent-jurisdiction PASS; 26 pass 0 fail across 4 files; four self-tests PASS"
+    cleanup: none, read only
+    limits: proves the checks the criteria name run green before the port; not the ported result
+    record: issues/chart/analytics-port/forks/port-unit.md
+  - operation: reference range readable from the local Buffalo clone
+    command: "git -C '<Buffalo clone>' log -1 12d61837f6e77a9597b144a3f5ca0b974e924cae; git diff --name-status f772a0b07..12d61837f; git log 1533d719d7..HEAD -- <path> per path in the framework"
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators repo (read only) and framework repo
+    version: Buffalo 12d61837f, framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "commit present; 182 files, 54 outside fixtures; 16 drifted in the framework, fixtures and scripts undrifted; trial 3-way merge: 14 clean, 2 conflicts (SKILL.md catalog, generated coverage file)"
+    cleanup: none, read only
+    limits: the trial merge was B's; the seat redoes it
+    record: issues/chart/analytics-port/forks/port-unit.md

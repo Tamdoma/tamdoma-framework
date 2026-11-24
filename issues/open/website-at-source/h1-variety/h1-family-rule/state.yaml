@@ -1,0 +1,37 @@
+slug: h1-family-rule
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#843"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak0a86ce1c01a7a29bdc5541eadaa4e7
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3bw
+  B:
+    session: infra
+    address: t3bx
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T05:51:25.539Z
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 9c9a6e4f27e3e762a214fddda9b5763639e508dd
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: POST /accounts/{account_id}/registrar/domain-check
+    command: none at charting (signpost 7a, N2 pending); read of .claude/skills/dev-cf-domain-purchase/test/fixtures/recorded/domain-check-available.json and its README row
+    identity: satellite hosting-pool account token (anonymized in the recording)
+    target: Cloudflare Registrar API
+    version: reply recorded 2026-11-07/2026-11-11 from MDConsultingNY/ankle-and-foot-surgery-llc@dde45289f9
+    date: '2026-11-24'
+    result: reply carries pricing.currency USD, registration_cost "11.17" and renewal_cost "11.17" as strings
+    cleanup: none
+    limits: no reply with renewal above registration, non-USD or missing renewal_cost was observed, nor any change to the endpoint after 2026-11-11; negative shapes stay hand-written in tests
+    record: issues/chart/satellite-live-edge/forks/route-preflight.md

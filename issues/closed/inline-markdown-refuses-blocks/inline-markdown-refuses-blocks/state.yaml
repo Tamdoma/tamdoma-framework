@@ -1,0 +1,53 @@
+slug: inline-markdown-refuses-blocks
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - check16-reads-imports
+sources:
+  - "Tamdoma/tamdoma-framework#814"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak0a10c91b422b38e593ae09c551dc82
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t36s
+  B:
+    session: infra
+    address: t36t
+prompted:
+  B:
+    turn: 4
+    address: t36t
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T00:27:43.875Z
+broadcast:
+  kind: issue
+  name: inline-markdown-refuses-blocks
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/inline-markdown-refuses-blocks
+  pushed: 5cc9735d5820f292b0b60f5bb74136d05d66db55
+  sources:
+    - "Tamdoma/tamdoma-framework#814"
+frozen:
+  .claude/skills/_shared/libraries/markdown-leak-walker/blockquote-markers.test.js: 21b2135e2bba05962c472c75724fadae775bb1b8
+  .claude/skills/dev-build-astro/kit/pattern-markdown-guard.test.ts: fc6e0de67e22680145455d8a0fc193896b9db763
+  .claude/skills/dev-build-astro/scripts/fixtures/markdown-leak/fail/dist/index.html: 5587095122861a2705e7aefac7f9fc56d0e2ee62
+  .claude/skills/dev-build-astro/scripts/fixtures/markdown-leak/pass/dist/index.html: 02f93db3d7dde83b678000afe5469aaa6e2e8681
+  bun.lock: ea3dea898f566dd873105bccb066b4dfaa8746e5
+  package.json: a169175f69585b91467312a22dd44648f2ced064
+frozen_cited: []

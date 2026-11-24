@@ -1,0 +1,10 @@
+slug: review-capture-by-unit
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by: []
+sources:
+  - Tamdoma/tamdoma-framework#804
+  - Tamdoma/tamdoma-framework#827
+  - Tamdoma/tamdoma-framework#828
+  - Tamdoma/tamdoma-framework#829

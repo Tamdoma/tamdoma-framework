@@ -1,0 +1,47 @@
+slug: geo-pages-own-stem
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#797"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak4009a078c3252f8babacca3b94b694
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t34g
+  B:
+    session: infra
+    address: t367
+prompted:
+  B:
+    turn: 5
+    address: t367
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T08:24:40.655Z
+broadcast:
+  kind: issue
+  name: geo-pages-own-stem
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/geo-pages-own-stem
+  pushed: 4c939bad32ddd4b31778f5b92ab96b5a3bef2a14
+  sources:
+    - "Tamdoma/tamdoma-framework#797"
+frozen:
+  .claude/hooks/tests/ia-spine.test.ts: 83823a08c83dc3e83a0f902fb0bbc99b46a09dcf
+frozen_cited: []

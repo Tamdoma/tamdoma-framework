@@ -1,0 +1,52 @@
+slug: effort-from-transcript
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#822"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akebad3135e273dff7bedf9193fb074b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t33v
+  B:
+    session: infra
+    address: t34v
+prompted:
+  B:
+    turn: 7
+    address: t34v
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T23:17:40.304Z
+broadcast:
+  kind: issue
+  name: effort-from-transcript
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/effort-from-transcript
+  pushed: 0ee676c3253991791236a6acdd6d1abb81a11b69
+  sources:
+    - "Tamdoma/tamdoma-framework#822"
+frozen:
+  .claude/hooks/tests/effort-evidence-reconcile.test.ts: ca527582744dc1ffbfb58fa71beabec25eef562a
+  .claude/hooks/tests/effort-failures.test.ts: ff1b783f8b9ec413c60a3e5ac4a5991c94d68613
+  .claude/hooks/tests/fixtures/effort-from-transcript/README.md: 0e0f35fa03b38c0f65261a6e970b24cc38f3d172
+  .claude/hooks/tests/fixtures/effort-from-transcript/buffalo-taskstop.jsonl: f4319e4b25983c10386873e3c77290960b8075ed
+  .claude/hooks/tests/fixtures/effort-from-transcript/capture-projection.ts: 211f498a6c1b62ed9ae4837cdd9f81105d76bd6a
+  .claude/hooks/tests/subagent-stop-completion.test.ts: d6ad820e4b41144de91845e54f1ebd4eb40b7682
+frozen_cited: []

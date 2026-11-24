@@ -1,0 +1,46 @@
+slug: one-mobile-nav
+phase: implement
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#846"
+busy_since:
+  A: 2026-11-24T06:33:03.256Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak53663db0d799085ee7b99f2adcdb3c
+worktree: /home/ivan/.akrogon/worktrees/framework/one-mobile-nav
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3bz
+prompted:
+  A:
+    turn: 1
+    address: t3bz
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/skills/dev-build-astro/test/mpa-navigation/.navigation-closure-intent.json: a92683ec9afad4783d38a8c8d1f53973264e980a
+  .claude/skills/dev-build-astro/test/mpa-navigation/.page-bindings.json: 945d099fa365f6589118c4b0d8db4cb33d27f385
+  .claude/skills/dev-build-astro/test/mpa-navigation/drift-meta.test.mjs: 2b26505b149742b13ce5baff15ce44bc68ef8f8f
+  .claude/skills/dev-build-astro/test/mpa-navigation/e2e/mobile-nav.spec.ts: 4080e98b56d1ecab3f79aa33f47f70af8aa7f8de
+  .claude/skills/dev-build-astro/test/mpa-navigation/run.js: 2ecd7eb2fdded9b4311a804c132604178763fe0b
+  .claude/skills/dev-build-astro/test/mpa-navigation/src/components/MobileNav.astro: 230c79c61a0dc2fe27f19ebd42bb063d5fe593db
+  .claude/skills/dev-build-astro/test/mpa-navigation/src/components/TypedMobileNav.astro: e09f14c69ab27f3414819b2cecf66f86b8ed81fe
+  .claude/skills/dev-build-astro/test/mpa-navigation/src/data/shared/navigation.json: 928fe32f6ae28bb53b9341f14433762c50cbd2c2
+  .claude/skills/dev-build-astro/test/mpa-navigation/src/pages/mobile-nav.astro: 59c25ed940bc18f76512f57be49ccb6556ffdc2e
+frozen_cited: []

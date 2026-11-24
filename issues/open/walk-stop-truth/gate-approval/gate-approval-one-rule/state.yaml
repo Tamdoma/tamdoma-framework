@@ -1,0 +1,39 @@
+slug: gate-approval-one-rule
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#801"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf0c6428b379d1a501a37a69f28ec56
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t38x
+  B:
+    session: infra
+    address: t39d
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T23:42:31.179Z
+frozen:
+  .claude/hooks/tests/hook-state.test.ts: 5a125b544eb7e811870c8488540e81c1a1755764
+  .claude/hooks/tests/resolve-gate.test.ts: 08f6d48e4b498fb108cc0553cf47bff3b3f95c5c
+  .claude/skills/admin-satellite-discard/test/intent-approve.test.ts: e34a4064cf93eaa4dd700fefbc251ba406b78607
+frozen_cited: []

@@ -1,0 +1,37 @@
+slug: phase-close-commit
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#802"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak256d00da9b04a788581907fe72253c
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t38t
+  B:
+    session: infra
+    address: t392
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T22:22:52.239Z
+frozen:
+  .claude/hooks/tests/phase-close-commit.test.ts: 7e46c42216a86c32e0b4b741f8f968c410279fe2
+frozen_cited: []

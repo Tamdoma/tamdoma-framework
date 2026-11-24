@@ -1,0 +1,38 @@
+slug: finalize-no-clock
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#860"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akf329660bd88aa5c7219ebd3cc06588
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t39f
+  B:
+    session: infra
+    address: t39n
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T23:13:45.295Z
+frozen:
+  .claude/skills/write-satellite-content/test/content-batch-schemas.test.ts: 3d6557df9eeb44705d1f3da36f111b1720a59d6e
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: ec7ca55ab97289601a50842b8335ff7c9a63c43f
+frozen_cited: []

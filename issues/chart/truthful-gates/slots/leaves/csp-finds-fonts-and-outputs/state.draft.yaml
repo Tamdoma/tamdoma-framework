@@ -1,0 +1,7 @@
+slug: csp-finds-fonts-and-outputs
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by: []
+sources:
+  - Tamdoma/tamdoma-framework#825

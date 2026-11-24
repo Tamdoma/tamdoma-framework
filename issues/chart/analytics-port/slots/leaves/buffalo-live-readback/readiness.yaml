@@ -1,0 +1,44 @@
+inputs:
+  - kind: env
+    name: GOOGLE_OAUTH_CLIENT_ID
+    holder: framework
+    purpose: OAuth client for the Google API refresh used by createGoogleClient
+    consumers: [buffalo-live-readback]
+    steps: "Follow .claude/skills/_shared/subroutines/connectors/setup/google-oauth.md (ported); OAuth app set to Internal or In production; add the value to the framework repo's gitignored .env"
+    source: Google Cloud console, the OAuth client of the Tamdoma app
+    done: presence check names no missing key
+  - kind: env
+    name: GOOGLE_OAUTH_CLIENT_SECRET
+    holder: framework
+    purpose: OAuth client secret for the refresh
+    consumers: [buffalo-live-readback]
+    steps: same OAuth client as GOOGLE_OAUTH_CLIENT_ID; add to the framework repo's .env
+    source: Google Cloud console
+    done: presence check names no missing key
+  - kind: env
+    name: GOOGLE_OAUTH_REFRESH_TOKEN
+    holder: framework
+    purpose: refresh token of a Google account holding Publish on GTM-WM22RG2N and Editor on GA4 property 423666683, granted all four APPLY_SCOPES
+    consumers: [buffalo-live-readback]
+    steps: "Run the consent flow in google-oauth.md with scopes tagmanager.edit.containers, tagmanager.edit.containerversions, tagmanager.publish, analytics.edit; add to the framework repo's .env"
+    source: Google OAuth consent flow
+    done: "presence check names no missing key, and check-google-access.ts --gtm-container GTM-WM22RG2N --ga4-property 423666683 --ga4-measurement G-XT58L4S378 reports no SCOPE_MISSING"
+produces: []
+grants:
+  - approved:
+      by: pending
+      date: pending
+      answer: pending operator approval (signposts N1)
+    principal: buffalo-live-readback leaf seat
+    account: the Google account behind GOOGLE_OAUTH_REFRESH_TOKEN (operator names it)
+    credential:
+      name: GOOGLE_OAUTH_REFRESH_TOKEN
+      holder: framework
+    targets: [GTM container GTM-WM22RG2N, GA4 property 423666683, web stream G-XT58L4S378]
+    fixtures: []
+    operations: ["Tag Manager and GA4 Admin GET calls made by check-google-access.ts and runApply", "one guard run of runApply whose client throws on POST and DELETE", "one CLI run of apply-gtm-api.ts after the guard read readback-only"]
+    effects: "reads only on Google; the CLI run is expected readback-only and makes no write; no publish, no key-event create, no billing or DNS effect; commits Buffalo container content, account and container names and the GTM, GA4 property and stream IDs to the framework repo"
+    bounds: "at most 2 guard runs, counting every run that reaches a Google API call; at most 1 CLI run, counting any invocation that reaches a Google API call; the CLI runs only after a guard run returned readback-only"
+    stop_line: "any guard run that throws on a write ends the leaf for the operator; the seat never publishes, creates or deletes on the container or property"
+retained: []
+proofs: []

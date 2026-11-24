@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: typescript resolution from a consumer repo copy of the architecture folder
+    command: "cd <Buffalo>/.claude/skills/dev-build-astro/scripts/lib/architecture && node -e 'require('typescript')'"
+    identity: local operator shell, no credential
+    target: framework repo, or the Buffalo repo read only
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: "typescript 5.9.3 resolved at <Buffalo>/node_modules/typescript"
+    cleanup: none, read only
+    limits: one consumer; a consumer without root node_modules is not observed
+    record: issues/chart/truthful-gates/forks/check16.md

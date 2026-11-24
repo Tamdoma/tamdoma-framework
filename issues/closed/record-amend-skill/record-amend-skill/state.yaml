@@ -1,0 +1,48 @@
+slug: record-amend-skill
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#833"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak12d0f7b5a42bc3261007f7f018b5ce
+env_names: []
+env_generation: 3
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t32s
+  B:
+    session: infra
+    address: t331
+prompted:
+  B:
+    turn: 8
+    address: t331
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T21:27:18.219Z
+broadcast:
+  kind: issue
+  name: record-amend-skill
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/record-amend-skill
+  pushed: 1e5c405049606e95dee096df860dd8dda77774a3
+  sources:
+    - "Tamdoma/tamdoma-framework#833"
+frozen:
+  .claude/hooks/tests/admin-amend-business-records.test.ts: 4e36820eae0f92b9273ef759dda5a73a12d57001
+  .claude/skills/admin-amend-business-records/SKILL.md: d7fc006053eb787845b4c538a6434fba41376a8c
+frozen_cited: []

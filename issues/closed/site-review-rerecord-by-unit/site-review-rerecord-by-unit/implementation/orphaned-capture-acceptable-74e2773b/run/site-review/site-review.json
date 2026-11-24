@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0.0",
+  "capture_id": "31d4460ada6e27eb79d0d33ff0ecd6bd0ac34f2f6aa7e7292c2a7c780d837437",
+  "dist_tree_hash": "9c528592bd447c5c15a669bc28f09db3e88c54811cfff8aa268e743f633678f8",
+  "build_record_hash": "16121e5bff4a41e8c2947a3c630f407ef55fd6a161df3c581a396ffd8f737bb0",
+  "routes": [
+    { "route": "/", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen"] },
+    { "route": "/404.html", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page", "first-screen"] },
+    { "route": "/products/drain-jetter", "result": "fail", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen", "image-delivery", "card-navigation"] },
+    { "route": "/services/drain-clearing", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "first-screen"] },
+    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] }
+  ],
+  "findings": [
+    {
+      "cause": "related-section-blank-gap",
+      "judgment": "rhythm",
+      "producer": "dev-assemble-batch",
+      "summary": "The related section on /products/drain-jetter renders about 4200 px of empty light surface between the card grid and an unapproved van-shot figure, so the page ends in screens of blank space before the footer.",
+      "routes": ["/products/drain-jetter"],
+      "evidence": [
+        "capture/products-drain-jetter-360-tile-04.png .. -tile-08.png: blank light surface; figure first appears in -360-tile-08.png/-tile-09.png",
+        "capture/products-drain-jetter-1440-tile-04.png .. -tile-09.png: blank; figure in -1440-tile-10.png",
+        "capture/products-drain-jetter-360.json section_surfaces: related top 1539 height 5126 (1440: height 5585) vs card grid ending near 2090",
+        "dist/products/drain-jetter.html: .van-shot { margin: 4200px 0 0 } on the figure inside section[data-section=related]",
+        "design/compositions/custom/products-drain-jetter.json: related section is comp-card-product grid only; no figure declared"
+      ]
+    },
+    {
+      "cause": "card-title-default-link-color",
+      "judgment": "colors",
+      "producer": "dev-assemble-batch",
+      "summary": "The 'Emergency call-out' related card title renders in the browser default blue with underline instead of the light-surface link color #0b3d2e used by the sibling cards.",
+      "routes": ["/products/drain-jetter"],
+      "evidence": [
+        "capture/products-drain-jetter-360-tile-03.png and -1440-tile-03.png: blue underlined 'Emergency call-out' title",
+        "design/tokens.yaml semantic.colors.light.surface_foreground.light.link = #0b3d2e",
+        "dist/products/drain-jetter.html: third .card wraps img+h3 in an unstyled <a href=\"/thank-you\">; .stretch a.stretched carries #0b3d2e but the plain card anchor has no rule"
+      ]
+    }
+  ],
+  "unproven": [
+    "/services/water-main-repair was light-measured only: its contact section's brand surface (design-system.md assigns it) and its rhythm and actions were not judged.",
+    "Defects inside one section on an unlooked member stay unproven, as do rhythm seams on unlooked members.",
+    "Related-products content fidelity is outside the closed judgment list: writer content lists 'Acme Jet Nozzle Set - £145.00' and 'Acme Hose Reel - £210.00', the page renders three service cards (CCTV drain survey, Water main repair, Emergency call-out). render-coverage paired zero data files, so text fidelity on every route is unproven by script.",
+    "Hover, focus, active and click card states were not exercised (cards.items states_not_exercised).",
+    "The van-shot lazy image is 'unobserved' in measurement; its delivery size is unknown."
+  ],
+  "result": "fail"
+}

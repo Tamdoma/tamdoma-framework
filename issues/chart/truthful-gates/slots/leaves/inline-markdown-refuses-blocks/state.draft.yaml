@@ -1,0 +1,8 @@
+slug: inline-markdown-refuses-blocks
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by:
+  - check16-reads-imports
+sources:
+  - Tamdoma/tamdoma-framework#814

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing leak walker tests
+    command: "bun run test:markdown-leak-walker; bun run test:sb-markdown-leak"
+    identity: local operator shell, no credential
+    target: framework repo, or the Buffalo repo read only
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: "22 pass, 0 fail; [PASS] markdown leak fixtures verified"
+    cleanup: none, read only
+    limits: existing walker behavior only
+    record: issues/chart/truthful-gates/forks/inline-blocks.md

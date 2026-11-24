@@ -1,0 +1,44 @@
+slug: shape-membership
+phase: implement
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#840"
+busy_since:
+  A: 2026-11-24T07:02:58.725Z
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akc9332693a0cc5719061632afa0cee9
+worktree: /home/ivan/.akrogon/worktrees/framework/shape-membership
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3c1
+prompted:
+  A:
+    turn: 2
+    address: t3c1
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/hooks/tests/shape-membership-contract.test.ts: 23c558c9051b3f1b8cc741e246e3e0c77627b2b6
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/shape-membership-negative.json: f02c916dfe34e6d06cc458009b9f926c28c9da0c
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/shape-membership-positive.json: 975f0a311ae21cf4ae7a9dd530bbf5c752b0a67e
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/shape-membership-undeclared-negative.json: 05754316ba101300b03d082a45238508ce058063
+  .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js: 72a2f56f4dccbcccc6444d28435aa4cc3229b1da
+  .claude/skills/design-create-compositions/test/aggregation.test.ts: 2ec7031a6eae49e4e7c9246066deaf930e08a4e4
+  package.json: 479b30138a757ee1d3b8dc589c65f19e0a44b6c7
+frozen_cited: []

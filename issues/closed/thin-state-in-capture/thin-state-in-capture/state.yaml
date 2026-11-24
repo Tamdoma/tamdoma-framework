@@ -1,0 +1,47 @@
+slug: thin-state-in-capture
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - review-capture-by-unit
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak17bb58bc975f8e828dfe8e30d965d5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t381
+  B:
+    session: infra
+    address: t382
+prompted:
+  B:
+    turn: 1
+    address: t382
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T10:15:37.194Z
+broadcast:
+  kind: issue
+  name: thin-state-in-capture
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/thin-state-in-capture
+  pushed: 86cbc37b12c6714c865d8aa663796af80da688dd
+  sources: []
+frozen:
+  .claude/skills/test-verify/test/site-capture-by-unit.test.ts: 3113036577bb623293bd1705b7e1a0a120ba5056
+  .claude/skills/test-verify/test/site-capture-reuse.test.ts: e7d175cf8c039afe0ff3fad98504bb7592853ac4
+frozen_cited: []

@@ -1,0 +1,44 @@
+{
+  "gate_handoff_id": "fsr-test-verify-acceptable",
+  "blueprint": "local-business-website",
+  "route": "development-render-verify",
+  "phase": "development-render-verify",
+  "scope": null,
+  "artifact_revision": null,
+  "output_dir": "/.temp/proof-34b/site-review-acceptable/project",
+  "verdict": "fail",
+  "findings": [
+    {
+      "unit_id": "products-drain-jetter",
+      "kind": "rendered_review",
+      "cause": "related-section-blank-gap",
+      "judgment": "rhythm",
+      "routes": [
+        "/products/drain-jetter"
+      ],
+      "path": "src/pages/products-drain-jetter.astro",
+      "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/products-drain-jetter.yaml",
+      "producer": "dev-assemble-batch",
+      "producer_output_dir": "/.temp/proof-34b/site-review-acceptable/project",
+      "items": [
+        "related-section-blank-gap: rhythm on /products/drain-jetter (about 4200 px blank gap from .van-shot margin inside the related section; figure not in the approved composition)"
+      ]
+    },
+    {
+      "unit_id": "products-drain-jetter",
+      "kind": "rendered_review",
+      "cause": "card-title-default-link-color",
+      "judgment": "colors",
+      "routes": [
+        "/products/drain-jetter"
+      ],
+      "path": "src/pages/products-drain-jetter.astro",
+      "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/products-drain-jetter.yaml",
+      "producer": "dev-assemble-batch",
+      "producer_output_dir": "/.temp/proof-34b/site-review-acceptable/project",
+      "items": [
+        "card-title-default-link-color: colors on /products/drain-jetter (Emergency call-out card title renders default blue underlined link, token light.link is #0b3d2e)"
+      ]
+    }
+  ]
+}

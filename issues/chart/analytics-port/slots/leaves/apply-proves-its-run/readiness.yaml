@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: reference apply content check and outputs handling read at R1
+    command: "git -C '<Buffalo clone>' show 12d61837f:.claude/skills/arch-create-analytics-config/scripts/apply-gtm-api.ts (contentDiff, runApply); show 12d61837f:SK/subroutines/apply/declined-import.md (Step 4)"
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators repo, read only
+    version: Buffalo 12d61837f
+    date: 2026-11-22
+    result: "contentDiff keys stored resources in a Map by shape key; outputs.json written only after readback; declined-import Step 4 sets measurement_id from the branch"
+    cleanup: none, read only
+    limits: code reading; the red-first cases in the leaf prove the behavior
+    record: issues/chart/analytics-port/forks/apply-proof-gaps.md

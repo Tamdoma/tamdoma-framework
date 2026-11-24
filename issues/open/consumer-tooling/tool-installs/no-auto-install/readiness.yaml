@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: root bunfig.toml [install] auto = "disable" (key part of decision 1)
+    command: scratch copy with package.json, bun.lock and bunfig.toml holding auto = "disable", no node_modules; bun -e import of sharp from the root, and from a subfolder
+    identity: local user
+    target: Bun 1.4.5
+    version: Bun 1.4.5, sharp 0.35.4
+    date: '2026-11-24'
+    result: from the root the import exits 1 at once with "Cannot find package 'sharp'"; without the setting sharp loads its wasm build from the cache and the 96 px SVG-to-PNG call does not return in 60 s; from a subfolder cwd the setting is not read; frozen and lockfile-only installs still exit 0 under it
+    cleanup: scratch folders removed
+    limits: root working directory only; Bun 1.4.5 only; does not observe the host refusing a tool call
+    record: issues/chart/consumer-tooling/forks/root-install.md
+  - operation: hook entry exits non-zero without node_modules under the setting (key part of decision 2)
+    command: B's probe on a git archive copy of HEAD without node_modules, and C's probe on a copy holding package.json, bun.lock, bunfig.toml, .claude/hooks and .claude/skills/_shared (slots/leaf-review-C.md); bun "$CLAUDE_PROJECT_DIR/.claude/hooks/index.ts" run from the copy root
+    identity: local user
+    target: Bun 1.4.5
+    version: HEAD cd021adb3d, Bun 1.4.5
+    date: '2026-11-24'
+    result: the hook exits 1 printing "Cannot find package 'js-yaml'"
+    cleanup: scratch copy removed
+    limits: host acceptance of onFailure block is not observed (needs a paid launch, row N5 denied); relies on hosts at or above 2.1.295
+    record: issues/chart/consumer-tooling/forks/root-install.md
+  - operation: bun test with root bunfig.toml holding [test] preload and [install] auto = "disable" (key part of criterion 3)
+    command: B's scratch probe, slots/leaf-review-B.md N1
+    identity: local user
+    target: Bun 1.4.5
+    version: Bun 1.4.5
+    date: '2026-11-24'
+    result: bun test loaded the preload and the test passed (1 pass)
+    cleanup: scratch folder removed
+    limits: a scratch preload, not the repository's spec-sandbox preload
+    record: issues/chart/consumer-tooling/slots/leaf-review-B.md

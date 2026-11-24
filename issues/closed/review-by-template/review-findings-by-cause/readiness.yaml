@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read the sanctions register's required fields and the review's unit binding on main
+    command: grep REQUIRED_FIELDS .claude/skills/_shared/libraries/sanctions-register/index.js; read finished-site-review.md Step 4 and render-coverage.md Page-unit derivation
+    identity: local operator shell, no credential
+    target: framework main, read only
+    version: framework main 154753429c
+    date: 2026-11-22
+    result: REQUIRED_FIELDS is rule_id, scope, authority, justification, date; matchSanction matches exact rule_id and exact scope or *; Step 4 binds units through the assembly, composition and writer manifests
+    cleanup: none needed
+    limits: does not run emit or batch-lane with cause-keyed findings
+    record: issues/chart/review-by-template/forks/findings-and-exit.md

@@ -1,0 +1,47 @@
+slug: runner-names-unbound-route
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#812"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak7ff6242e1bbc3be96c66b0310d633f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t32m
+  B:
+    session: infra
+    address: t32q
+prompted:
+  B:
+    turn: 10
+    address: t32q
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T22:03:16.230Z
+broadcast:
+  kind: issue
+  name: runner-names-unbound-route
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/runner-names-unbound-route
+  pushed: 9f7c505bc67603261555d941ec2c229bff147e6d
+  sources:
+    - "Tamdoma/tamdoma-framework#812"
+frozen:
+  .claude/hooks/tests/gate-runs-outside-hooks.test.ts: ef9ba3a9b4386b27a51d3c644a21e7e187879326
+frozen_cited: []

@@ -12,6 +12,8 @@ Which free local observations reach the pre-existing key parts the leaves build 
 
 - Same date and tree (leaf review C): `bun test ./.claude/hooks/tests/extract-template-family-spine.test.ts ./.claude/hooks/tests/website-writer-context.test.ts` gave 29 pass, 0 fail. It reached the extract-template-family build path and the write-batch worker context render. `bun test ./.claude/skills/dev-build-astro/test/nav-closure-cli.test.ts ./.claude/skills/dev-build-astro/test/nav-closure-resolution.test.ts` gave 2 pass, 0 fail, reaching the nav-closure gate. Limits: current code; no `child-links` section exists yet.
 
+- Re-read 2026-11-24 (A, door t1xr, signpost 9a of issues/chart/merge-suite-truth/forks/signposts.md): the area-facts-follow-the-place grant no longer waits on operator approval. It is written `by: standing` with the operator's 3b answer (slots/leaf-drafts/area-facts-follow-the-place/readiness.yaml), the form the installed akrogon release 34742d4 uses after #152 retired `paid_budget`. Its blockers are closed (page-sources-follow-the-office, page-briefs-name-their-area, page-plan-carries-identity). The recorder proof still waits: capture-local.ts launches `claude -p` through runSession with parents pinned claude-sonnet-5-5 high (.claude/workflow/scripts/lib/phase-capture.ts:31). The 2026-11-22 launch observation in issues/closed/site-review-rerecord-by-unit/readiness.yaml:48 covers only claude-sonnet-5-5 medium. Door paid launches wait on need N5, observed denied 2026-11-23; not retried.
+
 ## Taken
 
 Observations only, recorded by A 2026-11-19.

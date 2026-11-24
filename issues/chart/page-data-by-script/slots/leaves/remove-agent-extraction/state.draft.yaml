@@ -1,0 +1,14 @@
+slug: remove-agent-extraction
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by:
+  - page-data-build-entry
+sources:
+  - Tamdoma/tamdoma-framework#826
+  - Tamdoma/tamdoma-framework#806
+  - Tamdoma/tamdoma-framework#821
+  - Tamdoma/tamdoma-framework#823
+  - Tamdoma/tamdoma-framework#817
+  - Tamdoma/tamdoma-framework#834
+  - Tamdoma/tamdoma-framework#807

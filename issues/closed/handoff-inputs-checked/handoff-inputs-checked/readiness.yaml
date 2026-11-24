@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: today's validator admits the placeholder handoff
+    command: "bun <framework>/.claude/hooks/scripts/validate-handoff.ts write-review-copy .spec/workspaces/website/orchestrator/handoffs/a4534fc4-4fe3-4419-b8c2-bf829078a600.json (cwd Buffalo repo, read only)"
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators repo, read only
+    version: framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "VALID, exit 0"
+    cleanup: none, read only
+    limits: shows the admission criterion 1 starts from; read with Buffalo's installed manifests
+    record: issues/chart/mini-blueprint-path/forks/run-time-inputs.md
+  - operation: existing validator tests
+    command: "bun test ./.claude/hooks/tests/validate-handoff-schema.test.ts ./.claude/hooks/tests/validate-handoff-fixtures.test.ts"
+    identity: local operator shell, no credential
+    target: framework repo
+    version: framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "301 pass, 0 fail"
+    cleanup: none, read only
+    limits: proves the existing harness runs green on main; not the new behavior
+    record: issues/chart/mini-blueprint-path/forks/run-time-inputs.md

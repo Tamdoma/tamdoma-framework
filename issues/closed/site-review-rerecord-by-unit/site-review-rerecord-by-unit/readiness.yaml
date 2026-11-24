@@ -1,0 +1,56 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator, door t1xr (need N2, issues/chart/page-data-by-script/forks/signposts.md Needs, correction 2026-11-22T12:38:11Z)
+      date: '2026-11-23'
+      answer: '"continue going. I don''t want to be giving any approvals on the budgets, you know yourself what the best budgets are." The bounds below are A''s, cheapest sufficient: two re-recorded sessions plus one carry round is the smallest set that proves criterion 2, and each session may use the driver''s one collection retry. Extension 2026-11-23: "o1" (operator, watch w-framework, 2026-11-23), raising the session bound from 3 to 6 so the three remaining sessions (unacceptable, acceptable, carry) can run; the launch bound of 6 stands. Extension 2026-11-23 after the seventh session: "o1, don''t make me pick do whateer is needed, make it pass" (operator, watch w-framework, 2026-11-23); the seventh session''s acceptable recording is kept when replay accepts it, carry runs next, and one carry retry is allowed. Change 2026-11-23: "drop the session cap in N2, paid_budget is the limit" agreed by the operator: "yes, fix it, and make the leaf pass. This is just ceremony now." (operator, watch w-framework, 2026-11-23).'
+    principal: the leaf's implementing seat on this host (claude harness), running capture.ts, which launches each session through launchSkillSession (claude -p)
+    account: the operator's Claude subscription login used by `claude -p` on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts, pinned claude-sonnet-5-5 medium by its LAUNCH constant']
+    fixtures: []
+    operations:
+      - capture.ts acceptable session
+      - capture.ts unacceptable session
+      - capture.ts carry round after one looked-at page changes
+      - the driver's scratch consumer and its trust entries, removed by the driver's own cleanup
+      - the free replay refresh after the runs (restoring the replay assertions in finished-site-review.test.ts against the new recordings)
+    effects: billing only, on the operator's Claude subscription login; writes only under the fixture lane and recordings directory in the leaf branch; no public, DNS, retention or destructive effect
+    bounds: no per-grant session or launch count (dropped 2026-11-23 by the operator); every capture.ts session is reserved through akrogon run-check --sessions against paid_budget in ~/.akrogon/config.yaml, which is the only spending limit; each recording is committed at collection before any other worktree change
+    stop_line: never hand-patch a recorded file; any session outside capture.ts, any other model pin, or a reservation paid_budget refuses returns to the operator; when replay through gate-repairs.ts emit and batch-lane.ts repair does not accept the new recordings, stop and report to the operator
+    expires: when the leaf merges or is abandoned, at most 2026-12-06
+retained: []
+proofs:
+  - operation: capture.ts driver CLI surface (free; no session launched)
+    command: SITE_REVIEW_CASE=bogus bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts
+    identity: door seat A on this host, no credential used
+    target: framework working tree
+    version: framework 79ddb36cf2, bun 1.4.5
+    date: '2026-11-22'
+    result: 'exit 1 with "capture: SITE_REVIEW_CASE must be acceptable or unacceptable, got bogus" before any launch'
+    cleanup: none needed; nothing written
+    limits: launches nothing; does not prove a session completes or that the carry round the leaf adds runs
+    record: issues/chart/review-by-template/forks/review-unit.md
+  - operation: 'key part of criterion 1: existing replay through gate-repairs.ts emit and batch-lane.ts repair'
+    command: bun test --isolate ./.claude/hooks/tests/finished-site-review.test.ts
+    identity: door seat A on this host, no credential used
+    target: framework working tree
+    version: framework 79ddb36cf2, bun 1.4.5
+    date: '2026-11-22'
+    result: 26 pass, 0 fail, 377 expect() calls
+    cleanup: none needed; read-only run
+    limits: replays the 2026-10-16 per-route recordings only; acceptance of the new cause-keyed recordings stays the leaf's criterion 1
+    record: issues/chart/review-by-template/forks/review-unit.md
+  - operation: claude -p launch in buildArgv form at the capture.ts pin (paid, under this leaf's grant)
+    command: claude -p --output-format json --model claude-sonnet-5-5 --effort medium "Reply with the single word ok." --max-budget-usd 0.10 --allowedTools Skill
+    identity: door seat A on this host, claude CLI login (value never read)
+    target: Claude model API via claude -p
+    version: Claude Code 2.1.330
+    date: '2026-11-22'
+    result: exit 0, is_error false, subtype success, result "ok", 1 turn, modelUsage claude-sonnet-5-5 only, 0.081 USD
+    cleanup: empty scratch folder removed
+    limits: no skill dispatch, hooks, consumer repo or session collection; proves only that this login launches the pinned model in this argv form without refusal; counts against no capture.ts session bound
+    record: issues/chart/review-by-template/forks/review-unit.md

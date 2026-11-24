@@ -30,6 +30,14 @@ seats:
       model: meta/muse-wonder-full-1.0
       effort: high
     session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-11-19T01-10-10-505Z_f3bc04c4-2378-4157-bb77-919e8cea5a46.jsonl
+  - seat: A
+    address: t1xr
+    name: null
+    recipe:
+      harness: claude
+    session: /home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/56f3823d-ccab-4a14-a705-f3d8a1ba1969.jsonl
 spans:
   - from: '2026-11-19T01:05:22Z'
     to: '2026-11-19T01:54:04Z'
+  - from: '2026-11-24T02:29:51Z'
+    to: '2026-11-24T02:32:31Z'

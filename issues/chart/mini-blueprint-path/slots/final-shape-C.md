@@ -1,0 +1,17 @@
+# Final-shape check: mini-blueprint-path (slot C)
+
+Concrete defects found against framework `main` (`79ddb36cf2`) and across Taken answers:
+
+1. **Contradiction between `gate-route.md` 1a and 3a on no blueprint state, plus broken 2a no-state claim.**
+   - 1a states a walk with no blueprint state writes no repair list "(loud, per 3a)", while 3a states "no match or no blueprint state prints `NOT_REPAIRS_GATE`". `.claude/skills/_shared/scripts/gate-repairs.ts` `runDir` exits **0** on `NOT_REPAIRS_GATE`, and `test-verify/SKILL.md` (`Repairs epilogue`) skips `findings.json`/`repairs.json` quietly — contradicting "loud".
+   - 2a also states "No-state walks keep the planner-named blueprint of 'Design Request Walk'". On main, a `mode: blueprint` handoff without blueprint `state.md` is blocked by `.claude/hooks/validation/validate-phase-sequence.ts` `resolveMissingCanonicalBlueprint` (`blueprint-state-missing`) and fails `.claude/hooks/infrastructure/handoff-route.ts` `resolveHandoffPhaseDetailed` (`.claude/hooks/infrastructure/phase-actor.ts` `parseEffectivePhases` returns `unavailable: non-blueprint-mode`). Either document that no-state walks cannot dispatch `mode: blueprint`, or support `parseAllSelectablePhases` fallback.
+
+2. **Completed blueprint state (`phase: completed`) breaks both `gate-route.md` 2a and `phase-sequence`.**
+   - `.claude/hooks/infrastructure/hook-state-checkpoint.ts` `advanceFromChecked` sets `phase: completed` and `current_phase_index: phases.length` when a blueprint finishes.
+   - At that state, `phase-actor.ts` `getSlotForPhaseIndex(slots, phases.length)` returns `null` (so 2a's "earlier than the state's current slot" check has no current slot unless `completed` is explicitly treated as past every slot), AND `validate-phase-sequence.ts` `validateResolvedTarget` compares `phases[savedIndex]?.name !== state.phase` (`undefined !== "completed"`) and **blocks every `mode: blueprint` handoff** as out of range. Consequence: any post-launch mini-blueprint walk on a completed site fails `draft` or is blocked at PreToolUse; the #816 leaf must handle `phase === 'completed'` in both the shared lookup and `validateResolvedTarget`.
+
+3. **Promoting a `--mode direct` draft injects uninterpolated blueprint `phase.inputs` when `project` is only in `--overlay`.**
+   - In `.claude/hooks/infrastructure/handoff-resolver.ts` `draft`, `effectiveProject` reads `blueprintBindings`, `--project`, and `existingHandoff.inputs.project_name`, ignoring `userOverlay.inputs.project_name`. On a workspace with `blueprint_bindings: {}` (like Buffalo `state.md`), promoting `--mode direct` to `development-render-verify` runs `createDraftHandoff` -> `effectivePhaseInputs`, which injects 5 `[project]` paths from `local-business-website.md` (including optional `page_mockups_path` that Buffalo omits). Any key not overridden by `--overlay` stays `.../[project]/`, so `applyUnresolvedProjectReporting` strips it and returns `AMBIGUOUS` (`unresolved_project_placeholder`). Fix: read `userOverlay.inputs.project_name` for `effectiveProject` or do not inject blueprint `phase.inputs` onto a promoted direct draft.
+
+4. **`gate-route.md` 3a message conflicts with 2a on current/later-slot matches.**
+   - 3a says a lookup match exits 1 "naming the phase the handoff should carry". When the shared lookup matches the current slot or a later phase, 2a refuses to assign it (and `validateSlotPosition` blocks later phases), so `run-dir` must report the slot refusal rather than telling the caller to carry a phase `draft` rejects.

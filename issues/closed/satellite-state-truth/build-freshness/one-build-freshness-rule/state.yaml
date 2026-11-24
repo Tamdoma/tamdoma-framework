@@ -1,0 +1,51 @@
+slug: one-build-freshness-rule
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by:
+  - build-record-no-clock
+sources:
+  - "Tamdoma/tamdoma-framework#861"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak4123d5bdab89cf59fcac950ae1b63b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t39p
+  B:
+    session: infra
+    address: t3bn
+prompted:
+  B:
+    turn: 6
+    address: t3bn
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T05:27:35.121Z
+broadcast:
+  kind: epic
+  name: satellite-state-truth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-state-truth
+  pushed: 5fca986e12880d5dde688ccb84add42a94c92764
+  sources:
+    - "Tamdoma/tamdoma-framework#861"
+    - "Tamdoma/tamdoma-framework#860"
+    - "Tamdoma/tamdoma-framework#800"
+frozen:
+  .claude/hooks/tests/resolve-gate.test.ts: be74fbd095b860391d2f37f06e7b3de93b7a3389
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 5bc1a9ae526d84c1a7b6c3c436e0c66274220be4
+frozen_cited: []

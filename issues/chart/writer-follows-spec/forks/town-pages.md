@@ -40,3 +40,9 @@ Replaces point 1 and the proof hand plan in point 4:
 3a. The leaf is blocked by the writers-write-the-spec-sections leaf (B X3). Its locked done-when needs a worker that writes all 16-18 spec sections, which only that leaf's section rule gives, and that leaf's D2 moves the old area rule into § 5, which this leaf then replaces. C's dissent (no consumed output) is answered by that fact.
 4a. The hand page plan holds a merged service-and-city entry, a `city_service` town page, a `geo_area` page with a parent and one without (exit 1). The real-run specs carry no `inputs.reviews`, so the leaf does not wait on page-assigned-reviews.
 Consequence recorded for the local-page-plan chart: Buffalo's live `geo_area` entries need `parent` before its prep passes this step.
+
+### Correction 2026-11-24 (A's, applying the accepted website-at-source #844 pick: `issues/chart/website-at-source/forks/page-copy.md` Taken 2a and its correction 2026-11-23, B J2-J4, C D1)
+
+- Point 2: "with a pointer to `parent_route`" becomes "inside a sentence about the subject that carries the `parent_route` link"; copy never mentions pages, the site, lists or where to click (writer-brief § 7 link rule, #844).
+- Point 2a: the batch repeat exception drops "the spec's internal link anchors"; it reads "except the hero CTA line and verbatim client-fact text".
+- Point 1, Open for the plan on the added link's anchor text source: closed. The added link's `anchor_text` is the parent route's IA name, a hint, never the link text.

@@ -2,9 +2,9 @@ inputs: []
 produces: []
 grants:
   - approved:
-      by: pending (operator)
-      date: pending
-      answer: pending; N1 in forks/signposts.md supplies paid model launches in words, and this host's permission classifier must allow the launch
+      by: standing
+      date: '2026-11-23'
+      answer: "3b: every money or usage limit (paid runs, paid launches, nested runs), no operator approval"
     principal: lifecycle seat running the leaf on this host (claude CLI)
     account: the operator's Claude account on this host
     credential:
@@ -14,7 +14,7 @@ grants:
     fixtures: []
     operations: [bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case buffalo|national|ecommerce --evidence-root <scratch dir> wrapped in akrogon run-check --name wf-rec-<case>, bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case buffalo|national|ecommerce wrapped in akrogon run-check --name seo-rec-<case>]
     effects: billing only, about 19.1 USD at the last recordings (stage 6 buffalo 6.51, national 2.49, ecommerce 2.31; stage 7 buffalo 3.03, national 2.05, ecommerce 2.68); DataForSEO credentials are dummies, so no DataForSEO spend; writes only the scratch root and the fixture folders
-    bounds: at most 2 capture-wireframes.ts invocations per case and at most 2 capture-seo-planning.ts invocations per case, 12 in all, counting every invocation that reaches a paid session, whatever its outcome; at most 45 USD in all
+    bounds: none
     stop_line: no live DataForSEO call, no consumer repo write, no recording hand-patched; a case whose bound is spent stops the leaf, which reports the failed case and its kept workspace
 retained: []
 proofs:

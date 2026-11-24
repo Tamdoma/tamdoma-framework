@@ -1,0 +1,50 @@
+slug: gallery-any-trade
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#838"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak65a26e9effd72bad40fe1d5fa622c1
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3bk
+  B:
+    session: infra
+    address: t3bm
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T04:28:07.442Z
+frozen:
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/README.md: f814906e78a0221858bd04972f0d9002e68af4db
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-cleaning-negative-industry/expected.json: null
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-cleaning-negative-industry/handoff.json: null
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-cleaning-positive-gallery/expected.json: 9f802d2bb7f02152e9c7b6f33704e31628307a1b
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-cleaning-positive-gallery/handoff.json: d185f9cf490a6197b194d0c244aa3810afcd6ab8
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-no-industry-positive/expected.json: 9f802d2bb7f02152e9c7b6f33704e31628307a1b
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-no-industry-positive/handoff.json: 7dc69d8ccf126c77bf5dcba4ced0a23dcb9ec654
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-pest-control-positive/expected.json: 9f802d2bb7f02152e9c7b6f33704e31628307a1b
+  .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-pest-control-positive/handoff.json: 078413d80ff34cc01f47c0e28cb7ed1c4725928e
+  .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts: 348e31e4acdf2a1f9f4af73097a3faeff59cf9ef
+  .claude/skills/design-create-compositions/kit/fixtures/canonical-section-coherence/positive-local-business.json: fbacad4dff82487d7d106a3b8b4ef8a674fbb63e
+  .claude/skills/design-create-compositions/test/aggregation.test.ts: 7dd08300081aab4ac4f11e4a64f2fcee2ae54a01
+frozen_cited:
+  - .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-cleaning-negative-industry/expected.json renamed to plb-cleaning-positive-gallery in the preceding commit
+  - .claude/skills/design-create-components/kit/fixtures/local-business-coverage/plb-cleaning-negative-industry/handoff.json renamed to plb-cleaning-positive-gallery in the preceding commit

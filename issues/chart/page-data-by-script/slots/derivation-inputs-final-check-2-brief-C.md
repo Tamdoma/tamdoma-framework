@@ -1,0 +1,10 @@
+# Final-shape check brief, slot C (page-data-by-script, derivation-inputs pick round 2, 2026-11-24)
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/page-data-by-script/slots/derivation-inputs-final-shape-2.md. Run one focused check of the [R2] lines only: for each, name a concrete break it causes on framework main cd021adb3d or Buffalo's working tree (a reader, test, gate or step that fails, with the named section or function), or write "holds". Keep it short.
+
+Reading rule: read process text by named section for the step you answer. Locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. Sections not yet read, content changed since you read it, and content lost to compaction stay readable; the full source is allowed when the source is the subject of the work. Name sections, never line ranges.
+
+Return file: /home/ivan/Work/infra/tamdoma/framework/issues/chart/page-data-by-script/slots/derivation-inputs-final-check-2-C.md
+
+Report step: after writing the return file, run
+hc send t1xr "done C: /home/ivan/Work/infra/tamdoma/framework/issues/chart/page-data-by-script/slots/derivation-inputs-final-check-2-C.md"

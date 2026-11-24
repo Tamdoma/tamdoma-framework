@@ -1,0 +1,37 @@
+# Slot C — Disagreement-Only Rebuttal: `consumer-tooling`
+
+Date: 2026-11-24 | Slot: C | HEAD: `cd021adb3d`
+
+---
+
+## `list-mode`
+
+- **Correction to my blind note's Evidence (`list-mode-merged.md`, `## Evidence`):** Accept A's exclusion of the run IDs (`2026-04-17...`), 7–8 s timings, and `.txt/.csv/.xlsx` quote from `list-mode-C.md`. Checking `issues/chart/consumer-tooling/INTAKE.md` (`#799`) confirms the seed reports three 2026-11-03 runs (old-crawl URL list, 1,000 Search Console pages, 3-URL proof run) without those run IDs or timings.
+- **`## Differ` — Where the list fact lives (`provenance.json` vs `manifest.json`):** Yield to B (`provenance.json`, signpost 1a). Inspected `stageSkippedRun` and `buildCrawlRunScript` in `integrations/seo-spider/shared.ts` (2026-11-24): recording the list fact in `provenance.json` at crawl time closes a real bug `manifest.json` alone misses (`pull --skip-crawl <list-run-id>` moving `latest.json`).
+  - *Required tightening:* `parseRunProvenance` in `integrations/seo-spider/shared.ts` and its schema tests in `integrations/tests/seo-spider-shared.test.ts` must explicitly validate the new optional field (absent → `null`) rather than relaxing unknown-key checks.
+- **`## Differ` — Builder unit test kept (C) vs dropped (A, B):** Yield to A/B under signpost 5a. T1 drives `buildScreamingFrogCommand` through `executeCrawlAndFetch` and asserts `--crawl-list` (and no `--crawl`) in the generated SSH script, making a separate builder-only test redundant.
+
+---
+
+## `tool-install`
+
+- **`## Differ` — Install on `probe.status === 'failed'` (B) vs never on `'failed'` (C):** Hold C (trigger auto-install on `missing` and `mismatch` only; never on `failed`).
+  - *Evidence:* `.claude/skills/dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts` (`assertWranglerVersion`), `.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts` (`preflight halts WRANGLER_VERSION_MISMATCH carrying stderr and exit code`), and `.claude/skills/admin-factory-update/scripts/run-factory-update.ts` (`runInstall`), inspected 2026-11-24.
+  - *Reason:* Because the merged design already removes `<root>/node_modules` on install failure (matching `runInstall`), a normal failed install leaves `missing`, not `failed`. `probe.status === 'failed'` fires for *any* non-zero exit of `wrangler --version` (missing OS library, wrong arch, permission error, broken sandbox, or a failing test shim). Unconditionally running `rmSync(node_modules)` + `bun install` on `failed` turns every persistent environment defect into a 179 MB delete-and-redownload loop on every rerun and deletes failing test shims from disk. Surface `failed` immediately with `probe.stderr` and `exitCode`.
+- **`## Differ` — Concurrency lock (C) vs probe (B):** Hold C (acquire an `O_EXCL` lockfile `<root>/.install.lock` beside `package.json`, same pattern as `.claude/hooks/infrastructure/session-lease.ts`, then re-probe `resolveWrangler` inside the lock before installing).
+  - *Evidence:* `tool-install-merged.md` (`## Q1 options`, wipe-before-install bullet; `## Evidence`, A's grep confirming no deploy lock under `.claude/skills/dev-cf-pages-deploy/scripts/`), `.claude/hooks/infrastructure/session-lease.ts`, inspected 2026-11-24.
+  - *Reason:* Because the installer wipes `<root>/node_modules` before installing, two concurrent callers (`run-per-site`, parallel networks, or `shutdown-core` alongside a deploy) without a lock can have process B delete `node_modules` while process A is installing or executing `wrangler pages deploy`. Probing today's sequential `run-network.ts` loop does not remove that failure class; a ~20-line `O_EXCL` lock + re-probe removes it permanently.
+- **`## Differ` — Test seam: passed-in installer (B) vs manifest-presence guard (C):** Require the **manifest-presence guard** (`existsSync(package.json) && existsSync(bun.lock)` in `root`), with an optional passed-in installer on `assertWranglerVersion` only as an *addition* for direct unit tests, not a replacement.
+  - *Evidence:* `.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts` (`preflight halts WRANGLER_NOT_INSTALLED naming the project-local path`, `preflight halts WRANGLER_VERSION_MISMATCH on a wrong local version`, `preflight rejects a version containing the pinned version`), inspected 2026-11-24.
+  - *Reason:* Those tests invoke the public entrypoint `runPerSiteDeploy(fixture.handoffPath)` with `TAMDOMA_WRANGLER_ROOT` pointing at temp directories that contain **no `package.json` and no `bun.lock`**; they do not call `assertWranglerVersion` directly. Relying solely on a passed-in installer either causes those `runPerSiteDeploy` tests to invoke the real default `bun install` against manifest-less temp dirs, or forces leaking a test-only `installer` parameter through `runPerSiteDeploy` → `runPreflight` → `assertWranglerVersion`. Gating auto-install on `package.json` + `bun.lock` presence keeps every existing `runPerSiteDeploy` and `shutdown-core` test offline and untouched without polluting production call chains.
+
+---
+
+## `root-install`
+
+- **`## Differ` — B's `(e)` ("move the updater's existing `needsInstall`/`runInstall` block above its 'Already at X, nothing to do.' exit... Two lines move"):** **Disagree — reject `(e)`.**
+  - *Misstatement of the code & three concrete breakages (inspected `.claude/skills/admin-factory-update/scripts/run-factory-update.ts`, `.claude/skills/admin-factory-update/test/root-lock.fixtures.ts`, and `.claude/docs/commands.md`, 2026-11-24):*
+    1. **Breaks real lockfile-change installs:** In `run-factory-update.ts`, `needsInstall` runs `git diff --cached --quiet -- bun.lock`, and the `if (needsInstall(cwd)) { runInstall(cwd); }` block sits *after* `buildStagedLock`, `git checkout`, and `git add -- bun.lock`. Moving those two lines above the `"Already at <incoming>, nothing to do."` exit puts `needsInstall` ahead of staging, where the index is empty — so a real release that updates `bun.lock` when `node_modules` exists would never reinstall, and an absent `node_modules` would install the *old* `bun.lock` instead of the incoming release's lock.
+    2. **Mutates disk before the exit-2 local-edit stop:** Moving `runInstall` above the no-op exit also puts it ahead of the exit-2 local-edit/shared-stop refusal (`!args.overwrite && (plan.localEdits.length > 0 || shared.stops.length > 0)`), wiping and reinstalling `node_modules` on a run that is required to stop with zero mutations.
+    3. **Directly breaks an existing tested no-op invariant (`Case O`, `lock-same-release-noop`):** Even if rewritten as a separate `!existsSync(node_modules)` branch *inside* the no-op exit (rather than moving `needsInstall`), `.claude/skills/admin-factory-update/test/root-lock.fixtures.ts` (`Case O`, `lock-same-release-noop`) deliberately tests a same-release rerun in a fixture with **no `node_modules`**, a stale `bun.lock`, and a dead registry (`registry=http://127.0.0.1:1/`), asserting exit `0`, `"Already at <release>, nothing to do."`, and `assertTreeUnchanged`. Additionally, `runInstall` emits `RECOVERY_COMMAND` on failure assuming a staged update tree, and on a same-release fresh clone `runReleaseRunner` does not take over because the updater files match.
+  - *Position:* Ship `(a)` alone (`[install]\nauto = "disable"` in root `bunfig.toml`). Do not add `(e)`. If `.claude/docs/commands.md` (`Update Commands` → `/admin-factory-update`) reads as promising install on a no-op rerun, clarify that one doc line rather than breaking `Case O` and no-op safety.

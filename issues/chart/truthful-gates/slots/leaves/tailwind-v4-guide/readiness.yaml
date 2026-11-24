@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: compile of @layer vs @utility on the site install
+    command: "node probe.mjs <Buffalo>/website (scratch, @tailwindcss/node compile with typography plugin, removed after)"
+    identity: local operator shell, no credential
+    target: framework repo, or the Buffalo repo read only
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: "@layer utilities: plain only; @utility: plain, hover, prose-headings"
+    cleanup: none, read only
+    limits: compile output only, not computed style in a browser
+    record: issues/chart/truthful-gates/forks/tailwind-guide.md

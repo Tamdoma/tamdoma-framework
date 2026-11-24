@@ -1,0 +1,35 @@
+slug: halt-record
+phase: ready-for-solve
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#854"
+  - "Tamdoma/tamdoma-framework#862"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 1
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: ak56b5439c97458f1912b9ae028b17fe
+worktree: /home/ivan/.akrogon/worktrees/framework/halt-record
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t398
+prompted:
+  A:
+    turn: 0
+    address: t398
+prompted_at: {}
+delivery_error: {}

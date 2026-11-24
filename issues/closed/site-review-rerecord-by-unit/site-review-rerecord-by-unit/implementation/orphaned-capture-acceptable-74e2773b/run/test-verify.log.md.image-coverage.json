@@ -1,0 +1,150 @@
+{
+  "verdict": "PASS",
+  "dist_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist",
+  "project_path": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/project",
+  "approved_authority": "absent",
+  "known_external_allowlist": [],
+  "pages": [
+    {
+      "route": "/404.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist/404.html",
+      "slots_checked": 0,
+      "images_checked": 0,
+      "media_checked": 0,
+      "findings": [],
+      "classifications": []
+    },
+    {
+      "route": "/",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist/index.html",
+      "slots_checked": 0,
+      "images_checked": 0,
+      "media_checked": 0,
+      "findings": [],
+      "classifications": []
+    },
+    {
+      "route": "/products/drain-jetter.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist/products/drain-jetter.html",
+      "slots_checked": 0,
+      "images_checked": 7,
+      "media_checked": 0,
+      "findings": [],
+      "classifications": [
+        {
+          "page_route": "/products/drain-jetter.html",
+          "component_or_section_id": "rendered-img",
+          "slot_id": "img-1",
+          "observed_src": "/assets/jetter-1600.png",
+          "classification": "RESOLVED",
+          "remediation_hint": "Resolved under built output.",
+          "source": "rendered-markup-data-slot",
+          "citation": "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-1: /assets/jetter-1600.png",
+          "media_kind": "image"
+        },
+        {
+          "page_route": "/products/drain-jetter.html",
+          "component_or_section_id": "rendered-img",
+          "slot_id": "img-2",
+          "observed_src": "/assets/thumb-a.png",
+          "classification": "RESOLVED",
+          "remediation_hint": "Resolved under built output.",
+          "source": "rendered-markup-data-slot",
+          "citation": "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-2: /assets/thumb-a.png",
+          "media_kind": "image"
+        },
+        {
+          "page_route": "/products/drain-jetter.html",
+          "component_or_section_id": "rendered-img",
+          "slot_id": "img-3",
+          "observed_src": "/assets/thumb-b.png",
+          "classification": "RESOLVED",
+          "remediation_hint": "Resolved under built output.",
+          "source": "rendered-markup-data-slot",
+          "citation": "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-3: /assets/thumb-b.png",
+          "media_kind": "image"
+        },
+        {
+          "page_route": "/products/drain-jetter.html",
+          "component_or_section_id": "rendered-img",
+          "slot_id": "img-4",
+          "observed_src": "/assets/thumb-b.png",
+          "classification": "RESOLVED",
+          "remediation_hint": "Resolved under built output.",
+          "source": "rendered-markup-data-slot",
+          "citation": "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-4: /assets/thumb-b.png",
+          "media_kind": "image"
+        },
+        {
+          "page_route": "/products/drain-jetter.html",
+          "component_or_section_id": "rendered-img",
+          "slot_id": "img-5",
+          "observed_src": "/assets/thumb-a.png",
+          "classification": "RESOLVED",
+          "remediation_hint": "Resolved under built output.",
+          "source": "rendered-markup-data-slot",
+          "citation": "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-5: /assets/thumb-a.png",
+          "media_kind": "image"
+        },
+        {
+          "page_route": "/products/drain-jetter.html",
+          "component_or_section_id": "rendered-img",
+          "slot_id": "img-6",
+          "observed_src": "/assets/thumb-a.png",
+          "classification": "RESOLVED",
+          "remediation_hint": "Resolved under built output.",
+          "source": "rendered-markup-data-slot",
+          "citation": "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-6: /assets/thumb-a.png",
+          "media_kind": "image"
+        },
+        {
+          "page_route": "/products/drain-jetter.html",
+          "component_or_section_id": "rendered-img",
+          "slot_id": "img-7",
+          "observed_src": "/assets/lazy-below.png",
+          "classification": "RESOLVED",
+          "remediation_hint": "Resolved under built output.",
+          "source": "rendered-markup-data-slot",
+          "citation": "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-7: /assets/lazy-below.png",
+          "media_kind": "image"
+        }
+      ]
+    },
+    {
+      "route": "/services/drain-clearing.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist/services/drain-clearing.html",
+      "slots_checked": 0,
+      "images_checked": 0,
+      "media_checked": 0,
+      "findings": [],
+      "classifications": []
+    },
+    {
+      "route": "/services/water-main-repair.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist/services/water-main-repair.html",
+      "slots_checked": 0,
+      "images_checked": 0,
+      "media_checked": 0,
+      "findings": [],
+      "classifications": []
+    },
+    {
+      "route": "/thank-you.html",
+      "html_file": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.temp/proof-34b/site-review-acceptable/dist/thank-you.html",
+      "slots_checked": 0,
+      "images_checked": 0,
+      "media_checked": 0,
+      "findings": [],
+      "classifications": []
+    }
+  ],
+  "citations": [
+    "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-1: /assets/jetter-1600.png",
+    "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-2: /assets/thumb-a.png",
+    "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-3: /assets/thumb-b.png",
+    "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-4: /assets/thumb-b.png",
+    "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-5: /assets/thumb-a.png",
+    "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-6: /assets/thumb-a.png",
+    "PASS: RESOLVED: /products/drain-jetter.html: rendered-img: img-7: /assets/lazy-below.png"
+  ]
+}

@@ -1,0 +1,49 @@
+slug: unit-complete-by-own-content
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#800"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: ak313fe704d4efc33a94487cd050cb2b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t39r
+  B:
+    session: infra
+    address: t3b3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T01:35:26.042Z
+frozen:
+  .claude/hooks/tests/unit-outcomes.test.ts: b20ff866663902cff83f00f9b8fac267ef820637
+  .claude/skills/write-satellite-content/test/expected-work.test.ts: 686504b83b34db5458d1b524d6ab22187a503ced
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: e6244a70d41e14f2cf4b3ccde523c82664364366
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/home.json: ac4f1f5697333ec783277f8bef6e6048e962ab9e
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-01.json: 0a46be7089a8df3a422d3eb628883b842b8952c3
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-02.json: a1b53449a217f1226252f22c69684512e38c2aee
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-1/04-content/evidence/page-03.json: 7079898608bcf2a57b3a91b38e234d2ba2b06a9d
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/home.json: ac4f1f5697333ec783277f8bef6e6048e962ab9e
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-01.json: 0a46be7089a8df3a422d3eb628883b842b8952c3
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-02.json: a1b53449a217f1226252f22c69684512e38c2aee
+  .claude/skills/write-satellite-content/test/fixtures/content-run-baseline/seo/satellite-network/prep-test-2026-01/site-2/04-content/evidence/page-03.json: 7079898608bcf2a57b3a91b38e234d2ba2b06a9d
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 5a9f529ddccc56dd73edf8201b7add01f3b0dbe5
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: b1d478793a5dfd175702ff4b9b3baa986351753b
+frozen_cited: []

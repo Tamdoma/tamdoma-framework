@@ -1,0 +1,67 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator, door t1xr (need N2, issues/chart/page-data-by-script/forks/signposts.md Needs, correction 2026-11-22T12:38:11Z)
+      date: '2026-11-22'
+      answer: '"continue going. I don''t want to be giving any approvals on the budgets, you know yourself what the best budgets are." The bounds below are A''s, cheapest sufficient: one stage 6 Buffalo case and one stage 7 Buffalo case are the only recordings the change invalidates (criterion 4 keeps national and e-commerce current), and each may be rerun once after a failed run. Recorded basis: 6.51 USD and 17.5 min for stage 6 Buffalo, 3.03 USD and 8 min for stage 7 Buffalo (their meta.json, 2026-11-17); one pass about 9.5 USD, worst case about 25 USD.'
+    principal: the leaf's implementing seat on this host (claude harness), running capture-wireframes.ts and capture-seo-planning.ts, which launch each session through claude -p
+    account: the operator's Claude subscription login used by `claude -p` on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets:
+      - 'Claude model sessions launched by .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case buffalo: prep, finalize and finalize-rerun at parent claude-opus-5-5 medium, batch-slot card sessions at parent claude-sonnet-5-5 high (capture-shared.ts runSession), children at their skills'' pins'
+      - 'Claude model sessions launched by .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case buffalo: parent claude-opus-5-5 medium, child at test-audit-technical-seo''s pin'
+    fixtures: []
+    operations:
+      - akrogon run-check --name wf-rec-buffalo -- bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case buffalo --evidence-root <scratch dir>
+      - akrogon run-check --name seo-rec-buffalo -- env DATAFORSEO_LOGIN=replay DATAFORSEO_PASSWORD=replay bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case buffalo
+      - the drivers' own consumer seeding from committed HEAD and failed-workspace keeping under the scratch evidence root, removed by the leaf after the runs
+      - the free ia-spine replay refresh after the runs (ia-spine.test.ts against the new recordings)
+    effects: billing only, on the operator's Claude subscription login; writes only under fixtures/ia-spine/wireframes/buffalo/ and seo-planning/buffalo/ in the leaf branch; DataForSEO runs with dummy credentials (the wireframe driver sets them itself in capture-wireframes.ts DUMMY_CREDENTIALS, the SEO run takes them from its command, and akrogon run-check passes no other credential by environment), so a page with no saved response fails instead of spending; no public, DNS, retention or destructive effect
+    bounds: at most 2 capture-wireframes.ts --case buffalo invocations, counting every invocation that reaches a paid session, whatever its outcome; inside each, at most 8 claude -p sessions. At most 2 capture-seo-planning.ts --case buffalo invocations, counted the same way; inside each, at most 1 claude -p session
+    stop_line: never hand-patch a recorded file; the national or e-commerce cases, stage 4 or stage 5, a model pin other than the drivers' at the leaf's base, or any paid DataForSEO call return to the operator
+    expires: when the leaf merges or is abandoned, at most 2026-12-06
+retained: []
+proofs:
+  - operation: read the borrow mechanism and the stage 6 replay on main
+    command: read wireframe.ts resolveStem and BASE_STEMS, plan-units.ts evidenceOf, ia-plan.ts BORROWING_ROLES, section-skeleton.md, ia-spine.test.ts stage 6 and [gsp-c2], fixtures/ia-spine/wireframes/buffalo/session
+    identity: local operator shell, no credential
+    target: framework main, read only
+    version: framework main 154753429c
+    date: '2026-11-22'
+    result: geo pages resolve to the lender's stem; service-area and service-area-combo are unreachable; section-skeleton already defines facts-only stems; stage 6 replays recorded finalize sessions 04-finalize and 06-finalize-rerun whose sidecars hold no service-area stem
+    cleanup: none needed
+    limits: no paid session run
+    record: issues/chart/thin-and-geo-templates/forks/geo-stem.md
+  - operation: recorder CLI surfaces (free; no session launched)
+    command: bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case bogus --evidence-root <scratch>; bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-seo-planning.ts --case bogus
+    identity: door seat A on this host, no credential used
+    target: framework working tree
+    version: framework 79ddb36cf2, bun 1.4.5
+    date: '2026-11-22'
+    result: 'each exits 1 with "--case must be one of buffalo|national|ecommerce: bogus" before any launch'
+    cleanup: none needed; nothing written
+    limits: launches nothing; does not prove a case completes
+    record: issues/chart/thin-and-geo-templates/forks/geo-stem.md
+  - operation: 'key part of criteria 4 and 5: the current recordings replay on main, including the byte-equal plan-units-before rows'
+    command: bun test --isolate ./.claude/hooks/tests/ia-spine.test.ts
+    identity: door seat A on this host, no credential used
+    target: framework working tree
+    version: framework 79ddb36cf2, bun 1.4.5
+    date: '2026-11-22'
+    result: 178 pass, 0 fail, 14597 expect() calls
+    cleanup: none needed; read-only run
+    limits: replays the 2026-11-17 recordings only; acceptance of the re-recorded Buffalo cases stays the leaf's criterion 5
+    record: issues/chart/thin-and-geo-templates/forks/geo-stem.md
+  - operation: claude -p launch in the recorders' parent pin form (paid, under this leaf's grant)
+    command: claude -p --output-format json --model claude-opus-5-5 --effort medium "Reply with the single word ok." --max-budget-usd 0.25 --allowedTools Skill
+    identity: door seat A on this host, claude CLI login (value never read)
+    target: Claude model API via claude -p
+    version: Claude Code 2.1.330
+    date: '2026-11-22'
+    result: is_error false, subtype success, result "ok", 1 turn, modelUsage claude-opus-5-5 only, 0.15 USD
+    cleanup: empty scratch folder removed
+    limits: no skill dispatch, hooks, consumer or sonnet batch-slot launch (the review-by-template proof of 2026-11-22 launched claude-sonnet-5-5 in this form on this login); counts against no recorder bound
+    record: issues/chart/thin-and-geo-templates/forks/geo-stem.md

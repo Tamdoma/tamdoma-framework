@@ -1,0 +1,36 @@
+slug: shell-stall-notice
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak2456e8881e89fb6a2eb28757555a5f
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t396
+  B:
+    session: infra
+    address: t397
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T22:33:04.699Z
+frozen:
+  .claude/hooks/tests/fork-terminal-stop.test.ts: 9007ae754c01ab5806fb67a5bda523deaadd19cc
+frozen_cited: []

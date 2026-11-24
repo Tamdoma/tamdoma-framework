@@ -1,0 +1,47 @@
+slug: site-review-rerecord-by-unit
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - review-capture-by-unit
+  - review-findings-by-cause
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: ak241471914de98157d9c63dcf5056bd
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t385
+  B:
+    session: infra
+    address: t386
+prompted:
+  B:
+    turn: 5
+    address: t386
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T14:37:42.096Z
+broadcast:
+  kind: issue
+  name: site-review-rerecord-by-unit
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/site-review-rerecord-by-unit
+  pushed: 25899708e21bfcc36038f6fc82bb5070f6fe11e2
+  sources: []
+frozen:
+  .claude/hooks/tests/finished-site-review.test.ts: d672f84d4e522933092a0ab2e7cb74632e6fbee0
+frozen_cited: []

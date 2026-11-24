@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing effort evidence, reconcile, failure and stop-completion tests
+    command: "bun test ./.claude/hooks/tests/effort-evidence-reconcile.test.ts ./.claude/hooks/tests/effort-evidence.test.ts ./.claude/hooks/tests/effort-failures.test.ts ./.claude/hooks/tests/effort-guard.test.ts ./.claude/hooks/tests/subagent-stop-completion.test.ts"
+    identity: local operator shell, no credential
+    target: framework repo
+    version: framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "157 pass, 0 fail"
+    cleanup: none, read only
+    limits: proves the harness the criteria build on runs green on main; not the new behavior
+    record: issues/chart/hook-guards/forks/effort-evidence.md
+  - operation: the seed's effort record read from Buffalo's evidence file
+    command: "jq 'select(.record_id==\"8e7cf6e0-1ef3-47aa-ba05-eee9585bb847\")' .spec/workspaces/website/orchestrator/effort-evidence.jsonl (cwd Buffalo repo, read only)"
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators repo, read only
+    version: Buffalo host 2.1.325 records, framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "status mismatch, reason hook-effort-mismatch, source taskstop, expected claude-opus-5-5/medium, observed models and efforts all claude-opus-5-5/medium, hook_effort_level high; transcript_path names the fork's subagent transcript"
+    cleanup: none, read only
+    limits: shows the fixture source exists and its fields; does not prove the new classification
+    record: issues/chart/hook-guards/forks/effort-evidence.md

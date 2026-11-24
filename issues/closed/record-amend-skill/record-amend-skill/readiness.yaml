@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing declared-window Edit to an existing business record outside info-gathering, and the create lane refusing it
+    command: bun test ./.claude/hooks/tests/analytics-record-update.test.ts
+    identity: local operator shell, no credential
+    target: framework repo, test-owned temp project roots
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: 3 pass, 0 fail
+    cleanup: test-owned temp roots removed by the test
+    limits: proves the existing declared-window Edit path and the create-only refusal; does not prove the amend window list or the Edit-only branch the leaf builds
+    record: issues/chart/one-home-per-fact/forks/record-route.md
+  - operation: dispatch-time handoff validation refusing a business-record lane handoff by skill name
+    command: bun test ./.claude/hooks/tests/business-record-lane.test.ts
+    identity: local operator shell, no credential
+    target: framework repo, test-owned temp project roots
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: 11 pass, 0 fail; covers "a lane handoff declaring arbitrary record files passes schema; from-client refuses" and "another skill declaring an undeclared business path still refuses" through validate-handoff-schema.ts validateBusinessPaths
+    cleanup: test-owned temp roots removed by the test
+    limits: proves skill-keyed refusal exists at handoff validation; does not prove the amend-item decision check the leaf adds
+    record: issues/chart/one-home-per-fact/forks/record-route.md

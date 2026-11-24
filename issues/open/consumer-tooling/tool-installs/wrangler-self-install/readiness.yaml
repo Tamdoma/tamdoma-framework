@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun install --frozen-lockfile --cwd .claude/tools/pages-wrangler
+    command: issues/closed/pages-wrangler-home charting probe P1 and its criterion 4; re-run by admin-factory-update/test/project-wrangler.fixtures.ts criterion 4b in framework:verify
+    identity: local user, public npm registry, no credential
+    target: registry.npmjs.org
+    version: wrangler 4.54.0 pin, Bun 1.4.5
+    date: '2026-11-24'
+    result: frozen install from the shipped manifest and lock reports wrangler 4.54.0 under a wrangler-free PATH
+    cleanup: fixture temp folders removed by the fixture
+    limits: does not prove behaviour during a registry outage
+    record: issues/chart/consumer-tooling/forks/tool-install.md
+  - operation: bun install repair and parent-project behaviour (key part of decisions 1 and 2)
+    command: B's scratch probes, slots/forks-rebuttal-B.md T1 and T3
+    identity: local user
+    target: Bun 1.4.5 in a scratch folder
+    version: Bun 1.4.5
+    date: '2026-11-24'
+    result: a frozen install with an unchanged lock does not restore a file deleted inside an installed package; with no package.json in the folder, bun install --cwd installs the nearest parent project
+    cleanup: scratch folder removed
+    limits: Bun 1.4.5 only
+    record: issues/chart/consumer-tooling/forks/tool-install.md

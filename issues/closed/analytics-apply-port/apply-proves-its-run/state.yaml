@@ -1,0 +1,46 @@
+slug: apply-proves-its-run
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by:
+  - reference-apply-port
+sources: []
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak05463bc33232d81935598ae6f0d194
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t37g
+  B:
+    session: infra
+    address: t37h
+prompted:
+  B:
+    turn: 5
+    address: t37h
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T09:34:46.659Z
+broadcast:
+  kind: issue
+  name: analytics-apply-port
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/analytics-apply-port
+  pushed: cbc9903e5b2a24df27d8283cc5f1cf6e5a3d5aa5
+  sources: []
+frozen:
+  .claude/skills/arch-create-analytics-config/test/apply-gtm-api.test.ts: 4bbe6c0096f7dbd29c6a7b8e534bfdf82e490076
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: existing runner spawn tests
+    command: "bun test ./.claude/hooks/tests/gate-runs-outside-hooks.test.ts"
+    identity: local operator shell, no credential
+    target: framework repo, or the Buffalo repo read only
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: "23 pass, 0 fail"
+    cleanup: none, read only
+    limits: does not run the new registry entry
+    record: issues/chart/truthful-gates/forks/gate-path.md

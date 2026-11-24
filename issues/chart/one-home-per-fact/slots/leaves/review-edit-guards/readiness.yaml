@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: the stricter blank-section rule against existing real and recorded writer pages
+    command: bun -e scan splitting each writer page on section markers and dropping heading lines, --- lines and HTML comments, over Buffalo writer pages and .claude/hooks/tests/fixtures/**/*.md
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators writer pages (read only) and framework committed fixtures
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: Buffalo 133 pages, 1963 sections, 0 heading-only; framework fixtures 130 pages, 548 sections, 0 heading-only
+    cleanup: none, read only
+    limits: shows the rule passes today's real and recorded pages; does not run the new module or prove future writer sections all have bodies
+    record: issues/chart/one-home-per-fact/forks/review-guards.md
+  - operation: existing replay of the committed review recordings through the real recordLane and compareLane
+    command: bun test ./.claude/hooks/tests/client-voice-spine.test.ts -t review
+    identity: local operator shell, no credential
+    target: framework committed client-voice-spine review fixtures
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: 39 pass, 152 filtered out, 0 fail; test (c) records the recorded before/ and after/ trees with recordLane and compareLane finds no change
+    cleanup: none, read only
+    limits: proves today's website replay passes; does not run the new input hash, and the ecommerce, rewrite and local-area-facts replays were not run here
+    record: issues/chart/one-home-per-fact/forks/review-guards.md
+  - operation: existing replays that feed recorded website review before records to the real check or compareLane, and the checker CLI tests
+    command: bun test ./.claude/hooks/tests/website-rewrite.test.ts ./.claude/hooks/tests/local-area-facts.test.ts ./.claude/hooks/tests/check-review-edit-selection.test.ts ./.claude/hooks/tests/review-copy-edit.test.ts; bun test ./.claude/hooks/tests/client-voice-spine.test.ts -t check-review-edit
+    identity: local operator shell, no credential
+    target: framework committed fixtures and test-owned temp roots
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: 42 pass, 0 fail across 4 files; 5 pass, 0 fail for the client-voice-spine check-review-edit tests (ecommerce reruns against check.json included)
+    cleanup: test-owned temp roots removed by the tests
+    limits: proves today's replays and CLIs pass; does not prove that temp projects built from the recorded trees resolve every spec path
+    record: issues/chart/one-home-per-fact/forks/review-guards.md

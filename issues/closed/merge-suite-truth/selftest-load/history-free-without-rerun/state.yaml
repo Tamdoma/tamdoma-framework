@@ -1,0 +1,47 @@
+slug: history-free-without-rerun
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#849"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: akec1c60cf00293e94bfbcb3b517443b
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t38p
+  B:
+    session: infra
+    address: t38v
+prompted:
+  B:
+    turn: 3
+    address: t38v
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T20:58:14.961Z
+broadcast:
+  kind: epic
+  name: merge-suite-truth
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/merge-suite-truth
+  pushed: 31ce50938fd8fb4aa9e284ebd3fdde64528ed6c5
+  sources:
+    - "Tamdoma/tamdoma-framework#849"
+    - "Tamdoma/tamdoma-framework#851"
+frozen: {}
+frozen_cited: []

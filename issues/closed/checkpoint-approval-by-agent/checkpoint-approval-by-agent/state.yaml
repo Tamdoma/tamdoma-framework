@@ -1,0 +1,49 @@
+slug: checkpoint-approval-by-agent
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#796"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: akce43886b7a06b034c170ed41f992c5
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t33t
+  B:
+    session: infra
+    address: t34j
+prompted:
+  B:
+    turn: 14
+    address: t34j
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T07:46:15.247Z
+broadcast:
+  kind: issue
+  name: checkpoint-approval-by-agent
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/checkpoint-approval-by-agent
+  pushed: 8ea2cd97f5ca8d99bb3e886fdb6deb2e4e514614
+  sources:
+    - "Tamdoma/tamdoma-framework#796"
+frozen:
+  .claude/hooks/tests/checkpoint-approval-by-agent.test.ts: b522b6a22a0a187265b20f64ad9a77834bc8a8f5
+  .claude/hooks/tests/fixtures/checkpoint-approval/operator-prompt.json: 88b8fcccad4613ccb852e9add459cf1349719752
+  .claude/hooks/tests/fixtures/checkpoint-approval/task-notification.json: 6d16dd38d0eec8057cfbfdf51003892304fc503d
+frozen_cited: []

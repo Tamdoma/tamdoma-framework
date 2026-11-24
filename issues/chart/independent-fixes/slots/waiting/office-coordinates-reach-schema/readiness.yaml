@@ -2,9 +2,9 @@ inputs: []
 produces: []
 grants:
   - approved:
-      by: pending operator approval
-      date: pending
-      answer: 'pending: N1 words alone do not approve this grant; the operator approves operations and bounds below'
+      by: standing
+      date: '2026-11-23'
+      answer: "~/.akrogon/config.yaml paid_budget"
     principal: leaf seat running the capture drivers on this host
     account: operator's local Claude Code login
     credential:
@@ -14,7 +14,7 @@ grants:
     fixtures: []
     operations: [capture-seo-planning.ts --case buffalo, schema-spine capture.ts --stage producer-local, schema-spine capture.ts --stage worker only if its inputs change]
     effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree; no live, public, DNS or retention effect
-    bounds: at most 3 recorder invocations, one per operation, each counting whenever it reaches a paid session, whatever its outcome; at most 2 more per operation after a failed run
+    bounds: sessions under paid_budget; one real run per operation, at most 2 more per operation after a failed run
     stop_line: no capture against a consumer repo, no hand-patched recording, no DataForSEO or other paid API call
     expires: when the leaf merges or closes
 retained: []

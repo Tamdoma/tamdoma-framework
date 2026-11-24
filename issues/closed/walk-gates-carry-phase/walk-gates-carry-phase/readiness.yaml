@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: today's run-dir refusal on a direct walk review handoff
+    command: "bun <framework>/.claude/skills/_shared/scripts/gate-repairs.ts run-dir .spec/workspaces/website/orchestrator/handoffs/83a62e88-296e-49a5-959b-26033cff9dfe.json (cwd Buffalo repo, read only)"
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators repo, read only
+    version: framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "gate-repairs: handoff mode \"direct\" is not \"blueprint\", exit 1"
+    cleanup: none, read only
+    limits: shows the refusal criterion 6 starts from; does not prove derivation or batch dispatch
+    record: issues/chart/mini-blueprint-path/forks/gate-route.md
+  - operation: existing gate-repairs, resolver and mini-blueprint entry tests
+    command: "bun test ./.claude/hooks/tests/gate-repairs-adapter.test.ts ./.claude/hooks/tests/handoff-resolver.test.ts ./.claude/hooks/tests/mini-blueprint-entry.test.ts"
+    identity: local operator shell, no credential
+    target: framework repo
+    version: framework main 79ddb36cf2
+    date: 2026-11-22
+    result: "182 pass, 0 fail"
+    cleanup: none, read only
+    limits: proves the existing harness runs green on main; not the new behavior
+    record: issues/chart/mini-blueprint-path/forks/gate-route.md

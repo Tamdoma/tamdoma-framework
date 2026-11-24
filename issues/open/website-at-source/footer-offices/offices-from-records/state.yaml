@@ -1,0 +1,68 @@
+slug: offices-from-records
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#845"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak4fae64099042811426218304712985
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t3bt
+  B:
+    session: infra
+    address: t3bv
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-24T05:34:55.196Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/adapters.test.ts: 9695bb968a9ad2ec72cd999129164e2b4849da54
+  .claude/skills/dev-build-astro/test/emit-site-chrome.test.ts: 4753fdb554d3e7d9db91b57de2ab14310abe250f
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/business/locations/buffalo-ny/info.md: 5c5459eae87999d95225c804063924af7670cb4f
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/business/locations/niagara-falls-ny/info.md: b4aa7e4d2d0a9b4ee6f936e0626b13adc0898297
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/project/.build-published.json: ba4d2086129b064e87c7b63f74d2f97e0a6dd4bf
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/project/.render-coverage-report.json: 919d008f40eb4666fd5b7ccec1ce21894edadf3a
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/project/dist/.build-origin.json: ba4d2086129b064e87c7b63f74d2f97e0a6dd4bf
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/project/dist/index.html: 94544cb9f64dfbe8660f7ba62d627a9b9f0c696d
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/project/src/layouts/BaseLayout.astro: 39b7098241338321e0c5f30a7e1cba7645ca9287
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/project/src/styles/app.css: 09d2d131f2cab7b849bbf5e3bab366b59f456f68
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/missing-address/project/src/styles/motion.css: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/no-lane/project/.build-published.json: fe7b5b3a96f3f2ba27a7a05183ae36d8998bdbfc
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/no-lane/project/.render-coverage-report.json: 919d008f40eb4666fd5b7ccec1ce21894edadf3a
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/no-lane/project/dist/.build-origin.json: fe7b5b3a96f3f2ba27a7a05183ae36d8998bdbfc
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/no-lane/project/dist/index.html: 869be64bec3b16a38b0ebf982f946ce827fcb093
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/no-lane/project/src/layouts/BaseLayout.astro: 39b7098241338321e0c5f30a7e1cba7645ca9287
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/no-lane/project/src/styles/app.css: 09d2d131f2cab7b849bbf5e3bab366b59f456f68
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/no-lane/project/src/styles/motion.css: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/business/locations/buffalo-ny/info.md: 5c5459eae87999d95225c804063924af7670cb4f
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/business/locations/niagara-falls-ny/info.md: b4aa7e4d2d0a9b4ee6f936e0626b13adc0898297
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/project/.build-published.json: 134fd8651ab8e6f2b8014206b9c6560af3cd0198
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/project/.render-coverage-report.json: 919d008f40eb4666fd5b7ccec1ce21894edadf3a
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/project/dist/.build-origin.json: 134fd8651ab8e6f2b8014206b9c6560af3cd0198
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/project/dist/index.html: a6a9659053a46a84b3190381fb0935a4c7e4e4af
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/project/src/layouts/BaseLayout.astro: 39b7098241338321e0c5f30a7e1cba7645ca9287
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/project/src/styles/app.css: 09d2d131f2cab7b849bbf5e3bab366b59f456f68
+  .claude/skills/dev-build-astro/test/fixtures/footer-offices/with-business/project/src/styles/motion.css: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/footer-offices-check.test.ts: 3f1402133db049f30abaa09bea9f17b29884168a
+  .claude/skills/dev-build-emdash/test/build-seed.test.ts: cf23e7c16fca5f8adb4964438c3db00a70c242c9
+  .claude/skills/dev-build-emdash/test/fixture-root-routes/src/data/shared/site-chrome.json: 20efc2b86df5f71cae94156b5d7aafb6e7935411
+  .claude/skills/dev-build-emdash/test/fixture-simple-banner/src/data/shared/site-chrome.json: 164f96588f8ae7e6e9526c0b77c3b0ce7b7a372e
+  .claude/skills/dev-build-emdash/test/fixture/src/data/shared/site-chrome.json: 20efc2b86df5f71cae94156b5d7aafb6e7935411
+frozen_cited: []

@@ -1,0 +1,350 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Home"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Drain clearing"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "See drain clearing"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Home Drain clearing Contact\nBlocked drain? Cleared today.\n\nA"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Home",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Drain clearing",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Blocked drain? Cleared today.",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "Acme Drains unblocks, repairs and survey",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(11,61,46,1)",
+      "ratio": 12.2
+    },
+    {
+      "text": "See drain clearing",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(232,177,60,1)",
+      "ratio": 7.58
+    },
+    {
+      "text": "What we fix",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Blocked sinks",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "same-day",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Root-cut sewers",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "CCTV verified",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Cracked pipes",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "patched or relined",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "CCTV surveys",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "full report",
+      "fg": "rgba(31,41,51,1)",
+      "bg": "rgba(244,247,245,1)",
+      "ratio": 13.68
+    },
+    {
+      "text": "Acme Drains · 12 Canal Row · 555-0182",
+      "fg": "rgba(159,179,172,1)",
+      "bg": "rgba(16,38,30,1)",
+      "ratio": 7.22
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 307,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/services/drain-clearing"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/thank-you"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/services/drain-clearing"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [
+      "hero",
+      "services"
+    ],
+    "sections": [
+      {
+        "section": "hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "services",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "design_profile": {
+    "heading_family": "Arial, sans-serif",
+    "body_family": "Arial, sans-serif",
+    "spacing": "",
+    "radius": ""
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Home",
+      "href": "/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Contact",
+      "href": "/thank-you",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "See drain clearing",
+      "href": "/services/drain-clearing",
+      "type": null
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "hero",
+      "background_color": "rgb(11, 61, 46)",
+      "color": "rgb(255, 255, 255)",
+      "top": 42,
+      "height": 303
+    },
+    {
+      "id": "services",
+      "background_color": "rgb(244, 247, 245)",
+      "color": "rgb(31, 41, 51)",
+      "top": 345,
+      "height": 288
+    }
+  ],
+  "first_screen": {
+    "status": "complete",
+    "scroll_y": 0,
+    "vw": 360,
+    "vh": 800,
+    "actions": [
+      {
+        "tag": "a",
+        "label": "Home",
+        "href": "/",
+        "bounds": {
+          "top": 12,
+          "left": 20,
+          "right": 63,
+          "bottom": 29,
+          "width": 43,
+          "height": 17
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Drain clearing",
+        "href": "/services/drain-clearing",
+        "bounds": {
+          "top": 12,
+          "left": 83,
+          "right": 182,
+          "bottom": 29,
+          "width": 99,
+          "height": 17
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Contact",
+        "href": "/thank-you",
+        "bounds": {
+          "top": 12,
+          "left": 202,
+          "right": 257,
+          "bottom": 29,
+          "width": 55,
+          "height": 17
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "See drain clearing",
+        "href": "/services/drain-clearing",
+        "bounds": {
+          "top": 259,
+          "left": 20,
+          "right": 194,
+          "bottom": 297,
+          "width": 174,
+          "height": 38
+        },
+        "positioning": "static"
+      }
+    ],
+    "price_candidates": []
+  },
+  "consent": {
+    "status": "complete",
+    "overlay": {
+      "found": false
+    },
+    "covered_actions": [],
+    "measurements": {
+      "first_visit": {
+        "status": "complete",
+        "covered_actions": [],
+        "overlay": {
+          "found": false
+        }
+      },
+      "dismissed": null
+    },
+    "clicked": null,
+    "hidden_by_capture": false
+  },
+  "images": {
+    "status": "complete",
+    "items": []
+  },
+  "image_flags": [],
+  "cards": {
+    "status": "complete",
+    "clicks_sent": [],
+    "page_state_before": {
+      "location_href": "/",
+      "scroll_y": 0,
+      "body_child_count": 3,
+      "body_text_hash": "h8e451b76"
+    },
+    "page_state_after": {
+      "location_href": "/",
+      "scroll_y": 0,
+      "body_child_count": 3,
+      "body_text_hash": "h8e451b76"
+    },
+    "items": []
+  },
+  "timings": {
+    "core_ms": 123,
+    "evidence_ms": 14
+  },
+  "url_path": "/",
+  "width": 360,
+  "tiles": [
+    {
+      "png": "home-360-tile-01.png",
+      "scroll_y": 0
+    }
+  ]
+}

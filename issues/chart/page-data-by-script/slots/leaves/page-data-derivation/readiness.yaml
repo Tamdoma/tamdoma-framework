@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: main extract-template-family.ts over Buffalo writer pages and template compositions
+    command: bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts --family <f> --composition <templates/f.json> --members <pages[]> --writer-manifest <manifest.yaml> --writer <writing dir> --out <temp dir>
+    identity: local operator shell, no credential
+    target: Buffalo repo read only, output in a temp folder
+    version: framework main 154753429c
+    date: 2026-11-22
+    result: 5 of 10 families pass (82 of 123 members); halts SECTION_FIELD_EMPTY shown:items|steps; typed fields and blocks repeat in 122 of 522 sections; stops at first misfit
+    cleanup: temp folder discarded, nothing written to either repo
+    limits: template families only, no --meta-lookup, members taken from template pages[] not the resolver; custom, legal and status pages not run
+    record: issues/chart/page-data-by-script/forks/page-data-design.md
+  - operation: main extract-template-family.ts over Buffalo working-tree writer pages, template and one custom composition
+    command: bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts --family <f> --composition <templates/f.json | custom/contact.json> --members <members file from pages[]> --writer-manifest <manifest.yaml> --writer <writing pages dir> --out <scratch temp dir>
+    identity: local operator shell, no credential
+    target: Buffalo working tree .spec/workspaces/website/deliverables (HEAD 6159d9942, .spec gitignored), output in scratch temp dirs
+    version: framework main cd021adb3d
+    date: 2026-11-24
+    result: 5 of 10 families pass (82 of 123 members); custom composition refused INVALID_INPUT; 39 title-only sentence items with empty description in passing output (#837)
+    cleanup: scratch dirs only, nothing written to either repo
+    limits: members from pages[] not the resolver; no --meta-lookup; CUSTOM N:1 slicing not observed
+    record: issues/chart/page-data-by-script/forks/page-data-design.md

@@ -1,0 +1,51 @@
+slug: walk-gates-carry-phase
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#816"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: aka9c9f0a3e1debdc6b1013db1dbaaa2
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t337
+  B:
+    session: infra
+    address: t33r
+prompted:
+  B:
+    turn: 6
+    address: t33r
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-22T20:49:54.743Z
+broadcast:
+  kind: issue
+  name: walk-gates-carry-phase
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/walk-gates-carry-phase
+  pushed: 0865bcc98e65b62dbdb25541c889b8bbe263fee2
+  sources:
+    - "Tamdoma/tamdoma-framework#816"
+frozen:
+  .claude/hooks/tests/fixtures/walk-gates/findings-render-fail.json: 60f1c3751af045ccb850ea45c6658e15a1869d13
+  .claude/hooks/tests/fixtures/walk-gates/handoff-83a62e88.json: 1e101daa36d041381a96ef9b89cbaef47345a982
+  .claude/hooks/tests/fixtures/walk-gates/objective.txt: 891d89512e88f8a306edbcd2cfad9bb00f999f13
+  .claude/hooks/tests/mini-blueprint-entry.test.ts: 31058ca326d7d47306df7d3a68c1e76b3225a324
+  .claude/hooks/tests/walk-gates-carry-phase.test.ts: 80c25ddb5c1bc356ee17a9a1d853360d977e0def
+frozen_cited: []

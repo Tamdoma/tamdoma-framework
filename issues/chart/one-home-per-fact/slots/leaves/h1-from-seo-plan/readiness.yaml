@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: parseMetaMapping yields an H1 per route on a real SEO plan
+    command: bun -e calling .claude/skills/_shared/libraries/meta-slice/meta-mapping.js parseMetaMapping on Buffalo meta-mapping.md
+    identity: local operator shell, no credential
+    target: Buffalo Exterminators meta-mapping.md, read only
+    version: framework main 9c9a9f63d7
+    date: 2026-11-22
+    result: 133 routes, each with route, title, description, h1 and primary_keyword
+    cleanup: none, read only
+    limits: does not prove which copy wins when table and per-page block differ; does not run the new script or derivation
+    record: issues/chart/one-home-per-fact/forks/h1-home.md

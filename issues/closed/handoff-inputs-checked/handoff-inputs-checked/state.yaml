@@ -1,0 +1,54 @@
+slug: handoff-inputs-checked
+phase: merged
+created: 2026-11-22
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#820"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: ak35fcc0fb648696ede25884e8512ee3
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t338
+  B:
+    session: infra
+    address: t33m
+prompted:
+  B:
+    turn: 11
+    address: t33m
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T07:22:09.664Z
+broadcast:
+  kind: issue
+  name: handoff-inputs-checked
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/handoff-inputs-checked
+  pushed: ade36d37df56db5f0dfc2d00ee24e55a132e6904
+  sources:
+    - "Tamdoma/tamdoma-framework#820"
+frozen:
+  .claude/hooks/tests/fixtures/handoff-inputs-checked/handoffs/buffalo-a4534fc4-unit-ids.json: 1d7ef7bfea8696c5a9aa1de4c7bbeef9a086ec6a
+  .claude/hooks/tests/fixtures/handoff-inputs-checked/handoffs/no-inputs-manifest.json: f06ba10ee9042d5373d8fe0aa9c9e2207f620768
+  .claude/hooks/tests/fixtures/handoff-inputs-checked/handoffs/pass-angle-bracket-objective.json: a0405fe99e9c6a49f358bdcf41ae1333cb5351ca
+  .claude/hooks/tests/fixtures/handoff-inputs-checked/handoffs/undeclared-input.json: 6f041c1e3cb5aae8a550a8cbe3159778b2036e36
+  .claude/hooks/tests/fixtures/handoff-inputs-checked/handoffs/unit-ids-array-item.json: e145641b651df9f7c2df246c52dbdd8ca060e417
+  .claude/hooks/tests/fixtures/handoff-inputs-checked/handoffs/writer-brief-section.json: 33f73b107284e8a167586f154b7aedf25328476e
+  .claude/hooks/tests/handoff-inputs-checked.test.ts: 5c6e1c8384e28dc11aa25939d65aa3c9b8125874
+  .claude/hooks/tests/validate-handoff-schema.test.ts: d755e75c8ee5a86bdc6bf81ef606a4d550fbf1a9
+frozen_cited: []

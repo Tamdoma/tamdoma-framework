@@ -1,0 +1,12 @@
+# Final-shape check: merge-suite-truth / verify-load (slot C)
+
+Checked on HEAD `cd021adb3d`.
+
+1. **Q3 O1 cannot work as written on HEAD and fails its own P-851 done-criterion proof (second-hop `"bun"` spawns under `scriptEnv(consumer)`):**
+   - Switching only `capture-audit.ts:196` (`seedTechPack`) and `capture-audit.ts:313` (`promotePriorRun`) to `process.execPath` leaves both child scripts spawning literal `"bun"` inside the same `PATH`-less `scriptEnv(consumer)` environment (`backlink-capture-seeds.test.ts:24` passes `env: {}`):
+     - `.claude/hooks/tests/fixtures/backlink-audit-spine/scripts/build-slice-technical-pack.ts:64-68` calls `spawnSync("bun", [MAPPER, ...], { encoding: "utf8" })` with inherited `process.env`. Verified on HEAD `cd021adb3d` via `bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/bun env -i <copied bun> .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/build-slice-technical-pack.ts <ws>`: exits 1 with `TypeError: undefined is not an object (evaluating 'mapper.stderr.trim')` at `build-slice-technical-pack.ts:69`. Thus the P-851 command still fails after the written Q3 edit unless `build-slice-technical-pack.ts:65` also uses `process.execPath`.
+     - `.claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts:37` (`resolveIdentity`) likewise calls `spawnSync("bun", [RESOLVER, "--manifest", manifestPath], { encoding: "utf8" })` under `capture-audit.ts:313`'s `scriptEnv(consumer)`. Note also that P-851 (`backlink-capture-seeds.test.ts`) never invokes unexported `promotePriorRun` (`capture-audit.ts:311`), so P-851 does not observe `:313` or `promote-deliverable.ts:37`.
+   - Neither third-hop target (`build-page-inventory.ts`, `resolve-run-identity.ts`) spawns subprocesses, so adding `process.execPath` at `build-slice-technical-pack.ts:65` and `promote-deliverable.ts:37` closes the chain.
+
+2. **Q1 O1 deletion list breaks `verify-history-free.test.ts` unless `materializeFramework`'s own test is also deleted:**
+   - `.claude/hooks/tests/verify-history-free.test.ts:131-150` (`test('scratch marker writes preserve the installed source marker', ...)`) calls `materializeFramework(scratch, source)` at `:143` solely to guard `materializeFramework`'s marker copy. Deleting `test:satellite-content exits 0` and `materializeFramework` without also deleting `:131-150` leaves `verify-history-free.test.ts` calling a removed symbol.

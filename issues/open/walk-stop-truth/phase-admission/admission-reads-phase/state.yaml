@@ -1,0 +1,38 @@
+slug: admission-reads-phase
+phase: merged
+created: 2026-11-23
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#859"
+busy_since: {}
+busy_notified: {}
+blocked_notified: {}
+attempts:
+  A: 0
+  B: 0
+lost:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: akeb97d38c0ff658bc7f7705baf49779
+env_names: []
+env_generation: 0
+pane: {}
+seat:
+  A:
+    session: infra
+    address: t394
+  B:
+    session: infra
+    address: t395
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-11-23T21:59:54.112Z
+frozen:
+  .claude/hooks/tests/phase-advance-replays.test.ts: edf871a5998101a88b97c8a1c2a222221daeb1ce
+  .claude/hooks/tests/validate-phase-sequence.test.ts: 72856cc451cd4b9297f046bd472483ab246d3e36
+frozen_cited: []

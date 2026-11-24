@@ -1,0 +1,19 @@
+# Derivation inputs, slot A notes (2026-11-24)
+
+## Q1 prop kind source
+- Pick: (a), keyed by the section's `shape`. Every Buffalo composition section already carries `shape` (`hero`, `list-items`, `body-prose`, `process-steps`), which is a role in `SECTION_SHAPE_VOCABULARY`; the vocabulary gives `shape_kind` and fields per role. Extend each role's fields with the prop names compositions bind (`intro`, `outro`, `content`, `ctaText` ...) so one definition maps prop name to kind for the derivation, coverage gate, block map and render coverage (signpost 3a). Cost: every importer of the vocabulary sees new fields; the 11-22 correction kept the vocabulary unchanged to avoid that.
+- Rejected: (b) component Props, a second definition and a TypeScript parse; (c) a new table beside the vocabulary, a second vocabulary (3a); (d) composer-written kinds, a model-written copy of a fact the vocabulary already holds and a paid composer re-record.
+- Evidence: better-than-training, `_shared/schemas/section-shape-contract.ts` (`SECTION_SHAPE_VOCABULARY` roles with `shape_kind`, `fields`, `component_props`), Buffalo `templates/service-location.json` sections (`shape` per section), 2026-11-24.
+- Pitfall: a bound prop name the role does not list, removed by a halt naming section and prop (binding count drift, composer fixes).
+
+## Q2 #837 body rule
+- Pick (new option): no "needs a body" rule. The derivation writes a plain bullet as a string item, a bold-lead, colon or em-dash line as `{title, description}`, and an H3 group as one item holding its heading and nested blocks: the walk reader's item model (Buffalo `website/src/utils/section-content.ts` `Item = string | ItemRecord`, `ItemRecord.blocks`). The walk's verified #837 fix is in the component: Buffalo `_component-map.json` `comp-section-feature-blocks` notes "An H3 whose children are plain list lines renders as a group over comp-block-checklist, never as title-only cards". The misfit the derivation reports is a section whose `shape` is not in its component's `consumes_shape` (component map), a literal contract.
+- Rejected: a required `items[].description` per role, which halts lists that are title-only by design and discards the walk's fix; a word count, which has no one-right-answer source.
+- Open: the component change (feature blocks rendering string items as a checklist) is model-facing kit and component guidance; its owner is the switch leaf, not the derivation.
+
+## Q3 status pages
+- Pick: planned status routes come from the IA plan `route-facts.yaml` (earliest producer, 1a); the writer page is found by its frontmatter `route` among writer pages; the fixed status archetype binding (taken Q5) maps it to the keys `StatusPanel.astro` reads (`meta`, `hero`, `block`, `home`); a status page halts when the meta lookup is absent, since `generate-status-pages.mjs` skips a page without `meta`. The `STATUS_COPY` narrowing moves to the build entry leaf (B F13).
+- Rejected: adding status units to the writer manifest, which changes `write-content` output and needs a paid re-record.
+
+## Q4 remaining writers
+- Pick: the derivation owns every byte of the page files it derives, so each lookup that writes them folds into it: `image-prop-wiring` Step 5 for website pages, `media-asset-integration` hero, background and gallery fields, `team-data-integration` providers (taken Q2 already folds image and media lookups). Writers of files the derivation does not own keep their step: `shared/site-chrome.json` (prepass, publisher rewrite limited to non-derived files) and satellite pages (image-prop-wiring satellite adapter). `rebuild.md` builds committed data with plain `astro build`, which taken Q2(b) allows. Deploy and handover build committed data; staleness of page data against writer pages and compositions goes through the existing build-input staleness function (signpost 3a example), not a new deploy check. Verify that function exists on main.

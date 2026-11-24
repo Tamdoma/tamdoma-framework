@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: seed-pack test with bun outside default folders, before and after the env change
+    command: bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/bun env PATH=<scratch>/bin:/usr/bin:/bin <scratch>/bin/bun test ./probe.test.ts (scratch copy with absolute imports)
+    identity: door t1xr, local user
+    target: local checkout
+    version: framework HEAD cd021adb3d, bun 1.4.5, bwrap on host
+    date: '2026-11-23'
+    result: base 0 pass 1 fail (TypeError build.stderr.trim); with env from process.env 1 pass 0 fail
+    cleanup: scratch removed
+    limits: scratch copy, not the leaf's edited file (P-851-head, P-851-fix)
+    record: issues/chart/merge-suite-truth/forks/verify-load.md

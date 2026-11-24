@@ -1,0 +1,9 @@
+slug: specs-hold-no-copies
+phase: plan.synthesis
+created: '2026-11-22'
+repo: framework
+blocked-by:
+  - h1-from-seo-plan
+sources:
+  - Tamdoma/tamdoma-framework#819
+  - Tamdoma/tamdoma-framework#832

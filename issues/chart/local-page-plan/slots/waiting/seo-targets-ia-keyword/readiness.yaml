@@ -2,19 +2,34 @@ inputs: []
 produces: []
 grants:
   - approved:
-      by: operator (Ivan Juras)
-      date: '2026-11-19'
-      answer: 'N1: "You have my full permissions to do whatever is needed." N9 (paid DataForSEO parsing, one batch): pending'
+      by: standing
+      date: '2026-11-23'
+      answer: "~/.akrogon/config.yaml paid_budget"
     principal: leaf seat running the ia-spine capture drivers on this host
-    account: operator's local Claude Code login; DataForSEO account in the framework repo .env only under N9
+    account: operator's local Claude Code login
     credential:
-      name: local claude login; DATAFORSEO credentials (names only) under N9
+      name: local claude login
       holder: repo
-    targets: [ia-spine fixture capture sessions, DataForSEO content-parsing under N9]
+    targets: [ia-spine fixture capture sessions]
     fixtures: []
-    operations: [capture-ia.ts --case buffalo, capture-ia.ts --audit accept, capture-ia.ts --audit refuse, capture-wireframes.ts buffalo, capture-seo-planning.ts --case buffalo|national|ecommerce, integrations/_runner.ts dataforseo content-parsing --max-cost 0.05 under N9]
-    effects: paid model sessions billed to the operator's login; at most one paid DataForSEO parsing batch under N9; writes only fixture recordings in the leaf worktree
-    bounds: at most 7 capture invocations, one per case named in operations, each counting whenever it reaches a paid session, whatever its outcome; at most 2 more per case after a failed run; at most 1 content-parsing invocation, and only after N9 is approved
-    stop_line: no capture against a consumer repo, no hand-patched recording, no DataForSEO call without N9
+    operations: [capture-ia.ts --case buffalo, capture-ia.ts --audit accept, capture-ia.ts --audit refuse, capture-wireframes.ts buffalo, capture-seo-planning.ts --case buffalo|national|ecommerce]
+    effects: paid model sessions billed to the operator's login; writes only fixture recordings in the leaf worktree
+    bounds: sessions under paid_budget; one real run per case named in operations, at most 2 more per case after a failed run
+    stop_line: no capture against a consumer repo, no hand-patched recording
+  - approved:
+      by: operator (Ivan Juras)
+      date: pending
+      answer: 'N9 (paid DataForSEO parsing, one batch): pending'
+    principal: leaf seat re-recording ia-spine stage 5 Buffalo on this host
+    account: DataForSEO account in the framework repo .env
+    credential:
+      name: DATAFORSEO credentials (names only)
+      holder: repo
+    targets: [DataForSEO content-parsing]
+    fixtures: []
+    operations: [integrations/_runner.ts dataforseo content-parsing --max-cost 0.05, only when the fresh parse-list.yaml differs]
+    effects: at most one paid DataForSEO parsing batch billed to the framework account; writes only fixture recordings in the leaf worktree
+    bounds: at most 1 content-parsing invocation, only after N9 is approved
+    stop_line: no DataForSEO call without N9, no hand-patched recording
 retained: []
 proofs: []

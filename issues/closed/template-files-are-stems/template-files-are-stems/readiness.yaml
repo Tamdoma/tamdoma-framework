@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: read where the planner writes the manifest and whether it carries the wireframe root
+    command: read page-planner.md "Write Manifest" and Step 2b; grep wireframe_path in Buffalo compositions manifest.yaml; find composition fixtures holding manifest.yaml
+    identity: local operator shell, no credential
+    target: framework main and the Buffalo working tree, read only
+    version: framework main 154753429c
+    date: 2026-11-22
+    result: the manifest sits in the --compositions dir and every unit carries wireframe_path; Buffalo's holds 10 template units with it; four composition fixture dirs hold a manifest
+    cleanup: none needed
+    limits: does not run the new rule; which test inputs resolve a wireframe root is open for the plan
+    record: issues/chart/thin-and-geo-templates/forks/split-gate.md

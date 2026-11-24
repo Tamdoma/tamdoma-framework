@@ -1,0 +1,18 @@
+# Brief: effort-from-transcript
+
+## What
+
+Effort evidence is read from the fork's own transcript only. `hookEffortLevel`, the `hookOk` term of `.claude/hooks/infrastructure/effort-guard.ts` `classifyEvidence`, the `hook-effort-mismatch` reason of `effort-evidence.ts` `mismatchReason` and the record field `observed.hook_effort_level` are deleted with every writer: `posttool-taskstop-skill.ts` `effortLevelOf`, `subagentstop-skill.ts`, the early stop in `posttool-skill.ts`, `.claude/hooks/scripts/recheck-completion.ts`, reconcile `rebuildInput`, `skill-completion.ts`, and the stored `effort_level` on the held stop and `suspended_stop` (`hook-state-tracking.ts` `holdPendingStop`). The `effort-failure` branch of `enforcement/rules/verification-gate-failure.ts` is deleted, so a mismatch holds only its own dispatch. A guarded mismatch stores the same deferred progression `unverified` stores (`skill-completion.ts` `putDeferredProgression`), and its notice says mismatch and names the command that re-reads it. A `verified` re-read, through `effort-evidence-reconcile.ts` or `recheck-completion.ts` `replayDeferred`, with the stop's stored last assistant message, clears the failure and its hard-break fact, applies the progression and updates the live `skill_dispatches` record. TaskStop keeps closing the dispatch through `completeDispatch`; the launch guard in `pretool-skill.ts` is unchanged.
+
+## Why
+
+A finished test-verify fork pinned at `medium`, stopped with TaskStop from a `high` session, was recorded as `hook-effort-mismatch` though 172 of 172 of its entries ran at the pin; the failure refused 8 of 17 later batches, reconcile could not clear it, and the only exit was a 40-minute, 260k-token rerun (Tamdoma/tamdoma-framework#822). The payload's `effort.level` is the caller's, and the transcript check already requires every entry at the pin, so the hook level can only create false mismatches. The cross-spawn block has refused valid work four times (#104, #324, #688, #822) with no recorded catch.
+
+## Done-criteria
+
+1. A committed projection of Buffalo record `8e7cf6e0-1ef3-47aa-ba05-eee9585bb847`'s fork transcript, completed through `posttool-taskstop-skill.ts` with a TaskStop payload carrying `effort: { level: "high" }`, records `verified` and writes no `effort_failures` entry (red first on main). The projection keeps the fields `buildForkEvidence` reads (entry type, `agentId`, `sessionId`, model, effort, host version, the closing handback tool_use and result pair) with text blanked, and is made by a script whose capture command is recorded. Covers the seed decision's fix in the framework for the TaskStop path.
+2. The same transcript completed through `subagentstop-skill.ts` with a payload effort level that differs from the pin records `verified`.
+3. A transcript with one entry at the wrong effort or model records `mismatch`; its dispatch's completion reads blocked and its notice says mismatch and names the re-read command.
+4. With a `mismatch` open for skill X, a spawn of an unrelated pinned skill Y is admitted (red first on main: refused with `effort-failure`).
+5. With a `mismatch` whose stored transcript reads `verified` under the current classifier, the reconcile script and the printed recheck command each append a superseding record, clear the failure, its `effort-veto` problem and its hard-break fact, apply the deferred progression and leave the dispatch record not `blocked`, with no skill rerun; with a transcript still at the wrong effort the failure stays open.
+6. A final-reply worker whose stop read its run complete and mismatched reads complete again at reconcile, not `unverified`.
