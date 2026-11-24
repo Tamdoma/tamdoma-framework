@@ -473,9 +473,17 @@ export async function prepareRenderedReview(
   const ledgerState = new Map(
     (ledger.sites ?? []).map((row) => [row.site_id, row.current_state]),
   );
-  const heldForFreshness = allSites.filter(
-    (site) => ledgerState.get(site.siteId) !== "archived",
-  );
+  const heldForFreshness = allSites.filter((site) => {
+    const state = ledgerState.get(site.siteId);
+    // Archived sites can never refresh their record; a building site
+    // keeps the stale record it was built with and is checked, while a
+    // building site with no record at all is mid-build and skipped.
+    if (state === "archived") return false;
+    return (
+      state !== "building" ||
+      existsSync(buildRecordPath(site.siteRoot))
+    );
+  });
   const stale: string[] = [];
   for (const { siteId, siteRoot } of heldForFreshness) {
     try {
