@@ -13,6 +13,7 @@
  * `link-list` block (27035ebad), and quote + nested-blocks entries (ba79aa88e
  * kaisertown, 27035ebad mice).
  */
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, test } from 'bun:test';
@@ -50,6 +51,7 @@ const RECORDED_COPY = path.join(
   REPO_ROOT,
   '.claude/hooks/tests/fixtures/schema-spine/recordings/worker/output/site/src/utils/section-content.ts',
 );
+const RECORDED_READER_SHA256: string = '4b189a378c0eabd34144241d921c6bc48d740b080a8fb25b7697861d83a4e550';
 
 const loadJson = (name: string): Record<string, unknown> =>
   JSON.parse(fs.readFileSync(path.join(FIXTURES, name), 'utf8')) as Record<string, unknown>;
@@ -79,7 +81,7 @@ describe('byte port', () => {
     const kit = read(KIT);
     expect(read(STAGE11_COPY)).toBe(kit);
     expect(read(SCHEMA_SPINE_COPY)).toBe(kit);
-    expect(read(RECORDED_COPY)).not.toBe(kit);
+    expect(createHash('sha256').update(fs.readFileSync(RECORDED_COPY)).digest('hex')).toBe(RECORDED_READER_SHA256);
   });
 });
 
