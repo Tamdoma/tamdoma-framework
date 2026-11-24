@@ -118,7 +118,7 @@ Optional handoff inputs:
 
 ### Step 1: Validate Runtime Boundaries
 
-Verify the network config, ledger, Cloudflare account token environment names, and per-account settings exist before mutation. The purchase command runs the recorded-approval check, the early domain check, and the spend-cap totals check inside its lock before the first registration POST. Do not log tokens. Do not use central purchasing-account fields.
+The purchase command validates the network config and checks the recorded approval for pending work before acquiring the purchase lock. If a `new` site in scope still needs purchase work, the command runs the early domain check and checks the spend totals under the lock before any registration POST. Do not log tokens or use central purchasing-account fields.
 
 For dashboard-only Cloudflare setup, invoke the shared `connectors/browser-automation` subroutine. Use Browser Core through the framework connector, not as a raw subprocess. Legal acceptance, payment-method changes, and the final billable registration POST each require a parent-recorded operator approval; this skill HALTs instead of asking.
 
