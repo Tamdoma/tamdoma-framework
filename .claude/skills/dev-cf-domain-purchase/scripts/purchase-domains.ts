@@ -347,6 +347,7 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
     "SATELLITE_ILLEGAL_SITE_TRANSITION",
     "PURCHASE_CAPS_MISSING",
   ]);
+  let rebuildErr: unknown;
   acquirePurchaseLock(lockPath, now);
   try {
     // preflight-before-spend: when the work set holds a pending new-mode
@@ -554,8 +555,17 @@ export async function runPurchase(options: RunPurchaseOptions): Promise<{ ok: tr
   } finally {
     releasePurchaseLock(lockPath);
     // D16: the index is rebuilt from the live logs at the end of every run,
-    // so a corrupt log surfaces PURCHASE_LOG_INVALID naming its file.
-    rebuildPurchaseIndex(networkRoot, ledger.network_id, ledgerSiteIds, indexPath);
+    // so a corrupt log surfaces PURCHASE_LOG_INVALID naming its file; an
+    // in-flight halt keeps its own outcomes — the same file error resurfaces
+    // on the next run.
+    try {
+      rebuildPurchaseIndex(networkRoot, ledger.network_id, ledgerSiteIds, indexPath);
+    } catch (error) {
+      rebuildErr = error;
+    }
+  }
+  if (rebuildErr !== undefined) {
+    throw rebuildErr;
   }
 
   const unready = siteOutcomes.filter((o) => o.result === "failed").map((o) => o.site_id);
