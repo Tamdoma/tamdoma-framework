@@ -1120,11 +1120,25 @@ If `testing: true`:
 
 **Runtime Scripts Pre-Check (BLOCKING):** Before running any build command, verify `scripts.build` exists in `package.json`. If missing, return to environment-check to add missing scripts. This pre-check is required because resume paths bypass Gate 2.
 
-Run the pre-build CSP policy command from `phases/setup.md` after font setup, using the available contribution inputs. Then run the production build and verify:
+Run the one build entry command, which owns the strict chain media publish →
+page-data derivation → CSP policy compile → `npm run build`:
 
 ```bash
-npm run build
+bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
+  --project <output_path> \
+  --writer-content <writer_content_path> \
+  --compositions <composition_maps_path> \
+  [--analytics <analytics_config_path>] \
+  [--forms <forms_path>] \
+  [--design-system <design_system_path>]
 ```
+
+When `offer_slug` is bound, pass `--offer-slug <offer_slug>` and omit
+`--writer-content`/`--compositions`: the entry then skips media publish and
+derivation, which the offer lane owns. The derivation step rewrites page data
+from the writer census and compositions on every build, so no writer-page edit
+needs an intermediate step, and a writer page that does not fit its composition
+fails the entry with file and line before the build runs.
 
 The `astro:build:done` sitemap finalizer is the only post-build sitemap mutator. It
 prunes rendered noindex routes and collapses a single remaining chunk before the

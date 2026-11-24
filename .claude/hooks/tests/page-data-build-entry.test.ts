@@ -190,7 +190,10 @@ async function makeScenario(members: ServiceMember[], alt: string): Promise<Scen
     'We collect nothing.',
     '',
   ].join('\n'));
-  writeFile(writer, 'secondary.txt', `${secondaryUnit}\n`);
+  // The secondary list lives in the composition maps dir
+  // (_secondary-units.txt), matching family-membership.ts's --secondary
+  // resolution and the prep doc's contract.
+  writeFile(compositions, '_secondary-units.txt', `${secondaryUnit}\n`);
 
   // Compositions: one template family plus the assignment manifest binding
   // the pool derivative (site-media-publisher.test.ts assignment shape).

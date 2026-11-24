@@ -173,10 +173,20 @@ Runs before the skill reports completion.
 # Baseline toolchain type check before the production build:
 (cd <project-path> && npx astro check)
 # Expect: exit 0 - zero errors; zero unclosed-tag errors required
-(cd <project-path> && npm run build)
+# The build itself runs through the one build entry command, which owns the
+# strict chain media publish → page-data derivation → CSP policy compile →
+# npm run build:
+bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
+  --project <project-path> \
+  --writer-content <writer-content-path> \
+  --compositions <composition-maps-path> \
+  [--analytics <analytics-config-path>] \
+  [--forms <forms-yaml-path>]
+# When offer_slug is bound, pass --offer-slug <offer-slug> and omit
+# --writer-content/--compositions: publish and derivation are the offer lane's.
 ```
 
-**CSP evidence pre-check:** Before running the gate registry, run freshness verification with the same contribution input flags used by the pre-build write-policy step. Omit inputs absent from that step and repeat `--embed` for every embed note; font delivery notes are discovered by name (`font-delivery.json`, `src/offers/<slug>/font-delivery.json`), so there is no font flag to pass. The check recomputes the fingerprint from the current inputs and renders the `_headers` region the writer would produce for them. A `CSP_STALE` result (record mismatch) or a `HEADERS_STALE` result (`dist/_headers` missing or its marked region absent, malformed or drifted, reason `missing`, `no_region`, `malformed_markers` or `drift`) blocks completion and returns the site to the build owner to rerun the pre-build write-policy step and rebuild.
+**CSP evidence pre-check:** Before running the gate registry, run freshness verification with the same contribution input flags the build entry's CSP compile step used. Omit inputs absent from that step and repeat `--embed` for every embed note; font delivery notes are discovered by name (`font-delivery.json`, `src/offers/<slug>/font-delivery.json`), so there is no font flag to pass. The check recomputes the fingerprint from the current inputs and renders the `_headers` region the writer would produce for them. A `CSP_STALE` result (record mismatch) or a `HEADERS_STALE` result (`dist/_headers` missing or its marked region absent, malformed or drifted, reason `missing`, `no_region`, `malformed_markers` or `drift`) blocks completion and returns the site to the build owner to rerun the build entry against the current inputs.
 
 ```bash
 bun .claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts --project <project-path> --dist-root <dist-root> [--analytics <analytics-config-path>] [--forms <forms.yaml>] [--embed <note.json>]...
@@ -269,8 +279,8 @@ Final Status: [PASS/FAIL]
 | Post-build | `SITE_URL_PAIR_STALE` or `SITE_URL_MISSING` | Repair the Check 27 config/helper pair through the Step 3C migration in `environment-check.md`, then rerun the canonical Astro build closure; the build supplies `SITE` through `.env.production` from the handoff `site_url` |
 | Post-build | Relative, duplicate, mixed-host, malformed, dirty (`SITEMAP_DIRTY_LOC`), or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route equal to the `dist/.build-origin.json`-derived URL |
 | Post-build | `SITEMAP_ORIGIN_MISSING` or `SITEMAP_ORIGIN_MALFORMED` | Follow the `Existing-site canonical repair` section in `kit/README.md`: install the `build-origin` integration beside `astro.config.mjs`, then rerun the canonical Astro build closure so the build writes `dist/.build-origin.json` |
-| Post-build | `CSP_STALE` | A CSP contribution input (analytics, forms, font delivery, or embeds) changed after the build. Rerun the pre-build write-policy step from `phases/setup.md` against the current inputs, then rerun the canonical Astro build closure so `dist/.build-origin.json` records the new `csp` block |
-| Post-build | `HEADERS_STALE` | The built `dist/_headers` is missing, carries no or malformed region markers, or its marked region differs from the writer's render of the current inputs. Rerun the pre-build write-policy step from `phases/setup.md` against the current inputs, then rerun the canonical Astro build closure so `dist/_headers` carries the rendered region |
+| Post-build | `CSP_STALE` | A CSP contribution input (analytics, forms, font delivery, or embeds) changed after the build. Rerun the build entry against the current inputs so `dist/.build-origin.json` records the new `csp` block |
+| Post-build | `HEADERS_STALE` | The built `dist/_headers` is missing, carries no or malformed region markers, or its marked region differs from the writer's render of the current inputs. Rerun the build entry against the current inputs so `dist/_headers` carries the rendered region |
 | Post-build | `HEAD_TAG_MISSING`, `HEAD_TAG_DUPLICATE`, `HEAD_TAG_MISMATCH`, or `HEAD_NOINDEX_TAGGED` | Route the route's canonical, `og:url`, and `twitter:url` head tags through the shared `pageUrl` helper so each emits once on indexable routes and not at all on `noindex` routes, then rerun the canonical Astro build closure |
 | Post-build | `FOUR_OH_FOUR_NOINDEX_MISSING` or `FOUR_OH_FOUR_TAGGED:<tag>` | Rebuild `src/pages/404.astro` so it emits a `noindex` robots meta and no canonical, `og:url`, or `twitter:url` head tags, then rerun the canonical Astro build closure |
 | Post-build | `PAGE_MAP_MISSING`, `PAGE_MAP_SHAPE_MISMATCH`, `PAGE_MAP_MISSING_ROUTE`, `PAGE_MAP_EXTRA_ROUTE`, or `PAGE_MAP_DATA_ROUTE_MISMATCH` | Restore the bindings chain: confirm `page-assembly-finalize` wrote `.page-bindings.json`, installed `page-map-writer.cjs`, and that `astro.config.mjs` carries the `page-map` hook; fix the named binding or data `route` and rerun the canonical Astro build closure. Do not hand-edit `.page-map.json`. |

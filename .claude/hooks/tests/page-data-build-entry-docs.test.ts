@@ -182,12 +182,34 @@ describe('targeted apply rounds carry writer and composition inputs', () => {
 });
 
 describe('build-verify required inputs (criterion: writer and compositions are mandatory)', () => {
-  test('build-verify.md frontmatter requires writer_content_path and composition_maps_path', () => {
+  // writer_content_path is variants-required for the website blueprints (the
+  // mechanism that already existed on main): base-required would break the
+  // advertising-landing-page lane, whose entry skips derivation under
+  // offer_slug. composition_maps_path is already base-required on main. The
+  // dispatch-time supply comes from the website blueprints'
+  // development-build-verify inputs binding both keys.
+  test('build-verify.md variants require writer_content_path for the website blueprints', () => {
     const text: string = read(BUILD_VERIFY);
-    const frontmatter: string = text.slice(0, text.indexOf('---', 4));
-    const requiredBlock: string = frontmatter.slice(frontmatter.indexOf('required:'), frontmatter.indexOf('optional:') === -1 ? frontmatter.length : frontmatter.indexOf('optional:'));
-    expect(requiredBlock).toContain('writer_content_path');
-    expect(requiredBlock).toContain('composition_maps_path');
+    const variantsIndex: number = text.indexOf('variants:');
+    expect(variantsIndex).toBeGreaterThan(-1);
+    const variantsBlock: string = text.slice(variantsIndex, text.indexOf('outputs:'));
+    expect(variantsBlock).toContain('writer_content_path');
+    expect(variantsBlock).toContain('local-business-website');
+    expect(variantsBlock).toContain('national-brand-website');
+    expect(variantsBlock).toContain('ecommerce-website');
+  });
+
+  test('website blueprints bind writer_content_path and composition_maps_path into development-build-verify', () => {
+    for (const blueprint of ['local-business-website.md', 'national-brand-website.md', 'ecommerce-website.md']) {
+      const abs: string = path.join(repoRoot, '.claude', 'workspaces', 'website', 'blueprints', blueprint);
+      const text: string = read(abs);
+      const phaseIndex: number = text.indexOf('name: development-build-verify');
+      expect(phaseIndex, `${blueprint} development-build-verify phase`).toBeGreaterThan(-1);
+      const nextPhase: number = text.indexOf('- name:', phaseIndex + 10);
+      const phaseBlock: string = text.slice(phaseIndex, nextPhase === -1 ? phaseIndex + 900 : nextPhase);
+      expect(phaseBlock, `${blueprint} writer binding`).toContain('writer_content_path');
+      expect(phaseBlock, `${blueprint} compositions binding`).toContain('composition_maps_path');
+    }
   });
 });
 
