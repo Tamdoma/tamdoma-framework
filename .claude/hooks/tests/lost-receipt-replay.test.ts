@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
-import { ledgerConvertedEnv, convertForTest, pushLedgerEvent, readLedgerForTest, seedLedgerEntry } from './harness/ledger-harness';
+import { ledgerConvertedEnv, convertForTest, pushLedgerEvent, readLedgerForTest, seedLedgerEntry, ageSessionFiles, expireCleanupClaims } from './harness/ledger-harness';
 import type { HookStateData } from '../infrastructure/hook-state';
 
 /**
@@ -1054,6 +1054,7 @@ test('lost-stop c2: a ledger event appended between the judged read and the writ
     claimed_at: record.claimed_at,
     completed_at: record.completed_at
   };
+
   // A stop appended after the judged read moved the last event position.
   pushLedgerEvent(SESSION, seed.worker, { kind: 'stop', at: START_AT + 5, outcome: 'terminal' });
   const write = bindAndClaimDispatchAttempt(seed.key, expected);
@@ -1219,6 +1220,116 @@ test('lost-stop c2: a claim waiting on the state lock holds no append lock; a li
   expect(after.agent_id).toBeUndefined();
   expect(after.claimed_at).toBeUndefined();
 }, 90000);
+
+test('lost-stop c2: backup recovery during cleanup never cycles the locks and never drops the pinned ledger', async () => {
+  // B check.review round 5 F10 (#865): the claimant holds hook state
+  // then takes the append lock, while a recorder's cleanup turn holds
+  // the append lock and its backup-recovery write once waited on hook
+  // state — the reverse order, a live cycle. The recovery write timed
+  // out, the sweep read fell back to empty state, and the quiet ledger
+  // still named by the dispatch in the valid backup was deleted. The
+  // preloads gate both processes: the claimant holds state while the
+  // recorder reaches its state read under the append lock.
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2h.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  convertForTest();
+  ageSessionFiles(SESSION, Date.now() - 3_601_000);
+  expireCleanupClaims(Date.now() - 3_601_000);
+
+  // Capture the claim facts before corrupting: any test-process state
+  // read after this point runs backup recovery and, on a cyclic head,
+  // heals the primary before the spawned processes see it.
+  const record = dispatches()[seed.key];
+  const expected = {
+    session_id: record.session_id,
+    opened_at: record.opened_at,
+    tool_use_id: record.tool_use_id,
+    agent_id: seed.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record.claimed_at,
+    completed_at: record.completed_at
+  };
+  const statePath = path.join(orchestratorDir(), '.hook-state.json');
+  fs.copyFileSync(statePath, statePath + '.bak');
+  fs.writeFileSync(statePath, '{"corrupt"');
+  const markDir = path.join(TEMP_ROOT, '.temp', nextId('f10-marks'));
+  fs.mkdirSync(markDir, { recursive: true });
+  const waitMark = (name: string, label: string): Promise<void> => new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => reject(new Error(label)), 20000);
+    const poll = setInterval(() => {
+      if (fs.existsSync(path.join(markDir, name))) {
+        clearInterval(poll);
+        clearTimeout(deadline);
+        resolve();
+      }
+    }, 5);
+  });
+
+  const fixtures = path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/agent-ledger');
+  const env = (extra: Record<string, string>): NodeJS.ProcessEnv => ({
+    ...childEnv(),
+    F10_MARK_DIR: markDir,
+    ...extra
+  });
+  const exitOf = (proc: import('child_process').ChildProcess): Promise<number> => new Promise((resolve) => proc.on('exit', (code) => resolve(code ?? 1)));
+  const claimant = spawn('bun', [
+    '--preload', path.join(fixtures, 'f10-claimant-preload.ts'),
+    path.join(fixtures, 'claim-attempt.ts'),
+    seed.key, JSON.stringify(expected)
+  ], { env: env({ F10_STATE_PATH: statePath, F10_STATE_LOCK: statePath + '.lock' }), cwd: TEMP_ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
+  let claimantOut = '';
+  claimant.stdout.on('data', (d) => { claimantOut += d; });
+  const claimantExit = exitOf(claimant);
+  await waitMark('claimant-held', 'claimant never reached its in-lock state read');
+
+  const stopProc = spawn('bun', [
+    '--preload', path.join(fixtures, 'f10-stop-preload.ts'),
+    STOP_HOOK
+  ], { env: env({ F10_STATE_PATH: statePath, F10_STATE_LOCK: statePath + '.lock' }), cwd: TEMP_ROOT, stdio: ['pipe', 'pipe', 'inherit'] });
+  let stopOut = '';
+  stopProc.stdout.on('data', (d) => { stopOut += d; });
+  const stopExit = exitOf(stopProc);
+  stopProc.stdin.write(JSON.stringify({
+    hook_event_name: 'SubagentStop',
+    session_id: 'sess-f10stop',
+    agent_id: 'w-stop',
+    agent_type: 'worker',
+    last_assistant_message: 'done'
+  }));
+  stopProc.stdin.end();
+  await waitMark('sweep-reading', 'cleanup never reached its state read');
+
+  // Release the reader first. On a cyclic head its recovery write
+  // escalates into the state lock (the EEXIST attempts) while the
+  // claimant still waits at its gate; on a repaired head no such write
+  // runs. The claimant is released once the escalation is observed —
+  // or when none can still appear — so the reverse-order wait is
+  // deterministic instead of a race against its own persist.
+  fs.writeFileSync(path.join(markDir, 'go-read'), '');
+  const attemptsLog = path.join(markDir, 'attempts.log');
+  const escalationDeadline = Date.now() + 1500;
+  for (;;) {
+    const attempts = fs.existsSync(attemptsLog) ? fs.readFileSync(attemptsLog, 'utf8') : '';
+    if (attempts.includes('lock-write-EEXIST') || Date.now() > escalationDeadline) break;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  const goAt = Date.now();
+  fs.writeFileSync(path.join(markDir, 'go'), '');
+
+  const stopCode = await Promise.race([stopExit, new Promise<number>((resolve) => setTimeout(() => resolve(-1), 20000))]);
+  expect(stopCode, `stop exited ${stopCode}: ${stopOut}`).toBe(0);
+  const claimantCode = await Promise.race([claimantExit, new Promise<number>((resolve) => setTimeout(() => resolve(-1), 20000))]);
+  const clog = path.join(markDir, 'claimant.log');
+  console.log('DBG rec:', fs.existsSync(attemptsLog) ? fs.readFileSync(attemptsLog, 'utf8') : 'none', 'cla:', fs.existsSync(clog) ? fs.readFileSync(clog, 'utf8') : 'none', 'elapsed:', Date.now() - goAt);
+  expect(claimantCode, `claimant exited ${claimantCode}: ${claimantOut}`).toBe(0);
+  expect(Date.now() - goAt, 'the claimant finished without waiting out a recovery-write lock timeout').toBeLessThan(4500);
+  const entry = readLedgerForTest(SESSION, seed.worker);
+  expect(entry?.events.map((e) => e.kind), 'the ledger named by the dispatch in the backup survived cleanup').toEqual(['start']);
+  expect(dispatches()[seed.key]).toBeDefined();
+}, 120000);
 
 test('lost-stop c3: closing the first attempt after a second attempt passed keeps units complete and closes the phase', () => {
   resetAll();
