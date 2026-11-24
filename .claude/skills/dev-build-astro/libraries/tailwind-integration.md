@@ -122,7 +122,7 @@ Do not use `dark:bg-*` and `dark:text-*` as independent pairing paths. A `both` 
 - `contentArea.proseClasses` may contain typography and layout utilities plus only the paired semantic roles allowed by its wrapper surface.
 - Use `text-role-body`, `prose-headings:text-role-heading`, and `prose-a:text-role-link` for the normal prose set. Add `text-role-muted` or `text-role-inverse` only when the surface map permits it.
 - Install and register `@tailwindcss/typography` when component-map prose classes use `prose`.
-- Tailwind preflight removes list, heading, link, and blockquote defaults. Restore them through map-specified prose classes or the shared `contentAreaClasses` fallback.
+- Tailwind preflight removes list, heading, link, and blockquote defaults. The shared components-layer link rule (`kit/pattern-link-styles.css`, imported as `link-styles.css`) restores links in running text; restore list, heading, and blockquote defaults through map-specified prose classes or the shared `contentAreaClasses` fallback.
 
 ## CSS Safety
 
