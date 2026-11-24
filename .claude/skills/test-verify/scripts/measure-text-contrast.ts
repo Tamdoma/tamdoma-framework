@@ -67,6 +67,15 @@ interface ElementEvidence {
   pseudoBackgrounds: string[];
 }
 
+interface LinkEvidence {
+  selector: string;
+  excerpt: string;
+  color: string;
+  textDecorationLine: string;
+  blockColor: string;
+  dataSection: string | null;
+}
+
 interface Finding {
   route: string;
   viewport: number;
@@ -117,6 +126,12 @@ function parseCliArgs(argv: string[]): CliArgs {
 // each ancestor layer (including the element itself and <html>) so
 // alpha compositing, gradient/image layers, low-opacity layers, and
 // pseudo-element backgrounds can classify pass versus unresolved.
+// Body-copy containers a text-inline link must sit inside for WCAG 1.4.1 to
+// apply: the canonical link-style rule's :where(...) list minus `main`,
+// which scopes the rule separately. Passed into collectLinkEvidence so the
+// in-page function never closes over module state.
+const LINK_CONTAINERS = 'p, td, th, dd, blockquote, figcaption';
+
 function collectPageEvidence(): ElementEvidence[] {
   const skip = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD', 'TITLE', 'META', 'LINK', 'BR', 'HR']);
   const selectorFor = (element: Element): string => {
@@ -189,6 +204,62 @@ function collectPageEvidence(): ElementEvidence[] {
       ariaHidden,
       layers,
       pseudoBackgrounds
+    });
+  }
+  return results;
+}
+
+// In-page collector for the WCAG 1.4.1 link finding: a text-inline `a[href]`
+// inside `main` and inside a body-copy container (p, td, th, dd, blockquote,
+// figcaption) is in scope. role="button", heading ancestors, and non-inline
+// presentation (block display, painted background, drawn border) exclude a
+// link because those carry their own affordance styling.
+function collectLinkEvidence(containers: string): LinkEvidence[] {
+  const selectorFor = (element: Element): string => {
+    const base = element.id
+      ? element.tagName.toLowerCase() + '#' + element.id
+      : element.tagName.toLowerCase()
+        + (typeof element.className === 'string' && element.className.trim()
+          ? '.' + element.className.trim().split(/\s+/).join('.')
+          : '');
+    const parent = element.parentElement;
+    if (!parent) return base;
+    const siblings = [...parent.children].filter((child) => child.tagName === element.tagName);
+    const index = siblings.indexOf(element) + 1;
+    return base + ':nth-of-type(' + index + ')';
+  };
+  const backgroundAlpha = (value: string): number => {
+    const match = value.match(/rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)/);
+    if (match) return Number.parseFloat(match[1]);
+    return value === 'transparent' ? 0 : 1;
+  };
+  const results: LinkEvidence[] = [];
+  for (const link of document.querySelectorAll('a[href]')) {
+    if (link.closest('main') === null) continue;
+    const container = link.closest(containers);
+    if (container === null) continue;
+    if (link.getAttribute('role') === 'button') continue;
+    if (link.closest('h1, h2, h3, h4, h5, h6') !== null) continue;
+    const computed = getComputedStyle(link);
+    const rect = link.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    if (computed.visibility === 'hidden' || computed.visibility === 'collapse' || computed.display === 'none') continue;
+    if (!computed.display.startsWith('inline')) continue;
+    if (backgroundAlpha(computed.backgroundColor) > 0) continue;
+    const borderStyles = [computed.borderTopStyle, computed.borderRightStyle, computed.borderBottomStyle, computed.borderLeftStyle];
+    if (borderStyles.some((style) => style !== 'none' && style !== 'hidden')) continue;
+    let dataSection: string | null = null;
+    for (let node: Element | null = link; node; node = node.parentElement) {
+      const section = node.getAttribute('data-section');
+      if (section !== null && section !== '') { dataSection = section; break; }
+    }
+    results.push({
+      selector: selectorFor(link),
+      excerpt: (link.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
+      color: computed.color,
+      textDecorationLine: computed.textDecorationLine,
+      blockColor: getComputedStyle(container).color,
+      dataSection
     });
   }
   return results;
@@ -395,6 +466,7 @@ interface ContextLike {
 interface PageLike {
   goto(url: string, options: Record<string, unknown>): Promise<unknown>;
   evaluate<T>(fn: () => T): Promise<T>;
+  evaluate<T>(fn: (arg: string) => T, arg: string): Promise<T>;
 }
 
 async function measure(projectPath: string, distRoot: string, compositionDirs: string[]): Promise<{ exitCode: number; reportPath: string; report: Report }> {
@@ -473,6 +545,7 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
           for (const route of toRun) {
             await page.goto(server.origin + route, { waitUntil: 'load' });
             const evidence = await page.evaluate(collectPageEvidence);
+            const linkEvidence = await page.evaluate(collectLinkEvidence, LINK_CONTAINERS);
             measuredElements += evidence.length;
             ranElements.set(route, (ranElements.get(route) ?? 0) + evidence.length);
             for (const element of evidence) {
@@ -490,6 +563,32 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
                   selector: element.selector, ratio: evaluated.ratio, threshold: evaluated.threshold,
                   state: 'fail', excerpt: element.excerpt, producer
                 });
+              }
+            }
+            for (const link of linkEvidence) {
+              const producer = resolveProducer(compositionRecords, route, link.dataSection);
+              const fail = (reason: string, ratio?: number): Finding => ({
+                route, viewport: viewportWidth, scheme,
+                selector: link.selector, ratio, threshold: 3,
+                state: 'fail', reason, excerpt: link.excerpt, producer
+              });
+              let linkColor: Rgba;
+              let blockColor: Rgba;
+              try {
+                linkColor = parseColor(link.color);
+                blockColor = parseColor(link.blockColor);
+              } catch (error) {
+                findings.push({
+                  route, viewport: viewportWidth, scheme,
+                  selector: link.selector, state: 'unresolved',
+                  reason: error instanceof Error ? error.message : String(error),
+                  excerpt: link.excerpt, producer
+                });
+                continue;
+              }
+              const ratio = Number(contrastRatio(linkColor, blockColor).toFixed(3));
+              if (!link.textDecorationLine.includes('underline') && ratio < 3) {
+                findings.push(fail('WCAG 1.4.1: body link lacks underline and contrasts ' + ratio + ':1 (< 3:1) against its block text', ratio));
               }
             }
           }
