@@ -463,6 +463,46 @@ test('renderer approval refuses when a dist byte changed after the envelope', as
   expect(getCheckpointGate() !== null).toBe(true);
 });
 
+test('renderer approval refuses when a build input changed after the review', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  const personaPath = join(networkArtifactRoot(networkId), 'site-1', '01-persona', 'persona.json');
+  writeJson(personaPath, { edited: true });
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual'
+  });
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_BUILD_INPUTS_STALE');
+  expect(getCheckpointGate() !== null).toBe(true);
+});
+
+test('renderer approval refusal of a blocked readiness names its halt code', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  writeJson(networkDeployReadinessPath(networkId), {
+    overall_status: 'blocked',
+    halt_code: 'BUILD_INPUTS_STALE',
+    network_audit_completed_at: '2026-05-11T00:00:00.000Z'
+  });
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual'
+  });
+  try {
+    await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
+    throw new Error('approval accepted a blocked readiness');
+  } catch (error) {
+    const message = (error as Error).message;
+    expect(message).toContain('SATELLITE_APPROVAL_BLOCKED');
+    expect(message).toContain('BUILD_INPUTS_STALE');
+  }
+  expect(getCheckpointGate() !== null).toBe(true);
+});
+
 test('renderer approval refuses without a review envelope', async () => {
   await writeRendererNetwork();
   setCheckpointGate({

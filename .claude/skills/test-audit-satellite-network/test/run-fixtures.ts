@@ -48,7 +48,7 @@ import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/pa
 import { parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
-import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
+import { currentBuildInputHashes, parseBuildRecord, staleBuildInputs, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { resolveBrowserBinary } from '../../_shared/libraries/page-measure.mjs';
 import { evaluateAttempt, unfinishedUnits } from '../../_shared/scripts/unit-outcomes';
@@ -2744,6 +2744,65 @@ async function run(): Promise<CaseResult[]> {
     const fixture = await runPassingNetwork();
     writeText(join(fixture.site1, '07-build', 'dist', 'index.html'), '<html><body><main>' + siteNav(['/']) + '<p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
+  }));
+
+  // one-build-freshness-rule criterion 1: a hashed input changed after build
+  // halts the comparison with BUILD_INPUTS_STALE naming site, key and route,
+  // and the failure writes blocked readiness carrying the halt code.
+  results.push(await captureCase('build inputs stale: comparison halts BUILD_INPUTS_STALE and readiness is blocked', async () => {
+    const fixture = await runPassingNetwork();
+    const personaPath = join(fixture.site1, '01-persona', 'persona.json');
+    const persona = readJsonFile<Record<string, unknown>>(personaPath);
+    persona.business_name = 'Edited After Build';
+    writeJson(personaPath, persona);
+    try {
+      await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale-input'));
+      fail('comparison did not halt');
+    } catch (error) {
+      if (!(error instanceof AuditHalt)) throw error;
+      if (error.code !== 'BUILD_INPUTS_STALE') fail('expected BUILD_INPUTS_STALE, got ' + error.code + ': ' + error.message);
+      if (!error.message.includes('site-1') || !error.message.includes('persona') || !error.message.includes('network-build')) fail('halt message missing site/key/route: ' + error.message);
+    }
+    const readiness = readJsonFile<{ _schema_version?: string; overall_status?: string; halt_code?: string }>(join(tempRoot, 'network-stale-input', 'network-deploy-readiness.json'));
+    if (readiness._schema_version !== '2.0.0' || readiness.overall_status !== 'blocked' || readiness.halt_code !== 'BUILD_INPUTS_STALE') fail('readiness not blocked with halt code: ' + JSON.stringify(readiness));
+  }));
+
+  // one-build-freshness-rule criterion 1: the same drift halts review-prep
+  // before capture, so the refusal lands ahead of the paid review.
+  results.push(await captureCase('build inputs stale: review-prep halts BUILD_INPUTS_STALE before capture', () => withCaptureStub(async () => {
+    try {
+      const { networkId, networkRoot, controlRoot } = reviewNet('stale-input-2026-q2');
+      await writeReviewNetwork(networkId, controlRoot, [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+      ]);
+      const personaPath = join(networkRoot, 'site-1', '01-persona', 'persona.json');
+      const persona = readJsonFile<Record<string, unknown>>(personaPath);
+      persona.business_name = 'Edited After Build';
+      writeJson(personaPath, persona);
+      try {
+        await prepareRenderedReview(networkId);
+        fail('prepareRenderedReview did not halt');
+      } catch (error) {
+        const message = (error as Error).message;
+        if (!message.includes('BUILD_INPUTS_STALE')) fail('expected BUILD_INPUTS_STALE, got: ' + message);
+        if (!message.includes('site-1') || !message.includes('persona')) fail('halt message missing site/key: ' + message);
+      }
+      if (existsSync(join(networkRoot, '08-review', 'review-manifest.yaml'))) fail('review manifest written despite stale inputs');
+    } finally {
+      cleanupReviewNets();
+    }
+  })));
+
+  // one-build-freshness-rule criterion 2/4: every record a comparison can
+  // reach carries input_hashes computed from the inputs it seeds.
+  results.push(await captureCase('build inputs stay fresh: seeded records carry input hashes computed from seeded inputs', async () => {
+    const fixture = await runPassingNetwork();
+    for (const siteRoot of [fixture.site1, fixture.site2]) {
+      const record = await parseBuildRecord(siteRoot);
+      const stale = await staleBuildInputs(siteRoot, record, record.site_url);
+      if (stale.length > 0) fail(record.site_id + ' seeded record drifts: ' + stale.join(','));
+    }
   }));
 
   results.push(await contentOverlapSensitivityCase(), await contentShingleSuppressionCase(), await emptyContentOverlapCase(), await manifestShingleSelectionCase());
