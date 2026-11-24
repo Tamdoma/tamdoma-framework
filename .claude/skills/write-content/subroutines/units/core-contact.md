@@ -121,7 +121,7 @@ Write every section per `libraries/writer-brief.md`: voice, customer words, fact
 
 Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
-Phone numbers come from `inputs.offices`, and email, address and hours from `inputs.email`, `inputs.address` and `inputs.hours`, copied as written and used when present. Write each `phone` with its `label` when present. When none of these is present, write no contact detail and invent none.
+Phone numbers come from `inputs.offices`, and email, address and hours from `inputs.email`, `inputs.address` and `inputs.hours`, copied as written and used when present. Write each `phone` with its `label` when present.
 
 ### Step 5b: Output Metadata Delimiter
 
