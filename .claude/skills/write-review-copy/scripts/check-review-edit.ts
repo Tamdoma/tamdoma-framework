@@ -343,9 +343,11 @@ const COPY_SHAPE_CODES: ReadonlySet<string> = new Set([
 ]);
 const PAGE_DATA_MISFIT: RegExp = /^PAGE_DATA_MISFIT (\S+) (\S+) (\S+):(\d+) ?(.*)$/;
 const SECTION_FIELD_EMPTY: RegExp = /^SECTION_FIELD_EMPTY: (\S+)\/(\S+):(\S+):(\S+)$/;
-// Member-scoped halts carry "<member-slug> <writer-file>:<line>" at the
-// start of the detail (extract-template-family memberHalt). A HALT line
-// without that prefix is family-wide.
+const DERIVED_MEMBER: RegExp = /^DERIVED \S+\/(\S+)$/;
+// Residual member-scoped halts (the extractor now emits member failures as
+// PAGE_DATA_MISFIT lines, but a HALT naming a member can still arrive) carry
+// "<member-slug> <writer-file>:<line>" at the start of the detail. A HALT
+// line without that prefix is family-wide.
 const MEMBER_HALT: RegExp = /^HALT: \S+: (\S+) (\S+:\d+)/;
 
 const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | undefined): EditFinding[] => {
@@ -407,8 +409,13 @@ const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | 
       );
       // Per-member accounting: every misfit line is attributed to the member
       // page it names, and only a reviewed member's lines become findings. A
-      // member's misfits never mask another member's structural halt.
+      // member's misfits never mask another member's outcome.
       const stderr: string = run.stderr ?? '';
+      const derivedMembers = new Set<string>();
+      for (const line of (run.stdout ?? '').split('\n')) {
+        const derived: RegExpMatchArray | null = line.match(DERIVED_MEMBER);
+        if (derived !== null) derivedMembers.add(derived[1] ?? '');
+      }
       const misfitsByMember = new Map<string, EditFinding[]>();
       let misfitLines = 0;
       for (const line of stderr.split('\n')) {
@@ -448,15 +455,34 @@ const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | 
       // line — or a non-zero run with zero parseable misfit lines at all — is
       // family-wide: stderr passes through verbatim and the run lands as one
       // binding_drift finding naming the family and its first HALT line.
+      const haltedMember: string | undefined = stderr.split('\n')
+        .find((line) => line.startsWith('HALT:'))
+        ?.match(MEMBER_HALT)?.[1];
       const haltLine: string | undefined = stderr.split('\n').find((line) => line.startsWith('HALT:'));
-      const memberScopedHalt: RegExpMatchArray | null = haltLine?.match(MEMBER_HALT) ?? null;
-      if (memberScopedHalt !== null) {
-        if (reviewed(memberScopedHalt[1] ?? '')) {
-          findings.push({ kind: 'binding_drift', page: memberScopedHalt[1] ?? '', detail: haltLine ?? '' });
+      if (haltedMember !== undefined && haltLine !== undefined) {
+        if (reviewed(haltedMember)) {
+          findings.push({ kind: 'binding_drift', page: haltedMember, detail: haltLine });
+          misfitsByMember.set(haltedMember, []);
         }
       } else if (haltLine !== undefined || ((run.status ?? -1) !== 0 && misfitLines === 0)) {
         process.stderr.write(stderr);
         findings.push({ kind: 'binding_drift', page: template.key, detail: haltLine ?? `extractor exited ${run.status ?? 'spawn failure'}` });
+      }
+      // A reviewed member only passes on evidence: when the run ended
+      // abnormally, a member that produced neither a misfit nor a DERIVED
+      // outcome never reached its own derivation — finding at its writer
+      // file's first section marker.
+      if ((run.status ?? -1) !== 0) {
+        for (const member of members) {
+          if (!reviewed(member) || misfitsByMember.has(member) || derivedMembers.has(member)) continue;
+          const relPath: string = pathOf.get(member) ?? '';
+          const anchor: number = websitePage(read(manifest.dir, relPath)).section_marker_lines[0] ?? 1;
+          findings.push({
+            kind: 'binding_drift',
+            page: member,
+            detail: `MEMBER_UNCHECKED ${relPath}:${anchor} the run ended before this member produced an outcome`,
+          });
+        }
       }
     }
   } finally {

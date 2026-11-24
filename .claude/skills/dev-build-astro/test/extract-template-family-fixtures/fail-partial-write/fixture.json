@@ -5,6 +5,7 @@
       "composition": "service.json",
       "expectStatus": "fail",
       "expectIncludes": [
+        "PAGE_DATA_MISFIT UNRESOLVED_CONTENT_SOURCE alarm service-pages/alarm.md:7 hero",
         "PAGE_DATA_MISFIT ORPHAN_CONTENT electrical",
         "EXTRACTED services/plumbing"
       ]
@@ -14,6 +15,7 @@
     "src/data/services/plumbing.json"
   ],
   "absentFiles": [
+    "src/data/services/alarm.json",
     "src/data/services/electrical.json"
   ]
 }

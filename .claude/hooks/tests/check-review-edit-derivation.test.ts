@@ -86,10 +86,17 @@ const orphanSectionPage = (slug: string): string =>
 This section has no composition binding.
 ` + PAGE_TAIL);
 
-// structural halt: the composition binds 'types', the rewrite renamed the
-// section to 'pest-types' -> UNRESOLVED_CONTENT_SOURCE halts the family run.
+// member-scoped structural failure: the composition binds 'types', the
+// rewrite renamed the section to 'pest-types' -> the member reports
+// UNRESOLVED_CONTENT_SOURCE and the rest of the family still derives.
 const renamedSectionPage = (slug: string): string =>
   cleanPage(slug).replace('<!-- section: types -->', '<!-- section: pest-types -->');
+
+// residual family abort: a duplicated section marker throws INVALID_INPUT
+// inside parseWriterSections with no HALT line; the run dies mid-family and
+// any member after it produces no outcome.
+const dupMarkerPage = (slug: string): string =>
+  cleanPage(slug).replace('<!-- section: related -->', '<!-- section: types -->');
 
 // A page with no section markers at all: nothing derives -> the
 // family-wide COMPOSITION_IGNORED halt when every section is conditional.
@@ -293,12 +300,12 @@ test('pass-compositions-manifest: a valid planner manifest does not change the c
   expect(res.stdout).not.toContain('REVIEW_EDIT_FINDING');
 });
 
-describe('fail-mixed-outcomes: one member\'s misfit or halt never masks the selected member\'s report', () => {
-  // alpha's copy_shape misfit prints before beta's structural halt; reviewing
-  // beta surfaces the halt as a binding_drift finding naming beta's writer
-  // file and line — the page's first section marker (the renamed marker
-  // itself, :7) since the section's only source is absent.
-  test('reviewed member\'s binding rename halts after another member\'s misfit', () => {
+describe('fail-mixed-outcomes: one member\'s failure never masks the selected member\'s report', () => {
+  // alpha's copy_shape misfit prints before beta's member-scoped structural
+  // failure; reviewing beta surfaces it as a located binding_drift finding —
+  // the page's first section marker (the renamed marker itself, :7) since
+  // the section's only source is absent.
+  test('reviewed member\'s binding rename reports after another member\'s misfit', () => {
     const { root, target } = buildWorkspace({
       pages: { alpha: brokenCopyPage('alpha'), beta: renamedSectionPage('beta') },
       compositions: {},
@@ -308,14 +315,49 @@ describe('fail-mixed-outcomes: one member\'s misfit or halt never masks the sele
     const res = check(target, before, ['beta']);
     expect(res.status).toBe(1);
     const out = res.stdout + '\n' + res.stderr;
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta HALT: UNRESOLVED_CONTENT_SOURCE: beta service-pages\/beta\.md:7 /m);
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta UNRESOLVED_CONTENT_SOURCE service-pages\/beta\.md:7 /m);
     expect(out).not.toMatch(/^REVIEW_EDIT_FINDING copy_shape alpha/m);
   });
 
+  // The F15 order: the unselected member's structural failure sorts first.
+  // The selected member must still be derived and report its own located
+  // copy finding — and the unselected member's misfit adds no finding.
+  test('an unselected member\'s early failure does not mask the selected member\'s copy finding', () => {
+    const { root, target } = buildWorkspace({
+      pages: { alpha: renamedSectionPage('alpha'), beta: brokenCopyPage('beta') },
+      compositions: {},
+    });
+    const before = join(root, 'before.json');
+    expect(record(target, before, ['beta']).status).toBe(0);
+    const res = check(target, before, ['beta']);
+    expect(res.status).toBe(1);
+    const out = res.stdout + '\n' + res.stderr;
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING copy_shape beta ITEM_FIELD_MISSING \S*beta\.md:\d+/m);
+    expect(out).not.toMatch(/^REVIEW_EDIT_FINDING binding_drift alpha/m);
+    expect(out).not.toMatch(/^REVIEW_EDIT_FINDING binding_drift beta MEMBER_UNCHECKED/m);
+  });
+
+  // A member whose page throws inside the extractor (duplicate section
+  // marker) aborts the run with no HALT line. The selected member sorted
+  // after it never derived: the review must still fail with a located
+  // MEMBER_UNCHECKED finding at that member's first section marker.
+  test('a family abort still fails a selected member that never derived', () => {
+    const { root, target } = buildWorkspace({
+      pages: { alpha: dupMarkerPage('alpha'), beta: cleanPage('beta') },
+      compositions: {},
+    });
+    const before = join(root, 'before.json');
+    expect(record(target, before, ['beta']).status).toBe(0);
+    const res = check(target, before, ['beta']);
+    expect(res.status).toBe(1);
+    const out = res.stdout + '\n' + res.stderr;
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta MEMBER_UNCHECKED service-pages\/beta\.md:7 /m);
+  });
+
   // beta's misfit and delta's reviewed misfit both print before zeta's
-  // member-scoped halt; delta keeps its own finding and the unselected
-  // member's halt produces no finding at all.
-  test('selected member\'s own findings survive a later member\'s structural halt', () => {
+  // member-scoped failure; delta keeps its own finding and the unselected
+  // member's failure produces no finding at all.
+  test('selected member\'s own findings survive a later member\'s structural failure', () => {
     const { root, target } = buildWorkspace({
       pages: {
         beta: brokenCopyPage('beta'),
@@ -334,9 +376,10 @@ describe('fail-mixed-outcomes: one member\'s misfit or halt never masks the sele
     expect(out).not.toContain('HALT:');
   });
 
-  // An unselected member's structural halt does not fail the selected
-  // member's review: a clean selected member exits 0.
-  test('a sibling\'s structural halt does not fail the clean selected member', () => {
+  // An unselected member's structural failure does not fail the selected
+  // member's review: a clean selected member exits 0 only because the run
+  // actually derived it (a DERIVED outcome counts as its completion).
+  test('a sibling\'s structural failure does not fail the clean selected member', () => {
     const { root, target } = buildWorkspace({
       pages: { alpha: renamedSectionPage('alpha'), beta: cleanPage('beta') },
       compositions: {},
@@ -378,6 +421,7 @@ describe('fail-mixed-outcomes: one member\'s misfit or halt never masks the sele
     expect(res.status).toBe(1);
     const out = res.stdout + '\n' + res.stderr;
     expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift proj HALT: COMPOSITION_IGNORED/m);
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift alpha MEMBER_UNCHECKED service-pages\/alpha\.md:\d+ /m);
   });
 
   // a blank shown field is a misfit that carries the member's file:line.

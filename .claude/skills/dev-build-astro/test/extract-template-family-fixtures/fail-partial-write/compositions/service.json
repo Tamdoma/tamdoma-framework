@@ -1,7 +1,7 @@
 {
   "$schema": "template-composition-v1",
   "templateType": "service",
-  "pages": ["plumbing", "electrical"],
+  "pages": ["alarm", "plumbing", "electrical"],
   "contentArea": {
     "sections": [
       {
