@@ -103,6 +103,21 @@ describe('emit-site-chrome', () => {
 		expect('contact' in written.footer).toBe(false);
 	});
 
+	test('resolves the repo-root /.spec/... business root the handoff binds', () => {
+		const business = setupBusiness();
+		const specRoot = mkdtempSync(join(tmpdir(), 'emit-site-chrome-spec-'));
+		cpSync(business, join(specRoot, 'shared', 'business'), { recursive: true });
+		const chrome = seedChrome(business);
+		const result = spawnSync('bun', [SCRIPT, '--site-chrome', chrome, '--business-root', '/.spec/shared/business/'], {
+			encoding: 'utf8',
+			env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot },
+		});
+		expect(result.status, result.stderr).toBe(0);
+		const written = JSON.parse(readFileSync(chrome, 'utf8'));
+		expect(written.contact.offices.map((o: { id: string }) => o.id)).toEqual(['buffalo-ny', 'niagara-falls-ny', 'sanborn-ny']);
+		expect(written.contact.phone).toBe('716-800-2847');
+	});
+
 	test('refuses to invent site-chrome.json when the file is absent', () => {
 		const business = setupBusiness();
 		const chrome = join(business, 'missing.json');
