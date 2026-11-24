@@ -33,7 +33,7 @@ import {
 } from './phase-actor';
 import { checkerProblemGate, findingUnitIds, gateRunCurrent, runCoversFinding } from './residue-triage';
 import { getSkillByName } from './skill-registry';
-import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
+import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakKey, hardBreakProblem, mutateHookStateStrict, readHookState, readHookStateFromDisk, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   AgentLifecycleEntry,
   AgentLifecycleEvent,
@@ -1727,7 +1727,8 @@ export function lifecycleKey(sessionId: string, agentId: string): string {
 
 function ledgerFilesActive(): boolean {
   if (ledgerHintExists()) return true;
-  if (readHookState(true).agent_ledger_converted !== true) return false;
+  // A caller checking the ledger during a mutation may already own the state lock.
+  if (readHookStateFromDisk().state.agent_ledger_converted !== true) return false;
   createLedgerHint();
   return true;
 }

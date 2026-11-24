@@ -27,7 +27,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { claudeDir, specPath } from './paths';
-import { readHookState } from './hook-state-core';
+import { readHookStateFromDisk } from './hook-state-core';
 import type { AgentLifecycleEntry, AgentLifecycleEvent } from './hook-state-core';
 
 export const LEDGER_DIR_NAME = 'agent-ledger';
@@ -621,7 +621,8 @@ export function sweepLedgerSessions(
   const sessionsDir = ledgerSessionsDir();
   if (!fs.existsSync(sessionsDir)) return;
   const named = new Set<string>();
-  for (const dispatch of Object.values(readHookState(true).skill_dispatches ?? {})) {
+  // The sweep can hold the append lock while a claimant owns the state lock.
+  for (const dispatch of Object.values(readHookStateFromDisk().state.skill_dispatches ?? {})) {
     named.add(dispatch.session_id);
   }
   const now = Date.now();

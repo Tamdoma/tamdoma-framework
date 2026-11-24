@@ -890,13 +890,16 @@ export function readHookState(bypassCache = false): HookStateData {
     return cachedState;
   }
   const diskRead = readHookStateFromDisk();
-  // Reads never escalate to the state lock: persisting a backup recovery
-  // here would let a ledger writer holding the append lock wait on a
-  // claimant holding the state lock — the reverse of the claim's order —
-  // and a timed-out write downgrades the read to empty state, so a
-  // cleanup sweep deletes ledger facts still named by the real backup
-  // (#865 F10). The backup read stands on its own; the next ordinary
-  // write re-publishes the primary.
+  if (diskRead.recoveredFromBackup) {
+    try {
+      writeHookState(diskRead.state);
+      return cacheState(diskRead.state, statePath, readAt);
+    } catch (error) {
+      console.error(`[hook-state] Backup recovery failed: ${error instanceof Error ? error.message : String(error)}`);
+      console.error('[hook-state] State corrupted and unrecoverable, resetting to empty');
+      return cacheState({}, statePath, readAt);
+    }
+  }
   return cacheState(diskRead.state, statePath, readAt);
 }
 
@@ -913,7 +916,8 @@ function parseStateFile(filePath: string): HookStateData {
   return normalizeHookState(state);
 }
 
-function readHookStateFromDisk(): HookStateDiskRead {
+/** Read the primary or backup without attempting to restore it on disk. */
+export function readHookStateFromDisk(): HookStateDiskRead {
   const statePath = getStatePath();
   if (!fs.existsSync(statePath)) {
     return { state: {}, recoveredFromBackup: false };
@@ -930,7 +934,7 @@ function readHookStateFromDisk(): HookStateDiskRead {
     console.error('[hook-state] Attempting recovery from backup...');
     try {
       const state = parseStateFile(backupPath);
-      console.error('[hook-state] Recovery successful, restoring from backup');
+      console.error('[hook-state] Read hook state from backup');
       return { state, recoveredFromBackup: true };
     } catch (error) {
       console.error(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
