@@ -10,51 +10,43 @@ inventory:
 local_plans:
   - planning/national-meta-tag-generation
   - planning/national-schema-recommendation
-handoff_id: 44bc7c5d-68f5-4478-aff9-b649ea79c1bf
-route: planning-national
-created: 2026-11-24
 ---
 
-# Execution Log: test-audit-technical-seo (national SEO planning)
+# Execution Log: test-audit-technical-seo, national SEO planning
 
 ## Summary
 
-Planned title, meta description, H1 and JSON-LD for both page-plan routes (`/`, `/solutions/payroll-processing`) of Ledgerline Payroll (B2B, national). The resolved route `planning-national` carried two entries, run in order: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. `check-seo-plan.ts` returned `SEO_PLAN_OK pages=2` (exit 0). `meta-plan-summary.js` returned no `plan_violations`.
+Handoff `95faa189-f6f5-4e7d-948b-c31fc11de11b` (`handoff-v1`, scope `planning`, route `planning-national`). The route carries two entries, run inline in order: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. Inputs resolved: the page plan (2 routes), the wireframes dir (read per route through `read-wireframes.ts`, both exit 0) and the business folder (8 records). `has_ecommerce` is not set, so no ecommerce subroutines ran.
 
-## Startup
-
-- Handoff `/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json` loaded, `$schema: handoff-v1`, scope `planning`.
-- Inputs found: page plan (2 routes), wireframes dir (stems `home`, `solution`), business folder (`business/info.md`, `facts/market.yaml`, `facts/trust.yaml`, `industries/*`, `solutions/*`).
-- `read-wireframes.ts` exit 0 for both routes. `/` is HOME, `/solutions/payroll-processing` is SOLUTION. Both views read `united-states--payroll-services-for-small-business` (query `payroll services for small business`).
-- `has_ecommerce` not set, so no ecommerce subroutines.
+Final verification: `check-seo-plan.ts` printed `SEO_PLAN_OK pages=2` (exit 0). `meta-plan-summary.js` returned `plan_violations: []`.
 
 ## Deliverables
 
 | File | Content |
 |------|---------|
-| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/meta-mapping.md` | Title, description, H1 for 2 routes, Summary table from `meta-plan-summary.js` |
-| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/schema-recommendations.md` | 9 national template graphs, `schema-plan:v1` block (2 routes bound), `schema-sources:v1` block |
+| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/meta-mapping.md` | Title, meta description and H1 for `/` and `/solutions/payroll-processing` |
+| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/schema-recommendations.md` | 9 national templates, `schema-plan:v1` plan (scope `national`, `national-schema-recommendation@1.0.2`) binding 2 routes, `schema-sources:v1` block |
+
+| Route | Template | Title chars | Description chars | Schema |
+|-------|----------|-------------|-------------------|--------|
+| / | HOME | 56 | 153 | Organization (full), WebSite, WebPage, BreadcrumbList |
+| /solutions/payroll-processing | SOLUTION | 59 | 153 | Organization (compact), WebPage, BreadcrumbList, SoftwareApplication |
 
 ## Decisions
 
-1. **Target keyword:** both routes use the view's read query `payroll services for small business`. The solution page title and H1 name its own subject (payroll processing, from the page plan keyword) to stay distinct.
-2. **No geo modifiers:** NY, NJ, PA from `business/info.md` are left out of titles and descriptions per national scope.
-3. **SOLUTION schema type:** SoftwareApplication, because the business is B2B payroll and HR software.
-4. **No `offers`:** no business record holds a price (`pricing_stance` names a model only). A placeholder price would not resolve from records.
-5. **`publisher` replaces `brand`:** `brand` is not a SoftwareApplication property.
-6. **No SearchAction:** the page plan has no site search.
-7. **No FAQPage:** FAQ rich results stopped 2026-05.
-8. **Two-level SOLUTION breadcrumb:** `tree_parent` `/solutions` is not a planned route.
-9. **Route tokens stamped:** `page-name` for both routes, plus `solution-name` and `solution-description` (from `solutions/payroll-processing.md`) for the solution route. `current-url` is not stamped because no record holds the domain.
-
-## Verification
-
-- `bun .claude/skills/test-audit-technical-seo/scripts/check-seo-plan.ts ...` → `SEO_PLAN_OK pages=2`, exit 0.
-- `parseSchemaPlan` → valid plan, 9 templates, 2 routes. Every declared token is used and every used token is declared.
-- Titles 56 and 54 chars. Descriptions 156 and 158 chars. Titles, descriptions and H1s unique.
+1. **Target keyword:** Both routes use the page brief read query "payroll services for small business", per the subroutine rule. The page plan's `keyword` for the solution route is "payroll processing services". Its title and H1 cover both phrases.
+2. **No geographic modifiers:** `business/info.md` names New York, New Jersey and Pennsylvania, and the HOME hero brief repeats them. National scope bars them from titles, descriptions and H1s, so none appear.
+3. **H1 families:** The two routes have different page-plan roles (`home`, `offering`), so each is a family of one. Qualifiers come from records: "HR software" (`business/info.md`), "direct deposit" (`solutions/payroll-processing.md`).
+4. **Description facts:** HOME uses the IRS reporting agent licence and the penalty guarantee (`facts/trust.yaml`). SOLUTION uses pay schedules, direct deposit and payroll tax filing. Both end with the demo call to action from the `demo-cta` section.
+5. **SoftwareApplication for SOLUTION:** B2B rule, and `business/info.md` calls the product software. `publisher` links the Organization because `brand` is not a SoftwareApplication property.
+6. **No `offers`:** `facts/trust.yaml#pricing_stance` gives no price figure. The entity is semantic only until a price is published.
+7. **No SearchAction:** no site search exists in the page plan.
+8. **Two-level SOLUTION breadcrumb:** `/solutions` is a `tree_parent` but not a planned route, so it gets no breadcrumb item.
+9. **No FAQPage:** FAQ rich results stopped in 2026-05. The HOME `faq` section gets no schema entity.
+10. **Unbound templates:** INDUSTRY, RESOURCE, CASE-STUDY, PRICING and the three SECONDARY templates are declared as the subroutine requires. No planned route binds them.
 
 ## Handoff Notes
 
-- Next skill: dev-build-astro.
-- Supply `site-url`, `logo-url` and `social-urls` in the schema facts file before build. No business record holds them.
-- Add `offers` to the SOLUTION template once a price record exists.
+- **Next skill:** dev-build-astro (`meta_mapping_path` to dev-extract-batch, `schema_recommendations_path` to dev-assemble-batch).
+- **Open token values:** No record holds the site URL, logo URL or social profile URLs (`site-url`, `current-url`, `logo-url`, `social-urls`). Supply them at build. Drop `sameAs` if no social profiles exist.
+- **Records gap:** The HOME `services-grid` and `industries-served` sections link solution and industry pages that the page plan does not contain (payroll tax filing, employee onboarding, restaurants, construction contractors). This plan covers only the 2 planned routes.
