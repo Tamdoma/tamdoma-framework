@@ -404,7 +404,7 @@ test('renderer approval halts PURCHASE_CAPS_MISSING when a new affected site is 
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('PURCHASE_CAPS_MISSING');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT, { earlyCheck: alwaysOkEarlyCheck })).rejects.toThrow('PURCHASE_CAPS_MISSING');
   expect(getCheckpointGate() !== null, 'gate stays pending').toBe(true);
   const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
   expect(ledger.purchase_approval === undefined, 'no approval written').toBe(true);
