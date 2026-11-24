@@ -12,6 +12,8 @@ import { load as loadYaml } from 'js-yaml';
 import { parseLogFacts, UnresolvedLogFacts, type LogFactsContext, type LogFactsUnit } from '../../../hooks/infrastructure/log-facts';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { parseSiteReviewValue, parseVarietyFindings, type SiteReview, type VarietyFindings } from '../libraries/satellite-review-records';
+import { checkPageEvidence, isSatellitePageUnit, unitSlug } from '../libraries/page-evidence';
+import { pageBodySha256 } from '../../write-satellite-content/scripts/content-weaver-contract';
 import type { Unit } from './batch-size-fit';
 
 export type UnitDisposition = 'pending' | 'failed' | 'complete' | 'unresolved';
@@ -357,6 +359,7 @@ const domainCheck = (
   kind: UnitKind,
   artifactPaths: string[],
   artifactPath: string | null,
+  pageEvidence?: { slug: string; evidencePath: string; bodySha256: string | null },
 ): { ok: boolean; missing: string[]; review: ParsedReview | null } => {
   const { missing } = artifactRevisionFor(artifactPaths);
   const empty = artifactPaths.filter((path) => {
@@ -365,6 +368,10 @@ const domainCheck = (
   });
   if (missing.length > 0 || empty.length > 0) {
     return { ok: false, missing: [...missing, ...empty], review: null };
+  }
+  if (pageEvidence !== undefined) {
+    const check = checkPageEvidence({ slug: pageEvidence.slug, evidencePath: pageEvidence.evidencePath, pageBodySha256: pageEvidence.bodySha256 });
+    if (!check.ok) return { ok: false, missing: check.reasons, review: null };
   }
   if ((kind === 'extraction-review' || kind === 'satellite-update' || kind === 'rendered-review' || kind === 'rendered-variety') && artifactPath === null) {
     return { ok: false, missing: ['<unit path>'], review: null };
@@ -518,6 +525,23 @@ const evaluateUnits = (
       return existsSync(resolveDeclaredPath(underRoot)) ? underRoot : output;
     });
     const artifactPaths = [...outputs, ...(unitPath !== null ? [unitPath] : [])];
+    // A satellite page unit declares its own truth: evidence_path is hashed
+    // into artifact_revision and content-checked against the live page body,
+    // so a rewritten evidence file voids the unit whatever the log claims.
+    const pageEvidence = manifestUnit !== undefined
+      && isSatellitePageUnit({ ...manifestUnit, skill })
+      ? (artifactPaths.push(String(manifestUnit.evidence_path)), {
+        slug: unitSlug(manifestUnit) as string,
+        evidencePath: String(manifestUnit.evidence_path),
+        bodySha256: unitPath === null ? null : ((): string | null => {
+          try {
+            return pageBodySha256(resolveDeclaredPath(unitPath));
+          } catch {
+            return null;
+          }
+        })(),
+      })
+      : undefined;
     const artifactPath = kind === 'rendered-review' || kind === 'rendered-variety'
       ? reviewArtifactPath(unitPath, outputs)
       : unitPath ?? outputs[0] ?? null;
@@ -528,7 +552,7 @@ const evaluateUnits = (
     if (facts === null || facts.result !== 'done') {
       disposition = facts === null ? 'unresolved' : facts.result === 'failed' ? 'failed' : 'unresolved';
     } else {
-      const check = domainCheck(kind, artifactPaths, artifactPath);
+      const check = domainCheck(kind, artifactPaths, artifactPath, pageEvidence);
       review = check.review;
       missing = check.missing;
       disposition = check.ok ? 'complete' : 'unresolved';
