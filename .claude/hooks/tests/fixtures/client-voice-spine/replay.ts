@@ -82,7 +82,7 @@ export class AllocateRequestError extends Error {
 
 const ALLOCATE_PIPE = /\|\s*bun\b[^|]*allocate-area-facts\.ts/;
 const PRINTF_JSON = /printf\s+'%s'\s+(?:'([^']*)'|"((?:[^"\\]|\\.)*)")\s*$/;
-const SHELL_ASSIGN = /^([A-Za-z_]\w*)='([^']*)'$/gm;
+const SHELL_ASSIGN = /(?:^|[;&]\s*)([A-Za-z_]\w*)='([^']*)'(?=\s*(?:;|&&|$))/gm;
 
 /** A double-quoted printf argument with its \" escapes undone and $NAME / ${NAME} replaced by single-quoted assignments earlier in the command. */
 function expandDoubleQuoted(argument: string, before: string): string {
