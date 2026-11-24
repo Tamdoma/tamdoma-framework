@@ -553,24 +553,25 @@ describe('secondary units', () => {
 });
 
 describe('status units', () => {
-  const statusArgs = (dir: string, members: string[], metaLookup?: string): string[] => [
+  const metaLookupPath: string = join(FIXTURE, 'meta-lookup.json');
+  const statusArgs = (dir: string, members: string[], metaLookup?: string, writerDir: string = WRITER): string[] => [
     '--family', 'pages',
     '--kind', 'status',
     '--members', tmpMembers(dir, members),
-    '--writer-manifest', join(WRITER, 'manifest.yaml'),
-    '--writer', WRITER,
+    '--writer-manifest', join(writerDir, 'manifest.yaml'),
+    '--writer', writerDir,
     ...(metaLookup !== undefined ? ['--meta-lookup', metaLookup] : []),
     '--out', dir,
   ];
 
   test('thank-you and form-error write the fixed binding', () => {
     const dir = tmp();
-    const res = run(statusArgs(dir, ['thank-you', 'form-error'], join(FIXTURE, 'meta-lookup.json')));
+    const lookup: Record<string, { title: string; description: string }> = JSON.parse(readFileSync(metaLookupPath, 'utf8'));
+    const res = run(statusArgs(dir, ['thank-you', 'form-error'], metaLookupPath));
     expect(res.status).toBe(0);
     const thankYou = JSON.parse(readFileSync(join(dir, 'src/data/pages/thank-you.json'), 'utf8')) as Record<string, unknown>;
     expect(Object.keys(thankYou).sort()).toEqual(['block', 'hero', 'home', 'homeHref', 'meta']);
-    const meta = thankYou.meta as { title?: unknown };
-    expect(typeof meta.title).toBe('string');
+    expect(thankYou.meta).toEqual(lookup['/thank-you']);
     const hero = thankYou.hero as { title?: unknown; lead?: unknown };
     expect(hero.title).toBe('Thank You, We Received Your Request');
     expect(String(hero.lead)).toContain('within 15 minutes');
@@ -581,9 +582,26 @@ describe('status units', () => {
     expect(thankYou.homeHref).toBe('/');
 
     const formError = JSON.parse(readFileSync(join(dir, 'src/data/pages/form-error.json'), 'utf8')) as Record<string, unknown>;
+    expect(formError.meta).toEqual(lookup['/form-error']);
     expect(formError.home).toBe('Try the form again');
     expect(formError.homeHref).toBe('/contact');
     expect(typeof (formError.block as { heading?: unknown }).heading).toBe('string');
+  });
+
+  test('a status writer page with one section omits block', () => {
+    const dir: string = tmp();
+    const writerDir: string = join(dir, 'writer');
+    const writerPath: string = 'custom-pages/thank-you.md';
+    mkdirSync(join(writerDir, 'custom-pages'), { recursive: true });
+    const heroOnly: string = readFileSync(join(WRITER, writerPath), 'utf8')
+      .split('<!-- section: location-details -->', 1)[0]!;
+    writeFileSync(join(writerDir, writerPath), heroOnly);
+    tmpManifest(writerDir, [{ unit_id: 'thank-you', path: writerPath, route: '/thank-you' }]);
+
+    const res: RunResult = run(statusArgs(dir, ['thank-you'], metaLookupPath, writerDir));
+    expect(res.status).toBe(0);
+    const data: Record<string, JsonValue> = JSON.parse(readFileSync(join(dir, 'src/data/pages/thank-you.json'), 'utf8'));
+    expect(Object.keys(data).sort()).toEqual(['hero', 'home', 'homeHref', 'meta']);
   });
 
   test('a status writer page change appears in the next run', () => {
