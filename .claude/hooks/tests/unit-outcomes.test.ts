@@ -1,7 +1,33 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, mock, test } from 'bun:test';
 import * as fs from 'fs';
+import * as fsCjs from 'node:fs';
 import * as path from 'path';
+import { load as loadYaml } from 'js-yaml';
 import { createTempProjectRoot } from './harness/temp-project-root';
+
+// The mid-record overwrite reproduction mocks readFileSync before any
+// module under test resolves so the compiled bindings capture the
+// wrapper; armed=false makes every read a pass-through, and only a
+// module that binds the mock (the evaluator) counts against seen.
+const raceRead: { armed: boolean; target: string; validated: boolean; bytes: Buffer | null } = {
+  armed: false, target: '', validated: false, bytes: null,
+};
+const fsReadReal = fsCjs.readFileSync;
+const racingReadFileSync = (...args: Parameters<typeof fsReadReal>): ReturnType<typeof fsReadReal> => {
+  const file = args[0];
+  if (raceRead.armed && file === raceRead.target) {
+    // The validation read asks for utf8; the revision hash reads raw
+    // bytes. The sibling write lands on the raw read after validation.
+    if (args[1] === 'utf8') {
+      raceRead.validated = true;
+    } else if (raceRead.validated && raceRead.bytes !== null) {
+      return raceRead.bytes as ReturnType<typeof fsReadReal>;
+    }
+  }
+  return fsReadReal(...args);
+};
+mock.module('node:fs', () => ({ ...fsCjs, readFileSync: racingReadFileSync }));
+mock.module('fs', () => ({ ...fs, readFileSync: racingReadFileSync }));
 
 const tempRoot = createTempProjectRoot('unit-outcomes-');
 const TEMP_ROOT = tempRoot.root;
@@ -34,6 +60,7 @@ interface UnitSpec {
   path?: string;
   spec_path?: string;
   context_paths?: string[];
+  evidence_path?: string;
   review_only?: boolean;
   review_for?: string;
 }
@@ -54,6 +81,7 @@ function writeManifest(dir: string, units: UnitSpec[], extra = ''): string {
       ...(unit.path === undefined ? [] : ['    path: ' + unit.path]),
       ...(unit.spec_path === undefined ? [] : ['    spec_path: ' + unit.spec_path]),
       ...(unit.context_paths === undefined ? [] : ['    context_paths: [' + unit.context_paths.join(', ') + ']']),
+      ...(unit.evidence_path === undefined ? [] : ['    evidence_path: ' + unit.evidence_path]),
       ...(unit.review_only === true ? ['    review_only: true'] : []),
       ...(unit.review_for === undefined ? [] : ['    review_for: ' + unit.review_for]),
       '    status: pending',
@@ -67,6 +95,7 @@ function writeManifest(dir: string, units: UnitSpec[], extra = ''): string {
 
 interface HandoffSpec {
   id: string;
+  batchId?: string;
   skill: string;
   manifestPath: string;
   assignmentsPath?: string;
@@ -89,7 +118,7 @@ function writeHandoff(dir: string, spec: HandoffSpec): string {
     },
     outputs: { log_path: dir + '/' + spec.id + '.md' },
     work: {
-      batchId: 'b1',
+      batchId: spec.batchId ?? 'b1',
       parallel_max: 4,
       items: spec.unitIds.map((unit_id) => ({
         unit_id,
@@ -167,6 +196,196 @@ function writeVarietyFindings(file: string, hashes: Record<string, string>): voi
     },
   }, null, 2) + '\n');
 }
+
+// unit-complete-by-own-content criteria 1-3 (#800): a write-satellite-batch
+// page unit's own evidence file decides its outcome — a placeholder overwrite
+// recorded complete today because the evaluator never hashed or parsed
+// evidence_path. The unit flips to pending on an overwrite before or after
+// the batch's record; untouched units of both batches stay complete.
+interface SatellitePage { unit_id: string; path: string; spec_path: string; evidence_path: string; }
+
+// Manifest convention: path/spec_path in the worker log are output_dir-
+// relative; evidence_path/spec_path resolve repo-relative or absolute. The
+// manifest `path` here is declared output_dir-relative like the recorded
+// satellite manifests.
+function writeSatellitePage(dir: string, unitId: string, body: string): SatellitePage {
+  const weaver = require('../../skills/write-satellite-content/scripts/content-weaver-contract') as typeof import('../../skills/write-satellite-content/scripts/content-weaver-contract');
+  const siteId = unitId.split('/')[0];
+  const slug = unitId.split('/').slice(1).join('/');
+  const root = path.join(dir, 'out', siteId, '04-content');
+  const pagePath = path.join(root, 'pages', slug + '.md');
+  writeFile(pagePath, weaver.serializeMarkdownDocument({
+    slug,
+    kind: 'article',
+    _schema_version: '2.0.0',
+    title: slug,
+    meta_description: 'Description for ' + slug,
+    schema_payload_path: '02-schema/schema.json',
+    url_path: '/' + slug,
+    _weaver_seed: 'seed',
+    _weaver_skill_version: '0.1.0',
+    _weave_run_id: 'run-1',
+  }, body));
+  const specPath = path.join(root, 'briefs', slug + '.json');
+  writeFile(specPath, '{"s":1}');
+  const evidencePath = path.join(root, 'evidence', slug + '.json');
+  writeSatelliteEvidence(evidencePath, slug, weaver.sha256(weaver.parseMarkdownDocument(fs.readFileSync(pagePath, 'utf8')).body));
+  return { unit_id: unitId, path: siteId + '/04-content/pages/' + slug + '.md', spec_path: specPath, evidence_path: evidencePath };
+}
+
+function writeSatelliteEvidence(evidencePath: string, slug: string, bodyHash: string): void {
+  writeFile(evidencePath, JSON.stringify({
+    _schema_version: '1.0.0',
+    slug,
+    meta_description: 'Description for ' + slug,
+    anchor_judgments_body_sha256: bodyHash,
+    anchor_judgments: [],
+    claim_bindings: [],
+    applied_ideas: [],
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1',
+    generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash },
+  }, null, 2) + '\n');
+}
+
+// A schema-valid placeholder: the worker's overwrite writes both hash fields
+// bound to a body that is not the page's own (#800).
+function placeholderEvidence(evidencePath: string, slug: string): void {
+  writeSatelliteEvidence(evidencePath, slug, sha('placeholder-body-' + slug));
+}
+
+const { main: batchLaneMain } = require('../../skills/_shared/scripts/batch-lane') as typeof import('../../skills/_shared/scripts/batch-lane');
+
+describe('unit-complete-by-own-content: page evidence decides the outcome', () => {
+  test('overwritten evidence before and after recording flips to pending; untouched units stay complete', () => {
+    const dir = scenarioDir('satellite-evidence');
+    const page01 = writeSatellitePage(dir, 'site-a/page-01', 'Body one paragraph.\n');
+    const page02 = writeSatellitePage(dir, 'site-a/page-02', 'Body two paragraph.\n');
+    const page03 = writeSatellitePage(dir, 'site-b/page-03', 'Body three paragraph.\n');
+    const page04 = writeSatellitePage(dir, 'site-b/page-04', 'Body four paragraph.\n');
+    const choiceArtifact = path.join(dir, 'out', 'site-a', '04-content', 'update-choices', 'cycle-1', 'idea-1.json');
+    writeFile(choiceArtifact, '{"c":1}');
+    // A dilutor_choice unit's evidence_path is never read by the evaluator:
+    // the file below can rot and the unit still records and stays complete.
+    const choiceEvidence = path.join(dir, 'out', 'site-a', '04-content', 'evidence', 'choice-1.json');
+    writeFile(choiceEvidence, '{"seed":1}');
+    const batchA = [
+      { ...page01, unit_type: 'article' },
+      { ...page02, unit_type: 'article' },
+      { unit_id: 'site-a/choice-1', unit_type: 'dilutor_choice', path: 'site-a/04-content/update-choices/cycle-1/idea-1.json', evidence_path: choiceEvidence },
+    ] satisfies UnitSpec[];
+    const batchB = [
+      { ...page03, unit_type: 'article' },
+      { ...page04, unit_type: 'article' },
+    ] satisfies UnitSpec[];
+    const manifestPath = writeManifest(dir, [...batchA, ...batchB]);
+    const recordBatch = (batchId: string, units: (UnitSpec & { path: string })[]): UnitOutcome[] => {
+      const skill = 'write-satellite-batch';
+      const handoff = writeHandoff(dir, {
+        id: 'sat-r1-' + batchId, batchId, skill, manifestPath,
+        unitIds: units.map((unit) => unit.unit_id),
+      });
+      const log = writeLog(dir, skill, units.map((unit): LogUnit => ({
+        unit_id: unit.unit_id, result: 'done', outputs: [unit.path],
+      })), 'sat-' + batchId + '.md');
+      return evaluateAttempt(handoff, log);
+    };
+    const syncStatuses = (): Record<string, 'pending' | 'complete'> => {
+      expect(batchLaneMain(['sync', manifestPath])).toBe(0);
+      const manifest = loadYaml(fs.readFileSync(manifestPath, 'utf8')) as {
+        units: { unit_id: string; status: 'pending' | 'complete' }[];
+      };
+      return Object.fromEntries(manifest.units.map(({ unit_id, status }) => [unit_id, status]));
+    };
+
+    const otherOutcomes = recordBatch('b2', batchB);
+    expect(byId(otherOutcomes, page03.unit_id).disposition).toBe('complete');
+    expect(byId(otherOutcomes, page04.unit_id).disposition).toBe('complete');
+
+    // Criterion 1: the placeholder overwrite lands before batch A records.
+    placeholderEvidence(page01.evidence_path, 'page-01');
+    const outcomes = recordBatch('b1', batchA);
+    expect(byId(outcomes, page01.unit_id).disposition).toBe('unresolved');
+    expect(byId(outcomes, page02.unit_id).disposition).toBe('complete');
+    expect(byId(outcomes, 'site-a/choice-1').disposition).toBe('complete');
+    expect(syncStatuses()).toEqual({
+      [page01.unit_id]: 'pending',
+      [page02.unit_id]: 'complete',
+      [page03.unit_id]: 'complete',
+      [page04.unit_id]: 'complete',
+      'site-a/choice-1': 'complete',
+    });
+
+    // Criteria 2 and 3: a post-record overwrite in batch B only voids that page.
+    placeholderEvidence(page03.evidence_path, 'page-03');
+    placeholderEvidence(choiceEvidence, 'choice-1');
+    expect(syncStatuses()).toEqual({
+      [page01.unit_id]: 'pending',
+      [page02.unit_id]: 'complete',
+      [page03.unit_id]: 'pending',
+      [page04.unit_id]: 'complete',
+      'site-a/choice-1': 'complete',
+    });
+  });
+
+  // The sibling-worker overwrite can land between the evaluator's validation
+  // read and its revision hash (#800's record race). The revision must pin
+  // the bytes that were validated, so the overwrite records the failure
+  // instead of recording itself as the new good revision.
+  test('an overwrite between validation and revision is never recorded as the good bytes', () => {
+    const dir = scenarioDir('satellite-race');
+    const page = writeSatellitePage(dir, 'site-r/page-01', 'Raced body.\n');
+    const goodBytes = fs.readFileSync(page.evidence_path);
+    const units: UnitSpec[] = [
+      { unit_id: page.unit_id, unit_type: 'article', path: page.path, spec_path: page.spec_path, evidence_path: page.evidence_path },
+    ];
+    const manifestPath = writeManifest(dir, units);
+    const handoff = writeHandoff(dir, {
+      id: 'sat-r-race', skill: 'write-satellite-batch', manifestPath,
+      unitIds: [page.unit_id],
+    });
+    const log = writeLog(dir, 'write-satellite-batch', [
+      { unit_id: page.unit_id, result: 'done', outputs: [page.path] },
+    ], 'sat-race.md');
+
+    raceRead.armed = true;
+    raceRead.target = page.evidence_path;
+    raceRead.validated = false;
+    raceRead.bytes = Buffer.from(JSON.stringify({
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha('placeholder-body-page-01'),
+      anchor_judgments: [],
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+      generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: sha('placeholder-body-page-01') },
+    }, null, 2) + '\n');
+    let outcomes: UnitOutcome[] = [];
+    try {
+      outcomes = evaluateAttempt(handoff, log);
+    } finally {
+      raceRead.armed = false;
+    }
+    expect(byId(outcomes, page.unit_id).disposition).toBe('complete');
+
+    // The store pinned the validated bytes, so overwriting the file on disk
+    // flips the unit back to pending on the next sync.
+    placeholderEvidence(page.evidence_path, 'page-01');
+    expect(batchLaneMain(['sync', manifestPath])).toBe(0);
+    const manifest = loadYaml(fs.readFileSync(manifestPath, 'utf8')) as {
+      units: { unit_id: string; status: 'pending' | 'complete' }[];
+    };
+    expect(manifest.units.find((unit) => unit.unit_id === page.unit_id)?.status).toBe('pending');
+    const outcomesFile = JSON.parse(fs.readFileSync(path.join(path.dirname(manifestPath), 'unit-outcomes.json'), 'utf8')) as {
+      requests: Record<string, { units: Record<string, { artifact_revision: Record<string, string> }> }>;
+    };
+    const revision = Object.values(outcomesFile.requests).flatMap((request) => Object.values(request.units));
+    expect(revision[0].artifact_revision[page.evidence_path]).toBe(sha(goodBytes.toString('utf8')));
+  });
+});
 
 test.each(['dev-extract-batch', 'write-satellite-batch', 'test-rendered-satellite-batch'])('%s combines explicit mixed review results and retries only unfinished units', (skill: string) => {
   const dir: string = scenarioDir('mixed-review');

@@ -4349,6 +4349,7 @@ describe('predeploy replan route', () => {
       writeJson(join(artifactRoot, 'site-1', '04-content', 'evidence', slug + '.json'), {
         _schema_version: '1.0.0',
         slug,
+        meta_description: 'Description for ' + slug,
         anchor_judgments_body_sha256: bodySha,
         anchor_judgments: bodyLinks(pageBody).map((link, index) => ({
           anchor_text: link.anchor_text,
@@ -4358,6 +4359,7 @@ describe('predeploy replan route', () => {
           session_id: 'session-1',
           tool_use_id: 'toolu-1'
         })),
+        claim_bindings: [],
         applied_ideas: [],
         session_id: 'session-1',
         tool_use_id: 'toolu-1',
@@ -4872,6 +4874,23 @@ describe('predeploy replan route', () => {
       for (const siteId of siteIds) {
         for (const page of sitemapPages(siteId)) {
           pageFileFor(siteId, page);
+          // The page unit's own evidence decides its completion: seed a
+          // stamped, schema-valid file beside the page before the evaluator
+          // records the unit (#800's contract).
+          const pageBody = parseMarkdownDocument(readFileSync(join(artifactRoot, siteId, '04-content', 'pages', page.slug + '.md'), 'utf8')).body;
+          const bodySha = sha256(pageBody);
+          writeJson(join(artifactRoot, siteId, '04-content', 'evidence', page.slug + '.json'), {
+            _schema_version: '1.0.0',
+            slug: page.slug,
+            meta_description: 'Description for ' + page.slug,
+            anchor_judgments_body_sha256: bodySha,
+            anchor_judgments: [],
+            claim_bindings: [],
+            applied_ideas: [],
+            session_id: 'session-1',
+            tool_use_id: 'toolu-1',
+            generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodySha }
+          });
           units.push({
             unit_id: siteId + '/' + page.slug,
             path: '/seo/satellite-network/' + networkId + '/' + siteId + '/04-content/pages/' + page.slug + '.md'

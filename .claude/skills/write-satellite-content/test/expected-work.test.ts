@@ -241,6 +241,7 @@ function writeEvidence(repo: RepoFixture, slug: string, ideaIds: string[] = []):
     meta_description: 'Description for ' + slug,
     anchor_judgments_body_sha256: bodyHash,
     anchor_judgments: judgmentsFor(body),
+    claim_bindings: [],
     applied_ideas: ideaIds.map((idea_id) => ({ cycle_id: 'cycle-1', idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
@@ -372,9 +373,9 @@ describe('finalize reconciles selected work', () => {
     writeLedger(repo, null);
     writeSiteArtifacts(repo);
     const page: string = writePlannedPage(repo);
+    fs.writeFileSync(page, '---\nslug: ' + PLANNED_SLUG + '\n---\n\nA body with missing kind.\n');
     writeEvidence(repo, PLANNED_SLUG);
     writeContentManifest(repo);
-    fs.writeFileSync(page, '---\nslug: ' + PLANNED_SLUG + '\n---\n\nA body with missing kind.\n');
     const manifest: string = path.join(repo.artifact, '_content-manifest.yaml');
     const before: string = fs.readFileSync(manifest, 'utf8');
     const r: RunResult = await runMain(finalizeMain, [NETWORK_ID], runOpts(repo));

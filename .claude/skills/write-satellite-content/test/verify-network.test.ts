@@ -812,7 +812,7 @@ describe('verify-network', () => {
 
   // content-length-caps D1: verify flags only an absent or empty evidence
   // meta_description; a long one carries no finding.
-  test('a long evidence meta_description verifies clean; an empty one flags meta_description_missing_or_invalid', async () => {
+  test('a long evidence meta_description verifies clean; an empty or absent one is schema-invalid evidence', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -848,8 +848,8 @@ describe('verify-network', () => {
     for (const slug of ['page-02', 'page-03']) {
       const entry = envelope.repairs.find((e) => e.unit_id === 'site-1/' + slug) as Record<string, unknown> | undefined;
       expect(entry, slug + ' repair entry').not.toBeUndefined();
-      expect(entry!.kind).toBe('review');
-      expect(entry!.items).toContain('meta_description_missing_or_invalid: meta_description');
+      expect(entry!.kind).toBe('links');
+      expect((entry!.items as string[]).some((item) => item.startsWith('evidence_missing:'))).toBe(true);
     }
   });
 
@@ -994,9 +994,9 @@ describe('verify-network', () => {
     expect(entry.kind).toBe('paragraphs');
     expect(entry.unit_type).toBe('article');
     const items = entry.items as string[];
-    expect(items.length).toBe(2);
+    expect(items.length).toBe(3);
     expect(items.some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
-    expect(items.some((item) => item.startsWith('anchor_judgment_body_mismatch:'))).toBe(true);
+    expect(items.filter((item) => item.startsWith('anchor_judgment_body_mismatch:')).length).toBe(2);
 
     // One repair: the worker resolves every item in draft form (injection
     // re-runs through assembly), records fresh judgments, and assembly runs
@@ -1861,7 +1861,36 @@ describe('verify-network', () => {
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
     const items = repairs[0].items as string[];
-    expect(items).toEqual(['body_hash_mismatch: evidence,manifest body_sha256 stale: body=' + fresh]);
+    expect(items).toEqual([
+      'body_hash_mismatch: evidence body_sha256 stale: body=' + fresh,
+      'body_hash_mismatch: manifest body_sha256 stale: body=' + fresh
+    ]);
+  });
+
+  // The #800 sibling write can rot the evidence stamp while the weave
+  // manifest stays current; the stale committed stamp still gates the
+  // dependent binding and link checks on that body (D12).
+  test('AC3.2 an evidence-only stale generation hash still gates dependent checks', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    const body = BODY + '\nRead [another guide](https://other.example/x) here.\n\n' + FOOTER + '\n';
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    const fresh = pageHash(repo, 'site-1', 'page-01');
+    const stale = hash('stale-body');
+    writeEvidence(repo, 'site-1', 'page-01', { bodyHash: stale, judgmentsHash: fresh });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: fresh, judgmentsHash: fresh }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    const items = repairs[0].items as string[];
+    expect(items).toEqual(['body_hash_mismatch: evidence body_sha256 stale: body=' + fresh]);
   });
 
   // A hand-written evidence file is schema-valid but carries no assembly
@@ -2098,6 +2127,45 @@ describe('verify-network', () => {
     const repairs = readRepairs(repo).repairs;
     expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/page-01']);
     expect((repairs[0].items as string[]).some((item) => item === 'evidence_slug_mismatch: other-page')).toBe(true);
+  });
+
+  // The #800 overwrite writes a whole schema-valid sibling evidence file:
+  // slug, generation hash and judgments all belong to another page. Its
+  // foreign judgment list must not displace the recipient's manifest
+  // judgments, so no anchor_judgment finding can appear beside the
+  // slug/hash findings.
+  test('a sibling evidence overwrite emits slug and hash findings, never a judgment finding', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    const foreignBody = 'Foreign body judging [a link](https://foreign.example/x).\n';
+    const foreignHash = sha256(foreignBody);
+    const evidencePath = path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json');
+    const evidence = JSON.parse(fs.readFileSync(evidencePath, 'utf8')) as Record<string, unknown>;
+    evidence.slug = 'foreign-page';
+    evidence.anchor_judgments = judgmentsFor(foreignBody);
+    evidence.anchor_judgments_body_sha256 = foreignHash;
+    (evidence.generation as Record<string, unknown>).body_sha256 = foreignHash;
+    writeJson(evidencePath, evidence);
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/page-01']);
+    const items = repairs[0].items as string[];
+    const fresh = pageHash(repo, 'site-1', 'page-01');
+    expect(items).toEqual([
+      'evidence_slug_mismatch: foreign-page',
+      'body_hash_mismatch: evidence body_sha256 stale: body=' + fresh,
+      'anchor_judgment_body_mismatch: evidence anchor_judgments_body_sha256 stale: body=' + fresh
+    ]);
   });
 
   test('criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body carries only the kept link refusal', async () => {
@@ -5898,7 +5966,7 @@ describe('topic-facts verify', () => {
     expect(brief.topic_bindings).toEqual([{ fact_id: TOPIC_FACT.id, passage: 'Falls never happen in Summit.' }]);
   });
 
-  test('a present non-array topic_bindings maps to topic_bindings_missing', async () => {
+  test('a present non-array topic_bindings is schema-invalid evidence', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -5913,7 +5981,7 @@ describe('topic-facts verify', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const entry = readRepairs(repo).repairs[0];
-    expect((entry.items as string[]).some((item) => item.startsWith('topic_bindings_missing:'))).toBe(true);
+    expect((entry.items as string[]).some((item) => item.startsWith('evidence_missing:'))).toBe(true);
   });
 
   test('the supplied publisher unlisted passes verify; an unsupplied name still fails unknown_proper_noun', async () => {
@@ -7974,8 +8042,10 @@ describe('page-brief-construction', () => {
     });
     const body: string = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Resource](' + NEW_A + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', body);
+    // A schema-valid stamp bound to a different body lands body-hash items,
+    // so the residual repair unit exists under the shared content check too.
     writeEvidence(repo, 'site-1', 'page-01', {
-      metaDescription: '', ideaIds: ['idea-d1'], cycleId: 'cycle-1'
+      bodyHash: sha256('a body this evidence did not judge'), ideaIds: ['idea-d1'], cycleId: 'cycle-1'
     });
     writeWeaveManifest(repo, 'site-1', [{
       slug: 'page-01', kind: 'article', links: [
@@ -8002,7 +8072,7 @@ describe('page-brief-construction', () => {
     );
     expect(current.pages.find((page) => page.slug === 'page-01')!.dilutors.map((dilutor) => dilutor.url)).toEqual([NEW_A]);
     const repair: ReturnType<typeof readRepairs>['repairs'][number] = readRepairs(repo).repairs.find((entry) => entry.unit_id === 'site-1/page-01')!;
-    expect(repair.items).toContain('meta_description_missing_or_invalid: meta_description');
+    expect((repair.items as string[]).some((item) => item.startsWith('body_hash_mismatch:'))).toBe(true);
     const brief: { dilutors: { url: string; title: string }[] } = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repair), 'utf8'));
     expect(brief.dilutors).toEqual([{ url: NEW_A, title: 'Resource' }]);
   });
@@ -8713,6 +8783,65 @@ describe('finding remedies on repair briefs', () => {
     expect(validateBriefSchema(brief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
   });
 
+  // unit-complete-by-own-content criterion 4 (#800): evidence that fails the
+  // shared content check cannot feed the granular downstream checks — a
+  // schema-invalid placeholder is one evidence_missing item, and a stamped
+  // file hashed against another body emits its own leg beside the manifest's.
+  test('a schema-invalid placeholder evidence file is one evidence_missing item', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha256('placeholder body'),
+      anchor_judgments: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/page-01');
+    expect(entry, 'a repair entry for site-1/page-01 exists').not.toBeUndefined();
+    const items = entry!.items as string[];
+    expect(items.filter((item) => item.startsWith('evidence_missing:')).length).toBe(1);
+    expect(itemCodes(repo, 'site-1/page-01')).not.toContain('generation_missing');
+  });
+
+  test('stamped evidence hashed against another body emits its own body-hash items beside the manifest leg', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    const otherHash = sha256('a body this evidence did not judge');
+    writeEvidence(repo, 'site-1', 'page-01', { bodyHash: otherHash });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: otherHash, judgmentsHash: otherHash }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/page-01');
+    expect(entry, 'a repair entry for site-1/page-01 exists').not.toBeUndefined();
+    const items = entry!.items as string[];
+    const bodyItems = items.filter((item) => item.startsWith('body_hash_mismatch:'));
+    expect(bodyItems.length).toBe(2);
+    expect(bodyItems.some((item) => item.startsWith('body_hash_mismatch: manifest'))).toBe(true);
+    const judgmentItems = items.filter((item) => item.startsWith('anchor_judgment_body_mismatch:'));
+    expect(judgmentItems.length).toBe(2);
+    expect(judgmentItems.some((item) => item.startsWith('anchor_judgment_body_mismatch: manifest'))).toBe(true);
+  });
+
   test('an evidence file without generation lands a generation_missing remedy on the repair brief', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -8734,7 +8863,7 @@ describe('finding remedies on repair briefs', () => {
     });
   });
 
-  test('a stale non-array claim_bindings lands a claim_bindings_missing remedy on the repair brief', async () => {
+  test('a stale non-array claim_bindings is schema-invalid evidence and lands an evidence_missing remedy', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -8748,10 +8877,11 @@ describe('finding remedies on repair briefs', () => {
 
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(itemCodes(repo, 'site-1/page-01')).toContain('claim_bindings_missing');
+    expect(itemCodes(repo, 'site-1/page-01')).toContain('evidence_missing');
+    expect(itemCodes(repo, 'site-1/page-01')).not.toContain('claim_bindings_missing');
     expect(remediesOf(briefFor(repo, 'site-1/page-01'))).toContainEqual({
-      code: 'claim_bindings_missing',
-      remedy: FINDING_RECORDS.claim_bindings_missing.remedy,
+      code: 'evidence_missing',
+      remedy: FINDING_RECORDS.evidence_missing.remedy,
     });
   });
 

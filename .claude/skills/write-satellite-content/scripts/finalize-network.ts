@@ -48,10 +48,12 @@ import {
 } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
+import { checkPageEvidence } from '../../_shared/libraries/page-evidence';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 
 import {
   bodyLinks,
+  pageBodySha256,
   parseMarkdownDocument,
   renderRefusals,
   sha256,
@@ -387,15 +389,15 @@ export async function main(args: string[]): Promise<number> {
   // an assemble here writes page bytes the unit's completion record did not
   // hash, and this run's own sync would flip the unit back to pending while
   // still exiting 0 (#634). Instead this read-only pass collects every
-  // unstamped keep-set page and halts once, before loadSite, sync or any
-  // write, naming the recovery per group. An unstamped draft is found by its
-  // file name, never by the slug inside it; evidence outside the keep-set is
-  // skipped entirely, as before.
+  // keep-set page whose evidence fails the shared check and halts once,
+  // before loadSite, sync or any write, naming the recovery per group. A
+  // failing draft is found by its file name, never by the slug inside it;
+  // evidence outside the keep-set is skipped entirely, as before.
   const keepSets = new Map<string, ReadonlySet<string>>();
   const sitemapSlugSets = new Map<string, ReadonlySet<string>>();
-  const rewriteUnits: string[] = [];
-  const assembleCommands: { slug: string; command: string }[] = [];
-  const missingDrafts: { slug: string; missing: string[] }[] = [];
+  const rewriteUnits: { unit: string; reasons: string[] }[] = [];
+  const assembleCommands: { slug: string; reasons: string[]; command: string }[] = [];
+  const missingDrafts: { slug: string; reasons: string[]; missing: string[] }[] = [];
   for (const siteId of affected) {
     const siteRootAbs = join(artifactRoot, siteId);
     const sitemap = loadSitemap(join(siteRootAbs, '03-ia', 'sitemap.json'));
@@ -407,22 +409,30 @@ export async function main(args: string[]): Promise<number> {
     if (!existsSync(evidenceDir)) continue;
     const selected = new Set(selectedPageSlugs(manifestPath, siteId));
     for (const file of readdirSync(evidenceDir).filter((name) => name.endsWith('.json')).sort()) {
-      const doc = readJsonFile<EvidenceDoc>(join(evidenceDir, file));
       const slug = file.slice(0, -'.json'.length);
       if (!keepSets.get(siteId)!.has(slug)) continue;
-      if (doc.generation !== undefined) continue;
+      let pageHash: string | null;
+      try {
+        pageHash = pageBodySha256(pageFile(contentDir, slug));
+      } catch {
+        pageHash = null;
+      }
+      const check = checkPageEvidence({ slug, evidencePath: join(evidenceDir, file), pageBodySha256: pageHash });
+      if (check.reasons.length === 0) continue;
       const specPath = join(contentDir, 'briefs', slug + '.json');
       const bodyPath = join(contentDir, 'bodies', slug + '.body.md');
       if (selected.has(slug)) {
-        rewriteUnits.push(siteId + '/' + slug);
+        rewriteUnits.push({ unit: siteId + '/' + slug, reasons: check.reasons });
       } else if (existsSync(specPath) && existsSync(bodyPath)) {
         assembleCommands.push({
           slug: siteId + '/' + slug,
+          reasons: check.reasons,
           command: 'bun .claude/skills/write-satellite-content/scripts/assemble-page.ts ' + specPath + ' ' + bodyPath,
         });
       } else {
         missingDrafts.push({
           slug: siteId + '/' + slug,
+          reasons: check.reasons,
           missing: [specPath, bodyPath].filter((file) => !existsSync(file)),
         });
       }
@@ -442,7 +452,7 @@ export async function main(args: string[]): Promise<number> {
     if (rewriteUnits.length > 0) {
       detail.push(
         '  content-manifest units: re-enter at content-writing and re-dispatch these units with the printed rewrite command:',
-        '    ' + rewriteUnits.join(', '),
+        '    ' + rewriteUnits.map((entry) => entry.unit + ' (' + entry.reasons.join(', ') + ')').join(', '),
         '    bun .claude/skills/_shared/scripts/batch-lane.ts rewrite ' +
           [
             manifestPath,
@@ -454,21 +464,21 @@ export async function main(args: string[]): Promise<number> {
             join(rootSpecDir(), 'writing', 'logs', 'write-satellite-batch'),
             'content-writing',
             'write-satellite-batch',
-            '--units ' + rewriteUnits.join(','),
+            '--units ' + rewriteUnits.map((entry) => entry.unit).join(','),
           ].join(' ')
       );
     }
     if (assembleCommands.length > 0) {
       detail.push(
         '  retained keep-set pages with their drafts on disk: run the printed assemble command for each, then rerun finalize:',
-        ...assembleCommands.map((entry) => '    ' + entry.slug + ': ' + entry.command)
+        ...assembleCommands.map((entry) => '    ' + entry.slug + ' (' + entry.reasons.join(', ') + '): ' + entry.command)
       );
     }
     if (missingDrafts.length > 0) {
       detail.push(
         '  retained keep-set pages missing a draft: restore the missing files, or select the page in a new cycle and run content-prep and content-writing before finalizing:',
         ...missingDrafts.map(
-          (entry) => '    ' + entry.slug + ': missing ' + entry.missing.join(', ')
+          (entry) => '    ' + entry.slug + ' (' + entry.reasons.join(', ') + '): missing ' + entry.missing.join(', ')
         )
       );
     }

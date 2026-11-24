@@ -319,6 +319,7 @@ function writeEvidence(
     meta_description: 'Description for ' + slug,
     anchor_judgments_body_sha256: bodyHash,
     anchor_judgments: judgmentsFor(body),
+    claim_bindings: [],
     applied_ideas: (opts.ideaIds ?? []).map((idea_id) => ({ cycle_id: opts.cycleId ?? 'cycle-1', idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
@@ -643,6 +644,48 @@ describe('finalize-network', () => {
   // field claims another page and is never trusted). The printed rewrite line
   // resolves every positional; running it end to end (re-dispatch, worker
   // assembly, evaluateAttempt) completes the unit and the rerun finalizes.
+  // unit-complete-by-own-content criterion 4 (#800): a stamped evidence file
+  // whose hashes cover a different body is a placeholder the old generation
+  // presence check waved through; the shared content check now halts the
+  // selected unit the same way an unstamped draft does.
+  test('a schema-valid evidence file stamped with another body\'s hash halts EVIDENCE_UNSTAMPED', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
+    writeAssemblyBrief(repo, 'site-1', 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    const otherHash = sha256('a body this evidence did not judge');
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: otherHash,
+      anchor_judgments: [],
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'meta-batch-slot-1',
+      tool_use_id: 'batch-1:page-01',
+      generation: { source: 'session', session_id: 'meta-batch-slot-1', tool_use_id: 'batch-1:page-01', body_sha256: otherHash }
+    });
+    const manifestPath = writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+    writePools(repo);
+
+    const before = snapshotTree(contentDir(repo, 'site-1'));
+    const manifestBefore = fs.readFileSync(manifestPath);
+
+    const r = await runFinalize(repo);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('EVIDENCE_UNSTAMPED');
+    expect(r.stderr).toContain('site-1/page-01');
+    expect(r.stderr).toContain('batch-lane.ts rewrite');
+    expectUnchanged(before, snapshotTree(contentDir(repo, 'site-1')));
+    expect(fs.readFileSync(manifestPath)).toEqual(manifestBefore);
+  });
+
   test('an unstamped manifest unit halts EVIDENCE_UNSTAMPED and the printed rewrite recovery completes it', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
