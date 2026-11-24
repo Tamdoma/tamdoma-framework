@@ -67,9 +67,6 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
 ---
 
 <div id="mobile-nav" data-state="closed">
-  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-panel" aria-haspopup="dialog" aria-label="Menu">
-    <span class="menu-btn__lines" aria-hidden="true"><span></span><span></span><span></span></span>
-  </button>
   <div class="typed-mobile-nav__backdrop" data-nav-backdrop></div>
   <div id="mobile-nav-panel" class="typed-mobile-nav__panel" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="typed-mobile-nav__head">
@@ -151,6 +148,9 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
         })}
       </ul>
     </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-panel" aria-haspopup="dialog" aria-label="Menu">
+      <span class="menu-btn__lines" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
   </div>
 </div>
 
@@ -163,6 +163,10 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
     font: inherit;
     color: inherit;
     padding: var(--space-2, 0.5rem);
+    position: absolute;
+    top: 0;
+    right: 100%;
+    visibility: visible;
   }
 
   .menu-btn__lines {
@@ -203,11 +207,9 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
     color: var(--color-text, #111827);
     box-shadow: var(--shadow-drawer, -8px 0 24px rgb(15 23 42 / 0.16));
     transform: translateX(100%);
-    clip-path: inset(0 0 0 100%);
     visibility: hidden;
     transition:
       transform var(--motion-duration-base, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-      clip-path 0s var(--motion-duration-base, 300ms),
       visibility 0s var(--motion-duration-base, 300ms);
   }
 
@@ -221,11 +223,9 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
 
   #mobile-nav[data-state='open'] .typed-mobile-nav__panel {
     transform: none;
-    clip-path: inset(0);
     visibility: visible;
     transition:
-      transform 0s,
-      clip-path var(--motion-duration-base, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      transform var(--motion-duration-base, 300ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
       visibility 0s;
   }
 
@@ -313,8 +313,8 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .typed-mobile-nav__backdrop,
-    .typed-mobile-nav__panel {
+    #mobile-nav[data-state] .typed-mobile-nav__backdrop,
+    #mobile-nav[data-state] .typed-mobile-nav__panel {
       transition-duration: 0s;
       transition-delay: 0s;
     }
@@ -391,7 +391,7 @@ const mobileItems = nav.mobile?.items === 'inherit' || nav.mobile?.items === und
 
         if (event.key === 'Tab') {
           const focusables = Array.from(
-            drawer.querySelectorAll('a[href], button, summary')
+            drawerPanel.querySelectorAll('a[href], button, summary')
           ).filter((el) => el.offsetParent !== null);
 
           if (focusables.length === 0) {
