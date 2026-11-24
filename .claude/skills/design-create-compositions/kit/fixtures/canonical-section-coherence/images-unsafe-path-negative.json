@@ -1,0 +1,27 @@
+{
+  "name": "images-unsafe-path-negative",
+  "productionVariants": ["default", "plumbing"],
+  "expectedHalt": "PATH_SAFETY",
+  "canonicalLinks": {},
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "title": "Home",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-client-gallery",
+        "variant": "base",
+        "shape": "client-gallery",
+        "content_source": "client-gallery",
+        "images": [
+          {
+            "slot": "gallery-1",
+            "media_path": "../escape/project-01.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

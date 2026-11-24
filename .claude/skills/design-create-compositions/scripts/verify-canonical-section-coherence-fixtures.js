@@ -88,6 +88,46 @@ function validateFraming(fixture, section) {
   return null;
 }
 
+function unsafeMediaPath(mediaPath) {
+  const normalized = mediaPath.toLowerCase();
+  if (
+    normalized.includes('../') ||
+    normalized.includes('%2e%2e%2f') ||
+    /^(https?:|data:|javascript:)/i.test(mediaPath) ||
+    !(mediaPath.startsWith('/.spec/') || mediaPath.startsWith('/public/'))
+  ) {
+    return mediaPath;
+  }
+  return null;
+}
+
+function validateImagesStructure(fixture) {
+  for (const section of fixture.composition.sections) {
+    if (section.images === undefined) continue;
+    if (!Array.isArray(section.images)) {
+      return `IMAGES_STRUCTURE: ${section.component}, images must be an array`;
+    }
+    const malformed = section.images.find(
+      (entry) => typeof entry.slot !== 'string' || typeof entry.media_path !== 'string',
+    );
+    if (malformed) {
+      return `IMAGES_STRUCTURE: ${section.component}, images entries must be {slot, media_path} strings`;
+    }
+    const slots = section.images.map((entry) => entry.slot);
+    const duplicate = slots.find((slot, index) => slots.indexOf(slot) !== index);
+    if (duplicate) {
+      return `IMAGES_DUPLICATE_SLOT: ${section.component}, ${duplicate}`;
+    }
+    const unsafe = section.images
+      .map((entry) => unsafeMediaPath(entry.media_path))
+      .find((bad) => bad !== null);
+    if (unsafe) {
+      return `PATH_SAFETY: ${section.component}, ${unsafe}`;
+    }
+  }
+  return null;
+}
+
 function validateVideosStructure(fixture) {
   for (const section of fixture.composition.sections) {
     if (section.videos === undefined) continue;
@@ -112,6 +152,11 @@ function validateVideosStructure(fixture) {
 function validateCanonicalCoherence(fixture) {
   const videosHalt = validateVideosStructure(fixture);
   if (videosHalt) return videosHalt;
+
+  const imagesHalt = validateImagesStructure(fixture);
+  if (imagesHalt) return imagesHalt;
+
+
 
 
   for (const section of fixture.composition.sections) {
@@ -192,6 +237,9 @@ for (const name of [
   'framing-missing-negative',
   'framing-literal-negative',
   'framing-unresolved-negative',
+  'images-malformed-negative',
+  'images-unsafe-path-negative',
+  'images-duplicate-slot-negative',
   'variant-unknown-negative',
   'videos-duplicate-slot-negative',
 ]) {

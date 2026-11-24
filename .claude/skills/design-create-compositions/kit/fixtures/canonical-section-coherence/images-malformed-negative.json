@@ -1,0 +1,27 @@
+{
+  "name": "images-malformed-negative",
+  "productionVariants": ["default", "plumbing"],
+  "expectedHalt": "IMAGES_STRUCTURE",
+  "canonicalLinks": {},
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "title": "Home",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-client-gallery",
+        "variant": "base",
+        "shape": "client-gallery",
+        "content_source": "client-gallery",
+        "images": [
+          {
+            "slot": 1,
+            "media_path": "/public/images/project-01.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
