@@ -50,10 +50,12 @@ The phase handoff is the `composition-maps-finalize` handoff, which carries the 
 | `compositions_dir` | The phase handoff's `inputs.output_path`: the composition deliverables directory holding `custom/<slug>.json`, `templates/<type>.json`, and the planner files. |
 | `manifest_path` | `<compositions_dir>/manifest.yaml`, the planner-written unit manifest. |
 | `batch_assignments_path` | `<compositions_dir>/_batch-assignments.yaml`. |
-| `assignment_manifest_path` | `<compositions_dir>/assignment-manifest.json`, written by the assign step (Step 0) and attached to every mapped `missing_slots` unit. |
+| `assignment_manifest_path` | `<compositions_dir>/assignment-manifest.json`, written by the assign step in Step 0. |
 | `writer_manifest_path` | `<content_path>/manifest.yaml` where `content_path` is the phase handoff's `inputs.content_path`; resolves only when `content_path` is declared and the file exists. |
 | `secondary_path` | `<compositions_dir>/_secondary-units.txt` when the file exists. |
 | `pool_map_path` | `<repo root>/.spec/shared/business/media/web/photo-map.json`; `compositions_dir` sits under `.spec/`, so the repo root is the `.spec` parent reached by walking up from `compositions_dir`. |
+| `photo_map_path` | The repo-rooted `pool_map_path` for the repair worker, or `null` if the file is absent. |
+| `photo_notes_path` | `/.spec/shared/business/media/photos/README.md` under the same repo root, or `null` if the file is absent. |
 | `component_map_path` | The phase handoff's `inputs.component_map` when declared, else `<inputs.component_library_path>/_component-map.json`. |
 | `unit_specs_path` | The phase handoff's optional `inputs.unit_specs_path`: writer unit specs at `<unit_specs_path>/<unit_id>.yaml`. |
 
@@ -91,7 +93,7 @@ Unmappable findings (`kind: unmappable`, fail verdict, no repairs file):
 
 Each composition file is one batch unit. `unit_id` is the file stem: the page slug for `custom/<slug>.json`, the lowercase template type for `templates/<type>.json`. Match the unit on `manifest.yaml` `units[].unit_id` (or the stem of the unit's `path`), preferring the unit whose `path` equals the file's `compositions_dir`-relative path when both match.
 
-A mapped `missing_slots` finding carries the design-compose-batch repair reads: `unit_id`, `kind`, `items`, `unit_type` and `path` from the manifest unit (with `path` relative to `compositions_dir`), plus `content_files`, `component_map_path`, `tokens_path`, and `wireframe_path` copied verbatim from the manifest unit (null `wireframe_path` is preserved as null), plus `assignment_manifest_path` carrying the resolved `<compositions_dir>/assignment-manifest.json` path. `spec_path` resolves first to the writer unit spec `<unit_specs_path>/<unit_id>.yaml` when `unit_specs_path` is declared and the file exists, else to the unit's non-null `wireframe_path`; a unit with neither is unmappable.
+A mapped `missing_slots` finding carries `unit_id`, `kind`, `items`, `unit_type` and `path`, with `path` relative to `compositions_dir`. Copy `content_files`, `component_map_path`, `tokens_path`, and `wireframe_path` from the manifest unit, preserving a null `wireframe_path`. Attach `photo_map_path` and `photo_notes_path` as resolved above. Set `source_paths` to the list of those paths with nulls omitted, using `[]` when neither exists. Resolve `spec_path` to the writer unit spec `<unit_specs_path>/<unit_id>.yaml` when `unit_specs_path` is declared and the file exists. Otherwise use the unit's non-null `wireframe_path`. A unit with neither is unmappable.
 
 ## Process
 
@@ -100,7 +102,7 @@ A mapped `missing_slots` finding carries the design-compose-batch repair reads: 
 Run the startup contract, mint the run directory, and resolve the inputs table. The composition files are the audit targets; the manifest supplies the repair unit fields. Then resolve every declared image slot through the shared stage:
 
 ```bash
-bun .claude/skills/_shared/scripts/image-slot-assignment.ts assign --compositions <compositions_dir> --pool-map <pool_map_path>
+bun .claude/skills/_shared/scripts/image-slot-assignment.ts assign --compositions <compositions_dir>
 ```
 
 Append `--writer-manifest <writer_manifest_path>` and `--secondary <secondary_path>` only when the input resolves. On success, `assign` writes the manifest to `assignment_manifest_path`, prints `{manifest_path, assigned, gaps}`, and exits 0 even when gaps exist. Any other `assign` exit 1 halts `VALIDATION_BLOCKED: anti-ai-design-smell: <stderr>` with that error output: it covers a membership failure (`UNASSIGNED_PAGE` and the other resolver errors), a missing `--writer-manifest`/`--secondary` input while a template composition exists, and unreadable input. Missing reviewed CUSTOM fill bytes exit 1 with `SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path>` on stderr; HALT with that named failure, preserving page, section, slot and source path. After a successful assignment, `check` (the checklist's Image slots row) reads the written manifest.

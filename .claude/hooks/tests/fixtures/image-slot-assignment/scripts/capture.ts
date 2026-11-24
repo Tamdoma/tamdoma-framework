@@ -402,8 +402,8 @@ async function stageAudit(): Promise<void> {
       fail('repairs.json carries no repair units');
     }
     for (const unit of repairs.repairs) {
-      if (typeof unit.assignment_manifest_path !== 'string' || unit.assignment_manifest_path === '') {
-        fail('repair unit missing assignment_manifest_path: ' + JSON.stringify(unit));
+      if (typeof unit.photo_map_path !== 'string' || unit.photo_map_path === '') {
+        fail('repair unit missing photo_map_path: ' + JSON.stringify(unit));
       }
     }
 
@@ -461,7 +461,6 @@ async function stageRepair(): Promise<void> {
         '--compositions', COMP_REL + '/',
         '--writer-manifest', WS_REL + '/deliverables/content/manifest.yaml',
         '--secondary', COMP_REL + '/_secondary-units.txt',
-        '--pool-map', POOL_REL,
       ],
       { cwd: CONSUMER, encoding: 'utf8' },
     );

@@ -411,7 +411,7 @@ describe('criteria 1+2: batch-lane repair gate-log boundary', () => {
   fs.mkdirSync(fixtureRoot, { recursive: true });
   writeFixture('objective.txt', OBJECTIVE);
   // Stub read files the repair skills' batch.reads.repair keys point at.
-  for (const stub of ['reads/tokens.yaml', 'reads/content.md', 'reads/ia.yaml', 'reads/component-map.json', 'reads/wireframe.json', 'reads/assignment-manifest.json']) {
+  for (const stub of ['reads/tokens.yaml', 'reads/content.md', 'reads/ia.yaml', 'reads/component-map.json', 'reads/wireframe.json', 'reads/photo-map.json', 'reads/README.md']) {
     writeFixture(stub, '# stub\n');
   }
   // The gate log shape the updated subroutines describe: DONE facts, no HALT,
@@ -426,7 +426,7 @@ describe('criteria 1+2: batch-lane repair gate-log boundary', () => {
     },
     {
       route: 'composition-maps-impeccable-audit', kind: 'missing_slots', phase: 'composition-maps-impeccable-audit', skill: 'design-compose-batch',
-      finding: { content_files: [rootRef('reads/content.md')], component_map_path: rootRef('reads/component-map.json'), tokens_path: rootRef('reads/tokens.yaml'), wireframe_path: rootRef('reads/wireframe.json'), assignment_manifest_path: rootRef('reads/assignment-manifest.json') },
+      finding: { content_files: [rootRef('reads/content.md')], component_map_path: rootRef('reads/component-map.json'), tokens_path: rootRef('reads/tokens.yaml'), wireframe_path: rootRef('reads/wireframe.json'), photo_map_path: rootRef('reads/photo-map.json'), photo_notes_path: rootRef('reads/README.md'), source_paths: [rootRef('reads/photo-map.json'), rootRef('reads/README.md')] },
     },
   ];
 

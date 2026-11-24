@@ -24,6 +24,16 @@
         "content_mapping": "hero",
         "consumer": "hero",
         "shape": "hero",
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "plumbing": {
+                "media_path": "/.spec/shared/business/media/photos/plumbing-team.jpg"
+              }
+            }
+          }
+        ],
         "background": "",
         "decorations": [],
         "wrapper": null

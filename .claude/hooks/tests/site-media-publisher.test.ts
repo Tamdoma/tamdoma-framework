@@ -1179,14 +1179,18 @@ test('a repair fill and a pool pick sharing one source_path publish one canonica
       slug: 'home',
       sections: [{ order: 1, component: 'comp-hero', images: [
         { slot: 'hero', media_path: key },
-        { slot: 'thumb' },
       ] }],
     });
-    const manifest = assignImageSlots({ compositions_dir: comps, pool_map_path: path.join(spec, PHOTO_MAP) });
-    expect(manifest.slots.map((s) => s.assigned)).toEqual([
-      { source_identity: key, derivative_hash: sha256('source-of-hero/buffalo.jpg'), pool_revision: 'reviewed' },
-      { source_identity: key, derivative_hash: sha256(WEBP_HERO), pool_revision: 'poolrev01' },
-    ]);
+    // Real assign only ever writes reviewed fills now; a stale manifest may
+    // still carry an ordinary pick, so the dedupe stays pinned on a seeded
+    // manifest (reviewed fill + pool pick sharing one source_path).
+    writeJson(comps, 'assignment-manifest.json', {
+      revision: 'seeded',
+      slots: [
+        { page: 'home', section: 'comp-hero', slot: 'hero', assigned: { source_identity: key, derivative_hash: sha256('source-of-hero/buffalo.jpg'), pool_revision: 'reviewed' } },
+        { page: 'home', section: 'comp-hero', slot: 'thumb', assigned: { source_identity: key, derivative_hash: sha256(WEBP_HERO), pool_revision: 'poolrev01' } },
+      ],
+    });
     const proj = makeProject(root);
     const input = { projectPath: proj, specRoot: spec, compositionsDir: comps };
     const mapA = await computeMediaMap(input);

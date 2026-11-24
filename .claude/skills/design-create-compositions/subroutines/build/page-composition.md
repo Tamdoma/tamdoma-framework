@@ -51,13 +51,15 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agen
 | `content_path` | string | Yes | Root content deliverable directory (direct; batch reads the page's `work.items[].content_files` entry instead) |
 | `component_map` | object | Yes | Parsed `_component-map.json` (direct; batch reads `work.items[].component_map_path` file instead) |
 | `design_tokens` | object | Yes | Design system tokens for background/color decisions (direct; batch reads `work.items[].tokens_path` file instead) |
-| `media_path` | string | No | Path to user photos directory (direct; skipped in batch, keep `suggestion` text only) |
+| `media_path` | string | No | Path to user photos directory (direct; batch reads the pool at `work.items[].photo_map_path`) |
 | `mockup_path` | string | No | Path to approved HTML mockup for visual prop extraction (direct) or `work.items[].mockup_path` (batch, nullable) |
 | `output_path` | string | Yes | Where to write composition JSON files |
 | `content_files` | list | Yes (batch) | `work.items[].content_files` list; the page's content file entries |
 | `component_map_path` | string | Yes (batch) | `work.items[].component_map_path` file (`_component-map.json`) |
 | `tokens_path` | string | Yes (batch) | `work.items[].tokens_path` file (`tokens.yaml`) |
 | `wireframe_path` | string | No (batch, nullable) | `work.items[].wireframe_path` file; canonical section order when non-null |
+| `photo_map_path` | string | Yes (batch, nullable) | `work.items[].photo_map_path` — pool map JSON the composer picks from |
+| `photo_notes_path` | string | No (batch, nullable) | `work.items[].photo_notes_path` — `media/photos/README.md` for alt text |
 
 ## Process
 
@@ -82,7 +84,7 @@ For each content section:
    - Child-page listings -> card component matching the child template type (for example service listings -> `comp-block-service-card`, blog listings -> `comp-block-blog-card`). When the component map has a matching card component, prefer it over generic `comp-section-content` for listing sections.
 3. Determine variant (base vs image) based on:
    - Whether the section references images or photos
-   - Whether `media_path` has relevant photos (direct; skipped in batch)
+   - Whether the pool map has a fitting photo (batch) / `media_path` has relevant photos (direct)
    - Whether the component has an image variant
 
 When `work.items[].design_evidence_path` is non-null (batch), read the approved component structure from that file as well; shown props and visual literals follow the approved evidence, never inference.
@@ -112,10 +114,9 @@ Judge the section rhythm per the approved design; there is no alternation mandat
 #### Step 5: Assign Images
 
 For image-variant sections:
-1. Check `media_path` for relevant photos (direct only; skipped in batch)
-2. Assign `media_path` with repo-relative path (direct only; in batch, when `work.items[].mockup_path` is non-null, image slots come from Step 6b mockup enrichment)
-3. Add `suggestion` field describing ideal image (always; in batch, image sections keep `suggestion` text only when `mockup_path` is null)
-4. If no suitable photo exists, use base variant instead
+1. In batch, use the pool entry's `width` and `height` to judge fit and `photo_notes_path`, when present, to judge what the photo shows. In direct mode, look for relevant photos in `media_path`.
+2. In batch, prefix the selected pool entry's `output_path` with `/` and write it as `media_path`. In direct mode, write the selected photo's repo-relative path. Record why the photo fits in the section's `rationale`. When a mockup is provided, fill the image slots identified in Step 6b.
+3. When no photo fits, leave the slot unfilled with a `suggestion` describing the intended image. Use the base variant where the approved design allows it.
 
 #### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
 

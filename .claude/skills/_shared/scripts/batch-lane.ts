@@ -552,7 +552,7 @@ const repair = (args: string[]): number => {
   for (const unit of units) {
     const row = manifestById.get(jqRender(unit.unit_id));
     if (row !== undefined && row.schema_facts !== undefined) unit.schema_facts = row.schema_facts;
-    if (row !== undefined && row.source_paths !== undefined) unit.source_paths = row.source_paths;
+    if (row !== undefined && row.source_paths !== undefined && unit.source_paths === undefined) unit.source_paths = row.source_paths;
     const repairItems = (unit.repair as { items: unknown[] }).items;
     const hasSchemaFinding = repairItems.some((it) => JSON.stringify(it).includes('SCHEMA_'));
     if (hasSchemaFinding && unit.schema_facts === undefined) {

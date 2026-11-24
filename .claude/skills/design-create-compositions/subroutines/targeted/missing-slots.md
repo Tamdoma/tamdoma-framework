@@ -40,12 +40,12 @@ inputs:
 
 A repair unit whose `repair.kind` is `missing_slots`. `repair.items` names the slots the composition is missing; `path` is the existing composition JSON; `spec_path` is the unit spec; `output_path` is where the corrected composition goes.
 
-Image-slot items (`page <page> section <section> slot <slot>: <code>`) are filled from the assignment manifest at `repair.assignment_manifest_path`, never from `suggestion` text. For each item, find the manifest `slots[]` entry matching the item's `page`, `section` and `slot` verbatim.
+For each image-slot item (`page <page> section <section> slot <slot>: <code>`), pick from the client photo pool at the unit's `photo_map_path`. Use the entry's `width` and `height` to judge fit. Prefix its `output_path` with `/` for `media_path`, use `photo_notes_path` for `alt` when the README describes the photo, and record why the photo fits in `rationale`.
 
-- CUSTOM-page items: write `{ "slot": <slot>, "media_path": <assigned.source_identity> }` into the named section's `images[]` — creating `images` when absent; `images` supersedes a singular `image` object, which is left untouched.
-- TEMPLATE-page items: write nothing into the shared template section. A template slot binds per entity through the manifest entry itself — content extraction resolves each member's `images[]` from the manifest, and one entity's `source_identity` written into the shared section would fan that same photo out to every member. Verify the manifest entry exists and report the assignment in the log.
+- CUSTOM-page items: write `{ "slot": <slot>, "media_path": <picked pool path>, "alt": <alt> }` into the named section's `images[]` — creating `images` when absent; `images` supersedes a singular `image` object, which is left untouched.
+- TEMPLATE-page items: write `by_page` member fills only — `{ "slot": <slot>, "by_page": { "<member unit_id>": { "media_path": <picked pool path>, "alt": <alt> } } }` — never the shared section `media_path`: one photo written into the shared section would fan out to every member.
 
-The `section` name is the section's identity: `consumer`, else the scalar `content_source`/`content_mapping`, else `component`, else `section-<order>`. When no manifest entry matches, the slot stays unfilled and is reported in the log.
+The `section` name is the section's identity: `consumer`, else the scalar `content_source`/`content_mapping`, else `component`, else `section-<order>`. When no pool entry fits the slot, the slot stays unfilled and is reported in the log.
 
 1. Read the artifact at `path` and the unit spec at `spec_path`. The spec's contract defines the required slot set and canonical order.
 2. Add only the slots named in `repair.items`, placed in the contract's canonical order and written to the same standard as the surrounding composition.
