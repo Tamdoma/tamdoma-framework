@@ -297,7 +297,23 @@ describe('buffalo snapshot: write mode', () => {
         const meta = data.meta as { title?: unknown; description?: unknown } | undefined;
         expect(typeof meta?.title).toBe('string');
         expect(typeof meta?.description).toBe('string');
-        expect(normalizePage(data)).toEqual(data);
+        // Criterion 11: normalizePage changes no item and no text prop. The
+        // locked walk reader's normalizeEntry synthesizes `blocks: []` on
+        // entries that lack the key; mask only that synthesized field so any
+        // other normalization difference still fails.
+        const normalized = normalizePage(data) as { sections: Record<string, Record<string, unknown>> };
+        const masked = {
+          ...normalized,
+          sections: Object.fromEntries(
+            Object.entries(normalized.sections).map(([key, entry]) => [
+              key,
+              Object.fromEntries(
+                Object.entries(entry).filter(([k, v]) => !(k === 'blocks' && Array.isArray(v) && v.length === 0)),
+              ),
+            ]),
+          ),
+        };
+        expect(masked).toEqual(data);
 
         const items: unknown[] = [];
         walkItems(data, items);
