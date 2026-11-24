@@ -20,7 +20,7 @@ Type these in Claude Code to trigger framework actions.
 
 ### /admin-factory-update
 
-The single framework-update command. One run replaces every framework-owned path with the release snapshot, reinstalls only when the lockfile changed or `node_modules` is absent, and commits. Exits are 0 done or no-op, 2 stopped with a local-edit list, 1 error.
+The single framework-update command. One run replaces every framework-owned path with the release snapshot, reinstalls only when the lockfile changed or `node_modules` is absent, and commits. Exits are 0 done or no-op, 2 stopped with a local-edit list, 1 error. The reinstall runs only at the end of an applied update: it does not run on the "Already at" no-op exit, on `--check`, or on a local-edit stop. A checkout with no root `node_modules` needs `bun install --frozen-lockfile` at the root before other work.
 
 Flags: `--check` previews without writes beyond the fetch and never aborts a merge; `--overwrite` completes a stopped run and records the overwritten edits in the commit body. A stopped run prints `Run /seed-issue with the diff, then rerun with --overwrite`: send the diff first so the fix lands upstream.
 
