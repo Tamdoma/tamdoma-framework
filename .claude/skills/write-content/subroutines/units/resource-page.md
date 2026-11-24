@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single resource page (pillar or spoke article) based on a pre-generated unit spec. Produces one markdown file with educational, value-first content optimized for informational intent and topical authority clustering.
+Writes a single resource page (pillar or spoke article) based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -108,10 +108,13 @@ If required data is missing from unit spec:
 - `unit_id`: Resource slug
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords (informational intent)
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
+- `inputs.seo.keywords`: Target keywords (informational intent) (used when present)
 - `inputs.business.name`: Brand name
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.resource_topic`: Primary topic (render-ready display label)
 - `inputs.resource_type`: "pillar" or "spoke" (optional)
@@ -123,7 +126,6 @@ If required data is missing from unit spec:
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
-- `kit/templates.md`: Resource page skeleton
 
 ## Process
 
@@ -138,10 +140,12 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
-  - inputs.seo.keywords
+  - inputs.seo.h1
   - inputs.business.name
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
   - inputs.resource_topic
 ```
@@ -163,112 +167,9 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Hero Section
+### Step 4: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# [Resource Topic]
-
-[Topic-first hook - state the question or problem the reader has]
-
-[Promise of value: what they will learn by reading this]
-
-[If pillar: scope statement covering all subtopics]
-[If spoke: focused angle statement]
-```
-
-**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
-
-### Step 5: Write Introduction Section
-
-```markdown
-<!-- section: introduction -->
-
-## [Topic Introduction or "What Is [Topic]?"]
-
-[Plain factual definition or context]
-
-[Why this matters - connect to reader's situation]
-
-[Road map of what the article covers]
-```
-
-### Step 6: Write Main Content Sections
-
-**For Pillar Pages:**
-```markdown
-<!-- section: main-content-pillar -->
-
-## [Subtopic 1 Heading]
-[Coverage of the subtopic]
-[Link to spoke article for deeper dive]
-
-## [Subtopic 2 Heading]
-[Comprehensive coverage with examples]
-[Link to spoke article]
-
-## [Subtopic 3 Heading]
-[Comprehensive coverage with data or expert context]
-[Link to spoke article]
-```
-
-**For Spoke Articles:**
-```markdown
-<!-- section: main-content-spoke -->
-
-## [Focused Subtopic Heading]
-[Deep dive into a single aspect]
-[Practical examples and actionable advice]
-
-## [Supporting Section]
-[Additional context or how-to steps]
-```
-
-### Step 7: Write Key Takeaways Section
-
-```markdown
-<!-- section: key-takeaways -->
-
-## Key Takeaways
-
-- [Takeaway 1 - actionable, specific]
-- [Takeaway 2 - actionable, specific]
-- [Takeaway 3 - actionable, specific]
-```
-
-### Step 8: Write Related Resources Section
-
-```markdown
-<!-- section: related-resources -->
-
-## Related Resources
-
-[If pillar: link to all spoke articles in the cluster]
-[If spoke: link back to pillar + link to 2-3 sibling spokes]
-
-[Related solution or product page links where natural]
-```
-
-### Step 9: Write CTA Section
-
-```markdown
-<!-- section: cta -->
-
-[Value-add closing - not hard sell]
-
-[Soft CTA: "Subscribe to our newsletter" / "Download the complete guide" / "Explore related resources"]
-
-[Optional: light product mention if naturally relevant]
-```
-
-### Step 10: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- **Pillar**: link to ALL spoke articles in cluster
-- **Spoke**: link back to pillar page + 2-3 sibling spokes
-- Related solution/product pages where natural
-- Minimum 3 internal links per spoke, 5+ per pillar
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 10b: Output Metadata Delimiter
 
@@ -291,9 +192,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 13: Validate Output
 
 Run validation shortcuts:
-- [ ] Brand mentioned but not dominant (educational tone)
-- [ ] CTA is soft (not hard-sell)
-- [ ] Pillar links to all spokes / Spoke links back to pillar
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 14: Write Output File
 
@@ -310,13 +210,11 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
-- [ ] Pillar-spoke linking correct for resource type
 
 ## Notes
 
 - Produces exactly ONE page per execution
-- Educational tone takes priority over promotional messaging
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)

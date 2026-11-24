@@ -56,7 +56,7 @@ inputs:
 
 ## Purpose
 
-Writes a single product category page based on a pre-generated unit spec. Produces one markdown file with a unique SEO-optimized category description, subcategory links, and product grid guidance. Category descriptions must be unique per category (not templated).
+Writes a single product category page based on a pre-generated unit spec. Produces one markdown file with one section per `inputs.sections` id, in order.
 
 ## When to Use
 
@@ -109,15 +109,18 @@ If required data is missing from unit spec:
 - `unit_id`: Category slug
 - `route`: Route path
 - `inputs.seo.title`: SEO title (from meta-mapping)
-- `inputs.seo.description`: Meta description (from meta-mapping)
-- `inputs.seo.keywords`: Target keywords (e.g. "[category name]", "shop [category]")
+- `inputs.seo.h1`: Hero H1 (meta-mapping)
+- `inputs.seo.description`: Meta description (from meta-mapping) (used when present)
+- `inputs.seo.keywords`: Target keywords (used when present)
 - `inputs.business.name`: Brand/store name
-- `inputs.sections`: Required sections list (from wireframes)
+- `inputs.sections`: Ordered section ids (from wireframes)
+- `inputs.page_brief`: Stem blocks, prohibited topics and prohibited sections
+- `sections.<id>.brief`: Per-section brief (`required_topics`, `resolution_brief`, `word_ceiling`, optional `heading_directive`)
 - `inputs.internal_links`: Links to include (from IA)
-- `inputs.category_name`: Category display name
-- `inputs.category_hierarchy`: Breadcrumb path (e.g. Home > Department > Category)
+- `inputs.category_name`: Category display name (render-ready display label)
+- `inputs.category_hierarchy`: Breadcrumb path (e.g. Home > Department > Category) (used when present)
 - `inputs.subcategories`: Child categories with names and routes (optional)
-- `inputs.category_description_points`: Key points to cover in the category description
+- `inputs.category_description_points`: Key points to cover in the category description (used when present)
 - `inputs.product_grid_guidance`: Notes on product grid layout (optional)
 - `inputs.filter_sort_guidance`: Filter and sort options to describe (optional)
 - `inputs.related_categories`: Related category links (optional)
@@ -126,7 +129,6 @@ If required data is missing from unit spec:
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: Unit type map and quick checks
 - `kit/contracts.md`: Page structure rules
-- `kit/templates.md`: Category page skeleton
 
 ## Process
 
@@ -140,14 +142,14 @@ Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Ve
 ```yaml
 required:
   - inputs.seo.title
-  - inputs.seo.description
-  - inputs.seo.keywords
+  - inputs.seo.h1
   - inputs.business.name
+  - inputs.voice
   - inputs.sections
+  - sections.<id>.brief
+  - inputs.page_brief
   - inputs.internal_links
   - inputs.category_name
-  - inputs.category_hierarchy
-  - inputs.category_description_points
 ```
 
 **If any required field is missing or null:**
@@ -167,109 +169,9 @@ Follow `libraries/writer-brief.md` for every section below: voice, customer word
 
 Apply the files in `inputs.voice.sources` (the first entries of the unit's `source_paths`), read whole and in order, per `libraries/writer-brief.md` § Voice. When `sources` is empty, write plainly under the recorded `neutral_draft_approval` and name it in the log.
 
-### Step 4: Write Category Hero Section
+### Step 4: Write the Page
 
-```markdown
-<!-- section: hero -->
-
-# [Category Name]
-
-[Breadcrumb: Home > [Department] > [Category]]
-
-[Category-first hook — what this category offers and why to shop here]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 5: Write Category Description Section
-
-```markdown
-<!-- section: category-description -->
-
-## [Category Name] at [Brand]
-
-[Unique category description]
-
-[What types of products are in this category]
-
-[Who shops this category and what they are looking for]
-
-[Quality, selection, or value differentiators]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-**Critical:** Each category description must be unique. Do NOT use a templated fill-in-the-blank approach. Write original copy tailored to the specific category.
-
-### Step 6: Write Subcategory Links Section (If Applicable)
-
-```markdown
-<!-- section: subcategory-links -->
-
-## Browse [Category Name]
-
-- [Subcategory 1](/route) — [brief description]
-- [Subcategory 2](/route) — [brief description]
-- [Subcategory 3](/route) — [brief description]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 7: Write Product Grid Guidance
-
-```markdown
-<!-- section: product-grid -->
-
-## [Category Name] Products
-
-[Guidance for product grid component: default sort order, products per row, pagination]
-
-[Featured or promoted products to highlight if specified]
-```
-
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
-
-### Step 8: Write Filter/Sort Guidance (If Applicable)
-
-```markdown
-<!-- section: filter-and-sort -->
-
-[Available filters: price range, brand, material, size, color, rating]
-
-[Default sort: recommended / best-selling / newest]
-
-[Filter display guidance for development handoff]
-```
-
-### Step 9: Write Related Categories Section
-
-```markdown
-<!-- section: related-categories -->
-
-## Related Categories
-
-[Link to sibling categories or complementary departments]
-```
-
-### Step 10: Write CTA Section
-
-```markdown
-<!-- section: cta -->
-
-[Soft CTA encouraging browsing or shopping]
-
-[Seasonal or promotional callout if applicable]
-```
-
-### Step 11: Add Internal Links
-
-Insert links from `inputs.internal_links`:
-- Subcategory pages
-- Featured product pages
-- Parent department page
-- Buying guides relevant to this category
-- Related categories
-- Minimum 3 internal links
+Write the hero and every other section per `libraries/writer-brief.md` § 4, from `inputs.sections` and the section briefs, placing `inputs.internal_links` per § 7. This file adds no section and no heading.
 
 ### Step 11b: Output Metadata Delimiter
 
@@ -292,9 +194,8 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 ### Step 14: Validate Output
 
 Run validation shortcuts:
-- [ ] Category description is unique (not templated)
-- [ ] Breadcrumb hierarchy present
-- [ ] At least 3 internal links
+- [ ] H1 equals `inputs.seo.h1` verbatim
+- [ ] One section per `inputs.sections` id, in order
 
 ### Step 15: Write Output File
 
@@ -311,13 +212,11 @@ Set unit status to `complete` in manifest (direct dispatch only; batch workers s
 
 ## Validation
 
-- [ ] All required sections present
+- [ ] One section per `inputs.sections` id, in order
 - [ ] No placeholder text
 - [ ] Manifest updated (direct dispatch only)
-- [ ] Category description is unique (not templated copy)
 
 ## Notes
 
 - Produces exactly ONE page per execution
 - Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
-- Category descriptions MUST be unique per category — no fill-in-the-blank templates
