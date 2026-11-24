@@ -221,6 +221,18 @@ test("happy path converts the fixture", async () => {
   expect(layout).toContain('lang = "hr"');
 }, 120000);
 
+test("a layout-mounted overlay component keeps its mount in the converted layout", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const { exitCode } = runStdout(baseArgs(projectDir));
+  expect(exitCode).toBe(0);
+  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  // The fixture mounts ActionBar in its BaseLayout but carries no ContactPopup
+  // import: the converted layout keeps the ActionBar mount and drops only the
+  // overlays the static layout did not mount.
+  expect(layout).toContain("ActionBar");
+  expect(layout).not.toContain("ContactPopup");
+}, 120000);
+
 test("sender name and admin siteName fill from the site title, including $&, across reruns", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");

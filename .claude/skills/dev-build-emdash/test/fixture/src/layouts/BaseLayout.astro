@@ -3,6 +3,7 @@ import '../styles/app.css';
 import Header from '../components/Header.astro';
 import MobileNav from '../components/MobileNav.astro';
 import Footer from '../components/Footer.astro';
+import ActionBar from '../components/ActionBar.astro';
 interface Props {
   title: string;
   description?: string;
@@ -31,5 +32,6 @@ const fullTitle = title + ' | ' + siteTitle;
 <header><Header /><MobileNav /></header>
 <main id="main-content"><slot /></main>
 <footer><Footer /></footer>
+<ActionBar />
 </body>
 </html>
