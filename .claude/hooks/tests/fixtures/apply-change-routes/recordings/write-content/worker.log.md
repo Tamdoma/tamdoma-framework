@@ -10,17 +10,17 @@ local_plans:
 
 ## Summary
 
-Rewrote the drain-clearing speed sentence in the first paragraph of drain-cleaning.md. "Our licensed plumbers clear drains fast." now reads "Our licensed plumbers clear drains same-day." The rest of the page is unchanged.
+Rewrote the drain-speed sentence in the first paragraph of drain-cleaning.md to "Our licensed plumbers clear drains same-day."
 
 ## Deliverables
 
-.temp/apply-change-proof/writing/pages/drain-cleaning.md
+- .temp/apply-change-proof/writing/pages/drain-cleaning.md
 
 ## Decisions
 
-- Replaced only the word "fast" with "same-day" so the sentence matches the requested text.
-- The following sentence ("Call today for same-day service.") was outside the requested passage and stays as is.
-- The page has no approved markers and no `<!-- METADATA -->` section, so no approved text was touched.
+- Replaced only "fast" with "same-day" in the sentence "Our licensed plumbers clear drains fast."
+- Left the next sentence ("Call today for same-day service.") unchanged, as the objective limits the change to the speed sentence.
+- No approved-text markers on the page, so none were touched.
 
 ## Affected Files
 
@@ -28,4 +28,4 @@ Rewrote the drain-clearing speed sentence in the first paragraph of drain-cleani
 
 ## Handoff Notes
 
-None.
+- The following sentence now repeats "same-day" ("Call today for same-day service."). It was out of scope, so it is unchanged.
