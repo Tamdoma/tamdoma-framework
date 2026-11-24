@@ -1,128 +1,141 @@
 read: buffalo-new-york-united-states--bed-bug-exterminator
 call:
   use: sections
-  rationale: Only two usable page-1 results, but six usable digests agree on core bed bug subjects (signs, treatment process, heat versus chemical, prevention, safety). That is enough to say what a bed bug page should hold.
+  rationale: Only two usable page-1 results, but six usable digests repeat clear bed bug subjects (signs, treatment methods, process, prevention, safety), so the digests still show what these pages should hold.
 topics:
-  - topic: What bed bug treatment involves
-    service: bed-bugs
-    heading_ids: [142979006139001b.1, 8027f4f656f5075f.1, f1f538cd870be21c.1, feea06e000049228.12]
-    resolution_brief: What professional bed bug treatment is and why bed bugs are hard to clear without it.
-    required_topics:
-      - How bed bugs spread and hide
-      - Why infestations grow quickly
-  - topic: Bed bug facts
-    service: bed-bugs
-    heading_ids: [feea06e000049228.15, f1f538cd870be21c.2]
-    resolution_brief: Basic facts about bed bugs and why they matter in Buffalo homes.
-    required_topics:
-      - Life cycle and hiding spots
-      - How they travel on luggage, clothing and furniture
-  - topic: Signs of bed bugs
+  - topic: Signs of a bed bug infestation
     service: bed-bugs
     heading_ids: [142979006139001b.6, 8027f4f656f5075f.5, f1f538cd870be21c.3, f1f538cd870be21c.14]
-    resolution_brief: How to recognize a bed bug problem before it spreads.
+    heading_directive: Lead with what the reader can check for themselves.
+    resolution_brief: Help the reader confirm whether they have bed bugs before calling.
     required_topics:
       - Bites and welts
-      - Stains and shed skins on bedding
-      - Where to check
+      - Stains, shed skins and live bugs
+      - Where to look on mattresses and furniture
+  - topic: How bed bugs spread and where they hide
+    service: bed-bugs
+    heading_ids: [feea06e000049228.15]
+    resolution_brief: Explain how bed bugs travel into homes and where they hide once inside.
+    required_topics:
+      - Luggage, clothing and used furniture
+      - Mattress seams, bed frames and nearby furniture
+      - Bed bug life cycle basics
   - topic: What to do if you suspect bed bugs
     service: bed-bugs
-    heading_ids: [feea06e000049228.16]
-    resolution_brief: The first steps to take after finding signs of bed bugs.
+    heading_ids: [feea06e000049228.16, f1f538cd870be21c.15]
+    resolution_brief: Tell the reader what to do right away and what to avoid so the problem does not spread.
     required_topics:
-      - What not to move or throw out
-      - Containing the problem before treatment
-  - topic: Bed bug treatment process
+      - Steps to take immediately
+      - Mistakes that spread bed bugs
+      - When the situation is urgent
+  - topic: Why bed bugs need professional treatment
     service: bed-bugs
-    heading_ids: [142979006139001b.3, 142979006139001b.4, 8027f4f656f5075f.2, feea06e000049228.7, feea06e000049228.14, feea06e000049228.17, f1f538cd870be21c.5]
-    resolution_brief: What happens from inspection through treatment and confirmation.
+    heading_ids: [f1f538cd870be21c.2, feea06e000049228.9, 142979006139001b.1, 8027f4f656f5075f.1]
+    resolution_brief: Explain why bed bugs are hard to eliminate without professional treatment.
     required_topics:
-      - Inspection
-      - Treatment steps
-      - Checking that the infestation is gone
-  - topic: Heat versus chemical treatment
+      - Resistance and hiding behavior
+      - Why DIY attempts often fail
+  - topic: Bed bug treatment methods
     service: bed-bugs
     heading_ids: [5e7a3a40272c8880.1, feea06e000049228.3, feea06e000049228.4, feea06e000049228.5, feea06e000049228.6]
-    resolution_brief: How heat, chemical and low-toxicity methods compare for bed bugs.
+    heading_directive: Compare the main treatment types side by side.
+    resolution_brief: Explain the main bed bug treatment types and how they differ, in general terms.
     required_topics:
-      - Why heat reaches all life stages
-      - Where chemical treatment fits
-      - Trade-offs of each method
+      - Heat treatment and why heat kills all life stages
+      - Chemical treatment
+      - Low-toxicity options
+  - topic: Bed bug treatment process
+    service: bed-bugs
+    heading_ids: [142979006139001b.3, 142979006139001b.4, 8027f4f656f5075f.2, feea06e000049228.7, feea06e000049228.14, feea06e000049228.17, f1f538cd870be21c.1, f1f538cd870be21c.5]
+    resolution_brief: Show the reader the general steps of a bed bug job from inspection to clearance.
+    required_topics:
+      - Inspection
+      - Preparing the home
+      - Treatment
+      - Confirming the infestation is gone
   - topic: Preventing bed bugs
     service: bed-bugs
     heading_ids: [142979006139001b.7]
-    resolution_brief: How to avoid bringing bed bugs home or getting them back.
+    resolution_brief: Give the reader practical ways to avoid bringing bed bugs home again.
     required_topics:
-      - Travel and used furniture habits
-      - Checking after a stay away
-  - topic: Pet and child safety of treatments
-    service: bed-bugs
-    heading_ids: [142979006139001b.8, f1f538cd870be21c.13]
-    resolution_brief: Whether bed bug treatments are safe for children and pets and what precautions apply.
-    required_topics:
-      - Product safety
-      - Precautions during treatment
-  - topic: Bed bug FAQ
+      - Travel precautions
+      - Checking used furniture
+  - topic: Bed bug treatment questions
     service: bed-bugs
     heading_ids: [f1f538cd870be21c.6]
-    resolution_brief: Short answers to common questions before booking bed bug treatment.
+    resolution_brief: Answer the common questions people ask about bed bug treatment.
     required_topics:
       - How long treatment takes
-      - How to prepare a room
-  - topic: Ownership and years in business
-    heading_ids: [feea06e000049228.2, feea06e000049228.8]
-    resolution_brief: Who owns the business and how long it has worked on bed bugs.
+      - Whether you can stay home during treatment
+      - Whether furniture must be thrown out
+  - topic: Treatment safety for kids and pets
+    service: bed-bugs
+    heading_ids: [142979006139001b.8, f1f538cd870be21c.13]
+    resolution_brief: Resolve whether the reader's household can stay safe during and after bed bug treatment.
     required_topics:
-      - Owner background
-      - Years in business
-  - topic: Technician expertise
-    heading_ids: [142979006139001b.2, 8027f4f656f5075f.3, 8027f4f656f5075f.4, feea06e000049228.9]
-    resolution_brief: What training, licensing and experience the technicians bring.
-    required_topics:
-      - Licensing and insurance
-      - Bed bug experience
-  - topic: Free quote and pricing
-    heading_ids: [142979006139001b.5]
-    resolution_brief: Whether a quote is free and how bed bug pricing is set.
-    required_topics:
-      - Quote cost
-      - What drives the price
-  - topic: Response time and hours
-    heading_ids: [e45206efbc03d0f8.1, f1f538cd870be21c.15, f1f538cd870be21c.8, f1f538cd870be21c.18]
-    resolution_brief: How quickly a visit can happen and when service is available.
-    required_topics:
-      - Urgent requests
-      - Service hours
+      - Product safety questions
+      - Precautions around children and pets
   - topic: Follow-up visits
+    service: bed-bugs
     heading_ids: [f1f538cd870be21c.10]
-    resolution_brief: Whether follow-up visits are part of bed bug service and when they happen.
+    resolution_brief: Resolve whether a bed bug job includes a return check to confirm results.
     required_topics:
-      - Timing of follow-up
+      - Return visit to verify results
   - topic: Discreet service
+    service: bed-bugs
     heading_ids: [f1f538cd870be21c.9]
-    resolution_brief: Whether visits can be kept low-profile for tenants, guests or neighbors.
+    resolution_brief: Resolve whether the reader's privacy is respected during a visit.
     required_topics:
-      - Low-profile visits
+      - Privacy during service visits
+  - topic: Hours and response times
+    service: bed-bugs
+    heading_ids: [e45206efbc03d0f8.1, f1f538cd870be21c.8]
+    resolution_brief: Resolve how quickly the reader can get help and when the business can be reached.
+    required_topics:
+      - Business hours
+      - Scheduling speed
+  - topic: Free quotes
+    service: bed-bugs
+    heading_ids: [142979006139001b.5]
+    resolution_brief: Resolve whether the reader can get a quote before committing.
+    required_topics:
+      - Quote policy
+  - topic: Ownership and experience
+    service: bed-bugs
+    heading_ids: [feea06e000049228.2, feea06e000049228.8, 8027f4f656f5075f.3, 8027f4f656f5075f.4, 142979006139001b.2]
+    resolution_brief: Resolve who the reader would be hiring, including ownership, local presence and experience.
+    required_topics:
+      - Ownership and years in business
+      - Licensing and insurance
+  - topic: Customer reviews
+    service: bed-bugs
+    heading_ids: [5e7a3a40272c8880.2]
+    resolution_brief: Show the reader what past customers say about bed bug service.
+    required_topics:
+      - Customer testimonials
   - topic: Property types served
+    service: bed-bugs
     heading_ids: [feea06e000049228.13, f1f538cd870be21c.16, f1f538cd870be21c.17]
-    resolution_brief: Which kinds of property bed bug service covers.
+    resolution_brief: Resolve whether the reader's property type is covered.
     required_topics:
       - Homes
       - Apartments and rentals
-      - Hotels, dorms and businesses
-  - topic: Service area around Buffalo
-    heading_ids: [feea06e000049228.10, feea06e000049228.11, f1f538cd870be21c.4, f1f538cd870be21c.11, f1f538cd870be21c.12]
-    resolution_brief: Which towns around Buffalo are covered and where the office is.
+      - Hotels, dorms and food businesses
+  - topic: Bed bug service area
+    service: bed-bugs
+    heading_ids: [feea06e000049228.10, feea06e000049228.11, feea06e000049228.12, f1f538cd870be21c.4, f1f538cd870be21c.11, f1f538cd870be21c.12, feea06e000049228.1]
+    resolution_brief: Resolve whether the reader's town is within reach.
     required_topics:
-      - Buffalo and surrounding areas
-      - Office location
-  - topic: Customer reviews
-    heading_ids: [5e7a3a40272c8880.2, f1f538cd870be21c.7]
-    resolution_brief: What past customers say about bed bug treatment.
-    required_topics:
-      - Real customer feedback
-  - topic: Local Buffalo area content
+      - Buffalo and surrounding areas covered
+  - topic: Things to do in Buffalo
     heading_ids: [feea06e000049228.18]
-    resolution_brief: Local Buffalo context that grounds the page in the city.
+    resolution_brief: Local Buffalo interest content that some pages use for place relevance.
     required_topics:
-      - Local places and landmarks
+      - Local landmarks and attractions
+  - topic: Requesting bed bug help
+    service: bed-bugs
+    heading_ids: [f1f538cd870be21c.18]
+    resolution_brief: Show the reader how to request help and what happens next.
+    required_topics:
+      - How to get in touch
+      - What happens after the first call

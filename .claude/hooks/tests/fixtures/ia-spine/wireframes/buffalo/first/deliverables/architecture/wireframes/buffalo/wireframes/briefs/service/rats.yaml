@@ -11,45 +11,22 @@ evidence:
     place: Buffalo,New York,United States
   call:
     use: sections
-    rationale: Three usable page-1 results and six usable digests. One digest is very detailed and others agree on rat subjects (Buffalo housing, signs, species, inspection, trapping, exclusion, cost). That is enough to say what a rat page should hold.
+    rationale: Three usable page-1 results, and six digests including one deeply structured page, share clear rat subjects (housing vulnerabilities, signs, species, process, weather, cost), enough to plan sections.
 required_sections:
-  - section_id: hero-centered
+  - section_id: hero
     source:
       kind: default
-      ref: hero-centered
+      ref: hero
     required_topics: []
-    resolution_brief: Names the pest this page is about and that the business treats it around Buffalo, NY.
+    resolution_brief: Say which pest service this page covers and that the business serves Buffalo and the nearby towns listed in its Buffalo office area record, with the office phone 716-800-2847 as the next step.
     word_ceiling: null
   - section_id: service-intro
     source:
       kind: default
       ref: service-intro
     required_topics: []
-    resolution_brief: Explains what professional control of this pest is and what problem it solves for a Buffalo property owner.
+    resolution_brief: Explain what control of this pest covers and which pests it targets, and state that the business offers this service as named in its services record. Any statement of what happens on a visit stays within an onsite inspection followed by a free estimate with a customized treatment plan.
     word_ceiling: null
-  - section_id: pest-identification
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rat-exterminator#Rodent species
-    required_topics:
-      - topic: Rodent species
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species
-      - topic: Norway rats and roof rats
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species
-      - topic: Mice
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species
-      - topic: Voles and moles in the yard
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species
-    resolution_brief: Helps the reader identify which species they have and how it differs from look-alikes.
-    word_ceiling: 50
   - section_id: pest-signs
     source:
       kind: rare
@@ -63,20 +40,47 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Signs of rats
-      - topic: Noises in walls and ceilings
+      - topic: Noises in walls and attics
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Signs of rats
-    resolution_brief: Lists the signs that show this pest is present and where to check.
-    word_ceiling: 150
+      - topic: Burrows and runways
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Signs of rats
+    resolution_brief: Help the reader confirm from what they see, hear or find that this pest is present, and which signs point to an established problem.
+    word_ceiling: 90
+  - section_id: pest-identification
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rat-exterminator#Rodent species in the area
+    required_topics:
+      - topic: Rodent species in the area
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species in the area
+      - topic: Norway rats versus roof rats
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species in the area
+      - topic: Mice
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species in the area
+      - topic: Voles and moles in lawns
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Rodent species in the area
+    resolution_brief: Help the reader tell which species they are dealing with and how it differs from look-alikes, since the species changes what the problem means.
+    word_ceiling: 50
   - section_id: pest-risks
     source:
       kind: default
       ref: pest-risks
     required_topics: []
-    resolution_brief: Explains the health and safety risks this pest brings and how to handle them safely.
+    resolution_brief: Explain the damage and health risks this pest brings to people, pets and property, and how the reader can handle contaminated areas safely.
     word_ceiling: null
-  - section_id: pest-causes
+  - section_id: pest-entry
     source:
       kind: rare
       ref: buffalo-new-york-united-states--rat-exterminator#Why Buffalo homes get rodents
@@ -85,150 +89,203 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Why Buffalo homes get rodents
-      - topic: Historic and balloon-frame houses
+      - topic: Historic and balloon-frame construction
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Why Buffalo homes get rodents
-      - topic: Foundation cracks from freeze-thaw
+      - topic: Foundation freeze-thaw damage
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Why Buffalo homes get rodents
-      - topic: Postwar construction gaps
+      - topic: Postwar housing gaps
         source:
           kind: rare
           ref: buffalo-new-york-united-states--rat-exterminator#Why Buffalo homes get rodents
-    resolution_brief: Explains what draws this pest onto the property and how it gets in, including Buffalo housing and moisture factors.
-    word_ceiling: 70
-  - section_id: where-pests-hide
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--rat-exterminator#Where rodents hide in homes
-    required_topics:
-      - topic: Where rodents hide in homes
+      - topic: Where rodents are found in homes
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Where rodents hide in homes
+          ref: buffalo-new-york-united-states--rat-exterminator#Where rodents are found in homes
       - topic: Walls, attics and basements
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Where rodents hide in homes
-    resolution_brief: Shows where this pest nests and travels inside and around a home.
+          ref: buffalo-new-york-united-states--rat-exterminator#Where rodents are found in homes
+    heading_directive: Tie the problem to local housing stock.
+    resolution_brief: Explain how this pest gets onto the property or into the house, which features of older Buffalo housing let it in, and where it settles once inside.
     word_ceiling: 70
-  - section_id: pest-season
+  - section_id: seasonal-activity
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--rat-exterminator#Weather and rodent activity
+      ref: buffalo-new-york-united-states--rat-exterminator#Weather and seasonal rodent activity
     required_topics:
-      - topic: Weather and rodent activity
+      - topic: Weather and seasonal rodent activity
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Weather and rodent activity
+          ref: buffalo-new-york-united-states--rat-exterminator#Weather and seasonal rodent activity
       - topic: Fall and winter movement indoors
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Weather and rodent activity
-    resolution_brief: Explains when this pest is most active in Buffalo and how the local climate drives it.
+          ref: buffalo-new-york-united-states--rat-exterminator#Weather and seasonal rodent activity
+    resolution_brief: Explain when this pest is most active in the Buffalo area and how the local climate and seasons drive it.
     word_ceiling: 110
   - section_id: when-to-call
     source:
       kind: default
       ref: when-to-call
     required_topics: []
-    resolution_brief: Tells the reader what to do first and which signs mean the problem needs a professional.
+    resolution_brief: Tell the reader what to do right away, what to avoid, and when the problem needs a professional rather than waiting.
     word_ceiling: null
   - section_id: diy-vs-professional
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--rat-exterminator#Why bait alone falls short
+      ref: buffalo-new-york-united-states--rat-exterminator#Why exclusion beats bait alone
     required_topics:
-      - topic: Why bait alone falls short
+      - topic: Why exclusion beats bait alone
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Why bait alone falls short
+          ref: buffalo-new-york-united-states--rat-exterminator#Why exclusion beats bait alone
       - topic: Limits of bait
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Why bait alone falls short
-      - topic: Role of sealing entry points
+          ref: buffalo-new-york-united-states--rat-exterminator#Why exclusion beats bait alone
+      - topic: Exclusion for lasting results
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Why bait alone falls short
-    resolution_brief: Compares store-bought or do-it-yourself measures with professional control and says where each falls short.
-    word_ceiling: 140
+          ref: buffalo-new-york-united-states--rat-exterminator#Why exclusion beats bait alone
+    resolution_brief: Explain why store products, traps, bait alone or municipal spraying often fail for this pest and what a professional approach changes, in general terms.
+    word_ceiling: 90
   - section_id: treatment-methods
     source:
       kind: default
       ref: treatment-methods
     required_topics: []
-    resolution_brief: Compares the treatment methods used against this pest in general and the trade-offs of each.
+    resolution_brief: Compare the main treatment types used for this pest and how they differ, as general information about the methods.
     word_ceiling: null
-  - section_id: prevention-tips
+  - section_id: preparation
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rat-exterminator#Preparing for rat treatment
+    required_topics:
+      - topic: Preparing for rat treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Preparing for rat treatment
+      - topic: Clearing access areas
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Preparing for rat treatment
+      - topic: Food storage
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Preparing for rat treatment
+    resolution_brief: Tell the reader how to prepare the home, pets and problem areas before a treatment visit.
+    word_ceiling: 180
+  - section_id: prevention
     source:
       kind: default
-      ref: prevention-tips
+      ref: prevention
     required_topics: []
-    resolution_brief: Gives the steps a homeowner can take to keep this pest from returning.
+    resolution_brief: Give the reader practical habits and fixes that keep this pest from coming back.
     word_ceiling: null
-  - section_id: visit-prep
+  - section_id: cost-factors
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rat-exterminator#Rat control cost
+    required_topics:
+      - topic: Rat control cost
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Rat control cost
+      - topic: Factors that affect price
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Rat control cost
+    resolution_brief: Explain the general factors that drive the price of this service and the cost of waiting, and state that the business prices the job as a free estimate with a customized treatment plan after an onsite inspection.
+    word_ceiling: 130
+  - section_id: free-estimate
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--rat-exterminator#Free estimates
+    required_topics:
+      - topic: Free estimates
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rat-exterminator#Free estimates
+      - topic: Estimate policy
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rat-exterminator#Free estimates
+      - topic: Inspection before treatment
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rat-exterminator#Inspection before treatment
+      - topic: Inspection-first approach
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rat-exterminator#Inspection before treatment
+    resolution_brief: State that the business gives a free estimate with a customized treatment plan after an onsite inspection, so the property is inspected before any treatment is planned, and how to request it by phone.
+    word_ceiling: 40
+  - section_id: credentials
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--rat-exterminator#Licensing and insurance
+    required_topics:
+      - topic: Licensing and insurance
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Licensing and insurance
+      - topic: License and insurance status
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--rat-exterminator#Licensing and insurance
+    resolution_brief: State that the business is a state-certified and licensed pest control operator and an insured pest control operator. Say nothing about the licences, certification or insurance of individual technicians or staff.
+    word_ceiling: 30
+  - section_id: related-services
     source:
       kind: default
-      ref: visit-prep
+      ref: related-services
     required_topics: []
-    resolution_brief: Tells the homeowner how to get ready before a treatment visit.
+    resolution_brief: 'Show the other pests common in the Buffalo area and list the other services the business offers as named in its services records: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal. Tick control is its own offered service.'
     word_ceiling: null
   - section_id: faq
     source:
       kind: default
       ref: faq
     required_topics: []
-    resolution_brief: Answers the common questions people ask about this pest before booking.
-    word_ceiling: null
-  - section_id: free-estimate
-    source:
-      kind: default
-      ref: free-estimate
-    required_topics: []
-    resolution_brief: States that the estimate is free and comes with a customized treatment plan after an onsite inspection, before any work starts.
-    word_ceiling: null
-  - section_id: trust-signals
-    source:
-      kind: client_fact
-      ref: facts/trust.yaml#licences
-    required_topics: []
-    resolution_brief: 'States the trust facts the records hold: a state-certified and licensed pest control operator, insured, with a 100% service commitment.'
-    word_ceiling: null
-  - section_id: services-grid
-    source:
-      kind: default
-      ref: services-grid
-    required_topics: []
-    resolution_brief: Lists the other pest services the business offers, one entry per services record, and names no pest outside them.
+    resolution_brief: Answer the common questions people ask about this pest and its treatment in general terms, such as how long it takes and whether the pest comes back.
     word_ceiling: null
   - section_id: service-area-map
     source:
-      kind: default
-      ref: service-area-map
-    required_topics: []
-    resolution_brief: Names the Buffalo neighbourhoods and nearby towns the business lists as served in its geo-areas records.
-    word_ceiling: null
-  - section_id: cta-banner
+      kind: consensus
+      ref: buffalo-new-york-united-states--rat-exterminator#Rat control service area
+    required_topics:
+      - topic: Rat control service area
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rat-exterminator#Rat control service area
+      - topic: Buffalo and surrounding communities covered
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--rat-exterminator#Rat control service area
+    resolution_brief: 'Show that the business serves Buffalo and the towns its Buffalo office area record lists: Alden, Amherst, Cheektowaga, Clarence, Depew, East Aurora, Eden, Hamburg, Kaisertown, Kenmore, Lackawanna, Lancaster, North Buffalo, Orchard Park, West Seneca and Williamsville.'
+    word_ceiling: 40
+  - section_id: cta-contact-form
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rat exterminator
+      ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rodent exterminator
     required_topics:
-      - topic: Contacting a rat exterminator
+      - topic: Contacting a rodent exterminator
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rat exterminator
-      - topic: Ways to get in touch
+          ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rodent exterminator
+      - topic: How to get in touch
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rat exterminator
-      - topic: What happens next
+          ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rodent exterminator
+      - topic: What happens on the first call
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rat exterminator
-    resolution_brief: 'Tells the reader how to request a visit by calling the office phone and what follows: an onsite inspection and a free estimate with a customized treatment plan.'
+          ref: buffalo-new-york-united-states--rat-exterminator#Contacting a rodent exterminator
+    resolution_brief: 'Show how to request help: call the Buffalo office at 716-800-2847 or visit 567 Exchange St, Suite 303, Buffalo, NY 14210. What follows the first call is an onsite inspection and a free estimate with a customized treatment plan.'
     word_ceiling: 160
 prohibited_topics: []
 prohibited_sections: []

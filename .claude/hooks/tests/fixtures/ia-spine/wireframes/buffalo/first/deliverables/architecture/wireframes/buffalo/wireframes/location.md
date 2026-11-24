@@ -11,7 +11,7 @@ status: final
 2. location-details
 3. services-grid
 4. common-pests
-5. prevention-tips
-6. trust-signals
+5. seasonal-activity
+6. diy-vs-professional
 7. service-area-map
-8. cta-banner
+8. faq
