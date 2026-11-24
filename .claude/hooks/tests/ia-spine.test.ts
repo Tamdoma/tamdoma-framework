@@ -5896,6 +5896,38 @@ describe('stage 7: SEO planning', () => {
       expectSeoRefusal(together, 'SEO_PLAN_SECTION_MISSING', foreign.route);
       expectSeoRefusal(together, 'SEO_PLAN_H1_MISSING', other);
     });
+
+    test(`[seo-c7] ${name} the planning check refuses two plan routes sharing one H1, naming both`, () => {
+      const { set } = replayOf(name);
+      const routes = seoPlanRoutes(set);
+      // Fault lines name the route by text, so the pair must share no substring overlap (the / route is inside every route).
+      const pair = routes.flatMap((a: string) => routes.filter((b: string) => a !== b && !b.includes(a)).map((b: string): [string, string] => [a, b]))[0];
+      const namesRoute = (line: string, route: string): boolean => new RegExp(`(^|\\s)${route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`).test(line);
+      // A non-plan row with the same H1 is not a duplicate: the gate judges plan routes only.
+      const extra = seoCopy(name);
+      {
+        const file = path.join(extra, SEO_FILES.meta);
+        const lines = fs.readFileSync(file, 'utf8').split('\n');
+        const headerAt = lines.findIndex((line: string) => /\|\s*page url\s*\|/i.test(line));
+        const firstRow = headerAt + 2;
+        const clone = seoSplit(lines[firstRow]!);
+        clone[0] = '/not-in-page-plan';
+        lines.splice(firstRow + 1, 0, `| ${clone.join(' | ')} |`);
+        fs.writeFileSync(file, lines.join('\n'));
+      }
+      const outside = seoCheck(set, extra);
+      expect(outside.status, `${outside.stdout}\n${outside.stderr}`).toBe(0);
+      if (pair === undefined) return;
+      const [a, b] = pair;
+      const donor = seoMeta.parseMetaMapping(fs.readFileSync(path.join(seoOut(name), SEO_FILES.meta), 'utf8')).get(seoMeta.normalizeRouteKey(a))!.h1;
+      const dup = seoCopy(name);
+      seoEditRow(dup, b, (cells, header) => cells.map((cell: string, index: number) => (header[index] === 'h1' ? donor : cell)));
+      const result = seoCheck(set, dup);
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(1);
+      const dupLines = seoLines(result, 'SEO_PLAN_H1_DUPLICATE');
+      expect(dupLines.length, `SEO_PLAN_H1_DUPLICATE lines in:\n${result.stdout}\n${result.stderr}`).toBeGreaterThan(0);
+      for (const route of [a, b]) expect(dupLines.some((line: string) => namesRoute(line, route)), `code naming ${route} in:\n${result.stdout}`).toBe(true);
+    });
   }
 
   test('[seo-c4] planning writes no content cluster map and no live file names it', () => {

@@ -176,7 +176,7 @@ The SEO title names the page's main concepts and entities (for "botox summit nj"
 
 ### H1 (P4)
 
-Write each page's exact on-page H1. It names the page's main subject in plain words. Wireframes carry no H1 directive, so this row is the only H1 source for the page.
+Write the H1s under the family rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines".
 
 ## Output
 
