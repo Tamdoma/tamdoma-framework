@@ -21,7 +21,8 @@ import {
   encLedgerId,
   publishLedgerFile,
   readLedgerFilesEntry,
-  readLedgerMap
+  readLedgerMap,
+  withLedgerAppendLock
 } from './agent-ledger';
 import { emit } from './hook-logger';
 import { parseHandoffFile } from './handoff';
@@ -873,20 +874,28 @@ export type BindClaimResult =
 // judged_latest_event_index is the position the terminal read judged: a
 // stop's own position when the latest event was a stop, the entry's last
 // event position for the transcript rule (a start-only or event-less
-// entry), -1 when the worker has no ledger entry at all. The in-mutation
-// comparison cannot see a file-mode append that lands before the claim
-// persists — ledger writes take no state lock — so the position is read
-// once more after persistence and the just-written claim is restored
-// when the ledger advanced (#865 F1).
+// entry), -1 when the worker has no ledger entry at all. The ledger
+// append lock is held across the judged read and the state persist, so
+// no fact lands between them and the published claim is never stale
+// (#865 F1/F6).
 
-// Test seam mirroring setLedgerProcessLister: a probe run inside the
-// claim mutation after the position check, so a test can land a ledger
-// append between the judged read and the persisted claim deterministically.
+// Test seams mirroring setLedgerProcessLister: bindClaimProbe runs inside
+// the claim mutation after the position check (a ledger append may not
+// run there — it would wait on the append lock this call holds), and
+// claimVisibleProbe runs once the mutation and the append lock are
+// released, at the first point an independent process can observe the
+// written claim.
 let bindClaimProbe: (() => void) | null = null;
 export function setBindClaimProbe(probe: (() => void) | null): () => void {
   const previous = bindClaimProbe;
   bindClaimProbe = probe;
   return () => { bindClaimProbe = previous; };
+}
+let claimVisibleProbe: (() => void) | null = null;
+export function setClaimVisibleProbe(probe: (() => void) | null): () => void {
+  const previous = claimVisibleProbe;
+  claimVisibleProbe = probe;
+  return () => { claimVisibleProbe = previous; };
 }
 
 export function bindAndClaimDispatchAttempt(
@@ -903,10 +912,7 @@ export function bindAndClaimDispatchAttempt(
   },
   now: number = Date.now()
 ): BindClaimResult {
-  let prior: SkillDispatch | undefined;
-  let preservedAttemptKey: string | undefined;
-  let preservedNoticeKey: string | undefined;
-  const write = mutateHookStateStrict((state): BindClaimResult => {
+  const write = withLedgerAppendLock(() => mutateHookStateStrict((state): BindClaimResult => {
     const record: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
     if (record === undefined) {
       return { status: 'rejected', reason: `attempt ${windowKey} no longer has a live record` };
@@ -930,18 +936,6 @@ export function bindAndClaimDispatchAttempt(
     if (lastPosition !== expected.judged_latest_event_index) {
       return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged event` };
     }
-    // The undo facts for the post-persist re-check: the record as it
-    // stood, plus the preservation keys the claimed-record replacement
-    // can write. Nothing else in this writer touches either map.
-    prior = { ...record };
-    if (record.claimed_at !== undefined) {
-      const attemptKey = `${windowKey}:${record.opened_at}`;
-      if (state.attempt_records?.[attemptKey] === undefined) preservedAttemptKey = attemptKey;
-      if (record.notice_line !== undefined
-        && state.retired_completion_notices?.[attemptKey] === undefined) {
-        preservedNoticeKey = attemptKey;
-      }
-    }
     let bound = record;
     if (record.agent_id === undefined) {
       const bind = bindDispatchAgentInState(state, windowKey, {
@@ -961,35 +955,8 @@ export function bindAndClaimDispatchAttempt(
     pruneSkillDispatches(state, now);
     bindClaimProbe?.();
     return { status: 'bound-claimed', record: bound };
-  });
-  if (write.status !== 'bound-claimed') return write;
-  // The state lock never covered the ledger: an event appended between
-  // the in-mutation position check and the post-persist read means the
-  // claim judged a superseded worker, so this write's fields are
-  // restored and the bind refused. A claim that lands after the persist
-  // is not this write's and is kept.
-  const freshEntry = readLedgerEntry(readHookState(true), expected.session_id, expected.agent_id);
-  if (lifecycleEventPosition(freshEntry, (freshEntry?.events.length ?? 0) - 1) !== expected.judged_latest_event_index) {
-    mutateHookStateStrict((state) => {
-      const record = state.skill_dispatches?.[windowKey];
-      if (record === undefined) return;
-      if (record.claimed_at !== write.record.claimed_at || record.agent_id !== expected.agent_id) return;
-      if (prior === undefined) {
-        delete state.skill_dispatches![windowKey];
-      } else {
-        state.skill_dispatches![windowKey] = { ...prior };
-      }
-      if (preservedAttemptKey !== undefined && state.attempt_records !== undefined) {
-        delete state.attempt_records[preservedAttemptKey];
-        if (Object.keys(state.attempt_records).length === 0) delete state.attempt_records;
-      }
-      if (preservedNoticeKey !== undefined && state.retired_completion_notices !== undefined) {
-        delete state.retired_completion_notices[preservedNoticeKey];
-        if (Object.keys(state.retired_completion_notices).length === 0) delete state.retired_completion_notices;
-      }
-    });
-    return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged event` };
-  }
+  }));
+  claimVisibleProbe?.();
   return write;
 }
 
@@ -1794,13 +1761,19 @@ function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string
 // 'files' creates the hint after the lock releases, so later recorders
 // skip the lock entirely.
 function withLedgerWrite<Result>(files: () => Result, legacy: (state: HookStateData) => Result): Result {
-  if (ledgerFilesActive()) return files();
+  // File-mode appends hold the ledger append lock — never the state
+  // lock, which recorders must not touch — so no fact can publish
+  // between the judged position read and the persisted claim inside
+  // bindAndClaimDispatchAttempt (#865 F1/F6).
+  if (ledgerFilesActive()) return withLedgerAppendLock(files);
   const result = mutateHookStateStrict((state) => ledgerModeInState(state) === 'files'
     ? { mode: 'files' as const }
     : { mode: 'legacy' as const, value: legacy(state) });
   if (result.mode === 'legacy') return result.value;
-  createLedgerHint();
-  return files();
+  return withLedgerAppendLock(() => {
+    createLedgerHint();
+    return files();
+  });
 }
 
 // The file-mode shape shared by the recorders: mkdirs mark the agent

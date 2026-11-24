@@ -82,6 +82,7 @@ export {
   bindDispatchAgentInState,
   bindAndClaimDispatchAttempt,
   setBindClaimProbe,
+  setClaimVisibleProbe,
   persistForkedSkillReceipt,
   claimDispatch,
   finalizeDispatch,

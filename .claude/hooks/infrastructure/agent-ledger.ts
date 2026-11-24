@@ -112,6 +112,65 @@ export function ledgerFilePositions(dir: string): number[] {
  * position, or keep the first-wins fact); `ENOENT` means the folder
  * vanished under us — recreate and republish. Anything else throws.
  */
+// The ledger append lock serializes file-mode fact writes against the
+// one mutation that judges and claims on them
+// (bindAndClaimDispatchAttempt): the claim holds it across its ledger
+// read and its own state persist, so no fact lands between the judged
+// position and the published claim — and no stale claim is ever
+// observable to a concurrent stop (#865 F1/F6). Lock order is append
+// lock before state lock; plain recorders never touch the state lock
+// (criterion 2) and this file's lock never wraps a state mutation.
+const LEDGER_APPEND_LOCK = 'appends.lock';
+const LEDGER_LOCK_TIMEOUT_MS = 30000; // an append that outlasts this is a stall worth hearing about
+const LEDGER_LOCK_STALE_MS = 60000;
+const LEDGER_LOCK_RETRY_MS = 10;
+
+export function ledgerAppendLockPath(): string {
+  return path.join(ledgerDir(), LEDGER_APPEND_LOCK);
+}
+
+function acquireLedgerAppendLock(): void {
+  const lockPath = ledgerAppendLockPath();
+  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
+  const waitBuf = new Int32Array(new SharedArrayBuffer(4));
+  const start = Date.now();
+  while (Date.now() - start < LEDGER_LOCK_TIMEOUT_MS) {
+    try {
+      fs.writeFileSync(lockPath, process.pid.toString(), { flag: 'wx' });
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      try {
+        if (Date.now() - fs.statSync(lockPath).mtimeMs > LEDGER_LOCK_STALE_MS) {
+          fs.rmSync(lockPath, { force: true });
+          continue;
+        }
+      } catch { /* lock file disappeared: retry */ }
+      Atomics.wait(waitBuf, 0, 0, LEDGER_LOCK_RETRY_MS);
+    }
+  }
+  throw new Error(`[agent-ledger] Append lock acquisition timed out on ${lockPath}`);
+}
+
+function releaseLedgerAppendLock(): void {
+  const lockPath = ledgerAppendLockPath();
+  try {
+    if (fs.readFileSync(lockPath, 'utf8').trim() === process.pid.toString()) {
+      fs.rmSync(lockPath, { force: true });
+    }
+  } catch { /* another process' lock or already gone: never delete it */ }
+}
+
+/** Run `fn` holding the ledger append lock. Not reentrant. */
+export function withLedgerAppendLock<Result>(fn: () => Result): Result {
+  acquireLedgerAppendLock();
+  try {
+    return fn();
+  } finally {
+    releaseLedgerAppendLock();
+  }
+}
+
 export function publishLedgerFile(dir: string, name: string, body: string): 'saved' | 'kept' {
   const target = path.join(dir, name);
   for (;;) {
