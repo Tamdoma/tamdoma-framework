@@ -984,12 +984,13 @@ describe('stage 3: prep', () => {
       }
     });
 
-    test('S4 requests the place added after research for every area-using unit, reports it UNRESEARCHED and researches nothing', () => {
+    test('S4 requests the place added after research for the location page, reports it UNRESEARCHED and researches nothing', () => {
       const rec: RecordedSession = localSession('04-s4-prep');
-      const request: AllocateRequest['units'] = s4Request();
+      // Step 5b: the landing covers its geo-areas.md rows; an office page covers only facts/local.md scope places.
+      const landing: AllocateRequest['units'] = s4Request().filter((unit) => localSpec(S4_SPECS, unit.unit_id + '.yaml').unit_type === 'location-page');
       expect(localFacts('s3').scope.places.map((row) => row.place)).not.toContain(LATE_PLACE);
-      expect(request.length).toBeGreaterThan(0);
-      for (const unit of request) expect(unit.places, unit.unit_id).toContain(LATE_PLACE);
+      expect(landing.length).toBe(1);
+      for (const unit of landing) expect(unit.places, unit.unit_id).toContain(LATE_PLACE);
       const results: string[] = s4Results();
       expect(results.some((text) => text.split('\n').includes('UNRESEARCHED ' + LATE_PLACE))).toBe(true);
       expect(toolUsesOf(rec).filter((block) => /^(WebSearch|WebFetch|mcp__)/.test(block.name)).map((block) => block.name)).toEqual([]);
