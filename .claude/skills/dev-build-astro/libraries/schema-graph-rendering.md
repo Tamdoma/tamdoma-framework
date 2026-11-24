@@ -40,7 +40,8 @@ Resolve producer tokens from existing build data before emission:
 | `[Home_URL]`, `[site-url]` | The canonical site URL from `astro.config.mjs` `site`, normalized as the homepage base URL. |
 | `[Current_URL]`, `[Page_URL]` | The current route projected onto the canonical site URL. |
 | `[Service_URL]`, `[Location_URL]` | The relevant service or location route projected onto the canonical site URL. |
-| `[Business Name]`, `[Business description]`, `[Phone]`, `[Email]`, `[Street]`, `[City]`, `[State]`, `[ZIP]`, `[LAT]`, `[LONG]`, `[Logo_URL]`, `[Price Range]`, `[Business_Schema_Type]`, opening hours, `sameAs` URLs | Step 0.5 business-data discovery and explicit handoff inputs when supplied. |
+| `[Business Name]`, `[Business description]`, `[Phone]`, `[Email]`, `[Street]`, `[City]`, `[State]`, `[ZIP]`, `[Logo_URL]`, `[Price Range]`, `[Business_Schema_Type]`, opening hours, `sameAs` URLs | Step 0.5 business-data discovery and explicit handoff inputs when supplied. |
+| `[LAT]`, `[LONG]` | The schema plan's route tokens, stamped by the planner from `facts/office-coordinates.yaml`. |
 | `[Service Name]` | The current service route data. |
 | `[Area Name]` | The current service-area or location route data. |
 
