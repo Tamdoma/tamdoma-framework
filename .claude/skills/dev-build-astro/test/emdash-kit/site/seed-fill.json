@@ -412,7 +412,7 @@
                   {
                     "slug": "src",
                     "label": "Image",
-                    "type": "image"
+                    "type": "string"
                   },
                   {
                     "slug": "alt",
@@ -600,25 +600,13 @@
                 {
                   "heading": "Fixture client logo",
                   "caption": "Fixture dice",
-                  "src": {
-                    "$media": {
-                      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Nazar%C3%A9_February_2013-1.jpg/3840px-Nazar%C3%A9_February_2013-1.jpg",
-                      "alt": "Fixture dice",
-                      "filename": "fixture-dice.jpg"
-                    }
-                  },
+                  "src": "/images/gallery/gallery-1.jpg",
                   "alt": "Fixture dice"
                 },
                 {
                   "heading": "Fixture client card",
                   "caption": "Fixture dice two",
-                  "src": {
-                    "$media": {
-                      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Nazar%C3%A9_February_2013-1.jpg/3840px-Nazar%C3%A9_February_2013-1.jpg",
-                      "alt": "Fixture dice two",
-                      "filename": "fixture-dice.jpg"
-                    }
-                  },
+                  "src": "/images/gallery/gallery-2.jpg",
                   "alt": "Fixture dice two"
                 }
               ]

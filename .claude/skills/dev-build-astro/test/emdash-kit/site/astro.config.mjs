@@ -22,16 +22,21 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const buildOrigin = require('./build-origin.cjs');
 const resolveSiteUrl = require('./site-url.cjs');
+const siteUrl = resolveSiteUrl(
+  process.env,
+  loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), ''),
+);
+const { protocol, hostname, port } = new URL(siteUrl);
 
 export default defineConfig({
   output: 'server',
 
   // Site URL (same call as the static template): process.env.SITE, then
   // CF_PAGES_URL, then .env files; unresolved halts SITE_URL_MISSING.
-  site: resolveSiteUrl(
-    process.env,
-    loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), ''),
-  ),
+  site: siteUrl,
+  image: {
+    remotePatterns: [{ protocol: protocol.slice(0, -1), hostname, port, pathname: '/images/gallery/*' }],
+  },
 
   // configPath is set only by startLocalEmDash, which points dev at the
   // local wrangler.local.jsonc; builds and deploys read wrangler.jsonc.
