@@ -6284,7 +6284,7 @@ describe('stage 7: office coordinates in the recorded Buffalo plan (office-coord
       const bound = graphs[entry.route]!;
       expect(JSON.stringify(bound.graph).match(/\[(lat|long)\]/gi) ?? [], `residual coordinates token on ${entry.route}`).toEqual([]);
       const geo = geoIn(bound.graph);
-      if (['SERVICE-AREA', 'SERVICE-AREA-COMBO'].includes(bound.template)) {
+      if (['SERVICE-AREA', 'SERVICE-AREA-COMBO'].includes(entry.type)) {
         expect(geo, `${entry.route} (${bound.template}) carries no geo`).toEqual([]);
         continue;
       }
