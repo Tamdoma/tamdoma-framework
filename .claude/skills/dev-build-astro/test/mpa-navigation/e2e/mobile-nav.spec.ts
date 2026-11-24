@@ -81,9 +81,14 @@ test.describe('mobile nav drawer', () => {
 
   test('backdrop click and the close button close the drawer and return focus', async ({ page }) => {
     const btn = await openDrawer(page);
-    await page.locator('[data-nav-backdrop]').click({ position: { x: 10, y: 320 }, force: true });
+    await page.evaluate(() => window.scrollTo(0, 420));
+    // Real pointer click near the top of the exposed backdrop strip: the
+    // toggle must sit beneath the backdrop, never intercept the click, and
+    // the close must restore the pre-open scroll position.
+    await page.mouse.click(30, 16);
     await expect(page.locator('#mobile-nav')).toHaveAttribute('data-state', 'closed');
     await expect(btn).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(420);
 
     await openDrawer(page);
     await page.locator('[data-nav-close]').click();
@@ -93,24 +98,28 @@ test.describe('mobile nav drawer', () => {
 
   test('Tab and Shift+Tab stay inside the open drawer', async ({ page }) => {
     await openDrawer(page);
-    const focusables = page.locator(`${PANEL} ${FOCUSABLE}`);
+    const panel = page.locator(PANEL);
+    const focusables = panel.locator(FOCUSABLE);
     const count = await focusables.count();
     expect(count).toBeGreaterThan(3);
 
-    // Forward wrap: last focusable in the panel -> first, never outside.
-    await focusables.nth(count - 1).focus();
-    await page.keyboard.press('Tab');
-    await expect(focusables.first()).toBeFocused();
+    const close = panel.locator('[data-nav-close]');
+    const home = panel.locator('a[href="/"]');
 
-    // Backward wrap: first -> last.
-    await focusables.first().focus();
+    // Backward wrap from the dialog's first control lands on its last:
+    // Shift+Tab on Close menu focuses Home.
+    await close.focus();
     await page.keyboard.press('Shift+Tab');
-    await expect(focusables.nth(count - 1)).toBeFocused();
+    await expect(home).toBeFocused();
+
+    // Forward wrap: Tab on Home focuses Close menu.
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
 
     // Every real key press keeps the active element inside the dialog.
     const inPanel = () => page.evaluate(() => {
-      const panel = document.getElementById('mobile-nav-panel');
-      return panel !== null && panel.contains(document.activeElement);
+      const el = document.getElementById('mobile-nav-panel');
+      return el !== null && el.contains(document.activeElement);
     });
     await focusables.first().focus();
     for (let i = 0; i < count + 1; i += 1) {
