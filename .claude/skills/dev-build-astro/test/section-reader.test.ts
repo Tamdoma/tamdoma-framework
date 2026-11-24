@@ -186,7 +186,7 @@ describe('agent-shaped units survive (criterion 3)', () => {
       },
       {
         blocks: entry(page, 'service-intro').blocks,
-        rendered: [entry(page, 'service-intro').content as string],
+        rendered: [entry(page, 'service-intro').heading as string],
         needles: [
           'Where mice get in',
           'Gaps around pipes and utility lines where they enter the house',
