@@ -10,7 +10,9 @@ units:
     wireframe_path: /.claude/hooks/tests/fixtures/composition-spine/oversized/wireframe.md
     mockup_path: null
     design_evidence_path: null
-    assignment_manifest_path: null
+    photo_map_path: null
+    photo_notes_path: null
+    source_paths: []
     status: pending
     members:
     - family-member-00000
