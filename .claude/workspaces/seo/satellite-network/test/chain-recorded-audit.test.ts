@@ -29,7 +29,7 @@ import {
 } from './run-fixture-network';
 import { renderSites, RenderNetworkHalt, RENDERER_VERSION } from '../../../../skills/dev-render-satellite/scripts/render-sites';
 import { prepareRenderedReview } from '../../../../skills/test-audit-satellite-network/scripts/prepare-rendered-review';
-import { readDeployReadiness, readNetworkLedger } from '../scripts/satellite-ledger';
+import { readDeployReadiness, readNetworkLedger, writeSiteState } from '../scripts/satellite-ledger';
 import { chainTest } from './chain-test';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -98,7 +98,7 @@ describe('chain recorded audit', () => {
       const tokensPath: string = join(networkRoot, 'site-2', '05-design-system', 'tokens.yaml');
       const reviewManifest: string = join(networkRoot, '08-review', 'review-manifest.yaml');
       const originalTokens: string = readFileSync(tokensPath, 'utf8');
-      const staleDetails: readonly string[] = ['site-2', 'tokens', 're-enter network-build'];
+      const staleDetails: readonly string[] = ['site-2', 'tokens', 're-enter network-build', 'BUILD_INPUTS_STALE'];
 
       await withChainRunRoot(ctx, async () => {
         expect((await readDeployReadiness(CHAIN_NETWORK_ID)).overall_status).toBe('pass');
@@ -133,6 +133,34 @@ describe('chain recorded audit', () => {
           for (const detail of staleDetails) expect(error.message).toContain(detail);
         }
         expect(existsSync(reviewManifest)).toBe(false);
+
+        // A held site re-entering the build (the legal audited -> building
+        // transition) keeps its stale record and payload: the same gates
+        // must still refuse it.
+        await writeSiteState(CHAIN_NETWORK_ID, 'site-2', 'building');
+        try {
+          await renderSites(CHAIN_NETWORK_ID, ['site-1'], {
+            audit_evidence_dir: join(EVIDENCE_DIR, 'v1')
+          });
+          throw new Error('network-build accepted the stale building peer');
+        } catch (error) {
+          if (!(error instanceof RenderNetworkHalt)) throw error;
+          expect(error.code).toBe('NETWORK_BUILD_FAILED');
+          for (const detail of staleDetails) expect(error.message).toContain(detail);
+        }
+        expect(await readDeployReadiness(CHAIN_NETWORK_ID)).toMatchObject({
+          _schema_version: '2.0.0', overall_status: 'blocked', halt_code: 'BUILD_INPUTS_STALE'
+        });
+        try {
+          await prepareRenderedReview(CHAIN_NETWORK_ID);
+          throw new Error('review prep accepted the stale building peer');
+        } catch (error) {
+          if (!(error instanceof Error)) throw error;
+          expect(error.message).toContain('BUILD_INPUTS_STALE');
+          for (const detail of staleDetails) expect(error.message).toContain(detail);
+        }
+        // Legal path back so the rebuild leg below re-renders the peer.
+        await writeSiteState(CHAIN_NETWORK_ID, 'site-2', 'built');
       });
 
       // Rebuild through the real renderer. It regenerates tokens from the
