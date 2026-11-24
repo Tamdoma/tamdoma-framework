@@ -76,11 +76,13 @@ describe('site package rules delivery', () => {
     const text = build(DESIGN_HANDOFF);
     expect(occurs(text, SITE_PACKAGE_RULES), 'SITE_PACKAGE_RULES occurrences in default route').toBe(1);
     expect(occurs(text, '## Rule: site package')).toBe(1);
+    expect(occurs(text, 'SITE_PACKAGE_HEADER_FIT:')).toBe(1);
   });
 
   test('a design repair context prints the list once', () => {
     const text = build(DESIGN_REPAIR_HANDOFF);
     expect(occurs(text, SITE_PACKAGE_RULES), 'SITE_PACKAGE_RULES occurrences in repair context').toBe(1);
+    expect(occurs(text, 'SITE_PACKAGE_HEADER_FIT:')).toBe(1);
   });
 
   test('the printed text is the live export: values move together, no stale copy', () => {
