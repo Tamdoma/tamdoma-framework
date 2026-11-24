@@ -208,7 +208,7 @@ Runs as its own command beside Gates 12/13 — never inside `check-candidate-bin
 bun .claude/skills/design-create-compositions/scripts/check-section-shape-membership.js <compositions> <component_map>
 ```
 
-`<compositions>` is one composition file or the compositions directory (walked recursively for `*.json`). Pass the resolved `component_map` file path from the finalize handoff as `<component_map>`.
+`<compositions>` is one composition file or the compositions output directory (compositions are read from its `custom/` and `templates/` directories). Pass the resolved `component_map` file path from the finalize handoff as `<component_map>`.
 
 1. **Section pass:** For every section, collect role↔component pairs — `content_atoms[].{role, atom}` when the array is present (each role checks its own `atom` component, never the section wrapper's `component`), else `{roles: [shape], component: section.component}`; role-less or component-less pairs defer. For each pair whose component resolves to an entry in that map:
    - The entry must declare a non-empty `consumes_shape`; absent or empty → `HALT: COMPONENT_SHAPE_UNDECLARED: [page]/[sectionId] shape=[declared roles] component=[component]`.

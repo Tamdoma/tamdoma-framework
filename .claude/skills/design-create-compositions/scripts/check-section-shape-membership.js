@@ -6,7 +6,8 @@
  * Usage:
  *   check-section-shape-membership.js <composition file or dir> <_component-map.json>
  *
- * A directory argument is walked recursively for *.json composition files.
+ * A directory argument reads *.json compositions under its custom/ and
+ * templates/ directories; any other JSON beside them is never touched.
  * `components` is read from the component map; an absent components object
  * defers (no refusal).
  *
@@ -112,9 +113,17 @@ function walkJson(dir) {
   return out;
 }
 
+// Compositions live under custom/ and templates/ — the loadCompositions
+// contract — so companion artifacts and every other JSON beside them stay
+// out of the gate.
 function compositionFiles(target) {
   if (!fs.existsSync(target)) return null;
-  if (fs.statSync(target).isDirectory()) return walkJson(target);
+  if (fs.statSync(target).isDirectory()) {
+    return ['custom', 'templates'].flatMap((folder) => {
+      const dir = path.join(target, folder);
+      return fs.existsSync(dir) ? walkJson(dir) : [];
+    });
+  }
   return [target];
 }
 
