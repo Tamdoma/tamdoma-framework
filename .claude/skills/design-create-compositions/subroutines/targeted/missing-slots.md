@@ -40,7 +40,7 @@ inputs:
 
 A repair unit whose `repair.kind` is `missing_slots`. `repair.items` names the slots the composition is missing; `path` is the existing composition JSON; `spec_path` is the unit spec; `output_path` is where the corrected composition goes.
 
-Image-slot items (`page <page> section <section> slot <slot>: <code>`) are filled by picking from the client photo pool at the unit's `photo_map_path`, never from `suggestion` text. For each item, pick the pool entry whose `width`/`height` fits the named slot and write it; take `alt` from `photo_notes_path` when the README describes the photo, and record the pick in `rationale`.
+For each image-slot item (`page <page> section <section> slot <slot>: <code>`), pick from the client photo pool at the unit's `photo_map_path`. Use the entry's `width` and `height` to judge fit. Prefix its `output_path` with `/` for `media_path`, use `photo_notes_path` for `alt` when the README describes the photo, and record why the photo fits in `rationale`.
 
 - CUSTOM-page items: write `{ "slot": <slot>, "media_path": <picked pool path>, "alt": <alt> }` into the named section's `images[]` — creating `images` when absent; `images` supersedes a singular `image` object, which is left untouched.
 - TEMPLATE-page items: write `by_page` member fills only — `{ "slot": <slot>, "by_page": { "<member unit_id>": { "media_path": <picked pool path>, "alt": <alt> } } }` — never the shared section `media_path`: one photo written into the shared section would fan out to every member.

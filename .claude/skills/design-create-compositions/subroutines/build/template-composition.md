@@ -124,7 +124,7 @@ For each section:
 - A hero CTA button shown in the approved design binds the writer CTA line (`ctaText`/`ctaHref` refs to the hero source) or carries the approved literal label and target by the component's real CTA prop names. The first markdown link is never automatically the CTA; a missing CTA line is reported, never invented.
 - `variant` defaults based on whether the template type typically has images.
 - For each batch image slot, pick pool entries from `photo_map_path` that fit each member. Use the entry's `width` and `height` to judge fit and `photo_notes_path`, when present, to judge what the photo shows.
-- Write each member's selected photo in `{ slot, by_page: { "<unit_id>": { media_path, alt } } }`. In batch, use the entry's `output_path` for `media_path` and draw `alt` from the photo notes when available. Use `pages[]` member unit IDs as keys. You may use one photo for every member. Omit members without a fitting photo and leave the shared scalar `media_path` as a placeholder.
+- Write each member's selected photo in `{ slot, by_page: { "<unit_id>": { media_path, alt } } }`. In batch, prefix the entry's `output_path` with `/` for `media_path` and draw `alt` from the photo notes when available. Use `pages[]` member unit IDs as keys. You may use one photo for every member. Omit members without a fitting photo and leave the shared scalar `media_path` as a placeholder.
 - `rationale` explains why this component serves the template type and why the selected photos fit its slots and members.
 
 Use `work.items[].tokens_path` (batch) or `design_tokens` (direct) for background/color decisions.

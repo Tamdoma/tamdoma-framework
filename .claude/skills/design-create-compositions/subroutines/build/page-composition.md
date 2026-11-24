@@ -115,7 +115,7 @@ Judge the section rhythm per the approved design; there is no alternation mandat
 
 For image-variant sections:
 1. In batch, use the pool entry's `width` and `height` to judge fit and `photo_notes_path`, when present, to judge what the photo shows. In direct mode, look for relevant photos in `media_path`.
-2. Write the selected pool entry's `output_path` as `media_path` in batch, or the selected photo's repo-relative path in direct mode. Record why the photo fits in the section's `rationale`. When a mockup is provided, fill the image slots identified in Step 6b.
+2. In batch, prefix the selected pool entry's `output_path` with `/` and write it as `media_path`. In direct mode, write the selected photo's repo-relative path. Record why the photo fits in the section's `rationale`. When a mockup is provided, fill the image slots identified in Step 6b.
 3. When no photo fits, leave the slot unfilled with a `suggestion` describing the intended image. Use the base variant where the approved design allows it.
 
 #### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
