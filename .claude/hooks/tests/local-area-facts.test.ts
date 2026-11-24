@@ -77,11 +77,16 @@ describe('local area facts review (replayed S6 write-review-copy)', () => {
     const specFile: string = path.join(SPEC_DIR, plant.unit_id + '.yaml');
     const spec = yaml.load(readText(specFile)) as Spec;
     expect((spec.inputs.area_facts ?? []).map((row) => row.id)).toContain(plant.entry_id ?? undefined);
-    const specText: string = readText(specFile).trimEnd();
+    // The reviewer may filter other spec lines when it reads; the spec's area_facts block, which holds the plant, must reach it.
+    const specLines: string[] = readText(specFile).split('\n');
+    const start: number = specLines.indexOf('  area_facts:');
+    expect(start).toBeGreaterThan(-1);
+    const end: number = specLines.findIndex((line, index) => index > start && !/^( {4}| {2}- )/.test(line));
+    const areaBlock: string = specLines.slice(start, end === -1 ? undefined : end).join('\n');
     const all: ToolBlock[] = blocks();
     const readCall: boolean = all.some((block) => block.type === 'tool_use' && block.name === 'Read' && (block.input?.file_path ?? '').endsWith('/unit-specs/' + plant.unit_id + '.yaml'));
     // `cat -n` output counts: drop its line-number prefixes before matching.
-    const inContext: boolean = all.some((block) => block.type === 'tool_result' && resultText(block).replace(/^ *\d+\t/gm, '').includes(specText));
+    const inContext: boolean = all.some((block) => block.type === 'tool_result' && resultText(block).replace(/^ *\d+\t/gm, '').includes(areaBlock));
     expect(readCall || inContext, plant.unit_id + '.yaml read or in a tool result').toBe(true);
   });
 
