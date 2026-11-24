@@ -249,10 +249,9 @@ describe('buffalo snapshot: check mode', () => {
         expect(res.status).not.toBe(0);
       }
       const misfits = parseMisfits(out);
-      // every reported (page, code) is an expected locked misfit, and every
-      // locked misfit is reported exactly once
-      const reported = misfits.map((m) => m.page + '|' + m.code).sort();
-      const wanted = expectedForFamily.map((m) => m.member + '|' + m.code).sort();
+      // Compare each reported misfit to its locked writer location.
+      const reported = misfits.map((m) => `${m.page}|${m.code}|${m.file}:${m.line}|${m.section}`).sort();
+      const wanted = expectedForFamily.map((m) => `${m.member}|${m.code}|${m.file_line}|${m.section}`).sort();
       expect(reported).toEqual(wanted);
       // reported file:line lands on a real line under writing/
       for (const m of misfits) {
@@ -261,10 +260,6 @@ describe('buffalo snapshot: check mode', () => {
         const lineCount = readFileSync(path, 'utf8').split('\n').length;
         expect(m.line).toBeGreaterThanOrEqual(1);
         expect(m.line).toBeLessThanOrEqual(lineCount);
-        if (m.section !== undefined) {
-          const exp = expectedForFamily.find((e) => e.member === m.page && e.code === m.code);
-          expect(m.section).toBe(exp?.section);
-        }
       }
       // every copied member is reported derived or carries a misfit line
       for (const member of members) {
