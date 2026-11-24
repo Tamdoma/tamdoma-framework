@@ -464,19 +464,18 @@ export async function prepareRenderedReview(
   const plannedIds = new Set(siteIds);
   const peers = allSites.filter((site) => !plannedIds.has(site.siteId));
 
-  // one-build-freshness-rule: the held set (config minus ledger-archived
-  // and sites still building, which cannot be stale) must carry a fresh
-  // build before a review is captured; site_url resolves through the
-  // writer's siteUrlFor with the recorded site_url as the gone-domain
-  // fallback. Runs before the fingerprint and capture paths so a stale
-  // input never spends a unit or a browser run.
+  // one-build-freshness-rule: the held set (config minus ledger-archived;
+  // a building site's existing record is freshness-checked like any other
+  // held site) must carry a fresh build before a review is captured;
+  // site_url resolves through the writer's siteUrlFor with the recorded
+  // site_url as the gone-domain fallback. Runs before the fingerprint and
+  // capture paths so a stale input never spends a unit or a browser run.
   const ledgerState = new Map(
     (ledger.sites ?? []).map((row) => [row.site_id, row.current_state]),
   );
-  const heldForFreshness = allSites.filter((site) => {
-    const state = ledgerState.get(site.siteId);
-    return state !== "archived" && state !== "building";
-  });
+  const heldForFreshness = allSites.filter(
+    (site) => ledgerState.get(site.siteId) !== "archived",
+  );
   const stale: string[] = [];
   for (const { siteId, siteRoot } of heldForFreshness) {
     try {

@@ -1938,8 +1938,6 @@ export function inferSiteRootFromPayloadPath(payloadPath: string): string {
 async function verifyPayloadFreshness(sites: HeldSite[], payloads: Payload[], config: AuditConfig, ledger: NetworkLedger): Promise<void> {
   const stale: string[] = [];
   for (const site of sites) {
-    // A site still building holds no record to check freshness against.
-    if (ledger.sites?.find((row) => row.site_id === site.siteId)?.current_state === 'building') continue;
     try {
       const record = await parseBuildRecord(site.siteRoot);
       const siteUrl = siteUrlFor(ledger, config, site.siteId, () => record.site_url);
