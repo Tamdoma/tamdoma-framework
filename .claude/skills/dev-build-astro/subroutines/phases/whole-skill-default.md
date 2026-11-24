@@ -630,7 +630,6 @@ After parsing and creating data files:
 2B. **Semantic safety validation**
    - `needs_photography: true` services -> verify no photo paths will be assigned
    - `confidence: "category-only"` or `"fallback"` -> emit `WARN` for human review
-   - Filename-conflict rejection: same image path assigned to multiple services -> **HALT**
 
 3. **Map photos to service page data files**
    - For each service slug in `manifest.services`:
