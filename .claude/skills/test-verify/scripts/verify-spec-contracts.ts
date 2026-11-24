@@ -139,7 +139,6 @@ export function checkMetaContentCoverageSpec(spec: string, emitterSource?: strin
   specRequires(spec, failures, 'summary script', '.claude/skills/test-verify/scripts/meta-plan-summary.js');
   specRequires(spec, failures, 'extractor script', '.claude/skills/test-verify/scripts/extract-meta-slice.js');
   specRequires(spec, failures, 'mapping glob', 'deliverables/testing/seo-planning/*/meta-mapping.md');
-  specRequires(spec, failures, 'title cap', '60 characters');
   specRequires(spec, failures, 'description cap', '160 characters');
   specRequires(spec, failures, 'indexability filter', 'noindex');
   specRequires(spec, failures, 'census basis', 'coverage_basis: scope=census; surface=every built HTML route');

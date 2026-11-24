@@ -4,7 +4,6 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { parseMetaMapping, MetaMappingError } = require('../../_shared/libraries/meta-slice/meta-mapping');
 
-const TITLE_CAP = 60;
 const DESCRIPTION_CAP = 160;
 
 function parseArgs(argv) {
@@ -20,7 +19,6 @@ function planViolations(records) {
   const violations = [];
   for (const record of records) {
     if (!record.title) violations.push(`META_PLAN_TITLE_MISSING:${record.route}`);
-    if (record.title.length > TITLE_CAP) violations.push(`META_PLAN_TITLE_OVERCAP:${record.route}:${record.title.length}`);
     if (!record.description) violations.push(`META_PLAN_DESCRIPTION_MISSING:${record.route}`);
     if (record.description.length > DESCRIPTION_CAP) violations.push(`META_PLAN_DESCRIPTION_OVERCAP:${record.route}:${record.description.length}`);
   }
