@@ -43,8 +43,8 @@ type WriteHandoff = {
   outputs?: { deliverable_dir?: string };
 };
 type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
-type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null; reviews?: unknown } };
-type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[]; carried: string[] };
+type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null; reviews?: unknown; seo?: { h1?: unknown } } };
+type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[]; carried: string[]; h1: string | null };
 type PageReview = { reviewer: string; stars: number; quote: string } & (
   { source: string } | { source?: undefined; age: string; topic: string }
 );
@@ -121,7 +121,7 @@ function manifestFindings(input: ManifestPagesInput): WritingPageFinding[] {
   const files = pages.map((page) => page.file);
   const allowlist = requiresProperNounEvidence(files, input.contentRoot, specIndex) ? buildProperNounAllowlist(input.properNounEvidencePath) : [];
   return pages.flatMap(({ unit, file, source, spec }) => [
-    ...structureIssues(source, unit.route, spec.sections),
+    ...structureIssues(source, unit.route, spec.sections, spec.h1),
     ...validateRenderReadyFields(file).map((violation): PageIssue => ({ check: 'authoring-label-leak', kind: 'violations', detail: `line ${violation.line}: ${violation.paragraph_excerpt}` })),
     ...validateProperNounSources(file, input.contentRoot, allowlist, specIndex).map((violation): PageIssue => ({ check: 'proper-noun-source', kind: 'violations', detail: `line ${violation.line}: ${violation.evidence}` }))
   ].map((issue): WritingPageFinding => ({ page: unit.path, unit_id: unit.unit_id, ...issue })));
@@ -263,7 +263,7 @@ function readText(path: string): string | null {
   }
 }
 
-function structureIssues(source: string, route: string, sections: string[]): PageIssue[] {
+function structureIssues(source: string, route: string, sections: string[], h1: string | null): PageIssue[] {
   const page = source.replace(/\r\n/g, '\n');
   const split = splitSections(page);
   const markers = split.map((section) => section.id);
@@ -282,8 +282,16 @@ function structureIssues(source: string, route: string, sections: string[]): Pag
     ...(pageOrder.join(',') === specOrder.join(',') ? [] : [structure(`section markers ${pageOrder.join(', ')} are not in spec order ${specOrder.join(', ')}`)]),
     ...(metadataAt === -1 ? [structure('missing <!-- METADATA -->')] : []),
     ...(metadataAt !== -1 && metadataAt < page.lastIndexOf('<!-- section: ') ? [structure('<!-- METADATA --> comes before the last section marker')] : []),
-    ...(markers.includes('hero') && !/^# \S/m.test(bodies.get('hero') ?? '') ? [structure('hero section has no # H1')] : [])
+    ...heroH1Issues(sections, markers, bodies, h1)
   ];
+}
+
+function heroH1Issues(sections: string[], markers: string[], bodies: ReadonlyMap<string, string>, h1: string | null): PageIssue[] {
+  const hero: string | undefined = sections[0];
+  if (hero === undefined || !/^hero(-|$)/.test(hero) || !markers.includes(hero)) return [];
+  if (h1 === null) return [structure(`${hero}: inputs.seo.h1 is missing`)];
+  const found: string | null = /^# (.+)$/m.exec(bodies.get(hero) ?? '')?.[1].trim() ?? null;
+  return found === h1 ? [] : [structure(`${hero}: H1 ${found === null ? 'is missing' : `"${found}"`} differs from inputs.seo.h1 "${h1}"`)];
 }
 
 function frontmatterIssues(page: string, route: string): string[] {
@@ -324,7 +332,8 @@ function readSpec(specPath: string): WritingSpec {
   if (origin !== undefined && origin !== 'authored' && origin !== 'preserved') {
     throw new WritingPagesInputError('content_origin', specPath, `must be authored or preserved, got ${origin}`);
   }
-  return { content_origin: origin ?? 'unknown', sections, carried: carriedReviews(spec?.inputs?.reviews, specPath) };
+  const h1: unknown = spec?.inputs?.seo?.h1;
+  return { content_origin: origin ?? 'unknown', sections, carried: carriedReviews(spec?.inputs?.reviews, specPath), h1: typeof h1 === 'string' ? h1 : null };
 }
 
 // An absent inputs.reviews key carries nothing, so the page is scanned whole.
