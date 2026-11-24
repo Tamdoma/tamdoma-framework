@@ -306,8 +306,9 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
   ];
 
   // D7: singular image holding media_path normalizes to images: [{slot:
-  // 'image', media_path}] written back to the composition file. A suggestion-
-  // only image produces no images[] entry and stays as authored.
+  // 'image', media_path}] written back to the composition file, carrying alt
+  // when present. A suggestion-only image produces no images[] entry and
+  // stays as authored.
   for (const doc of docs) {
     // Custom singular image with media_path normalizes into images[] on disk.
     // Template sections are shared across entities, so a media_path there is
@@ -319,7 +320,10 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
       if (image === null || Array.isArray(section.images)) continue;
       const media = typeof image.media_path === 'string' && image.media_path !== '' ? image.media_path : null;
       if (media === null) continue;
-      section.images = [{ slot: 'image', media_path: media }];
+      const alt = typeof image.alt === 'string' && image.alt !== '' ? image.alt : null;
+      section.images = alt === null
+        ? [{ slot: 'image', media_path: media }]
+        : [{ slot: 'image', media_path: media, alt }];
       delete section.image;
       changed = true;
     }
