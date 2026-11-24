@@ -1,12 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MobileNav from '../components/MobileNav.astro';
+import PageHero from '../components/PageHero.astro';
+import ContentBlock from '../components/ContentBlock.astro';
+import data from '../data/pages/mobile-nav.json';
 ---
-<BaseLayout title="Mobile nav" description="Fixture page proving the typed mobile nav drawer at 360px.">
+<BaseLayout title={data.meta.title} description={data.meta.description}>
   <MobileNav slot="nav" />
-  <section>
-    <h1>Mobile navigation drawer</h1>
-    <p>This page carries enough content to scroll so the scroll lock is observable.</p>
-    <div style="height: 200vh"></div>
-  </section>
+  <PageHero eyebrow={data.hero.eyebrow} title={data.hero.title} lead={data.hero.lead} />
+  <ContentBlock heading={data.block.heading} body={data.block.body} />
+  <div style="height: 200vh"></div>
 </BaseLayout>

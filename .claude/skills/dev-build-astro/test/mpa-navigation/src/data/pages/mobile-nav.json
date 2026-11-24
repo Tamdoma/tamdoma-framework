@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "title": "Mobile drawer fixture",
+    "description": "Fixture page for the kit mobile drawer proof."
+  },
+  "hero": {
+    "eyebrow": "Fixture route",
+    "title": "Mobile navigation drawer",
+    "lead": "Drawer assertions target this page at 360px viewport."
+  },
+  "block": {
+    "heading": "Drawer proof",
+    "body": "The kit drawer template renders from shared navigation.json on this route."
+  }
+}

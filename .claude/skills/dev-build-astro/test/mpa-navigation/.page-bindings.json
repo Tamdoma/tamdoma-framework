@@ -13,9 +13,10 @@
   {
     "route": "/mobile-nav",
     "unit_id": "mobile-nav",
-    "data_file": null,
+    "data_file": "src/data/pages/mobile-nav.json",
     "template": "src/layouts/BaseLayout.astro",
     "sources": [
+      "src/data/pages/mobile-nav.json",
       "src/data/shared/navigation.json",
       "src/layouts/BaseLayout.astro",
       "src/pages/mobile-nav.astro"
