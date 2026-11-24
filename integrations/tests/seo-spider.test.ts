@@ -1643,10 +1643,14 @@ describe('seo-spider pull and resolve', () => {
     expect(scpUploads).toEqual([
       { localPath: listPath, remotePath: `C:/data/crawls/example-com/${crawl.runId}/list` }
     ]);
+    expect(decoded[0]).toContain(
+      `New-Item -ItemType Directory -Force -Path 'C:\\data\\crawls\\example-com\\${crawl.runId}\\list'`
+    );
 
     const crawlScript = decoded[decoded.length - 1];
     expect(crawlScript).toContain(`--crawl-list 'C:\\data\\crawls\\example-com\\${crawl.runId}\\list\\urls.txt'`);
     expect(crawlScript).not.toContain("--crawl '");
+    expect(crawlScript).toContain("crawl_list = 'urls.txt'");
 
     const runDir = path.join(siteRoot, 'crawls', crawl.runId);
     const provenance = JSON.parse(fs.readFileSync(path.join(runDir, 'provenance.json'), 'utf8'));
