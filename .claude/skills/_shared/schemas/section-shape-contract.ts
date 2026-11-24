@@ -221,3 +221,36 @@ export type ShapeKind = SectionShapeEntry['shape_kind'];
 export const SECTION_SHAPE_BY_ROLE = Object.fromEntries(
   SECTION_SHAPE_VOCABULARY.map((entry) => [entry.role, entry])
 ) as Record<SectionRole, SectionShapeEntry>;
+
+export const SHAPE_OPTIONAL_CATEGORIES = [
+  'atoms',
+  'navigation',
+  'form-elements',
+  'layout',
+  'overlays',
+] as const;
+
+export type EntryShape = {
+  category?: string;
+  source?: string;
+  contentArea?: unknown;
+  content_rendering?: boolean;
+  consumes_shape?: unknown;
+};
+
+export function componentRequiresShape(componentId: string, entry: EntryShape): boolean {
+  if (
+    entry.category !== undefined &&
+    (SHAPE_OPTIONAL_CATEGORIES as readonly string[]).includes(entry.category)
+  ) {
+    return false;
+  }
+  return (
+    entry.content_rendering === true ||
+    componentId.startsWith('comp-section-') ||
+    componentId.startsWith('comp-block-') ||
+    entry.source === 'content' ||
+    Boolean(entry.contentArea) ||
+    Array.isArray(entry.consumes_shape)
+  );
+}
