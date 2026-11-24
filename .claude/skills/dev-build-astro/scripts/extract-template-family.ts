@@ -570,7 +570,7 @@ function derivePage(
     slug: page.slug,
     ...(page.route !== undefined ? { route: normalizeRoute(page.route) } : {}),
     pageType: 'TEMPLATE',
-    ...entries,
+    sections: entries,
   };
   if (misfits.length > 0 || fieldErrors.length > 0) {
     return { data: null, misfits, fieldErrors };

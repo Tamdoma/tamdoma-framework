@@ -141,10 +141,6 @@ export function officeItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramma
   } else {
     item.name = headingText.replace(STRIP_BOLD, '').trim();
   }
-  // Writer lines must survive inside the item leaf verbatim: the row text
-  // also lands on content even though the structured fields carry the copy.
-  const childLines = children.flatMap((child) => child.lines ?? [child.text]).map((line) => line.trim()).filter((line) => line !== '');
-  if (childLines.length > 0) item.content = childLines.join('\n');
   for (const child of children) {
     for (const line of child.lines ?? [child.text]) {
       const match = LABEL_VALUE.exec(line.trim());

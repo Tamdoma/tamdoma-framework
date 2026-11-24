@@ -722,7 +722,7 @@ export function deriveBoundEntry(
   const foldFields = ['content', 'description', 'body', 'intro', 'lead', 'text', 'value', 'question', 'answer'];
   const LEAF_NON_COPY = new Set([
     'href', 'phoneHref', 'src', 'alt', 'slot', 'width', 'height', 'candidates',
-    'treatment', 'source', 'media_path', 'thumbnail', 'ordered', 'rating',
+    'treatment', 'source', 'media_path', 'thumbnail', 'ordered',
     'sectionId', 'component', 'parseStatus', 'pageType', 'variant', 'shape',
   ]);
   const recordCopyScalars = (node: unknown, out: string[]): string[] => {
@@ -833,12 +833,22 @@ export function deriveBoundEntry(
       .map((text, index) => ({ unit, text, id: unit.id + '#' + index, line: unit.line + index, kind: unit.kind }))
       .filter((line) => line.text.trim() !== ''));
   const normLine = (line: ClaimedLine): string => normalizeCopy(line.text);
+  // `Label: value` child lines split into named fields (office rows): the
+  // label word lands nowhere, so a raw-line miss retries on the value part.
+  const LABEL_VALUE = /^(\*\*)?([^:*\n]{1,60}?):(\*\*)?\s+(.+)$/;
   const coverageOf = (leaves: LeafRef[]): Map<string, LeafRef[]> => {
     const map = new Map<string, LeafRef[]>();
     for (const line of claimedLine) {
       const norm = normLine(line);
       if (norm === '') { map.set(line.id, []); continue; }
-      const hit = leaves.filter((leaf) => leafContains(leaf, norm));
+      let hit = leaves.filter((leaf) => leafContains(leaf, norm));
+      if (hit.length === 0) {
+        const label = LABEL_VALUE.exec(line.text.trim());
+        if (label !== null) {
+          const valueNorm = normalizeCopy(label[4].trim());
+          if (valueNorm !== '') hit = leaves.filter((leaf) => leafContains(leaf, valueNorm));
+        }
+      }
       map.set(line.id, hit);
     }
     return map;
@@ -851,7 +861,14 @@ export function deriveBoundEntry(
     // Duplicated content is a claimed line covered by 2+ leaves, or a leaf
     // part fully echoed inside a different leaf. The leaf covering the most
     // claimed lines keeps the text; the others lose the duplicated parts.
-    const dupLines: ClaimedLine[] = claimedLine.filter((u) => (coverage.get(u.id) ?? []).length > 1);
+    // Only text-producing units dedupe: heading-, group-label- and
+    // table-derived lines write STRUCTURED fields (title/question/name/
+    // cells), and their text echoing inside a sibling leaf is coincidence,
+    // not duplication — deleting it drops a claimed writer unit.
+    const dupLines: ClaimedLine[] = claimedLine.filter((u) => {
+      if (u.kind !== 'paragraph' && u.kind !== 'list-line' && u.kind !== 'quote') return false;
+      return (coverage.get(u.id) ?? []).length > 1;
+    });
     if (dupLines.length > 0) {
       const line = dupLines[0];
       const norm = normLine(line);
