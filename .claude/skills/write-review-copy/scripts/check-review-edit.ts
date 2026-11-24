@@ -389,7 +389,11 @@ const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | 
         ],
         { encoding: 'utf8' },
       );
+      // Per-member accounting: every misfit line is attributed to the member
+      // page it names, and only a reviewed member's lines become findings. A
+      // member's misfits never mask another member's structural halt.
       const stderr: string = run.stderr ?? '';
+      const misfitsByMember = new Map<string, EditFinding[]>();
       let misfitLines = 0;
       for (const line of stderr.split('\n')) {
         const misfit: RegExpMatchArray | null = line.match(PAGE_DATA_MISFIT);
@@ -398,11 +402,13 @@ const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | 
           const code: string = misfit[1] ?? '';
           const page: string = misfit[2] ?? '';
           if (!reviewed(page)) continue;
-          findings.push({
+          const memberFindings: EditFinding[] = misfitsByMember.get(page) ?? [];
+          memberFindings.push({
             kind: COPY_SHAPE_CODES.has(code) ? 'copy_shape' : 'binding_drift',
             page,
             detail: `${code} ${misfit[3] ?? ''}:${misfit[4] ?? ''}${misfit[5] === undefined || misfit[5] === '' ? '' : ' ' + misfit[5]}`,
           });
+          misfitsByMember.set(page, memberFindings);
           continue;
         }
         const fieldEmpty: RegExpMatchArray | null = line.match(SECTION_FIELD_EMPTY);
@@ -410,19 +416,23 @@ const deriveWebsiteFindings = (target: string, selection: ReadonlySet<string> | 
           misfitLines += 1;
           const page: string = fieldEmpty[1] ?? '';
           if (!reviewed(page)) continue;
-          findings.push({
+          const memberFindings: EditFinding[] = misfitsByMember.get(page) ?? [];
+          memberFindings.push({
             kind: 'binding_drift',
             page,
             detail: `SECTION_FIELD_EMPTY ${fieldEmpty[2] ?? ''}:${fieldEmpty[3] ?? ''}:${fieldEmpty[4] ?? ''}`,
           });
+          misfitsByMember.set(page, memberFindings);
         }
       }
-      // A non-zero run with zero parseable misfit lines is a structural halt:
-      // stderr passes through verbatim and the run lands as one
-      // binding_drift finding naming the family and its first HALT line.
-      if ((run.status ?? -1) !== 0 && misfitLines === 0) {
+      for (const memberFindings of misfitsByMember.values()) findings.push(...memberFindings);
+      // A structural halt is a HALT: line anywhere in stderr, or a non-zero run
+      // with zero parseable misfit lines at all: stderr passes through verbatim
+      // and the run lands as one binding_drift finding naming the family and
+      // its first HALT line.
+      const haltLine: string | undefined = stderr.split('\n').find((line) => line.startsWith('HALT:'));
+      if (haltLine !== undefined || ((run.status ?? -1) !== 0 && misfitLines === 0)) {
         process.stderr.write(stderr);
-        const haltLine: string | undefined = stderr.split('\n').find((line) => line.startsWith('HALT:'));
         findings.push({ kind: 'binding_drift', page: template.key, detail: haltLine ?? `extractor exited ${run.status ?? 'spawn failure'}` });
       }
     }
