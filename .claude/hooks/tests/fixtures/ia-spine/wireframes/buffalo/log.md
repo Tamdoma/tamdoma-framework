@@ -8,8 +8,8 @@ units: []
 local_plans:
   - prep/plan-units
 inventory:
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/content-parsing-tasks.json
   - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/parse-list.yaml
+  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/content-parsing-tasks.json
   - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/digests.yaml
   - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/reads.yaml
   - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/route-facts.yaml
@@ -27,28 +27,28 @@ inventory:
   - .spec/workspaces/website/context/architecture/buffalo/unit-specs/_batch-assignments.yaml
 ---
 
-# arch-create-wireframe prep: buffalo
+# arch-create-wireframe: buffalo prep
 
 ## Summary
 
-Route `prep` ran `prep/plan-units` end to end. Every script exited 0. Prep wrote route facts for 40 pages, 10 unit inputs (one per saved read), the manifest and the batch assignments. The `prep-evidence` gate passed with no findings.
+Route `prep` ran `prep/plan-units` end to end. Every script exited 0. The fetch reused all 60 saved pages at $0. Prep wrote route facts for 40 pages, 10 read-card unit inputs, the manifest and 2 batch assignments. The prep gate printed `PREP_OK 40 pages` and the configured `prep-evidence` gate passed.
+
+coverage: complete
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["prep/plan-units"]
-  rationale: "Handoff route prep carries the prep phase; prep/plan-units is its only subroutine."
+  rationale: "Handoff route prep; objective names prep work only."
 ```
-
-Scope: LOCAL (PLB), library `libraries/section-patterns.md`.
 
 ## Deliverables Created
 
-- `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/content-parsing-tasks.json`, `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/parse-list.yaml`
-- `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/digests.yaml`, `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/reads.yaml`
-- `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/route-facts.yaml` (40 pages)
-- `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/units/<read>.yaml` (10 files)
-- `.spec/workspaces/website/context/architecture/buffalo/unit-specs/manifest.yaml` (10 `read-card` rows, status pending)
-- `.spec/workspaces/website/context/architecture/buffalo/unit-specs/_batch-assignments.yaml` (batch 1: 8 units, batch 2: 2 units)
+- `E/parse-list.yaml`, `E/content-parsing-tasks.json` (build-parse-list.ts)
+- `E/digests.yaml`, `E/reads.yaml` (build-digests.ts)
+- `E/route-facts.yaml`, `E/units/<read>.yaml` x10 (plan-units.ts)
+- `context/architecture/buffalo/unit-specs/manifest.yaml`, `_batch-assignments.yaml` (plan-units.ts)
+
+`E` = `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/`.
 
 ## Script Lines
 
@@ -56,25 +56,29 @@ Scope: LOCAL (PLB), library `libraries/section-patterns.md`.
 
 ```
 OMITTED buffalo-new-york-united-states--mouse-exterminator-near-me position 20 https://ecoservepest.com/services/rodent-control
-PARSE_LIST 10 reads, 82 references, 58 pages: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
+PARSE_LIST 10 reads, 86 references, 60 pages: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
 ```
 
 ### dataforseo content-parsing (exit 0)
 
 ```
-ok: true, answered: 0, reused: 58, spent: 0, cost_state: exact
-cost: $0.00 (58 saved answers reused)
-exit: 0
+ok: true
+manifest: manifest-20261124T231843.039-cadda443.json
+answered: 0
+reused: 60
+spent: 0
+cost_state: exact
+EXIT 0
 ```
 
 ### build-digests.ts (exit 0)
 
 ```
 THIN buffalo-new-york-united-states--bed-bug-exterminator 2 usable page-1 pages, below 3
-DIGESTS 58 pages, 53 usable: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
+DIGESTS 60 pages, 55 usable: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
 ```
 
-The `THIN` line is a note for the unit model, not residue.
+The `THIN` line is a note for the unit model. It is not residue.
 
 ### check-evidence.ts (exit 0)
 
@@ -108,8 +112,8 @@ READ_NOTE /bees/buffalo-ny buffalo-new-york-united-states--bee-removal-near-me u
 READ_NOTE /fleas buffalo-new-york-united-states--flea-exterminator usable_page1 3
 READ_NOTE /fleas/buffalo-ny buffalo-new-york-united-states--flea-exterminator usable_page1 3
 READ_NOTE /locations/buffalo-ny buffalo-new-york-united-states--pest-control usable_page1 5
-READ_NOTE /mice buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4
-READ_NOTE /mice/buffalo-ny buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 4
+READ_NOTE /mice buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 5
+READ_NOTE /mice/buffalo-ny buffalo-new-york-united-states--mouse-exterminator-near-me usable_page1 5
 READ_NOTE /mosquitoes buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5
 READ_NOTE /mosquitoes/buffalo-ny buffalo-new-york-united-states--mosquito-control-near-me usable_page1 5
 READ_NOTE /rats buffalo-new-york-united-states--rat-exterminator usable_page1 3
@@ -142,8 +146,6 @@ LOCK_NOT_OFFERED /locations/buffalo-ny Termite control service
 ROUTE_FACTS 40 pages, 10 units: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
 ```
 
-`READ_NOTE` lines are notes for the unit model, not residue.
-
 ### batch-lane.ts fit (exit 0)
 
 ```
@@ -157,80 +159,78 @@ batch=2 pages=2 size=31151
 PREP_OK 40 pages
 ```
 
-### run-verification-gates.ts (exit 0)
+### run-verification-gates.ts --handoff
 
 ```
 Gate "prep-evidence" passed gateId=prep-evidence skill=arch-create-wireframe
-run-verification-gates: arch-create-wireframe gates recorded for attempt b0554b8b-9c80-42e2-90c7-cefaa4ba6211/1795539029982; executed: prep-evidence
+run-verification-gates: arch-create-wireframe gates recorded for attempt 70e165f9-aae2-4060-ad16-40f2af06157a/1795562293338; executed: prep-evidence
 ```
 
-The second run executed no further gate, so the set is complete.
+A second run executed no further gate, so the set is complete.
 
 ## Decisions
 
-- Units are reads: 10 reads give 10 `read-card` units. Each service hub and its Buffalo service page share one unit, and `/` shares one with `/locations/buffalo-ny`.
-- 20 pages are facts-only: 16 geo pages (`no_read`) and 4 pages for flies and ticks (`unread`). None is a gate finding.
-- `Termite control service` is not offered on `/locations/buffalo-ny`. Assembly drops it with a `not_offered` waiver at finalize.
-- No `DISCLOSURE_TEXT_MISSING` or `OVERRIDE_STALE` finding. No `W/overrides.yaml` exists.
+1. Paths in the handoff are project-root paths. Scripts ran from the project root with the leading `/` removed.
+2. `<max>` = 1.00 from `arch-research-keywords/data/settings.yaml` `max_cost_usd_per_call.value`.
+3. `<specs>` = `.spec/workspaces/website/context/architecture/buffalo/unit-specs/` from `unit_execution.manifest_path_pattern`.
 
 ## Handoff Notes
 
-- Next phase `wireframing` runs the 10 `read-card` units through `arch-template-build-batch` in 2 batches.
-- `buffalo-new-york-united-states--bed-bug-exterminator` has 2 usable page-1 pages. Its unit model weighs a `sections` or `facts_only` call.
-- `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/counts.yaml`, `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/topic-map.yaml`, `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/scope.yaml` and `.spec/workspaces/website/deliverables/architecture/evidence/buffalo/meta.json` predate this run and were not written by prep. Finalize rewrites `counts.yaml` and `topic-map.yaml`.
-- The fetch ran twice (both $0, all reused), so `.spec/workspaces/website/deliverables/architecture/evidence/buffalo` holds two new runner manifests from this session.
+- 10 `read-card` units in 2 batches (8 and 2 units) are ready for `arch-template-build-batch`. `batch-lane.ts` `pages=` is context pages, not units.
+- Bed-bug read is thin (2 usable page-1 pages). The unit model weighs this in its `call`.
+- `/locations/buffalo-ny` carries the not-offered lock `Termite control service`. Assembly drops it with `reason: not_offered`.
+- 20 pages are facts-only: 16 geo pages (`no_read`) and the flies and ticks pages (`unread`).
+- `E/counts.yaml`, `E/topic-map.yaml` and `E/scope.yaml` predate this run. Prep did not write them. Finalize regenerates counts and topic map from the cards.
 
 <!-- cards-1: .spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b1.md -->
 ---
 skill: arch-template-build-batch
 result: DONE
-status: success
 coverage: complete
 units:
   - unit_id: buffalo-new-york-united-states--ant-exterminator
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--ant-exterminator.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--ant-exterminator.yaml]
   - unit_id: buffalo-new-york-united-states--bed-bug-exterminator
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bed-bug-exterminator.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bed-bug-exterminator.yaml]
   - unit_id: buffalo-new-york-united-states--bee-removal-near-me
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bee-removal-near-me.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bee-removal-near-me.yaml]
   - unit_id: buffalo-new-york-united-states--flea-exterminator
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--flea-exterminator.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--flea-exterminator.yaml]
   - unit_id: buffalo-new-york-united-states--mosquito-control-near-me
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mosquito-control-near-me.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mosquito-control-near-me.yaml]
   - unit_id: buffalo-new-york-united-states--mouse-exterminator-near-me
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mouse-exterminator-near-me.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mouse-exterminator-near-me.yaml]
   - unit_id: buffalo-new-york-united-states--pest-control
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--pest-control.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--pest-control.yaml]
   - unit_id: buffalo-new-york-united-states--rat-exterminator
     result: done
-    outputs: [.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--rat-exterminator.yaml]
+    outputs: [/.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--rat-exterminator.yaml]
 inventory:
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--ant-exterminator.yaml
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bed-bug-exterminator.yaml
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bee-removal-near-me.yaml
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--flea-exterminator.yaml
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mosquito-control-near-me.yaml
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mouse-exterminator-near-me.yaml
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--pest-control.yaml
-  - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--rat-exterminator.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--ant-exterminator.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bed-bug-exterminator.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--bee-removal-near-me.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--flea-exterminator.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mosquito-control-near-me.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--mouse-exterminator-near-me.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--pest-control.yaml
+  - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--rat-exterminator.yaml
 ---
 
 # wireframe-cards-r1-b1
 
-Eight read-card units written per patterns/topic-card. All eight calls are `sections`. Bed bug (usable_page1 2) and flea (usable_page1 3) were judged on digest depth. The pest-control card carries both lock topics, `Termite control service` (not offered) and `Wasp removal service` (offered), with key text exact. Business-fact subjects (guarantee, hours, pricing policy, ownership, property types, follow-up, plans, discounts) are separate topics with neutral briefs. Navigation-only headings (careers, link lists) were not given topics.
+Wrote eight topic cards, one per read unit, from each unit input's digests and usable_page1. All eight calls are `sections`. The bed bug read has only two usable page-1 results, but its digests agree on the core subjects, so it was kept as `sections`. The pest-control card holds one topic for each of its two locks, using the exact key text: "Termite control service" and "Wasp removal service". The other seven units have no locks. Subjects that state facts about a business, such as guarantees, follow-ups, response times, hours, pricing policy, property types, ownership and other pests treated, are separate topics. No resolution_brief states what the business offers.
 
 <!-- cards-2: .spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b2.md -->
 ---
 skill: arch-template-build-batch
 result: DONE
-status: success
 coverage: complete
 units:
   - unit_id: buffalo-new-york-united-states--rodent-exterminator
@@ -248,9 +248,11 @@ local_plans:
   - patterns/topic-card
 ---
 
-# Batch b2: wireframe topic cards
+Batch b2 wrote two topic cards. Both reads have no locks.
 
-Wrote two cards, both with `call.use: sections`. Neither unit has locks. The rodent read has 6 digests with shared rodent subjects. The wasp read has 3 wasp-specific digests that set its topics. A general pest page and a preparation-only page added a few topics. Business-fact subjects (guarantee, hours, free quotes, follow-up, property types, service area) are their own topics with neutral resolution briefs.
+Rodent exterminator: call sections, 25 topics from 8 usable digests (usable_page1 4).
+
+Wasp exterminator: call sections, 22 topics from 5 usable digests (usable_page1 3).
 
 <!-- finalize: .spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-finalize.md -->
 ---
@@ -261,6 +263,7 @@ coverage: complete
 units: []
 local_plans:
   - finalize/pool-stems
+  - definition/section-skeleton
   - finalize/section-traceability
   - finalize/wireframe-merge
 inventory:
@@ -268,21 +271,15 @@ inventory:
   - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/counts.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/home.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/location.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service-location.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service-area.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/home.md
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/location.md
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service.md
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service-location.md
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service-area.md
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service-location.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_wireframe-notes.md
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/home.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/location.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/home/index.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/location.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/location/locations/buffalo-ny.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area/locations/buffalo-ny/alden.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area/locations/buffalo-ny/amherst.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area/locations/buffalo-ny/cheektowaga.yaml
@@ -299,6 +296,7 @@ inventory:
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area/locations/buffalo-ny/orchard-park.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area/locations/buffalo-ny/west-seneca.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-area/locations/buffalo-ny/williamsville.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location/ants/buffalo-ny.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location/bed-bugs/buffalo-ny.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location/bees/buffalo-ny.yaml
@@ -310,6 +308,7 @@ inventory:
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location/rodents/buffalo-ny.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location/ticks/buffalo-ny.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service-location/wasps/buffalo-ny.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service/ants.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service/bed-bugs.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service/bees.yaml
@@ -321,53 +320,42 @@ inventory:
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service/rodents.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service/ticks.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/service/wasps.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_wireframe-notes.md
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/home.md
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/location.md
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service-area.md
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service-location.md
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service.md
 ---
 
-# arch-create-wireframe finalize: buffalo
+# arch-create-wireframe: buffalo finalize
 
 ## Summary
 
-Route `finalize` ran its three subroutines in order. Every script exited 0. Finalize pooled 10 topic cards into 202 topics, wrote one sidecar per stem for 5 stems (40 routes), assembled the stem lists, stem briefs and 40 page briefs by script, and wrote the wireframe notes. The section-traceability gate passed with no codes.
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["finalize/pool-stems", "finalize/section-traceability", "finalize/wireframe-merge"]
-  rationale: "Handoff route finalize carries the finalize phase; its subroutines run in this fixed order."
-```
+Route `finalize` pooled the 10 topic cards into 5 stems, wrote one sidecar per stem, assembled the stem lists and 40 page briefs by script, and passed the traceability gate. Every script exited 0. The stems are home (1 route), location (1), service (11), service-location (11) and service-area (16, facts-only skeleton). No topic was punished and no borrow candidate existed. One punished ban drops "Other pests treated" from /ants and /ants/buffalo-ny because its termite sub-point has no consistent record. Every card topic is hosted or waived, with 134 waivers in total.
 
 ## Deliverables Created
 
-- Topic map and counts: `topic-map.yaml`, `counts.yaml` under the evidence folder
-- Sidecars: `_section-source-map/{home,location,service,service-location,service-area}.yaml`
-- Stem lists: `wireframes/<stem>.md` for 5 stems
-- Stem briefs: `wireframes/briefs/<stem>.yaml` for 5 stems
-- Page briefs: 40 files under `wireframes/briefs/<stem>/`
-- Notes: `_wireframe-notes.md` (stems, evidence, 14 custom patterns, 130 omission waivers)
+- 5 sidecars: `wireframes/buffalo/_section-source-map/{home,location,service,service-location,service-area}.yaml`
+- 5 stem lists and 5 stem briefs under `wireframes/buffalo/wireframes/`, plus 40 page briefs under `wireframes/buffalo/wireframes/briefs/<stem>/`
+- `wireframes/buffalo/_wireframe-notes.md`
+- `evidence/buffalo/topic-map.yaml` and `evidence/buffalo/counts.yaml` (script-written)
 
 ## Script Lines
 
-### pool-cards.ts (exit 0)
-
 ```
-TOPIC_MAP 202 topics from 10 cards: .spec/workspaces/website/deliverables/architecture/evidence/buffalo/topic-map.yaml
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/pool-cards.ts --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/
+TOPIC_MAP 213 topics from 10 cards: .spec/workspaces/website/deliverables/architecture/evidence/buffalo/topic-map.yaml
+exit 0
 
-### count-topics.ts (exit 0)
+$ bun .claude/skills/arch-create-wireframe/scripts/count-topics.ts --deliverables .spec/workspaces/website/deliverables --project buffalo --topics .spec/workspaces/website/deliverables/architecture/evidence/buffalo/topic-map.yaml --business .spec/shared/business/ --route local
+COUNTS 213 topics over 10 reads: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
+exit 0
 
-```
-COUNTS 202 topics over 10 reads: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/borrow-candidates.ts --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/
+BORROW_CANDIDATES 0: .spec/workspaces/website/deliverables/architecture/evidence/buffalo/
+exit 0
 
-### borrow-candidates.ts (exit 0)
-
-```
-BORROW_CANDIDATES 0: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
-```
-
-### assemble-wireframes.ts (exit 0)
-
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/assemble-wireframes.ts --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/ --wireframes .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/ --business .spec/shared/business/
 LOCK_NOT_OFFERED /locations/buffalo-ny Termite control service
 NEW /
 NEW /locations/buffalo-ny
@@ -403,6 +391,7 @@ NEW /locations/buffalo-ny/west-seneca
 FACTS_ONLY /locations/buffalo-ny/west-seneca no_read
 NEW /locations/buffalo-ny/williamsville
 FACTS_ONLY /locations/buffalo-ny/williamsville no_read
+PUNISHED_BAN /ants/buffalo-ny Other pests treated
 NEW /ants/buffalo-ny
 NEW /bed-bugs/buffalo-ny
 NEW /bees/buffalo-ny
@@ -416,6 +405,7 @@ NEW /rodents/buffalo-ny
 NEW /ticks/buffalo-ny
 FACTS_ONLY /ticks/buffalo-ny unread
 NEW /wasps/buffalo-ny
+PUNISHED_BAN /ants Other pests treated
 NEW /ants
 NEW /bed-bugs
 NEW /bees
@@ -430,64 +420,69 @@ NEW /ticks
 FACTS_ONLY /ticks unread
 NEW /wasps
 ASSEMBLED 5 stems: .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes
-```
+exit 0
 
-### verify-section-traceability.ts (exit 0)
-
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts --wireframes .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/ --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/ --business .spec/shared/business/ --json
 {"verdict":"PASS","codes":[],"details":[],"reports":[]}
+exit 0
+
+$ bun .claude/hooks/scripts/run-verification-gates.ts --handoff .spec/workspaces/website/orchestrator/handoffs/finalize.json
+Gate "section-traceability" passed
+executed: section-traceability
+exit 0
 ```
 
-### run-verification-gates.ts (exit 0)
-
-```
-[tamdoma][INFO][verification-gate-pass] Gate "section-traceability" passed gateId=section-traceability skill=arch-create-wireframe
-run-verification-gates: arch-create-wireframe gates recorded for attempt 7ba4aadd-5701-44cb-a0fa-f4dc7d239fd6/1795539564265; executed: section-traceability
-```
-
-A second run recorded the attempt with no gate left to execute.
+A second assembly run, made while writing this log, printed the same lines without `NEW` because nothing changed. Traceability reports are empty: every trust key the briefs cite exists in `facts/trust.yaml`.
 
 ## Decisions
 
-- Business records: every record under `.spec/shared/business/` was read whole. `facts/local.md` was read in consecutive parts from line 1 to line 4047.
-- Claim rule: a card topic that asserts a business fact is hosted only where a record states it. Every other claim topic is waived with the reason in its sidecar and in `_wireframe-notes.md`.
-- Hosted claim topics and their records:
-  - Free estimates, free quotes and inspection before treatment: `facts/trust.yaml#pricing_stance`
-  - Licensing and insurance: `facts/trust.yaml#licences` and `#insurance` (operator level only, nothing about technicians)
-  - Service areas: `locations/buffalo-ny/geo-areas.md`. Home also uses the `niagara-falls-ny` and `sanborn-ny` geo-areas.
-  - Contact, booking and Local office: `locations/*/info.md` plus `facts/trust.yaml#pricing_stance`
-  - Tick control and other pests: `services/*.md`
-  - Lock "Wasp removal service" on `/locations/buffalo-ny`: `services/wasps.md`, hosted in services-grid
-- Lock "Termite control service" on `/locations/buffalo-ny` is not offered. It is waived as client_fact with ref `services/`.
-- Blocks: home and location carry `[faq]`. service and service-location carry `[table, faq]` (treatment-methods holds the price flags, faq holds the question flags). service-area carries none. No digest has steps flags.
-- No borrowed bans (0 candidates), no punished bans (no punished row), no `overrides.yaml`.
-- Script quirk: `assemble-wireframes.ts` labels required topics in a client_fact section as `consensus` in page briefs. On service-location the local-area section hosts "Things to do in Buffalo" and shows `consensus` even where the read count is below the consensus line (bed bugs 1/2).
+Blocks: service and service-location list `faq` (7 of 8 faq-section pages carry the question flag) and `table` (4 of 6 treatment-options pages carry the price flag). No section page carries the steps flag. Home, location and service-area list no blocks.
+
+Hosted claim topics and the records that back them:
+
+- Pests treated, Other pests treated: `services/*.md` (ants, bed bugs, bees, cockroaches, fleas, flies, mice, mosquitoes, rats, rodents, ticks, wasps)
+- Wasp removal service (lock, location stem): `services/wasps.md`
+- Free estimates, Free quotes, Free quote, Inspection before treatment: `facts/trust.yaml` pricing_stance
+- How booking works, Scheduling service, Contacting a rodent exterminator: `facts/gbp-profiles.yaml` phone, `locations/buffalo-ny/info.md`, `facts/trust.yaml` pricing_stance
+- Licensing and insurance: `facts/trust.yaml` licences and insurance, stated about the business as operator only
+- Service area, Service area around Buffalo, Service area across Western New York: `locations/<office>/geo-areas.md`, `locations/<office>/info.md`, `facts/market.yaml`
+- Rat and mouse control overview, What rodent control covers, Wasp and stinging insect control overview, Bed bug treatment overview, Removing the hive at its source: the matching `services/*.md` record, framed generically with no method claimed
+
+Waived claim topics: process, follow-up, safety, plan, timing, hours, staff, property-type, guarantee-term, pricing-policy, review and ownership topics have no record and are waived whole. "Licensed and insured technicians" is waived because the operator licence does not back technician claims. "Local Buffalo attractions" is waived on the service stem and hosted by local-area on the service-location stem. "Termite control service" is waived on the location stem as a lock not offered (`ref: services/`). Home leaves both lock keys unhosted.
+
+Punished ban: "Other pests treated" on /ants and /ants/buffalo-ny. The ant card's sub-point "Whether termites are covered" has conflicting records: no termite service record, but `facts/gbp-profiles.yaml` lists "Termite control service" as a Buffalo category.
+
+Service-area stem: no read, so it follows `definition/section-skeleton` with default sections and a `locations/<office>/geo-areas.md` local-area section.
 
 ## Handoff Notes
 
-- service-intro falls back to a default source on pages whose pest has no hosted intro topic (for example `/rats/buffalo-ny`).
-- `/flies`, `/ticks` and their `/buffalo-ny` pages are facts-only (unread). The 16 geo pages are facts-only (no_read).
+- The termite conflict needs an operator decision: either add a termite service record or remove the "Termite control service" category from `facts/gbp-profiles.yaml`.
+- The bed-bug read is thin (2 usable page-1 pages), so its counts rest on two pages.
+- /flies, /ticks and their city pages have no read. Their briefs carry the stem's sections with default sources.
+- No records exist for guarantees beyond "100% service commitment", hours, reviews, staff, property types or plans. Adding them would let the writer host the waived topics.
 
 <!-- cards-added-1: .spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r2-bb-g1-1.md -->
 ---
 skill: arch-template-build-batch
 result: DONE
-status: success
 coverage: complete
 units:
   - unit_id: buffalo-new-york-united-states--cockroach-exterminator
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--cockroach-exterminator.yaml
-    findings: []
+    findings:
+      - "call: sections (9 usable digests, usable_page1 4)"
+      - "21 topics, 0 locks"
 inventory:
   - /.spec/workspaces/website/deliverables/architecture/evidence/buffalo/cards/buffalo-new-york-united-states--cockroach-exterminator.yaml
-local_plans: []
+local_plans:
+  - patterns/topic-card
 ---
 
 # Batch bb-g1-1
 
-One read-card unit for read `buffalo-new-york-united-states--cockroach-exterminator`. Call `sections` (usable_page1 4, nine usable digests). The read has no locks. The card holds 20 topics, with business-fact subjects (plans, commercial properties, pet-friendly treatment, guarantee, same-day service, ownership, office) each written as its own topic.
+Wrote one topic card for read buffalo-new-york-united-states--cockroach-exterminator with call `sections`. The unit had no locks. Business-fact subjects (guarantee, pet-friendly treatment, protection plans, same-day service, commercial property types, other pests, history, location) are separate topics.
 
 <!-- finalize-rerun: .spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-finalize-rerun.md -->
 ---
@@ -505,9 +500,10 @@ inventory:
   - .spec/workspaces/website/deliverables/architecture/evidence/buffalo/counts.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/home.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/location.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service-location.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service-area.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service-location.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_section-source-map/service.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_wireframe-notes.md
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/home.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/home/index.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/briefs/location.yaml
@@ -560,54 +556,44 @@ inventory:
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service-area.md
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service-location.md
   - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes/service.md
-  - .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/_wireframe-notes.md
 ---
 
-# arch-create-wireframe finalize rerun: buffalo
+# arch-create-wireframe: buffalo finalize rerun
 
 ## Summary
 
-Route `finalize` ran its three subroutines in order. Every script exited 0. The rerun picks up the new cockroach card: 11 cards pooled into 222 topics, 5 stems over 42 routes. The service and service-location sidecars gained `/cockroaches` and `/cockroaches/buffalo-ny`, 9 hosted cockroach topics and 9 waived ones each. The other three sidecars are unchanged. Assembly wrote 42 page briefs. The section-traceability gate passed with no codes.
+Route `finalize` reran after the cockroach read was added. The 11 topic cards pooled into 234 topics over the same 5 stems. The service and service-location sidecars now hold /cockroaches and /cockroaches/buffalo-ny, host 12 of the cockroach card's 21 topics, and waive the rest. Home, location and service-area sidecars did not change because their reads and route facts did not change. Assembly wrote 2 new page briefs (42 in total), every script exited 0, and the traceability gate passed.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["finalize/pool-stems", "finalize/section-traceability", "finalize/wireframe-merge"]
-  rationale: "Handoff route finalize carries the finalize phase; its subroutines run in this fixed order."
+  rationale: "Route finalize. The service-area sidecar from the first finalize was kept unchanged, so section-skeleton did not run again"
 ```
 
 ## Deliverables Created
 
-- Topic map and counts: `topic-map.yaml`, `counts.yaml` under the evidence folder (rewritten)
-- Sidecars: `_section-source-map/service.yaml` and `service-location.yaml` updated, `home`, `location`, `service-area` kept as is
-- Stem lists and stem briefs: 5 stems
-- Page briefs: 42 files under `wireframes/briefs/<stem>/`, 2 new (`/cockroaches`, `/cockroaches/buffalo-ny`)
-- Notes: `_wireframe-notes.md` (11 reads, 148 omission waivers)
+- Updated sidecars: `wireframes/buffalo/_section-source-map/service.yaml`, `service-location.yaml`
+- New page briefs: `wireframes/buffalo/wireframes/briefs/service/cockroaches.yaml`, `briefs/service-location/cockroaches/buffalo-ny.yaml`
+- Reassembled stem lists and stem briefs for all 5 stems (script-written)
+- `evidence/buffalo/topic-map.yaml`, `evidence/buffalo/counts.yaml` (script-written)
+- `wireframes/buffalo/_wireframe-notes.md` (rewritten, 148 waivers)
 
 ## Script Lines
 
-### pool-cards.ts (exit 0)
-
 ```
-TOPIC_MAP 222 topics from 11 cards: .spec/workspaces/website/deliverables/architecture/evidence/buffalo/topic-map.yaml
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/pool-cards.ts --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/
+TOPIC_MAP 234 topics from 11 cards: .spec/workspaces/website/deliverables/architecture/evidence/buffalo/topic-map.yaml
+exit 0
 
-### count-topics.ts (exit 0)
+$ bun .claude/skills/arch-create-wireframe/scripts/count-topics.ts --deliverables .spec/workspaces/website/deliverables --project buffalo --topics .spec/workspaces/website/deliverables/architecture/evidence/buffalo/topic-map.yaml --business .spec/shared/business/ --route local
+COUNTS 234 topics over 11 reads: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
+exit 0
 
-```
-COUNTS 222 topics over 11 reads: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/borrow-candidates.ts --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/
+BORROW_CANDIDATES 0: .spec/workspaces/website/deliverables/architecture/evidence/buffalo/
+exit 0
 
-### borrow-candidates.ts (exit 0)
-
-```
-BORROW_CANDIDATES 0: .spec/workspaces/website/deliverables/architecture/evidence/buffalo
-```
-
-No BORROW_CANDIDATE lines.
-
-### assemble-wireframes.ts (exit 0)
-
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/assemble-wireframes.ts --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/ --wireframes .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/ --business .spec/shared/business/
 LOCK_NOT_OFFERED /locations/buffalo-ny Termite control service
 FACTS_ONLY /locations/buffalo-ny/alden no_read
 FACTS_ONLY /locations/buffalo-ny/amherst no_read
@@ -625,89 +611,70 @@ FACTS_ONLY /locations/buffalo-ny/north-buffalo no_read
 FACTS_ONLY /locations/buffalo-ny/orchard-park no_read
 FACTS_ONLY /locations/buffalo-ny/west-seneca no_read
 FACTS_ONLY /locations/buffalo-ny/williamsville no_read
-CHANGED /ants/buffalo-ny
-CHANGED /bed-bugs/buffalo-ny
-CHANGED /bees/buffalo-ny
+PUNISHED_BAN /ants/buffalo-ny Other pests treated
+PUNISHED_BAN /cockroaches/buffalo-ny Other pests treated
 NEW /cockroaches/buffalo-ny
-CHANGED /fleas/buffalo-ny
-CHANGED /flies/buffalo-ny
 FACTS_ONLY /flies/buffalo-ny unread
-CHANGED /mice/buffalo-ny
-CHANGED /mosquitoes/buffalo-ny
-CHANGED /rats/buffalo-ny
-CHANGED /rodents/buffalo-ny
-CHANGED /ticks/buffalo-ny
 FACTS_ONLY /ticks/buffalo-ny unread
-CHANGED /wasps/buffalo-ny
-CHANGED /ants
-CHANGED /bed-bugs
-CHANGED /bees
+PUNISHED_BAN /ants Other pests treated
+PUNISHED_BAN /cockroaches Other pests treated
 NEW /cockroaches
-CHANGED /fleas
-CHANGED /flies
 FACTS_ONLY /flies unread
-CHANGED /mice
-CHANGED /mosquitoes
-CHANGED /rats
-CHANGED /rodents
-CHANGED /ticks
 FACTS_ONLY /ticks unread
-CHANGED /wasps
 ASSEMBLED 5 stems: .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/wireframes
-```
+exit 0
 
-The CHANGED lines on the other service and service-location pages come from one edit: the `service-area-map` brief now also names the Buffalo office address (see Decisions).
-
-### verify-section-traceability.ts (exit 0)
-
-```
+$ bun .claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts --wireframes .spec/workspaces/website/deliverables/architecture/wireframes/buffalo/ --evidence .spec/workspaces/website/deliverables/architecture/evidence/buffalo/ --business .spec/shared/business/ --json
 {"verdict":"PASS","codes":[],"details":[],"reports":[]}
+exit 0
+
+$ bun .claude/hooks/scripts/run-verification-gates.ts --handoff .spec/workspaces/website/orchestrator/handoffs/finalize-rerun.json
+Gate "section-traceability" passed
+executed: section-traceability
+exit 0
 ```
 
-traceability_status: PASS. No `reports` lines.
-
-### run-verification-gates.ts (exit 0)
-
-```
-[tamdoma][INFO][verification-gate-pass] Gate "section-traceability" passed gateId=section-traceability skill=arch-create-wireframe
-run-verification-gates: arch-create-wireframe gates recorded for attempt 26e17f52-26a1-4473-9cb8-27373085ab4f/1795540329548; executed: section-traceability
-```
-
-A second run recorded the attempt with no gate left to execute.
+traceability_status: PASS. Reports are empty. No existing brief printed `CHANGED`, because the new topics only reach the cockroach pages.
 
 ## Decisions
 
-- Business records read whole in this pass: `facts/gbp-profiles.yaml`, `facts/market.yaml`, `facts/trust.yaml`, the 12 `services/*.md`, and `info.md` and `geo-areas.md` for `buffalo-ny`, `niagara-falls-ny` and `sanborn-ny`. `facts/local.md` was read in consecutive parts from line 1 to line 4047 (1-600, 601-1300, 1301-2000, 2001-2700, 2701-3400, 3401-4047). No record changed since the last finalize.
-- Cockroach topics hosted on service and service-location (all rare, winners 0-2 of 4):
-  - service-intro: Cockroach control in Buffalo overview. The offer rests on `services/cockroaches.md`.
-  - pest-signs: Signs of a cockroach problem
-  - pest-identification: Cockroach types and health risks
-  - pest-entry: Common cockroach entry points
-  - seasonal-activity: Local climate and seasonal pest activity
-  - diy-vs-professional: DIY cockroach killers
-  - preparation: Preparing your home for cockroach treatment
-  - service-area-map: Local office and service area. Rests on `locations/buffalo-ny/info.md` (address) and `locations/buffalo-ny/geo-areas.md` (towns). The section brief now names the office address too.
-  - cta-contact-form: Contact for pest help. Rests on `locations/buffalo-ny/info.md` (phone).
-- Cockroach topics waived (rare), each for a missing record:
-  - How cockroach treatment works: sub-point "Monitoring results after treatment" is a follow-up claim
-  - Other pests in the Buffalo area: sub-point "Termites" would list a pest the business does not treat
-  - Ongoing pest protection plans, Commercial properties served, Pet-friendly treatment, Same-day service, Company background and ownership: no record
-  - Why choose a cockroach exterminator: sub-points on experience and follow-through
-  - Cockroach and pest control FAQs: sub-point "How many treatments are usually needed" is a repeat-visit claim
-  - Satisfaction guarantee and Customer reviews: the stems already waive these exact topic texts (`facts/trust.yaml#guarantees` holds no terms, no review record exists), so no second waiver was added.
-- Hosted claim topics from earlier reads, unchanged and checked against the records read in this pass:
-  - Free estimates, Free quotes, Inspection before treatment: `facts/trust.yaml#pricing_stance`
-  - Licensing and insurance: `facts/trust.yaml#licences` and `#insurance`, operator level only
-  - Service areas: `locations/buffalo-ny/geo-areas.md`. Home also uses the `niagara-falls-ny` and `sanborn-ny` geo-areas.
-  - Contact, booking and Local office: `locations/*/info.md` plus `facts/trust.yaml#pricing_stance`
-  - Tick control and other offered pests: `services/*.md`
-  - Lock "Wasp removal service" on `/locations/buffalo-ny`: `services/wasps.md`
-- Lock "Termite control service" on `/locations/buffalo-ny` is not offered and stays waived as client_fact with ref `services/`.
-- No borrowed bans (0 candidates). No punished bans (`counts.yaml` marks no topic punished or not_offered). No `overrides.yaml`.
-- Blocks unchanged: service and service-location `[table, faq]`, home and location `[faq]`, service-area none.
+Records read whole in this pass: `facts/gbp-profiles.yaml`, `facts/market.yaml`, `facts/trust.yaml`, `facts/local.md` (lines 1 to 4047, in five consecutive parts), all 12 `services/*.md`, and `info.md` and `geo-areas.md` for each of the three offices. No `voc/` or `brand/` folder exists.
+
+Cockroach topics hosted, same section ids on both stems:
+
+- service-intro: Cockroach extermination overview. Its sub-point "Buffalo as the place served" rests on `services/cockroaches.md` and `locations/buffalo-ny/info.md`.
+- pest-identification: Cockroach species and behavior
+- signs-of-infestation: Signs of a cockroach problem
+- where-pests-hide: Common entry points in homes
+- local-conditions: Local climate and conditions that drive cockroaches, Seasonal pest activity. These are facts about the place, not about the business.
+- preparing-for-service: Preparing a home for cockroach treatment (homeowner steps only)
+- diy-vs-professional: DIY cockroach killers compared
+- service-area-map (service) / local-area (service-location): Office location and service area. Rests on `locations/<office>/info.md` and `locations/<office>/geo-areas.md`.
+- cta-banner: Contact and next step. Its sub-point "What happens after contact" rests on `facts/trust.yaml` pricing_stance, and "How to get in touch" on `facts/gbp-profiles.yaml` phone and `locations/buffalo-ny/info.md`.
+- services-grid: Other pests treated stays hosted, backed by `services/*.md`.
+
+Claim topics hosted earlier keep the records named in the first finalize log: pest lists on `services/*.md`, free estimates and booking on `facts/trust.yaml` pricing_stance and the phone records, licensing and insurance on `facts/trust.yaml` as operator only, service areas on the location records and `facts/market.yaml`.
+
+New cockroach waivers, each on both stems:
+
+- How cockroach treatment works: "Monitoring results" is a follow-up practice with no record.
+- Cockroach and pest control FAQ: treatment timing and kid and pet safety have no record.
+- Pet-friendly treatment: no record states which products the business uses or that they are safe.
+- Ongoing protection plans versus one-time treatment: no plan record.
+- Commercial property types served: no property-type record.
+- Reasons to choose this provider: no record states speed or results.
+- Company history and ownership: no ownership or years record.
+
+Satisfaction guarantee, Same-day service and Customer reviews were already waived by text on both stems, and those reasons fit the cockroach versions.
+
+Punished bans: "Other pests treated" on /cockroaches and /cockroaches/buffalo-ny, as on the ant pages. The cockroach card's version lists "Termites", and the records conflict: there is no termite service record, but `facts/gbp-profiles.yaml` lists "Termite control service" as a Buffalo category.
+
+Blocks did not change: service and service-location keep `faq` and `table`. The cockroach FAQ topic is waived, so it adds no block evidence.
+
+No borrow candidates exist and `W/overrides.yaml` does not exist.
 
 ## Handoff Notes
 
-- The cockroach page briefs fall back to default sources in pest-risks, when-to-call, treatment-methods, prevention, cost-factors and faq, since no cockroach topic is hosted there.
-- `assemble-wireframes.ts` gives page-brief sources the section's sidecar tier, not the topic's own count. So the cockroach service-intro topic shows `consensus` at 2 of 4 winners, because the section's first topic (Rodent control overview) is consensus.
-- `/flies`, `/ticks` and their `/buffalo-ny` pages are facts-only (unread). The 16 geo pages are facts-only (no_read).
+- The termite conflict is still open and now affects 4 pages (/ants, /ants/buffalo-ny, /cockroaches, /cockroaches/buffalo-ny). An operator should either add a termite service record or remove the "Termite control service" category from `facts/gbp-profiles.yaml`.
+- The prep log has no `READ_NOTE` for the cockroach read. The notes take `usable_page1 4` from its unit input and `E/counts.yaml`.
+- /flies, /ticks and their city pages are still facts-only (unread).

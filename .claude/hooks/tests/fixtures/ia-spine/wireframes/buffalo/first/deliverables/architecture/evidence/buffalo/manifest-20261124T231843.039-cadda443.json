@@ -1,7 +1,7 @@
 {
   "integration": "dataforseo",
   "profile": "local",
-  "created": "2026-11-24T16:50:56.514Z",
+  "created": "2026-11-24T23:18:43.039Z",
   "totals": {
     "spent": 0,
     "highest_single_cost": null,
@@ -247,6 +247,30 @@
       "attempts": [],
       "reused": true,
       "file": "content-parsing-2e389ff86aa07938.json"
+    },
+    {
+      "task": {
+        "url": "https://mousecontrol.org/Buffalo-NY.html"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "6f61c6f1e24220e7",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-6f61c6f1e24220e7.json"
+    },
+    {
+      "task": {
+        "url": "https://attic-rat.com/Buffalo-NY.php"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "c223040c1ebcddab",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-c223040c1ebcddab.json"
     },
     {
       "task": {

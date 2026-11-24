@@ -1,15 +1,15 @@
 {
-  "duration_api_ms": 681904,
+  "duration_api_ms": 726331,
   "stop_reason": "end_turn",
-  "session_id": "7ba4aadd-5701-44cb-a0fa-f4dc7d239fd6",
-  "total_cost_usd": 4.079172000000001,
+  "session_id": "8ed7a551-b72c-4d51-afc2-4090c3a88135",
+  "total_cost_usd": 4.1492971999999995,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 15100,
+    "cache_creation_input_tokens": 15266,
     "cache_read_input_tokens": 51920,
-    "output_tokens": 377,
+    "output_tokens": 399,
     "output_tokens_details": {
-      "thinking_tokens": 18
+      "thinking_tokens": 19
     },
     "server_tool_use": {
       "web_search_requests": 0,
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 15100,
+      "ephemeral_1h_input_tokens": 15266,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 273,
+        "output_tokens": 295,
         "cache_read_input_tokens": 33229,
-        "cache_creation_input_tokens": 562,
+        "cache_creation_input_tokens": 728,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 562
+          "ephemeral_1h_input_tokens": 728
         },
         "type": "message"
       }
@@ -39,17 +39,17 @@
   },
   "modelUsage": {
     "claude-opus-5-5": {
-      "inputTokens": 3178,
-      "outputTokens": 66194,
-      "cacheReadInputTokens": 5527125,
-      "cacheCreationInputTokens": 318371,
+      "inputTokens": 2356,
+      "outputTokens": 76616,
+      "cacheReadInputTokens": 4484326,
+      "cacheCreationInputTokens": 332978,
       "webSearchRequests": 0,
-      "costUSD": 4.079172000000001,
+      "costUSD": 4.1492971999999995,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 31594,
-      "cacheCreationEphemeral5mInputTokens": 303271,
-      "cacheCreationEphemeral1hInputTokens": 15100,
+      "thinkingTokens": 36371,
+      "cacheCreationEphemeral5mInputTokens": 317712,
+      "cacheCreationEphemeral1hInputTokens": 15266,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
@@ -88,14 +88,14 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "The arch-create-wireframe finalize run completed. It covered 5 stems and 40 routes and wrote the stem lists, stem briefs, 40 page briefs and `_wireframe-notes.md`. The traceability gate passed with no codes, and the verification gates script exited 0.\n\nOne script bug is noted in the log. `assemble-wireframes.ts` labels the topic \"Things to do in Buffalo\" as `consensus` in the service-location page briefs, even when it has fewer reads than consensus requires. For example, bed bugs has 1 of 2. So those briefs overstate how many competitors cover that topic.\n\nLog: `.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-finalize.md`",
-  "ttft_ms": 2427,
+  "result": "The wireframe finalize step is done and the traceability gate passed. Nothing was committed.\n\nIt built 5 stem lists and 40 page briefs for buffalo. It also set aside 134 topics because no business record backs them, such as guarantees, hours, reviews and pricing. The log is at `.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-finalize.md`.\n\nYou need to decide one thing about termites. The ant card asks whether termites are covered, but the records disagree. There is no termite service file, yet the Buffalo Google Business Profile lists \"Termite control service\". For now I left the \"Other pests treated\" section out of /ants and /ants/buffalo-ny. To settle it, either add a termite service file or remove that category from `facts/gbp-profiles.yaml`.",
+  "ttft_ms": 2658,
   "type": "result",
-  "duration_ms": 694278,
-  "uuid": "9f1fc397-a581-40ed-b755-49b49041fad7",
-  "ttft_stream_ms": 1493,
-  "time_to_request_ms": 97,
-  "first_content_frame_ms": 1493,
+  "duration_ms": 739368,
+  "uuid": "783172dd-b15e-4508-9d8b-f32baf6827e8",
+  "ttft_stream_ms": 1753,
+  "time_to_request_ms": 103,
+  "first_content_frame_ms": 1753,
   "queued_turn_count": 0,
   "result_index": 0,
   "credential_expires_at": "2026-12-20T21:51:50.390Z"

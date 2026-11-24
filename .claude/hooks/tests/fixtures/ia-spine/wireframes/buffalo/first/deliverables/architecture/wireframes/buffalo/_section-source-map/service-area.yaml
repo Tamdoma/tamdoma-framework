@@ -23,26 +23,31 @@ sections:
     source_tier: default
     source_name: hero
     topics: []
-    resolution_brief: Say that the business serves this town from its Buffalo office and name the pest services it offers there, with the office phone 716-800-2847 as the next step.
-  - id: local-area
-    source_tier: client_fact
-    source_name: locations/buffalo-ny/geo-areas.md
-    topics: []
-    resolution_brief: Ground the page in this town with its neighbourhoods, landmarks, waterways and local facts from the records, and confirm the town is in the Buffalo office area record.
+    resolution_brief: Names this town or neighbourhood and says the business serves it from its Buffalo office, pointing to a call for a free estimate.
   - id: services-grid
     source_tier: default
     source_name: services-grid
     topics: []
-    resolution_brief: "List the services the business offers as named in its services records: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal."
-  - id: service-area-map
-    source_tier: default
-    source_name: service-area-map
+    resolution_brief: 'Lists the pests the business treats, from its service records: ants, bed bugs, bees, cockroaches, fleas, flies, mice, mosquitoes, rats, rodents, ticks and wasps, each leading to its page where the site has one.'
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/<office>/geo-areas.md
     topics: []
-    resolution_brief: Show this town among the Buffalo and nearby towns the Buffalo office area record lists, so the reader sees the coverage around it.
-  - id: cta-contact-form
+    resolution_brief: 'Gives local facts about this area from the business''s local facts: where it sits relative to Buffalo, its neighbourhoods or hamlets, its landmarks and local character, and the nearby towns the same office serves.'
+  - id: trust-signals
     source_tier: default
-    source_name: cta-contact-form
+    source_name: trust-signals
     topics: []
-    resolution_brief: Show how to request help by calling the Buffalo office at 716-800-2847. What follows the first call is an onsite inspection and a free estimate with a customized treatment plan. Do not say customers come to the office.
+    resolution_brief: 'States the business''s credentials and commitments as its records give them: a state-certified, licensed and insured pest control operator, a 100% service commitment, and a free estimate with a customized treatment plan after an onsite inspection.'
+  - id: location-details
+    source_tier: default
+    source_name: location-details
+    topics: []
+    resolution_brief: Gives the address and phone number of the office that serves this area, from its location record. No record states opening hours, so the section gives none.
+  - id: cta-banner
+    source_tier: default
+    source_name: cta-banner
+    topics: []
+    resolution_brief: 'Asks the reader to call the business and says what happens next: an onsite inspection, then a free estimate with a customized treatment plan.'
 omission_waivers: []
 borrowed_bans: []

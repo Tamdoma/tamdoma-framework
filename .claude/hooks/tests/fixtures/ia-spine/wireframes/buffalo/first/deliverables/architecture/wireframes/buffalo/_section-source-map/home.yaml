@@ -2,99 +2,98 @@ stem: home
 template_type: HOME
 routes:
   - /
-blocks:
-  - faq
+blocks: []
 sections:
   - id: hero
     source_tier: default
     source_name: hero
     topics: []
-    resolution_brief: Say that the business is a pest control service for Buffalo and nearby towns, with offices in Buffalo, Niagara Falls and Sanborn, and give the phone number as the next step.
+    resolution_brief: Says the business provides pest control across Buffalo and Western New York and points to a call for a free estimate as the next step.
   - id: services-grid
-    source_tier: default
-    source_name: services-grid
-    topics: []
-    resolution_brief: "List the services the business offers as named in its services records: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal."
-  - id: common-pests
-    source_tier: consensus
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Pests treated
+    topics:
+      - Pests treated
+    resolution_brief: 'Lists every pest the business treats, from its service records: ants, bed bugs, bees, cockroaches, fleas, flies, mice, mosquitoes, rats, rodents, ticks and wasps, each leading to its page where the site has one.'
+  - id: pest-identification
+    source_tier: rare
     source_name: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
     topics:
       - Common pests in Buffalo
-    resolution_brief: Show the pest problems common in the Buffalo area, grouped by type, so the reader can find theirs. Only the services named in the services records are presented as services the business offers.
-  - id: seasonal-activity
+    resolution_brief: Names the pests Buffalo properties most often deal with, rodents, insects and nuisance wildlife, and how to recognise them.
+  - id: local-conditions
     source_tier: rare
-    source_name: buffalo-new-york-united-states--pest-control#Climate and seasonal pests in Buffalo
+    source_name: buffalo-new-york-united-states--pest-control#Seasonal pest activity in Buffalo
     topics:
-      - Climate and seasonal pests in Buffalo
-    resolution_brief: Explain how Buffalo weather drives pest activity through the year, from spring pests to fall pests moving indoors.
+      - Seasonal pest activity in Buffalo
+    resolution_brief: Explains how Buffalo's seasons and weather change which pests show up and when.
   - id: diy-vs-professional
     source_tier: rare
     source_name: buffalo-new-york-united-states--pest-control#Store-bought treatments versus professional service
     topics:
       - Store-bought treatments versus professional service
-    resolution_brief: Explain why store products often fail or make a pest problem worse and what professional service changes, in general terms.
+    resolution_brief: Explains the limits of store-bought products and what professional service adds, describing approaches in general and claiming none as the business's own method.
+  - id: prevention
+    source_tier: rare
+    source_name: buffalo-new-york-united-states--pest-control#Pest prevention advice
+    topics:
+      - Pest prevention advice
+    resolution_brief: Gives practical advice homeowners can follow to keep pests out, such as sealing entry points and controlling food and moisture.
+  - id: trust-signals
+    source_tier: client_fact
+    source_name: facts/trust.yaml#licences
+    topics: []
+    resolution_brief: 'States the business''s credentials and commitments as its records give them: a state-certified, licensed and insured pest control operator, a 100% service commitment, and a free estimate with a customized treatment plan after an onsite inspection.'
   - id: service-area-map
     source_tier: rare
-    source_name: buffalo-new-york-united-states--pest-control#Pest control service area
+    source_name: buffalo-new-york-united-states--pest-control#Service area
     topics:
-      - Pest control service area
-    resolution_brief: "Show the areas the business serves from its three offices as its area records list them: Buffalo and its nearby towns, Niagara Falls with Grand Island, Lewiston, Tonawanda and Youngstown, and Sanborn with East Amherst, Gasport, Getzville, Lockport and Wheatfield."
-  - id: faq
-    source_tier: rare
-    source_name: buffalo-new-york-united-states--pest-control#Pest control questions
-    topics:
-      - Pest control questions
-    resolution_brief: Answer common pest control questions in general terms. A first visit is an onsite inspection followed by a free estimate with a customized treatment plan, and how often service is needed depends on that plan.
-  - id: cta-contact-form
-    source_tier: consensus
-    source_name: buffalo-new-york-united-states--pest-control#Contacting for pest help
-    topics:
-      - Contacting for pest help
-    resolution_brief: "Show how to request help and where the offices are: Buffalo, 567 Exchange St, Suite 303 (716-800-2847), Niagara Falls, 1207 N Military Rd, Suite 200 (716-247-4090), and Sanborn, 3224 Lower Mountain Rd (716-800-2847). What follows the first call is an onsite inspection and a free estimate with a customized treatment plan."
+      - Service area
+    resolution_brief: Shows the business's three offices, Buffalo, Niagara Falls and Sanborn, with the towns each one serves as its location records list them.
+  - id: cta-banner
+    source_tier: default
+    source_name: cta-banner
+    topics: []
+    resolution_brief: 'Asks the reader to call the business and says what happens next: an onsite inspection, then a free estimate with a customized treatment plan.'
 omission_waivers:
-  - section_id: faq
+  - section_id: services-grid
     source_tier: rare
-    source_name: Pest advice from local experts
-    reason: The topic text presents the advice as coming from local experts. No business record states the expertise, training or local knowledge of the business or its staff.
+    source_name: Ongoing and one-time pest control plans
+    reason: No business record states that recurring plans, schedules, one-time packages or bundles exist or what they include.
     template: HOME
-  - section_id: protection-plans
+  - section_id: services-grid
     source_tier: rare
-    source_name: Recurring protection plans
-    reason: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
-    template: HOME
-  - section_id: protection-plans
-    source_tier: rare
-    source_name: One-time pest control
-    reason: No business record states whether the business offers single visits without a plan.
-    template: HOME
-  - section_id: property-types
-    source_tier: rare
-    source_name: Commercial property types served
-    reason: No business record states which property types the business serves (homes, apartments, rentals, restaurants, commercial or other properties).
-    template: HOME
-  - section_id: service-guarantee
-    source_tier: rare
-    source_name: Service guarantee
-    reason: facts/trust.yaml#guarantees lists only "100% service commitment" and states no guarantee terms and nothing about what happens if pests return, so it does not back the guarantee terms this topic asks for.
-    template: HOME
-  - section_id: about-story
-    source_tier: rare
-    source_name: Ownership and years in business
-    reason: No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+    source_name: Property types served
+    reason: No business record states which property types the business serves (homes, rentals, food businesses, commercial). The sub-points would state them as its own.
     template: HOME
   - section_id: trust-signals
     source_tier: rare
-    source_name: Local expertise
-    reason: 'Sub-point "Knowledge of local pests and housing": No business record states the expertise, training or local knowledge of the business or its staff.'
+    source_name: Service guarantee
+    reason: facts/trust.yaml guarantees states only "100% service commitment". No record states what a guarantee covers, its terms, or what happens when pests return, which the sub-points ask the page to state as this business's own terms.
     template: HOME
-  - section_id: testimonials
+  - section_id: trust-signals
+    source_tier: rare
+    source_name: Local ownership and experience
+    reason: No business record states who owns the business, how many years it has worked locally or what experience its staff have. facts/trust.yaml licences describes the business as operator only.
+    template: HOME
+  - section_id: cta-banner
+    source_tier: rare
+    source_name: Direct contact with local staff
+    reason: No business record states who answers the phone or that calls reach local staff.
+    template: HOME
+  - section_id: cta-banner
+    source_tier: rare
+    source_name: Response times
+    reason: No business record states service hours, same-day or emergency availability, or response times.
+    template: HOME
+  - section_id: trust-signals
     source_tier: rare
     source_name: Customer reviews
-    reason: No business record holds customer reviews or testimonials; no review file exists under the business folder.
+    reason: No business record holds customer reviews, quotes or a rating, so the page has no customer words to show.
     template: HOME
-  - section_id: hours
+  - section_id: faq
     source_tier: rare
-    source_name: Hours and response times
-    reason: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+    source_name: Pest control FAQ
+    reason: Its sub-points "How often service is needed", "Safety of treatments" and "What a visit involves" would state this business's visit frequency, product safety and visit scope. No business record states any of them.
     template: HOME
 borrowed_bans: []

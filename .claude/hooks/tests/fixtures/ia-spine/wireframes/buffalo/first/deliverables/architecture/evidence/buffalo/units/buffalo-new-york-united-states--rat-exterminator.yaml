@@ -253,6 +253,27 @@ digests:
       table: false
       price: false
     usable: true
+  - id: c223040c1ebcddab
+    headings:
+      - id: c223040c1ebcddab.1
+        text: Buffalo Rat Removal and Rodent Control
+        level: 1
+        words: 180
+      - id: c223040c1ebcddab.2
+        text: Buffalo Rat Removal and Rodent Control
+        level: 1
+        words: 96
+      - id: c223040c1ebcddab.3
+        text: 'Our Prices:'
+        level: 4
+        words: 71
+    excerpt: The best rat removal company in Buffalo, NY is Attic Rat, Inc. This is because Attic Rat is not a traditional pest control company or exterminator. They are an animal removal company that specializes in rodent control. Rats and mice are not like insects, but most Buffalo pest control companies treat
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: true
+    usable: true
   - id: d229a9e39399c628
     headings:
       - id: d229a9e39399c628.1

@@ -12,23 +12,42 @@ evidence:
     place: Buffalo,New York,United States
   call:
     use: sections
-    rationale: Three usable page-1 results and three digests, two with full structure, agree on flea subjects (signs, how fleas get in, interior treatment, process, FAQ), enough to plan sections.
+    rationale: Three usable page-1 results and three flea-specific digests. They agree on signs of fleas, hiding spots, pets as the source, treatment methods and a step-by-step process, which is enough to guide the page.
 required_sections:
   - section_id: hero
     source:
       kind: default
       ref: hero
     required_topics: []
-    resolution_brief: Say which pest service this page covers and that the business serves Buffalo and the nearby towns listed in its Buffalo office area record, with the office phone 716-800-2847 as the next step.
+    resolution_brief: Names the pest this page covers and the area around Buffalo, and points to a call for a free estimate as the next step.
     word_ceiling: null
   - section_id: service-intro
     source:
       kind: default
       ref: service-intro
     required_topics: []
-    resolution_brief: Explain what control of this pest covers and which pests it targets, and state that the business offers this service as named in its services record. Any statement of what happens on a visit stays within an onsite inspection followed by a free estimate with a customized treatment plan.
+    resolution_brief: Explains what getting rid of this pest properly takes and why a quick fix rarely lasts, and states that the business offers control of this pest. It names no method, step, visit or result as the business's own practice, since its service records state only which pests it treats.
     word_ceiling: null
-  - section_id: pest-signs
+  - section_id: pest-identification
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--flea-exterminator#Flea facts
+    required_topics:
+      - topic: Flea facts
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea facts
+      - topic: Life cycle
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea facts
+      - topic: Health risks to pets and people
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea facts
+    resolution_brief: Helps the reader tell which species they are dealing with, how the species differ in behaviour and risk, and how that changes the problem.
+    word_ceiling: 150
+  - section_id: signs-of-infestation
     source:
       kind: rare
       ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas
@@ -45,111 +64,130 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas
-      - topic: Pet scratching and distress
+      - topic: Pets scratching or distressed
         source:
           kind: rare
           ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas
-      - topic: Common hiding spots
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Signs of fleas
-    heading_directive: Lead with signs the reader can check at home.
-    resolution_brief: Help the reader confirm from what they see, hear or find that this pest is present, and which signs point to an established problem.
+    resolution_brief: Lists the signs a homeowner can check for themselves and says which signs point to an established problem.
     word_ceiling: 30
-  - section_id: pest-identification
+  - section_id: where-pests-hide
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--flea-exterminator#Where fleas hide in the home
+    required_topics:
+      - topic: Where fleas hide in the home
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Where fleas hide in the home
+      - topic: Carpets and rugs
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Where fleas hide in the home
+      - topic: Furniture and pet bedding
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Where fleas hide in the home
+      - topic: Pets and fleas
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Pets and fleas
+      - topic: How pets carry fleas in
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Pets and fleas
+      - topic: Treating pets alongside the home
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Pets and fleas
+    resolution_brief: Shows how this pest gets in and where it nests, hides or breeds on a property, and what draws it there, so the reader knows where to look.
+    word_ceiling: 30
+  - section_id: health-risks
     source:
       kind: default
-      ref: pest-identification
+      ref: health-risks
     required_topics: []
-    resolution_brief: Help the reader tell which species they are dealing with and how it differs from look-alikes, since the species changes what the problem means.
+    resolution_brief: States the health and safety risks this pest poses to people and pets, and how to stay safe around it, including safe cleanup where the pest leaves contamination behind.
     word_ceiling: null
-  - section_id: pest-risks
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--flea-exterminator#Flea biology and health risks
-    required_topics:
-      - topic: Flea biology and health risks
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Flea biology and health risks
-      - topic: Flea life cycle
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Flea biology and health risks
-      - topic: Disease and bite risks
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Flea biology and health risks
-    resolution_brief: Explain the damage and health risks this pest brings to people, pets and property, and how the reader can handle contaminated areas safely.
-    word_ceiling: 150
-  - section_id: pest-entry
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
-    required_topics:
-      - topic: How fleas get into the home
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
-      - topic: Pets carrying fleas inside
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
-      - topic: Carpets and furniture as breeding sites
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#How fleas get into the home
-    resolution_brief: Explain how this pest gets onto the property or into the house, which features of older Buffalo housing let it in, and where it settles once inside.
-    word_ceiling: 30
-  - section_id: seasonal-activity
+  - section_id: local-conditions
     source:
       kind: default
-      ref: seasonal-activity
+      ref: local-conditions
     required_topics: []
-    resolution_brief: Explain when this pest is most active in the Buffalo area and how the local climate and seasons drive it.
+    resolution_brief: Explains how Buffalo's seasons and winters, and the local housing the page's topics name, shape when and where this pest shows up and when to act.
     word_ceiling: null
   - section_id: when-to-call
     source:
-      kind: default
-      ref: when-to-call
-    required_topics: []
-    resolution_brief: Tell the reader what to do right away, what to avoid, and when the problem needs a professional rather than waiting.
-    word_ceiling: null
+      kind: rare
+      ref: buffalo-new-york-united-states--flea-exterminator#When to call a flea exterminator
+    required_topics:
+      - topic: When to call a flea exterminator
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#When to call a flea exterminator
+      - topic: When home remedies fail
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#When to call a flea exterminator
+      - topic: Signs of a large infestation
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--flea-exterminator#When to call a flea exterminator
+    resolution_brief: Tells the reader what to do first on finding this pest, what to avoid, and which signs or situations need a professional rather than waiting.
+    word_ceiling: 100
   - section_id: diy-vs-professional
     source:
       kind: default
       ref: diy-vs-professional
     required_topics: []
-    resolution_brief: Explain why store products, traps, bait alone or municipal spraying often fail for this pest and what a professional approach changes, in general terms.
+    resolution_brief: Compares store-bought products, home methods and other approaches with professional treatment, and explains why the do-it-yourself route often fails. It describes approaches in general and claims none as the business's own method.
     word_ceiling: null
-  - section_id: treatment-methods
+  - section_id: treatment-options
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--flea-exterminator#Interior flea treatment methods
+      ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
     required_topics:
-      - topic: Interior flea treatment methods
+      - topic: Flea treatment methods
         source:
           kind: consensus
-          ref: buffalo-new-york-united-states--flea-exterminator#Interior flea treatment methods
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
       - topic: Residual dusts
         source:
           kind: consensus
-          ref: buffalo-new-york-united-states--flea-exterminator#Interior flea treatment methods
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
       - topic: Vacuuming
         source:
           kind: consensus
-          ref: buffalo-new-york-united-states--flea-exterminator#Interior flea treatment methods
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
       - topic: Aerosols
         source:
           kind: consensus
-          ref: buffalo-new-york-united-states--flea-exterminator#Interior flea treatment methods
-      - topic: Why the life cycle must be broken
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
+      - topic: Breaking the life cycle
         source:
           kind: consensus
-          ref: buffalo-new-york-united-states--flea-exterminator#Interior flea treatment methods
-    resolution_brief: Compare the main treatment types used for this pest and how they differ, as general information about the methods.
+          ref: buffalo-new-york-united-states--flea-exterminator#Flea treatment methods
+    resolution_brief: Compares the treatment methods used against this pest and what each can and cannot reach. It describes the methods, not which ones the business uses, since no record states that.
     word_ceiling: 50
-  - section_id: preparation
+  - section_id: prevention
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--flea-exterminator#Preventing flea reinfestation
+    required_topics:
+      - topic: Preventing flea reinfestation
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Preventing flea reinfestation
+      - topic: Pet treatment routines
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Preventing flea reinfestation
+      - topic: Cleaning habits
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--flea-exterminator#Preventing flea reinfestation
+    resolution_brief: Gives practical steps the homeowner can take to keep this pest from coming back.
+    word_ceiling: 20
+  - section_id: preparing-for-service
     source:
       kind: rare
       ref: buffalo-new-york-united-states--flea-exterminator#Preparing for flea treatment
@@ -158,102 +196,60 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--flea-exterminator#Preparing for flea treatment
-      - topic: Vacuuming and laundry
+      - topic: Steps before the visit
         source:
           kind: rare
           ref: buffalo-new-york-united-states--flea-exterminator#Preparing for flea treatment
-      - topic: Pet treatment coordination
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Preparing for flea treatment
-    resolution_brief: Tell the reader how to prepare the home, pets and problem areas before a treatment visit.
+    resolution_brief: Lists what the homeowner does to get the property ready before the visit.
     word_ceiling: 150
-  - section_id: prevention
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--flea-exterminator#Preventing fleas
-    required_topics:
-      - topic: Preventing fleas
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Preventing fleas
-      - topic: Pet flea prevention
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Preventing fleas
-      - topic: Routine cleaning
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Preventing fleas
-    resolution_brief: Give the reader practical habits and fixes that keep this pest from coming back.
-    word_ceiling: 20
-  - section_id: cost-factors
+  - section_id: faq
     source:
       kind: default
-      ref: cost-factors
+      ref: faq
     required_topics: []
-    resolution_brief: Explain the general factors that drive the price of this service and the cost of waiting, and state that the business prices the job as a free estimate with a customized treatment plan after an onsite inspection.
+    resolution_brief: Answers the common questions searchers ask about this pest in short, separate answers about the pest and its treatment in general, with no answer stating a business term, timing or result.
     word_ceiling: null
-  - section_id: free-estimate
+  - section_id: pricing-estimates
     source:
-      kind: default
-      ref: free-estimate
+      kind: client_fact
+      ref: facts/trust.yaml#pricing_stance
     required_topics: []
-    resolution_brief: State that the business gives a free estimate with a customized treatment plan after an onsite inspection, so the property is inspected before any treatment is planned, and how to request it by phone.
+    resolution_brief: States that the business gives a free estimate with a customized treatment plan after an onsite inspection, and how to ask for one by phone.
     word_ceiling: null
   - section_id: credentials
     source:
-      kind: default
-      ref: credentials
+      kind: client_fact
+      ref: facts/trust.yaml#licences
     required_topics: []
-    resolution_brief: State that the business is a state-certified and licensed pest control operator and an insured pest control operator. Say nothing about the licences, certification or insurance of individual technicians or staff.
+    resolution_brief: States that the business is a state-certified, licensed and insured pest control operator. These facts describe the business as operator and say nothing about individual staff.
     word_ceiling: null
-  - section_id: related-services
+  - section_id: services-grid
     source:
       kind: default
-      ref: related-services
+      ref: services-grid
     required_topics: []
-    resolution_brief: 'Show the other pests common in the Buffalo area and list the other services the business offers as named in its services records: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal. Tick control is its own offered service.'
-    word_ceiling: null
-  - section_id: faq
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
-    required_topics:
-      - topic: Flea control questions
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
-      - topic: How long treatment takes to work
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
-      - topic: Why fleas may appear after treatment
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--flea-exterminator#Flea control questions
-    resolution_brief: Answer the common questions people ask about this pest and its treatment in general terms, such as how long it takes and whether the pest comes back.
-    word_ceiling: 240
-  - section_id: service-area-map
-    source:
-      kind: default
-      ref: service-area-map
-    required_topics: []
-    resolution_brief: 'Show that the business serves Buffalo and the towns its Buffalo office area record lists: Alden, Amherst, Cheektowaga, Clarence, Depew, East Aurora, Eden, Hamburg, Kaisertown, Kenmore, Lackawanna, Lancaster, North Buffalo, Orchard Park, West Seneca and Williamsville. The business works from its Buffalo office at 567 Exchange St, Suite 303, Buffalo, NY 14210.'
+    resolution_brief: 'Lists the other pests the business treats, from its service records: ants, bed bugs, bees, cockroaches, fleas, flies, mice, mosquitoes, rats, rodents, ticks and wasps, leaving out the pest this page covers.'
     word_ceiling: null
   - section_id: local-area
     source:
       kind: client_fact
       ref: locations/buffalo-ny/geo-areas.md
     required_topics: []
-    resolution_brief: Ground the page in Buffalo and the nearby towns the office serves, using neighbourhoods, landmarks and local facts from the records, so the reader sees this page is about their area.
+    resolution_brief: 'Ties the page to its city: the neighbourhoods and nearby towns the page''s office serves, as its geo-area record lists them, plus local landmarks and facts about the city and those towns.'
     word_ceiling: null
-  - section_id: cta-contact-form
+  - section_id: location-details
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/info.md
+    required_topics: []
+    resolution_brief: Gives the address and phone number of the office that serves this city, from its location record. No record states opening hours, so the section gives none.
+    word_ceiling: null
+  - section_id: cta-banner
     source:
       kind: default
-      ref: cta-contact-form
+      ref: cta-banner
     required_topics: []
-    resolution_brief: 'Show how to request help: call the Buffalo office at 716-800-2847 or visit 567 Exchange St, Suite 303, Buffalo, NY 14210. What follows the first call is an onsite inspection and a free estimate with a customized treatment plan.'
+    resolution_brief: 'Asks the reader to call the business and says what happens next: an onsite inspection, then a free estimate with a customized treatment plan.'
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

@@ -8,10 +8,12 @@ status: final
 ## Sections
 
 1. hero
-2. location-details
-3. services-grid
-4. common-pests
-5. seasonal-activity
-6. diy-vs-professional
-7. service-area-map
-8. faq
+2. services-grid
+3. pest-identification
+4. local-conditions
+5. diy-vs-professional
+6. prevention
+7. trust-signals
+8. location-details
+9. local-area
+10. cta-banner

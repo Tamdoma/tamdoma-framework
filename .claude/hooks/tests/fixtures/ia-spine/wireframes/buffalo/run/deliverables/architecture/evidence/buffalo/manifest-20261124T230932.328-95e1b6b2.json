@@ -1,10 +1,10 @@
 {
   "integration": "dataforseo",
   "profile": "local",
-  "created": "2026-11-24T16:50:51.084Z",
+  "created": "2026-11-24T23:09:32.328Z",
   "totals": {
-    "spent": 0,
-    "highest_single_cost": null,
+    "spent": 0.0003,
+    "highest_single_cost": 0.00015,
     "cost_state": "exact"
   },
   "tasks": [
@@ -250,6 +250,48 @@
     },
     {
       "task": {
+        "url": "https://mousecontrol.org/Buffalo-NY.html"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "6f61c6f1e24220e7",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-24T23:09:33.543Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-6f61c6f1e24220e7.json",
+      "time": "2026-11-24T23:09:33.544Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
+        "url": "https://attic-rat.com/Buffalo-NY.php"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "c223040c1ebcddab",
+      "state": "answered",
+      "cost": 0.00015,
+      "attempts": [
+        {
+          "time": "2026-11-24T23:09:34.401Z",
+          "cost": 0.00015,
+          "http_status": 200,
+          "task_status": 20000
+        }
+      ],
+      "file": "content-parsing-c223040c1ebcddab.json",
+      "time": "2026-11-24T23:09:34.402Z",
+      "http_status": 200,
+      "task_status": 20000
+    },
+    {
+      "task": {
         "url": "https://prostarpest.com/ant-control"
       },
       "endpoint": "on_page/content_parsing/live",
@@ -415,6 +457,90 @@
       "attempts": [],
       "reused": true,
       "file": "content-parsing-e3a0f7c6e3b233f7.json"
+    },
+    {
+      "task": {
+        "url": "https://empirestateexterminating.com/cockroach-control"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "1489b8b8434f734d",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-1489b8b8434f734d.json"
+    },
+    {
+      "task": {
+        "url": "https://amherstexterminators.com/pest-services/cockroach-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "66a8aff35ed1d71b",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-66a8aff35ed1d71b.json"
+    },
+    {
+      "task": {
+        "url": "https://mosquitohunters.com/buffalo-ny/cockroach-exterminator/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "851a2a11438be910",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-851a2a11438be910.json"
+    },
+    {
+      "task": {
+        "url": "https://buffalo-ny.fennpestcontrol.com/cockroach-extermination/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ddeeb3a3f8c08a94",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-ddeeb3a3f8c08a94.json"
+    },
+    {
+      "task": {
+        "url": "https://nuisancenomore.com/pests/roaches"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "459890c5dbd9cbec",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-459890c5dbd9cbec.json"
+    },
+    {
+      "task": {
+        "url": "https://orkin.com/pest-control/cockroaches"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "ae1876ebeafd8f38",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-ae1876ebeafd8f38.json"
+    },
+    {
+      "task": {
+        "url": "https://orchardparkpestcontrol.com/cockroach-extermination-html/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "2a0f483fa6a4e573",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-2a0f483fa6a4e573.json"
     },
     {
       "task": {
