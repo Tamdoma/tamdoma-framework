@@ -1149,7 +1149,7 @@ test('the resolve refusal prints a runnable approve command, which resolves the 
   const line = message.split('\n').find((candidate) => candidate.startsWith('bun '));
   expect(line, 'the refusal prints the runnable command on its own line: ' + message).toBeDefined();
   expect(line!.includes('--max-'), 'the command line itself carries no caps placeholders').toBe(false);
-  expect(line!.includes(`--env-file=${sourceRoot}/.env`), 'the command carries the resolved framework env-file flag').toBe(true);
+  expect(line!.includes(`--env-file="${sourceRoot}/.env"`), 'the command carries the resolved framework env-file flag, quoted as one shell argument').toBe(true);
   expect(line!.includes('--env-file=.env '), 'the command carries the checkout env-file flag').toBe(true);
   expect(line!.includes('--env-file=.env.local'), 'the command carries the local env-file flag').toBe(true);
   expect(message.includes('--max-network-spend'), 'the refusal names the caps flags in prose').toBe(true);
@@ -1157,6 +1157,43 @@ test('the resolve refusal prints a runnable approve command, which resolves the 
 
   const ran = spawnSync(line!, { shell: true, env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
   expect(ran.status, 'the printed command resolves the gate when run: ' + ran.stderr).toBe(0);
+  expect((readHookState(true).checkpoint_gate ?? null) === null, 'the command cleared the stamped gate').toBe(true);
+});
+
+// F6: the formatter interpolates the framework checkout's absolute path into
+// the emitted command, so a clone under a parent directory with spaces must
+// still run as one shell argument. Loading the module through a symlinked
+// root whose name contains a space with --preserve-symlinks puts the spaced
+// path in import.meta.dir, mirroring a real consumer checkout.
+test('the printed approve command runs when the framework checkout path contains a space', async () => {
+  await writeRendererNetwork();
+  markDomainsReady();
+  await writeRendererReviews();
+  refreshAuditNow();
+  setCheckpointGate({
+    blueprint: 'satellite-network-v2',
+    phase: 'network-human-gate',
+    phaseIndex: phaseIndex('network-human-gate'),
+    skill: 'manual',
+    approvalSkill: 'admin-satellite-approve'
+  });
+  runPrompt('approve the network');
+
+  const spaced = join(tempRoot, 'framework with space');
+  symlinkSync(sourceRoot, spaced, 'junction');
+  const gateLiteral = { blueprint: 'satellite-network-v2', phase: 'network-human-gate', approval_skill: 'admin-satellite-approve' };
+  const formatter = spawnSync('bun', [
+    '--preserve-symlinks',
+    '-e',
+    `const m = await import(${JSON.stringify(join(spaced, '.claude', 'hooks', 'infrastructure', 'hook-state-checkpoint.ts'))}); console.log(m.formatCheckpointApprovalCommand(${JSON.stringify(gateLiteral)}, ${JSON.stringify({ network_id: networkId })}));`
+  ], { env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
+  expect(formatter.status, 'the formatter loads through the spaced path: ' + formatter.stderr).toBe(0);
+  const line = formatter.stdout.split('\n').find((candidate) => candidate.startsWith('bun '));
+  expect(line, 'the formatter prints the runnable command on its own line: ' + formatter.stdout).toBeDefined();
+  expect(line!.includes(`--env-file="${spaced}/.env"`), 'the spaced env-file path is one shell argument: ' + line).toBe(true);
+
+  const ran = spawnSync(line!, { shell: true, env: { ...process.env }, cwd: tempRoot, encoding: 'utf8', timeout: 30000 });
+  expect(ran.status, 'the printed command resolves the gate from a spaced framework path: ' + ran.stderr).toBe(0);
   expect((readHookState(true).checkpoint_gate ?? null) === null, 'the command cleared the stamped gate').toBe(true);
 });
 
