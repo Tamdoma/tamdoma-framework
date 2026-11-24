@@ -58,7 +58,7 @@ import {
 import { stagePersonasFor } from "../../_shared/libraries/frozen-bundle-inputs";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
 import { treeHash } from "../../_shared/libraries/tree-hash";
-import { siteAddress } from "../../dev-cf-domain-purchase/libraries/domain-purchase-core";
+import { siteUrlFor } from "../../dev-cf-domain-purchase/libraries/domain-purchase-core";
 import {
 	type AuditHandoff,
 	AuditHalt,
@@ -167,26 +167,6 @@ function configSite(
 			`site ${siteId} is not in the network config`,
 		);
 	return site;
-}
-
-/** site_url comes from the shared site-address lookup (site-address-lookup):
- * the recorded ledger name first, else effectiveSiteDomain with its override
- * rule. A recorded but invalid name throws LEDGER_DOMAIN_NAME_INVALID upstream
- * and never falls back to the config name. */
-function siteUrlFor(
-	ledger: NetworkLedger,
-	config: SatelliteNetworkConfig,
-	siteId: string,
-): string {
-	const name = siteAddress(config, ledger, siteId);
-	if (name.length === 0) {
-		throw new RenderNetworkHalt(
-			"SITE_URL_MISSING",
-			siteId,
-			`no ledger or config domain for ${siteId}`,
-		);
-	}
-	return `https://${name}`;
 }
 
 /**

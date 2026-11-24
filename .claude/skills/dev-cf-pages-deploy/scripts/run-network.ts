@@ -7,7 +7,7 @@ import { DeployHalt, halt } from "./libraries/halt-codes";
 import { findLedgerSite, appendPhaseLog, readLedger, updateLedgerAtomic } from "./libraries/ledger";
 import { BUILD_DIST_PATH, DEPLOY_LOG_PATH } from "./libraries/paths";
 import { readDeployPending, reconcilePendingSite, runSingleSiteDeploy, SKILL_NAME } from "./deploy-core";
-import { buildRecordFileHash, BuildRecordHalt, ledgerBuildContract, parseBuildRecord, staleBuildInputs } from "../../_shared/libraries/build-record";
+import { buildFreshness, buildRecordFileHash, BuildRecordHalt, ledgerBuildContract } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { affectedSites, openCycleSite, siteOwesDeploy } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { currentSnapshot, publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
@@ -110,17 +110,18 @@ const republishMissingSnapshot = async (
   ledger: Ledger,
   distHash: string,
 ): Promise<void> => {
-  const record = await parseBuildRecord(siteRoot).catch((error) => {
-    const field = error instanceof BuildRecordHalt ? error.field : "build_record";
-    return halt("SNAPSHOT_SOURCE_CHANGED", `cannot rebuild snapshot for ${siteId}: build record ${field}`, "phases/per-network", { site_id: siteId, input: field });
-  });
   const domainName = findLedgerSite(ledger, siteId).domain?.name
     ?? halt("DOMAIN_NOT_READY", "no ledger domain name for " + siteId, "phases/per-network", { site_id: siteId });
   const siteUrl = "https://" + domainName.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  const changed = await staleBuildInputs(siteRoot, record, siteUrl);
+  // one-build-freshness-rule: the shared freshness read; this caller keeps
+  // SNAPSHOT_SOURCE_CHANGED for both a broken record and changed inputs.
+  const { record, changedInputs } = await buildFreshness(siteRoot, siteUrl).catch((error) => {
+    const field = error instanceof BuildRecordHalt ? error.field : "build_record";
+    return halt("SNAPSHOT_SOURCE_CHANGED", `cannot rebuild snapshot for ${siteId}: build record ${field}`, "phases/per-network", { site_id: siteId, input: field });
+  });
   const deployLog = await readJsonFile<DeployLog>(path.join(siteRoot, DEPLOY_LOG_PATH)).catch(() => null);
   const recordHash = await buildRecordFileHash(siteRoot);
-  const sourcesIntact = changed.length === 0
+  const sourcesIntact = changedInputs.length === 0
     && record.dist_tree_hash === distHash
     && lastCompletedDeployHash(ledger, siteId) === distHash
     && deployLog !== null
@@ -128,7 +129,7 @@ const republishMissingSnapshot = async (
   if (!sourcesIntact) {
     halt("SNAPSHOT_SOURCE_CHANGED", `snapshot sources changed for ${siteId}`, "phases/per-network", {
       site_id: siteId,
-      changed_inputs: changed.join(","),
+      changed_inputs: changedInputs.join(","),
     });
   }
   await publishSnapshot(networkId, siteId, siteRoot, {

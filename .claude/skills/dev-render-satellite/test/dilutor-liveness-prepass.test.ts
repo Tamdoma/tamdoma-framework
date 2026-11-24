@@ -27,6 +27,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { currentBuildInputHashesSync } from "../../_shared/libraries/build-record";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -98,15 +99,25 @@ function writeDilutors(id: string, routes: string[]): void {
 function pinSite(id: string): void {
 	const root = siteRootOf(ctx, id);
 	if (!existsSync(join(root, "03-ia", "sitemap.json"))) return;
+	// one-build-freshness-rule: real input hashes plus the site_url the
+	// freshness rule resolves (ledger name, then preferred_name) so a held
+	// pinned site reads fresh.
+	const ledger = existsSync(ledgerPath())
+		? readJson<{ sites?: Array<{ site_id: string; domain?: { name?: string } | null }> }>(ledgerPath())
+		: { sites: [] };
+	const config = readJson<{ sites?: Array<{ site_id: string; domain?: { preferred_name?: string } | null }> }>(
+		join(ctx.controlRoot, "satellite-network-config.json"),
+	);
+	const name = (ledger.sites ?? []).find((site) => site.site_id === id)?.domain?.name
+		?? (config.sites ?? []).find((site) => site.site_id === id)?.domain?.preferred_name
+		?? id + ".fixture.test";
 	writeJson(join(root, "07-build", "build-record.json"), {
 		_schema_version: "1.0.0",
 		site_id: id,
 		renderer_version: FROZEN_PIN,
-		site_url: `https://${id}.fixture.test`,
+		site_url: "https://" + name,
 		dist_tree_hash: sha256(id + "|pinned-dist"),
-		input_hashes: Object.fromEntries(
-			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
-		),
+		input_hashes: currentBuildInputHashesSync(root),
 	});
 }
 

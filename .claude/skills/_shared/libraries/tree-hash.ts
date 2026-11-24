@@ -44,7 +44,7 @@ export const treeHash = async (distPath: string, exclusions: string[]): Promise<
 
 // Synchronous twin for sync callers (the status-report gather path); the byte
 // format must stay identical to treeHash.
-const listFilesSync = (rootPath: string, exclusions: string[]): string[] => {
+export const listFilesSync = (rootPath: string, exclusions: string[]): string[] => {
   const visit = (dirPath: string): string[] =>
     readdirSync(dirPath, { withFileTypes: true }).flatMap((entry) => {
       const absolutePath = path.join(dirPath, entry.name);

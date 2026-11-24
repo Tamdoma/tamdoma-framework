@@ -41,7 +41,16 @@ import {
   launchIsolatedBrowser,
 } from "../../_shared/libraries/page-measure.mjs";
 import { repoRoot, resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
-import { buildRecordPath } from "../../_shared/libraries/build-record";
+import {
+  buildFreshness,
+  buildRecordPath,
+  BuildRecordHalt,
+  parseBuildRecord,
+} from "../../_shared/libraries/build-record";
+import {
+  DomainPurchaseHalt,
+  siteUrlFor,
+} from "../../dev-cf-domain-purchase/libraries/domain-purchase-core";
 import {
   PHOTO_RULE_IDENTITY,
   type PhotoRuleIdentity,
@@ -454,6 +463,43 @@ export async function prepareRenderedReview(
   }));
   const plannedIds = new Set(siteIds);
   const peers = allSites.filter((site) => !plannedIds.has(site.siteId));
+
+  // one-build-freshness-rule: the held set (config minus ledger-archived
+  // and sites still building, which cannot be stale) must carry a fresh
+  // build before a review is captured; site_url resolves through the
+  // writer's siteUrlFor with the recorded site_url as the gone-domain
+  // fallback. Runs before the fingerprint and capture paths so a stale
+  // input never spends a unit or a browser run.
+  const ledgerState = new Map(
+    (ledger.sites ?? []).map((row) => [row.site_id, row.current_state]),
+  );
+  const heldForFreshness = allSites.filter((site) => {
+    const state = ledgerState.get(site.siteId);
+    return state !== "archived" && state !== "building";
+  });
+  for (const { siteId, siteRoot } of heldForFreshness) {
+    try {
+      const record = await parseBuildRecord(siteRoot);
+      const siteUrl = siteUrlFor(ledger, config, siteId, () => record.site_url);
+      const { changedInputs } = await buildFreshness(siteRoot, siteUrl);
+      if (changedInputs.length > 0) {
+        throw new PrepHalt(
+          "BUILD_INPUTS_STALE",
+          `${siteId}: ${changedInputs.join(",")} route: re-enter network-build`,
+        );
+      }
+    } catch (error) {
+      if (error instanceof PrepHalt) throw error;
+      if (
+        error instanceof BuildRecordHalt ||
+        error instanceof DomainPurchaseHalt
+      ) {
+        throw new PrepHalt(error.code, error.message);
+      }
+      throw error;
+    }
+  }
+
   // The variety spec's judged page kinds per site: sitemap kinds in order,
   // minus not_found — the renderer's 404 page is never a judged kind.
   const kindsBySite = new Map(

@@ -13,7 +13,7 @@ import { parse, NodeType } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { PROBE_REQUEST_HEADERS } from '../../../workspaces/seo/satellite-network/lib/probe-request-headers';
 import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { LedgerSchemaVersion, NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { parseDilutorAttestations, satelliteConfigSchemaDefault } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { effectiveSiteGeography, type SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
@@ -49,12 +49,14 @@ import { treeHash } from '../../_shared/libraries/tree-hash';
 import { drawFaviconPng, markId } from '../../../shared/favicon-marks/draw';
 import type { FaviconRecord, PackageFaviconRecord } from '../../dev-render-satellite/scripts/favicon-assign';
 import {
+  buildFreshness,
   buildRecordPath,
   ledgerBuildContract,
   parseBuildRecord,
   BuildRecordHalt,
   type BuildContract
 } from '../../_shared/libraries/build-record';
+import { DomainPurchaseHalt, siteUrlFor } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import { serveStatic } from '../../_shared/libraries/static-http.mjs';
 import {
   appendPhaseLogEvent,
@@ -798,8 +800,7 @@ export async function runNetworkComparison(handoff: AuditHandoff): Promise<objec
 
 // favicon-audit: the held set is every configured site minus ledger rows in
 // state 'archived'; configured sites with no ledger row are live.
-function heldSiteIds(config: AuditConfig, ledgerPath: string): string[] {
-  const ledger = readJson<{ sites?: Array<{ site_id?: string; current_state?: string }> }>(ledgerPath);
+function heldSiteIds(config: AuditConfig, ledger: NetworkLedger): string[] {
   const archived = new Set((ledger.sites || []).filter((row) => row.current_state === 'archived').map((row) => row.site_id));
   return (config.sites || []).map((site) => site.site_id).filter((siteId) => !archived.has(siteId));
 }
@@ -819,11 +820,12 @@ interface HeldSite {
  * FAVICON_RECORD_MISSING. Payload paths of archived sites are dropped, so no
  * later step reads, refreshes or compares them.
  */
-function heldSitesForComparison(handoff: AuditHandoff, config: AuditConfig): HeldSite[] {
+function heldSitesForComparison(handoff: AuditHandoff, config: AuditConfig): { sites: HeldSite[]; ledger: NetworkLedger } {
   if (handoff.inputs.network_root === undefined) throw new AuditHalt('MISSING_INPUTS', 'network_root');
   const networkRoot = resolveRepoPathField(handoff.inputs.network_root);
   const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path as string);
-  const held = heldSiteIds(config, ledgerPath);
+  const ledger = readJson<NetworkLedger>(ledgerPath);
+  const held = heldSiteIds(config, ledger);
   const payloadPaths = (handoff.inputs.payload_paths || []).map((payloadPath) => resolveRepoPathField(payloadPath));
   const sites = held.map((siteId) => {
     const siteRoot = join(networkRoot, siteId);
@@ -833,7 +835,7 @@ function heldSitesForComparison(handoff: AuditHandoff, config: AuditConfig): Hel
     return { siteId, siteRoot, payloadPath };
   });
   if (payloadPaths.length === 0) throw new AuditHalt('MISSING_INPUTS', 'payload_paths');
-  return sites;
+  return { sites, ledger };
 }
 
 // favicon-audit network checks, run before the minSites skip: a held payload
@@ -866,14 +868,14 @@ async function runNetworkComparisonStrict(handoff: AuditHandoff): Promise<object
   preflight(handoff);
   auditContract(handoff);
   const config = readConfig(handoff);
-  const sites = heldSitesForComparison(handoff, config);
+  const { sites, ledger } = heldSitesForComparison(handoff, config);
   const payloadPaths = sites.map((site) => site.payloadPath);
   const payloads = payloadPaths.map((payloadPath) => {
     const payload = readJson<Payload>(payloadPath);
     if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 3.0.0, 3.1.0 or 3.2.0, received ' + payload._schema_version);
     return payload;
   });
-  await verifyPayloadFreshness(payloadPaths, payloads);
+  await verifyPayloadFreshness(sites, payloads, config, ledger);
   networkQAChecks(payloadPaths, payloads, config);
   assertUniquePhotoHashes(payloads);
   assertUniqueFavicons(sites, payloads);
@@ -929,6 +931,25 @@ async function failNetworkComparison(handoff: AuditHandoff, halt: AuditHalt): Pr
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256('network-comparison|' + networkId + '|' + auditInputHash + '|failed');
   writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'failed', mode: 'network-comparison', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
+  // one-build-freshness-rule: the comparison failure artifact is the blocked
+  // readiness record; network-comparison.json stays unwritten on halt. The
+  // readiness lands wherever the network dir resolves; with no resolvable
+  // network dir there is no readiness destination, so nothing is written.
+  const networkDir = handoff.outputs.network_dir !== undefined
+    ? resolveRepoPathField(handoff.outputs.network_dir)
+    : handoff.inputs.network_root !== undefined
+      ? join(resolveRepoPathField(handoff.inputs.network_root), '09-network')
+      : undefined;
+  if (networkDir !== undefined) {
+    writeJson(join(networkDir, 'network-deploy-readiness.json'), {
+      _schema_version: '2.0.0',
+      audit_run_id: auditRunId,
+      network_id: networkId,
+      overall_status: 'blocked',
+      network_audit_completed_at: nowIso(handoff),
+      halt_code: halt.code
+    });
+  }
   throw halt;
 }
 
@@ -1908,9 +1929,33 @@ export function inferSiteRootFromPayloadPath(payloadPath: string): string {
   return dirname(dirname(resolve(payloadPath)));
 }
 
-async function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[]): Promise<void> {
+// one-build-freshness-rule: the same freshness proof every gate imports.
+// For each held site, site_url resolves through the writer's siteUrlFor
+// (gone-domain case falls back to the recorded site_url), then
+// buildFreshness compares recorded input_hashes with the live tree; a
+// changed input halts BUILD_INPUTS_STALE before any payload is trusted.
+// The STALE_PAYLOAD_DETECTED payload-hash loop still runs after this.
+async function verifyPayloadFreshness(sites: HeldSite[], payloads: Payload[], config: AuditConfig, ledger: NetworkLedger): Promise<void> {
+  for (const site of sites) {
+    // A site still building holds no record to check freshness against.
+    if (ledger.sites?.find((row) => row.site_id === site.siteId)?.current_state === 'building') continue;
+    try {
+      const record = await parseBuildRecord(site.siteRoot);
+      const siteUrl = siteUrlFor(ledger, config, site.siteId, () => record.site_url);
+      const { changedInputs } = await buildFreshness(site.siteRoot, siteUrl);
+      if (changedInputs.length > 0) {
+        throw new AuditHalt('BUILD_INPUTS_STALE', `${site.siteId}: ${changedInputs.join(',')} route: re-enter network-build`);
+      }
+    } catch (error) {
+      if (error instanceof AuditHalt) throw error;
+      if (error instanceof BuildRecordHalt || error instanceof DomainPurchaseHalt) {
+        throw new AuditHalt(error.code, error.message);
+      }
+      throw error;
+    }
+  }
   for (const [index, payload] of payloads.entries()) {
-    const siteRoot = inferSiteRootFromPayloadPath(payloadPaths[index]);
+    const siteRoot = inferSiteRootFromPayloadPath(sites[index].payloadPath);
     const current = (await buildPayload(siteRoot, payload.site_id, payload.audit_run_id)).source_artifact_hashes;
     const stale = Object.entries(payload.source_artifact_hashes).filter(([key, value]) => current[key as keyof Payload['source_artifact_hashes']] !== value).map(([key]) => key);
     if (stale.length > 0) throw new AuditHalt('STALE_PAYLOAD_DETECTED', `${payload.site_id}:${stale.join(',')}`);

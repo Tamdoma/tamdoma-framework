@@ -474,7 +474,7 @@ test('renderer approval refuses when a build input changed after the review', as
     phaseIndex: phaseIndex('network-human-gate'),
     skill: 'manual'
   });
-  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_BUILD_INPUTS_STALE');
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT)).rejects.toThrow('SATELLITE_APPROVAL_BUILD_INPUTS_STALE');
   expect(getCheckpointGate() !== null).toBe(true);
 });
 
@@ -493,7 +493,7 @@ test('renderer approval refusal of a blocked readiness names its halt code', asy
     skill: 'manual'
   });
   try {
-    await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
+    await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', undefined, RECORDED_INTENT);
     throw new Error('approval accepted a blocked readiness');
   } catch (error) {
     const message = (error as Error).message;

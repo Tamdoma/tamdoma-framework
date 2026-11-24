@@ -22,6 +22,7 @@ import type {
 } from "../../../../../skills/_shared/libraries/satellite-review-records";
 import type { CaptureState } from "../../../../../skills/_shared/libraries/satellite-site-capture";
 import type { AuditHandoff } from "../../../../../skills/test-audit-satellite-network/scripts/audit-core";
+import { currentBuildInputHashesSync } from "../../../../../../skills/_shared/libraries/build-record";
 import type { AdvisoryResult } from "../../../../../skills/test-audit-satellite-network/scripts/network-near-similarity";
 import type { PageKind } from "../../../lib/satellite-vocabulary";
 import {
@@ -204,24 +205,21 @@ const writePairSite = (ctx: Ctx, spec: PairSite): string => {
     _schema_version: "1.0.0",
     images: [],
   });
+  // design_system_uniqueness compares recorded tokens hashes: real sites
+  // never share a design system, so the fixture's tokens differ per site.
+  writeText(
+    join(siteRoot, "05-design-system", "tokens.yaml"),
+    "theme_mode: light\naccent: " + spec.siteId + "\n",
+  );
+  // one-build-freshness-rule: real input hashes and the config
+  // preferred_name as site_url so the held-site freshness read is clean.
   writeJson(join(siteRoot, "07-build", "build-record.json"), {
     _schema_version: "1.0.0",
     site_id: spec.siteId,
     renderer_version: "1.0.0",
-    site_url: "https://" + spec.siteId + ".fixture.test",
+    site_url: "https://" + spec.siteId + "-pair.example",
     dist_tree_hash: "pending",
-    input_hashes: {
-      persona: "x",
-      sitemap: "x",
-      page_schema: "x",
-      link_plan: "x",
-      dilutors: "x",
-      content: "x",
-      weave_manifest: "x",
-      tokens: sha256("tokens|" + spec.siteId),
-      images: "x",
-      variant_assignment: "x",
-    },
+    input_hashes: currentBuildInputHashesSync(siteRoot),
   });
   return siteRoot;
 };

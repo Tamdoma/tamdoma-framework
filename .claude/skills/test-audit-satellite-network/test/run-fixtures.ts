@@ -48,8 +48,8 @@ import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/pa
 import { parseReviewEnvelopeValue, parseSiteReview, photoCarryPath, photoInputKey, photoKeyInputs, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
-import { currentBuildInputHashes, parseBuildRecord, staleBuildInputs, writeBuildRecord } from '../../_shared/libraries/build-record';
-import { treeHash } from '../../_shared/libraries/tree-hash';
+import { currentBuildInputHashes, currentBuildInputHashesSync, parseBuildRecord, staleBuildInputs, writeBuildRecord } from '../../_shared/libraries/build-record';
+import { treeHash, treeHashSync } from '../../_shared/libraries/tree-hash';
 import { resolveBrowserBinary } from '../../_shared/libraries/page-measure.mjs';
 import { evaluateAttempt, unfinishedUnits } from '../../_shared/scripts/unit-outcomes';
 import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
@@ -806,24 +806,15 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
     }
   }
   const distHash = sha256(readdirSync(distRoot, { recursive: true }).map(String).filter((name) => statSync(join(distRoot, name)).isFile()).sort().map((name) => sha256(readFileSync(join(distRoot, name), 'utf8'))).join('|'));
+  // one-build-freshness-rule: the record carries the real input hashes the
+  // gates recompute, so a seeded site is fresh until a case mutates an input.
   writeJson(join(siteRoot, '07-build', 'build-record.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
     renderer_version: '1.0.0',
     site_url: `https://${siteId}.fixture.test`,
     dist_tree_hash: distHash,
-    input_hashes: {
-      persona: sha256(readFileSync(join(siteRoot, '01-persona', 'persona.json'), 'utf8')),
-      sitemap: sha256(readFileSync(join(siteRoot, '03-ia', 'sitemap.json'), 'utf8')),
-      page_schema: sha256(readFileSync(join(siteRoot, '02-schema', 'schema.json'), 'utf8')),
-      link_plan: sha256(readFileSync(join(siteRoot, '04-content', 'link-plan.json'), 'utf8')),
-      dilutors: sha256(readFileSync(join(siteRoot, '04-content', 'dilutors.json'), 'utf8')),
-      content: sha256(`${siteId}|content`),
-      weave_manifest: sha256(`${siteId}|weave`),
-      tokens: sha256(readFileSync(join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8')),
-      images: existsSync(join(siteRoot, '06-images', 'image-manifest.json')) ? sha256(readFileSync(join(siteRoot, '06-images', 'image-manifest.json'), 'utf8')) : sha256(''),
-      variant_assignment: sha256(`${siteId}|variant`)
-    },
+    input_hashes: currentBuildInputHashesSync(siteRoot),
   });
 }
 
@@ -876,7 +867,7 @@ function writeLocalQaLighthouseFixture(siteRoot: string): void {
   }
 }
 
-function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string {
+async function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): Promise<string> {
   const options: Required<LocalQaSiteOptions> = {
     manifestDilutorUrl: input.manifestDilutorUrl ?? 'https://dilutor.example/',
     manifestClientUrl: input.manifestClientUrl ?? 'https://client.example/',
@@ -922,8 +913,50 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
       palette: {}, fonts: [], acceptance: null,
       templates: {}, chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
     });
+    // package sites need the declared files present for sitePackageHash.
+    const packageRoot = join(siteRoot, '05-design-system', 'site-design');
+    writeText(join(packageRoot, 'chrome.html'), '<html data-fixture-chrome></html>');
+    writeText(join(packageRoot, 'site.css'), ':root{--fixture:#000}');
+    writeText(join(packageRoot, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    writeText(join(packageRoot, 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   }
+  // build-freshness: every write above lands inside hashed build inputs, so the
+  // record written inside makeSite must be re-seeded over the final tree.
+  await refreshRecordedInputs(siteRoot);
   return siteRoot;
+}
+
+// build-freshness: model a site re-render after fixture writes mutated hashed
+// build inputs — the record's input_hashes re-pin over the edited tree so the
+// freshness gate sees a rebuilt site, not a stale one. A rebuild re-runs the
+// site audit too, so the payload's source_artifact_hashes re-pin with it.
+async function refreshRecordedInputs(siteRoot: string): Promise<void> {
+  const recordPath = join(siteRoot, '07-build', 'build-record.json');
+  const record = readJsonFile<Record<string, unknown>>(recordPath);
+  record.input_hashes = currentBuildInputHashesSync(siteRoot);
+  writeJson(recordPath, record);
+  const payloadPath = join(siteRoot, '08-audit', 'per-site-comparison-payload.json');
+  if (existsSync(payloadPath)) {
+    const payload = readJsonFile<Record<string, unknown>>(payloadPath);
+    const rebuilt = await buildPayload(siteRoot, payload.site_id as string, payload.audit_run_id as string);
+    writeJson(payloadPath, { ...payload, source_artifact_hashes: rebuilt.source_artifact_hashes });
+  }
+  const reviewPath = join(siteRoot, '08-review', 'site-review.json');
+  if (existsSync(reviewPath)) {
+    // An unparseable review is a fixture state, not a rebuild artifact:
+    // leave its bytes untouched so no-carry paths keep their trigger.
+    let review: Record<string, unknown> | null = null;
+    try {
+      review = readJsonFile<Record<string, unknown>>(reviewPath);
+    } catch {
+      review = null;
+    }
+    if (review !== null) {
+      review.build_record_hash = sha256(readFileSync(recordPath, 'utf8'));
+      review.dist_tree_hash = treeHashSync(join(siteRoot, '07-build', 'dist'), []);
+      writeJson(reviewPath, review);
+    }
+  }
 }
 
 type ClientLinkScenario = 'clean' | 'subdomain' | 'wrong-target' | 'missing-anchor' | 'extra-route-link' | 'duplicate-footer' | 'footer-text-mismatch' | 'body-position' | 'route-page-missing' | 'unplanned-page-link' | 'planned-link-missing' | 'footer-position-in-plan' | 'link-off-route';
@@ -1435,7 +1468,7 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'loc
       { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
     ]
   });
-  const site1 = makeLocalQaSite('site-1', options);
+  const site1 = await makeLocalQaSite('site-1', options);
   const site2 = makeSite('site-2', { bodyText: `Separate comparison fixture text. ${secondSentence}` });
   await faviconize(site1, 'site-1');
   await faviconize(site2, 'site-2');
@@ -2168,7 +2201,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
   ledger.update_cycles = options.updateCycles ?? [];
   writeJson(join(controlRoot, 'ledger.json'), ledger);
   const buildRecord = { currentBuildInputHashes, writeBuildRecord };
-  for (const site of sites) {
+  for (const [index, site] of sites.entries()) {
     const siteRoot = join(networkIdRoot, site.siteId);
     const dist = join(siteRoot, '07-build', 'dist');
     const bodyText = site.bodyText ?? 'fixture body';
@@ -2265,11 +2298,14 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       });
     }
     await faviconize(siteRoot, site.siteId);
+    // one-build-freshness-rule: site_url records the resolved config/ledger
+    // domain this seed writes (<siteId>-<index>.example), matching the
+    // writer's siteUrlFor so freshness reads clean.
     if (site.buildRecord !== false) await buildRecord.writeBuildRecord(siteRoot, {
       _schema_version: '1.0.0',
       site_id: site.siteId,
       renderer_version: site.rendererVersion ?? '1.0.0',
-      site_url: 'https://' + site.siteId + '.fixture.test',
+      site_url: 'https://' + site.siteId + '-' + index + '.example',
       dist_tree_hash: await treeHash(dist, []),
       input_hashes: await buildRecord.currentBuildInputHashes(siteRoot),
     });
@@ -5388,7 +5424,7 @@ async function run(): Promise<CaseResult[]> {
         _schema_version: '1.0.0',
         site_id: 'site-1',
         renderer_version: '1.0.1',
-        site_url: 'https://site-1.fixture.test',
+        site_url: 'https://site-1-0.example',
         dist_tree_hash: await treeHash(join(siteRoot, '07-build', 'dist'), []),
         input_hashes: await currentBuildInputHashes(siteRoot),
       });
@@ -6825,6 +6861,9 @@ async function run(): Promise<CaseResult[]> {
       const homeSource = join(siteRoot, '04-content', 'pages', 'home.md');
       writeText(homeSource, readFileSync(homeSource, 'utf8') + 'an edited home sentence for the copy edit case\n');
       homePhotoVerdicts(networkRoot, 'site-1', 'room-1');
+      // The edits land inside hashed build inputs: model the re-render they
+      // would require so the gate sees a rebuilt site, not a stale record.
+      await refreshRecordedInputs(siteRoot);
       const after = await captureStdout(() => verifyRenderedReview(reviewGateHandoff(networkId, controlRoot)));
       if (!hasGroupLine(after.out, ['site-1', 'site-2'])) fail('no group line after the copy and alt edit: ' + after.out);
       return 'pass' as const;
@@ -6843,6 +6882,9 @@ async function run(): Promise<CaseResult[]> {
       await deploySnapshot(networkId, 'site-1');
       await deploySnapshot(networkId, 'site-2');
       writeText(join(networkRoot, 'site-2', '06-images', 'pages', 'home', 'hero.webp'), 'room-2-regenerated');
+      // Regenerated bytes model a rebuild whose new asset still differs from
+      // the deployed copy: the record must re-pin the edited inputs.
+      await refreshRecordedInputs(join(networkRoot, 'site-2'));
       writeConvergence(networkRoot, ['site-1', 'site-2'], [{ sites: ['site-1', 'site-2'], subject: HOME_SUBJECT }]);
       const message = await verifyHaltMessage(networkId, controlRoot);
       if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
@@ -6995,9 +7037,10 @@ async function run(): Promise<CaseResult[]> {
     photoCycle('site-1'),
     async (networkRoot) => {
       writeKeyedPhotoVerdicts(networkRoot, 'site-1', photoVerdicts());
-      // The build copied the old bytes; the source file was swapped without
-      // a rebuild, so the recorded href no longer matches the source.
+      // The verdict bound the old bytes; the source was swapped and the site
+      // rebuilt (record re-pinned), so the recorded href no longer matches.
       writeText(join(networkRoot, 'site-1', '06-images', 'pages', 'laser', 'laser.webp'), 'swapped-source-bytes');
+      await refreshRecordedInputs(join(networkRoot, 'site-1'));
     }
   ));
 
@@ -7083,8 +7126,13 @@ async function run(): Promise<CaseResult[]> {
     if (!existsSync(carryPath(networkRoot))) fail('photo-carry.json missing at ' + carryPath(networkRoot));
     return readJsonFile<CarryFile>(carryPath(networkRoot));
   };
-  const touchDist = (networkRoot: string): void =>
-    appendFileSync(join(networkRoot, 'site-1', '07-build', 'dist', 'index.html'), '<!--rebuilt ' + Math.random().toString(36).slice(2) + '-->');
+  const touchDist = async (networkRoot: string): Promise<void> => {
+    // Fake the rebuild the changed inputs would require: dist bytes move and
+    // the record's input_hashes re-pin over the edited tree.
+    const siteRoot = join(networkRoot, 'site-1');
+    appendFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), '<!--rebuilt ' + Math.random().toString(36).slice(2) + '-->');
+    await refreshRecordedInputs(siteRoot);
+  };
   // Prior verdicts carry the keys of the inputs as staged: a rule override
   // builds them under another rule identity (the rule-change cases).
   const priorVerdicts = async (networkRoot: string, rule?: RuleIdentity): Promise<CarryVerdict[]> => {
@@ -7111,7 +7159,7 @@ async function run(): Promise<CaseResult[]> {
     await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
     writePhotoVerdicts(networkRoot, 'site-1', await prior(networkRoot));
     await change(networkRoot);
-    touchDist(networkRoot);
+    await touchDist(networkRoot);
     await withCaptureStub(() => prepareRenderedReview(networkId));
     return networkRoot;
   };

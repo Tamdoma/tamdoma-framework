@@ -3,15 +3,15 @@
 // summary by ledgerBuildContract; there is no fallback between contracts.
 
 import { createHash } from "crypto";
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { readFile } from "fs/promises";
 import path from "path";
 import type { LedgerSchemaVersion } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { writeJsonAtomic } from "./atomic-write";
 import buildRecordSchema from "./build-record.schema.json";
-import { homepageDesignHash } from "./homepage-design";
-import { hasSitePackage, sitePackageHash } from "./site-design";
-import { treeHash } from "./tree-hash";
+import { homepageDesignHash, homepageDesignHashSync } from "./homepage-design";
+import { hasSitePackage, sitePackageHash, sitePackageHashSync } from "./site-design";
+import { treeHash, treeHashSync } from "./tree-hash";
 
 export const BUILD_RECORD_SCHEMA_VERSION = "1.0.0";
 export const RENDERER_BUILD_PHASE = "network-build";
@@ -79,6 +79,14 @@ const hashFileBytes = async (filePath: string): Promise<string> =>
 const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
   existsSync(dirPath) ? treeHash(dirPath, []) : EMPTY_SHA256;
 
+const hashFileBytesSync = (filePath: string): string =>
+  existsSync(filePath)
+    ? createHash("sha256").update(readFileSync(filePath)).digest("hex")
+    : EMPTY_SHA256;
+
+const treeHashOrEmptySync = (dirPath: string): string =>
+  existsSync(dirPath) ? treeHashSync(dirPath, []) : EMPTY_SHA256;
+
 export async function currentBuildInputHashes(siteRoot: string): Promise<BuildInputHashes> {
   return {
     persona: await hashFileBytes(path.join(siteRoot, "01-persona", "persona.json")),
@@ -109,6 +117,51 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     ...(hasSitePackage(siteRoot)
       ? { home_display: await hashFileBytes(path.join(siteRoot, "04-content", "home-display.json")) }
       : {}),
+  };
+}
+
+// Synchronous twin for sync seed helpers: identical key mapping over sync
+// reads; keep in lockstep with currentBuildInputHashes.
+export function currentBuildInputHashesSync(siteRoot: string): BuildInputHashes {
+  return {
+    persona: hashFileBytesSync(path.join(siteRoot, "01-persona", "persona.json")),
+    sitemap: hashFileBytesSync(path.join(siteRoot, "03-ia", "sitemap.json")),
+    page_schema: treeHashOrEmptySync(path.join(siteRoot, "02-schema")),
+    link_plan: hashFileBytesSync(path.join(siteRoot, "04-content", "link-plan.json")),
+    dilutors: hashFileBytesSync(path.join(siteRoot, "04-content", "dilutors.json")),
+    content: treeHashOrEmptySync(path.join(siteRoot, "04-content", "pages")),
+    weave_manifest: hashFileBytesSync(path.join(siteRoot, "04-content", "weave-manifest.json")),
+    tokens: hashFileBytesSync(path.join(siteRoot, "05-design-system", "tokens.yaml")),
+    images: treeHashOrEmptySync(path.join(siteRoot, "06-images")),
+    variant_assignment: hasSitePackage(siteRoot)
+      ? EMPTY_SHA256
+      : hashFileBytesSync(path.join(siteRoot, "07-build", "variant-assignment.json")),
+    chrome: hashFileBytesSync(path.join(siteRoot, "04-content", "chrome.json")),
+    chrome_plan: hasSitePackage(siteRoot)
+      ? EMPTY_SHA256
+      : hashFileBytesSync(path.join(siteRoot, "03-ia", "chrome-plan.json")),
+    design: hasSitePackage(siteRoot)
+      ? sitePackageHashSync(siteRoot)
+      : homepageDesignHashSync(siteRoot),
+    ...(hasSitePackage(siteRoot)
+      ? { home_display: hashFileBytesSync(path.join(siteRoot, "04-content", "home-display.json")) }
+      : {}),
+  };
+}
+
+// one-build-freshness-rule: every gate imports this one freshness check. It
+// parses the record (BuildRecordHalt propagates), hashes the current dist
+// tree, and runs staleBuildInputs; callers compare distHash to
+// record.dist_tree_hash and keep their own halt codes.
+export async function buildFreshness(
+  siteRoot: string,
+  siteUrl: string,
+): Promise<{ record: BuildRecord; distHash: string; changedInputs: string[] }> {
+  const record = await parseBuildRecord(siteRoot);
+  return {
+    record,
+    distHash: await treeHash(path.join(siteRoot, "07-build", "dist"), []),
+    changedInputs: await staleBuildInputs(siteRoot, record, siteUrl),
   };
 }
 
