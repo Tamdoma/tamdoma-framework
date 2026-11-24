@@ -349,7 +349,7 @@ export function parseRunProvenance(json: string): RunProvenance {
     if (typeof value !== 'string' || value.trim() === '') {
       throw new Error('Could not parse provenance: missing or invalid crawl_list');
     }
-    return value.trim();
+    return value;
   };
   const runId = requiredString('run_id');
   const exportTier = record.export_tier;
