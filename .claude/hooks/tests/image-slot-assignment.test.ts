@@ -2,11 +2,11 @@
  * image-slot-assignment tests (U1: shared assignment stage)
  *
  * Boundary tests for .claude/skills/_shared/scripts/image-slot-assignment.ts:
- * assign resolves every declared image slot into assignment-manifest.json
- * (reviewed media_path entries verbatim with hashed bytes and
- * pool_revision 'reviewed'; unfilled slots pool-picked with the map revision),
- * normalizes singular image -> images[] in the composition file, and check is
- * the single gap predicate over both the composition and wired-data domains.
+ * assign resolves every reviewed image fill into assignment-manifest.json
+ * (media_path entries and by_page member fills verbatim with hashed bytes and
+ * pool_revision 'reviewed'; unfilled slots gain no entry), normalizes
+ * singular image -> images[] in the composition file, and check is the
+ * single gap predicate over both the composition and wired-data domains.
  *
  * Fixtures are generated into a temp dir per test: compositions/custom +
  * templates, a writer manifest + secondary list, a photo pool map and real
@@ -165,7 +165,6 @@ const makeFixture = (poolEntries: unknown[], opts: { writerUnits?: string[] } = 
 const assignAll = (f: Fixture): AssignmentManifest =>
   assignImageSlots({
     compositions_dir: f.compositions,
-    pool_map_path: f.poolMap,
     writer_manifest_path: f.writerManifest,
     secondary_path: f.secondary,
   });
@@ -178,27 +177,25 @@ const gapOf = (gaps: SlotGap[], page: string, section: string, slot: string): Sl
 
 const cleanup = (f: Fixture): void => rmSync(f.root, { recursive: true, force: true });
 
-// --- assign: manifest shape, reviewed entries, pool picks, normalization ---
+// --- assign: manifest shape, reviewed entries, normalization ---
 
-test('assign writes manifest covering every declared slot on every instantiated page', () => {
+test('assign writes a manifest slot per reviewed fill and nothing else', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
   try {
     const manifest = assignAll(f);
     expect(manifest).toEqual(loadManifest(f));
     expect(typeof manifest.revision).toBe('string');
-    expect(manifest.pool_revision).toBe('poolrev0001');
     const key = (s: { page: string; section: string; slot: string }) => s.page + '|' + s.section + '|' + s.slot;
     const keys = manifest.slots.map(key).sort();
     expect(keys).toEqual([
-      'alpha|hero|image',
-      'beta|hero|image',
       'home|cards|card-1',
       'home|cards|card-2',
       'home|cards|card-3',
-      'home|cards|card-4',
-      'home|feature|image',
       'home|hero|image',
     ]);
+    for (const s of manifest.slots) {
+      expect(s.assigned.pool_revision).toBe('reviewed');
+    }
   } finally {
     cleanup(f);
   }
@@ -257,26 +254,9 @@ test('reviewed media_path entries hash real bytes and carry pool_revision review
   }
 });
 
-test('pool picks carry the map revision and never reuse a source_identity per slot across entities', () => {
-  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg'), poolEntry('logo.png', { kind: 'logo' })]);
-  try {
-    const manifest = assignAll(f);
-    const imageSlot = manifest.slots.filter((s) => s.slot === 'image');
-    const identities = imageSlot.map((s) => s.assigned.source_identity);
-    expect(new Set(identities).size).toBe(identities.length);
-    expect(identities).not.toContain('.spec/shared/business/media/photos/logo.png');
-    for (const s of manifest.slots.filter((s) => s.assigned.pool_revision !== 'reviewed')) {
-      expect(s.assigned.pool_revision).toBe('poolrev0001');
-      expect(s.assigned.derivative_hash.startsWith('oh-')).toBe(true);
-    }
-  } finally {
-    cleanup(f);
-  }
-});
-
 // template-family-key (#744): members join their own template file's key,
 // not the shared templateType. Two files of one type give each member only
-// that file's slots.
+// that file's by_page fills.
 test('two template files sharing one templateType bind members to their own file slots', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'gamma'] });
   try {
@@ -287,7 +267,7 @@ test('two template files sharing one templateType bind members to their own file
       pages: ['alpha', 'beta'],
       contentArea: {
         sections: [
-          { order: 1, component: 'comp-hero', content_mapping: 'hero', images: [{ slot: 'hero-image' }] },
+          { order: 1, component: 'comp-hero', content_mapping: 'hero', images: [{ slot: 'hero-image', by_page: { alpha: { media_path: photoPath('hero.jpg') }, beta: { media_path: photoPath('card1.jpg') } } }] },
         ],
       },
     });
@@ -298,7 +278,7 @@ test('two template files sharing one templateType bind members to their own file
       pages: ['gamma'],
       contentArea: {
         sections: [
-          { order: 1, component: 'comp-banner', content_mapping: 'banner', images: [{ slot: 'banner-image' }] },
+          { order: 1, component: 'comp-banner', content_mapping: 'banner', images: [{ slot: 'banner-image', by_page: { gamma: { media_path: photoPath('card2.jpg') } } }] },
         ],
       },
     });
@@ -311,6 +291,9 @@ test('two template files sharing one templateType bind members to their own file
     expect(keys.has('alpha|banner|banner-image')).toBe(false);
     expect(keys.has('beta|banner|banner-image')).toBe(false);
     expect(keys.has('gamma|hero|hero-image')).toBe(false);
+    for (const s of manifest.slots) {
+      expect(s.assigned.pool_revision).toBe('reviewed');
+    }
     for (const page of ['alpha', 'beta', 'gamma']) {
       expect(manifest.slots.some((s) => s.page === page), 'an assignment for ' + page).toBe(true);
     }
@@ -339,27 +322,6 @@ test('assign normalizes singular image with media_path to images[] in place', ()
   }
 });
 
-test('when the pool cannot cover every entity the uncovered slot is a gap, never a shared pick', () => {
-  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg')], {});
-  try {
-    // 3 pool picks need slot image (home feature, alpha, beta) with 2 photos;
-    // the reviewed hero also lands on slot 'image' but consumes no pool entry.
-    const manifest = assignAll(f);
-    const imageSlots = manifest.slots.filter((s) => s.slot === 'image');
-    const picked = imageSlots.filter((s) => s.assigned.pool_revision !== 'reviewed');
-    expect(picked).toHaveLength(2);
-    expect(new Set(picked.map((s) => s.assigned.source_identity)).size).toBe(2);
-    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
-    const uncovered = gaps.filter((g) => g.page === 'beta');
-    expect(uncovered).toHaveLength(1);
-    expect(uncovered[0]?.slot).toBe('image');
-    expect(uncovered[0]?.code).toBe('suggestion_only');
-    expect(gaps.some((g) => g.code === 'shared_identity')).toBe(false);
-  } finally {
-    cleanup(f);
-  }
-});
-
 // --- check: gap codes on the composition domain ---
 
 test('check reports suggestion_only, empty_plural and missing on a pre-assign composition tree', () => {
@@ -375,7 +337,7 @@ test('check reports suggestion_only, empty_plural and missing on a pre-assign co
       expect(typeof g.page).toBe('string');
       expect(typeof g.section).toBe('string');
       expect(typeof g.slot).toBe('string');
-      expect(['missing', 'suggestion_only', 'empty_plural', 'empty_pool', 'shared_identity']).toContain(g.code);
+      expect(['missing', 'suggestion_only', 'empty_plural', 'empty_pool']).toContain(g.code);
     }
   } finally {
     cleanup(f);
@@ -392,25 +354,6 @@ test('check reports empty_pool when a required pick cannot be made from an empty
     expect(gapOf(gaps, 'home', 'feature', 'image')?.code).toBe('empty_pool');
     expect(gapOf(gaps, 'home', 'grid', 'image')?.code).toBe('empty_plural');
     expect(gapOf(gaps, 'home', 'hero', 'image')).toBeUndefined();
-  } finally {
-    cleanup(f);
-  }
-});
-
-test('check reports shared_identity when one source_identity binds the same slot on two pages', () => {
-  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
-  try {
-    writeJson(path.join(f.compositions, 'assignment-manifest.json'), {
-      revision: 'seeded',
-      pool_revision: 'poolrev0001',
-      slots: [
-        { page: 'alpha', section: 'hero', slot: 'image', assigned: { source_identity: 'same-photo', derivative_hash: 'h', pool_revision: 'poolrev0001' } },
-        { page: 'beta', section: 'hero', slot: 'image', assigned: { source_identity: 'same-photo', derivative_hash: 'h', pool_revision: 'poolrev0001' } },
-      ],
-    });
-    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
-    expect(gapOf(gaps, 'alpha', 'hero', 'image')?.code).toBe('shared_identity');
-    expect(gapOf(gaps, 'beta', 'hero', 'image')?.code).toBe('shared_identity');
   } finally {
     cleanup(f);
   }
@@ -433,18 +376,16 @@ test('check runs the same predicate on wired src/data entries', () => {
     });
     writeJson(path.join(f.compositions, 'assignment-manifest.json'), {
       revision: 'seeded',
-      pool_revision: 'poolrev0001',
       slots: [
-        { page: 'orphan', section: 'hero', slot: 'image', assigned: { source_identity: 'p', derivative_hash: 'h', pool_revision: 'poolrev0001' } },
+        { page: 'orphan', section: 'hero', slot: 'image', assigned: { source_identity: 'p', derivative_hash: 'h', pool_revision: 'reviewed' } },
       ],
     });
     const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data });
-    expect(gapOf(gaps, '/about/', 'sections-0', 'image')?.code).toBe('shared_identity');
-    expect(gapOf(gaps, '/contact/', 'sections-0', 'image')?.code).toBe('shared_identity');
     expect(gapOf(gaps, '/cards/', 'sections-0', 'image')?.code).toBe('empty_plural');
     expect(gapOf(gaps, 'orphan', 'hero', 'image')?.code).toBe('missing');
-    const wiredFilled = gaps.filter((g) => g.page === '/about/' || g.page === '/contact/');
-    expect(wiredFilled.every((g) => g.code === 'shared_identity')).toBe(true);
+    // A repeated wired src on two pages is a fill, not a gap: shared_identity
+    // is gone, repeated reviewed assets are legitimate.
+    expect(gaps.filter((g) => g.page === '/about/' || g.page === '/contact/')).toEqual([]);
   } finally {
     cleanup(f);
   }
@@ -469,15 +410,24 @@ test('assign expands a template composition to its members with SECONDARY census
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'privacy'] });
   try {
     writeFileSync(f.secondary, 'privacy\n');
-    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), {
+      ...serviceTemplate,
+      contentArea: {
+        sections: [
+          { order: 1, component: 'comp-hero', content_mapping: 'hero', images: [{ slot: 'image', by_page: { alpha: { media_path: photoPath('hero.jpg') } } }] },
+        ],
+      },
+    });
+    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary]);
     expect(r.code === 0, 'assign exited ' + r.code + ': ' + r.stderr).toBe(true);
     const manifest = loadManifest(f);
     const keys = manifest.slots.map((s) => s.page + '|' + s.section + '|' + s.slot);
     expect(keys).toContain('alpha|hero|image');
-    expect(keys).toContain('beta|hero|image');
     // The SECONDARY unit is no composition member: it gains no slot.
     expect(keys.some((k) => k.startsWith('privacy|'))).toBe(false);
     const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
+    expect(gapOf(gaps, 'alpha', 'hero', 'image')).toBeUndefined();
+    expect(gapOf(gaps, 'beta', 'hero', 'image')?.code).toBe('missing');
     expect(gaps.some((g) => g.page === 'privacy')).toBe(false);
   } finally {
     cleanup(f);
@@ -493,7 +443,7 @@ test('assign refuses UNASSIGNED_PAGE for a written page with no composition or s
     const manifestFile = path.join(f.compositions, 'assignment-manifest.json');
     writeFileSync(manifestFile, '{"revision":"seed","slots":[]}\n');
     before.set(manifestFile, sha256(readFileSync(manifestFile, 'utf8')));
-    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary]);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('UNASSIGNED_PAGE');
     expect(r.stderr).toContain('privacy');
@@ -512,15 +462,15 @@ test('assign exits 1 naming the missing census input and writes nothing', () => 
   try {
     const beforeHashes = treeHashes(f.compositions);
     // Census flags absent with a template present.
-    const rNoFlags = run(['assign', '--compositions', f.compositions, '--pool-map', f.poolMap]);
+    const rNoFlags = run(['assign', '--compositions', f.compositions]);
     expect(rNoFlags.code).toBe(1);
     expect(rNoFlags.stderr).toContain('--writer-manifest');
     expect(existsSync(path.join(f.compositions, 'assignment-manifest.json'))).toBe(false);
     // Flag paths that do not resolve.
-    const rBadManifest = run(['assign', '--compositions', f.compositions, '--writer-manifest', path.join(f.root, 'gone.yaml'), '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    const rBadManifest = run(['assign', '--compositions', f.compositions, '--writer-manifest', path.join(f.root, 'gone.yaml'), '--secondary', f.secondary]);
     expect(rBadManifest.code).toBe(1);
     expect(rBadManifest.stderr).toContain('gone.yaml');
-    const rBadSecondary = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', path.join(f.root, 'gone.txt'), '--pool-map', f.poolMap]);
+    const rBadSecondary = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', path.join(f.root, 'gone.txt')]);
     expect(rBadSecondary.code).toBe(1);
     expect(rBadSecondary.stderr).toContain('gone.txt');
     expect(existsSync(path.join(f.compositions, 'assignment-manifest.json'))).toBe(false);
@@ -539,9 +489,7 @@ test('assign on a custom-only tree runs with no census inputs', () => {
       slug: 'home',
       sections: [{ order: 1, component: 'comp-hero', variant: 'image', image: { slot: 'image', suggestion: 'photo' } }],
     });
-    const poolMap = path.join(root, 'pool-map.json');
-    writeJson(poolMap, { revision: 'poolrev0001', recipe_version: '1', entries: [poolEntry('pool-a.jpg')], excluded: [] });
-    const r = run(['assign', '--compositions', compositions, '--pool-map', poolMap]);
+    const r = run(['assign', '--compositions', compositions]);
     expect(r.code === 0, 'assign exited ' + r.code + ': ' + r.stderr).toBe(true);
     expect(existsSync(path.join(compositions, 'assignment-manifest.json'))).toBe(true);
   } finally {
@@ -560,7 +508,7 @@ const run = (args: string[]): RunResult => {
 test('CLI assign prints manifest_path, assigned and gaps and exits 0 even with gaps', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg')]);
   try {
-    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary]);
     expect(r.code === 0, 'assign exited ' + r.code + ': ' + r.stderr).toBe(true);
     const out = JSON.parse(r.stdout) as { manifest_path: string; assigned: number; gaps: number };
     expect(out.manifest_path).toBe(path.join(f.compositions, 'assignment-manifest.json'));
@@ -575,13 +523,13 @@ test('CLI check exits 0 on a clean tree and 1 when gaps exist', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
   try {
     assignAll(f);
-    // Post-assign: custom slots still need a real media_path, so feature and
-    // card-4 gap; template slots are satisfied by their manifest entries and
+    // Post-assign: unfilled slots stay gaps — custom feature (suggestion),
+    // card-4 (missing), template hero on both members (suggestion_only), and
     // the empty images[] stays an empty_plural.
     const rGaps = run(['check', '--compositions', f.compositions, '--pool-map', f.poolMap]);
     expect(rGaps.code).toBe(1);
     const gaps = JSON.parse(rGaps.stdout) as SlotGap[];
-    expect(gaps.map((g) => g.code).sort()).toEqual(['empty_plural', 'missing', 'suggestion_only']);
+    expect(gaps.map((g) => g.code).sort()).toEqual(['empty_plural', 'missing', 'suggestion_only', 'suggestion_only', 'suggestion_only']);
     // clean tree: single fully-filled custom page, no template.
     const clean = mkdtempSync(path.join(tmpdir(), 'isa-clean-'));
     try {
@@ -603,7 +551,7 @@ test('CLI check exits 0 on a clean tree and 1 when gaps exist', () => {
 test('CLI usage errors exit 2 and unreadable inputs exit 1 with the path on stderr', () => {
   const f = makeFixture([poolEntry('pool-a.jpg')]);
   try {
-    expect(run(['assign', '--compositions', f.compositions]).code).toBe(2);
+    expect(run(['assign']).code).toBe(2);
     expect(run(['check']).code).toBe(2);
     const r = run(['check', '--compositions', f.compositions, '--data', path.join(f.root, 'nope.json')]);
     expect(r.code).toBe(1);
@@ -657,34 +605,9 @@ test('a nonempty reviewed CUSTOM fill with missing bytes fails SITE_MEDIA_DERIVA
 });
 
 // media-identity leaf, synthetic guard: the named failure lives only in the
-// CUSTOM-fill branch — a template media_path and unfilled slots keep their
-// gap/pool behavior even when the placeholder's bytes resolve nowhere.
-test('a template media_path and unfilled slots keep gap behavior when the reviewed bytes are missing', () => {
-  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg')]);
-  try {
-    writeJson(path.join(f.compositions, 'templates', 'service.json'), {
-      ...serviceTemplate,
-      pages: ['alpha', 'beta'],
-      contentArea: {
-        sections: [
-          { order: 1, component: 'comp-hero', images: [{ slot: 'hero', media_path: photoPath('not-there.jpg') }] },
-        ],
-      },
-    });
-    const manifest = assignAll(f);
-    const templateSlots = manifest.slots.filter((s) => s.page === 'alpha' || s.page === 'beta');
-    expect(templateSlots).toHaveLength(2);
-    expect(templateSlots.every((s) => s.assigned.pool_revision === 'poolrev0001')).toBe(true);
-    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
-    expect(gaps.filter((g) => g.page === 'alpha' || g.page === 'beta')).toEqual([]);
-    expect(gapOf(gaps, 'home', 'cards', 'card-4')?.code).toBe('missing');
-    expect(gapOf(gaps, 'home', 'feature', 'image')?.code).toBe('suggestion_only');
-  } finally {
-    cleanup(f);
-  }
-});
-
-test('a shared template media_path is inert: assign pool-picks per entity, never a reviewed fan-out', () => {
+// CUSTOM-fill branch — a template media_path is inert and unfilled slots
+// stay gaps even when the placeholder's bytes resolve nowhere.
+test('a shared template media_path is inert: no entry, never a fan-out', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
   try {
     writeJson(path.join(f.compositions, 'templates', 'service.json'), {
@@ -696,13 +619,11 @@ test('a shared template media_path is inert: assign pool-picks per entity, never
     });
     const manifest = assignAll(f);
     const entitySlots = manifest.slots.filter((s) => s.page === 'alpha' || s.page === 'beta');
-    // Each entity gets its own pool pick; the shared media_path becomes no
-    // reviewed entry and claims no pool identity.
-    expect(entitySlots).toHaveLength(2);
-    expect(entitySlots.every((s) => s.assigned.pool_revision === 'poolrev0001')).toBe(true);
-    expect(new Set(entitySlots.map((s) => s.assigned.source_identity)).size).toBe(2);
+    // The shared media_path is a placeholder: no reviewed entries, no fan-out.
+    expect(entitySlots).toHaveLength(0);
     const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
-    expect(gaps.filter((g) => g.page === 'alpha' || g.page === 'beta')).toEqual([]);
+    expect(gapOf(gaps, 'alpha', 'hero', 'hero')?.code).toBe('missing');
+    expect(gapOf(gaps, 'beta', 'hero', 'hero')?.code).toBe('missing');
   } finally {
     cleanup(f);
   }
@@ -726,19 +647,18 @@ test('template composition media_path cannot replace a missing entity assignment
   }
 });
 
-test('a manifest pick never satisfies an unfilled custom composition slot (F5)', () => {
+test('unfilled custom and template slots stay gaps after assign (F5)', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
   try {
     assignAll(f);
     const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
-    // Custom slots: the manifest pick is a proposal, not a fill — the slot
-    // still needs media_path on the composition itself.
+    // Custom slots need media_path on the composition itself.
     expect(gapOf(gaps, 'home', 'feature', 'image')?.code).toBe('suggestion_only');
     expect(gapOf(gaps, 'home', 'cards', 'card-4')?.code).toBe('missing');
-    // Template slots bind per entity through the manifest entry itself: no
-    // shared media_path exists on the template section, and none is needed.
-    expect(gapOf(gaps, 'alpha', 'hero', 'image')).toBeUndefined();
-    expect(gapOf(gaps, 'beta', 'hero', 'image')).toBeUndefined();
+    // Template slots bind per entity through a by_page fill; unfilled stays
+    // a gap.
+    expect(gapOf(gaps, 'alpha', 'hero', 'image')?.code).toBe('suggestion_only');
+    expect(gapOf(gaps, 'beta', 'hero', 'image')?.code).toBe('suggestion_only');
     // The reviewed fills stay clean.
     expect(gapOf(gaps, 'home', 'hero', 'image')).toBeUndefined();
     expect(gapOf(gaps, 'home', 'cards', 'card-1')).toBeUndefined();
@@ -747,9 +667,17 @@ test('a manifest pick never satisfies an unfilled custom composition slot (F5)',
   }
 });
 
-test('wired template data joins the assignment by writer entity identity', () => {
+test('wired template data joins the by_page assignment by writer entity identity', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
   try {
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), {
+      ...serviceTemplate,
+      contentArea: {
+        sections: [
+          { order: 1, component: 'comp-hero', content_mapping: 'hero', images: [{ slot: 'image', by_page: { alpha: { media_path: photoPath('hero.jpg') }, beta: { media_path: photoPath('card1.jpg') } } }] },
+        ],
+      },
+    });
     const manifest = assignAll(f);
     const data = path.join(f.root, 'data');
     for (const page of ['alpha', 'beta']) {
@@ -768,11 +696,11 @@ test('wired template data joins the assignment by writer entity identity', () =>
   }
 });
 
-test('a missing photo map is an empty pool for assignment and slot checking', () => {
+test('a missing photo map is an empty pool for slot checking', () => {
   const f = makeFixture([]);
   try {
     rmSync(f.poolMap);
-    const assigned = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    const assigned = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary]);
     expect(assigned.code).toBe(0);
     const checked = run(['check', '--compositions', f.compositions, '--pool-map', f.poolMap]);
     expect(checked.code).toBe(1);
@@ -877,7 +805,7 @@ test('a by_page entry with missing bytes fails SITE_MEDIA_DERIVATIVE_MISSING by 
     (t.contentArea.sections[0].images[0].by_page.gamma as { media_path: string }).media_path = photoPath('gone.png');
     writeJson(path.join(f.compositions, 'templates', 'service.json'), t);
     writeShotBytes(f);
-    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary, '--pool-map', f.poolMap]);
+    const r = run(['assign', '--compositions', f.compositions, '--writer-manifest', f.writerManifest, '--secondary', f.secondary]);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('SITE_MEDIA_DERIVATIVE_MISSING:gamma:hero:shot:' + photoPath('gone.png'));
   } finally {
@@ -885,9 +813,9 @@ test('a by_page entry with missing bytes fails SITE_MEDIA_DERIVATIVE_MISSING by 
   }
 });
 
-// brief #4+#5: a reviewed identity shared by two members is exempt in both
-// the composition and wired domains; pool picks keep the shared rule.
-test('reviewed template members may reuse an image while pool picks keep shared_identity', () => {
+// brief #4+#5: a reviewed identity shared by two members is legitimate in
+// both the composition and wired domains — authored reuse, never a gap.
+test('reviewed template members may reuse an image in both domains', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')], { writerUnits: ['alpha', 'beta', 'gamma'] });
   try {
     writeJson(path.join(f.compositions, 'templates', 'service.json'), byPageTemplate);
@@ -904,21 +832,6 @@ test('reviewed template members may reuse an image while pool picks keep shared_
     });
     const gaps = checkImageSlots({ compositions_dir: f.compositions, data_dir: data, pool_map_path: f.poolMap });
     expect(gaps.filter((g) => ['alpha', 'beta', 'gamma', '/alpha/', '/beta/', '/gamma/'].includes(g.page))).toEqual([]);
-    // The pool rule is untouched: reseed the same slot with one pool identity
-    // on two pages and both domains report shared_identity.
-    writeJson(path.join(f.compositions, 'assignment-manifest.json'), {
-      revision: 'seeded',
-      pool_revision: 'poolrev0001',
-      slots: [
-        { page: 'alpha', section: 'hero', slot: 'shot', assigned: { source_identity: 'same-pool', derivative_hash: 'h', pool_revision: 'poolrev0001' } },
-        { page: 'beta', section: 'hero', slot: 'shot', assigned: { source_identity: 'same-pool', derivative_hash: 'h', pool_revision: 'poolrev0001' } },
-      ],
-    });
-    const reseeded = checkImageSlots({ compositions_dir: f.compositions, data_dir: data, pool_map_path: f.poolMap });
-    expect(gapOf(reseeded, 'alpha', 'hero', 'shot')?.code).toBe('shared_identity');
-    expect(gapOf(reseeded, 'beta', 'hero', 'shot')?.code).toBe('shared_identity');
-    expect(gapOf(reseeded, '/alpha/', 'hero', 'shot')?.code).toBe('shared_identity');
-    expect(gapOf(reseeded, '/beta/', 'hero', 'shot')?.code).toBe('shared_identity');
   } finally {
     cleanup(f);
   }

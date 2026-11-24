@@ -97,7 +97,7 @@ function workerUnits(worker: string): string[] {
 // exists on disk; reads and inject keys are declared per worker below.
 const WORKER_UNITS: Record<string, { types: string[]; keys: string[] }> = {
   'arch-template-build-batch': { types: ['read-card'], keys: ['spec_path'] },
-  'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path', 'design_evidence_path', 'members', 'assignment_manifest_path'] },
+  'design-compose-batch': { types: ['custom'], keys: ['content_files', 'component_map_path', 'tokens_path', 'wireframe_path', 'mockup_path', 'design_evidence_path', 'members', 'photo_map_path', 'photo_notes_path', 'source_paths'] },
   'design-variant-batch': { types: ['variant'], keys: ['spec_path', 'tokens_path', 'content_files', 'ia_path'] },
   'dev-assemble-batch': { types: ['page'], keys: [] },
   'dev-extract-batch': { types: ['page'], keys: ['spec_path', 'context_paths'] },
@@ -130,7 +130,7 @@ function writeWorkerFixture(worker: string, unitCount: number, specLen: number):
       '  status: pending',
     ];
     for (const key of spec.keys) {
-      if (key === 'members' || key === 'assignment_manifest_path') {
+      if (key === 'members') {
         fields.push('  ' + key + ': null');
       } else if (key === 'spec_path') {
         fields.push('  spec_path: ' + rootRef(specFile));

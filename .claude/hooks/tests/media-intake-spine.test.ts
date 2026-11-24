@@ -343,6 +343,13 @@ describe('media intake spine', () => {
     try {
       fs.cpSync(path.join(ISA_DIR, 'pack', 'compositions'), path.join(tmp, 'compositions'), { recursive: true });
       fs.cpSync(path.join(ISA_DIR, 'pack', 'content'), path.join(tmp, 'content'), { recursive: true });
+      // Reviewed media_path values resolve project-relative: stage the pack's
+      // photo bytes under tmp/.spec/... so the ancestor walk lands.
+      fs.cpSync(
+        path.join(ISA_DIR, 'pack', 'compositions', '.spec', 'shared', 'business'),
+        path.join(tmp, '.spec', 'shared', 'business'),
+        { recursive: true },
+      );
       const poolMap = path.join(ISA_DIR, 'pack', 'pool', 'photo-map.json');
       const secondary = path.join(tmp, 'compositions', '_secondary-units.txt');
       const compositions = path.join(tmp, 'compositions');
@@ -351,8 +358,7 @@ describe('media intake spine', () => {
         ['bun', ISA_SCRIPT, 'assign',
           '--compositions', compositions,
           '--writer-manifest', path.join(tmp, 'content', 'manifest.yaml'),
-          '--secondary', secondary,
-          '--pool-map', poolMap],
+          '--secondary', secondary],
         { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
       );
       expect(assign.exitCode, 'assign failed: ' + assign.stderr.toString()).toBe(0);
@@ -360,16 +366,19 @@ describe('media intake spine', () => {
       expect(assignOut.assigned).toBeGreaterThan(0);
       const manifest = JSON.parse(fs.readFileSync(assignOut.manifest_path, 'utf8')) as {
         revision: string;
-        pool_revision: string;
         slots: { page: string; section: string; slot: string; assigned: { source_identity: string; derivative_hash: string; pool_revision: string } }[];
       };
       expect(manifest.revision.length).toBeGreaterThan(0);
-      expect(manifest.pool_revision).toBe('isa-pool-r1');
-      // The template expands to its member and the SECONDARY page carries no slot.
-      expect(manifest.slots.some((s) => s.page === 'privacy')).toBe(false);
+      // Only reviewed fills write slots: about's hero media_path and the
+      // template member's by_page fill. The SECONDARY page carries no slot.
+      expect(manifest.slots.map((s) => s.page + '|' + s.section + '|' + s.slot).sort()).toEqual([
+        'about|hero|image',
+        'plumbing|hero|image',
+      ]);
       for (const s of manifest.slots) {
         expect(s.assigned.source_identity.length).toBeGreaterThan(0);
-        expect(s.assigned.pool_revision).toBe('isa-pool-r1');
+        expect(s.assigned.derivative_hash.length).toBe(64);
+        expect(s.assigned.pool_revision).toBe('reviewed');
       }
 
       // Same pack minus the SECONDARY listing: the written privacy page is
@@ -396,8 +405,7 @@ describe('media intake spine', () => {
           ['bun', ISA_SCRIPT, 'assign',
             '--compositions', path.join(tmp2, 'compositions'),
             '--writer-manifest', path.join(tmp2, 'content', 'manifest.yaml'),
-            '--secondary', path.join(tmp2, 'compositions', '_secondary-units.txt'),
-            '--pool-map', poolMap],
+            '--secondary', path.join(tmp2, 'compositions', '_secondary-units.txt')],
           { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
         );
         expect(refused.exitCode).toBe(1);
@@ -413,56 +421,14 @@ describe('media intake spine', () => {
         fs.rmSync(tmp2, { recursive: true, force: true });
       }
 
-      // Positive expansion observed (criterion 6): a pool covering every pick
-      // binds the template member's slot through the real assign while the
-      // SECONDARY-listed privacy page still gains none.
-      const tmp3 = fs.mkdtempSync(path.join(os.tmpdir(), 'isa-stage3-pos-'));
-      try {
-        fs.cpSync(path.join(ISA_DIR, 'pack', 'compositions'), path.join(tmp3, 'compositions'), { recursive: true });
-        fs.cpSync(path.join(ISA_DIR, 'pack', 'content'), path.join(tmp3, 'content'), { recursive: true });
-        const grown = JSON.parse(fs.readFileSync(poolMap, 'utf8')) as { entries: Record<string, unknown>[] };
-        for (const name of ['team-b', 'team-c']) {
-          grown.entries.push({
-            source_path: `.spec/shared/business/media/photos/${name}.jpg`,
-            source_hash: `sh-${name}`,
-            output_path: `.spec/shared/business/media/web/photos/${name}.webp`,
-            output_hash: `oh-${name}`,
-            width: 10, height: 10, bytes: 10, kind: 'photo',
-          });
-        }
-        const grownPool = path.join(tmp3, 'photo-map.json');
-        fs.writeFileSync(grownPool, JSON.stringify(grown));
-        const expanded = Bun.spawnSync(
-          ['bun', ISA_SCRIPT, 'assign',
-            '--compositions', path.join(tmp3, 'compositions'),
-            '--writer-manifest', path.join(tmp3, 'content', 'manifest.yaml'),
-            '--secondary', path.join(tmp3, 'compositions', '_secondary-units.txt'),
-            '--pool-map', grownPool],
-          { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' },
-        );
-        expect(expanded.exitCode, 'assign failed: ' + expanded.stderr.toString()).toBe(0);
-        const grownManifest = JSON.parse(fs.readFileSync(path.join(tmp3, 'compositions', 'assignment-manifest.json'), 'utf8')) as {
-          slots: { page: string; section: string; slot: string; assigned: { source_identity: string; pool_revision: string } }[];
-        };
-        const member = grownManifest.slots.find((s) => s.page === 'plumbing');
-        expect(member, 'template member plumbing holds a manifest slot').toBeDefined();
-        expect(member!.section).toBe('hero');
-        expect(member!.assigned.pool_revision).toBe('isa-pool-r1');
-        expect(grownManifest.slots.some((s) => s.page === 'privacy')).toBe(false);
-      } finally {
-        fs.rmSync(tmp3, { recursive: true, force: true });
-      }
-
       const { gaps, exitCode } = runSlotCheck(compositions, poolMap);
       expect(exitCode).toBe(1);
       const key = (g: RecordedGap) => g.page + '|' + g.section + '|' + g.slot + '|' + g.code;
-      // F5: a manifest pick never satisfies an unfilled slot, so the about
-      // hero still gaps suggestion_only even though assign picked it.
+      // Reviewed fills land (about hero, plumbing hero); unfilled slots stay
+      // gaps — no pool pick fills them.
       expect(gaps.map(key)).toEqual([
-        'about|hero|image|suggestion_only',
         'home|feature|image|suggestion_only',
         'home|gallery|image|empty_plural',
-        'plumbing|hero|image|missing',
       ]);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
