@@ -8,6 +8,7 @@ inventory:
   - .spec/workspaces/website/deliverables/testing/seo-planning/national/meta-mapping.md
   - .spec/workspaces/website/deliverables/testing/seo-planning/national/schema-recommendations.md
 local_plans:
+  - phases/whole-skill-planning
   - planning/national-meta-tag-generation
   - planning/national-schema-recommendation
 ---
@@ -16,32 +17,44 @@ local_plans:
 
 ## Summary
 
-Planned the title, meta description, H1 and JSON-LD schema for both page plan routes (`/` HOME, `/solutions/payroll-processing` SOLUTION) for Ledgerline Payroll, a B2B payroll and HR software company. `check-seo-plan.ts` printed `SEO_PLAN_OK pages=2` (exit 0). `meta-plan-summary.js` returned no `plan_violations`.
+Handoff `f05eca58-6fb9-4a65-9f1c-0009740283bc` (`handoff-v1`, scope `planning`, route `planning-national`) loaded and validated. All three input paths exist. The route carried no target entries, so the skill local-planned from scope.
 
-Dispatch: route `planning-national` carries two entries, run inline in order: `planning/national-meta-tag-generation`, then `planning/national-schema-recommendation`. No local planning.
+```yaml
+execution_log_entry:
+  chosen_plan: ["phases/whole-skill-planning", "planning/national-meta-tag-generation", "planning/national-schema-recommendation"]
+  rationale: "scope=planning on route planning-national with no route entries; NATIONAL scope, has_ecommerce not set"
+```
 
-Startup: handoff `/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json` validated as `handoff-v1`. All three input paths exist. Both routes read through `read-wireframes.ts` with exit 0.
+The page plan has 2 routes. Both wireframe views read cleanly through `read-wireframes.ts` (exit 0): `/` is HOME (stem `home`), `/solutions/payroll-processing` is SOLUTION (stem `solution`). Business records read: `business/info.md`, `facts/market.yaml`, `facts/trust.yaml`, `industries/*`, `solutions/*`.
+
+Verification:
+- `meta-plan-summary.js`: `plan_violations: []`.
+- `check-seo-plan.ts`: `SEO_PLAN_OK pages=2`, exit 0, first run.
 
 ## Deliverables
 
 | File | Content |
 |------|---------|
-| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/meta-mapping.md` | Title (56, 58 chars), description (158, 153 chars) and H1 for 2 routes, plus the script-built Summary table |
-| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/schema-recommendations.md` | Prose for HOME and SOLUTION, one `schema-plan:v1` block with all 9 national templates and 2 route bindings, one `schema-sources:v1` block |
+| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/meta-mapping.md` | Title, meta description and H1 for 2 routes |
+| `/.spec/workspaces/website/deliverables/testing/seo-planning/national/schema-recommendations.md` | JSON-LD per template, one `schema-plan:v1` block (scope `national`, 9 templates, 2 route bindings), one `schema-sources:v1` block |
+
+| Route | Title Tag | Desc Chars | H1 |
+|-------|-----------|------------|----|
+| / | Payroll Services for Small Business - Ledgerline Payroll | 157 | Payroll Services for Small Business, From Pay Run to Tax Filing |
+| /solutions/payroll-processing | Payroll Processing Services - Ledgerline Payroll | 156 | Payroll Processing Services That Pay Your Team Weekly, Biweekly or Monthly |
 
 ## Decisions
 
-1. Scope is NATIONAL from the route `planning-national`. No ecommerce subroutines ran: the route lists none and the handoff carries no `has_ecommerce`.
-2. Target keyword for both routes is `payroll services for small business`, the page brief read query, per the subroutine rule. The solution page title and H1 lead with "payroll processing", the page plan keyword, to keep the two pages distinct.
-3. No state names in titles, descriptions or H1s. The New York, New Jersey and Pennsylvania service area is a geographic modifier, which national scope bans.
-4. Every claim in descriptions comes from records: IRS reporting agent and penalty guarantee (`facts/trust.yaml`), pay schedules and direct deposit (`solutions/payroll-processing.md`), tax filing (`solutions/payroll-tax-filing.md`). CTA is the demo, the site's primary conversion.
-5. SOLUTION uses SoftwareApplication (B2B software per `business/info.md` and `facts/market.yaml`). It carries no `offers` because no record gives a price.
-6. WebSite on HOME has no SearchAction because nothing describes site search.
-7. BreadcrumbList is on every template. The SOLUTION trail is Home > page because `/solutions` (the `tree_parent`) is not a planned route.
-8. No FAQPage on HOME despite its `faq` section. FAQ rich results stopped 2026-05.
+1. **D1 Home is commercial.** The home route carries a commercial keyword, so its title uses `[keyword] - [Brand]` like the national commercial pages.
+2. **D2 No state names in meta.** `business/info.md` limits service to NY, NJ and PA, but the national subroutine bans geographic modifiers. Descriptions leave the states out.
+3. **D3 SoftwareApplication for SOLUTION.** B2B (`facts/market.yaml`) and "payroll and HR software" (`business/info.md`) select SoftwareApplication. `publisher` links it to the Organization because `brand` is not a SoftwareApplication property.
+4. **D4 Two-level SOLUTION breadcrumb.** `tree_parent: /solutions` is not a planned route, so the breadcrumb is Home then the page, with no link to a missing page.
+5. **D5 No SearchAction and no FAQPage.** No record or section names site search. FAQPage is retired per the subroutine, even though the home wireframe has a `faq` section.
+6. **D6 All 9 national templates declared.** The subroutine asks for one template per documented type. Only HOME and SOLUTION are bound.
+7. **D7 Schema sources.** Organization and WebSite cite `business/info.md`. WebPage and BreadcrumbList cite each route's `hero` section. SoftwareApplication cites `solutions/payroll-processing.md`.
 
 ## Handoff Notes
 
 - Next skill: dev-build-astro.
-- No business record gives the site URL, logo URL or social profile URLs. The tokens `[site-url]`, `[current-url]`, `[logo-url]` and `[social-urls]` need values before build. Drop `sameAs` if the client has no social profiles.
-- Add `offers` to the SOLUTION SoftwareApplication once a price record exists.
+- Tokens with no business record: `site-url` (no domain), `logo-url`, `social-urls`, `price` (`facts/trust.yaml#pricing_stance` has no figure). Add records before build or drop `logo`, `sameAs` and `offers`. Placeholder values must not ship.
+- The home H1 and description reference tax filing. That is backed by `solutions/payroll-tax-filing.md`, which has no route in this page plan.

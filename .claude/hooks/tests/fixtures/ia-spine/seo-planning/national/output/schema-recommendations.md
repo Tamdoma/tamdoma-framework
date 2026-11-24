@@ -1,5 +1,5 @@
 ---
-created: 2026-11-24
+created: 2026-11-25
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
@@ -9,40 +9,36 @@ business_schema_type: Organization
 status: complete
 ---
 
-# Schema Recommendations: Ledgerline Payroll (national)
+# Schema Recommendations: national
 
-> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md` (version 1.0.2). See that file for the authoritative templates.
+> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md` (version 1.0.2).
 
 ## Overview
 
-This document provides JSON-LD structured data recommendations for each national template type. Every page carries the Organization entity alongside its page-specific schema in a single `@graph` array, so every `@id` reference resolves on the same page.
+JSON-LD recommendations for each national template type. Every page carries the Organization entity in one `@graph` array with its page-specific entities, so every `@id` reference resolves on the same page.
 
-**Business Type:** B2B (`facts/market.yaml#business_model`, `business/info.md`)
+**Business Type:** B2B (`facts/market.yaml#business_model`)
 **Page Plan:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
 **Wireframes:** /.spec/workspaces/website/deliverables/architecture/wireframes/national/
 
-| Route | Template type | Bound template | Primary schema |
-|-------|---------------|----------------|----------------|
-| / | HOME | HOME | Organization (full), WebSite |
-| /solutions/payroll-processing | SOLUTION | SOLUTION | SoftwareApplication |
+| Route | template_type | Bound Template | Entities |
+|-------|---------------|----------------|----------|
+| / | HOME | HOME | Organization (full), WebSite, WebPage, BreadcrumbList |
+| /solutions/payroll-processing | SOLUTION | SOLUTION | Organization (compact), WebPage, BreadcrumbList, SoftwareApplication |
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page therefore includes the Organization entity. The `@id` stays `[site-url]#organization` on every page. Only the property depth varies: full on HOME, compact (`name`, `url`) elsewhere.
-
-National scope uses `Organization`, never a LocalBusiness subtype. FAQPage is not used: FAQ rich results stopped 2026-05, so the home page `faq` section gets no FAQPage entity.
+Google reads structured data page by page and cannot resolve cross-page `@id` references. The Organization `@id` stays `[site-url]#organization` on every page. Only its depth changes: full on HOME, compact (`name`, `url`) elsewhere. The WebSite entity exists on HOME only, so inner-page WebPage entities carry no `isPartOf` pointer to it.
 
 ---
 
 ## Schema by Template Type
 
-### HOME Template
+### HOME
 
-**Schema Type:** Organization (full) + WebSite + WebPage + BreadcrumbList in `@graph`
-
-The WebSite entity carries no `potentialAction` (SearchAction). No business record or page plan route describes site search.
+Organization (full) + WebSite + WebPage + BreadcrumbList. No `SearchAction`: no business record or wireframe section names site search.
 
 ```json
 {
@@ -55,11 +51,7 @@ The WebSite entity carries no `potentialAction` (SearchAction). No business reco
       "url": "[site-url]",
       "logo": { "@type": "ImageObject", "url": "[logo-url]" },
       "sameAs": ["[social-urls]"],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer service",
-        "availableLanguage": "English"
-      }
+      "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
     },
     {
       "@type": "WebSite",
@@ -72,7 +64,7 @@ The WebSite entity carries no `potentialAction` (SearchAction). No business reco
       "@type": "WebPage",
       "@id": "[current-url]#webpage",
       "url": "[current-url]",
-      "name": "[page-name]",
+      "name": "[current-page]",
       "isPartOf": { "@id": "[site-url]#website" },
       "about": { "@id": "[site-url]#organization" },
       "breadcrumb": { "@id": "[current-url]#breadcrumb" }
@@ -88,13 +80,9 @@ The WebSite entity carries no `potentialAction` (SearchAction). No business reco
 }
 ```
 
----
+### SOLUTION
 
-### SOLUTION Template
-
-**Schema Type:** Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication in `@graph`
-
-B2B software (`business/info.md`: payroll and HR software), so SoftwareApplication, not Product. The trail is Home > page: `/solutions` is the page plan's `tree_parent` but is not a planned route, so it gets no breadcrumb item.
+Organization (compact) + WebPage + BreadcrumbList + SoftwareApplication. B2B SaaS (`business/info.md`: "payroll and HR software") selects SoftwareApplication over Product. The breadcrumb has two levels because the page plan's `tree_parent: /solutions` is not a planned route, and a breadcrumb item must not point at a page that does not exist. `publisher` links the software to the Organization because `brand` is not a SoftwareApplication property.
 
 ```json
 {
@@ -110,8 +98,8 @@ B2B software (`business/info.md`: payroll and HR software), so SoftwareApplicati
       "@type": "WebPage",
       "@id": "[current-url]#webpage",
       "url": "[current-url]",
-      "name": "[page-name]",
-      "mainEntity": { "@id": "[current-url]#product" },
+      "name": "[current-page]",
+      "about": { "@id": "[current-url]#product" },
       "breadcrumb": { "@id": "[current-url]#breadcrumb" }
     },
     {
@@ -119,44 +107,30 @@ B2B software (`business/info.md`: payroll and HR software), so SoftwareApplicati
       "@id": "[current-url]#breadcrumb",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
+        { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
       ]
     },
     {
       "@type": "SoftwareApplication",
       "@id": "[current-url]#product",
-      "name": "[solution-name]",
-      "description": "[solution-description]",
+      "name": "[current-page]",
+      "description": "[description]",
       "url": "[current-url]",
-      "brand": { "@id": "[site-url]#organization" }
+      "applicationCategory": "BusinessApplication",
+      "offers": { "@type": "Offer", "price": "[price]", "priceCurrency": "USD" },
+      "publisher": { "@id": "[site-url]#organization" }
     }
   ]
 }
 ```
 
----
+### Unbound Templates
 
-### Other National Templates
-
-No page plan route binds these yet. Their full graphs are in the machine plan below.
-
-| Template | Primary schema | Secondary schema | Notes |
-|----------|----------------|------------------|-------|
-| INDUSTRY | WebPage | BreadcrumbList, Organization (compact) | WebPage `about` names the industry |
-| RESOURCE | Article | WebPage, BreadcrumbList, Organization (compact) | Use BlogPosting instead of Article for date-driven blog posts. Company author is acceptable for B2B. |
-| CASE-STUDY | Article | WebPage, BreadcrumbList, Organization (compact) | `about` names the customer |
-| PRICING | WebPage | BreadcrumbList, Organization (compact) | No Product schema on a pricing overview |
-| SECONDARY-ABOUT | AboutPage | BreadcrumbList, Organization (compact) | `about` references the on-page Organization |
-| SECONDARY-CONTACT | ContactPage | BreadcrumbList, Organization (compact) | Organization mirrors the HOME `contactPoint` |
-| SECONDARY-OTHER | WebPage | BreadcrumbList, Organization (compact) | Legal, careers and similar pages |
-
-No AggregateRating or Review schema on any template: B2B, and no business record holds reviews.
+INDUSTRY, RESOURCE, CASE-STUDY, PRICING, SECONDARY-ABOUT, SECONDARY-CONTACT and SECONDARY-OTHER are declared in the machine plan per the subroutine. No page-plan route binds them. Each carries Organization (compact), the page type's primary entity from the section 3 mapping, and a three-level BreadcrumbList. PRICING uses WebPage, never Product. FAQPage is not used anywhere.
 
 ---
 
 ## Machine Plan
-
-This artifact carries exactly one marked machine plan block, placed after the prose and before the sources block. The block between the marker and its closing fence is the only machine-read region of this document.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -164,23 +138,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
   "plan_format": "schema-plan/v1",
   "scope": "national",
   "producer_revision": "national-schema-recommendation@1.0.2",
-  "tokens": [
-    "site-url",
-    "business-name",
-    "logo-url",
-    "social-urls",
-    "current-url",
-    "page-name",
-    "solution-name",
-    "solution-description",
-    "industry-name",
-    "parent-section",
-    "parent-url",
-    "headline",
-    "date-published",
-    "date-modified",
-    "customer-name"
-  ],
+  "tokens": ["site-url", "business-name", "current-url", "current-page", "logo-url", "social-urls", "description", "price", "parent-section", "parent-url", "industry", "headline", "author", "date-published", "date-modified", "customer"],
   "templates": {
     "HOME": {
       "graph": [
@@ -204,7 +162,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
+          "name": "[current-page]",
           "isPartOf": { "@id": "[site-url]#website" },
           "about": { "@id": "[site-url]#organization" },
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
@@ -225,8 +183,8 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
-          "mainEntity": { "@id": "[current-url]#product" },
+          "name": "[current-page]",
+          "about": { "@id": "[current-url]#product" },
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
         {
@@ -234,16 +192,18 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
           ]
         },
         {
           "@type": "SoftwareApplication",
           "@id": "[current-url]#product",
-          "name": "[solution-name]",
-          "description": "[solution-description]",
+          "name": "[current-page]",
+          "description": "[description]",
           "url": "[current-url]",
-          "brand": { "@id": "[site-url]#organization" }
+          "applicationCategory": "BusinessApplication",
+          "offers": { "@type": "Offer", "price": "[price]", "priceCurrency": "USD" },
+          "publisher": { "@id": "[site-url]#organization" }
         }
       ]
     },
@@ -254,8 +214,9 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
-          "about": { "@type": "Thing", "name": "[industry-name]" },
+          "name": "[current-page]",
+          "about": "[industry]",
+          "publisher": { "@id": "[site-url]#organization" },
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
         {
@@ -264,7 +225,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
-            { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 3, "name": "[current-page]", "item": "[current-url]" }
           ]
         }
       ]
@@ -276,8 +237,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
-          "mainEntity": { "@id": "[current-url]#article" },
+          "name": "[current-page]",
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
         {
@@ -286,7 +246,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
-            { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 3, "name": "[current-page]", "item": "[current-url]" }
           ]
         },
         {
@@ -294,9 +254,10 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@id": "[current-url]#article",
           "headline": "[headline]",
           "author": { "@id": "[site-url]#organization" },
-          "publisher": { "@id": "[site-url]#organization" },
           "datePublished": "[date-published]",
-          "dateModified": "[date-modified]"
+          "dateModified": "[date-modified]",
+          "publisher": { "@id": "[site-url]#organization" },
+          "mainEntityOfPage": { "@id": "[current-url]#webpage" }
         }
       ]
     },
@@ -307,8 +268,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
-          "mainEntity": { "@id": "[current-url]#article" },
+          "name": "[current-page]",
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
         {
@@ -317,7 +277,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[parent-section]", "item": "[parent-url]" },
-            { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 3, "name": "[current-page]", "item": "[current-url]" }
           ]
         },
         {
@@ -326,7 +286,9 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "headline": "[headline]",
           "author": { "@id": "[site-url]#organization" },
           "datePublished": "[date-published]",
-          "about": { "@type": "Organization", "name": "[customer-name]" }
+          "about": "[customer]",
+          "publisher": { "@id": "[site-url]#organization" },
+          "mainEntityOfPage": { "@id": "[current-url]#webpage" }
         }
       ]
     },
@@ -337,7 +299,8 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
+          "name": "[current-page]",
+          "publisher": { "@id": "[site-url]#organization" },
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
         {
@@ -345,7 +308,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
           ]
         }
       ]
@@ -357,7 +320,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "AboutPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
+          "name": "[current-page]",
           "about": { "@id": "[site-url]#organization" },
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
@@ -366,7 +329,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
           ]
         }
       ]
@@ -384,7 +347,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "ContactPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
+          "name": "[current-page]",
           "about": { "@id": "[site-url]#organization" },
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
@@ -393,7 +356,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
           ]
         }
       ]
@@ -405,7 +368,8 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@type": "WebPage",
           "@id": "[current-url]#webpage",
           "url": "[current-url]",
-          "name": "[page-name]",
+          "name": "[current-page]",
+          "publisher": { "@id": "[site-url]#organization" },
           "breadcrumb": { "@id": "[current-url]#breadcrumb" }
         },
         {
@@ -413,24 +377,20 @@ This artifact carries exactly one marked machine plan block, placed after the pr
           "@id": "[current-url]#breadcrumb",
           "itemListElement": [
             { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
-            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[current-url]" }
+            { "@type": "ListItem", "position": 2, "name": "[current-page]", "item": "[current-url]" }
           ]
         }
       ]
     }
   },
   "routes": {
-    "/": {
-      "template": "HOME",
-      "tokens": { "business-name": "Ledgerline Payroll", "page-name": "Home" }
-    },
+    "/": { "template": "HOME", "tokens": { "business-name": "Ledgerline Payroll", "current-page": "Home" } },
     "/solutions/payroll-processing": {
       "template": "SOLUTION",
       "tokens": {
         "business-name": "Ledgerline Payroll",
-        "page-name": "Payroll Processing",
-        "solution-name": "Payroll Processing",
-        "solution-description": "Weekly, biweekly and monthly payroll with direct deposit."
+        "current-page": "Payroll Processing",
+        "description": "Runs weekly, biweekly and monthly payroll with direct deposit."
       }
     }
   }
@@ -465,19 +425,16 @@ This artifact carries exactly one marked machine plan block, placed after the pr
 
 ## Implementation Notes
 
-1. **Self-contained pages:** Every page includes the Organization entity and its page-specific schema in one `@graph`.
-2. **Machine plan:** `templates.<NAME>.graph` is the entity array downstream tooling emits for routes bound to that template.
-3. **Consistent @id:** The Organization `@id` is always `[site-url]#organization`. On HOME, `[current-url]` equals `[site-url]`.
-4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
-5. **Entity ordering:** The Organization comes first in every `@graph`, then the entities that reference it.
-6. **Validation:** After substituting all tokens, JSON-encode values and validate with `JSON.parse()`, the [Google Rich Results Test](https://search.google.com/test/rich-results) or the [Schema.org Validator](https://validator.schema.org/).
+1. **Self-contained pages:** Every page emits its bound template's graph in one `<script type="application/ld+json">` within `<head>`.
+2. **Consistent @id:** The Organization `@id` is always `[site-url]#organization`.
+3. **Entity ordering:** Organization first, then the entities that reference it.
+4. **Validation:** After token substitution, JSON-encode values and validate with `JSON.parse()`, the [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for all national template types, two bound routes
+- **Deliverable:** Schema recommendations for 2 routes, 9 declared templates
 - **Next Skill:** dev-build-astro
 - **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Unfilled tokens:** No business record gives the site URL, logo URL or social profile URLs. `[site-url]`, `[current-url]`, `[logo-url]` and `[social-urls]` must be supplied before build. If the client has no social profiles, drop `sameAs` from the HOME Organization rather than fill it.
-- **No offers on SoftwareApplication:** `facts/trust.yaml#pricing_stance` states per-employee monthly pricing with no figures, so the SOLUTION graph carries no `offers`. Add `offers` once a price record exists.
+- **Unresolved tokens with no business record:** `site-url` (no domain record), `logo-url`, `social-urls`, `price`. `facts/trust.yaml#pricing_stance` states per-employee monthly pricing with no figure. Supply these through business records before build, or drop the `logo`, `sameAs` and `offers` properties. Do not ship placeholder values.
