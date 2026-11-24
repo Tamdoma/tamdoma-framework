@@ -123,6 +123,9 @@ const OFFICE_LABELS: Record<string, string> = {
   phone: 'phone',
   hours: 'hours',
   rating: 'rating',
+  // Buffalo custom pages write the row "Google rating: 4.9 of 5": the
+  // office item field set has no google-rating slot, so it maps to rating.
+  'google-rating': 'rating',
 };
 
 // Office rows (office-directory): an H3 (linked -> name+href) over Label:
@@ -215,6 +218,12 @@ export function headingItem(unit: WriterUnit, children: WriterUnit[], ctx: Gramm
     const item: Record<string, unknown> = { heading: headingText };
     if (content !== '') item.caption = content;
     return item;
+  }
+  if (role === 'tv-appearances' && content !== '') {
+    const lone = loneLinkParts(content);
+    if (lone !== null) {
+      return { heading: headingText, linkText: lone.label, href: lone.href };
+    }
   }
   const item: Record<string, unknown> = { heading: headingText };
   return content === '' ? item : linkBody(content, item, ctx, unit);

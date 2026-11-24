@@ -17,6 +17,9 @@ interface FoldContext {
   member: string;
   sectionCid: string;
   check: boolean;
+  // Custom (composition-v1) sections carry alt on the images[] item
+  // itself; template slots carry it under by_page[member].alt.
+  customAlt?: boolean;
   assignments: Map<string, string>;
   mediaEntries: Record<string, Record<string, unknown>> | null;
   componentMap: Record<string, Record<string, unknown>> | null;
@@ -31,9 +34,11 @@ function foldOne(slot: Record<string, unknown>, section: Record<string, unknown>
   const slotName = typeof slot.slot === 'string' && slot.slot !== '' ? slot.slot : 'image';
   const byPage = isRecord(slot.by_page) ? slot.by_page[ctx.member] : undefined;
   const memberRow = isRecord(byPage) ? byPage : undefined;
-  const alt = memberRow !== undefined && typeof memberRow.alt === 'string' && memberRow.alt !== ''
-    ? memberRow.alt
-    : null;
+  const alt = ctx.customAlt === true
+    ? (typeof slot.alt === 'string' && slot.alt !== '' ? slot.alt : null)
+    : memberRow !== undefined && typeof memberRow.alt === 'string' && memberRow.alt !== ''
+      ? memberRow.alt
+      : null;
   if (alt === null) {
     ctx.report({ code: 'IMAGE_ALT_MISSING', detail: ctx.sectionCid + ' ' + slotName });
     return null;

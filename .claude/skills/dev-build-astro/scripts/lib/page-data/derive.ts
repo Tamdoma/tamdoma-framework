@@ -82,6 +82,11 @@ export interface DeriveContext {
 
 const LONE_LINK = /^\[[^\]]+\]\([^)\s]+\)\s*$/;
 const ANY_LINK_UNIT = /\[[^\]]+\]\([^)\s]+\)/;
+// A "Label: <value>" line (office rows: the address/phone/hours members
+// under an office H3, linked values included). A label holding a link is
+// the services-grid item form "[x](y): desc", never a row.
+const LABEL_ROW = /^(\*\*)?([^:*\n\[]{1,60}?):(\*\*)?\s+(.+)$/;
+const isOfficeRow = (text: string): boolean => LABEL_ROW.test(text.trim());
 const BOLD_STRIP = /\*\*/g;
 
 const loneLink = (text: string): { label: string; href: string } | null => {
@@ -196,8 +201,11 @@ function groupStructures(candidates: WriterUnit[], all: WriterUnit[]): GroupStru
         children.push(next);
       }
       // Group structures are labels over LINK lists; an H3 over text items
-      // is item grammar, not a group.
-      if (children.length > 0 && children.some((child) => ANY_LINK_UNIT.test(child.text))) {
+      // is item grammar, not a group. The office-directory form — an H3
+      // over "Label: value" lines whose values may hold links (Phone:) —
+      // is office rows, never a group.
+      const hasLinkedChild = children.some((child) => ANY_LINK_UNIT.test(child.text));
+      if (children.length > 0 && hasLinkedChild && children.every((child) => !isOfficeRow(child.text))) {
         out.push({ label: unit, children });
       }
     }
@@ -665,19 +673,30 @@ export function deriveBoundEntry(
   const firstItem = itemPositions.length === 0 ? -1 : Math.min(...itemPositions);
   const lastItem = itemPositions.length === 0 ? -1 : Math.max(...itemPositions);
   const claimableText = (unit: WriterUnit): boolean =>
-    unit.kind === 'paragraph' || unit.kind === 'list-line' || unit.kind === 'table-row' || unit.kind === 'quote' || unit.kind === 'group-label';
+    unit.kind === 'paragraph' || unit.kind === 'list-line' || unit.kind === 'table-row' || unit.kind === 'quote' || unit.kind === 'group-label'
+    // A mid-level heading no collection bound folds into a scalar prop
+    // (about-story: the "Our Network" H3 over an unbound list reads as
+    // prose). Section-level H1/H2 stay heading-only.
+    || (unit.kind === 'heading' && (unit.level ?? 3) >= 3);
 
   for (const prop of scalarProps) {
     const candidates = candidatesOf.get(prop.name)?.units ?? [];
-    const free = candidates.filter((unit) => !claimedIds.has(unit.id) && claimableText(unit));
+    const free = candidates
+      .filter((unit) => !claimedIds.has(unit.id) && claimableText(unit))
+      .sort((a, b) => a.line - b.line);
     const pre = firstItem === -1 ? [] : free.filter((unit) => (positionOf.get(unit) ?? Infinity) < firstItem);
     const post = lastItem === -1 ? [] : free.filter((unit) => (positionOf.get(unit) ?? -Infinity) > lastItem);
     const mid = free.filter((unit) => !pre.includes(unit) && !post.includes(unit));
+    // Pre-headline marks (eyebrow/subhead) carry their own single line;
+    // body/lead/prose scalars take the positional windows as before.
+    const PRE_HEADLINE = new Set(['eyebrow', 'subhead', 'subheadline']);
     let picked: WriterUnit[];
     if (scalarProps.length === 1) {
       picked = free;
     } else if (prop.spec === 'lead' || prop.name === 'intro' || prop.name === 'eyebrow' || prop.name === 'subheadline') {
-      picked = pre.length > 0 ? pre : mid;
+      if (pre.length > 0) picked = pre;
+      else if (firstItem === -1 && PRE_HEADLINE.has(prop.name)) picked = free.slice(0, 1);
+      else picked = mid;
     } else {
       picked = post.length > 0 ? post : mid;
     }

@@ -128,13 +128,27 @@ const unitLine = (raw: string): string | null => {
   return s === '' ? null : s;
 };
 
-const bodyLines = (file: string): { text: string; heading: boolean }[] =>
-  readFileSync(file, 'utf8')
-    .split('\n')
-    .flatMap((line) => {
-      const u = unitLine(line);
-      return u === null ? [] : [{ text: u, heading: /^#{1,6}\s/.test(line.trim()) }];
-    });
+// Unit lines inside writer section markers only: frontmatter and
+// out-of-section preamble are not part of derived content.
+const bodyLines = (file: string): { text: string; heading: boolean }[] => {
+  const lines = readFileSync(file, 'utf8').split('\n');
+  let inFrontmatter = lines[0] === '---';
+  let inSection = false;
+  const out: { text: string; heading: boolean }[] = [];
+  for (const [index, line] of lines.entries()) {
+    if (inFrontmatter) {
+      if (index !== 0 && line.trim() === '---') inFrontmatter = false;
+      continue;
+    }
+    const start = /^<!-- section: [a-z0-9-]+ -->$/.exec(line.trim());
+    if (start !== null) { inSection = true; continue; }
+    if (/^<!-- \/section -->$/.test(line.trim()) || line.trim() === '<!-- METADATA -->') { inSection = false; continue; }
+    if (!inSection) continue;
+    const u = unitLine(line);
+    if (u !== null) out.push({ text: u, heading: /^#{1,6}\s/.test(line.trim()) });
+  }
+  return out;
+};
 
 // The derived data's sections map, whichever envelope level it sits at.
 const dataSections = (data: Record<string, unknown>): Record<string, Record<string, unknown>> =>
@@ -144,7 +158,10 @@ const boundPropsOf = (section: Record<string, unknown>): string[] => {
   const binding = section.binding as { props?: Record<string, unknown> } | undefined;
   const props = binding?.props ?? {};
   return Object.entries(props)
-    .filter(([, v]) => typeof v === 'object' && v !== null && typeof (v as { ref?: unknown }).ref === 'string')
+    .filter(([, v]) => {
+      const ref = (v as { ref?: unknown } | null)?.ref;
+      return typeof ref === 'string' || Array.isArray(ref);
+    })
     .map(([k]) => k);
 };
 
@@ -349,7 +366,10 @@ Detail paragraph.
           consumer_id: 'intro-again',
           sources: ['intro'],
           component: 'comp-section-content',
-          props: { items: { ref: 'intro#second-topic' } },
+          props: {
+            heading: { ref: 'intro#welcome@heading' },
+            items: { ref: 'intro#second-topic' },
+          },
         },
       },
     ],
@@ -431,14 +451,27 @@ describe('custom image fold', () => {
   });
 
   test('singular image rule: image alias iff exactly one folded image', () => {
+    const IDENTITIES = [
+      '/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp',
+      '/.spec/shared/business/media/web/photos/company/branded-car-47644815.webp',
+    ];
     const stage = (images: Record<string, unknown>[]): { args: string[]; out: string } => {
       const dir = tmp();
       const composition = JSON.parse(readFileSync(join(COMPOSITIONS, 'custom', 'services.json'), 'utf8')) as Record<string, unknown>;
       const hero = (composition.sections as Record<string, unknown>[]).find(
-        (s) => s.component === 'comp-section-hero-minimal')!;
+        (s) => s.component === 'comp-section-hero-centered')!;
       hero.images = images;
+      const assignments = {
+        slots: images.map((image, index) => ({
+          page: 'services',
+          section: 'hero-centered',
+          slot: image.slot,
+          assigned: { source_identity: IDENTITIES[index] },
+        })),
+      };
       mkdirSync(join(dir, 'compositions'), { recursive: true });
       writeFileSync(join(dir, 'compositions', 'services.json'), JSON.stringify(composition));
+      writeFileSync(join(dir, 'assignments.json'), JSON.stringify(assignments));
       return {
         out: join(dir, 'project'),
         args: [
@@ -450,6 +483,7 @@ describe('custom image fold', () => {
           '--out', join(dir, 'project'),
           '--site-media-map', join(FIXTURE, 'site-media-map.json'),
           '--component-map', join(FIXTURE, '_component-map.json'),
+          '--assignment-manifest', join(dir, 'assignments.json'),
           '--meta-lookup', join(FIXTURE, 'meta-lookup.json'),
         ],
       };
@@ -457,7 +491,7 @@ describe('custom image fold', () => {
     const single = stage([{ slot: 'image', media_path: '/media/hero.webp', alt: 'Tech treating a wall base' }]);
     expect(run(single.args).status).toBe(0);
     const singleData = JSON.parse(readFileSync(join(single.out, 'src/data/pages/services.json'), 'utf8')) as Record<string, unknown>;
-    const singleHero = dataSections(singleData)['hero']!;
+    const singleHero = dataSections(singleData)['hero-centered']!;
     expect(typeof (singleHero.image as { src?: unknown } | undefined)?.src).toBe('string');
     expect((singleHero.images as unknown[]).length).toBe(1);
 
@@ -467,7 +501,7 @@ describe('custom image fold', () => {
     ]);
     expect(run(twin.args).status).toBe(0);
     const twinData = JSON.parse(readFileSync(join(twin.out, 'src/data/pages/services.json'), 'utf8')) as Record<string, unknown>;
-    const twinHero = dataSections(twinData)['hero']!;
+    const twinHero = dataSections(twinData)['hero-centered']!;
     expect('image' in twinHero).toBe(false);
     expect((twinHero.images as unknown[]).length).toBe(2);
   });

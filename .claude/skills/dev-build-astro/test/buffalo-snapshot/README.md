@@ -77,6 +77,23 @@ c) `manifest.yaml`: appended `thank-you` and `form-error` units
    and `/form-error`, `status: complete`) and raised `total_units`
    131 -> 133. Both writer pages exist in the source tree and were copied.
 
+d) Custom and legal writer pages copied from the same source working tree
+   (custom-and-status-page-data): `core-pages/homepage.md`,
+   `core-pages/contact.md`, `custom-pages/about-us.md`,
+   `custom-pages/locations.md`, `custom-pages/services.md`,
+   `custom-pages/commercial-pest-control.md`, `legal-pages/privacy.md`,
+   `legal-pages/terms.md`.
+
+e) Custom `shape` retags to the member-item roles (custom-and-status-page-data):
+   `homepage` comp-section-testimonials `list-items` -> `testimonials`;
+   `contact` and `locations` comp-section-office-directory `list-items` ->
+   `office-directory`; `about-us` comp-section-tv-appearances
+   `related-links` -> `tv-appearances`.
+
+f) `expected-outcomes.yaml` gains a `custom:` block: `derived` lists
+   about-us, locations, services, commercial-pest-control; `misfits` locks
+   the two named custom misfits below.
+
 ## Locked misfits (plan D6)
 
 - `service-pages/cockroaches-east-aurora-ny.md:89` ITEM_FIELD_MISSING,
@@ -87,3 +104,9 @@ c) `manifest.yaml`: appended `thank-you` and `form-error` units
   writer section holding the 3-column table; `services-grid` in the brief was
   a placeholder)
 - `location-pages/gasport.md:30` LINK_LED_BODY, section `services-grid`
+- `core-pages/contact.md:32` OFFICE_ROWS_UNLABELED, section
+  `location-details` (unlabeled office paragraphs; custom page)
+- `core-pages/homepage.md:33` COLLECTION_MIXED_UNITS, section
+  `services-grid` (headless list then H3 unit; the brief's `homepage.md:29`
+  anchor is the section marker, the report anchors the first mixing list
+  line; custom page)

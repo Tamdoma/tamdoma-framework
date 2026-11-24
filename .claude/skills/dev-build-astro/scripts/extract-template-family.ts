@@ -15,6 +15,16 @@
  * writes and no fold reads. Copy/binding defects collect as misfits
  * (PAGE_DATA_MISFIT <code> <page> <file>:<line> <section> <detail>) and
  * exit non-zero; a member carrying any misfit writes no file.
+ *
+ * Non-template kinds:
+ *   --composition <custom/*.json> with $schema "composition-v1" derives a
+ *   custom page: same engine over top-level sections[], pageType CUSTOM,
+ *   image alt from images[].alt.
+ *   --kind secondary replaces --composition for legal units: the member
+ *   writes {slug, route, pageType, meta?, content} verbatim.
+ *   --kind status replaces --composition for status units (route must map
+ *   through _shared/scripts/status-kind.js); writes the fixed archetype
+ *   {meta, hero, block?, home, homeHref} and requires --meta-lookup.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -28,6 +38,7 @@ import sectionContract from './lib/composition/section-contract.js';
 import { parseWriterSections, type WriterSection, type WriterUnit } from './lib/page-data/writer-units.ts';
 import { deriveBoundEntry, shownErrors, valueBlank, type Misfit } from './lib/page-data/derive.ts';
 import { foldSectionImages, type FoldReport } from './lib/page-data/images.ts';
+import { deriveSecondaryPage, deriveStatusPage } from './lib/page-data/status.ts';
 
 const { valueBlank: isBlank, parseRef, propBinding } = bindingResolution as {
   valueBlank: (value: unknown) => boolean;
@@ -58,7 +69,8 @@ const { propsOnlyFieldErrors, requiredSectionFieldErrors } = sectionContract as 
 
 interface CliArgs {
   family: string;
-  composition: string;
+  composition?: string;
+  kind?: 'secondary' | 'status';
   members: string;
   writerManifest: string;
   writer: string;
@@ -96,7 +108,10 @@ interface CompositionSection {
 
 interface TemplateComposition {
   $schema?: string;
+  pageType?: string;
   contentArea?: { sections?: CompositionSection[] };
+  // composition-v1 custom pages carry sections at the top level.
+  sections?: CompositionSection[];
 }
 
 interface WriterPage {
@@ -131,18 +146,32 @@ function parseArgs(argv: string[]): CliArgs {
     args[name] = value;
     i += 1;
   }
-  for (const required of ['family', 'composition', 'members', 'writer-manifest', 'writer']) {
+  for (const required of ['family', 'members', 'writer-manifest', 'writer']) {
     if (!args[required]) halt('INVALID_INPUT', `missing required --${required}`);
+  }
+  const kind = args.kind;
+  if (kind !== undefined && kind !== 'secondary' && kind !== 'status') {
+    halt('INVALID_INPUT', `--kind must be secondary or status, got "${kind}"`);
+  }
+  if (kind !== undefined && args.composition !== undefined) {
+    halt('INVALID_INPUT', '--kind and --composition are exclusive');
+  }
+  if (kind === undefined && args.composition === undefined) {
+    halt('INVALID_INPUT', 'missing required --composition (or --kind)');
+  }
+  if (kind === 'status' && args['meta-lookup'] === undefined) {
+    halt('INVALID_INPUT', '--kind status requires --meta-lookup');
   }
   const check = flags.has('check');
   if (!check && !args.out) halt('INVALID_INPUT', 'missing required --out (or pass --check)');
-  if (!check) {
+  if (!check && kind === undefined) {
     if (!args['site-media-map']) halt('INVALID_INPUT', 'missing required --site-media-map');
     if (!args['component-map']) halt('INVALID_INPUT', 'missing required --component-map');
   }
   return {
     family: args.family!,
-    composition: args.composition!,
+    composition: args.composition,
+    kind,
     members: args.members!,
     writerManifest: args['writer-manifest']!,
     writer: args.writer!,
@@ -438,7 +467,8 @@ function derivePage(
   page: WriterPage,
   sections: CompositionSection[],
   fold: FoldInputs,
-  check: boolean
+  check: boolean,
+  pageKind: 'template' | 'custom'
 ): PageResult {
   const { sections: writerSections } = parseWriterSections(page.body, page.bodyOffset);
   const sectionById = new Map<string, WriterSection>(writerSections.map((s) => [s.id, s]));
@@ -563,6 +593,7 @@ function derivePage(
       member: page.slug,
       sectionCid: cid,
       check,
+      customAlt: pageKind === 'custom',
       assignments: fold.assignments,
       mediaEntries: check ? null : fold.mediaEntries,
       componentMap: check ? null : fold.components,
@@ -623,6 +654,8 @@ function derivePage(
       delete entry[name];
     }
     foldSectionImages(section as unknown as Record<string, unknown>, entry, foldCtx);
+    const declaredImages = Array.isArray(section.images) ? section.images.length : 0;
+    mergeGalleryPhotos(entry, roles, declaredImages, (code, detail) => ctxReport(code, page.relFile, markerLine, cid, detail));
     entries[cid] = entry;
     structuredCount += 1;
   }
@@ -655,13 +688,46 @@ function derivePage(
   const data: Record<string, unknown> = {
     slug: page.slug,
     ...(page.route !== undefined ? { route: normalizeRoute(page.route) } : {}),
-    pageType: 'TEMPLATE',
+    pageType: pageKind === 'custom' ? 'CUSTOM' : 'TEMPLATE',
     sections: entries,
   };
   if (misfits.length > 0 || fieldErrors.length > 0) {
     return { data: null, misfits, fieldErrors };
   }
   return { data, misfits, fieldErrors };
+}
+
+// client-gallery merge (plan D4): after the fold writes entry.images and
+// the grammar wrote entry.photos from the H3 units, each photo record
+// takes the image fields of the folded image at the same position
+// ({src, alt, width, height, candidates} — live data drops slot/treatment/
+// source on photos). The photos must pair one-for-one with the declared
+// composition images[]: a count mismatch reports GALLERY_IMAGE_COUNT.
+function mergeGalleryPhotos(
+  entry: Record<string, unknown>,
+  roles: string[],
+  declaredImages: number,
+  report: (code: string, detail: string) => void
+): void {
+  if (!roles.includes('client-gallery')) return;
+  const photos = entry.photos;
+  const images = entry.images;
+  if (!Array.isArray(photos)) return;
+  if (photos.length !== declaredImages) {
+    report('GALLERY_IMAGE_COUNT', `photos=${photos.length} images=${declaredImages}`);
+    return;
+  }
+  if (!Array.isArray(images) || images.length === 0) return; // check mode
+  entry.photos = photos.map((photo, index) => {
+    if (!isRecord(photo)) return photo;
+    const image = images[index];
+    if (!isRecord(image)) return photo;
+    const merged: Record<string, unknown> = { ...photo };
+    for (const field of ['src', 'alt', 'width', 'height', 'candidates']) {
+      if (image[field] !== undefined) merged[field] = image[field];
+    }
+    return merged;
+  });
 }
 
 function loadMembers(file: string): string[] {
@@ -713,13 +779,26 @@ function discoverPages(args: CliArgs): WriterPage[] {
 
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
-  const composition = JSON.parse(readFileSync(args.composition, 'utf8')) as TemplateComposition;
-  if (composition.$schema !== 'template-composition-v1') {
-    halt('INVALID_INPUT', `${args.composition}: $schema must be "template-composition-v1"`);
-  }
-  const sections = composition.contentArea?.sections;
-  if (!Array.isArray(sections) || sections.length === 0) {
-    halt('INVALID_INPUT', `${args.composition}: contentArea.sections must be a non-empty array`);
+  let sections: CompositionSection[] = [];
+  let pageKind: 'template' | 'custom' = 'template';
+  if (args.composition !== undefined) {
+    const composition = JSON.parse(readFileSync(args.composition, 'utf8')) as TemplateComposition;
+    if (composition.$schema === 'composition-v1' || composition.pageType === 'CUSTOM') {
+      if (!Array.isArray(composition.sections) || composition.sections.length === 0) {
+        halt('INVALID_INPUT', `${args.composition}: custom sections must be a non-empty array`);
+      }
+      pageKind = 'custom';
+      sections = composition.sections;
+    } else {
+      if (composition.$schema !== 'template-composition-v1') {
+        halt('INVALID_INPUT', `${args.composition}: $schema must be "template-composition-v1"`);
+      }
+      const contentSections = composition.contentArea?.sections;
+      if (!Array.isArray(contentSections) || contentSections.length === 0) {
+        halt('INVALID_INPUT', `${args.composition}: contentArea.sections must be a non-empty array`);
+      }
+      sections = contentSections;
+    }
   }
   const metaLookup =
     args.metaLookup !== undefined
@@ -738,7 +817,7 @@ function main(): void {
     ? ((JSON.parse(readFileSync(args.componentMap, 'utf8')) as { components?: Record<string, Record<string, unknown>> }).components ?? {})
     : {};
   const fold: FoldInputs = {
-    assignments: args.check ? new Map() : loadAssignments(args.composition, args.assignmentManifest),
+    assignments: args.check || args.composition === undefined ? new Map() : loadAssignments(args.composition, args.assignmentManifest),
     mediaEntries,
     components,
   };
@@ -746,14 +825,18 @@ function main(): void {
   const outDir = args.out !== undefined ? join(args.out, 'src', 'data', args.family) : '';
   let failures = 0;
   for (const page of pages) {
-    const result = derivePage(page, sections, fold, args.check);
+    const result = args.kind === 'secondary'
+      ? { ...deriveSecondaryPage(page, metaLookup), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
+      : args.kind === 'status'
+        ? { ...deriveStatusPage(page, metaLookup!), fieldErrors: [] as Array<{ cid: string; error: FieldError }> }
+        : derivePage(page, sections, fold, args.check, pageKind);
     emitMisfits(page.slug, result.misfits, result.fieldErrors);
     if (result.data === null) {
       failures += 1;
       continue;
     }
     const data = result.data;
-    if (metaLookup !== null) {
+    if (metaLookup !== null && args.kind === undefined) {
       if (page.route === undefined) {
         halt('INVALID_INPUT', `${page.file}: missing route frontmatter required for --meta-lookup`);
       }
