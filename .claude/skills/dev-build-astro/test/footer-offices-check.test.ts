@@ -63,6 +63,20 @@ describe('footer offices in built HTML', () => {
 		expect(result.block).toContain('niagara-falls-ny');
 	});
 
+	test('a corrected address bullet alongside the stale one checks the corrected address', () => {
+		const { project } = materialize('corrected-address');
+		const result = run(project);
+		expect(result.status, result.output).toBe(0);
+		expect(result.block).toContain('[PASS]');
+	});
+
+	test('a resolved business lane with no locations passes with zero recorded addresses', () => {
+		const { project } = materialize('empty-lane');
+		const result = run(project);
+		expect(result.status, result.output).toBe(0);
+		expect(result.block).toContain('[PASS]');
+	});
+
 	test('no business lane resolves to a counted skip', () => {
 		const { project } = materialize('no-lane');
 		const result = run(project);
