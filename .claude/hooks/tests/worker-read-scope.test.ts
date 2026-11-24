@@ -232,6 +232,15 @@ test('criterion 1: bound worker ~ expansion of a sibling path is refused', () =>
   expectRefused(call('Read', { file_path: tilde }), 'tilde sibling', tilde);
 });
 
+test('criterion 1: a case-variant sibling directory is refused on a case-sensitive filesystem (review-B F1)', () => {
+  const f: Fixture = makeFixture();
+  const variant: string = path.join(path.dirname(f.root), path.basename(f.root).toUpperCase());
+  fs.mkdirSync(path.join(variant, 'docs'), { recursive: true });
+  const variantFile: string = path.join(variant, 'docs', 'secrets.md');
+  fs.writeFileSync(variantFile, '# case-variant sibling\n');
+  expectRefused(call('Read', { file_path: variantFile }), 'case-variant sibling', variantFile);
+});
+
 test('criterion 1: a non-skill agent_id bound through the unclaimed dispatch is refused a sibling read', () => {
   const f: Fixture = makeFixture();
   const siblingFile: string = path.join(f.sibling, 'docs', 'research.md');
