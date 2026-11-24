@@ -1,8 +1,33 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, mock, test } from 'bun:test';
 import * as fs from 'fs';
+import * as fsCjs from 'node:fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { createTempProjectRoot } from './harness/temp-project-root';
+
+// The mid-record overwrite reproduction mocks readFileSync before any
+// module under test resolves so the compiled bindings capture the
+// wrapper; armed=false makes every read a pass-through, and only a
+// module that binds the mock (the evaluator) counts against seen.
+const raceRead: { armed: boolean; target: string; validated: boolean; bytes: Buffer | null } = {
+  armed: false, target: '', validated: false, bytes: null,
+};
+const fsReadReal = fsCjs.readFileSync;
+const racingReadFileSync = (...args: Parameters<typeof fsReadReal>): ReturnType<typeof fsReadReal> => {
+  const file = args[0];
+  if (raceRead.armed && file === raceRead.target) {
+    // The validation read asks for utf8; the revision hash reads raw
+    // bytes. The sibling write lands on the raw read after validation.
+    if (args[1] === 'utf8') {
+      raceRead.validated = true;
+    } else if (raceRead.validated && raceRead.bytes !== null) {
+      return raceRead.bytes as ReturnType<typeof fsReadReal>;
+    }
+  }
+  return fsReadReal(...args);
+};
+mock.module('node:fs', () => ({ ...fsCjs, readFileSync: racingReadFileSync }));
+mock.module('fs', () => ({ ...fs, readFileSync: racingReadFileSync }));
 
 const tempRoot = createTempProjectRoot('unit-outcomes-');
 const TEMP_ROOT = tempRoot.root;
@@ -301,6 +326,64 @@ describe('unit-complete-by-own-content: page evidence decides the outcome', () =
       [page04.unit_id]: 'complete',
       'site-a/choice-1': 'complete',
     });
+  });
+
+  // The sibling-worker overwrite can land between the evaluator's validation
+  // read and its revision hash (#800's record race). The revision must pin
+  // the bytes that were validated, so the overwrite records the failure
+  // instead of recording itself as the new good revision.
+  test('an overwrite between validation and revision is never recorded as the good bytes', () => {
+    const dir = scenarioDir('satellite-race');
+    const page = writeSatellitePage(dir, 'site-r/page-01', 'Raced body.\n');
+    const goodBytes = fs.readFileSync(page.evidence_path);
+    const units: UnitSpec[] = [
+      { unit_id: page.unit_id, unit_type: 'article', path: page.path, spec_path: page.spec_path, evidence_path: page.evidence_path },
+    ];
+    const manifestPath = writeManifest(dir, units);
+    const handoff = writeHandoff(dir, {
+      id: 'sat-r-race', skill: 'write-satellite-batch', manifestPath,
+      unitIds: [page.unit_id],
+    });
+    const log = writeLog(dir, 'write-satellite-batch', [
+      { unit_id: page.unit_id, result: 'done', outputs: [page.path] },
+    ], 'sat-race.md');
+
+    raceRead.armed = true;
+    raceRead.target = page.evidence_path;
+    raceRead.validated = false;
+    raceRead.bytes = Buffer.from(JSON.stringify({
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha('placeholder-body-page-01'),
+      anchor_judgments: [],
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+      generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: sha('placeholder-body-page-01') },
+    }, null, 2) + '\n');
+    let outcomes: UnitOutcome[] = [];
+    try {
+      outcomes = evaluateAttempt(handoff, log);
+    } finally {
+      raceRead.armed = false;
+    }
+    expect(byId(outcomes, page.unit_id).disposition).toBe('complete');
+
+    // The store pinned the validated bytes, so overwriting the file on disk
+    // flips the unit back to pending on the next sync.
+    placeholderEvidence(page.evidence_path, 'page-01');
+    expect(batchLaneMain(['sync', manifestPath])).toBe(0);
+    const manifest = loadYaml(fs.readFileSync(manifestPath, 'utf8')) as {
+      units: { unit_id: string; status: 'pending' | 'complete' }[];
+    };
+    expect(manifest.units.find((unit) => unit.unit_id === page.unit_id)?.status).toBe('pending');
+    const outcomesFile = JSON.parse(fs.readFileSync(path.join(path.dirname(manifestPath), 'unit-outcomes.json'), 'utf8')) as {
+      requests: Record<string, { units: Record<string, { artifact_revision: Record<string, string> }> }>;
+    };
+    const revision = Object.values(outcomesFile.requests).flatMap((request) => Object.values(request.units));
+    expect(revision[0].artifact_revision[page.evidence_path]).toBe(sha(goodBytes));
   });
 });
 
