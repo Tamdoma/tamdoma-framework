@@ -23,6 +23,7 @@ import type {
 import type { CaptureState } from "../../../../../skills/_shared/libraries/satellite-site-capture";
 import type { AuditHandoff } from "../../../../../skills/test-audit-satellite-network/scripts/audit-core";
 import { currentBuildInputHashesSync } from "../../../../../../skills/_shared/libraries/build-record";
+import { treeHashSync } from "../../../../../../skills/_shared/libraries/tree-hash";
 import type { AdvisoryResult } from "../../../../../skills/test-audit-satellite-network/scripts/network-near-similarity";
 import type { PageKind } from "../../../lib/satellite-vocabulary";
 import {
@@ -218,7 +219,7 @@ const writePairSite = (ctx: Ctx, spec: PairSite): string => {
     site_id: spec.siteId,
     renderer_version: "1.0.0",
     site_url: "https://" + spec.siteId + "-pair.example",
-    dist_tree_hash: "pending",
+    dist_tree_hash: treeHashSync(join(siteRoot, "07-build", "dist"), []),
     input_hashes: currentBuildInputHashesSync(siteRoot),
   });
   return siteRoot;
