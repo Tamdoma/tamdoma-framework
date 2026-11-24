@@ -486,21 +486,43 @@ describe('CLI', () => {
     expect(missingManifest.stderr).toContain(manifest);
     fs.renameSync(manifest + '.saved', manifest);
 
-    editFile(path.join(root, '.spec', 'fixture', 'pages', 'service-pages', 'teeth-cleaning.md'), (page) => page.replace(/^## /m, `## ${PREFIXES[0]} `));
+    const pageFile: string = path.join(root, '.spec', 'fixture', 'pages', 'service-pages', 'teeth-cleaning.md');
+    const specFile: string = path.join(root, '.spec', 'fixture', 'unit-specs', 'teeth-cleaning.yaml');
+    editFile(pageFile, (page) => page.replace(/^## /m, `## ${PREFIXES[0]} `));
     const dirty = run([gate]);
     expect(dirty.code, dirty.stderr).toBe(1);
     expect((JSON.parse(dirty.stdout) as { findings: WritingPageFinding[] }).findings).toEqual([
       expect.objectContaining({ page: 'service-pages/teeth-cleaning.md', check: 'authoring-label-leak', kind: 'violations' }),
     ]);
 
-    // G1 at the process boundary: a spec with no inputs.seo.h1 is a finding (exit 1), never an input error (exit 2).
-    editFile(path.join(root, '.spec', 'fixture', 'pages', 'service-pages', 'teeth-cleaning.md'), (page) => page.replace(`## ${PREFIXES[0]} `, '## '));
-    editFile(path.join(root, '.spec', 'fixture', 'unit-specs', 'teeth-cleaning.yaml'), (spec) => spec.replace(/^    h1: .*\n/m, ''));
-    const noH1 = run([gate]);
-    expect(noH1.code, noH1.stderr).toBe(1);
-    expect((JSON.parse(noH1.stdout) as { findings: WritingPageFinding[] }).findings).toEqual([
-      expect.objectContaining({ page: 'service-pages/teeth-cleaning.md', check: 'structure', kind: 'violations' }),
-    ]);
+    const gateFindings = (exitCode: number, scenario: string): WritingPageFinding[] => {
+      const result = run([gate]);
+      expect(result.code, `${scenario}: ${result.stderr}`).toBe(exitCode);
+      return (JSON.parse(result.stdout) as { findings: WritingPageFinding[] }).findings;
+    };
+    const h1Finding = expect.objectContaining({ page: 'service-pages/teeth-cleaning.md', check: 'structure', kind: 'violations' });
+    const removeH1 = (spec: string): string => spec.replace(/^    h1: .*\n/m, '');
+    const specWithH1: string = fs.readFileSync(specFile, 'utf8');
+
+    editFile(pageFile, (page) => page.replace(`## ${PREFIXES[0]} `, '## '));
+    editFile(specFile, removeH1);
+    expect(gateFindings(1, 'hero without inputs.seo.h1')).toEqual([h1Finding]);
+
+    const centeredSpec: string = specWithH1.replace(/^    - hero$/m, '    - hero-centered');
+    editFile(pageFile, (page) => page.replace('<!-- section: hero -->', '<!-- section: hero-centered -->'));
+    editFile(specFile, () => centeredSpec);
+    expect(gateFindings(0, 'hero-centered with equal H1')).toEqual([]);
+
+    editFile(specFile, removeH1);
+    expect(gateFindings(1, 'hero-centered without inputs.seo.h1')).toEqual([h1Finding]);
+
+    editFile(specFile, () => centeredSpec);
+    editFile(pageFile, (page) => page.replace('# Teeth Cleaning in Summit, NJ', '# Services Teeth Cleaning'));
+    expect(gateFindings(1, 'hero-centered with different H1')).toEqual([h1Finding]);
+
+    editFile(pageFile, (page) => page.replace('<!-- section: hero-centered -->', '<!-- section: overview -->'));
+    editFile(specFile, (spec) => spec.replace(/^    - hero-centered$/m, '    - overview'));
+    expect(gateFindings(0, 'non-hero section with different H1')).toEqual([]);
 
     expect(run([]).code).toBe(2);
     const missing: string = path.join(root, '.spec', 'missing.json');
