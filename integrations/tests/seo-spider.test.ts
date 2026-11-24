@@ -1661,6 +1661,50 @@ describe('seo-spider pull and resolve', () => {
     expect(scratchResidue()).toEqual([]);
   });
 
+  test('pull --list validates and uploads the caller-relative list path', async () => {
+    // Caller cwd differs from repoRoot: a relative --list must name one file for
+    // both statSync validation and the scp upload (real scp runs with cwd repoRoot()).
+    const callerDir = makeTempDir();
+    fs.mkdirSync(path.join(callerDir, 'exports'), { recursive: true });
+    const callerList = path.join(callerDir, 'exports', 'urls.txt');
+    fs.writeFileSync(callerList, 'https://example.com/a\n', 'utf8');
+    // A same-named file under repoRoot must not be picked up instead.
+    const decoyDir = path.join(projectRoot, 'exports');
+    fs.mkdirSync(decoyDir, { recursive: true });
+    fs.writeFileSync(path.join(decoyDir, 'urls.txt'), 'https://decoy.example/\n', 'utf8');
+
+    const scpUploads: Array<{ localPath: string; remotePath: string }> = [];
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpUpload: async ({ localPath, remotePath }) => {
+        scpUploads.push({ localPath, remotePath });
+      },
+      scpDownload: async ({ remotePath, localPath }) => {
+        fakeRunDownload(remotePath, localPath, { crawl_list: 'urls.txt' });
+      }
+    });
+
+    const originalCwd = process.cwd();
+    process.chdir(callerDir);
+    try {
+      const result = await pull(
+        makeContext({
+          args: {
+            url: 'https://example.com',
+            list: 'exports/urls.txt'
+          }
+        })
+      );
+      expect(result.ok).toBe(true);
+    } finally {
+      process.chdir(originalCwd);
+    }
+
+    expect(scpUploads).toHaveLength(1);
+    expect(scpUploads[0].localPath).toBe(callerList);
+  });
+
   test('pull --skip-crawl moves latest.json only when the reused run names no list', async () => {
     const siteRoot = getSeoSiteArtifactRoot('example-com');
     const latestPath = path.join(siteRoot, 'latest.json');
