@@ -3,201 +3,185 @@ template_type: SOLUTION
 routes:
   - /solutions/payroll-processing
 blocks:
-  - table
+  - faq
 sections:
   - id: hero
     source_tier: client_fact
-    source_name: business/info.md
-    topics: []
-    resolution_brief: Names payroll processing from Ledgerline Payroll, payroll and HR software for small employers, and says it serves employers in New York, New Jersey and Pennsylvania.
-  - id: service-intro
-    source_tier: client_fact
     source_name: solutions/payroll-processing.md
     topics: []
-    resolution_brief: Explains what the payroll processing service does as the record states it, running weekly, biweekly and monthly payroll with direct deposit, and nothing beyond that.
-  - id: payroll-cost
-    source_tier: rare
-    source_name: united-states--payroll-services-for-small-business#How much payroll services cost
+    resolution_brief: Tells the visitor that Ledgerline Payroll runs weekly, biweekly and monthly payroll with direct deposit.
+  - id: process-steps
+    source_tier: consensus
+    source_name: united-states--payroll-services-for-small-business#How small business payroll works
     topics:
-      - How much payroll services cost
-    resolution_brief: Explains how small business payroll services are usually priced in the market and what moves the cost. When it names Ledgerline's own pricing, it says only that pricing is per employee per month and published on the pricing page.
-  - id: choosing-payroll-service
-    source_tier: rare
-    source_name: united-states--payroll-services-for-small-business#Choosing the best payroll service
-    topics:
-      - Choosing the best payroll service
-    resolution_brief: Gives a small employer plain criteria for comparing payroll services, so they can judge fit for their size and needs without a claim about any provider's features.
+      - How small business payroll works
+      - Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
+    resolution_brief: Walks through the general steps of running small business payroll, from registering for taxes to keeping records, and carries the disclosure that nothing on the site is tax or legal advice.
   - id: trust-signals
     source_tier: client_fact
     source_name: facts/trust.yaml
     topics: []
-    resolution_brief: Shows why an employer can trust Ledgerline with payroll, using only the trust record. Ledgerline is a registered IRS reporting agent for every client's payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
+    resolution_brief: States the trust facts as recorded, that Ledgerline Payroll is a registered IRS reporting agent for client payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
   - id: faq
     source_tier: rare
-    source_name: united-states--payroll-services-for-small-business#Frequently asked payroll questions
+    source_name: united-states--payroll-services-for-small-business#What a payroll service typically costs
     topics:
-      - Frequently asked payroll questions
-      - Ledgerline Payroll is not a law firm or CPA firm, and nothing on this site is tax or legal advice.
-    resolution_brief: Answers common small business payroll questions briefly and in general terms, states a fact about Ledgerline only where a business record states it, and carries the disclosure that Ledgerline is not a law firm or CPA firm and gives no tax or legal advice.
+      - What a payroll service typically costs
+    resolution_brief: Answers, in general terms, how payroll services are usually priced and what changes the cost, and may add that Ledgerline Payroll uses per-employee monthly pricing published on its pricing page.
   - id: cta-banner
     source_tier: default
     source_name: cta-banner
     topics: []
-    resolution_brief: Invites a small employer in New York, New Jersey or Pennsylvania to contact Ledgerline about payroll processing, with no promise of a trial, demo or offer.
+    resolution_brief: Asks the visitor to contact Ledgerline Payroll about payroll processing.
 borrowed_bans: []
 omission_waivers:
-  - section_id: payroll-handles
-    source_tier: consensus
-    source_name: What a small business payroll service handles
-    reason: 'Waived whole for the sub-points "Paying employees and contractors" and "Automating recurring payroll steps". solutions/payroll-processing.md states weekly, biweekly and monthly payroll with direct deposit and says nothing about contractor payments or automation. The backed processing facts are in service-intro.'
-    template: SOLUTION
-  - section_id: diy-vs-service
+  - section_id: faq
     source_tier: consensus
     source_name: Doing payroll yourself versus using a service
-    reason: Hosted on the home stem, which uses the same read. Repeating the same decision content here would duplicate the home page.
+    reason: Hosted on the home page faq, which uses the same read. Repeating it here would duplicate the home page.
     template: SOLUTION
-  - section_id: payroll-tax-filing
+  - section_id: faq
+    source_tier: rare
+    source_name: Choosing a payroll service
+    reason: Hosted on the home page faq, which uses the same read. Repeating it here would duplicate the home page.
+    template: SOLUTION
+  - section_id: hero
     source_tier: consensus
-    source_name: Payroll tax calculation, payment and filing
-    reason: 'Waived whole for the sub-points "Federal, state and local payroll taxes", "Tax deposits on schedule" and "Quarterly and annual filings". solutions/payroll-tax-filing.md states federal and state filings for New York, New Jersey and Pennsylvania employers only, with no local taxes, deposits or filing schedule.'
+    source_name: What a small business payroll service handles
+    reason: "Sub-point 'Paying employees and contractors accurately and on time' states this business pays contractors and pays accurately and on time. solutions/payroll-processing.md states only weekly, biweekly and monthly payroll with direct deposit, and no record covers contractor payments or accuracy and timing."
     template: SOLUTION
-  - section_id: payroll-compliance
-    source_tier: rare
-    source_name: Payroll compliance
-    reason: 'Waived whole for the sub-points "New hire reporting" and "Benefit law requirements such as ACA, HIPAA and ERISA", which the page would state as Ledgerline practice. No business record states either.'
-    template: SOLUTION
-  - section_id: year-end-forms
-    source_tier: rare
-    source_name: Year-end and employment forms
-    reason: No business record states that Ledgerline prepares or files W-2, 1099 or I-9 forms.
-    template: SOLUTION
-  - section_id: pricing-plans
-    source_tier: rare
-    source_name: Pricing plans and fees
-    reason: 'facts/trust.yaml pricing_stance states only per-employee monthly pricing published on the pricing page. The sub-points "Monthly price", "Per-employee or per-contractor fees" (contractor fees), "What the price includes" and "Hidden fee questions" have no record.'
-    template: SOLUTION
-  - section_id: contract-terms
-    source_tier: rare
-    source_name: Contract terms
-    reason: No business record states contract length or cancellation terms.
-    template: SOLUTION
-  - section_id: promotions
-    source_tier: rare
-    source_name: Promotions and introductory offers
-    reason: No business record states a trial, discount, reward or other offer.
-    template: SOLUTION
-  - section_id: plan-options
-    source_tier: rare
-    source_name: Payroll plan options compared
-    reason: No business record lists plan levels, bundles or features per level.
-    template: SOLUTION
-  - section_id: process-steps
-    source_tier: rare
-    source_name: Steps to run payroll
-    reason: 'Waived whole for the sub-points "Entering hours and pay details", "Reviewing and confirming" and "Submitting the payroll run", which the page would state as how a Ledgerline run works. No business record states who enters, reviews or submits a run.'
-    template: SOLUTION
-  - section_id: processing-speed
-    source_tier: rare
-    source_name: Payroll processing speed
-    reason: No business record states how long a run takes or when deposits reach employees.
-    template: SOLUTION
-  - section_id: run-limits
-    source_tier: rare
-    source_name: Payroll run limits
-    reason: solutions/payroll-processing.md states weekly, biweekly and monthly schedules but no limit on runs per month and nothing about off-cycle runs.
-    template: SOLUTION
-  - section_id: getting-started
+  - section_id: feature-grid
     source_tier: consensus
-    source_name: Getting started and setup
-    reason: 'Waived whole for the sub-points "Information needed to set up" and "Setup time". No business record states setup steps or how long setup takes.'
+    source_name: Running payroll quickly and automatically
+    reason: "Sub-points 'Automatic calculation of pay, taxes and deductions' and 'How long processing takes before funds arrive' have no record. solutions/payroll-processing.md states only the pay schedules and direct deposit, not automation or processing time."
     template: SOLUTION
-  - section_id: switching-providers
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Payroll tax filing and compliance
+    reason: "Sub-points 'Federal, state and local payroll tax deposits and filings' and 'Related regulations such as ACA reporting' go wider than solutions/payroll-tax-filing.md, which states federal and state filing for New York, New Jersey and Pennsylvania employers only, with no local taxes, deposits or ACA reporting."
+    template: SOLUTION
+  - section_id: feature-grid
     source_tier: rare
-    source_name: Switching from another payroll provider
-    reason: No business record states that Ledgerline transfers pay history or year-to-date records or handles a mid-year switch.
+    source_name: W-2 and 1099 year-end forms
+    reason: "No business record states that the business prepares W-2, 1099 or I-9 forms."
     template: SOLUTION
-  - section_id: customer-support
-    source_tier: consensus
-    source_name: Customer support
-    reason: No business record states support channels, support hours or human support staff.
-    template: SOLUTION
-  - section_id: employee-self-service
-    source_tier: consensus
-    source_name: Employee self-service
-    reason: No business record states employee accounts, pay stub or tax form access, or self-service changes.
-    template: SOLUTION
-  - section_id: payroll-reporting
+  - section_id: feature-grid
     source_tier: rare
     source_name: Payroll reporting and dashboard
-    reason: No business record states payroll reports or a dashboard.
+    reason: "No business record states a payroll dashboard, payroll history or labor cost reports."
     template: SOLUTION
-  - section_id: time-tracking
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Employee self-service accounts
+    reason: "Sub-points 'Viewing pay stubs and tax forms' and 'Updating personal and bank details' have no record. solutions/categories.md lists employee onboarding as a category but states nothing about employee accounts."
+    template: SOLUTION
+  - section_id: feature-grid
     source_tier: rare
-    source_name: Time tracking
-    reason: No business record states time tracking, mobile clock-in or hours feeding payroll.
+    source_name: Time and hours tracking
+    reason: "No business record states time tracking, clock-in or overtime calculation."
     template: SOLUTION
   - section_id: integration-grid
     source_tier: consensus
     source_name: Integrations with accounting and business tools
-    reason: No business record names an accounting integration or accountant access.
+    reason: "No business record states any accounting integration or accountant access."
     template: SOLUTION
-  - section_id: technology-partner
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Payroll as the business grows
+    reason: "Sub-points 'Adding employees and contractors' and 'Temporary and seasonal staff' have no record. No record covers contractor or seasonal payroll."
+    template: SOLUTION
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll for one-person and micro businesses
+    reason: "business/info.md states small employers only. No record states the business serves owner-only businesses or pays the owner."
+    template: SOLUTION
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll by industry
+    reason: "industries/restaurants.md states tip reporting and shift-based pay for restaurant staff only. Sub-point 'Shift and hourly workers' goes wider than that, and no record states pay types for construction contractors."
+    template: SOLUTION
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Running payroll from a phone
+    reason: "No business record states a mobile app or mobile payroll approval."
+    template: SOLUTION
+  - section_id: process-steps
+    source_tier: consensus
+    source_name: Getting started and setup steps
+    reason: "Sub-points 'Confirming tax and bank details' and 'Running the first payroll' describe the business's own client setup, and no record describes that setup."
+    template: SOLUTION
+  - section_id: faq
+    source_tier: rare
+    source_name: Switching from another payroll provider
+    reason: "No business record states that the business transfers payroll history or takes over mid-year."
+    template: SOLUTION
+  - section_id: faq
+    source_tier: consensus
+    source_name: Customer support access
+    reason: "No business record states support channels. Sub-point 'Help with tax and compliance questions' also conflicts with the facts/trust.yaml disclosure that nothing on the site is tax advice."
+    template: SOLUTION
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Plans and pricing
+    reason: "facts/trust.yaml pricing_stance states per-employee monthly pricing only. Sub-points 'Plan tiers and what each includes' and 'Base fee and per-person fee structure' have no record."
+    template: SOLUTION
+  - section_id: faq
+    source_tier: rare
+    source_name: Contract terms
+    reason: "No business record states contract length or cancellation terms."
+    template: SOLUTION
+  - section_id: faq
+    source_tier: rare
+    source_name: Introductory offers
+    reason: "No business record states a trial, free months or rewards."
+    template: SOLUTION
+  - section_id: faq
+    source_tier: rare
+    source_name: Number of payroll runs allowed
+    reason: "No business record states run limits or off-cycle runs."
+    template: SOLUTION
+  - section_id: faq
+    source_tier: rare
+    source_name: States where payroll is available
+    reason: "business/info.md and solutions/payroll-tax-filing.md state New York, New Jersey and Pennsylvania employers. Sub-point 'Employees in more than one state' has no record."
+    template: SOLUTION
+  - section_id: faq
+    source_tier: rare
+    source_name: Who can sign up and how to access the service
+    reason: "No business record states eligibility rules or where clients log in."
+    template: SOLUTION
+  - section_id: feature-grid
     source_tier: rare
     source_name: Payroll technology partner
-    reason: No business record names an underlying payroll platform or partner.
+    reason: "No business record names a technology platform behind the payroll service."
     template: SOLUTION
-  - section_id: accuracy-reliability
+  - section_id: feature-grid
     source_tier: rare
-    source_name: Payroll accuracy and reliability
-    reason: 'Waived whole for the sub-points "On-time pay" and "Error prevention". No business record states either. The facts/trust.yaml guarantee covers only tax penalties from Ledgerline''s own filing errors and is carried by trust-signals.'
+    source_name: Employee benefits through payroll
+    reason: "No business record states 401(k) or health coverage through payroll."
     template: SOLUTION
-  - section_id: scaling-payroll
-    source_tier: consensus
-    source_name: Scaling payroll as the business grows
-    reason: 'Waived whole for the sub-points "Temporary and seasonal staff" and "Moving to fuller HR features". No business record states support for temporary or seasonal staff or HR feature levels.'
-    template: SOLUTION
-  - section_id: very-small-teams
+  - section_id: feature-grid
     source_tier: rare
-    source_name: Payroll for sole owners and very small teams
-    reason: 'Waived whole for the sub-points "Paying yourself as the owner" and "Payroll with one employee". business/info.md states small employers only and says nothing about owner pay or one-person businesses.'
+    source_name: HR and add-on services
+    reason: "business/info.md states HR software, but sub-points 'Expense management' and 'Other bundled business tools' have no record."
     template: SOLUTION
-  - section_id: industries-served
+  - section_id: feature-grid
     source_tier: rare
-    source_name: Industries served
-    reason: 'Waived whole for the sub-point "Tips, shifts or seasonal work". industries/restaurants.md states tip reporting and shift-based pay for restaurants but nothing about seasonal work.'
+    source_name: Workers' compensation
+    reason: "No business record states workers' compensation coverage."
     template: SOLUTION
-  - section_id: state-availability
+  - section_id: testimonials
     source_tier: rare
-    source_name: State availability
-    reason: 'Waived whole for the sub-point "Multi-state employees". business/info.md and solutions/payroll-tax-filing.md state service to employers in New York, New Jersey and Pennsylvania, not payroll for employees across several states. The covered states are in hero.'
-    template: SOLUTION
-  - section_id: eligibility
-    source_tier: rare
-    source_name: Who can use the service
-    reason: 'Waived whole for the sub-point "Required accounts". No business record states account or eligibility requirements beyond the small employers in business/info.md.'
-    template: SOLUTION
-  - section_id: online-mobile-access
-    source_tier: rare
-    source_name: Running payroll online and from a phone
-    reason: No business record states online access, a mobile app or how clients log in.
-    template: SOLUTION
-  - section_id: benefits-hr-add-ons
-    source_tier: rare
-    source_name: Benefits and HR add-ons
-    reason: No business record states 401(k), health benefits, workers' compensation or expense tools.
-    template: SOLUTION
-  - section_id: case-study-cards
-    source_tier: rare
-    source_name: Customer stories
-    reason: No business record holds a customer story or testimonial.
+    source_name: Customer stories and reviews
+    reason: "No business record holds customer testimonials or reviews."
     template: SOLUTION
   - section_id: press-awards
     source_tier: rare
     source_name: Awards and recognition
-    reason: No business record states an award or third-party recognition.
+    reason: "No business record states awards or third-party ratings. facts/trust.yaml holds a licence and insurance, not awards."
     template: SOLUTION
   - section_id: resource-listing
     source_tier: rare
-    source_name: Payroll guides and product tours
-    reason: No business record states buyer guides, implementation material or a self-guided tour.
+    source_name: Payroll guides and resources
+    reason: "The page plan holds no resource pages, and no business record states published guides."
     template: SOLUTION

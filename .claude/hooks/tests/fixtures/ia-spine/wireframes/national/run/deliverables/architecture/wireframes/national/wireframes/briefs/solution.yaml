@@ -3,55 +3,41 @@ template_type: SOLUTION
 routes:
   - /solutions/payroll-processing
 blocks:
-  - table
+  - faq
 required_sections:
   - section_id: hero
     source:
       kind: client_fact
-      ref: business/info.md
-    required_topics: []
-    resolution_brief: Names payroll processing from Ledgerline Payroll, payroll and HR software for small employers, and says it serves employers in New York, New Jersey and Pennsylvania.
-    word_ceiling: null
-  - section_id: service-intro
-    source:
-      kind: client_fact
       ref: solutions/payroll-processing.md
     required_topics: []
-    resolution_brief: Explains what the payroll processing service does as the record states it, running weekly, biweekly and monthly payroll with direct deposit, and nothing beyond that.
+    resolution_brief: Tells the visitor that Ledgerline Payroll runs weekly, biweekly and monthly payroll with direct deposit.
     word_ceiling: null
-  - section_id: payroll-cost
+  - section_id: process-steps
     source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#How much payroll services cost
+      kind: consensus
+      ref: united-states--payroll-services-for-small-business#How small business payroll works
     required_topics: []
-    resolution_brief: Explains how small business payroll services are usually priced in the market and what moves the cost. When it names Ledgerline's own pricing, it says only that pricing is per employee per month and published on the pricing page.
-    word_ceiling: null
-  - section_id: choosing-payroll-service
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Choosing the best payroll service
-    required_topics: []
-    resolution_brief: Gives a small employer plain criteria for comparing payroll services, so they can judge fit for their size and needs without a claim about any provider's features.
+    resolution_brief: Walks through the general steps of running small business payroll, from registering for taxes to keeping records, and carries the disclosure that nothing on the site is tax or legal advice.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: client_fact
       ref: facts/trust.yaml
     required_topics: []
-    resolution_brief: Shows why an employer can trust Ledgerline with payroll, using only the trust record. Ledgerline is a registered IRS reporting agent for every client's payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
+    resolution_brief: States the trust facts as recorded, that Ledgerline Payroll is a registered IRS reporting agent for client payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
-      ref: united-states--payroll-services-for-small-business#Frequently asked payroll questions
+      ref: united-states--payroll-services-for-small-business#What a payroll service typically costs
     required_topics: []
-    resolution_brief: Answers common small business payroll questions briefly and in general terms, states a fact about Ledgerline only where a business record states it, and carries the disclosure that Ledgerline is not a law firm or CPA firm and gives no tax or legal advice.
+    resolution_brief: Answers, in general terms, how payroll services are usually priced and what changes the cost, and may add that Ledgerline Payroll uses per-employee monthly pricing published on its pricing page.
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: default
       ref: cta-banner
     required_topics: []
-    resolution_brief: Invites a small employer in New York, New Jersey or Pennsylvania to contact Ledgerline about payroll processing, with no promise of a trial, demo or offer.
+    resolution_brief: Asks the visitor to contact Ledgerline Payroll about payroll processing.
     word_ceiling: null
 prohibited_sections: []

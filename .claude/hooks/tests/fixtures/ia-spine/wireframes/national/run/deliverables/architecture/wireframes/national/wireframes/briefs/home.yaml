@@ -10,48 +10,34 @@ required_sections:
       kind: client_fact
       ref: business/info.md
     required_topics: []
-    resolution_brief: Says what Ledgerline Payroll is, payroll and HR software for small employers, and that it serves employers in New York, New Jersey and Pennsylvania.
+    resolution_brief: Tells the visitor at once that Ledgerline Payroll makes payroll and HR software for small employers in New York, New Jersey and Pennsylvania.
     word_ceiling: null
   - section_id: services-grid
     source:
       kind: client_fact
       ref: solutions/categories.md
     required_topics: []
-    resolution_brief: Lists the three solution categories the record names, payroll processing, payroll tax filing and employee onboarding, each linked to its page where one exists.
+    resolution_brief: Shows the three solution categories, payroll processing, payroll tax filing and employee onboarding, each pointing to its page.
     word_ceiling: null
-  - section_id: diy-vs-service
+  - section_id: faq
     source:
       kind: consensus
       ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
     required_topics: []
-    resolution_brief: Helps a small employer decide between running payroll themselves, using an accountant or using a payroll service, weighing the risk and cost of errors in general terms without a claim about what Ledgerline does beyond its records.
+    resolution_brief: Answers, in general terms, whether a small employer should run payroll in-house or use a service, and what to weigh when picking one.
     word_ceiling: null
   - section_id: trust-signals
     source:
       kind: client_fact
       ref: facts/trust.yaml
     required_topics: []
-    resolution_brief: Shows why an employer can trust Ledgerline with payroll, using only the trust record. Ledgerline is a registered IRS reporting agent for every client's payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
-    word_ceiling: null
-  - section_id: industries-served
-    source:
-      kind: client_fact
-      ref: industries/overview.md
-    required_topics: []
-    resolution_brief: Names the two target industries in the record, restaurants and construction contractors, and for restaurants mentions tip reporting and shift-based pay as industries/restaurants.md states it.
-    word_ceiling: null
-  - section_id: service-area-map
-    source:
-      kind: client_fact
-      ref: business/info.md
-    required_topics: []
-    resolution_brief: Shows the area Ledgerline serves, employers in New York, New Jersey and Pennsylvania, and no other state.
+    resolution_brief: States the trust facts as recorded, that Ledgerline Payroll is a registered IRS reporting agent for client payroll tax filings, carries errors and omissions insurance, and pays any payroll tax penalty caused by its own filing error.
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: default
       ref: cta-banner
     required_topics: []
-    resolution_brief: Invites a small employer in New York, New Jersey or Pennsylvania to contact Ledgerline about payroll, with no promise of a trial, demo or offer.
+    resolution_brief: Asks the visitor to contact Ledgerline Payroll about their payroll.
     word_ceiling: null
 prohibited_sections: []

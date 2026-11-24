@@ -9,7 +9,7 @@
     {
       "step": "batch-create",
       "exit": 0,
-      "stdout": "/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r3/wireframes-national/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n"
+      "stdout": "/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-national-r4/wireframes-national/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n"
     },
     {
       "step": "wireframing",
@@ -23,8 +23,8 @@
     }
   ],
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case national",
-  "source_revision": "ca577c6b495354858069eab69cbbdb72b530e018",
-  "recorded_at": "2026-11-24T14:55:04.827Z",
+  "source_revision": "3e27eac6b181dc08c8c0303d6f744ec974138a6f",
+  "recorded_at": "2026-11-24T16:16:36.884Z",
   "claude_version": "2.1.331 (Claude Code)",
   "workspace": "website",
   "blueprint": "national-brand-website",
@@ -33,8 +33,8 @@
     "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "total_cost_usd": 3.4227594999999997,
-  "wall_ms": 581592,
+  "total_cost_usd": 2.8678471,
+  "wall_ms": 464480,
   "sessions": [
     {
       "label": "prep",
@@ -44,27 +44,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "0679bb72-a7ae-4230-bd94-8c7bb18614cd",
+      "session_id": "5e85ea7c-798e-4157-87d9-d8657c57f27b",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 44,
-          "outputTokens": 11724,
-          "cacheReadInputTokens": 1195388,
-          "cacheCreationInputTokens": 76418,
+          "inputTokens": 42,
+          "outputTokens": 9639,
+          "cacheReadInputTokens": 1090709,
+          "cacheCreationInputTokens": 76480,
           "webSearchRequests": 0,
-          "costUSD": 0.9015616000000002,
+          "costUSD": 0.8597808,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1621,
-          "cacheCreationEphemeral5mInputTokens": 61172,
-          "cacheCreationEphemeral1hInputTokens": 15246,
+          "thinkingTokens": 1392,
+          "cacheCreationEphemeral5mInputTokens": 54383,
+          "cacheCreationEphemeral1hInputTokens": 22097,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.9015616000000002,
-      "wall_ms": 131140,
+      "total_cost_usd": 0.8597808,
+      "wall_ms": 112116,
       "launch_command": [
         "claude",
         "-p",
@@ -86,43 +86,43 @@
         "model": "claude-opus-5-5",
         "effort": "medium"
       },
-      "session_id": "322a3815-7940-4a95-bfc1-9d6bc39bfb56",
+      "session_id": "8b03da6b-ab1a-4fcc-a8b1-8d59024075e6",
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 203,
-          "cacheReadInputTokens": 51855,
-          "cacheCreationInputTokens": 14609,
+          "outputTokens": 212,
+          "cacheReadInputTokens": 46203,
+          "cacheCreationInputTokens": 20341,
           "webSearchRequests": 0,
-          "costUSD": 0.0656595,
+          "costUSD": 0.08811229999999999,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
           "cacheCreationEphemeral5mInputTokens": 0,
-          "cacheCreationEphemeral1hInputTokens": 14609,
+          "cacheCreationEphemeral1hInputTokens": 20341,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         },
         "claude-opus-5-5": {
           "inputTokens": 6,
-          "outputTokens": 10959,
-          "cacheReadInputTokens": 88933,
-          "cacheCreationInputTokens": 61011,
+          "outputTokens": 8665,
+          "cacheReadInputTokens": 88924,
+          "cacheCreationInputTokens": 58529,
           "webSearchRequests": 0,
-          "costUSD": 0.5420456,
+          "costUSD": 0.4837538,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 3978,
-          "cacheCreationEphemeral5mInputTokens": 61011,
+          "thinkingTokens": 2268,
+          "cacheCreationEphemeral5mInputTokens": 58529,
           "cacheCreationEphemeral1hInputTokens": 0,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.6077051,
-      "wall_ms": 103106,
+      "total_cost_usd": 0.5718660999999999,
+      "wall_ms": 83082,
       "launch_command": [
         "claude",
         "-p",
@@ -144,27 +144,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "2ab5f65f-c0be-4642-9464-e3fb83ac2ce5",
+      "session_id": "bdabf06b-494d-496c-8a61-7af1eef95595",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 44,
-          "outputTokens": 36578,
-          "cacheReadInputTokens": 2115244,
-          "cacheCreationInputTokens": 142576,
+          "inputTokens": 33,
+          "outputTokens": 27195,
+          "cacheReadInputTokens": 1265606,
+          "cacheCreationInputTokens": 118420,
           "webSearchRequests": 0,
-          "costUSD": 1.9134927999999995,
+          "costUSD": 1.4362002,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 15688,
-          "cacheCreationEphemeral5mInputTokens": 127300,
-          "cacheCreationEphemeral1hInputTokens": 15276,
+          "thinkingTokens": 13713,
+          "cacheCreationEphemeral5mInputTokens": 102771,
+          "cacheCreationEphemeral1hInputTokens": 15649,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 1.9134927999999995,
-      "wall_ms": 347346,
+      "total_cost_usd": 1.4362002,
+      "wall_ms": 269282,
       "launch_command": [
         "claude",
         "-p",

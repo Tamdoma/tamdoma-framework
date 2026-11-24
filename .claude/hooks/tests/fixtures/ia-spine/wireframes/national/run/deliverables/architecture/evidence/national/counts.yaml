@@ -9,7 +9,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Payroll tax calculation, payment and filing
+      - topic: Running payroll quickly and automatically
         usable_page1: 4
         usable_page2: 4
         winners_with: 4
@@ -17,115 +17,19 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Payroll compliance
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Year-end and employment forms
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: How much payroll services cost
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Pricing plans and fees
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 3
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Contract terms
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Promotions and introductory offers
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll plan options compared
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Steps to run payroll
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll processing speed
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll run limits
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Getting started and setup
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 3
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Switching from another payroll provider
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Customer support
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 3
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Employee self-service
+      - topic: Payroll tax filing and compliance
         usable_page1: 4
         usable_page2: 4
         winners_with: 4
-        page2_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: W-2 and 1099 year-end forms
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 1
         punished: false
         inconclusive: true
         not_offered: false
@@ -137,7 +41,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Time tracking
+      - topic: Employee self-service accounts
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 4
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Time and hours tracking
         usable_page1: 4
         usable_page2: 4
         winners_with: 0
@@ -153,6 +65,118 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
+      - topic: Payroll as the business grows
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll for one-person and micro businesses
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Payroll by industry
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Running payroll from a phone
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Getting started and setup steps
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Switching from another payroll provider
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Customer support access
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Plans and pricing
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 3
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: What a payroll service typically costs
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Contract terms
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Introductory offers
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Number of payroll runs allowed
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: States where payroll is available
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Who can sign up and how to access the service
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
       - topic: Payroll technology partner
         usable_page1: 4
         usable_page2: 4
@@ -161,31 +185,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Payroll accuracy and reliability
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Scaling payroll as the business grows
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 3
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll for sole owners and very small teams
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Industries served
+      - topic: Employee benefits through payroll
         usable_page1: 4
         usable_page2: 4
         winners_with: 0
@@ -193,7 +193,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: State availability
+      - topic: HR and add-on services
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 1
+        page2_with: 2
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Workers' compensation
         usable_page1: 4
         usable_page2: 4
         winners_with: 1
@@ -201,31 +209,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Who can use the service
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 0
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Running payroll online and from a phone
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Benefits and HR add-ons
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 2
-        page2_with: 2
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Customer stories
+      - topic: Customer stories and reviews
         usable_page1: 4
         usable_page2: 4
         winners_with: 2
@@ -249,7 +233,15 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Choosing the best payroll service
+      - topic: How small business payroll works
+        usable_page1: 4
+        usable_page2: 4
+        winners_with: 3
+        page2_with: 1
+        punished: false
+        inconclusive: true
+        not_offered: false
+      - topic: Choosing a payroll service
         usable_page1: 4
         usable_page2: 4
         winners_with: 1
@@ -257,15 +249,7 @@ reads:
         punished: false
         inconclusive: true
         not_offered: false
-      - topic: Frequently asked payroll questions
-        usable_page1: 4
-        usable_page2: 4
-        winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: true
-        not_offered: false
-      - topic: Payroll guides and product tours
+      - topic: Payroll guides and resources
         usable_page1: 4
         usable_page2: 4
         winners_with: 1

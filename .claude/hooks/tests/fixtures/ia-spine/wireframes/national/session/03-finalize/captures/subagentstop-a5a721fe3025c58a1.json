@@ -1,0 +1,18 @@
+{
+  "session_id": "bdabf06b-494d-496c-8a61-7af1eef95595",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-national-r4-wireframes-national-consumer/bdabf06b-494d-496c-8a61-7af1eef95595.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "89615c91-b2f3-41a6-b4ee-4c5c269622c4",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a5a721fe3025c58a1",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-national-r4-wireframes-national-consumer/bdabf06b-494d-496c-8a61-7af1eef95595/subagents/agent-a5a721fe3025c58a1.jsonl",
+  "last_assistant_message": "Finalize finished. Two stems were built, the traceability gate passed, and the gates script reported its full set.\n\n**Stems** (both pages use one Google read, \"payroll services for small business\"):\n- `home` (`/`): hero, services-grid, faq, trust-signals, cta-banner.\n- `solution` (`/solutions/payroll-processing`): hero, process-steps, trust-signals, faq, cta-banner.\n\n**Topics:** the card has 32 topics. Only 4 are on the pages, and none of them claims anything about the business. The other 28 are waived on both stems because no business record backs them as written.\n1. Home `faq` covers \"doing payroll yourself vs. using a service\" and \"choosing a payroll service\".\n2. Solution `process-steps` covers \"how small business payroll works\" and holds the \"not tax or legal advice\" disclosure.\n3. Solution `faq` covers \"what a payroll service typically costs\".\n\nI split these four between the two pages instead of repeating them on both, since both pages target the same search.\n\nEach business fact comes from one record:\n- The home hero uses `business/info.md`.\n- The home services grid uses `solutions/categories.md`.\n- The solution hero uses `solutions/payroll-processing.md`.\n- The trust section on both pages uses `facts/trust.yaml`.\n\nThere were no borrow candidates, no punished topics, no locks and no `overrides.yaml`.\n\n**Main issue:** the pages are thin on product detail. Features, pricing tiers, support, integrations, testimonials and year-end forms are all missing because the records are thin. Some waivers are strict calls. \"Payroll tax filing\" names local taxes and ACA reporting, but the record covers only federal and state filing. \"States where payroll is available\" fails only on its \"employees in more than one state\" sub-point. \"Payroll by industry\" fails on \"hourly workers\". Adding records and rerunning finalize would bring these topics back.\n\nEverything is under `<consumer>/`:\n- Sidecars: `.spec/workspaces/website/deliverables/architecture/wireframes/national/_section-source-map/home.yaml` and `solution.yaml`\n- Stem lists and briefs: `.spec/workspaces/website/deliverables/architecture/wireframes/national/wireframes/`\n- Notes: `.spec/workspaces/website/deliverables/architecture/wireframes/national/_wireframe-notes.md`\n\nDONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-national-finalize.md",
+  "background_tasks": [],
+  "session_crons": []
+}

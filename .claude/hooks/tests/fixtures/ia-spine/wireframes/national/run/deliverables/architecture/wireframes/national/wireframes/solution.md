@@ -8,9 +8,7 @@ status: final
 ## Sections
 
 1. hero
-2. service-intro
-3. payroll-cost
-4. choosing-payroll-service
-5. trust-signals
-6. faq
-7. cta-banner
+2. process-steps
+3. trust-signals
+4. faq
+5. cta-banner
