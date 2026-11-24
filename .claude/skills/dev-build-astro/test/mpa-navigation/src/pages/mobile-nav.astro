@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MobileNav from '../components/MobileNav.astro';
+---
+<BaseLayout title="Mobile nav" description="Fixture page proving the typed mobile nav drawer at 360px.">
+  <MobileNav slot="nav" />
+  <section>
+    <h1>Mobile navigation drawer</h1>
+    <p>This page carries enough content to scroll so the scroll lock is observable.</p>
+    <div style="height: 200vh"></div>
+  </section>
+</BaseLayout>

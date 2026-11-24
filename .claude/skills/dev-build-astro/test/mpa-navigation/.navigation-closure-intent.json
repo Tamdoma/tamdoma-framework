@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "route": "/mobile-nav",
+      "reason": "Mobile drawer proof page: only reachable through the drawer it exists to test"
+    }
+  ]
+}

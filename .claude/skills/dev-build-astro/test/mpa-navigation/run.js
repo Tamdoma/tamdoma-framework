@@ -142,6 +142,13 @@ async function main() {
       failed = true;
     }
   }
+  const kitMobileNav = path.join(kitDir, 'typed-mobile-nav-template.astro');
+  if (fs.existsSync(kitMobileNav)
+    && fs.readFileSync(kitMobileNav, 'utf8')
+      !== fs.readFileSync(path.join(sourceDir, 'src', 'components', 'TypedMobileNav.astro'), 'utf8')) {
+    console.error('KIT_MOBILE_NAV_DRIFT: src/components/TypedMobileNav.astro differs from kit/typed-mobile-nav-template.astro');
+    failed = true;
+  }
   if (failed) process.exit(1);
 
   // red build: unset-SITE halt must surface SITE_URL_MISSING, never
