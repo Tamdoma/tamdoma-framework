@@ -1910,6 +1910,38 @@ test("install on a crashed wrangler runs the installer then halts WRANGLER_VERSI
   }
 });
 
+// B's F4 repair evidence: a failed Bun install whose post-install cleanup
+// also fails must carry both errors in the halt — today the cleanup catch
+// returns only the rm error and drops Bun's captured output
+// (check-review-b-post-install-output). A trusted file: dep's postinstall
+// makes the failure deterministic with no registry: it chmods node_modules
+// read-only and exits 1, so bun install fails and rmSync hits EACCES.
+test("a failed install whose cleanup also fails carries both the bun output and the removal error", async () => {
+  const fixture = await createFixture("self-install-combined-failure", { wrangler: { kind: "none" } });
+  const toolDir = pagesWranglerToolDir(fixture.root);
+  await mkdir(path.join(toolDir, "dep-x"), { recursive: true });
+  await writeFile(path.join(toolDir, "dep-x", "package.json"), '{"name": "dep-x", "version": "1.0.0", "scripts": {"postinstall": "chmod 0555 .. && exit 1"}}\n');
+  await writeFile(path.join(toolDir, "package.json"), '{"private": true, "dependencies": {"dep-x": "file:./dep-x"}, "trustedDependencies": ["dep-x"]}\n');
+  const lock = Bun.spawnSync({ cmd: [process.execPath, "install", "--lockfile-only", "--cwd", toolDir], stdout: "pipe", stderr: "pipe" });
+  expect(lock.exitCode).toBe(0);
+  const nm = path.join(toolDir, "node_modules");
+  try {
+    await withFixtureWranglerRoot(fixture, () => assertWranglerVersion("4.54.0"));
+    throw new Error("expected DeployHalt");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    const halt = error as DeployHalt;
+    expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
+    // Both halves of the failure: the captured bun install output and the
+    // rmSync error, in one halt.
+    expect(halt.message).toContain("postinstall script");
+    expect(halt.message).toContain("node_modules");
+    expect(halt.message).toContain("bun install --frozen-lockfile --cwd " + toolDir);
+  } finally {
+    if (existsSync(nm)) await chmod(nm, 0o755);
+  }
+});
+
 // B's F2 repair evidence: a read-only tool node_modules makes the installer's
 // rmSync throw a raw EACCES today (check-review-b-real-cleanup-failure). The
 // run must end in the typed halt carrying the removal error, not an untyped
