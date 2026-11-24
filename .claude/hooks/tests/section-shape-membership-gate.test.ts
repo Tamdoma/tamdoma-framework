@@ -18,15 +18,20 @@ function runFixture(name: string): { status: number; output: string } {
   const fixture = JSON.parse(fs.readFileSync(path.join(FIXTURES, `${name}.json`), 'utf8'));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shape-membership-gate-'));
   try {
-    const compositionsDir = path.join(tmp, 'compositions');
+    // Real finalize layout: compositions under custom/ and templates/, with
+    // companion artifacts (_vocabulary-manifest.json, _navigation-spec.json)
+    // sitting beside them at the compositions root.
+    const outputDir = path.join(tmp, 'output');
     for (const [rel, composition] of Object.entries(fixture.compositions)) {
-      const target = path.join(compositionsDir, rel);
+      const target = path.join(outputDir, rel);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, JSON.stringify(composition));
     }
+    fs.writeFileSync(path.join(outputDir, '_vocabulary-manifest.json'), JSON.stringify({ version: 2, sections: {} }));
+    fs.writeFileSync(path.join(outputDir, '_navigation-spec.json'), JSON.stringify({ version: 1, entries: [] }));
     const mapPath = path.join(tmp, '_component-map.json');
     fs.writeFileSync(mapPath, JSON.stringify(fixture.componentMap));
-    const result = spawnSync('bun', [CHECKER, compositionsDir, mapPath], {
+    const result = spawnSync('bun', [CHECKER, outputDir, mapPath], {
       cwd: path.dirname(ROOT),
       encoding: 'utf8',
     });
@@ -64,5 +69,30 @@ describe('finalize membership checker at the CLI boundary', () => {
       const r = runFixture(name);
       expect(r.status, `${name}: ${r.output}`).toBe(0);
     }
+  });
+
+  test('the recorded composer output dir with companion artifacts refuses the undeclared hero', () => {
+    // Recorded pair: declared-surfaces/recordings/composer/output (custom/home.json
+    // binds hero -> comp-hero-home; output/component-library/_component-map.json
+    // entry has source: content and no consumes_shape).
+    const recordedRoot = path.join(
+      ROOT,
+      '.claude/hooks/tests/fixtures/declared-surfaces/recordings/composer/output',
+    );
+    const mapPath = path.join(recordedRoot, 'component-library/_component-map.json');
+    const dir = spawnSync('bun', [CHECKER, recordedRoot, mapPath], {
+      cwd: path.dirname(ROOT),
+      encoding: 'utf8',
+    });
+    expect(dir.status, dir.stderr).toBe(1);
+    const dirOutput = `${dir.stdout}${dir.stderr}`;
+    expect(dirOutput).toContain('COMPONENT_SHAPE_UNDECLARED');
+    expect(dirOutput).toContain('comp-hero-home');
+    const file = spawnSync('bun', [CHECKER, path.join(recordedRoot, 'custom/home.json'), mapPath], {
+      cwd: path.dirname(ROOT),
+      encoding: 'utf8',
+    });
+    expect(file.status).toBe(1);
+    expect(`${file.stdout}${file.stderr}`).toContain('comp-hero-home');
   });
 });
