@@ -1,18 +1,18 @@
 reads:
   - read: united-states--sencha-green-tea
     topics:
-      - topic: Tea overview and tasting notes
+      - topic: Sencha overview and character
         usable_page1: 5
         usable_page2: 5
-        winners_with: 4
+        winners_with: 5
         page2_with: 5
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: What sencha is
+      - topic: Flavor profile
         usable_page1: 5
         usable_page2: 5
-        winners_with: 1
+        winners_with: 2
         page2_with: 0
         punished: false
         inconclusive: false
@@ -25,7 +25,15 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Cultivars and harvest season
+      - topic: Tea cultivars
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Harvest season
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -41,7 +49,39 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: How to brew sencha
+      - topic: Organic certification
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Organic and decaf versions
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Loose leaf or sachets
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: What's inside
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 0
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Brewing instructions
         usable_page1: 5
         usable_page2: 5
         winners_with: 2
@@ -73,35 +113,11 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Organic certification
+      - topic: Common sencha questions
         usable_page1: 5
         usable_page2: 5
-        winners_with: 0
+        winners_with: 1
         page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Organic and decaf options
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Loose leaf or tea bags
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Brand history and heritage
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
@@ -113,11 +129,11 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Common sencha questions
+      - topic: Brand heritage
         usable_page1: 5
         usable_page2: 5
-        winners_with: 0
-        page2_with: 1
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
