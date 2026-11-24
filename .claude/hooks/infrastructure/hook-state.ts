@@ -138,6 +138,7 @@ export {
   replayCommand,
   noStartAfterStop,
   recordSuspendedStop,
+  queueShellStallNotice,
   queueSuspensionNotice,
   openPendingInlineCompletion,
   takePendingInlineCompletion,
@@ -183,7 +184,7 @@ export {
   maybeCleanupTurn,
   sweepLedgerSessions
 } from './agent-ledger';
-export type { AgentLifecycleEntry, AgentLifecycleEvent, AgentLifecycleHandback, StopCondition, StopConditionKind, SuspendedStop } from './hook-state-core';
+export type { AgentLifecycleEntry, AgentLifecycleEvent, AgentLifecycleHandback, BackgroundTaskSnapshot, StopCondition, StopConditionKind, SuspendedStop } from './hook-state-core';
 export type {
   AgentStopInput,
   AgentStopVerdict,

@@ -295,6 +295,10 @@ interface ReplayOpts {
   workerTranscript?: 'recording' | 'synthetic' | { file: string };
   // Emit only events 1..N (1-based).
   through?: number;
+  // Emit the recorded events in this 1-based index order (payload reorder
+  // inside the test; the committed fixture is never edited). Default is the
+  // recorded order; each outcome still keys on the event's own index.
+  order?: number[];
   // Rewrite any payload before its handler runs.
   mutate?: (payload: FixtureEvent, index: number) => FixtureEvent;
 }
@@ -320,10 +324,11 @@ async function replay(opts: ReplayOpts): Promise<Array<{ index: number; outcome:
     writeSyntheticForkTranscript(workerTranscript, opts.worker, opts.sessionId,
       ending.kind === 'handback' ? { kind: 'handback' } : { kind: 'text', text: endingText(opts.probe) });
   }
-  for (let i = 0; i < events.length && i < through; i += 1) {
-    const index = i + 1;
+  const sequence = opts.order ?? events.map((_event, i) => i + 1);
+  for (const index of sequence) {
+    if (index < 1 || index > events.length || index > through) continue;
     let event: FixtureEvent = {
-      ...events[i],
+      ...events[index - 1],
       session_id: opts.sessionId,
       transcript_path: path.join(TEMP_ROOT, '.temp', 'transcripts', opts.sessionId, 'main.jsonl')
     };
@@ -526,6 +531,116 @@ test('p10: a stop while its own background shell runs suspends; the stop after i
     expect(dispatch?.completed_at !== undefined, 'completed at terminal stop').toBe(true);
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.some((c) => c.kind === 'shell-running' && c.id === 'b8d6j46tp'), 'named shell in suspension').toBe(true);
+  });
+}, { timeout: 120000 });
+
+test('shell-stall: a handed-back stop on a running own shell queues one named notice', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('shell-stall-stop', P10_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P10_WORKER);
+    writeSuccessLog(run.log);
+
+    // Reordered recorded payloads (p10): the handback receipt lands before
+    // the worker's shell-running stop; no recording holds that order. The
+    // shell-gone stop then completes the dispatch.
+    const suspended = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, order: [1, 2, 6, 7, 4] });
+    expect(new Map(suspended.map((o) => [o.index, o.outcome])).get(4), 'shell-running stop after the handback suspends').toBe('suspended');
+    const queue = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(queue?.notice_pending, 'one suspension notice queued').toBe(true);
+    expect(String(queue?.notice_line ?? ''), 'notice names the shell id').toContain('b8d6j46tp');
+    expect(String(queue?.notice_line ?? ''), 'notice names the shell description').toContain('Run a 12-second sleep then echo BG-DONE in background');
+
+    const terminal = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, order: [8] });
+    expect(new Map(terminal.map((o) => [o.index, o.outcome])).get(8), 'stop after the shell exits completes').toBe('completed');
+    const completed = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(completed?.completed_at !== undefined, 'dispatch completed').toBe(true);
+    expect(String(completed?.notice_line ?? ''), 'no stale shell notice after completion').not.toContain('b8d6j46tp');
+  });
+}, { timeout: 120000 });
+
+test('shell-stall drain: a held handed-back stop on a running own shell queues the notice', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('shell-stall-drain', P10_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    writeSuccessLog(run.log);
+
+    // Same reordered sequence with no Skill receipt bound: the shell-running
+    // stop is held with its handback already on the ledger; the receipt's
+    // early-stop drain queues the same notice.
+    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, order: [1, 2, 6, 7, 4] });
+    const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
+    expect(byIndex.get(4), 'held shell-running stop').toBe('held');
+    const held = getPendingStops()[run.sessionId + ':' + P10_WORKER];
+    expect(held?.rule_outcome, 'held stop stored its suspended verdict').toBe('suspended');
+
+    const receipt = runPosttoolReceipt(run.sessionId, run.handoff, run.toolUseId, P10_WORKER);
+    expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
+    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(dispatch?.completed_at, 'still suspended: the record stays open').toBe(undefined);
+    expect(dispatch?.notice_pending, 'one suspension notice queued').toBe(true);
+    expect(String(dispatch?.notice_line ?? ''), 'notice names the shell id').toContain('b8d6j46tp');
+    expect(String(dispatch?.notice_line ?? ''), 'notice names the shell description').toContain('Run a 12-second sleep then echo BG-DONE in background');
+  });
+}, { timeout: 120000 });
+
+test('shell-stall: the recorded mid-run stop before handback queues no notice', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('shell-stall-silent', P10_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P10_WORKER);
+    writeSuccessLog(run.log);
+
+    // The recorded mid-run stop as captured (p10 event 4): a wait on the own
+    // shell before the handback is the normal case and stays silent.
+    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, through: 4 });
+    const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
+    expect(byIndex.get(4), 'recorded mid-run stop suspends').toBe('suspended');
+    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(dispatch?.notice_pending ?? false, 'no notice queued').toBe(false);
+    expect(dispatch?.notice_line, 'no notice line').toBe(undefined);
+  });
+}, { timeout: 120000 });
+
+test('shell-stall drain: a held stop judged before the handback stays silent', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('shell-stall-drain-silent', P10_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    writeSuccessLog(run.log);
+
+    // Labelled reorder: the held shell-running stop is judged before its
+    // handback receipt lands, so its frozen verdict owes a handback; the
+    // drain must not queue a shell notice even though the ledger already
+    // holds the handback by then.
+    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, order: [1, 2, 4, 7] });
+    const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
+    expect(byIndex.get(4), 'held pre-handback stop').toBe('held');
+    const receipt = runPosttoolReceipt(run.sessionId, run.handoff, run.toolUseId, P10_WORKER);
+    expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
+    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(dispatch?.notice_pending ?? false, 'no notice for a stop judged before handback').toBe(false);
+    expect(dispatch?.notice_line, 'no notice line').toBe(undefined);
+  });
+}, { timeout: 120000 });
+
+test('shell-stall drain: a superseded held stop queues no shell notice', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('shell-stall-drain-superseded', P10_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    writeSuccessLog(run.log);
+
+    // Labelled reorder: the worker's handback lands before its held
+    // shell-running stop, which is then superseded by a later SubagentStart
+    // before the receipt; the drain records the superseded suspension and
+    // the held stop's own shell condition never queues a notice.
+    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, order: [1, 2, 7, 4, 6] });
+    const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
+    expect(byIndex.get(4), 'held stop later superseded').toBe('held');
+    const receipt = runPosttoolReceipt(run.sessionId, run.handoff, run.toolUseId, P10_WORKER);
+    expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
+    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(dispatch?.notice_pending ?? false, 'no notice for a superseded held stop').toBe(false);
+    expect(dispatch?.notice_line, 'no notice line').toBe(undefined);
   });
 }, { timeout: 120000 });
 
