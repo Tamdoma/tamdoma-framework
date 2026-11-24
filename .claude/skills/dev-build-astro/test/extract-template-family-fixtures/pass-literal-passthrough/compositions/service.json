@@ -21,7 +21,8 @@
             "heading": { "ref": "hero" },
             "content": { "ref": "hero" },
             "ctaText": { "literal": "Call Now For Same-Day Service" },
-            "ctaHref": { "literal": "tel:+17168002847" }
+            "ctaHref": { "literal": "tel:+17168002847" },
+            "images": { "literal": [{ "slot": "image", "src": "/ignored.jpg" }] }
           },
           "shown": ["heading", "content", "ctaText", "ctaHref"]
         }

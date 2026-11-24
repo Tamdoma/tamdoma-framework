@@ -29,8 +29,10 @@ import { parseWriterSections, type WriterSection, type WriterUnit } from './lib/
 import { deriveBoundEntry, shownErrors, valueBlank, type Misfit } from './lib/page-data/derive.ts';
 import { foldSectionImages, type FoldReport } from './lib/page-data/images.ts';
 
-const { valueBlank: isBlank } = bindingResolution as {
+const { valueBlank: isBlank, parseRef, propBinding } = bindingResolution as {
   valueBlank: (value: unknown) => boolean;
+  parseRef: (ref: string) => { source: string; frag: string | null; headingOnly?: boolean };
+  propBinding: (value: unknown) => { kind: 'ref'; refs: string[] } | { kind: 'literal'; value: unknown };
 };
 
 type ContentAuthority =
@@ -289,8 +291,8 @@ interface FieldError {
 
 // Emitted lines for one member's misfits: the machine-parsable
 // PAGE_DATA_MISFIT form, and the SECTION_FIELD_EMPTY:<slug>/<cid>:<role>:<field>
-// form for blank-field findings (fixtures and check-review-edit consume it).
-function emitMisfits(slug: string, misfits: Misfit[], fieldErrors: Array<{ cid: string; error: FieldError; line: number; file: string }>): void {
+// form for contract-level blank-field findings (check-review-edit consumes it).
+function emitMisfits(slug: string, misfits: Misfit[], fieldErrors: Array<{ cid: string; error: FieldError }>): void {
   for (const misfit of misfits) {
     const detail = misfit.detail !== undefined ? ' ' + misfit.detail : '';
     console.error(`PAGE_DATA_MISFIT ${misfit.code} ${slug} ${misfit.file}:${misfit.line} ${misfit.section}${detail}`);
@@ -308,17 +310,11 @@ function serializeData(data: unknown): string {
   );
 }
 
-interface SliceUnit {
-  heading: string;
-  body: string;
-  h3: boolean;
-}
-
 function resolveSharedSourceSlices(
   sourceConsumers: Map<CompositionSection, string[]>,
   sectionsById: Map<string, WriterSection>,
   slug: string
-): Map<CompositionSection, Map<string, SliceUnit>> {
+): Map<CompositionSection, Map<string, WriterUnit>> {
   const consumersBySource = new Map<string, CompositionSection[]>();
   const combinedSources = new Set<string>();
   for (const [section, sources] of sourceConsumers) {
@@ -328,26 +324,21 @@ function resolveSharedSourceSlices(
       consumersBySource.get(source)!.push(section);
     }
   }
-  const bindings = new Map<CompositionSection, Map<string, SliceUnit>>();
+  const bindings = new Map<CompositionSection, Map<string, WriterUnit>>();
   for (const [source, consumers] of consumersBySource) {
     if (consumers.length === 1 || !combinedSources.has(source) || !sectionsById.has(source)) continue;
     const units = (sectionsById.get(source)!.units ?? [])
-      .filter((unit) => unit.kind === 'heading' && unit.level === 3)
-      .map((unit): SliceUnit => ({
-        heading: unit.text,
-        body: '',
-        h3: true,
-      }));
+      .filter((unit) => unit.kind === 'heading' && unit.level === 3);
     const claimed = new Set<string>();
     for (const section of consumers) {
       const matches = customN1MatchHeadings(section)
-        .map((heading) => units.filter((unit) => normalizeN1MatchText(unit.heading) === normalizeN1MatchText(heading)))
+        .map((heading) => units.filter((unit) => normalizeN1MatchText(unit.text) === normalizeN1MatchText(heading)))
         .find((candidates) => candidates.length > 0) ?? [];
-      if (matches.length !== 1 || claimed.has(slugifyN1Heading(matches[0].heading))) {
-        halt('N1_SOURCE_UNRESOLVED', `${slug}/${source}: order=${section.order}; available H3 headings: ${units.map((unit) => unit.heading).join(', ')}`);
+      if (matches.length !== 1 || claimed.has(slugifyN1Heading(matches[0].text))) {
+        halt('N1_SOURCE_UNRESOLVED', `${slug}/${source}: order=${section.order}; available H3 headings: ${units.map((unit) => unit.text).join(', ')}`);
       }
       const unit = matches[0];
-      claimed.add(slugifyN1Heading(unit.heading));
+      claimed.add(slugifyN1Heading(unit.text));
       if (!bindings.has(section)) bindings.set(section, new Map());
       bindings.get(section)!.set(source, unit);
     }
@@ -356,10 +347,67 @@ function resolveSharedSourceSlices(
   return bindings;
 }
 
+// The units of one H3 slice: the matched heading plus every unit whose
+// container chain reaches it. A bare "<source>" ref claims the whole source,
+// so a sliced consumer's whole-source refs rewrite to the slice's heading
+// fragments; explicit "<source>#<frag>" refs stay verbatim.
+function sliceRefTargets(slice: WriterUnit, units: WriterUnit[], source: string): string[] {
+  const members = new Set<string>([slice.id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const unit of units) {
+      if (unit.container !== undefined && members.has(unit.container) && !members.has(unit.id)) {
+        members.add(unit.id);
+        grew = true;
+      }
+    }
+  }
+  return units
+    .filter((unit) => members.has(unit.id) && unit.kind === 'heading')
+    .map((unit) => source + '#' + (unit.slug ?? unit.localId));
+}
+
+// binding.props as derive sees them for this section: image-named literals
+// are fold-only (same ignore as section.props image keys) and a sliced
+// consumer's whole-source refs resolve inside its slice only.
+function effectiveBindingProps(
+  section: CompositionSection,
+  sliceMap: Map<string, WriterUnit> | undefined,
+  sectionsById: Map<string, WriterSection>
+): Record<string, unknown> | undefined {
+  const rawProps = section.binding?.props;
+  if (rawProps === undefined) return undefined;
+  if (!isRecord(rawProps)) return rawProps as unknown as Record<string, unknown>;
+  let changed = false;
+  const out: Record<string, unknown> = {};
+  for (const [key, raw] of Object.entries(rawProps)) {
+    const parsed = propBinding(raw);
+    if (parsed.kind !== 'ref' && IMAGE_PROP_KEYS.has(key)) {
+      changed = true;
+      continue;
+    }
+    if (parsed.kind === 'ref' && sliceMap !== undefined) {
+      const refs = parsed.refs.flatMap((ref) => {
+        const { source, frag } = parseRef(ref);
+        if (frag !== null) return [ref];
+        const slice = sliceMap.get(source);
+        if (slice === undefined) return [ref];
+        return sliceRefTargets(slice, sectionsById.get(source)?.units ?? [], source);
+      });
+      out[key] = { ...(isRecord(raw) ? raw : {}), ref: refs };
+      changed = true;
+      continue;
+    }
+    out[key] = raw;
+  }
+  return changed ? out : rawProps;
+}
+
 interface PageResult {
   data: Record<string, unknown> | null;
   misfits: Misfit[];
-  fieldErrors: Array<{ cid: string; error: FieldError; line: number; file: string }>;
+  fieldErrors: Array<{ cid: string; error: FieldError }>;
 }
 
 interface FoldInputs {
@@ -377,7 +425,7 @@ function derivePage(
   const { sections: writerSections } = parseWriterSections(page.body, page.bodyOffset);
   const sectionById = new Map<string, WriterSection>(writerSections.map((s) => [s.id, s]));
   const misfits: Misfit[] = [];
-  const fieldErrors: Array<{ cid: string; error: FieldError; line: number; file: string }> = [];
+  const fieldErrors: Array<{ cid: string; error: FieldError }> = [];
   const reported = new Set<string>();
   const ctxReport = (code: string, file: string, line: number, cid: string, detail?: string): void => {
     const key = cid + '|' + code + '|' + file + '|' + line;
@@ -448,7 +496,7 @@ function derivePage(
         ? sliceBindings.get(section)?.get(writerSources[0])
         : undefined;
       const withSlice = sliced !== undefined && section.consumer === undefined
-        ? { ...section, consumer: writerSources[0] + '--' + slugifyN1Heading(sliced.heading) }
+        ? { ...section, consumer: writerSources[0] + '--' + slugifyN1Heading(sliced.text) }
         : section;
       cid = typeof section.binding?.consumer_id === 'string' && section.binding.consumer_id !== ''
         ? section.binding.consumer_id
@@ -466,7 +514,11 @@ function derivePage(
     }
     const roles = declaredRoles(section).filter((role): role is SectionRole => role in SECTION_SHAPE_BY_ROLE);
     const role = roles[0];
-    const dualSource = dualSourceProps(section);
+    const effectiveProps = effectiveBindingProps(section, sliceBindings.get(section), sectionById);
+    const sectionEffective: CompositionSection = effectiveProps === section.binding?.props
+      ? section
+      : { ...section, binding: { ...(section.binding ?? {}), props: effectiveProps } };
+    const dualSource = dualSourceProps(sectionEffective);
     const markerUnit = writerSources.length > 0 ? sectionById.get(writerSources[0]) : undefined;
     const markerLine = markerUnit?.markerLine ?? 1;
 
@@ -486,10 +538,10 @@ function derivePage(
         parseStatus: 'structured',
         component: section.component,
       };
-      applyPropsPassthrough(section, entry, cid, page.slug, roles, dualSource);
+      applyPropsPassthrough(sectionEffective, entry, cid, page.slug, roles, dualSource);
       foldSectionImages(section as unknown as Record<string, unknown>, entry, foldCtx);
-      for (const error of propsOnlyFieldErrors(section, entry)) {
-        fieldErrors.push({ cid, error, line: markerLine, file: page.relFile });
+      for (const error of propsOnlyFieldErrors(sectionEffective, entry)) {
+        fieldErrors.push({ cid, error });
       }
       entries[cid] = entry;
       structuredCount += 1;
@@ -502,7 +554,7 @@ function derivePage(
       component: section.component,
     };
 
-    const bound = isRecord(section.binding) && isRecord(section.binding.props) && Object.keys(section.binding.props).length > 0;
+    const bound = isRecord(sectionEffective.binding) && isRecord(sectionEffective.binding.props) && Object.keys(sectionEffective.binding.props).length > 0;
     if (bound && role !== undefined) {
       const deriveCtx = {
         page: page.slug,
@@ -513,7 +565,7 @@ function derivePage(
         misfits: [] as Misfit[],
         reported: new Set<string>(),
       };
-      const { values, claims } = deriveBoundEntry(section, role, cid, present, deriveCtx);
+      const { values, claims } = deriveBoundEntry(sectionEffective, role, cid, present, deriveCtx);
       misfits.push(...deriveCtx.misfits);
       for (const [key, value] of Object.entries(values)) {
         entry[key] = value;
@@ -522,18 +574,15 @@ function derivePage(
         for (const unit of units) pageClaims.add(unit.id);
       }
       const inventory = { units: writerSources.flatMap((source) => sectionById.get(source)?.units ?? []) };
-      for (const error of shownErrors(section, role, entry, claims, inventory, deriveCtx)) {
-        fieldErrors.push({ cid, error, line: markerLine, file: page.relFile });
-      }
+      misfits.push(...shownErrors(sectionEffective, role, entry, claims, inventory, deriveCtx));
     } else {
-      for (const error of requiredSectionFieldErrors(section, entry)) {
-        fieldErrors.push({ cid, error, line: markerLine, file: page.relFile });
+      for (const error of requiredSectionFieldErrors(sectionEffective, entry)) {
+        fieldErrors.push({ cid, error });
       }
     }
 
-    applyPropsPassthrough(section, entry, cid, page.slug, roles, dualSource);
+    applyPropsPassthrough(sectionEffective, entry, cid, page.slug, roles, dualSource);
     for (const name of dualSource) {
-      ctxReport('PROP_DUAL_SOURCE', page.relFile, markerLine, cid, name);
       delete entry[name];
     }
     foldSectionImages(section as unknown as Record<string, unknown>, entry, foldCtx);
@@ -698,9 +747,9 @@ function main(): void {
       console.log(`DERIVED ${args.family}/${page.slug}`);
     }
   }
-  // Check mode fails on any misfit; write mode skips misfit pages and only
-  // fails when nothing at all could be derived.
-  if (args.check ? failures > 0 : failures > 0 && failures === pages.length) process.exit(1);
+  // Check mode fails on any misfit; write mode still writes the clean
+  // members but exits non-zero when any member produced a misfit.
+  if (failures > 0) process.exit(1);
 }
 
 if (import.meta.main) main();

@@ -1,0 +1,19 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "PAGE_DATA_MISFIT ORPHAN_CONTENT electrical",
+        "EXTRACTED services/plumbing"
+      ]
+    }
+  ],
+  "expectedFiles": [
+    "src/data/services/plumbing.json"
+  ],
+  "absentFiles": [
+    "src/data/services/electrical.json"
+  ]
+}

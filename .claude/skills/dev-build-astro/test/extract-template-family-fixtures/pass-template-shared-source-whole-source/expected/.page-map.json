@@ -1,0 +1,9 @@
+[
+  {
+    "route": "/services/plumbing/",
+    "unit_id": "plumbing",
+    "data_file": "src/data/services/plumbing.json",
+    "template": "service",
+    "sources": []
+  }
+]

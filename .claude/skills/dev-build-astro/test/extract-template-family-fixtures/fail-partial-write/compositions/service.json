@@ -1,0 +1,25 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["plumbing", "electrical"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero-service",
+        "shape": "hero",
+        "content_mapping": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-service",
+          "props": {
+            "heading": { "ref": "hero" },
+            "content": { "ref": "hero" }
+          },
+          "shown": ["heading", "content"]
+        }
+      }
+    ]
+  }
+}
