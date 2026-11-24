@@ -1705,8 +1705,12 @@ describe('stage 2: phrases', () => {
     ]);
     expect(tie.phrases.homepage).toEqual({ term: 'pest control' });
     // One pick line names each region's coverage and volume and the reason the winner won.
-    expect(pickLine(tie.stdout)).toHaveLength(1);
-    for (const needle of ['Western New York', 'Buffalo Niagara', 'volume', 'cover', 'record order']) expect(pickLine(tie.stdout)[0]!).toContain(needle);
+    const tiePick = pickLine(tie.stdout);
+    expect(tiePick).toHaveLength(1);
+    const [tieWinner, tieCandidates, tieReason] = tiePick[0]!.split(' — ');
+    expect(tieWinner).toBe('region pick: Western New York');
+    expect(tieCandidates).toBe('Western New York: every office, volume null; Buffalo Niagara: every office, volume null');
+    expect(tieReason).toContain('record order');
 
     // A covering region naming office cities is picked, not refused.
     const cities = await pickOf(
@@ -1722,6 +1726,12 @@ describe('stage 2: phrases', () => {
     expect(louder.phrases.market_regions).toEqual([
       { name: 'Western New York', phrase: 'pest control western new york', volume: 50, covers_all: true }
     ]);
+    const louderPick = pickLine(louder.stdout);
+    expect(louderPick).toHaveLength(1);
+    const [louderWinner, louderCandidates, louderReason] = louderPick[0]!.split(' — ');
+    expect(louderWinner).toBe('region pick: Western New York');
+    expect(louderCandidates).toBe('Western New York: every office, volume 50; Buffalo Niagara: every office, volume null');
+    expect(louderReason).toContain('volume');
 
     // No region covers every office: every candidate is kept, in rank order (volume desc, ties in record order).
     const partial = await pickOf(
@@ -1738,6 +1748,16 @@ describe('stage 2: phrases', () => {
       { name: 'North Towns', phrase: 'pest control north towns', volume: 10, covers_all: false },
       { name: 'Mid Towns', phrase: 'pest control mid towns', volume: null, covers_all: false }
     ]);
+    const partialPick = pickLine(partial.stdout);
+    expect(partialPick).toHaveLength(1);
+    const [partialWinner, partialCandidates, partialReason] = partialPick[0]!.split(' — ');
+    expect(partialWinner).toBe('region pick: none covers every office');
+    expect(partialCandidates).toBe([
+      'South Towns: offices sanborn-ny, volume 40',
+      'North Towns: offices buffalo-ny, volume 10',
+      'Mid Towns: offices niagara-falls-ny, volume null'
+    ].join('; '));
+    expect(partialReason).toContain('all kept in rank order');
 
     // A targeted office run drops regions naming other offices only (coverage filter before region_limit).
     const targeted = plan(
