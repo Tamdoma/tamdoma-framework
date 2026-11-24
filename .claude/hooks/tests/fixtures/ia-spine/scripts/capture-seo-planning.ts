@@ -15,7 +15,8 @@
  * (buffalo wireframes/buffalo/inputs/scope.yaml, national and ecommerce evidence/<case>/scope.yaml), the
  * recorded wireframes (wireframes/<case>/run/deliverables/architecture/wireframes/<case>/) and the
  * business folder (buffalo/business with wireframes/buffalo/inputs/gbp-profiles.yaml over
- * facts/gbp-profiles.yaml, <case>/business for the others). It then runs the blueprint phase seo-planning
+ * facts/gbp-profiles.yaml and buffalo/office-coordinates.yaml as facts/office-coordinates.yaml,
+ * <case>/business for the others). It then runs the blueprint phase seo-planning
  * (captureStage, route planning-<scope>, buffalo is local), and after the session runs check-seo-plan.ts on
  * the output as the recorded step check-seo-plan. A nonzero exit fails the capture.
  *
@@ -87,6 +88,7 @@ const CASES: Record<CaseName, CaseInputs> = {
     business: [
       { from: path.join(FIXTURE, 'buffalo', 'business'), to: BUSINESS_REL },
       { from: path.join(WF_INPUTS, 'gbp-profiles.yaml'), to: BUSINESS_REL + '/facts/gbp-profiles.yaml' },
+      { from: path.join(FIXTURE, 'buffalo', 'office-coordinates.yaml'), to: BUSINESS_REL + '/facts/office-coordinates.yaml' },
     ],
     plan: path.join(WF_INPUTS, 'scope.yaml'),
     // Local planning requires a Schema.org type; schema.org has no pest control subtype.

@@ -174,7 +174,7 @@ Inputs, the same ones `replayOf(case).set` replays stage 6 with:
 
 - The page plan the wireframes were built from: Buffalo `wireframes/buffalo/inputs/scope.yaml`, national and e-commerce `evidence/<case>/scope.yaml`.
 - The recorded wireframes `wireframes/<case>/run/deliverables/architecture/wireframes/<case>/` from stage 6.
-- The business folder: Buffalo `buffalo/business` with `wireframes/buffalo/inputs/gbp-profiles.yaml` over `facts/gbp-profiles.yaml`, `<case>/business` for the others.
+- The business folder: Buffalo `buffalo/business` with `wireframes/buffalo/inputs/gbp-profiles.yaml` over `facts/gbp-profiles.yaml` and `buffalo/office-coordinates.yaml` as `facts/office-coordinates.yaml` (stage 6 never reads it), `<case>/business` for the others.
 
 Recordings in `seo-planning/<case>/`, one `test-audit-technical-seo` run of the `seo-planning` phase per case on route `planning-local` (Buffalo), `planning-national` or `planning-ecommerce`:
 
@@ -197,7 +197,7 @@ Restart boundary: a case. Re-record a case when any of these change:
 - the `test-audit-technical-seo` planning subroutines, kit templates or SKILL.md planning text
 - the case page plan
 - the case recorded wireframes
-- the case business folder
+- the case business folder, or for Buffalo `buffalo/office-coordinates.yaml`
 
 ## Stage 9: joined run
 

@@ -1,0 +1,11 @@
+offices:
+  - name: buffalo-ny
+    coordinates:
+      latitude: 42.8754464
+      longitude: -78.8559144
+  - name: niagara-falls-ny
+    coordinates:
+      latitude: 43.088544
+      longitude: -78.9658773
+  - name: sanborn-ny
+    coordinates: null
