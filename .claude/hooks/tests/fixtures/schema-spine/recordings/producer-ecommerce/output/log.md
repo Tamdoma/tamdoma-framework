@@ -5,38 +5,41 @@ status: success
 coverage: complete
 units: []
 inventory:
-  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md
-  - /.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md
+  - .spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md
 local_plans:
   - planning/ecommerce-schema-recommendation
   - planning/ecommerce-meta-tag-generation
 ---
 
-# Execution Log: test-audit-technical-seo (producer-ecommerce)
+# Execution Log: test-audit-technical-seo (planning-ecommerce)
 
 ## Summary
 
-Route `planning-ecommerce` ran its two targets in order: `planning/ecommerce-schema-recommendation`, then `planning/ecommerce-meta-tag-generation`. Inputs: 4 page-plan routes (`/`, `/products/trail-pack/`, `/collections/packs/`, `/cart/`), their wireframe views (HOME, PRODUCT, COLLECTION, FUNCTIONAL), and `business/info.md`. Final check `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` reported `plan_violations: []`.
+Handoff `schema-spine-producer-ecommerce` loaded and validated (`handoff-v1`). Route `planning-ecommerce` carried two targets, run inline in order: `planning/ecommerce-schema-recommendation`, then `planning/ecommerce-meta-tag-generation`. Scope ECOMMERCE, ecommerce model D2C. The page plan has 4 routes: `/` (HOME), `/products/trail-pack/` (PRODUCT), `/collections/packs/` (COLLECTION), `/cart/` (FUNCTIONAL), each read through `read-wireframes.ts`. Business values come from `business/info.md`.
+
+Final verification: `check-seo-plan.ts` printed `SEO_PLAN_OK pages=4` (exit 0). `meta-plan-summary.js` returned `plan_violations: []`. `parseSchemaPlan` accepts the plan, and every token used in the templates is declared.
 
 ## Deliverables
 
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md`: 7 templates (HOME, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL), one `schema-plan:v1` block (scope `ecommerce`, producer `ecommerce-schema-recommendation@1.0.2`), one `schema-sources:v1` block covering every top-level entity of the 4 bound routes.
-- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md`: title, description (153-160 chars) and H1 for all 4 routes. Summary table built from the summary script output.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/schema-recommendations.md`: 7 templates (HOME, PRODUCT, CATEGORY, COLLECTION, BUYING-GUIDE, COMPARISON, FUNCTIONAL), 4 route bindings, one `schema-plan:v1` block, one `schema-sources:v1` block.
+- `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/meta-mapping.md`: title, description (153-160 chars) and H1 for all 4 routes, plus a Summary table built from the script output.
 
 ## Decisions
 
-1. Ecommerce model is D2C (business records `business_type: D2C`). Single Offer, own brand, no seller.
-2. Store entity type is `OnlineStore` from `business_schema_type`. It is an Organization subtype.
-3. Route tokens: every route binds `site-url: https://spine.example.com` (business record `website`) and `page-url: https://spine.example.com<route>`. The handoff names `page-url`. The leaf names this token `current-url`. `page-url` was used to match the handoff, the kit template and the framework fixture. Downstream readers are name-agnostic. Verified with `inject-schema-facts.ts` and an empty facts file: no `[site-url]` or `[page-url]` literal remains in any route graph.
-4. Template graphs keep bracket tokens, as the leaf requires. Non-URL tokens (business name, logo, social links, product data, breadcrumb parent) still need build-time facts.
-5. No SearchAction on WebSite: no site-search route exists in the page plan.
-6. AggregateRating left out of PRODUCT: the wireframe plans a `reviews` section, but no review data exists in the business records.
-7. FUNCTIONAL (`/cart/`) is WebPage + BreadcrumbList only, with `noindex`.
-8. No FAQPage anywhere.
-9. Meta descriptions use no shipping thresholds or return windows: the business records give none.
+1. **Token names:** Templates use `[site-url]` and `[page-url]`, not the subroutine's `[Home_URL]`/`[Current_URL]`. The handoff objective names these two tokens, and the kit template and the downstream verifier use them too. Every route's `tokens` map stamps `site-url` = `https://spine.example.com/` and `page-url` = the full route URL, so no `@id` keeps a bracket literal.
+2. **Other stamped tokens:** Values known from records are stamped as well: business details on `/`, `product-name` = `Trail Pack 32L` (wireframe `product-gallery`) on the product, `product-url-1` = the Trail Pack URL on the collection, and `page-name` from the page plan names.
+3. **Unstamped tokens:** Product catalog values (description, images, sku, price, currency, availability, priceValidUntil, ratings, reviews) are not in the business records and stay as tokens for the build. None are invented.
+4. **Organization type:** `OnlineStore`, an Organization subtype, from `business_schema_type` in `business/info.md`.
+5. **No SearchAction:** The page plan has no site search page, so WebSite carries no `potentialAction`.
+6. **Reviews:** The product wireframe has a `reviews` section, so `aggregateRating` and `review` are included. The build must drop them if no real reviews exist.
+7. **ItemList:** One ListItem (the only planned pack). The build appends one ListItem per product in the grid.
+8. **Breadcrumbs:** Two levels (Home, page). All routes have `tree_parent: /`.
+9. **Trust signals:** Descriptions use "sold direct" / "buy direct" only. Shipping, returns and warranty terms are not in any business record.
+10. **FUNCTIONAL:** WebPage + BreadcrumbList only, noindex.
 
 ## Handoff Notes
 
-- Next consumer: dev-build-astro. Supply a facts file for the remaining tokens.
-- `has_ecommerce: false` with `business_scope: ECOMMERCE` is consistent: ECOMMERCE scope runs the ecommerce subroutines directly, with no hybrid addon.
-- Once real reviews or published shipping/return terms exist, add `aggregateRating` to PRODUCT and the terms to PRODUCT and COLLECTION descriptions.
+- Next skill: dev-build-astro.
+- `/products/trail-pack/` needs catalog data to fill the remaining Product tokens.
+- Home `value-props` asks for shipping, returns and warranty terms. Add business records for them before copy or schema states them.

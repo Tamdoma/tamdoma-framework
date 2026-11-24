@@ -1,0 +1,26 @@
+{
+  "session_id": "c2aae21d-56b7-412b-b7a7-fbde7548d5c0",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/c2aae21d-56b7-412b-b7a7-fbde7548d5c0.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "1899c9d6-d888-4f71-b44f-523d7722cac6",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-technical-seo",
+    "args": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-ecommerce.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-technical-seo",
+    "status": "forked",
+    "agentId": "acaf7e0ba455fd301",
+    "result": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-24-producer-ecommerce.md\n\nThe SEO plan check passed (`SEO_PLAN_OK pages=4`) and the meta summary script found no violations.\n\n1. **URL values:** All 4 routes have `site-url` (`https://spine.example.com/`) and `page-url` filled in. Every `@id` resolves to a full URL with no `[...]` left.\n2. **Token names:** I used `[site-url]` and `[page-url]` instead of the subroutine's `[Home_URL]` and `[Current_URL]`. Your objective names these two, and the kit template and the downstream verifier use them too.\n3. **Product tokens left open:** Description, images, sku, price, currency, availability, price end date, ratings and reviews stay as tokens on `/products/trail-pack/`. No business record holds them, so the build has to fill them from catalog data.\n4. **Reviews:** The product page plans a reviews section, so the schema includes ratings and reviews. The build must remove them if the Trail Pack has no real reviews.\n5. **Missing records:** The home page's value-props section asks for shipping, returns and warranty terms, but no business record has them. I left them out of the meta descriptions.\n\nBoth files are in `/.spec/workspaces/schema-spine/deliverables/testing/seo-planning/spine-ecommerce/`:\n- `schema-recommendations.md`\n- `meta-mapping.md`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Edit, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01EPezTNJpZBpyp4Z34abCmo",
+  "duration_ms": 272132
+}

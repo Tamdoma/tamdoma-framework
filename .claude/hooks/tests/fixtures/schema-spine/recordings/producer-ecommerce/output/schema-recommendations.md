@@ -1,5 +1,5 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
@@ -11,100 +11,140 @@ status: complete
 
 # Schema Recommendations: spine-ecommerce
 
-> Schema patterns follow `subroutines/planning/ecommerce-schema-recommendation.md` (v1.0.2).
+> Schema patterns defined in `subroutines/planning/ecommerce-schema-recommendation.md`.
 
 ## Overview
 
-JSON-LD recommendations for the e-commerce template types of Spine Outfitters, a D2C online store. Every page carries its entities in one `@graph` array, so every `@id` reference resolves on the same page.
+JSON-LD recommendations for every template type of the Spine Outfitters D2C online store. Every page carries its entities in one `@graph` array, so every `@id` reference resolves on the same page.
 
-**Business Type:** D2C (ecommerce model: D2C)
+**Business Type:** D2C (ecommerce model: D2C, own brand, single Offer per product, no `seller`)
+**Business Schema Type:** OnlineStore (from `business/info.md`), an Organization subtype
 **Page Plan:** `/.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml`
 **Wireframes:** `/.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-ecommerce/`
-**Business Records:** `/.spec/shared/business/business/info.md`
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google reads structured data page by page. Each page includes the store entity (`OnlineStore`, an Organization subtype taken from `business_schema_type` in the business records) next to its page entities. The store `@id` is `[site-url]#organization` on every page. HOME carries the full entity (`name`, `url`, `logo`, `sameAs`). Inner pages carry the compact entity (`name`, `url`). FUNCTIONAL pages carry only WebPage and BreadcrumbList.
+Google reads structured data page by page. Each indexable page includes the OnlineStore entity with the same `@id` (`[site-url]#organization`): full on HOME, compact (name, url) elsewhere. FUNCTIONAL pages are noindex and carry only WebPage and BreadcrumbList.
+
+`[site-url]` is the homepage URL with its trailing slash (`https://spine.example.com/`). `[page-url]` is the current page URL. Every route in the machine plan stamps both values.
 
 ---
 
-## Reference ID Convention
+## Route Bindings
 
-| ID Pattern | Entity | Defined On |
-|------------|--------|------------|
-| `[site-url]#organization` | OnlineStore | Every page except FUNCTIONAL (full on HOME, compact elsewhere) |
-| `[site-url]#website` | WebSite | HOME only |
-| `[page-url]#webpage` | WebPage or CollectionPage | All pages |
-| `[page-url]#breadcrumb` | BreadcrumbList | All pages |
-| `[page-url]#product` | Product | PRODUCT |
-| `[page-url]#offer` | Offer (nested in Product) | PRODUCT |
-| `[page-url]#itemlist` | ItemList | CATEGORY, COLLECTION |
-| `[page-url]#article` | Article | BUYING-GUIDE, COMPARISON |
+| Route | Template Type | Primary Schema | Secondary Schema | Indexing |
+|-------|---------------|----------------|------------------|----------|
+| `/` | HOME | OnlineStore (full), WebSite | WebPage, BreadcrumbList | index |
+| `/products/trail-pack/` | PRODUCT | Product (Offer, AggregateRating, Review nested) | WebPage, BreadcrumbList, OnlineStore (compact) | index |
+| `/collections/packs/` | COLLECTION | ItemList, CollectionPage | BreadcrumbList, OnlineStore (compact) | index |
+| `/cart/` | FUNCTIONAL | WebPage | BreadcrumbList | noindex |
 
-`[page-url]` is the page's own absolute URL (the subroutine's `[Current_URL]`). `[site-url]` is the store origin (the subroutine's `[Home_URL]`).
+CATEGORY, BUYING-GUIDE and COMPARISON templates are declared in the plan for completeness. No page-plan route binds them.
 
 ---
 
-## Page Type to Schema Mapping
+## Schema by Template Type
 
-| Template | Planned Routes | Entities in `@graph` | Notes |
-|----------|----------------|----------------------|-------|
-| HOME | `/` | OnlineStore (full), WebSite, WebPage, BreadcrumbList | No SearchAction: the page plan has no site-search route. |
-| PRODUCT | `/products/trail-pack/` | OnlineStore (compact), WebPage, Product (with nested Brand and Offer), BreadcrumbList | AggregateRating held back until real reviews exist (see Decisions). |
-| CATEGORY | none planned | OnlineStore (compact), CollectionPage, ItemList, BreadcrumbList | Same shape as COLLECTION. |
-| COLLECTION | `/collections/packs/` | OnlineStore (compact), CollectionPage, ItemList, BreadcrumbList | ItemList lists each product URL from the `product-grid` section. |
-| BUYING-GUIDE | none planned | OnlineStore (compact), WebPage, Article, BreadcrumbList | Optional product ItemList left out until a guide recommends products. |
-| COMPARISON | none planned | OnlineStore (compact), WebPage, Article, BreadcrumbList | No Product schema: the page compares, it does not sell. |
-| FUNCTIONAL | `/cart/` | WebPage, BreadcrumbList | Apply `<meta name="robots" content="noindex">`. No rich schema. |
+### HOME
 
-FAQPage is not used anywhere: FAQ rich results stopped in 2026-05.
+Full OnlineStore with `logo`, `sameAs`, contact details and address. WebSite carries no `potentialAction` SearchAction because the page plan has no site search page.
 
----
+### PRODUCT
 
-## Product Schema Checklist (PRODUCT)
-
-| Property | Status | Source |
-|----------|--------|--------|
-| `name` | Required, planned | `product-details` section |
-| `description` | Required, planned | `product-details` / `specs-table` sections |
-| `image` | Required, planned | `product-gallery` section (front, back, side) |
-| `sku` | Required, planned | Product data at build |
-| `brand` (Brand) | Required, planned | Own brand only (D2C) |
-| `offers.price` | Required, planned | `product-details` section |
-| `offers.priceCurrency` | Required, planned | Store currency |
-| `offers.availability` | Required, planned | `product-details` stock status |
-| `aggregateRating` | Conditional, not planned | Add when the `reviews` section shows real customer reviews |
-| `review` | Conditional, not planned | Add when individual reviews are displayed |
-| `gtin` / `mpn` | Conditional, not planned | No manufacturer IDs in business records |
-| `color` / `size` | Conditional, not planned | No visible variant attributes in the wireframe |
-
-Product example (the PRODUCT template's Product entity):
+The `reviews` section on `/products/trail-pack/` shows customer ratings and reviews, so `aggregateRating` and `review` are included. Emit them only when the page renders real reviews. Drop both when the product has none.
 
 ```json
 {
-  "@type": "Product",
-  "@id": "[page-url]#product",
-  "name": "[product-name]",
-  "description": "[product-description]",
-  "image": ["[image-url-1]", "[image-url-2]"],
-  "sku": "[sku]",
-  "brand": { "@type": "Brand", "name": "[brand-name]" },
-  "offers": {
-    "@type": "Offer",
-    "@id": "[page-url]#offer",
-    "url": "[page-url]",
-    "price": "[price]",
-    "priceCurrency": "[currency-code]",
-    "availability": "https://schema.org/InStock",
-    "priceValidUntil": "[price-valid-until]",
-    "itemCondition": "https://schema.org/NewCondition"
-  }
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "OnlineStore",
+      "@id": "[site-url]#organization",
+      "name": "[business-name]",
+      "url": "[site-url]"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "[page-url]#webpage",
+      "url": "[page-url]",
+      "name": "[page-name]",
+      "mainEntity": { "@id": "[page-url]#product" },
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+    },
+    {
+      "@type": "Product",
+      "@id": "[page-url]#product",
+      "name": "[product-name]",
+      "description": "[product-description]",
+      "image": ["[image-url-1]", "[image-url-2]", "[image-url-3]"],
+      "sku": "[sku]",
+      "brand": { "@type": "Brand", "name": "[business-name]" },
+      "offers": {
+        "@type": "Offer",
+        "@id": "[page-url]#offer",
+        "url": "[page-url]",
+        "price": "[price]",
+        "priceCurrency": "[currency-code]",
+        "availability": "[availability]",
+        "priceValidUntil": "[price-valid-until]",
+        "itemCondition": "https://schema.org/NewCondition"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "@id": "[page-url]#rating",
+        "ratingValue": "[rating-value]",
+        "reviewCount": "[review-count]"
+      },
+      "review": [
+        {
+          "@type": "Review",
+          "author": { "@type": "Person", "name": "[review-author]" },
+          "reviewRating": { "@type": "Rating", "ratingValue": "[review-rating]" }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
+      ]
+    }
+  ]
 }
 ```
 
-Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrder`). The full graph for every template is in the machine plan below.
+**Product property checklist**
+
+| Property | Status | Source at build |
+|----------|--------|-----------------|
+| name | Required | Stamped: `Trail Pack 32L` (wireframe `product-gallery`) |
+| description | Required | Product catalog |
+| image | Required | Product catalog (front, back, side views per `product-gallery`) |
+| sku | Required | Product catalog |
+| brand | Required | `Spine Outfitters` (D2C own brand) |
+| offers.price | Required | Product catalog |
+| offers.priceCurrency | Required | Product catalog |
+| offers.availability | Required | Live stock status shown in `product-details`, as a schema.org URL (e.g. `https://schema.org/InStock`) |
+| aggregateRating | Conditional | Only when real reviews exist |
+| review | Conditional | Only when individual reviews render |
+| gtin, mpn | Omitted | No manufacturer IDs in the business records |
+| color, size | Omitted | No variant attributes in the wireframe |
+
+### COLLECTION and CATEGORY
+
+CollectionPage plus ItemList. The plan's ItemList carries one ListItem: `[product-url-1]` is stamped to the only planned pack, `/products/trail-pack/`. The build appends one ListItem per product in `product-grid`, with ascending `position`.
+
+### BUYING-GUIDE and COMPARISON
+
+Article with `headline`, `author`, `datePublished`, `image` and `publisher`. No Product schema on comparison pages. The optional buying-guide ItemList is left out because no guide route exists.
+
+### FUNCTIONAL
+
+WebPage plus BreadcrumbList only. Apply `<meta name="robots" content="noindex">` on `/cart/`.
 
 ---
 
@@ -112,26 +152,10 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
 
 | Concern | Applied |
 |---------|---------|
-| Brand in Product | Own brand only (`[brand-name]`) |
-| Offer | One `Offer` per product, no `AggregateOffer` |
-| Seller | Omitted (implied by the store) |
-| Reviews | First-party reviews only, once they exist |
-
----
-
-## Decisions
-
-1. **Store type.** `OnlineStore` comes from `business_schema_type` in the business records. It is an Organization subtype, so it meets the "Organization on every page" rule.
-2. **No SearchAction.** The page plan and wireframes contain no site-search page. A SearchAction target would be invented.
-3. **AggregateRating held back.** The PRODUCT wireframe plans a `reviews` section, but the business records hold no review data. Add `aggregateRating` (`[page-url]#rating`) only when real reviews ship.
-4. **Route tokens stamped.** Every planned route binds `site-url` (`https://spine.example.com`, from `website` in the business records) and `page-url` (`site-url` + route). Other tokens (product data, logo, social links, breadcrumb parent) resolve from facts at build time.
-
----
-
-## Testing Tools
-
-- [Google Rich Results Test](https://search.google.com/test/rich-results)
-- [Schema.org Validator](https://validator.schema.org/)
+| Brand in Product schema | Own brand only (`[business-name]`) |
+| Offer schema | Single Offer per product |
+| Seller property | Omitted (implied) |
+| Review sourcing | First-party reviews only |
 
 ---
 
@@ -146,27 +170,37 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
   "tokens": [
     "site-url",
     "page-url",
+    "page-name",
     "business-name",
+    "business-description",
     "logo-url",
     "instagram-url",
     "facebook-url",
-    "page-name",
+    "email",
+    "phone",
+    "street",
+    "city",
+    "state",
+    "zip",
     "product-name",
     "product-description",
     "image-url-1",
     "image-url-2",
+    "image-url-3",
     "sku",
-    "brand-name",
     "price",
     "currency-code",
+    "availability",
     "price-valid-until",
-    "category-name",
-    "category-url",
+    "rating-value",
+    "review-count",
+    "review-author",
+    "review-rating",
     "product-url-1",
-    "product-url-2",
     "headline",
     "author-name",
-    "date-published"
+    "date-published",
+    "article-image"
   ],
   "templates": {
     "HOME": {
@@ -175,9 +209,20 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "@type": "OnlineStore",
           "@id": "[site-url]#organization",
           "name": "[business-name]",
+          "description": "[business-description]",
           "url": "[site-url]",
-          "logo": "[logo-url]",
-          "sameAs": ["[instagram-url]", "[facebook-url]"]
+          "logo": { "@type": "ImageObject", "url": "[logo-url]" },
+          "sameAs": ["[instagram-url]", "[facebook-url]"],
+          "email": "[email]",
+          "telephone": "[phone]",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "[street]",
+            "addressLocality": "[city]",
+            "addressRegion": "[state]",
+            "postalCode": "[zip]",
+            "addressCountry": "US"
+          }
         },
         {
           "@type": "WebSite",
@@ -199,7 +244,7 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[page-url]" }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
           ]
         }
       ]
@@ -225,27 +270,39 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "@id": "[page-url]#product",
           "name": "[product-name]",
           "description": "[product-description]",
-          "image": ["[image-url-1]", "[image-url-2]"],
+          "image": ["[image-url-1]", "[image-url-2]", "[image-url-3]"],
           "sku": "[sku]",
-          "brand": { "@type": "Brand", "name": "[brand-name]" },
+          "brand": { "@type": "Brand", "name": "[business-name]" },
           "offers": {
             "@type": "Offer",
             "@id": "[page-url]#offer",
             "url": "[page-url]",
             "price": "[price]",
             "priceCurrency": "[currency-code]",
-            "availability": "https://schema.org/InStock",
+            "availability": "[availability]",
             "priceValidUntil": "[price-valid-until]",
             "itemCondition": "https://schema.org/NewCondition"
-          }
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "@id": "[page-url]#rating",
+            "ratingValue": "[rating-value]",
+            "reviewCount": "[review-count]"
+          },
+          "review": [
+            {
+              "@type": "Review",
+              "author": { "@type": "Person", "name": "[review-author]" },
+              "reviewRating": { "@type": "Rating", "ratingValue": "[review-rating]" }
+            }
+          ]
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]/" },
-            { "@type": "ListItem", "position": 2, "name": "[category-name]", "item": "[category-url]" },
-            { "@type": "ListItem", "position": 3, "name": "[product-name]", "item": "[page-url]" }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
@@ -270,15 +327,14 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "@type": "ItemList",
           "@id": "[page-url]#itemlist",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "url": "[product-url-1]" },
-            { "@type": "ListItem", "position": 2, "url": "[product-url-2]" }
+            { "@type": "ListItem", "position": 1, "url": "[product-url-1]" }
           ]
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
@@ -304,15 +360,14 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "@type": "ItemList",
           "@id": "[page-url]#itemlist",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "url": "[product-url-1]" },
-            { "@type": "ListItem", "position": 2, "url": "[product-url-2]" }
+            { "@type": "ListItem", "position": 1, "url": "[product-url-1]" }
           ]
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
@@ -340,13 +395,14 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "headline": "[headline]",
           "author": { "@type": "Person", "name": "[author-name]" },
           "datePublished": "[date-published]",
+          "image": "[article-image]",
           "publisher": { "@id": "[site-url]#organization" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
@@ -374,13 +430,14 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "headline": "[headline]",
           "author": { "@type": "Person", "name": "[author-name]" },
           "datePublished": "[date-published]",
+          "image": "[article-image]",
           "publisher": { "@id": "[site-url]#organization" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
@@ -399,7 +456,7 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]/" },
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
             { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
@@ -410,36 +467,55 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
     "/": {
       "template": "HOME",
       "tokens": {
-        "site-url": "https://spine.example.com",
-        "page-url": "https://spine.example.com/"
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/",
+        "page-name": "Home",
+        "business-name": "Spine Outfitters",
+        "business-description": "Spine Outfitters sells packs and field gear direct to hikers through its own online store.",
+        "logo-url": "https://spine.example.com/logo.png",
+        "instagram-url": "https://instagram.com/spineoutfitters",
+        "facebook-url": "https://facebook.com/spineoutfitters",
+        "email": "support@spine.example.com",
+        "phone": "+1-555-013-6600",
+        "street": "88 Trailhead Road",
+        "city": "Bend",
+        "state": "OR",
+        "zip": "97701"
       }
     },
     "/products/trail-pack/": {
       "template": "PRODUCT",
       "tokens": {
-        "site-url": "https://spine.example.com",
-        "page-url": "https://spine.example.com/products/trail-pack/"
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/products/trail-pack/",
+        "page-name": "Trail Pack",
+        "business-name": "Spine Outfitters",
+        "product-name": "Trail Pack 32L"
       }
     },
     "/collections/packs/": {
       "template": "COLLECTION",
       "tokens": {
-        "site-url": "https://spine.example.com",
-        "page-url": "https://spine.example.com/collections/packs/"
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/collections/packs/",
+        "page-name": "Packs",
+        "business-name": "Spine Outfitters",
+        "product-url-1": "https://spine.example.com/products/trail-pack/"
       }
     },
     "/cart/": {
       "template": "FUNCTIONAL",
       "tokens": {
-        "site-url": "https://spine.example.com",
-        "page-url": "https://spine.example.com/cart/"
+        "site-url": "https://spine.example.com/",
+        "page-url": "https://spine.example.com/cart/",
+        "page-name": "Cart"
       }
     }
   }
 }
 ```
 
-## Sources
+## Schema Sources
 
 <!-- schema-sources:v1 -->
 ```json
@@ -470,3 +546,23 @@ Set `availability` from the live stock status (`InStock`, `OutOfStock`, `PreOrde
   }
 }
 ```
+
+---
+
+## Implementation Notes
+
+1. **Machine plan:** The `## Machine Plan` block is the only machine-read region. Its `templates.<NAME>.graph` is the entity array emitted for routes bound to that template.
+2. **Consistent @id:** The OnlineStore `@id` is always `[site-url]#organization`.
+3. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
+4. **Entity ordering:** The organization entity comes first in each `@graph`, then the entities that reference it.
+5. **Build-time tokens:** Product catalog values (description, images, sku, price, currency, availability, price-valid-until, ratings, reviews) are not in the business records and stay as tokens for the build to fill. Site, page and business values are stamped per route.
+6. **Validation:** After substitution, JSON-encode values and check with the [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
+
+---
+
+## Handoff Notes
+
+- **Deliverable:** Schema recommendations for 7 template types, 4 bound routes
+- **Next Skill:** dev-build-astro
+- **Related:** See `meta-mapping.md` for title, description and H1 values
+- **Notes:** `/cart/` is noindex. Product `aggregateRating` and `review` must be dropped if the Trail Pack has no real reviews at build time.
