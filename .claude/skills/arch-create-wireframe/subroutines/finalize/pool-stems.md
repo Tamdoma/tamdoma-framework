@@ -46,7 +46,7 @@ bun .claude/skills/arch-create-wireframe/scripts/borrow-candidates.ts --evidence
 
 ### Step 2: Write One Sidecar Per Stem
 
-Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the `BORROW_CANDIDATE` lines and the `E/counts.yaml` punished rows (borrow candidates and punished-ban picks), the digest flags in `E/digests.yaml`, the loaded pattern libraries, and every markdown and YAML file under `business_data_path` except `voc/` and `brand/` (the business records). Read each record whole, in parts when it is long. A file list, heading list or excerpt is not a read, and the log cites only records you read. Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
+Read `E/route-facts.yaml`, `E/cards/*.yaml`, `E/counts.yaml`, the `BORROW_CANDIDATE` lines and the `E/counts.yaml` punished rows (borrow candidates and punished-ban picks), the digest flags in `E/digests.yaml`, the loaded pattern libraries, and every markdown and YAML file under `business_data_path` except `voc/` and `brand/` (the business records). Read each record whole in this pass, a rerun included. Read a long record in consecutive parts from its first line to its last, each part starting where the last one ended. A file list, heading list, preview, search, filtered listing or an earlier log's summary is not a read, and the log cites only records you read. Write `W/_section-source-map/<stem>.yaml` per `kit/contracts.md` §Sidecar for every stem in route facts.
 
 Stems:
 
@@ -61,7 +61,7 @@ Sections:
 3. Lock topics follow the lock rule in `kit/contracts.md` §Locks: host an offered, unpunished lock by listing its key in a section's `topics`; waive a not-offered lock (`client_fact`, `ref`) or a punished lock (`lock`, `read` = the page's read, four counts) — the waiver IS the drop. A lock key never needs mapping on a stem whose pages do not hold that lock.
 4. A stem holding a `city_service` page or a page with an area holds `local-area` (`kit/contracts.md` §Local Area).
 5. Section `source_tier` and `source_name` follow `kit/contracts.md` §Source Tiers. A section built from card topics is `consensus` when most winning pages of the read hold its first hosted topic in `E/counts.yaml` (`winners_with` against `usable_page1`), else `rare`.
-6. Each section's `resolution_brief` states what the section resolves on every page of the stem. It states a fact about the business only when a business record states it. Write it in your own words.
+6. Each section's `resolution_brief` states what the section resolves on every page of the stem. It states a fact about the business only when a business record states it, under item 2's record rule: the same fact about the same party, no wider. A brief that names the property types the business serves, its staff or its terms needs a record stating them. Write it in your own words.
 7. Prefer pattern-library ids. Use the same id for the same concept across stems.
 8. `blocks`: choose from the closed list in `libraries/section-patterns.md` §Blocks by its rules.
 
@@ -98,6 +98,7 @@ Never write a brief or a stem list by hand. A page brief carries the sections of
 - [ ] `pool-cards.ts`, `count-topics.ts`, `borrow-candidates.ts` and `assemble-wireframes.ts` exited 0
 - [ ] One sidecar per stem, `home` included, every route in exactly one sidecar
 - [ ] Every card topic hosted or waived, every lock hosted or waived per §Locks
-- [ ] Every hosted claim topic has a business record you read behind it, named in the log's `## Decisions`, every other claim topic is waived naming the record gap, and no hosted topic carries an unbacked claim sub-point
+- [ ] Every business record read whole in this pass, a long one in consecutive parts to its last line
+- [ ] Every hosted claim topic has a business record you read behind it, named in the log's `## Decisions`, every other claim topic is waived naming the record gap, no hosted topic carries an unbacked claim sub-point, and no `resolution_brief` states a business fact wider than its record
 - [ ] Every sidecar has `borrowed_bans`, each pick a candidate line with a rationale; each `punished_bans` pick names a `counts.yaml` row of that page's read with a rationale
 - [ ] Every assemble line is in the log
