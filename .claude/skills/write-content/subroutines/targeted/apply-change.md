@@ -39,6 +39,7 @@ When `applied_annotations_path` is present, the change is every `applied_content
 2. When the entry has `"approved": true`, wrap exactly each `applied_text` in the approved marker from the writer brief, with `client` as who, the annotation `id` as source and the `YYYY-MM-DD` part of the round's `snapshot_pulled_at` as date. Use the own-line form when `applied_text` is the whole block, otherwise the inline form. Text around `applied_text` stays outside the marker.
 3. When a pair's `absent` literal is not on the page, change nothing for that pair and list it in the log's `## Handoff Notes`.
 4. Change nothing else.
+5. Make every page change with `Edit` and write the log with `Write`. Never write either through `Bash`: Bash writes bypass the write hooks.
 
 ## EmDash branch
 
