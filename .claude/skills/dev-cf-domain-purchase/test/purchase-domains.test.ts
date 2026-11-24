@@ -3,7 +3,7 @@
 // (criterion 6). Registrar replies are replayed from test/fixtures/recorded/;
 // negative inputs are hand-written per the Cloudflare OpenAPI (design C6).
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'bun:test';
@@ -1468,6 +1468,37 @@ assert.deepEqual(logFactsContextForLogPath(${JSON.stringify(outputReference)})?.
     ]);
     expect(existsSync(join(dirname(net.ledgerPath), 'purchase-domains.lock'))).toBe(false);
   } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('PB6: a distinct index-write failure surfaces beside the in-flight halt (F3)', async () => {
+  // review-B F3: site-1 buys, site-2's Registrar workflow refuses payment,
+  // and the read-only 09-network directory makes the end-of-run index write
+  // fail with EACCES. The primary halt must keep its outcomes and still
+  // report the independent index error and path.
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'approved', domainStatus: 'planned' }
+  ]);
+  const indexDir: string = join(net.networkRoot, '09-network');
+  mkdirSync(indexDir, { recursive: true });
+  chmodSync(indexDir, 0o555);
+  try {
+    const stub = registrarStub({
+      status: (domain) => ({ status: 200, body: domain === siteDomain('site-2') ? statusFailedEnvelope(domain, DECLINE_ERROR) : statusSucceededFor(domain) })
+    });
+    const halt = await runHalt(net, stub, 'CF_REGISTRATION_REJECTED');
+    expect((halt.site_outcomes ?? []).map((o) => [o.site_id, o.result])).toEqual([
+      ['site-1', 'done'],
+      ['site-2', 'failed']
+    ]);
+    expect(halt.message).toContain('EACCES');
+    expect(halt.message).toContain('09-network');
+    expect(String(halt.context.purchase_index_error)).toContain('purchase-index');
+    expect(existsSync(join(dirname(net.ledgerPath), 'purchase-domains.lock'))).toBe(false);
+  } finally {
+    chmodSync(indexDir, 0o755);
     rmSync(net.root, { recursive: true, force: true });
   }
 });
