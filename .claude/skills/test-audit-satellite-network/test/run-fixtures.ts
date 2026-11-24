@@ -2806,7 +2806,7 @@ async function run(): Promise<CaseResult[]> {
     // stale so the payload-hash leg reports STALE_PAYLOAD_DETECTED.
     rebindRecordDist(fixture.site1);
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
-  }));
+  }, 'dist_tree_hash'));
 
   // one-build-freshness-rule criterion 1: a hashed input changed after build
   // halts the comparison with BUILD_INPUTS_STALE naming site, key and route,
