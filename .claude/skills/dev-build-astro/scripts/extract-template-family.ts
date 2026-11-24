@@ -626,6 +626,7 @@ function derivePage(
     if (bound && role !== undefined) {
       const deriveCtx = {
         page: page.slug,
+        pageKind,
         file: page.relFile,
         role,
         cid,

@@ -71,6 +71,7 @@ export interface Misfit {
 
 export interface DeriveContext {
   page: string;
+  pageKind?: 'template' | 'custom';
   file: string;
   role: string;
   cid: string;
@@ -680,10 +681,8 @@ export function deriveBoundEntry(
   const lastItem = itemPositions.length === 0 ? -1 : Math.max(...itemPositions);
   const claimableText = (unit: WriterUnit): boolean =>
     unit.kind === 'paragraph' || unit.kind === 'list-line' || unit.kind === 'table-row' || unit.kind === 'quote' || unit.kind === 'group-label'
-    // A mid-level heading no collection bound folds into a scalar prop
-    // (about-story: the "Our Network" H3 over an unbound list reads as
-    // prose). Section-level H1/H2 stay heading-only.
-    || (unit.kind === 'heading' && (unit.level ?? 3) >= 3);
+    // An unclaimed subheading can be part of custom prose, as in about-story.
+    || (ctx.pageKind === 'custom' && unit.kind === 'heading' && (unit.level ?? 3) >= 3);
 
   for (const prop of scalarProps) {
     const candidates = candidatesOf.get(prop.name)?.units ?? [];
