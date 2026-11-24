@@ -162,7 +162,6 @@ bun .claude/skills/_shared/scripts/image-slot-assignment.ts check \
 Map each returned `SlotGap` to the halt table:
 
 - `missing`, `suggestion_only`, `empty_plural`, `empty_pool` -> `IMAGE_SLOT_UNASSIGNED: page <page> section <section> slot <slot>: <code>`
-- `shared_identity` -> `IMAGE_SLOT_SHARED_IDENTITY: page <page> section <section> slot <slot>`
 
 The recheck verifies every manifest-declared slot independent of `requiresImage`; `requiresImage` absent stays a skip only for slots the manifest never declared. When no `assignment-manifest.json` exists, this step is skipped and pre-assignment runs stay legal.
 
@@ -208,7 +207,6 @@ Re-running this phase on already-wired data files must produce byte-identical ou
 | `IMAGE_PROP_UNSAFE_PATH` | A normalized path contains traversal, protocol-relative, data, JavaScript, or external URL syntax. |
 | `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH` | Satellite image manifest `_schema_version` major is not supported. |
 | `IMAGE_SLOT_UNASSIGNED` | A manifest-declared slot has no wired bytes (`<code>` preserves the checker gap: `missing`, `suggestion_only`, `empty_plural`, `empty_pool`). |
-| `IMAGE_SLOT_SHARED_IDENTITY` | One `source_identity` is bound to the same slot on two pages. |
 | `IMAGE_SLOT_RECHECK_FAILED` | The shared slot checker could not run or returned unparseable/malformed output. |
 
 ## Validation
@@ -219,6 +217,6 @@ Re-running this phase on already-wired data files must produce byte-identical ou
 - [ ] Website/landing-page paths compose existing media helpers.
 - [ ] Satellite paths are staged by the local narrow primitive only.
 - [ ] `.render-coverage-report.json` includes `renderCoverage.imagePropWiring`.
-- [ ] When `assignment-manifest.json` exists, manifest-declared slots recheck clean: no `IMAGE_SLOT_UNASSIGNED`, no `IMAGE_SLOT_SHARED_IDENTITY`.
+- [ ] When `assignment-manifest.json` exists, manifest-declared slots recheck clean: no `IMAGE_SLOT_UNASSIGNED`.
 
 When `offer_slug` is bound, the default map is `<output_path>/public/offers/<slug>/site-media-map.json`. Forward the same `offer_slug` to map, publish and check. An explicit `site_media_map_path` overrides that default and must be forwarded as `--map-path` to all three commands.

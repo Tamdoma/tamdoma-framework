@@ -1,21 +1,20 @@
 #!/usr/bin/env bun
 // Image-slot assignment stage (image-slot-assignment leaf, plan D1+D7).
 //
-// assign resolves every declared image slot on every instantiated page into
+// assign resolves every reviewed image fill on every instantiated page into
 // <compositions_dir>/assignment-manifest.json and normalizes a section's
 // singular image with media_path to images: [{slot: 'image', media_path}] in
-// the composition file. Reviewed composition media_path values are kept
+// the composition file. Only reviewed fills write manifest slots: a custom
+// section's media_path or a template member's by_page media_path, each kept
 // verbatim and recorded with the hash of the real file bytes and
-// pool_revision 'reviewed'; every other declared slot is pool-picked from the
-// photo map (deterministic: entries sorted by source_path, first unclaimed
-// per slot name, so one source_identity never repeats for a slot across
-// entities; logos are never picked). check is the single gap predicate over
-// both domains: composition files (media_path fills, manifest fills) and
-// wired data (src fills under src/data), reporting missing, suggestion_only,
-// empty_plural, empty_pool and shared_identity gaps.
+// pool_revision 'reviewed'. An unfilled declared slot gains no manifest
+// entry and no derived image; check reports it as the gap it is. check is
+// the single gap predicate over both domains: composition files (media_path
+// fills, manifest fills) and wired data (src fills under src/data),
+// reporting missing, suggestion_only, empty_plural and empty_pool gaps.
 //
 // Usage:
-//   image-slot-assignment.ts assign --compositions <dir> [--writer-manifest <file>] [--secondary <file>] --pool-map <file>
+//   image-slot-assignment.ts assign --compositions <dir> [--writer-manifest <file>] [--secondary <file>]
 //   image-slot-assignment.ts check  --compositions <dir> [--data <dir>] [--pool-map <file>]
 //
 // assign prints {manifest_path, assigned, gaps} and exits 0 on success (gaps
@@ -55,11 +54,10 @@ export interface SlotAssignment {
 
 export interface AssignmentManifest {
   revision: string;
-  pool_revision: string;
   slots: SlotAssignment[];
 }
 
-export type SlotGapCode = 'missing' | 'suggestion_only' | 'empty_plural' | 'empty_pool' | 'shared_identity';
+export type SlotGapCode = 'missing' | 'suggestion_only' | 'empty_plural' | 'empty_pool';
 
 export interface SlotGap {
   page: string;
@@ -70,7 +68,7 @@ export interface SlotGap {
 
 export interface AssignInput {
   compositions_dir: string;
-  pool_map_path: string;
+  pool_map_path?: string; // ignored: assign never reads the pool map
   writer_manifest_path?: string;
   secondary_path?: string;
 }
@@ -211,7 +209,7 @@ const manifestPathOf = (compositionsDir: string): string => join(compositionsDir
 
 const loadManifest = (compositionsDir: string): AssignmentManifest => {
   const file = manifestPathOf(compositionsDir);
-  if (!existsSync(file)) return { revision: '', pool_revision: '', slots: [] };
+  if (!existsSync(file)) return { revision: '', slots: [] };
   const data = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
   const slots = Array.isArray(data.slots) ? data.slots.flatMap((s): SlotAssignment[] => {
     if (!isRecord(s) || !isRecord(s.assigned)) return [];
@@ -230,7 +228,6 @@ const loadManifest = (compositionsDir: string): AssignmentManifest => {
   }) : [];
   return {
     revision: typeof data.revision === 'string' ? data.revision : '',
-    pool_revision: typeof data.pool_revision === 'string' ? data.pool_revision : '',
     slots,
   };
 };
@@ -271,8 +268,6 @@ const manifestRevision = (slots: SlotAssignment[]): string => {
 
 export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
   const compositionsDir = resolve(input.compositions_dir);
-  const poolMap = readPoolMap(resolve(input.pool_map_path));
-
   const { custom, templates } = loadDocs(compositionsDir);
 
   // Templates expand through resolveFamilies only, and a template in the tree
@@ -331,11 +326,6 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
     if (changed) writeFileSync(doc.file, JSON.stringify(doc.data, null, 2) + '\n', 'utf8');
   }
 
-  // Pool picks: entries sorted by source_path (map already sorts), logos never
-  // picked. claimKey is the slot name alone: the same slot name on different
-  // entities never repeats a source_identity.
-  const eligible = poolMap.entries.filter((e) => e.kind !== 'logo');
-  const claimed = new Set<string>();
   const seen = new Set<string>();
   const slots: SlotAssignment[] = [];
 
@@ -366,9 +356,6 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
           if (decl.fill !== null && doc.templateType === null) {
             // Reviewed assignment: media_path verbatim, real bytes hashed.
             const bytes = resolveMediaBytes(decl.fill, compositionsDir);
-            const rel = decl.fill.startsWith('/') ? decl.fill.slice(1) : decl.fill;
-            const relSet = new Set(eligible.map((e) => e.source_path));
-            if (relSet.has(rel)) claimed.add(decl.slot + '|' + rel);
             if (bytes === null) throw new Error('SITE_MEDIA_DERIVATIVE_MISSING:' + page + ':' + sectionId + ':' + decl.slot + ':' + decl.fill);
             slots.push({
               page,
@@ -378,21 +365,12 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
             });
             continue;
           }
-          const pick = eligible.find((e) => !claimed.has(decl.slot + '|' + e.source_path));
-          if (pick === undefined) continue;
-          claimed.add(decl.slot + '|' + pick.source_path);
-          slots.push({
-            page,
-            section: sectionId,
-            slot: decl.slot,
-            assigned: { source_identity: pick.source_path, derivative_hash: pick.output_hash, pool_revision: poolMap.revision },
-          });
         }
       }
     }
   }
 
-  const manifest: AssignmentManifest = { revision: manifestRevision(slots), pool_revision: poolMap.revision, slots };
+  const manifest: AssignmentManifest = { revision: manifestRevision(slots), slots };
   writeFileSync(manifestPathOf(compositionsDir), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   return manifest;
 };
@@ -414,7 +392,6 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
   const manifest = loadManifest(compositionsDir);
   const byKey = new Map(manifest.slots.map((s) => [s.page + '|' + s.section + '|' + s.slot, s]));
   const gaps: SlotGap[] = [];
-  const fills: { page: string; section: string; slot: string; identity: string }[] = [];
 
   for (const doc of [...custom.map((c) => c.doc), ...templates.map((t) => { t.doc.entities = t.pages; return t.doc; })]) {
     for (const page of doc.entities) {
@@ -427,9 +404,6 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
         }
         for (const decl of decls) {
           const manifestEntry = byKey.get(page + '|' + sectionId + '|' + decl.slot);
-          if (manifestEntry !== undefined && manifestEntry.assigned.pool_revision !== 'reviewed') {
-            fills.push({ page, section: sectionId, slot: decl.slot, identity: manifestEntry.assigned.source_identity });
-          }
           if (doc.templateType !== null) {
             if (decl.byPage !== null && manifestEntry === undefined) {
               // A member absent from by_page is always missing, regardless of
@@ -463,22 +437,6 @@ const checkComposition = (compositionsDir: string, poolEligible: number | null):
     }
   }
 
-  return [...gaps, ...sharedIdentityGaps(fills)];
-};
-
-const sharedIdentityGaps = (
-  fills: { page: string; section: string; slot: string; identity: string }[],
-): SlotGap[] => {
-  const bySlotIdentity = new Map<string, { page: string; section: string; slot: string }[]>();
-  for (const f of fills) {
-    const key = f.slot + '|' + f.identity;
-    bySlotIdentity.set(key, [...(bySlotIdentity.get(key) ?? []), f]);
-  }
-  const gaps: SlotGap[] = [];
-  for (const bound of bySlotIdentity.values()) {
-    if (new Set(bound.map((f) => f.page)).size < 2) continue;
-    for (const f of bound) gaps.push({ page: f.page, section: f.section, slot: f.slot, code: 'shared_identity' });
-  }
   return gaps;
 };
 
@@ -540,32 +498,15 @@ const checkWired = (compositionsDir: string, dataDir: string): SlotGap[] => {
   walk(dataDir);
 
   const manifest = loadManifest(compositionsDir);
-  const { custom } = loadDocs(compositionsDir);
   const manifestRoute = (page: string): string =>
     page === 'home' || page === 'homepage' || page === 'index' ? '/' : '/' + page + '/';
-  // Wired shared_identity exempts reviewed fills: custom composition
-  // media_path slots and manifest slots carrying pool_revision 'reviewed'.
-  const reviewedKeys = new Set<string>([
-    ...custom.flatMap(({ slug, doc }) => {
-      const route = manifestRoute(slug);
-      return doc.sections.flatMap((section, index) => compositionDecls(section).decls
-        .filter((decl) => decl.fill !== null)
-        .map((decl) => route + '|' + sectionIdOf(section, index) + '|' + decl.slot));
-    }),
-    ...manifest.slots
-      .filter((m) => m.assigned.pool_revision === 'reviewed')
-      .map((m) => manifestRoute(m.page) + '|' + m.section + '|' + m.slot),
-  ]);
   const gaps: SlotGap[] = [];
   for (const d of declaredSections.values()) {
     gaps.push({ page: d.route, section: d.section, slot: 'image', code: 'empty_plural' });
   }
-  const fills: { page: string; section: string; slot: string; identity: string }[] = [];
   for (const w of wiredSlots) {
     if (w.src === '') {
       gaps.push({ page: w.route, section: w.section, slot: w.slot, code: 'missing' });
-    } else if (!reviewedKeys.has(w.route + '|' + w.section + '|' + w.slot)) {
-      fills.push({ page: w.route, section: w.section, slot: w.slot, identity: w.src });
     }
   }
   const wiredKeys = new Set(wiredSlots.map((w) => w.route + '|' + w.section + '|' + w.slot));
@@ -574,7 +515,7 @@ const checkWired = (compositionsDir: string, dataDir: string): SlotGap[] => {
     if (wiredKeys.has(route + '|' + m.section + '|' + m.slot)) continue;
     gaps.push({ page: m.page, section: m.section, slot: m.slot, code: 'missing' });
   }
-  return [...gaps, ...sharedIdentityGaps(fills)];
+  return gaps;
 };
 
 export const checkImageSlots = (input: CheckInput): SlotGap[] => {
@@ -597,7 +538,7 @@ export const checkImageSlots = (input: CheckInput): SlotGap[] => {
 
 const usage = (): void => {
   process.stderr.write(
-    'usage: image-slot-assignment.ts assign --compositions <dir> [--writer-manifest <file>] [--secondary <file>] --pool-map <file>\n' +
+    'usage: image-slot-assignment.ts assign --compositions <dir> [--writer-manifest <file>] [--secondary <file>]\n' +
     '         (--writer-manifest and --secondary are required when templates/ holds compositions)\n' +
     '       image-slot-assignment.ts check --compositions <dir> [--data <dir>] [--pool-map <file>]\n',
   );
@@ -622,17 +563,16 @@ const main = (): void => {
   const [sub, ...rest] = process.argv.slice(2);
   try {
     if (sub === 'assign') {
-      const flags = parseFlags(rest, ['--compositions', '--writer-manifest', '--secondary', '--pool-map'], ['--compositions', '--pool-map']);
+      const flags = parseFlags(rest, ['--compositions', '--writer-manifest', '--secondary'], ['--compositions']);
       const input: AssignInput = {
         compositions_dir: flags.get('--compositions') as string,
-        pool_map_path: flags.get('--pool-map') as string,
       };
       const wm = flags.get('--writer-manifest');
       if (wm !== undefined) input.writer_manifest_path = wm;
       const sec = flags.get('--secondary');
       if (sec !== undefined) input.secondary_path = sec;
       const manifest = assignImageSlots(input);
-      const gaps = checkImageSlots({ compositions_dir: input.compositions_dir, pool_map_path: input.pool_map_path });
+      const gaps = checkImageSlots({ compositions_dir: input.compositions_dir });
       process.stdout.write(JSON.stringify({ manifest_path: manifestPathOf(resolve(input.compositions_dir)), assigned: manifest.slots.length, gaps: gaps.length }) + '\n');
     } else if (sub === 'check') {
       const flags = parseFlags(rest, ['--compositions', '--data', '--pool-map'], ['--compositions']);

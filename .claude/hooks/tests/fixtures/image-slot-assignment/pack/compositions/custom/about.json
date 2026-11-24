@@ -18,7 +18,8 @@
       "shape": "hero",
       "image": {
         "slot": "image",
-        "suggestion": "studio team photo"
+        "suggestion": "studio team photo",
+        "media_path": "/.spec/shared/business/media/photos/team.jpg"
       },
       "background": "",
       "decorations": [],

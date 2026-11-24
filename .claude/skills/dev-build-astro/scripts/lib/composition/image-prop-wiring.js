@@ -26,7 +26,6 @@ const { spawnSync } = require('child_process');
 //     --compositions <compositionMapsPath> --data <projectPath>/src/data
 // and maps every returned SlotGap onto the wiring halt table:
 //   missing / suggestion_only / empty_plural / empty_pool -> IMAGE_SLOT_UNASSIGNED
-//   shared_identity -> IMAGE_SLOT_SHARED_IDENTITY
 // The recheck verifies manifest-declared slots independent of requiresImage;
 // requiresImage stays the skip rule only for slots the manifest never declared.
 // Absent manifest = pre-assignment run, the recheck is skipped and the
@@ -187,11 +186,7 @@ function runImageSlotRecheck({ compositionMapsPath, projectPath, strict, violati
       continue;
     }
     const label = 'page ' + gap.page + ' section ' + gap.section + ' slot ' + gap.slot;
-    if (gap.code === 'shared_identity') {
-      recordImageMessage('IMAGE_SLOT_SHARED_IDENTITY: ' + label, strict, violations, warnings);
-    } else {
-      recordImageMessage('IMAGE_SLOT_UNASSIGNED: ' + label + ': ' + gap.code, strict, violations, warnings);
-    }
+    recordImageMessage('IMAGE_SLOT_UNASSIGNED: ' + label + ': ' + gap.code, strict, violations, warnings);
   }
 }
 
