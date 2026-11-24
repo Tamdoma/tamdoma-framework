@@ -63,6 +63,7 @@ import {
   type RepeatGroup,
   type TextEntry,
 } from '../../_shared/libraries/network-text';
+import { checkPageEvidence } from '../../_shared/libraries/page-evidence';
 import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import {
@@ -637,40 +638,42 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   if (existsSync(evidenceFile)) {
     try {
       evidence = JSON.parse(readFileSync(evidenceFile, 'utf8')) as EvidenceDoc;
-    } catch (error) {
-      add(buckets, site, slug, 'evidence_missing', 'unreadable evidence: ' + (error as Error).message);
+    } catch {
+      evidence = null;
     }
-  } else {
-    add(buckets, site, slug, 'evidence_missing', evidenceFile);
   }
-  if (evidence !== null && evidence.slug !== undefined && evidence.slug !== slug) {
-    add(buckets, site, slug, 'evidence_slug_mismatch', String(evidence.slug));
+  const check = checkPageEvidence({ slug, evidencePath: evidenceFile, pageBodySha256: bodyHash });
+  for (const reason of check.reasons) {
+    switch (reason) {
+      case 'evidence_missing':
+        add(buckets, site, slug, 'evidence_missing', 'evidence_missing');
+        break;
+      case 'slug_mismatch':
+        add(buckets, site, slug, 'evidence_slug_mismatch', String(check.doc?.slug ?? slug));
+        break;
+      case 'generation_missing':
+        add(buckets, site, slug, 'generation_missing', slug);
+        break;
+      case 'body_hash_mismatch':
+        add(buckets, site, slug, 'body_hash_mismatch', 'evidence body_sha256 stale: body=' + bodyHash);
+        break;
+      case 'anchor_judgment_body_mismatch':
+        add(buckets, site, slug, 'anchor_judgment_body_mismatch', 'evidence anchor_judgments_body_sha256 stale: body=' + bodyHash);
+        break;
+      case 'page_unreadable':
+        add(buckets, site, slug, 'page_unreadable', slug);
+        break;
+    }
   }
-  if (evidence !== null && (typeof evidence.meta_description !== 'string' || evidence.meta_description.length === 0)) {
-    add(buckets, site, slug, 'meta_description_missing_or_invalid', 'meta_description');
-  }
-  if (evidence !== null && evidence.claim_bindings !== undefined && !Array.isArray(evidence.claim_bindings)) {
-    add(buckets, site, slug, 'claim_bindings_missing', slug);
-  }
-  if (evidence !== null && evidence.topic_bindings !== undefined && !Array.isArray(evidence.topic_bindings)) {
-    add(buckets, site, slug, 'topic_bindings_missing', slug);
-  }
-  // A hand-written evidence draft never carries the assembly-stamped
-  // generation block; finalize requires it, so the gate flags it here and
-  // the repair lane reruns assembly to produce the committed form.
-  if (evidence !== null && evidence.generation === undefined) {
-    add(buckets, site, slug, 'generation_missing', slug);
-  }
+  if (!check.ok) evidence = null;
 
   const staleGen = [
-    ...(evidence !== null && evidence.generation?.body_sha256 !== bodyHash ? ['evidence'] : []),
     ...(entry.generation.body_sha256 !== bodyHash ? ['manifest'] : []),
   ];
   if (staleGen.length > 0) {
     add(buckets, site, slug, 'body_hash_mismatch', staleGen.join(',') + ' body_sha256 stale: body=' + bodyHash);
   }
   const staleJudgments = [
-    ...(evidence !== null && evidence.anchor_judgments_body_sha256 !== bodyHash ? ['evidence'] : []),
     ...(entry.anchor_judgments_body_sha256 !== bodyHash ? ['manifest'] : []),
   ];
   if (staleJudgments.length > 0) {
