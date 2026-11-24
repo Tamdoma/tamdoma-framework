@@ -59,9 +59,20 @@ test('link finding: only non-underlined low-contrast body links fail', () => {
 
     const fails = report.findings.filter((finding) => finding.state === 'fail');
     const excerpts = [...new Set(fails.map((finding) => finding.excerpt))].sort();
-    expect(excerpts).toEqual(['a low-contrast link', 'an undetectable link']);
+    expect(excerpts).toEqual(['a low-contrast link', 'a near-cutoff link', 'an undetectable link']);
     // Two viewports, light scheme only: each violating link reports once per viewport.
-    expect(fails.length).toBe(4);
+    const nearFailing = fails.filter(
+      (f) => f.selector.startsWith('a') && f.excerpt === 'a near-cutoff link',
+    );
+    expect(nearFailing.length).toBe(2);
+    for (const f of nearFailing) {
+      expect(f.state).toBe('fail');
+      expect(f.threshold).toBe(3);
+      expect(f.ratio).toBeLessThan(3);
+      expect(f.reason).toContain('underline');
+      expect(f.producer).toBe('emit-section-components');
+    }
+    expect(fails.length).toBe(6);
     for (const finding of fails) {
       expect(finding.route).toBe('/');
       expect(finding.selector).toContain('a');
