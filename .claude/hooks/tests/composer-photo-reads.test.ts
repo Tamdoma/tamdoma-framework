@@ -341,7 +341,8 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
     expect(repaired.code, 'repair exited ' + repaired.code + ': ' + repaired.stderr + repaired.stdout).toBe(0);
     const items = emittedItems(path.join(scratch.root, repairDir));
     expect(items.length).toBe(2);
-    const item = items[0]!;
+    const item = items.find((i) => i.unit_id === 'home')!;
+    const landingItem = items.find((i) => i.unit_id === 'landing')!;
     expect(item.repair?.kind).toBe('missing_slots');
     expect(item.photo_map_path).toBe(PHOTO_MAP);
     expect(item.photo_notes_path).toBe(PHOTO_NOTES);
@@ -350,7 +351,7 @@ describe('P3: batch lanes emit the photo keys and check-batch-reads enforces the
     expect(item.source_paths).toEqual([PHOTO_MAP, PHOTO_NOTES]);
     // An explicit empty audit list owns the declaration too: the planner's
     // stale notes path does not resurrect.
-    expect(items[1]!.source_paths).toEqual([]);
+    expect(landingItem.source_paths).toEqual([]);
     expect(checkReads(items).code).toBe(0);
   });
 });
@@ -373,10 +374,10 @@ describe('P4: the declared photo paths pass the business-read guard', () => {
     process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(scratch.root, '.spec');
     process.chdir(scratch.root);
     resetRepoRootCache();
+    const env = { CLAUDE_PROJECT_DIR: scratch.root, TAMDOMA_TEST_SPEC_ROOT: path.join(scratch.root, '.spec') };
     try {
       openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), buildDeclaredOutputAuthority(handoffRel, handoff));
       try {
-        const env = { CLAUDE_PROJECT_DIR: scratch.root, TAMDOMA_TEST_SPEC_ROOT: path.join(scratch.root, '.spec') };
         for (const declared of [PHOTO_MAP, PHOTO_NOTES]) {
           const allowed = runCliHook('pretool/pretool-read.ts',
             { tool_name: 'Read', tool_input: { file_path: declared.slice(1) }, cwd: scratch.root, agent_id: 'composer-photo-reads-agent' },
@@ -388,24 +389,25 @@ describe('P4: the declared photo paths pass the business-read guard', () => {
           { cwd: scratch.root, env });
         expect(refused.exitCode).toBe(2);
         expect(refused.stdout + '\n' + refused.stderr).toContain('business-read-undeclared');
-        // The repair handoff's window admits the README the audit declared
-        // after prep, carried through the manifest join on source_paths.
-        const repairFile = fs.readdirSync(path.join(scratch.root, 'handoffs-repair'))
-          .filter((f) => f.endsWith('.json'))
-          .map((f) => path.join(scratch.root, 'handoffs-repair', f))[0]!;
-        const repairHandoff = JSON.parse(fs.readFileSync(repairFile, 'utf8')) as Parameters<typeof buildDeclaredOutputAuthority>[1];
-        const repairRel = '/' + path.relative(scratch.root, repairFile);
-        openDeclaredOutputWindow(normalizeRepoRelative(repairRel), buildDeclaredOutputAuthority(repairRel, repairHandoff));
-        try {
-          const notes = runCliHook('pretool/pretool-read.ts',
-            { tool_name: 'Read', tool_input: { file_path: PHOTO_NOTES.slice(1) }, cwd: scratch.root, agent_id: 'composer-photo-reads-agent' },
-            { cwd: scratch.root, env });
-          expect(notes.exitCode, 'repair-unit notes read stderr=' + notes.stderr.slice(0, 400)).toBe(0);
-        } finally {
-          closeDeclaredOutputWindow(normalizeRepoRelative(repairRel));
-        }
       } finally {
         closeDeclaredOutputWindow(normalizeRepoRelative(handoffRel));
+      }
+      // The repair handoff's window alone admits the README the audit declared
+      // after prep, carried through the manifest join on source_paths.
+      const repairFile = fs.readdirSync(path.join(scratch.root, 'handoffs-repair'))
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => path.join(scratch.root, 'handoffs-repair', f))
+        .find((f) => (JSON.parse(fs.readFileSync(f, 'utf8')) as BatchHandoff).work?.items?.[0]?.unit_id === 'home')!;
+      const repairHandoff = JSON.parse(fs.readFileSync(repairFile, 'utf8')) as Parameters<typeof buildDeclaredOutputAuthority>[1];
+      const repairRel = '/' + path.relative(scratch.root, repairFile);
+      openDeclaredOutputWindow(normalizeRepoRelative(repairRel), buildDeclaredOutputAuthority(repairRel, repairHandoff));
+      try {
+        const notes = runCliHook('pretool/pretool-read.ts',
+          { tool_name: 'Read', tool_input: { file_path: PHOTO_NOTES.slice(1) }, cwd: scratch.root, agent_id: 'composer-photo-reads-agent' },
+          { cwd: scratch.root, env });
+        expect(notes.exitCode, 'repair-unit notes read stderr=' + notes.stderr.slice(0, 400)).toBe(0);
+      } finally {
+        closeDeclaredOutputWindow(normalizeRepoRelative(repairRel));
       }
     } finally {
       resetRepoRootCache();
