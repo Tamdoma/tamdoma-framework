@@ -26,6 +26,7 @@ import {
   BODY_LINK_SENTINEL,
   bodyLinks,
   parseMarkdownDocument,
+  sha256,
   type FrontmatterValue,
   type JsonValue,
 } from '../../write-satellite-content/scripts/content-weaver-contract.ts';
@@ -38,10 +39,10 @@ export type EditFinding = { kind: string; page: string; detail: string };
 type WebsitePage = { kind: 'website'; sha256: string; frontmatter: string; section_ids: string[]; section_marker_lines: number[]; blank_sections: string[]; metadata_delimiters: number; approved_spans: string[] };
 type LandingPage = { kind: 'landing'; headings: string[]; page_titles: string[] };
 type PitchPage = { kind: 'pitch'; structure: JsonValue; empty_prose: string[] };
-type SatelliteBody = { kind: 'satellite-body'; sentinel_count: number; link_targets: string[] };
+type SatelliteBody = { kind: 'satellite-body'; sentinel_count: number; link_targets: string[]; body_sha256: string };
 type SatellitePage = { kind: 'satellite-page'; title: FrontmatterValue };
 export type PageInvariants = WebsitePage | LandingPage | PitchPage | SatelliteBody | SatellitePage;
-export type LaneRecord = { lane: ReviewLane; pages: Record<string, PageInvariants>; input_hashes?: Record<string, string> };
+export type LaneRecord = { lane: ReviewLane; pages: Record<string, PageInvariants>; input_hashes?: Record<string, string>; scope?: string[] };
 
 const LANES: readonly ReviewLane[] = ['website', 'landing', 'pitch', 'satellite'];
 const CONSTANTS_DIR: string = join(import.meta.dir, '..', '..', '_shared', 'constants');
@@ -116,6 +117,7 @@ const satelliteBody = (text: string): SatelliteBody => ({
   kind: 'satellite-body',
   sentinel_count: text.split(BODY_LINK_SENTINEL).length - 1,
   link_targets: [...new Set(bodyLinks(text).map((link) => link.target_url))].sort(),
+  body_sha256: sha256(text),
 });
 
 const satellitePage = (text: string): SatellitePage => ({
@@ -291,6 +293,24 @@ export function compareLane(before: LaneRecord, after: LaneRecord): EditFinding[
       ? [{ kind: 'page_missing', page, detail: 'present in before record, absent now' }]
       : comparePage(page, invariants, current);
   });
+  // Scoped satellite records hash-compare only bodies outside the scope:
+  // the scan key '<site>/bodies/<slug>' maps to the unit id '<site>/<slug>'.
+  // Legacy entries written before body_sha256 existed compare to nothing.
+  if (before.lane === 'satellite' && before.scope !== undefined) {
+    const scope: ReadonlySet<string> = new Set(before.scope);
+    findings.push(
+      ...Object.entries(before.pages).flatMap(([page, invariants]) => {
+        if (invariants.kind !== 'satellite-body' || scope.has(page.replace('/bodies/', '/'))) return [];
+        const recorded: string | undefined = invariants.body_sha256;
+        if (recorded === undefined) return [];
+        const current: PageInvariants | undefined = after.pages[page];
+        const afterHash: string | undefined = current?.kind === 'satellite-body' ? current.body_sha256 : undefined;
+        return recorded === afterHash
+          ? []
+          : [{ kind: 'body_changed_outside_scope', page, detail: `before=${recorded} after=${afterHash ?? 'missing'}` }];
+      }),
+    );
+  }
   if (before.lane !== 'website') return findings;
   if (before.input_hashes === undefined) throw new Error('website before record has no input_hashes');
   if (after.input_hashes === undefined) throw new Error('website after record has no input_hashes');
@@ -306,6 +326,29 @@ export function compareLane(before: LaneRecord, after: LaneRecord): EditFinding[
     });
   return [...findings, ...inputFindings];
 }
+
+// Satellite --units ids are '<site>/<slug>', the site split at the FIRST
+// slash so nested slugs resolve. An id resolves when the body file exists AND
+// the site's weave-manifest.json lists the slug in pages[]. Validation only:
+// the scan records every body in or out of scope, so nothing filters here.
+// Any gap throws, the same fail-closed posture as resolveSelection.
+const validateSatelliteUnits = (target: string, ids: string[]): void => {
+  for (const id of ids) {
+    const slash: number = id.indexOf('/');
+    if (slash === -1) throw new Error(`satellite unit '${id}' has no <site>/<slug> slash`);
+    const site: string = id.slice(0, slash);
+    const slug: string = id.slice(slash + 1);
+    const contentDir: string = join(target, site, '04-content');
+    const bodyPath: string = join(contentDir, 'bodies', `${slug}.body.md`);
+    if (!existsSync(bodyPath)) throw new Error(`satellite unit '${id}' body file missing: ${bodyPath}`);
+    const manifestPath: string = join(contentDir, 'weave-manifest.json');
+    if (!existsSync(manifestPath)) throw new Error(`satellite unit '${id}' site has no weave-manifest: ${manifestPath}`);
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { pages?: { slug?: unknown }[] };
+    if (!(manifest.pages ?? []).some((page) => page.slug === slug)) {
+      throw new Error(`satellite unit '${id}' slug absent from ${manifestPath} pages[]`);
+    }
+  }
+};
 
 // --units ids bind to manifest.yaml beside the target: units[].unit_id ->
 // units[].path, and that path is the scan key (output_dir-relative, target IS
@@ -504,21 +547,32 @@ if (import.meta.main) {
     console.error(usage);
     process.exit(2);
   }
-  if (ids !== undefined && lane !== 'website') {
-    throw new Error(`--units is only defined for the website lane, got '${lane}'`);
+  if (ids !== undefined && lane !== 'website' && lane !== 'satellite') {
+    throw new Error(`--units is only defined for the website and satellite lanes, got '${lane}'`);
   }
-  const selection: ReadonlySet<string> | undefined = ids === undefined ? undefined : resolveSelection(target, ids);
+  if (ids !== undefined && lane === 'satellite') validateSatelliteUnits(target, ids);
+  const selection: ReadonlySet<string> | undefined = ids === undefined || lane !== 'website' ? undefined : resolveSelection(target, ids);
   const current: LaneRecord = recordLane(lane as ReviewLane, target, selection);
   if (command === 'record') {
     if (lane === 'website') {
       const missingSpec: string | undefined = collectWebsiteInputs(target).missing_specs[0];
       if (missingSpec !== undefined) throw new Error(`spec_path ${missingSpec} does not resolve to an existing file`);
     }
-    writeFileSync(recordPath, `${JSON.stringify(current, null, 2)}\n`);
+    const record: LaneRecord =
+      lane === 'satellite' && ids !== undefined ? { ...current, scope: [...ids].sort() } : current;
+    writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
     process.exit(0);
   }
+  const beforeRecord: LaneRecord = JSON.parse(readFileSync(recordPath, 'utf8')) as LaneRecord;
+  if (lane === 'satellite' && ids !== undefined) {
+    const scope: readonly string[] = beforeRecord.scope ?? [];
+    const same: boolean = ids.length === scope.length && ids.every((id) => scope.includes(id));
+    if (!same) {
+      throw new Error(`--units [${ids.join(',')}] differs from the before record scope [${scope.join(',')}]`);
+    }
+  }
   const findings: EditFinding[] = [
-    ...compareLane(JSON.parse(readFileSync(recordPath, 'utf8')) as LaneRecord, current),
+    ...compareLane(beforeRecord, current),
     ...(lane === 'website' ? deriveWebsiteFindings(target, selection) : []),
   ];
   for (const finding of findings) console.log(`REVIEW_EDIT_FINDING ${finding.kind} ${finding.page} ${finding.detail}`);
