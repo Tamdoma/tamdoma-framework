@@ -1936,15 +1936,20 @@ export function inferSiteRootFromPayloadPath(payloadPath: string): string {
 // changed input halts BUILD_INPUTS_STALE before any payload is trusted.
 // The STALE_PAYLOAD_DETECTED payload-hash loop still runs after this.
 async function verifyPayloadFreshness(sites: HeldSite[], payloads: Payload[], config: AuditConfig, ledger: NetworkLedger): Promise<void> {
+  const stale: string[] = [];
   for (const site of sites) {
     // A site still building holds no record to check freshness against.
     if (ledger.sites?.find((row) => row.site_id === site.siteId)?.current_state === 'building') continue;
     try {
       const record = await parseBuildRecord(site.siteRoot);
       const siteUrl = siteUrlFor(ledger, config, site.siteId, () => record.site_url);
-      const { changedInputs } = await buildFreshness(site.siteRoot, siteUrl);
-      if (changedInputs.length > 0) {
-        throw new AuditHalt('BUILD_INPUTS_STALE', `${site.siteId}: ${changedInputs.join(',')} route: re-enter network-build`);
+      const { distHash, changedInputs } = await buildFreshness(site.siteRoot, siteUrl);
+      const distMismatch = distHash !== record.dist_tree_hash;
+      if (distMismatch || changedInputs.length > 0) {
+        const detail = distMismatch
+          ? (changedInputs.length > 0 ? `dist,${changedInputs.join(',')}` : 'dist')
+          : changedInputs.join(',');
+        stale.push(`${site.siteId}:${detail}`);
       }
     } catch (error) {
       if (error instanceof AuditHalt) throw error;
@@ -1953,6 +1958,9 @@ async function verifyPayloadFreshness(sites: HeldSite[], payloads: Payload[], co
       }
       throw error;
     }
+  }
+  if (stale.length > 0) {
+    throw new AuditHalt('BUILD_INPUTS_STALE', `${stale.join('; ')} route: re-enter network-build`);
   }
   for (const [index, payload] of payloads.entries()) {
     const siteRoot = inferSiteRootFromPayloadPath(sites[index].payloadPath);

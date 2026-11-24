@@ -477,16 +477,20 @@ export async function prepareRenderedReview(
     const state = ledgerState.get(site.siteId);
     return state !== "archived" && state !== "building";
   });
+  const stale: string[] = [];
   for (const { siteId, siteRoot } of heldForFreshness) {
     try {
       const record = await parseBuildRecord(siteRoot);
       const siteUrl = siteUrlFor(ledger, config, siteId, () => record.site_url);
-      const { changedInputs } = await buildFreshness(siteRoot, siteUrl);
-      if (changedInputs.length > 0) {
-        throw new PrepHalt(
-          "BUILD_INPUTS_STALE",
-          `${siteId}: ${changedInputs.join(",")} route: re-enter network-build`,
-        );
+      const { distHash, changedInputs } = await buildFreshness(siteRoot, siteUrl);
+      const distMismatch = distHash !== record.dist_tree_hash;
+      if (distMismatch || changedInputs.length > 0) {
+        const detail = distMismatch
+          ? changedInputs.length > 0
+            ? `dist,${changedInputs.join(",")}`
+            : "dist"
+          : changedInputs.join(",");
+        stale.push(`${siteId}:${detail}`);
       }
     } catch (error) {
       if (error instanceof PrepHalt) throw error;
@@ -498,6 +502,12 @@ export async function prepareRenderedReview(
       }
       throw error;
     }
+  }
+  if (stale.length > 0) {
+    throw new PrepHalt(
+      "BUILD_INPUTS_STALE",
+      `${stale.join("; ")} route: re-enter network-build`,
+    );
   }
 
   // The variety spec's judged page kinds per site: sitemap kinds in order,
