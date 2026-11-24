@@ -317,9 +317,9 @@ See `kit/contracts.md` for schema.
 
 ### Page Format
 
-See `kit/templates.md` for skeletons. Every page includes:
+See `kit/templates.md` for structure examples. Every page includes:
 - YAML frontmatter with page_type, slug, route
-- Required sections per page type
+- One section per `inputs.sections` id, in spec order
 - `<!-- METADATA -->` delimiter (REQUIRED — hard boundary between content and metadata)
 - `## Handoff Notes`
 
