@@ -5,7 +5,7 @@
  * blockquote, main figcaption) a:not([class])` with `color: var(--role-link,
  * currentColor)` and an underline restores body-copy link styling that
  * Tailwind preflight strips. It must exist in the mockup template and in one
- * kit CSS file imported into app.css @layer components after variant.css, so
+ * kit CSS file imported into app.css via a `layer(components)` clause after variant.css, so
  * its 0,1,1 selector beats a carried bare `a { color: inherit; }` (0,0,1)
  * while losing to classed component rules.
  */
@@ -44,12 +44,12 @@ function expectRule(file: string, label: string): void {
   expect(occurrences, `${label}: rule written ${occurrences} times, want exactly 1`).toBe(1);
 }
 
-test('kit CSS file carries the rule inside @layer components', () => {
+test('kit CSS file carries the rule unlayered for the layered import', () => {
   const body = readFileSync(KIT_CSS, 'utf8');
-  expect(body, 'kit file declares @layer components').toContain('@layer components');
-  const layerIdx = body.indexOf('@layer components');
-  const ruleIdx = body.indexOf(SELECTOR);
-  expect(ruleIdx > layerIdx, 'rule sits inside/after the components layer declaration').toBe(true);
+  // The setup-phase import assigns layer(components). A wrapper here nests the
+  // rule in components.components, which loses `color` to a carried bare
+  // a { color: inherit } sitting in the direct components layer.
+  expect(body, 'kit file declares no @layer block').not.toContain('@layer');
   expectRule(KIT_CSS, 'kit CSS');
 });
 
