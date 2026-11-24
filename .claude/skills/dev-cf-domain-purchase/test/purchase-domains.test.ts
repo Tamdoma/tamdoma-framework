@@ -1418,6 +1418,60 @@ test('PB4: no pending new site in the work set means the early-check seam is nev
   }
 });
 
+test('PB5: a malformed live log masks no preflight halt at the managed CLI: site outcomes and lock survive the index rebuild', () => {
+  // F1/review-B: a hand-edited live log whose registration_cost is a string
+  // fails the purchase-log schema. sumPriorSpend and the finally's
+  // rebuildPurchaseIndex both read it; the rebuild's halt must not replace
+  // the preflight halt's site_outcomes.
+  const net = makeNetwork([
+    { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
+    { siteId: 'site-2', mode: 'new', state: 'approved', domainStatus: 'planned' }
+  ]);
+  try {
+    purchaseLog(net, 'site-1', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: '11.17', currency: 'USD' } });
+    purchaseLog(net, 'site-2', { status: 'registering', approval: { approved_at: NOW, approved_by: 'gate:x', registration_cost: 11.17, currency: 'USD' }, cf_assigned_hosting_account_id: 'acct-b' });
+    const specRoot: string = join(net.root, '.spec');
+    const handoffPath: string = join(specRoot, 'orchestrator', 'handoffs', 'purchase.json');
+    const handoffReference: string = '/.spec/orchestrator/handoffs/purchase.json';
+    const outputReference: string = '/.spec/purchase.md';
+    const outputPath: string = join(specRoot, 'purchase.md');
+    mkdirSync(dirname(handoffPath), { recursive: true });
+    const preloadPath: string = join(net.root, 'dispatch.ts');
+    writeFileSync(handoffPath, JSON.stringify({
+      $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+      inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
+      outputs: { log_path: outputReference }
+    }));
+    writeFileSync(preloadPath, `
+import { openDeclaredOutputWindow } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/hook-state'))};
+import { normalizeRepoRelative } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/paths'))};
+import { strict as assert } from 'node:assert';
+import { logFactsContextForLogPath } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/log-facts'))};
+openDeclaredOutputWindow(normalizeRepoRelative(${JSON.stringify(handoffReference)}), {
+  handoff_path: ${JSON.stringify(handoffReference)},
+  exact_paths: [normalizeRepoRelative(${JSON.stringify(outputReference)})], directory_roots: []
+});
+assert.deepEqual(logFactsContextForLogPath(${JSON.stringify(outputReference)})?.unit_ids, []);
+`);
+    const child = Bun.spawnSync({
+      cmd: [process.execPath, '--preload', preloadPath, join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/scripts/purchase-domains.ts'), handoffPath],
+      cwd: REPO_ROOT,
+      env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot },
+      stdout: 'pipe', stderr: 'pipe'
+    });
+    expect(child.exitCode, child.stderr.toString()).toBe(1);
+    const body = JSON.parse(removeFrontmatter(readFileSync(outputPath, 'utf8'))) as { summary: string; site_outcomes: SiteOutcome[] };
+    expect(body.summary).toContain('PURCHASE_LOG_INVALID');
+    expect(body.site_outcomes.map((outcome) => [outcome.site_id, outcome.result])).toEqual([
+      ['site-1', 'not_run'],
+      ['site-2', 'not_run']
+    ]);
+    expect(existsSync(join(dirname(net.ledgerPath), 'purchase-domains.lock'))).toBe(false);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
 test('DS8: the same non-2xx POST followed by a workflow failed read stops the run', async () => {
   const net = makeNetwork([
     { siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'planned' },
