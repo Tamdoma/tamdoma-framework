@@ -274,7 +274,7 @@ For each component identified in the gap analysis:
 
 1. **Create wrapper:** `<div id="comp-section-{root}" class="comp-wrapper">` (or `comp-block-{root}` for blocks, `comp-{root}` for standalone)
 2. **Apply taxonomy category** as section grouping
-3. **Build semantic HTML** preserving the variant's aesthetic -- **Section padding exception:** edge rhythm utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper, not on child content elements. Preserve all other markup verbatim.
+3. **Build semantic HTML** preserving the variant's aesthetic. Put edge rhythm utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) on the `<section>` wrapper and apply the [Wrapper Rules](../../kit/contracts.md#wrapper-rules). Preserve the rest of the variant markup verbatim.
 4. **Apply Tailwind classes** using design system tokens
 5. **Add interaction states** (hover, focus, transitions)
 6. **Use real content** from `content` object (never lorem ipsum)
@@ -382,6 +382,15 @@ Scan the generated `_component-library.html` for styling. Components must be sty
 3. If utility count is **low** (< 3 per component on average) and carried CSS is not the styling source: WARN and flag for manual review.
 
 This gate prevents unstyled component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
+
+**Section Band Gate (BLOCKING):**
+Check that the `data-section` root is a direct child of each `comp-section-*` `comp-wrapper` ([Wrapper Rules](../../kit/contracts.md#wrapper-rules)). A band or wrap div outside the root is lost when dev-build-astro copies from the root (#842).
+
+```
+bun .claude/skills/design-create-components/scripts/verify-section-root-band.ts --library [output_path]/_component-library.html
+```
+
+- On any `SECTION_BAND_OUTSIDE_ROOT` line: `HALT: SECTION_BAND_OUTSIDE_ROOT: [component id] -- the band/wrap element sits outside the data-section root. Move the band inside the root, or merge the sections sharing the band into one section with two blocks, then re-run.`
 
 ### Final Step: Write Execution Log
 

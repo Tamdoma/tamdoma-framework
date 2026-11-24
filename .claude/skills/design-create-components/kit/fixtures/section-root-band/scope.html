@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <body>
+    <!-- Out of scope, must not be refused: block wrapper with a legitimately
+         nested data-section root (committed comp-block-stat shape). -->
+    <div id="comp-block-stat" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold">Stat -- content-blocks</div>
+      <dl class="px-6 py-10 text-white">
+        <div data-section="stat" class="flex flex-col gap-2"><dt class="text-5xl font-bold">14</dt><dd class="text-lg">years</dd></div>
+      </dl>
+    </div>
+
+    <!-- Out of scope: standalone comp-* wrapper, band outside the root. -->
+    <div id="comp-cta-banner" class="comp-wrapper py-10">
+      <div class="comp-label px-6 pb-4 text-sm font-semibold">CTA banner -- heroes-banners</div>
+      <div class="bg-surface-forest">
+        <section data-section="cta-banner" class="px-6 py-16"><h2>Book your estimate</h2></section>
+      </div>
+    </div>
+
+    <!-- Out of scope: bare section markup, no comp-wrapper (fixture libraries
+         that carry section[data-component]-style ids directly). -->
+    <section id="comp-section-hero" data-section="hero" class="py-8"><h1>Welcome</h1></section>
+    <section id="comp-block-sla-list" data-section="sla-list" class="prose"><p>Promise copy.</p></section>
+  </body>
+</html>
