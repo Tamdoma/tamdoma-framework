@@ -18,6 +18,11 @@
 
 import '../styles/app.css';
 import { pageUrl } from '../scripts/page-url';
+import Header from '../components/Header.astro';
+import MobileNav from '../components/MobileNav.astro';
+import Footer from '../components/Footer.astro';
+import ActionBar from '../components/ActionBar.astro';
+import ContactPopup from '../components/ContactPopup.astro';
 
 interface Props {
   title: string;
@@ -158,17 +163,14 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <!-- Header with navigation -->
     <header class="site-header">
       <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <slot name="nav">
-          <!-- Default navigation (replace with Header component) -->
-          <div class="flex items-center justify-between h-16">
-            <a href="/" class="font-bold text-xl">[Logo]</a>
-            <ul class="flex gap-6">
-              <li><a href="/" class="text-role-link">Home</a></li>
-              <li><a href="/about" class="text-role-link">About</a></li>
-              <li><a href="/contact" class="text-role-link">Contact</a></li>
-            </ul>
-          </div>
-        </slot>
+        <!--
+          Mount-once source rule: the component map's `mount: "layout"`
+          entries (the site-wide chrome the components step marks from
+          the mockup) mount once here in the layout, never per page
+          and never read from a composition.
+        -->
+        <Header />
+        <MobileNav />
       </nav>
     </header>
 
@@ -180,14 +182,17 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <!-- Footer -->
     <footer class="site-footer bg-surface-card text-role-body py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <slot name="footer">
-          <!-- Default footer (replace with Footer component) -->
-          <p class="text-center text-role-muted">
-            &copy; {new Date().getFullYear()} [Site Name]. All rights reserved.
-          </p>
-        </slot>
+        <Footer />
       </div>
     </footer>
+
+    <!--
+      Mount every `_component-map.json` entry with `mount: "layout"`
+      exactly once, before `</body>`. Overlay entries (action bar,
+      contact popup) mount only where the mockup has them.
+    -->
+    <ActionBar />
+    <ContactPopup />
 
     <!--
       INLINE SCRIPT COMPLIANCE (MPA):

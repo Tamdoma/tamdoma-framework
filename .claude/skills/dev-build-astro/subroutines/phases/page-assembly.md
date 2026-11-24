@@ -248,7 +248,7 @@ For each key in the resolver's `families` map:
    - `getStaticPaths` inlines the family's resolved members (template composition `pages[]`) as `{ unit_id, route }` pairs. `route` is that unit's writer-manifest `route` (`loadWriterManifest`). Each entry returns `params: { <param>: <route without leading and trailing slashes> }`, so `/bed-bugs/amherst-ny` gives `bed-bugs/amherst-ny`.
    - Page data loads by `unit_id` from the approved mirror.
 3. **Use Content Collections** for the data layer (defined in 5.1a), scoped to the resolved members — a data file for a unit absent from `pages[]` never produces a route. Collections load from the approved mirror (`src/data/_approved/<family>/`), never the working tree. Collection names and `src/data/<family>/` folder names are data names and say nothing about routes.
-4. **Render chrome zones** from template composition's `chrome` object
+4. **Mount site-wide chrome once** -- the layout mounts every `_component-map.json` `mount: "layout"` component once; no composition chrome object exists
 5. **Render content area sections** from template composition's `contentArea.sections`:
    - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[consumerId]`) as props. This is the existing behavior.
    - **Atom mode** (when `content_atoms` is present): render the section `component` once as a wrapper shell that owns spacing, background, decorations, and insertion point, passing `sectionId={data[consumerId].sectionId}` for its root id. Then render each atom inside it in composition array order:

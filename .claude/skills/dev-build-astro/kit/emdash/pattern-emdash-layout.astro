@@ -11,6 +11,7 @@
  * JSON-LD emitted. EmDash's EmDashHead/EmDashBodyStart/EmDashBodyEnd are never imported.
  * The favicon prop carries the single declared URL: the favicon_url
  * value from site-media-map.json (a /media/brand/ destination).
+ * The mounted set is the component map's `mount: "layout"` entries; custom/template compositions never carry site chrome.
  *
  * Cache tags are set by route frontmatter only; tags set outside
  * src/pages are lost, so this file never touches the route cache.

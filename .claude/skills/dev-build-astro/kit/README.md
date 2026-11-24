@@ -89,7 +89,7 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 ### layout-template.astro
 
-**Purpose:** Page layout with slots for content
+**Purpose:** Page layout that mounts the component map's `mount: "layout"` components once, with slots for content
 
 **Usage:**
 1. Read this file
