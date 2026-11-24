@@ -1,0 +1,17 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "page-03",
+  "meta_description": "Description for page-03",
+  "anchor_judgments_body_sha256": "2519675dcda1b21ae25defaafcc01733900b6f52c8478a9c76071902539f2fe7",
+  "anchor_judgments": [],
+  "claim_bindings": [],
+  "applied_ideas": [],
+  "session_id": "session-1",
+  "tool_use_id": "toolu_1",
+  "generation": {
+    "source": "session",
+    "session_id": "session-1",
+    "tool_use_id": "toolu_1",
+    "body_sha256": "2519675dcda1b21ae25defaafcc01733900b6f52c8478a9c76071902539f2fe7"
+  }
+}

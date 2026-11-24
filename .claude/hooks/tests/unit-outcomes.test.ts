@@ -34,6 +34,7 @@ interface UnitSpec {
   path?: string;
   spec_path?: string;
   context_paths?: string[];
+  evidence_path?: string;
   review_only?: boolean;
   review_for?: string;
 }
@@ -54,6 +55,7 @@ function writeManifest(dir: string, units: UnitSpec[], extra = ''): string {
       ...(unit.path === undefined ? [] : ['    path: ' + unit.path]),
       ...(unit.spec_path === undefined ? [] : ['    spec_path: ' + unit.spec_path]),
       ...(unit.context_paths === undefined ? [] : ['    context_paths: [' + unit.context_paths.join(', ') + ']']),
+      ...(unit.evidence_path === undefined ? [] : ['    evidence_path: ' + unit.evidence_path]),
       ...(unit.review_only === true ? ['    review_only: true'] : []),
       ...(unit.review_for === undefined ? [] : ['    review_for: ' + unit.review_for]),
       '    status: pending',
@@ -167,6 +169,128 @@ function writeVarietyFindings(file: string, hashes: Record<string, string>): voi
     },
   }, null, 2) + '\n');
 }
+
+// unit-complete-by-own-content criteria 1-3 (#800): a write-satellite-batch
+// page unit's own evidence file decides its outcome — a placeholder overwrite
+// recorded complete today because the evaluator never hashed or parsed
+// evidence_path. The unit flips to pending on an overwrite before or after
+// the batch's record; untouched units of both batches stay complete.
+interface SatellitePage { unit_id: string; path: string; spec_path: string; evidence_path: string; }
+
+function writeSatellitePage(dir: string, unitId: string, body: string): SatellitePage {
+  const weaver = require('../../skills/write-satellite-content/scripts/content-weaver-contract') as typeof import('../../skills/write-satellite-content/scripts/content-weaver-contract');
+  const siteId = unitId.split('/')[0];
+  const slug = unitId.split('/').slice(1).join('/');
+  const root = path.join(dir, 'out', siteId, '04-content');
+  const pagePath = path.join(root, 'pages', slug + '.md');
+  writeFile(pagePath, weaver.serializeMarkdownDocument({
+    slug,
+    kind: 'article',
+    _schema_version: '2.0.0',
+    title: slug,
+    meta_description: 'Description for ' + slug,
+    schema_payload_path: '02-schema/schema.json',
+    url_path: '/' + slug,
+    _weaver_seed: 'seed',
+    _weaver_skill_version: '0.1.0',
+    _weave_run_id: 'run-1',
+  }, body));
+  const specPath = path.join(root, 'briefs', slug + '.json');
+  writeFile(specPath, '{"s":1}');
+  const evidencePath = path.join(root, 'evidence', slug + '.json');
+  writeSatelliteEvidence(evidencePath, slug, weaver.sha256(weaver.parseMarkdownDocument(fs.readFileSync(pagePath, 'utf8')).body));
+  return { unit_id: unitId, path: pagePath, spec_path: specPath, evidence_path: evidencePath };
+}
+
+function writeSatelliteEvidence(evidencePath: string, slug: string, bodyHash: string): void {
+  writeFile(evidencePath, JSON.stringify({
+    _schema_version: '1.0.0',
+    slug,
+    meta_description: 'Description for ' + slug,
+    anchor_judgments_body_sha256: bodyHash,
+    anchor_judgments: [],
+    claim_bindings: [],
+    applied_ideas: [],
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1',
+    generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash },
+  }, null, 2) + '\n');
+}
+
+// A schema-valid placeholder: the worker's overwrite writes both hash fields
+// bound to a body that is not the page's own (#800).
+function placeholderEvidence(evidencePath: string, slug: string): void {
+  writeSatelliteEvidence(evidencePath, slug, sha('placeholder-body-' + slug));
+}
+
+const { main: batchLaneMain } = require('../../skills/_shared/scripts/batch-lane') as typeof import('../../skills/_shared/scripts/batch-lane');
+
+describe('unit-complete-by-own-content: page evidence decides the outcome', () => {
+  test('overwritten evidence before and after recording flips to pending; untouched units stay complete', () => {
+    const dir = scenarioDir('satellite-evidence');
+    const page01 = writeSatellitePage(dir, 'site-a/page-01', 'Body one paragraph.\n');
+    const page02 = writeSatellitePage(dir, 'site-a/page-02', 'Body two paragraph.\n');
+    const choiceArtifact = path.join(dir, 'out', 'site-a', '04-content', 'update-choices', 'cycle-1', 'idea-1.json');
+    writeFile(choiceArtifact, '{"c":1}');
+    const units: UnitSpec[] = [
+      { unit_id: page01.unit_id, unit_type: 'article', path: page01.path, spec_path: page01.spec_path, evidence_path: page01.evidence_path },
+      { unit_id: page02.unit_id, unit_type: 'article', path: page02.path, spec_path: page02.spec_path, evidence_path: page02.evidence_path },
+      { unit_id: 'site-a/choice-1', unit_type: 'dilutor_choice', path: choiceArtifact, evidence_path: choiceArtifact },
+    ];
+    const manifestA = writeManifest(dir, units);
+    const handoffA = writeHandoff(dir, {
+      id: 'sat-r1-b1', skill: 'write-satellite-batch', manifestPath: manifestA,
+      unitIds: units.map((u) => u.unit_id),
+    });
+
+    // Criterion 1: the placeholder overwrite lands before the batch records.
+    placeholderEvidence(page01.evidence_path, 'page-01');
+    const logA = writeLog(dir, 'write-satellite-batch', units.map((u) => ({
+      unit_id: u.unit_id, result: 'done' as const, outputs: [u.path as string],
+    })), 'sat-a.md');
+    const outcomes = evaluateAttempt(handoffA, logA);
+    expect(byId(outcomes, 'site-a/page-01').disposition).toBe('unresolved');
+    expect(byId(outcomes, 'site-a/page-02').disposition).toBe('complete');
+    expect(byId(outcomes, 'site-a/choice-1').disposition).toBe('complete');
+    expect(batchLaneMain(['sync', manifestA])).toBe(0);
+    const syncedA = fs.readFileSync(manifestA, 'utf8');
+    const statusOf = (unitId: string): string =>
+      (syncedA.match(new RegExp(unitId + '[\\s\\S]*?status: (\\w+)')) ?? [])[1] as string;
+    expect(statusOf('site-a/page-01')).toBe('pending');
+    expect(statusOf('site-a/page-02')).toBe('complete');
+    expect(statusOf('site-a/choice-1')).toBe('complete');
+
+    // A second manifest (the second batch) in its own scenario dir records clean.
+    const dirB = scenarioDir('satellite-evidence-b');
+    const pageB = writeSatellitePage(dirB, 'site-b/page-01', 'Body three paragraph.\n');
+    const manifestB = writeManifest(dirB, [
+      { unit_id: pageB.unit_id, unit_type: 'article', path: pageB.path, spec_path: pageB.spec_path, evidence_path: pageB.evidence_path },
+    ]);
+    const handoffB = writeHandoff(dirB, {
+      id: 'sat-b-r1-b1', skill: 'write-satellite-batch', manifestPath: manifestB,
+      unitIds: [pageB.unit_id],
+    });
+    const logB = writeLog(dirB, 'write-satellite-batch', [
+      { unit_id: pageB.unit_id, result: 'done', outputs: [pageB.path] },
+    ], 'sat-b.md');
+    evaluateAttempt(handoffB, logB);
+
+    // Criterion 2: overwriting the recorded unit's evidence after the batch
+    // records flips it back to pending on the next sync.
+    writeSatelliteEvidence(page02.evidence_path, 'page-02', sha('placeholder-body-page-02'));
+    placeholderEvidence(choiceArtifact, 'choice-1');
+    expect(batchLaneMain(['sync', manifestA])).toBe(0);
+    expect(batchLaneMain(['sync', manifestB])).toBe(0);
+    const syncedA2 = fs.readFileSync(manifestA, 'utf8');
+    const statusOfA2 = (unitId: string): string =>
+      (syncedA2.match(new RegExp(unitId + '[\\s\\S]*?status: (\\w+)')) ?? [])[1] as string;
+    expect(statusOfA2('site-a/page-02')).toBe('pending');
+    expect(statusOfA2('site-a/choice-1')).toBe('complete');
+    const syncedB = fs.readFileSync(manifestB, 'utf8');
+    expect(syncedB).toContain('status: complete');
+    expect(syncedB).not.toContain('status: pending');
+  });
+});
 
 test.each(['dev-extract-batch', 'write-satellite-batch', 'test-rendered-satellite-batch'])('%s combines explicit mixed review results and retries only unfinished units', (skill: string) => {
   const dir: string = scenarioDir('mixed-review');

@@ -367,6 +367,7 @@ function writeEvidence(
     meta_description: 'Description for ' + slug,
     anchor_judgments_body_sha256: bodyHash,
     anchor_judgments: [],
+    claim_bindings: [],
     applied_ideas: ideaIds.map((idea_id) => ({ cycle_id: cycleId, idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu_1',
@@ -454,6 +455,15 @@ interface SeedOutcome {
 // caches per process, so the fixture binds the root via setRepoRootOverride
 // and brackets the TAMDOMA_TEST_SPEC_ROOT pin between cache resets.
 function recordOutcomes(repo: RepoFixture, units: SeedOutcome[]): void {
+  // unit-complete-by-own-content (#800): the evaluator reads a page unit's
+  // own evidence file, so every recorded page unit needs a real stamped
+  // evidence bound to its page body before the attempt is recorded.
+  for (const u of units) {
+    const [siteId, slug] = u.unit_id.split('/');
+    const pageFile = path.join(repo.artifact, siteId, '04-content/pages', slug + '.md');
+    if (!fs.existsSync(pageFile)) continue;
+    writeEvidence(repo, siteId, slug, 'cycle-1', [], pageBodySha256(pageFile));
+  }
   const requestManifest = path.join(repo.artifact, '_content-manifest.yaml');
   const handoff = path.join(repo.control, 'seeded-handoff.json');
   writeJson(handoff, {
