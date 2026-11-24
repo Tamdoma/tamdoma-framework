@@ -14,7 +14,7 @@ Map write-satellite-content output into the review, then rebind the page hashes 
 
 ## Process
 
-Pages under `pages/` are assembled output bound by hash to their evidence and the weave manifest. Never edit them directly. Per edited page:
+Pages under `pages/` are assembled output bound by hash to their evidence and the weave manifest. Never edit them directly. When the handoff sets `inputs.unit_ids`, pass `--units <unit_ids>` (ids `<site>/<slug>`) to SKILL.md Step 3's `record` command and the Exit `check` command below. Per edited page:
 
 1. Edit `<site>/04-content/bodies/<slug>.body.md` per SKILL.md Step 4. Keep the `[[BODY_LINK_HOST]]` sentinel and every body link target.
 2. Update the evidence draft: `claim_bindings` for any changed number, `topic_bindings` matching the facts the edited body states, and every `anchor_judgments` entry whose link sentence changed. Re-judge each stated fact against its `topic_facts` excerpt record — drop or narrow a statement the excerpt does not back — and update `topic_bindings` with the edits. Set `session_id` and `tool_use_id` to this review session's own.
@@ -36,8 +36,16 @@ bun .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_
 ## Exit
 
 ```bash
-bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check satellite <network_root> <log_path stem>.before.json
+bun .claude/skills/write-review-copy/scripts/check-review-edit.ts check satellite <network_root> <log_path stem>.before.json [--units <unit_ids>]
 ```
+
+Then seal the review:
+
+```bash
+bun .claude/skills/write-review-copy/scripts/seal-copy-review.ts <network_root> <log_path stem>.before.json <log_path> <phase_handoff_path>
+```
+
+The seal writes the copy-review record of what the review read; when the network has no record, it prints a no-record line and exits clean. A refusal exits non-zero and writes nothing.
 
 ## Re-entry
 
