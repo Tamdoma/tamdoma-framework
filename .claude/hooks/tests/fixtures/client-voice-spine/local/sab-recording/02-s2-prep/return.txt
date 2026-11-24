@@ -1,29 +1,26 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-sab-prep.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-24-hollow-brook-sab-prep.md
 
-The prep route ran: `extract-unit-specs`, then `init-manifest`. `batch-lane.ts fit` passed (`batch=1 pages=3 size=59917`), and `_batch-assignments.yaml` is published. I did not run the writers.
+The prep route ran for the Hollow Brook SAB site. It produced 3 unit specs and a manifest with 3 pending units in 1 batch. `batch-lane.ts fit` passed, and I published `_batch-assignments.yaml`.
 
-**Output** (under `/.spec/workspaces/website/`)
-- **Specs:** `context/writing/hollow-brook/unit-specs/` holds three specs plus `internal-links.yaml` and `_batch-assignments.yaml`.
-  - `sports-injury` is a `service-page`.
-  - `union-county` and `morris-county` are `location-page`s.
-- **Manifest:** `deliverables/writing/pages/hollow-brook/manifest.yaml` has 3 pending units in 1 batch.
+**Units:** `sports-injury` is a service page. `union-county` and `morris-county` are location pages.
 
-**Voice and customer words**
-- There is no `approved-copy.md`, so the only voice source is `brand/voice.md`.
-- `check-voc-research.ts` returned `usable`, so every spec points at `voc/research.md`.
+**Voice and customer words:** Voice comes from `brand/voice.md` only, since there is no `approved-copy.md`. The VoC research file passed the check as usable.
 
-**Area facts** (allocated by `allocate-area-facts.ts`)
-- `sports-injury` got `union-county-01` and `morris-county-02`.
-- `union-county` got `union-county-02`.
-- `morris-county` got `morris-county-01`.
-- Nothing was exhausted or unresearched.
+**Reviews:** Every spec has `reviews: []`. There is no `google-reviews-by-page.md`. I did not copy from `testimonials.md`.
 
-**Decisions to check**
-- `primary_location` on the service page is "Union County and Morris County, NJ". I took it from the two service areas in `info.md`, because the IA names no single location for a home-visit service.
-- I added `inputs.business.phone`, `inputs.business.email` and `inputs.service_details` beyond the spec template. Writers can't read other business files, and the IA has no contact page. `service_details` carries the `sports-injury.md` facts. Drop them if you want to stay strictly on the template.
-- Testimonials are not in the specs, because that file is marked "Never publish".
+**Area facts:** All 13 `facts/local.md` entries went to the three units (sports-injury 2, union-county 4, morris-county 7). There were no `EXHAUSTED` or `UNRESEARCHED` lines.
 
-**Data gaps**
-- `location_details.address` is null on both location pages, because no street address is published.
-- `content_research` is null on all three units, because the handoff gave no `content_research_path`.
+**Contract extensions:** The unit briefs for `cta` and `service-intro` need data the contract has no field for, and writers can't read business files. I added these to the specs:
+- `inputs.business.phone`, `email` and `hours`.
+- `inputs.service_record` on the service page, which holds the sports-injury service record text.
+
+These keys are not in the contract field list. Please confirm you accept them.
+
+**SAB gaps:**
+- The service page's `primary_location` is "Union County and Morris County", taken from `business/info.md`.
+- The location pages have no `address`, because no street address is published.
+
+**Files** (under `/.spec/workspaces/website/`):
+- `context/writing/hollow-brook/unit-specs/` has the 3 unit specs, `internal-links.yaml` and `_batch-assignments.yaml`.
+- `deliverables/writing/pages/hollow-brook/manifest.yaml`

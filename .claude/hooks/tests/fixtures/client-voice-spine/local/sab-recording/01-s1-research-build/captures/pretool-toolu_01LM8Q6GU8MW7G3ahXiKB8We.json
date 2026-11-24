@@ -1,0 +1,17 @@
+{
+  "session_id": "b99bb55b-e23f-42f2-88b6-72956c38b5cc",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-IkDtAB-local-area-facts-tF6H69-sab-opus55-medium-consumer/b99bb55b-e23f-42f2-88b6-72956c38b5cc.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "aa9589eb-8818-4e1e-8934-4855f1a69a84",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s1-001.json"
+  },
+  "tool_use_id": "toolu_01LM8Q6GU8MW7G3ahXiKB8We"
+}

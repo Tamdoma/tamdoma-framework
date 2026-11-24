@@ -11,13 +11,15 @@ inputs:
     keywords:
       - in home physical therapy union county nj
       - home physical therapist union county
+    h1: In-Home Physical Therapy in Union County
   business:
     name: Hollow Brook Physical Therapy
     type: SAB
     phone: (908) 555-0142
     email: hello@hollowbrookpt.example
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
     usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, in your home, with no aides running your exercises and no double-booking.
+      - Every visit is one-on-one with a licensed physical therapist for the full hour, in your home. No aides run your exercises and no one is double-booked.
       - You see the same therapist from evaluation to discharge.
       - Most commercial plans are accepted, and self-pay is $145 per visit.
   team:
@@ -29,19 +31,19 @@ inputs:
           - DPT
           - OCS
         affiliations: []
-        role: Owner. Orthopaedics and sports.
+        role: Owner, orthopaedics and sports. Board-certified orthopaedic clinical specialist.
       - display_name: Maya Ortiz
         aliases: []
         credentials:
           - PT
           - DPT
         affiliations: []
-        role: Pelvic floor and vestibular.
+        role: Pelvic floor and vestibular
       - display_name: Sam Whitfield
         aliases: []
         credentials: []
         affiliations: []
-        role: Front desk and insurance.
+        role: Front desk and insurance
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -49,19 +51,13 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-  sections:
-    - hero
-    - area-intro
-    - areas-served
-    - cta
   content_research: null
   internal_links:
     - to_route: /services/sports-injury/
-      anchor_text: In-home sports injury rehabilitation
+      anchor_text: Sports Injury Rehabilitation
   primary_service: null
   primary_location: Union County
   location_details:
-    address: null
     phone: (908) 555-0142
     hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
     services:
@@ -69,27 +65,98 @@ inputs:
       - Sports injury rehabilitation
       - Pelvic floor therapy
       - Vestibular and balance therapy
-  target_word_count: null
   area_facts:
     - origin: research
-      id: union-county-02
+      id: union-county-01
+      place: Union County
+      type: history
+      statement: Union County was formed on March 19, 1857, from parts of Essex County.
+      excerpt: Union County was formed on March 19, 1857, from portions of Essex County.
+      context: Wikipedia, Union County, New Jersey, History section
+      url: https://en.wikipedia.org/wiki/Union_County,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: county formation
+      qualifications:
+        place: Union County, New Jersey
+        time: '1857'
+    - origin: research
+      id: union-county-03
+      place: Union County
+      type: landmark
+      statement: Trailside Nature & Science Center, the county's environmental education center, is in the Watchung Reservation.
+      excerpt: Trailside Nature & Science Center is Union County’s Environmental Education Center, located in the Watchung Reservation
+      context: Union County official site, Trailside Nature & Science Center page
+      url: https://ucnj.org/trailside
+      retrieved: '2026-11-24'
+      subject: Trailside Nature & Science Center
+      qualifications:
+        place: Watchung Reservation, Union County
+        time: current
+    - origin: research
+      id: union-county-05
+      place: Union County
+      type: market
+      statement: Union County had 575,345 residents at the 2020 census.
+      excerpt: As of the 2020 census, the county had a population of 575,345.
+      context: Wikipedia, Union County, New Jersey, Demographics, 2020 census
+      url: https://en.wikipedia.org/wiki/Union_County,_New_Jersey
+      retrieved: '2026-11-24'
+      subject: population
+      qualifications:
+        place: Union County, New Jersey
+        time: '2020'
+    - origin: research
+      id: union-county-04
       place: Union County
       type: geography
-      statement: Most of Union County is flat and low, with real hills only in the northwest where the Watchung Mountains cross it.
-      excerpt: Much of Union County is relatively flat and low-lying. Only in the northwestern corner does any significant relief appear as the Watchung Mountains cross the county.
-      context: Wikipedia, Union County, New Jersey, Geography section
-      url: https://en.wikipedia.org/wiki/Union_County,_New_Jersey
-      retrieved: '2026-10-09'
-      subject: terrain
+      statement: The county describes the Watchung Reservation as a 2,065-acre preserve with woodlands, lakes and more than 13 miles of hiking trails.
+      excerpt: a 2,065-acre preserve containing woodlands, fields, lakes, streams and more than 13 miles of hiking trails.
+      context: Union County official site, Trailside Nature & Science Center page, describing the Watchung Reservation
+      url: https://ucnj.org/trailside
+      retrieved: '2026-11-24'
+      subject: Watchung Reservation
       qualifications:
-        place: Union County
-        time: current
+        place: Watchung Reservation, Union County
+        time: current (other county pages give different acreage)
+  sections:
+    - hero
+    - area-intro
+    - local-area
+    - cta
+  target_word_count: null
+  page_brief:
+    stem: service-area
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
   path: /.temp/sab-inputs/ia.md
-  section: 'Page Inventory: Union County'
-  notes: Home-visit practice. No street address is published, so location_details.address is null.
+  section: 'Page Hierarchy: Union County'
+  notes: SAB home visits only. No street address is published, so location_details has no address.
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service area and that the therapist visits patients at home there, in the first sentence.
+      word_ceiling: null
+  area-intro:
+    brief:
+      required_topics: []
+      resolution_brief: Say how home visits work in this service area and which services are offered there.
+      word_ceiling: null
+  local-area:
+    brief:
+      required_topics: []
+      resolution_brief: Describe the service area and the towns in it with local area content (neighbourhoods, landmarks, community, local history), using the page's assigned area facts.
+      word_ceiling: null
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a home visit, using the phone and email from the business record.
+      word_ceiling: null
 batch:
   batch_id: 1
   sequence: 1
-status: pending
-reason: null

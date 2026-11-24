@@ -1,0 +1,17 @@
+{
+  "session_id": "8eef8af9-563b-4cf0-ac0e-c2004b8b1c40",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-IkDtAB-local-area-facts-tF6H69-sab-opus55-medium-consumer/8eef8af9-563b-4cf0-ac0e-c2004b8b1c40.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "66cb9e8e-62e0-468f-a09d-e19309a1d9a6",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/sab-prep-001.json"
+  },
+  "tool_use_id": "toolu_011ATwKaCoo4qvzkzBcH9awV"
+}

@@ -1,0 +1,26 @@
+{
+  "session_id": "b99bb55b-e23f-42f2-88b6-72956c38b5cc",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-IkDtAB-local-area-facts-tF6H69-sab-opus55-medium-consumer/b99bb55b-e23f-42f2-88b6-72956c38b5cc.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "aa9589eb-8818-4e1e-8934-4855f1a69a84",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-research-voc",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/local-research-s1-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-research-voc",
+    "status": "forked",
+    "agentId": "ac674f103cc1e20d3",
+    "result": "I saved both files. They passed their checks before the save, and each saved copy is byte-identical to its checked draft. Neither file existed, so both decisions were `build`.\n\n**Customer quotes** (`research.md`, check result `usable`)\n- 23 quotes: 11 from competitors (Luna, Summit Physical Therapy, Ivy Rehab Denville) and 12 from published patient stories (vertigo, postpartum, runners). Each quote is tagged and sorted into pains, desired outcomes, tried before, triggers or objections.\n- There are 0 client quotes. A search found no public listing or reviews for Hollow Brook. I used `testimonials.md` only as context.\n- Eight sources blocked automated fetching: Yelp, JAG PT, Zocdoc, Reddit, Mayo Clinic Connect, BoneSmart, NPR (timed out) and DMC. Each one is logged with its reason.\n- Several quotes are only the opening line of a review, because MapQuest cuts reviews short. The web fetch tool copied all quotes, so there is a small risk a word differs from the live page.\n\n**Local facts** (`local.md`)\n- The two places come from `business/info.md`: Union County (5 facts) and Morris County (8 facts). The facts cover history, landmarks, geography and market data.\n- No outside source disagreed with the owner's text, so there are no conflict rows.\n- Union County's own pages give different sizes for the Watchung Reservation. The fact uses the official Trailside page's figure of 2,065 acres and notes the spread.\n\n**Owner folder problem:** the folder contradicts itself. `info.md` says there is no clinic patients visit. But `services/pelvic-floor.md` says patients are seen \"in a private treatment room\", and `services/sports-injury.md` says \"The clinic works with…\". I didn't edit them because the skill never changes the owner's folder, so the owner needs to fix this before writers use those files.\n\nThe run log records `facts_started` as the first outside read of the whole run, which came before the facts pass began.\n\nNo browser pages were opened. No reply lines are needed: there are no `NO_AREA_FACTS` or `OWNER_CONFLICT` issues.\n\nFiles:\n- <consumer>/.spec/shared/business/voc/research.md\n- <consumer>/.spec/shared/business/facts/local.md\n- <consumer>/.spec/workspaces/website/logs/writing/write-research-voc/2026-11-24-hollow-brook-local-s1.md\n- Drafts are in <consumer>/.spec/workspaces/website/user/research/hollow-brook/",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Read, ToolSearch, WebFetch, WebSearch, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01LM8Q6GU8MW7G3ahXiKB8We",
+  "duration_ms": 471538
+}
