@@ -34,9 +34,11 @@ const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-pha
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const SESSION = 'sess-pcc';
 const SKILL = 'test-pcc-worker';
+const DERIVE_SKILL = 'test-pcc-derive';
 const BLUEPRINT = 'test-pcc-bp';
 const NEXT_BLUEPRINT = 'test-pcc-next';
 const PAR_BLUEPRINT = 'test-pcc-par';
+const DERIVE_BLUEPRINT = 'test-pcc-derive-bp';
 
 let project: TempProjectRoot;
 let previousCwd = '';
@@ -91,6 +93,27 @@ beforeAll(() => {
     path.join(pkgDir, 'blueprints', NEXT_BLUEPRINT + '.md'),
     blueprintFrontmatter(NEXT_BLUEPRINT,
       '  - name: entry\n    skill: ' + SKILL + '\n')
+  );
+
+  // The derive fixture: a routed skill whose subroutine declares the
+  // derived page-data directory under the handoff's bound output_path
+  // (the committable artifact root), mirroring
+  // dev-build-astro data-extraction-prep -> prep/derive-page-data.
+  const deriveSkillDir = path.join(project.root, '.claude', 'skills', DERIVE_SKILL);
+  fs.mkdirSync(path.join(deriveSkillDir, 'subroutines', 'prep'), { recursive: true });
+  fs.writeFileSync(
+    path.join(deriveSkillDir, 'SKILL.md'),
+    '---\nname: ' + DERIVE_SKILL + '\nversion: "1.0.0"\ndescription: "Fixture routed skill"\nargument-kind: handoff\noutput-type: log\nroutes:\n  data-extraction-prep:\n    - prep/derive\n---\n\n# ' + DERIVE_SKILL + '\n'
+  );
+  fs.writeFileSync(
+    path.join(deriveSkillDir, 'subroutines', 'prep', 'derive.md'),
+    '---\nname: prep/derive\noutputs_written:\n  - path: "[output_path]/src/data/"\n    description: "Derived page data tree"\n---\n\n# derive\n'
+  );
+  fs.writeFileSync(
+    path.join(pkgDir, 'blueprints', DERIVE_BLUEPRINT + '.md'),
+    blueprintFrontmatter(DERIVE_BLUEPRINT,
+      '  - name: prep-phase\n    skill: ' + DERIVE_SKILL + '\n    route: data-extraction-prep\n' +
+      '  - name: next-phase\n    skill: ' + SKILL + '\n')
   );
 });
 
@@ -148,27 +171,33 @@ function write(rel: string, content: string): void {
 interface HandoffOpts {
   blueprint?: string;
   phase?: string;
+  skill?: string;
+  route?: string;
   deliverableDir?: string;
   items?: Array<{ unit_id: string; path?: string; output_path?: string }>;
   manifestPath?: string;
+  inputs?: Record<string, unknown>;
 }
 
 function makeHandoff(label: string, opts: HandoffOpts = {}): { abs: string; rel: string; handoff: ParsedHandoff } {
   const n = ++handoffSeq;
   const rel = '.spec/orchestrator/handoffs/pcc-' + label + '-' + n + '.json';
-  const outputs: Record<string, unknown> = { log_path: '.spec/testing/logs/' + SKILL + '/' + label + '-' + n + '.md' };
+  const outputs: Record<string, unknown> = { log_path: '.spec/testing/logs/' + (opts.skill ?? SKILL) + '/' + label + '-' + n + '.md' };
   if (opts.deliverableDir !== undefined) {
     outputs.deliverable_dir = opts.deliverableDir;
   }
+  const inputs: Record<string, unknown> = { ...(opts.inputs ?? {}) };
+  if (opts.manifestPath !== undefined) inputs.manifest_path = opts.manifestPath;
   const handoff: Record<string, unknown> = {
     $schema: 'handoff-v1',
     id: 'pcc-' + label + '-' + n,
-    skill: SKILL,
+    skill: opts.skill ?? SKILL,
     mode: opts.blueprint === undefined ? 'direct' : 'blueprint',
-    inputs: opts.manifestPath === undefined ? {} : { manifest_path: opts.manifestPath },
+    inputs,
     outputs,
     user_confirmation: { proceed: true }
   };
+  if (opts.route !== undefined) handoff.route = opts.route;
   if (opts.blueprint !== undefined) {
     handoff.blueprint = opts.blueprint;
     handoff.phase = opts.phase;
@@ -185,7 +214,7 @@ function makeHandoff(label: string, opts: HandoffOpts = {}): { abs: string; rel:
 function admit(handoffPath: string, handoff: ParsedHandoff): void {
   openDeclaredOutputAuthority(handoffPath, handoff, {
     sessionId: SESSION,
-    skillName: SKILL,
+    skillName: (handoff.skill as string) ?? SKILL,
     toolUseId: 'tu-' + (++handoffSeq)
   });
 }
@@ -196,10 +225,10 @@ function dispatchRecord(rel: string): SkillDispatch {
   return record!;
 }
 
-function writeLog(logPath: string): void {
+function writeLog(logPath: string, skill: string = SKILL): void {
   const abs = path.join(project.root, logPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+  fs.writeFileSync(abs, '---\nskill: ' + skill + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
 }
 
 /** Log with per-unit facts so the unit-outcome evaluator proves completions. */
@@ -442,6 +471,33 @@ test('P6: a units: [] manifest close still sweeps and commits output_dir', () =>
   expect(readStatePhase(), 'phase advanced').toBe('after');
   expect(gitStatus('out-zero'), 'output_dir clean after the zero-unit close sweep').toBe('');
   expect(git(['show', 'HEAD:out-zero/src/data/services/plumbing.json']), 'derived file under output_dir committed').toBe('{"slug":"plumbing"}');
+});
+
+// ============================================================================
+// P7 (criterion 5 routed written roots): a routed prep phase's close
+// sweeps the route's outputs_written declarations, not only
+// deliverable_dir — dev-build-astro data-extraction-prep derives page data
+// under the bound output_path's src/data and its own close commits it.
+// ============================================================================
+
+test('P7: a routed prep phase close commits the route-declared outputs_written root', () => {
+  writeBlueprintState(DERIVE_BLUEPRINT, 'prep-phase', 0);
+
+  const a = makeHandoff('p7', {
+    blueprint: DERIVE_BLUEPRINT,
+    phase: 'prep-phase',
+    skill: DERIVE_SKILL,
+    route: 'data-extraction-prep',
+    inputs: { output_path: '/test-pcc-site' }
+  });
+  admit(a.rel, a.handoff);
+  write('test-pcc-site/src/data/services/plumbing.json', '{"slug":"plumbing"}\n');
+  writeLog(a.handoff.outputs.log_path, DERIVE_SKILL);
+  completeDispatch(dispatchRecord(a.rel), { skillName: DERIVE_SKILL, argsPath: a.rel, handoff: a.handoff });
+
+  expect(readStatePhase(), 'prep phase advanced').toBe('next-phase');
+  expect(gitStatus('test-pcc-site'), 'route-declared root clean after the prep close').toBe('');
+  expect(git(['show', 'HEAD:test-pcc-site/src/data/services/plumbing.json']), 'derived page data committed at the writing phase close').toBe('{"slug":"plumbing"}');
 });
 
 // ============================================================================
