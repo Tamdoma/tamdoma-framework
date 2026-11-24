@@ -8,47 +8,47 @@ inventory:
   - .spec/workspaces/website/deliverables/testing/seo-planning/ecommerce/meta-mapping.md
   - .spec/workspaces/website/deliverables/testing/seo-planning/ecommerce/schema-recommendations.md
 local_plans:
-  - planning/ecommerce-schema-recommendation
   - planning/ecommerce-meta-tag-generation
+  - planning/ecommerce-schema-recommendation
 ---
 
-# test-audit-technical-seo: ecommerce SEO planning
+# test-audit-technical-seo: ecommerce SEO planning (2026-11-24)
 
 ## Summary
 
-Planned the title, meta description, H1 and JSON-LD schema for the one route in the page plan, `/shop/sencha` (CATEGORY). Route `planning-ecommerce` ran its two entries in order: `planning/ecommerce-schema-recommendation`, then `planning/ecommerce-meta-tag-generation`. Final check `check-seo-plan.ts` printed `SEO_PLAN_OK pages=1` (exit 0). `meta-plan-summary.js` reported no plan violations.
+Handoff `7c6c01da-142b-434c-82de-c66f1045912b` (route `planning-ecommerce`, scope `planning`) was loaded and validated as `handoff-v1`. Scope resolved to ECOMMERCE from the route. The page plan holds one route, `/shop/sencha`, whose wireframe view has `template_type` CATEGORY, stem `category` and eight sections. Title, meta description and H1 were planned for it, and JSON-LD templates were written for all seven ecommerce template types with `/shop/sencha` bound to CATEGORY.
 
-## Inputs Read
+Route entries: `planning/ecommerce-schema-recommendation`, `planning/ecommerce-meta-tag-generation`. Both ran inline. The meta mapping was written before the schema file. Neither output reads the other, so the order does not change either result.
 
-- Handoff: `/.spec/workspaces/website/orchestrator/handoffs/seo-planning.json` (`handoff-v1`, scope `planning`, route `planning-ecommerce`)
-- Page plan: `/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml` (1 route)
-- Route view: `read-wireframes.ts --route /shop/sencha` gave stem `category`, template_type `CATEGORY`, sections `hero, product-card-grid, sencha-flavor, sencha-production, brewing-guide, caffeine-and-health, faq`, target keyword `sencha green tea`
-- Business records: `business/info.md`, `facts/market.yaml`, `facts/trust.yaml`, `policies/shipping.md`, `products/catalog-overview.md`, `products/departments/green-tea.md`, `products/departments/black-tea.md`, `products/sample-products/sencha-100g.md`, `products/sample-products/assam-100g.md`
+Checks:
+
+- `meta-plan-summary.js --mapping meta-mapping.md`: one plan record, `plan_violations: []`.
+- `check-seo-plan.ts`: `SEO_PLAN_OK pages=1`, exit 0.
+- `parseSchemaPlan`: valid, scope `ecommerce`, 7 templates. All 7 fenced JSON blocks parse.
 
 ## Deliverables
 
 - `/.spec/workspaces/website/deliverables/testing/seo-planning/ecommerce/meta-mapping.md`
 - `/.spec/workspaces/website/deliverables/testing/seo-planning/ecommerce/schema-recommendations.md`
 
-| Route | Title (chars) | Description (chars) | H1 | Schema template |
-|-------|---------------|---------------------|----|-----------------|
-| /shop/sencha | Buy Sencha Green Tea, Loose Leaf \| Fernhollow Tea Co. (53) | 160 | Loose-Leaf Sencha Green Tea | CATEGORY |
+| Route | Template | Title (chars) | Description (chars) | H1 |
+|-------|----------|---------------|---------------------|----|
+| /shop/sencha | CATEGORY | Shop Loose-Leaf Sencha Green Tea \| Fernhollow Tea Co. (53) | 157 | Loose-Leaf Sencha Green Tea |
 
 ## Decisions
 
-1. Ecommerce model: `facts/market.yaml` says `DTC`, read as D2C. Own brand in Product, single Offer, no seller.
-2. Meta description uses only record-backed trust signals: 30-day returns on unopened tea, US shipping in 3-5 business days, Sencha 100 g at $14.00. No free-shipping, origin or organic claims because no record states them.
-3. H1 keeps the target keyword words and adds "Loose-Leaf" from `business/info.md`. It is the only member of its family.
-4. CATEGORY graph: Organization (compact), CollectionPage, ItemList, BreadcrumbList. No AggregateRating because no review record exists. No FAQPage even though the page has a `faq` section, because FAQ rich results stopped in 2026-05.
-5. Schema sources for /shop/sencha: Organization cites `business/info.md`, CollectionPage cites section `hero`, ItemList cites section `product-card-grid`, BreadcrumbList cites `products/departments/green-tea.md`.
-6. All seven ecommerce template types are in the machine plan, as the subroutine requires. Only CATEGORY is bound.
-7. FUNCTIONAL graph is WebPage + BreadcrumbList only, following the machine-plan rule. The subroutine's section 3 table also lists compact Organization for FUNCTIONAL. The two rules conflict, and the machine-plan rule is the stricter one.
-8. Route tokens bound: `business-name`, `current-page` (Sencha), `category` (Green Tea). URL tokens stay open because no record gives the site URL or product routes.
+1. **Target keyword:** `sencha green tea`, from `page_brief.evidence.read.query`.
+2. **Claims limited to records:** loose-leaf (`business/info.md`), Sencha 100 g at 14.00 USD (`products/sample-products/sencha-100g.md`), US shipping in 3-5 business days (`policies/shipping.md`), 30-day returns on unopened tea (`facts/trust.yaml`). No origin, cultivar, organic, review or free-shipping claim, because no record states one.
+3. **Ecommerce model:** D2C (`facts/market.yaml` = DTC). Own brand, single Offer, no `seller`.
+4. **CATEGORY ItemList has one ListItem:** the catalog holds one sencha product. The injector emits the template graph verbatim, so a second placeholder item would ship as an unresolved token.
+5. **Omitted conditional entities:** no AggregateRating or review (no reviews in records), no gtin/mpn, no FAQPage.
+6. **FUNCTIONAL template:** WebPage + BreadcrumbList only, per the subroutine's machine-plan rule for noindex pages. This overrides the mapping table's "Organization (compact)" for FUNCTIONAL.
+7. **Route tokens stamped:** `business-name` = Fernhollow Tea Co., `category` = Green Tea (page plan `tree_parent` `/shop/green-tea` and `products/departments/green-tea.md`), `current-page` = Sencha. URL tokens are left open because no record states the domain.
+8. **Schema sources for /shop/sencha:** Organization from `business/info.md`, CollectionPage from section `hero`, ItemList from section `product-card-grid`, BreadcrumbList from `products/departments/green-tea.md`.
 
 ## Handoff Notes
 
 - Next skill: dev-build-astro.
-- Breadcrumb parent `/shop/green-tea` comes from the page plan `tree_parent` but is not a planned route.
-- The ItemList template shows two `ListItem` entries, copied from the subroutine example. /shop/sencha has one product record (Sencha 100 g), so the build should emit one item.
-- The HOME template's SearchAction uses `{search_term_string}`. The plan's token pattern also matches braces, so the verifier may report it as an open token when a HOME route is added later.
-- The meta description quotes the $14.00 price. Update it if the product record changes.
+- Build must supply `site-url`, `current-url`, `category-url` and `product-url-1` for `/shop/sencha`. The page plan has no product route, so the Sencha 100 g product URL is unknown.
+- The breadcrumb parent `/shop/green-tea` is not a planned route.
+- The HOME template's SearchAction `{search_term_string}` matches the schema-plan token pattern and will likely be flagged `SCHEMA_RESIDUAL_TOKEN` once a HOME route is bound. Not active in this run.
