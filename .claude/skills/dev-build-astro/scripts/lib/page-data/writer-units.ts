@@ -40,6 +40,11 @@ export interface WriterSection {
   id: string;
   markerLine: number;
   units: WriterUnit[];
+  // Raw source lines of the section body (after frontmatter, before the
+  // metadata boundary), kept for derivations that emit verbatim body text
+  // (the status archetype's block.body) — reconstructing markdown from
+  // units would lose list and emphasis formatting.
+  rawLines?: { raw: string; number: number }[];
 }
 
 const SECTION_START = /^<!-- section: ([a-z0-9-]+) -->$/;
@@ -245,6 +250,7 @@ export function parseWriterSections(body: string, lineOffset = 0): { sections: W
   const flush = (): void => {
     if (current === null) return;
     const units = unitize(current.id, current.lines);
+    const rawLines = current.lines.map((line) => ({ raw: line.raw, number: line.number }));
     const firstHeading = units.find((unit) => unit.kind === 'heading' && unit.level !== undefined && unit.level <= 2);
     if (firstHeading !== undefined) {
       for (const unit of units) {
@@ -252,7 +258,7 @@ export function parseWriterSections(body: string, lineOffset = 0): { sections: W
         if (unit.container === undefined) unit.container = firstHeading.id;
       }
     }
-    sections.push({ id: current.id, markerLine: current.markerLine, units });
+    sections.push({ id: current.id, markerLine: current.markerLine, units, rawLines });
     current = null;
   };
   for (const [index, raw] of body.split('\n').entries()) {

@@ -65,17 +65,35 @@ a) `shape: "list-items"` -> `"testimonials"` on every
    order 13; industry has none).
 
 b) `images[].alt` filled on all 18 `images[]` slots that lacked it in
-   `compositions/custom/*.json`. All 18 alts were copied verbatim from the
-   page's live data file `website/src/data/pages/<page>.json`, matched by
-   `binding.consumer_id` + `slot` (about-us 10, homepage 4,
-   commercial-pest-control 1, contact 1, locations 1, services 1). The four
-   `about-us` client-gallery photos (photo-1..photo-4) had live alts on disk,
-   so no alts were hand-written.
+   `compositions/custom/*.json`. Fourteen alts were copied from
+   `website/src/data/pages/<page>.json` by consumer ID and slot (about-us 6,
+   homepage 4, commercial-pest-control 1, contact 1, locations 1, services 1).
+   The four `about-us` `client-gallery` alts were written from the photos
+   for this fixture. `photo-1` shows the service car, `photo-2` the outdoor
+   bait station, `photo-3` the basement snap trap, and `photo-4` the
+   technician in white coveralls.
 
 c) `manifest.yaml`: appended `thank-you` and `form-error` units
    (`unit_type: status`, `path: custom-pages/<id>.md`, routes `/thank-you`
    and `/form-error`, `status: complete`) and raised `total_units`
    131 -> 133. Both writer pages exist in the source tree and were copied.
+
+d) Custom and legal writer pages copied from the same source working tree
+   (custom-and-status-page-data): `core-pages/homepage.md`,
+   `core-pages/contact.md`, `custom-pages/about-us.md`,
+   `custom-pages/locations.md`, `custom-pages/services.md`,
+   `custom-pages/commercial-pest-control.md`, `legal-pages/privacy.md`,
+   `legal-pages/terms.md`.
+
+e) Custom `shape` retags to the member-item roles (custom-and-status-page-data):
+   `homepage` comp-section-testimonials `list-items` -> `testimonials`;
+   `contact` and `locations` comp-section-office-directory `list-items` ->
+   `office-directory`; `about-us` comp-section-tv-appearances
+   `related-links` -> `tv-appearances`.
+
+f) `expected-outcomes.yaml` gains a `custom:` block: `derived` lists
+   about-us, locations, services, commercial-pest-control; `misfits` locks
+   the two named custom misfits below.
 
 ## Locked misfits (plan D6)
 
@@ -87,3 +105,8 @@ c) `manifest.yaml`: appended `thank-you` and `form-error` units
   writer section holding the 3-column table; `services-grid` in the brief was
   a placeholder)
 - `location-pages/gasport.md:30` LINK_LED_BODY, section `services-grid`
+- `core-pages/contact.md:32` OFFICE_ROWS_UNLABELED, section
+  `location-details` (unlabeled office paragraphs; custom page)
+- `core-pages/homepage.md:29` COLLECTION_MIXED_UNITS, section
+  `services-grid` (the report anchors the section's `## What we treat`
+  heading; a headless list then an H3 unit mixes forms; custom page)

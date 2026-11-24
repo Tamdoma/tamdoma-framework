@@ -42,11 +42,19 @@
       "photos": [
         {
           "heading": "Kitchen Repipe",
-          "caption": "Full repipe of a Harrison kitchen."
+          "caption": "Full repipe of a Harrison kitchen.",
+          "src": "/media/photos/harrison-card-a.jpg",
+          "alt": "Kitchen repipe project in Harrison",
+          "width": 1200,
+          "height": 800
         },
         {
           "heading": "Bathroom Remodel",
-          "caption": "Bathroom remodel finished on schedule."
+          "caption": "Bathroom remodel finished on schedule.",
+          "src": "/media/photos/harrison-card-b.jpg",
+          "alt": "Bathroom remodel in Harrison",
+          "width": 1200,
+          "height": 800
         }
       ],
       "images": [

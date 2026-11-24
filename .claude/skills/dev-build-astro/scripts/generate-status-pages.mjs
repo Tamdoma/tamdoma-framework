@@ -23,6 +23,9 @@
  * page at a planned route that has none reports
  * STATUS_PAGE_REPAIR:<page>:application/ld+json:<owner>.
  *
+ * The shared status-kind map lives in _shared/scripts/status-kind.js; the
+ * /thank-you and /form-error targets resolve their kind through it.
+ *
  * Page data lives at src/data/pages/<route path>.json, mirroring the page
  * under src/pages/, so two routes sharing a filename stem keep separate copy.
  * Missing data files are produced; project-authored files are never rewritten.
@@ -42,9 +45,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
+import statusKindModule from '../../_shared/scripts/status-kind.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_STATUS_LEAD = path.resolve(HERE, '..', 'kit', 'status-lead.js');
+
+// The shared status-kind map: /thank-you and /form-error derive their kind
+// from the route; offer thank_you_path routes keep the literal 'thank-you'.
+const { statusKindForRoute } = statusKindModule;
 
 const STATUS_COPY = {
   'thank-you': {
@@ -272,7 +280,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
   // shared thank-you, per-path pages in first-seen order, form-error last.
   const targets = [{ rel: 'src/pages/404.astro', kind: 'not-found' }];
   if (entries.some((entry) => pagePathOf(entry) === null)) {
-    targets.push({ rel: 'src/pages/thank-you.astro', kind: 'thank-you' });
+    targets.push({ rel: 'src/pages/thank-you.astro', kind: statusKindForRoute(routeOf('src/pages/thank-you.astro')) });
   }
   const seenPaths = new Set();
   for (const entry of entries) {
@@ -285,7 +293,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
     }
   }
   if (entries.length > 0) {
-    targets.push({ rel: 'src/pages/form-error.astro', kind: 'form-error' });
+    targets.push({ rel: 'src/pages/form-error.astro', kind: statusKindForRoute(routeOf('src/pages/form-error.astro')) });
   }
 
   let lead = undefined; // {src} | {missing:true} | undefined (not yet attempted)

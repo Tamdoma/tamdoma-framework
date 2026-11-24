@@ -94,7 +94,7 @@
       "variant": "image",
       "rationale": "Twelve H3 video titles with YouTube links map to the TV appearance cards. Slot still-N belongs to the Nth card in writer order. Each still was matched to its card by the video's YouTube channel, title and frames: still-3 Daytime Buffalo (WIVB Daytime Buffalo set), still-6 Channel 2 (WNY Living studio), still-9 NEWS 4 (frame carries the video title), still-10 the WKBW Niagara County rat segment (7 News RAT PROBLEM IN LASALLE NEIGHBORHOOD lower third). The other 8 cards have no still from their own segment and render as cards without a photo. The other three LaSalle frames and the WNY Living treatment frame are unused because no single card is confirmed for the treatment frame and a card holds one still.",
       "content_source": "trust-signals",
-      "shape": "related-links",
+      "shape": "tv-appearances",
       "binding": {
         "consumer_id": "trust-signals",
         "sources": [
@@ -229,22 +229,22 @@
         {
           "slot": "photo-1",
           "media_path": "/.spec/shared/business/media/web/photos/company/branded-car-47644815.webp",
-          "alt": "Buffalo Exterminators branded service car"
+          "alt": "White and blue Buffalo Exterminators car parked outside a brick building"
         },
         {
           "slot": "photo-2",
           "media_path": "/.spec/shared/business/media/web/photos/company/technician-exterior-treatment-66454bbc.webp",
-          "alt": "Buffalo Exterminators technician treating the outside of a home"
+          "alt": "Technician setting a black bait station against a house foundation"
         },
         {
           "slot": "photo-3",
           "media_path": "/.spec/shared/business/media/web/photos/company/technician-basement-treatment-80f7ab09.webp",
-          "alt": "Buffalo Exterminators technician placing bait in a basement corner"
+          "alt": "Technician placing a wooden snap trap against a basement wall"
         },
         {
           "slot": "photo-4",
           "media_path": "/.spec/shared/business/media/web/photos/company/technician-protective-suit-5a0274c7.webp",
-          "alt": "Technician in a protective suit treating along a baseboard"
+          "alt": "Technician in white coveralls and a respirator working along a baseboard"
         }
       ],
       "binding": {

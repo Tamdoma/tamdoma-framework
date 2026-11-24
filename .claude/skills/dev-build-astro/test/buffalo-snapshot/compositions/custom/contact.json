@@ -137,7 +137,7 @@
       "variant": "base",
       "rationale": "Intro paragraph plus three linked office H3 blocks map to the office directory head and three office cards. Title links go to each office page and phone links stay separate.",
       "content_source": "location-details",
-      "shape": "list-items",
+      "shape": "office-directory",
       "binding": {
         "consumer_id": "location-details",
         "sources": [

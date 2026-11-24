@@ -78,3 +78,18 @@ misfits:
     code: ITEM_NOT_NORMALIZED
     file_line: 'location-pages/youngstown.md:32'
     section: services-grid
+custom:
+  derived:
+  - about-us
+  - locations
+  - services
+  - commercial-pest-control
+  misfits:
+  - member: contact
+    code: OFFICE_ROWS_UNLABELED
+    file_line: core-pages/contact.md:32
+    section: location-details
+  - member: homepage
+    code: COLLECTION_MIXED_UNITS
+    file_line: core-pages/homepage.md:29
+    section: services-grid
