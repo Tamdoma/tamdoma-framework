@@ -3,13 +3,13 @@ created: 2026-11-24
 skill: test-audit-technical-seo
 mode: planning
 version: 2.0.0
-project: Fernhollow Tea Co.
+project: ecommerce
 business_name: Fernhollow Tea Co.
 business_type: D2C
 status: complete
 ---
 
-# SEO Meta Mapping: Fernhollow Tea Co.
+# SEO Meta Mapping: ecommerce
 
 ## Overview
 
@@ -19,6 +19,16 @@ This document provides the title tag, meta description and H1 for every route in
 **Business Name:** Fernhollow Tea Co.
 **Page Plan:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
 **Wireframes:** /.spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/
+
+---
+
+## Summary
+
+Built from `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <this file>` output.
+
+| Route | Title Chars | Description Chars | H1 | Primary Keyword | Plan Violations |
+|-------|-------------|-------------------|----|-----------------|-----------------|
+| /shop/sencha | 53 | 160 | Loose-Leaf Sencha Green Tea | sencha green tea | none |
 
 ---
 
@@ -36,7 +46,7 @@ This document provides the title tag, meta description and H1 for every route in
 
 | Page URL | Title Tag | Meta Description | H1 |
 |----------|-----------|------------------|----|
-| /shop/sencha | Shop Loose Leaf Sencha Green Tea \| Fernhollow Tea Co. | Loose leaf sencha green tea to brew hot or iced. Sencha 100 g, $14.00, ships across the US in 3-5 business days. 30-day returns on unopened tea. Shop now. | Loose Leaf Sencha Green Tea |
+| /shop/sencha | Buy Sencha Green Tea, Loose Leaf \| Fernhollow Tea Co. | Loose-leaf sencha green tea with a hot and cold brew guide. Sencha 100 g for $14.00. US shipping in 3-5 business days, 30-day returns on unopened tea. Shop now. | Loose-Leaf Sencha Green Tea |
 
 ---
 
@@ -48,20 +58,12 @@ This document provides the title tag, meta description and H1 for every route in
 |-------|-------|-------|
 | **URL** | /shop/sencha | - |
 | **Template** | CATEGORY | - |
-| **Target Keyword** | sencha green tea | page brief evidence.read.query |
-| **Title Tag** | Shop Loose Leaf Sencha Green Tea \| Fernhollow Tea Co. | 53 |
-| **Meta Description** | Loose leaf sencha green tea to brew hot or iced. Sencha 100 g, $14.00, ships across the US in 3-5 business days. 30-day returns on unopened tea. Shop now. | 154 |
-| **H1** | Loose Leaf Sencha Green Tea | - |
+| **Target Keyword** | sencha green tea | - |
+| **Title Tag** | Buy Sencha Green Tea, Loose Leaf \| Fernhollow Tea Co. | 53 |
+| **Meta Description** | Loose-leaf sencha green tea with a hot and cold brew guide. Sencha 100 g for $14.00. US shipping in 3-5 business days, 30-day returns on unopened tea. Shop now. | 160 |
+| **H1** | Loose-Leaf Sencha Green Tea | - |
 
-Sources: "loose leaf" from `business/info.md`; Sencha 100 g at 14.00 USD from `products/sample-products/sencha-100g.md`; US shipping in 3-5 business days from `policies/shipping.md`; 30-day returns from `facts/trust.yaml#guarantees`; "brew hot or iced" from the wireframe `brewing-guide` section.
-
----
-
-## Summary
-
-| Route | Title chars | Description chars | H1 | Plan violations |
-|-------|-------------|-------------------|----|-----------------|
-| /shop/sencha | 53 | 154 | Loose Leaf Sencha Green Tea | none |
+Sources: "loose-leaf" from `business/info.md`; "Sencha 100 g" and $14.00 from `products/sample-products/sencha-100g.md`; US shipping in 3-5 business days from `policies/shipping.md`; 30-day returns on unopened tea from `facts/trust.yaml#guarantees`; brew guide from the route's `brewing-guide` section.
 
 ---
 
@@ -69,9 +71,9 @@ Sources: "loose leaf" from `business/info.md`; Sencha 100 g at 14.00 USD from `p
 
 The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
 
-- **Brand:** Included at end with separator (` | `)
+- **Brand:** Included at end with separator (` - ` or ` | `)
 - **Uniqueness:** Each page has distinct title
-- **Geography:** None. The store is online-only with no physical locations on record.
+- **Geography:** No geographic modifier. The store has no physical location.
 
 ---
 
@@ -92,4 +94,4 @@ All descriptions follow these principles:
 - **Deliverable:** Meta mapping for 1 page
 - **Next Skill:** dev-build-astro
 - **Schema Recommendations:** See `schema-recommendations.md`
-- **Notes:** The CATEGORY template carries the recorded FDA disclosure (`facts/trust.yaml#disclosures`) in its `health-benefits` section. No title or description makes a health claim.
+- **Notes:** The description quotes the $14.00 price of Sencha 100 g. Update it if the product record price changes. No free-shipping threshold, origin or organic claim appears because no business record states one.
