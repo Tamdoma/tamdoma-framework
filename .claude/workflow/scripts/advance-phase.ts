@@ -495,6 +495,23 @@ function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], sta
   });
 }
 
+// A manifest whose units array is present and empty (the website
+// derived-page lane) needs no generation record and no coverage pass: no
+// record can match it and coverage over zero units is empty. The
+// unfinished/failed record loop in checkManifestRule still runs. A
+// manifest that cannot be parsed reads as non-empty and falls through to
+// the checks that report the file's own errors.
+function manifestUnitsEmpty(manifestAbs: string): boolean {
+  try {
+    const parsed: unknown = loadYaml(fs.readFileSync(manifestAbs, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+    const units = (parsed as Record<string, unknown>).units;
+    return Array.isArray(units) && units.length === 0;
+  } catch {
+    return false;
+  }
+}
+
 // Close coverage comes from the shared unit-outcome evaluator, never from
 // file presence: a unit is done only with a complete, current disposition
 // on the live request. Returns the missing unit ids or a refusal string.
@@ -698,6 +715,7 @@ export function checkManifestRule(
   conflicts: ReadonlySet<string> = new Set<string>()
 ): string | null {
   const manifestAbs = resolveRepoPathField(manifestArg);
+  const zeroUnit = manifestUnitsEmpty(manifestAbs);
   const admitted = records.filter((entry) => entry.record.opened_at > enteredAt);
   const generation = admitted.filter((entry) => !isRepairRecord(viewOf(entry)));
   // A review record naming inputs.unit_ids plus a domain manifest is not a
@@ -708,7 +726,7 @@ export function checkManifestRule(
     if (view === null || !view.unit_dispatch || view.manifest_path === null) return null;
     return resolveRepoPathField(view.manifest_path);
   };
-  if (!generation.some((entry) => recordManifest(entry) === manifestAbs)) {
+  if (!zeroUnit && !generation.some((entry) => recordManifest(entry) === manifestAbs)) {
     return `--manifest ${manifestArg} matches no admitted record's inputs.manifest_path for phase ${from}`;
   }
   const different = generation.filter((entry) => {
@@ -718,14 +736,16 @@ export function checkManifestRule(
   if (different.length > 0) {
     return `record ${different[0].key} names manifest ${viewOf(different[0])!.manifest_path}, not ${manifestArg}`;
   }
-  const coverage = coverageMissingUnits(manifestArg);
-  if ('error' in coverage) {
-    return coverage.error;
-  }
-  const accepted = acceptedCoverageUnits(state, from, { phaseEnteredAt: enteredAt }, manifestArg);
-  const missing = coverage.missing.filter((id) => !accepted.has(id));
-  if (missing.length > 0) {
-    return `manifest coverage incomplete for phase ${from}: missing unit outputs: ${missing.join(', ')}`;
+  if (!zeroUnit) {
+    const coverage = coverageMissingUnits(manifestArg);
+    if ('error' in coverage) {
+      return coverage.error;
+    }
+    const accepted = acceptedCoverageUnits(state, from, { phaseEnteredAt: enteredAt }, manifestArg);
+    const missing = coverage.missing.filter((id) => !accepted.has(id));
+    if (missing.length > 0) {
+      return `manifest coverage incomplete for phase ${from}: missing unit outputs: ${missing.join(', ')}`;
+    }
   }
   const manifestDir = path.dirname(manifestAbs);
   for (const entry of records.filter((entry) => entry.record.completed_at === undefined || entry.record.failure_evidence !== undefined)) {

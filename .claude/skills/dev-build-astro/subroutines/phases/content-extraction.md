@@ -63,7 +63,7 @@ Invoke after mockup-analysis (Phase 3). This covers Phase 4 and Phase 4C of dev-
 Content extraction uses a pre-pass → batch → finalize model when processing multiple pages:
 
 1. **Sequential pre-pass** (`prep/shared-data-prepass`): Navigation extraction, parity verification, derived canonical dataset generation, meta-mapping lookup generation, and site-chrome generation. Single-writer — produces `src/data/shared/navigation.json`, `src/data/shared/site-chrome.json`, canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets, and `src/data/shared/meta-lookup.json` when `meta_mapping_path` is present.
-2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `dev-extract-batch` workers for execution.
+2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `dev-extract-batch` workers for execution. The website lane (`offer_slug` absent) derives the same files by script — see the Website Lane block below; Steps 2-4 apply to the offer/batch flow and the small-page-count fallback only.
 3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses the `data-extraction-finalize` route.
 
 For small page counts (< 3 pages), all steps may run sequentially in a single agent context; the pre-pass outputs are still produced by `prep/shared-data-prepass` first.
@@ -124,9 +124,24 @@ The logo path is read from `site-chrome.json` (`logo.src`, or the `{ "type": "te
 
 > **Concurrency note:** Page workers MUST NOT rewrite shared artifacts produced by the pre-pass — `navigation.json`, `site-chrome.json`, canonical `<projection>[--<variant>].json` datasets, or `meta-lookup.json`.
 
+### Website Lane: Derive Page Data
+
+On a website run (`offer_slug` absent, `writer_content_path` bound) every page's data file is derived, never agent-extracted. When the prep route already ran `prep/derive-page-data`, verify the files exist under `src/data/` and skip to Step 5. On a direct run, resolve membership with `family-membership.ts check` (same command `prep/compute-content-batch-assignments` Step 1 names) and invoke the derivation per resolved unit set — the same invocations `prep/derive-page-data.md` documents:
+
+```
+bun .claude/skills/dev-build-astro/scripts/extract-template-family.ts \
+  --family <key> --composition <composition_maps_path>/templates/<key>.json \
+  --members <members JSON file> --writer-manifest <writer_content_path>/manifest.yaml \
+  --writer <writer_content_path> --site-media-map <output_path>/public/site-media-map.json \
+  --component-map <component_map> --assignment-manifest <composition_maps_path>/templates/assignment-manifest.json \
+  --meta-lookup <output_path>/src/data/shared/meta-lookup.json --out <output_path>
+```
+
+One run per family key, one per custom page (`--family pages` with its `custom/<slug>.json`), one `--kind secondary` run over the secondary set, one `--kind status` run over the status set (`--meta-lookup` required). Misfits print `PAGE_DATA_MISFIT` and exit non-zero — halt and report. After the derivations pass, Steps 2-4 do not run on this lane; go to Step 5.
+
 ### Step 2: Extract Content to JSON
 
-**Pattern:** One content file per output page route.
+**Pattern:** One content file per output page route. Applies to the offer/batch flow and small-page-count fallback — the website lane derives its files in the Website Lane block above.
 
 **Directory structure:**
 ```
@@ -231,7 +246,7 @@ When `writer_content_path` is provided:
 
 ### Step 4: Check Extracted Entries
 
-After creating data files, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the working files. Media and team integration still update these files in Steps 5 and 6. After those integrations, `finalize/coverage.md` Step 4 checks the final files and saves the approved revision. The mirror at `<data-root>/_approved/` preserves relative paths and is what downstream phases read: page assembly imports from `_approved/`, never the working tree.
+Offer/batch lane only — the website lane's derived files carry their own misfit gate and skip this check. After creating data files, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the working files. Media and team integration still update these files in Steps 5 and 6. After those integrations, `finalize/coverage.md` Step 4 checks the final files and saves the approved revision. The mirror at `<data-root>/_approved/` preserves relative paths and is what downstream phases read: page assembly imports from `_approved/`, never the working tree.
 
 Re-extraction never overwrites the mirror silently: after integrations, run `scripts/approved-page-data.js diff --root <data-root>` to show changed, new, and removed files as a unified drift report, resolve the drift, and rerun the post-extraction check before approving the final revision. There is no identical-regeneration promise — byte-equality is reported, never gated.
 

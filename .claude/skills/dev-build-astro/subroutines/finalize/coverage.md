@@ -95,13 +95,9 @@ Coverage scope is the resolved member set from `family-membership.ts check` — 
 
 After all media and team integrations complete, run the post-extraction function check (`scripts/check-extracted-entries.js`) on the final working files across the resolved member set (not per-page): independent source inventory with relationships, resolved N:1 bindings, Props fit, and the [required-field rule](../../kit/contracts.md#g-required-section-fields). The old 90%/50% key census is retired; a dropped block or broken relationship fails as a named finding instead of a percentage.
 
-On a website run (`writer_content_path` bound), run exactly:
+On a website run (`writer_content_path` bound), `check-extracted-entries.js` does not run: every page's data file is derived by `extract-template-family.ts` during `prep/derive-page-data`, and derivation misfits gate the writes at extraction. The producer-defect branch below still applies to findings any repair round introduces.
 
-```
-bun .claude/skills/dev-build-astro/scripts/check-extracted-entries.js --data <output_path> --writer <writer_content_path> --writer-manifest <writer_content_path>/manifest.yaml --component-map <component_map> --manifest <manifest_path> --asset-root <output_path> --component-root <output_path>/src/components [--ia <ia_path>] --secondary <composition_maps_path>/_secondary-units.txt
-```
-
-On an offer run (`offer_slug` bound), the landing census replaces the writer manifest and secondary list (landing prep writes neither), and the component root scopes to the offer:
+On an offer run (`offer_slug` bound), the landing census replaces the writer manifest and secondary list (landing prep writes neither), and the component root scopes to the offer — run exactly:
 
 ```
 bun .claude/skills/dev-build-astro/scripts/check-extracted-entries.js --data <output_path> --writer <landing_copy_path> --landing-census <landing_copy_path> --offer-slug <offer_slug> --component-map <component_map> --manifest <manifest_path> --asset-root <output_path> --component-root <output_path>/src/offers/<offer_slug>/components
@@ -113,7 +109,7 @@ Each finding line ends with the producer of the wrong artifact, and the branch r
 
 Before halting for a producer defect, write the following signal and every non-data finding line verbatim in the body of the existing `handoff.outputs.log_path`. Return the signal on one line with the actual producer and log path: `HALT: BLOCKING_ERROR: producer <producer>: read the finding lines in Log: <log_path>`. The orchestrator's `## Producer-Defect HALT` reads the log and carries the lines for the named producer on its repair handoff. After the producer's repair, rerun this coverage operation before saving the approved revision.
 
-Writer units the data does not claim print as `EVIDENCE <page> <consumer> unbound-unit <target> <producer>` lines, never findings: the check exits 0 on evidence alone. Read those lines and decide per page whether content is actually missing. Record the choice for every page that had evidence as one line in `log_path`:
+Writer units the data does not claim print as `EVIDENCE <page> <consumer> unbound-unit <target> <producer>` lines, never findings: the check exits 0 on evidence alone. Evidence machinery applies where the check ran — the offer lane. Read those lines and decide per page whether content is actually missing. Record the choice for every page that had evidence as one line in `log_path`:
 
 ```
 EVIDENCE-CHOICE <page> choice=<kept|missing> reason=<why> evidence=<comma-separated targets>

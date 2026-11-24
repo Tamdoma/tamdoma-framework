@@ -159,6 +159,8 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: data-extraction-prep
+    inputs:
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
     route: data-extraction-prep
   - name: development-data-extraction
     skill: dev-extract-batch
