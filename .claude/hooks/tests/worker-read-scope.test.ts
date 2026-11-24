@@ -81,6 +81,9 @@ function makeFixture(): Fixture {
       }
     })
   );
+  const externalStateDir: string = path.join(specOut, 'orchestrator');
+  fs.mkdirSync(externalStateDir, { recursive: true });
+  fs.copyFileSync(path.join(stateDir, '.hook-state.json'), path.join(externalStateDir, '.hook-state.json'));
   // Fake session folders under a fake HOME.
   const projects: string = path.join(home, '.claude', 'projects', 'fake-project');
   const sessDir: string = path.join(projects, SESSION);
