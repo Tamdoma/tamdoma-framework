@@ -118,6 +118,8 @@ Base variants with `requiresImage` absent or false do not halt and do not receiv
 
 ### Step 5: Normalize And Write Back
 
+Lane rule: website-lane derived page data is never written here. The derivation (prep/derive-page-data) emits the canonical shape below, so for entries in files it owns this step is read-only validation: the byte, path-safety and shape checks run, a violation halts, and nothing mutates the file. The write-back below applies only where this phase still owns the files: offer lanes (`offer_slug` bound, files under `src/offers/<slug>/data/`) and satellite lanes (`image_slots_path` bound).
+
 Build each image as:
 
 ```json
@@ -148,13 +150,13 @@ Rules:
 - Composition-only sources fall back to the resolved component variant's `imageTreatment`.
 - Unsafe post-translation paths HALT `IMAGE_PROP_UNSAFE_PATH`.
 - Missing files under `public/` HALT `IMAGE_PROP_ASSET_MISSING`.
-- Set `entry.images = SectionImage[]`.
-- If `entry.images.length === 1`, set `entry.image = entry.images[0]`; the singular alias carries the same fields, including `width`/`height`/`candidates` when wired.
+- Write the normalized array onto the entry's `images` field (offer and satellite lanes only).
+- If `entry.images.length === 1`, mirror `images[0]` onto the singular `image` field; the alias carries the same fields, including `width`/`height`/`candidates` when wired.
 - If `entry.images.length > 1`, do not derive `entry.image`.
 
 ### Step 6: Recheck Declared Slots
 
-When `assignment-manifest.json` exists under `<composition_maps_path>` (written by the shared `image-slot-assignment` stage), run the shared checker after write-back so it sees final `images[]`:
+When `assignment-manifest.json` exists under `<composition_maps_path>` (written by the shared `image-slot-assignment` stage), run the shared checker after Step 5 so it sees final `images[]`:
 
 ```bash
 bun .claude/skills/_shared/scripts/image-slot-assignment.ts check \
