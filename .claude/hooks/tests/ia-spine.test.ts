@@ -1733,6 +1733,23 @@ describe('stage 2: phrases', () => {
     expect(louderCandidates).toBe('Western New York: every office, volume 50; Buffalo Niagara: every office, volume null');
     expect(louderReason).toContain('volume');
 
+    // A covering region wins even when a partial-coverage candidate outranks it by volume: coverage gates the pick (review F1).
+    const mixed = await pickOf(
+      bizWith([
+        { name: 'North Towns', offices: ['buffalo-ny'] },
+        'Western New York'
+      ]),
+      (code: number, term: string): HandSpec => (code === 21167 && term === 'pest control north towns' ? { volume: 40 } : { volume: null })
+    );
+    expect(mixed.phrases.market_regions).toEqual([
+      { name: 'Western New York', phrase: 'pest control western new york', volume: null, covers_all: true }
+    ]);
+    const mixedPick = pickLine(mixed.stdout);
+    expect(mixedPick).toHaveLength(1);
+    const [mixedWinner, mixedCandidates] = mixedPick[0]!.split(' — ');
+    expect(mixedWinner).toBe('region pick: Western New York');
+    expect(mixedCandidates).toBe('North Towns: offices buffalo-ny, volume 40; Western New York: every office, volume null');
+
     // No region covers every office: every candidate is kept, in rank order (volume desc, ties in record order).
     const partial = await pickOf(
       bizWith([
