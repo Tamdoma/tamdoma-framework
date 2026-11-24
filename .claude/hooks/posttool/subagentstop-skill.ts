@@ -55,9 +55,6 @@ export type StopOutcome = 'held' | 'completed' | 'noop' | 'suspended' | 'termina
 
 export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitMs?: number): Promise<StopOutcome> {
   const sessionId = firstNonEmptyString([raw.session_id, raw.sessionId]);
-  if (sessionId !== null) {
-    try { refreshLease(sessionId, leaseNow()); } catch {}
-  }
   const agentId = firstNonEmptyString([raw.agent_id, raw.agentId]);
   if (!sessionId || !agentId) return 'noop';
 
@@ -89,6 +86,10 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     last_assistant_message: lastAssistantMessage ?? undefined,
     background_tasks: backgroundTasks
   });
+
+  // The lease refresh waits for the stop write: a slow refresh must never
+  // come before the stop that proves this worker ended (#865 criterion 4).
+  try { refreshLease(sessionId, leaseNow()); } catch {}
 
   const dispatch = resolveDispatchByAgent(sessionId, agentId);
   if (!dispatch) {

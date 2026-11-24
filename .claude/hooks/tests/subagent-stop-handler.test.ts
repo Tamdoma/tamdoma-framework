@@ -4,6 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
 import { forkPromptEntry } from './harness/paged-prompt';
+import { convertForTest, ledgerEventsForTest } from './harness/ledger-harness';
 
 /**
  * subagent-stop-handler Test
@@ -1023,6 +1024,40 @@ function seedPositionalDispatch(sessionId: string, toolUseId: string, agentId: s
   if (bound.status !== 'bound') throw new Error('seedPositionalDispatch rejected: ' + bound.reason);
   stampDispatchForked(normalizeRepoRelative(POSITIONAL_ARGS), true);
 }
+
+test('lost-stop c4: a bound worker\'s stop fact file exists before the lease-refresh skip warning with the lock held', async () => {
+  await inTempRoot(async () => {
+    const run = await seedForkedRun('lease-order');
+    convertForTest();
+    writeSuccessLog(run.log);
+    const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-lease-order.jsonl');
+    writeVerifiedForkTranscript(forkTranscript, 'a1', run.sessionId);
+    recordHandback(run.sessionId, 'a1', 'toolu_leaseorder_handback', 'DONE');
+
+    // The owner lease is due for a refresh and its lock is held by a
+    // foreign process: refreshLease spins on the lock, then warns.
+    const leaseFilePath = path.join(STATE_DIR, 'session-lease.json');
+    writeFile(leaseFilePath, JSON.stringify({ session_id: run.sessionId, last_seen: leaseNow() - 90_000 }));
+    fs.writeFileSync(leaseFilePath + '.lock', '999999');
+
+    const stopAtWarnings: boolean[] = [];
+    const originalError = console.error;
+    console.error = (...args: unknown[]) => {
+      if (args.some((arg) => typeof arg === 'string' && arg.includes('Skipped lease refresh: lock acquisition timed out'))) {
+        stopAtWarnings.push(ledgerEventsForTest(run.sessionId, 'a1').some((event) => event.kind === 'stop'));
+      }
+      originalError.apply(console, args);
+    };
+    try {
+      await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
+    } finally {
+      console.error = originalError;
+    }
+
+    expect(ledgerEventsForTest(run.sessionId, 'a1').some((event) => event.kind === 'stop')).toBe(true);
+    expect(stopAtWarnings, 'the skip warning observed a published stop').toEqual([true]);
+  });
+}, { timeout: 60000 });
 
 test('effort-k: forked positional dispatch records guarded verified evidence', async () => {
   await inTempRoot(async () => {

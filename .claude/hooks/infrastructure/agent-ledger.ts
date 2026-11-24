@@ -21,12 +21,13 @@
  * enc is encodeURIComponent, so no id can escape its folder or climb.
  */
 
+import { dlopen, FFIType } from 'bun:ffi';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { claudeDir, specPath } from './paths';
-import { readHookState } from './hook-state-core';
+import { readHookStateFromDisk } from './hook-state-core';
 import type { AgentLifecycleEntry, AgentLifecycleEvent } from './hook-state-core';
 
 export const LEDGER_DIR_NAME = 'agent-ledger';
@@ -112,6 +113,66 @@ export function ledgerFilePositions(dir: string): number[] {
  * position, or keep the first-wins fact); `ENOENT` means the folder
  * vanished under us — recreate and republish. Anything else throws.
  */
+// The ledger append lock serializes file-mode fact writes against the
+// one mutation that judges and claims on them
+// (bindAndClaimDispatchAttempt): the claim holds it across its ledger
+// read and its own state persist, so no fact lands between the judged
+// position and the published claim — and no stale claim is ever
+// observable to a concurrent stop (#865 F1/F6). Lock order is append
+// lock before state lock; plain recorders never touch the state lock
+// (criterion 2) and this lock never wraps a state mutation.
+//
+// It is a kernel flock, not a lock file: an owner that exits releases it
+// by kernel cleanup, so a dead recorder can never strand a hook behind
+// its deadline and there is no stale file whose removal could race a
+// live replacement (#865 F7/F8).
+const LEDGER_APPEND_LOCK = 'appends.lock';
+const FLOCK_EX_NB = 0x2 | 0x4; // LOCK_EX | LOCK_NB
+const FLOCK_UN = 0x8; // LOCK_UN
+const LEDGER_LOCK_TIMEOUT_MS = 30000;
+const LEDGER_LOCK_RETRY_MS = 10;
+
+// C runtime by platform: glibc and musl both link the SONAME libc.so.6
+// (Bun's own FFI suite probes the same name on Linux); Darwin exports
+// flock through libSystem (#865 F9).
+export function appendLockLibraryName(platform: NodeJS.Platform = process.platform): string {
+  return platform === 'darwin' ? '/usr/lib/libSystem.B.dylib' : 'libc.so.6';
+}
+
+type Libc = ReturnType<typeof dlopen<{ flock: { args: [FFIType.i32, FFIType.i32]; returns: FFIType.i32 } }>>;
+let libc: Libc | undefined;
+
+function libcSymbols(): Libc['symbols'] {
+  libc ??= dlopen(appendLockLibraryName(), { flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 } });
+  return libc.symbols;
+}
+
+/** Run `fn` holding the ledger append lock. Not reentrant. */
+export function withLedgerAppendLock<Result>(fn: () => Result): Result {
+  const lockPath = path.join(ledgerDir(), LEDGER_APPEND_LOCK);
+  fs.mkdirSync(path.dirname(lockPath), { recursive: true });
+  const fd = fs.openSync(lockPath, 'a+');
+  const waitBuf = new Int32Array(new SharedArrayBuffer(4));
+  const flock = libcSymbols().flock;
+  const start = Date.now();
+  try {
+    for (;;) {
+      if (flock(fd, FLOCK_EX_NB) === 0) break;
+      if (Date.now() - start >= LEDGER_LOCK_TIMEOUT_MS) {
+        throw new Error(`[agent-ledger] Append lock acquisition timed out on ${lockPath}`);
+      }
+      Atomics.wait(waitBuf, 0, 0, LEDGER_LOCK_RETRY_MS);
+    }
+    return fn();
+  } finally {
+    try {
+      flock(fd, FLOCK_UN);
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+}
+
 export function publishLedgerFile(dir: string, name: string, body: string): 'saved' | 'kept' {
   const target = path.join(dir, name);
   for (;;) {
@@ -560,7 +621,8 @@ export function sweepLedgerSessions(
   const sessionsDir = ledgerSessionsDir();
   if (!fs.existsSync(sessionsDir)) return;
   const named = new Set<string>();
-  for (const dispatch of Object.values(readHookState(true).skill_dispatches ?? {})) {
+  // The sweep can hold the append lock while a claimant owns the state lock.
+  for (const dispatch of Object.values(readHookStateFromDisk().state.skill_dispatches ?? {})) {
     named.add(dispatch.session_id);
   }
   const now = Date.now();

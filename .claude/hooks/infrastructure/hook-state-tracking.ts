@@ -21,7 +21,8 @@ import {
   encLedgerId,
   publishLedgerFile,
   readLedgerFilesEntry,
-  readLedgerMap
+  readLedgerMap,
+  withLedgerAppendLock
 } from './agent-ledger';
 import { emit } from './hook-logger';
 import { parseHandoffFile } from './handoff';
@@ -32,7 +33,7 @@ import {
 } from './phase-actor';
 import { checkerProblemGate, findingUnitIds, gateRunCurrent, runCoversFinding } from './residue-triage';
 import { getSkillByName } from './skill-registry';
-import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
+import { applyTriageProblems, appendRetiredSignal, BUSINESS_RECORD_AMEND_SKILL, BUSINESS_RECORD_LANE_SKILL, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakKey, hardBreakProblem, mutateHookStateStrict, readHookState, readHookStateFromDisk, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   AgentLifecycleEntry,
   AgentLifecycleEvent,
@@ -865,13 +866,38 @@ export type BindClaimResult =
 // The recheck route's one write for an unclaimed record: recheck the exact
 // attempt inside the mutation (a claim or completion landed since the
 // judged read keeps that completer's work — recheck adds nothing), refuse
-// when a different agent bound or a worker start superseded the judged
-// stop, then bind a never-bound record through the shared helper and take
-// the claim. A bound record (for example suspended) claims when its
-// agent_id equals the judged worker. Pruning runs only after the bind, so
-// the worker's ledger entry is rooted before retention sweeps. -1 for
-// judged_latest_stop_index marks the legacy transcript rule: any recorded
-// start at all supersedes it.
+// when a different agent bound or the worker's ledger advanced past the
+// judged event, then bind a never-bound record through the shared helper
+// and take the claim. A bound record (for example suspended) claims when
+// its agent_id equals the judged worker. Pruning runs only after the
+// bind, so the worker's ledger entry is rooted before retention sweeps.
+// judged_latest_event_index is the position the terminal read judged: a
+// stop's own position when the latest event was a stop, the entry's last
+// event position for the transcript rule (a start-only or event-less
+// entry), -1 when the worker has no ledger entry at all. The ledger
+// append lock covers the judged read through the state persist inside
+// the state lock, so no fact lands between them and the published claim
+// is never stale (#865 F1/F6).
+
+// Test seams mirroring setLedgerProcessLister: bindClaimProbe runs inside
+// the claim mutation after the position check (a ledger append may not
+// run there — it would wait on the append lock this call holds), and
+// claimVisibleProbe runs once the mutation and the append lock are
+// released, at the first point an independent process can observe the
+// written claim.
+let bindClaimProbe: (() => void) | null = null;
+export function setBindClaimProbe(probe: (() => void) | null): () => void {
+  const previous = bindClaimProbe;
+  bindClaimProbe = probe;
+  return () => { bindClaimProbe = previous; };
+}
+let claimVisibleProbe: (() => void) | null = null;
+export function setClaimVisibleProbe(probe: (() => void) | null): () => void {
+  const previous = claimVisibleProbe;
+  claimVisibleProbe = probe;
+  return () => { claimVisibleProbe = previous; };
+}
+
 export function bindAndClaimDispatchAttempt(
   windowKey: string,
   expected: {
@@ -880,13 +906,17 @@ export function bindAndClaimDispatchAttempt(
     tool_use_id?: string;
     agent_id: string;
     task_id?: string;
-    judged_latest_stop_index: number;
+    judged_latest_event_index: number;
     claimed_at?: number;
     completed_at?: number;
   },
   now: number = Date.now()
 ): BindClaimResult {
-  return mutateHookStateStrict((state): BindClaimResult => {
+  // The append lock is taken inside the state lock (the hold wrapper),
+  // so a claimant blocked on the state lock never keeps a resumed
+  // worker's SubagentStart from publishing — its 3 s deadline is shorter
+  // than the state lock wait (#865 F1 live contention).
+  const write = mutateHookStateStrict((state): BindClaimResult => {
     const record: SkillDispatch | undefined = state.skill_dispatches?.[windowKey];
     if (record === undefined) {
       return { status: 'rejected', reason: `attempt ${windowKey} no longer has a live record` };
@@ -906,16 +936,9 @@ export function bindAndClaimDispatchAttempt(
       return { status: 'rejected', reason: `attempt ${windowKey} expired before replay could bind and claim it` };
     }
     const entry = readLedgerEntry(state, record.session_id, expected.agent_id);
-    const events = entry?.events ?? [];
-    let freshStop = events.length - 1;
-    while (freshStop >= 0 && events[freshStop].kind !== 'stop') freshStop -= 1;
-    if (expected.judged_latest_stop_index === -1) {
-      if (events.some((event) => event.kind === 'start')) {
-        return { status: 'rejected', reason: `worker ${expected.agent_id} has ledger events the legacy transcript proof never saw` };
-      }
-    } else if (lifecycleEventPosition(entry, freshStop) !== expected.judged_latest_stop_index
-      || events.slice(freshStop + 1).some((event) => event.kind === 'start')) {
-      return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged stop` };
+    const lastPosition = lifecycleEventPosition(entry, (entry?.events.length ?? 0) - 1);
+    if (lastPosition !== expected.judged_latest_event_index) {
+      return { status: 'rejected', reason: `worker ${expected.agent_id} ledger advanced past the judged event` };
     }
     let bound = record;
     if (record.agent_id === undefined) {
@@ -934,8 +957,11 @@ export function bindAndClaimDispatchAttempt(
     }
     bound.claimed_at = now;
     pruneSkillDispatches(state, now);
+    bindClaimProbe?.();
     return { status: 'bound-claimed', record: bound };
-  });
+  }, withLedgerAppendLock);
+  claimVisibleProbe?.();
+  return write;
 }
 
 export function finalizeDispatch(
@@ -1701,7 +1727,8 @@ export function lifecycleKey(sessionId: string, agentId: string): string {
 
 function ledgerFilesActive(): boolean {
   if (ledgerHintExists()) return true;
-  if (readHookState(true).agent_ledger_converted !== true) return false;
+  // A caller checking the ledger during a mutation may already own the state lock.
+  if (readHookStateFromDisk().state.agent_ledger_converted !== true) return false;
   createLedgerHint();
   return true;
 }
@@ -1739,13 +1766,19 @@ function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string
 // 'files' creates the hint after the lock releases, so later recorders
 // skip the lock entirely.
 function withLedgerWrite<Result>(files: () => Result, legacy: (state: HookStateData) => Result): Result {
-  if (ledgerFilesActive()) return files();
+  // File-mode appends hold the ledger append lock — never the state
+  // lock, which recorders must not touch — so no fact can publish
+  // between the judged position read and the persisted claim inside
+  // bindAndClaimDispatchAttempt (#865 F1/F6).
+  if (ledgerFilesActive()) return withLedgerAppendLock(files);
   const result = mutateHookStateStrict((state) => ledgerModeInState(state) === 'files'
     ? { mode: 'files' as const }
     : { mode: 'legacy' as const, value: legacy(state) });
   if (result.mode === 'legacy') return result.value;
-  createLedgerHint();
-  return files();
+  return withLedgerAppendLock(() => {
+    createLedgerHint();
+    return files();
+  });
 }
 
 // The file-mode shape shared by the recorders: mkdirs mark the agent

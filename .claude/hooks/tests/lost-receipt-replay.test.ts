@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
-import { ledgerConvertedEnv, convertForTest, pushLedgerEvent, readLedgerForTest } from './harness/ledger-harness';
+import { ledgerConvertedEnv, convertForTest, pushLedgerEvent, readLedgerForTest, seedLedgerEntry, ageSessionFiles, expireCleanupClaims } from './harness/ledger-harness';
 import type { HookStateData } from '../infrastructure/hook-state';
 
 /**
@@ -34,7 +34,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, lifecycleKey, openDeclaredOutputWindow, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, setBindClaimProbe, setClaimVisibleProbe, lifecycleKey, openDeclaredOutputWindow, mutateHookStateStrict } = require('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
@@ -42,6 +42,7 @@ const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
 const SKILL_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.ts');
 const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
 const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-skill.ts');
+const START_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstart-lifecycle.ts');
 const RECHECK = path.join(SOURCE_ROOT, '.claude/hooks/scripts/recheck-completion.ts');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
 
@@ -517,23 +518,56 @@ function receiptLine(toolUseId: string, agentId: string, opts: { sessionId?: str
 // Synthetic pinned fork transcript (labelled synthetic): fingerprinted
 // first prompt for context delivery, matching model/effort, ending on an
 // end_turn text reply with no handback offer so the ledger stop judges
-// terminal.
-function workerTranscript(agentId: string, lastText = 'done'): string {
+// terminal. `terminalTimestamp` stamps the terminal reply line — required
+// whenever the resume guard reads it (the seeded ledger holds a start).
+function workerTranscript(agentId: string, lastText = 'done', terminalTimestamp?: string): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('worker-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const terminal: Record<string, unknown> = {
+    type: 'assistant',
+    agentId,
+    sessionId: SESSION,
+    version: '2.1.295',
+    effort: HAIKU_PIN.effort,
+    message: { role: 'assistant', model: HAIKU_PIN.model, stop_reason: 'end_turn', content: [{ type: 'text', text: lastText }] }
+  };
+  if (terminalTimestamp !== undefined) terminal.timestamp = terminalTimestamp;
   const lines = [
     JSON.stringify(forkPromptEntry(agentId, SESSION)),
-    JSON.stringify({
-      type: 'assistant',
-      agentId,
-      sessionId: SESSION,
-      version: '2.1.295',
-      effort: HAIKU_PIN.effort,
-      message: { role: 'assistant', model: HAIKU_PIN.model, stop_reason: 'end_turn', content: [{ type: 'text', text: lastText }] }
-    })
+    JSON.stringify(terminal)
   ];
   fs.writeFileSync(abs, lines.join('\n') + '\n');
   return abs;
+}
+
+// A forkPromptEntry + handback-exchange transcript at a caller-chosen path,
+// the terminal result stamped for the resume guard. Attributed offer
+// evidence comes from the SubagentHandback call itself.
+function handbackWorkerTranscript(dest: string, agentId: string, terminalTimestamp?: string): void {
+  const hb = nextId('toolu-hb');
+  const result: Record<string, unknown> = {
+    type: 'user', agentId, sessionId: SESSION,
+    toolUseResult: { success: true, message: 'Report delivered to your caller.' },
+    toolEndsTurn: true,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: hb, content: 'Report delivered to your caller.' }] }
+  };
+  if (terminalTimestamp !== undefined) result.timestamp = terminalTimestamp;
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, [
+    JSON.stringify(forkPromptEntry(agentId, SESSION)),
+    JSON.stringify({
+      type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: HAIKU_PIN.effort,
+      message: { role: 'assistant', model: HAIKU_PIN.model, stop_reason: 'tool_use',
+        content: [{ type: 'tool_use', id: hb, name: 'SubagentHandback', input: { message: 'done' } }] }
+    }),
+    JSON.stringify(result)
+  ].join('\n') + '\n');
+}
+
+// The path workerTranscript()/deriveAgentTranscriptPath resolves for a
+// record whose caller transcript is mainT: <dir>/<session>/subagents/.
+function derivedWorkerPath(mainT: string, agentId: string): string {
+  return path.join(path.dirname(mainT), SESSION, 'subagents', 'agent-' + agentId + '.jsonl');
 }
 
 // A passed sibling batch: real admission, facts log, real forked receipt,
@@ -764,16 +798,20 @@ test('criterion 2: a non-fork tool_result refuses', () => {
   expectUnfinished(seed.key);
 }, 90000);
 
-test('criterion 2: a worker start with no recorded stop refuses', () => {
+test('criterion 2: a ledger start after the untimed transcript refuses still running', () => {
   resetAll();
   unitsPhase();
   const manifest = specRef(writeManifest('m-lrr-c2f.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const startAt = Date.parse('2027-01-10T12:00:00.000Z');
   const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
-  recordAgentStart(SESSION, seed.worker);
+  // Unstamped terminal reply: the start-only ledger's resume guard cannot
+  // prove the ending precedes the start, so the worker reads still running.
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker);
+  recordAgentStart(SESSION, seed.worker, startAt);
   const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
   expect(r.status).toBe(1);
   expect(r.stdout + r.stderr).toContain('unresolved');
-  expect(r.stdout + r.stderr).toContain('no recorded stop');
+  expect(r.stdout + r.stderr).toContain('still running');
   expectUnfinished(seed.key);
 }, 90000);
 
@@ -787,6 +825,537 @@ test('criterion 2: a worker start after the latest stop refuses', () => {
   expect(r.stdout + r.stderr).toContain('unresolved');
   expect(r.stdout + r.stderr).toMatch(/still running/);
   expectUnfinished(seed.key);
+}, 90000);
+
+// ============================================================================
+// close-lost-stop (#865): a finished worker whose ledger holds only its
+// start — or an entry with no events — closes through the one transcript
+// terminal rule on every replay route. The resume guard adds: the
+// transcript's terminal entry must carry a parseable timestamp strictly
+// later than every ledger start, else 'still running'. Each unstamped
+// fixture stays valid only where the guard never reads it (no ledger
+// start). Transcripts labelled synthetic; stamps pinned to the seeded
+// start `at`.
+// ============================================================================
+
+const START_AT = Date.parse('2027-01-10T12:00:00.000Z');
+const TERMINAL_TS = '2027-01-10T12:00:05.000Z';
+const TERMINAL_BEFORE_TS = '2027-01-10T11:59:59.000Z';
+
+test('lost-stop c1: an unbound record whose ledger holds only its start completes on a handback transcript and closes the phase', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c1a.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  completePassedBatch(['u1'], manifest);
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none', taskId: 'task-ls-c1a' });
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBe(seed.worker);
+  expect(after.task_id).toBe('task-ls-c1a');
+  expect(after.claimed_at).not.toBeUndefined();
+  expect(after.completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
+}, 90000);
+
+test.each(['handback', 'final reply'] as const)('lost-stop c1: a claimed start-only record completes on a %s', (ending) => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c1b.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  completePassedBatch(['u1'], manifest);
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none' });
+  const wt: string = ending === 'handback'
+    ? derivedWorkerPath(seed.mainT, seed.worker)
+    : workerTranscript(seed.worker, 'done', TERMINAL_TS);
+  if (ending === 'handback') handbackWorkerTranscript(wt, seed.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[seed.key];
+    record.agent_id = seed.worker;
+    record.forked = true;
+    record.claimed_at = Date.now() - 600_001;
+    record.suspended_stop = { at: START_AT - 1, agent_transcript_path: wt, last_assistant_message: 'done' };
+  });
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
+}, 90000);
+
+test.each(['unbound', 'claimed'] as const)('lost-stop c1: a %s start-only record completes on a never-offered final reply with a hook_cancelled trailer (#533 shape)', (binding) => {
+  resetAll();
+  reviewPhase();
+  const manifest = writeReviewManifest('m-ls-c1c.yaml', [{ unit_id: 'site-a' }]);
+  const seed = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, taskId: 'task-ls-c1c', terminalTimestamp: TERMINAL_TS });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  if (binding === 'claimed') {
+    const receipt = forkedReceipt(seed.worker, 'test-rendered-satellite-batch', seed.abs, seed.toolUseId);
+    expect(receipt.status, receipt.stdout + receipt.stderr).toBe(0);
+    expect(dispatches()[seed.key].agent_id).toBe(seed.worker);
+    expect(claimDispatch(seed.key, Date.now() - 600_001)).toBe(true);
+  }
+
+  const r = runRecheck(selectorArgs('review', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBe(seed.worker);
+  expect(after.completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'site-a' })).toBe('complete');
+
+  const close = advance(['--from', 'review', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('review -> done');
+}, 90000);
+
+test('lost-stop c1: a ledger entry with no events needs no timestamp and completes', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c1d.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  completePassedBatch(['u1'], manifest);
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none' });
+  // The resume guard only reads a timestamp when the ledger holds a start:
+  // an empty event list leaves the unstamped terminal valid.
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker);
+  seedLedgerEntry({
+    session_id: SESSION, agent_id: seed.worker,
+    launched_agents: [], launched_shells: [], events: [], updated_at: Date.now()
+  });
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[seed.key].completion_outcome).toBe('passed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
+}, 90000);
+
+test('lost-stop c2: a start at the terminal millisecond refuses, and a start after the terminal in [start,stop,start] refuses', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2a.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, Date.parse(TERMINAL_TS));
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('still running');
+  expectUnfinished(seed.key);
+
+  resetAll();
+  unitsPhase();
+  const seed2 = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  handbackWorkerTranscript(derivedWorkerPath(seed2.mainT, seed2.worker), seed2.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed2.worker, START_AT);
+  recordAgentStop(SESSION, seed2.worker, { offer: { state: 'not-offered', detail: null }, last_assistant_message: 'done' }, Date.parse(TERMINAL_TS) - 1);
+  recordAgentStart(SESSION, seed2.worker, Date.parse(TERMINAL_TS) + 1);
+  const r2 = runRecheck(selectorArgs('units', dispatches()[seed2.key]));
+  expect(r2.status, r2.stdout + r2.stderr).toBe(1);
+  expect(r2.stdout + r2.stderr).toContain('still running');
+  expectUnfinished(seed2.key);
+}, 90000);
+
+test('lost-stop c2: a start-only ledger whose transcript ends on a tool call or holds an open launch refuses', () => {
+  resetAll();
+  reviewPhase();
+  const manifest = writeReviewManifest('m-ls-c2b.yaml', [{ unit_id: 'site-a' }]);
+  const seed = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, ending: 'tool-call' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  const r = runRecheck(selectorArgs('review', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(r.stdout + r.stderr).toContain('worker transcript does not end on a handback or final reply');
+  expectUnfinished(seed.key);
+
+  resetAll();
+  reviewPhase();
+  const seed2 = seedForkedNoLedger({ units: ['site-a'], manifestRef: manifest, openLaunch: 'Bash' });
+  recordAgentStart(SESSION, seed2.worker, START_AT);
+  writeFactsLog(seed2.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+  const r2 = runRecheck(selectorArgs('review', dispatches()[seed2.key]));
+  expect(r2.status, r2.stdout + r2.stderr).toBe(1);
+  expect(r2.stdout + r2.stderr).toContain('unresolved');
+  expect(r2.stdout + r2.stderr).toContain('recorded launches still open');
+  expectUnfinished(seed2.key);
+}, 90000);
+
+test('lost-stop c2: a start-only ledger with an open async Agent launch refuses without binding', () => {
+  resetAll();
+  reviewPhase();
+  const manifest: string = writeReviewManifest('m-ls-c2-agent.yaml', [{ unit_id: 'site-a' }]);
+  const seed: ReturnType<typeof seedForkedNoLedger> = seedForkedNoLedger({
+    units: ['site-a'], manifestRef: manifest, openLaunch: 'Agent', terminalTimestamp: TERMINAL_TS
+  });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'site-a', result: 'done' }]);
+
+  const r: ReturnType<typeof runRecheck> = runRecheck(selectorArgs('review', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(1);
+  expect(r.stdout + r.stderr).toContain('recorded launches still open: Agent child toolu-ffr-launch');
+  expect(dispatches()[seed.key].agent_id).toBeUndefined();
+  expectUnfinished(seed.key);
+}, 90000);
+
+test('lost-stop c2: a ledger event appended between the judged read and the write refuses the bind-claim', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2d.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+
+  const record = dispatches()[seed.key];
+  const expected = {
+    session_id: record.session_id,
+    opened_at: record.opened_at,
+    tool_use_id: record.tool_use_id,
+    agent_id: seed.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record.claimed_at,
+    completed_at: record.completed_at
+  };
+
+  // A stop appended after the judged read moved the last event position.
+  pushLedgerEvent(SESSION, seed.worker, { kind: 'stop', at: START_AT + 5, outcome: 'terminal' });
+  const write = bindAndClaimDispatchAttempt(seed.key, expected);
+  expect(write.status).toBe('rejected');
+  expect(write.reason).toContain('ledger advanced');
+
+  // The no-append arm: the same judged position binds and claims.
+  const seed2 = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed2.worker, START_AT);
+  const record2 = dispatches()[seed2.key];
+  const write2 = bindAndClaimDispatchAttempt(seed2.key, {
+    session_id: record2.session_id,
+    opened_at: record2.opened_at,
+    tool_use_id: record2.tool_use_id,
+    agent_id: seed2.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record2.claimed_at,
+    completed_at: record2.completed_at
+  });
+  expect(write2.status, JSON.stringify(write2)).toBe('bound-claimed');
+  expect(dispatches()[seed2.key].agent_id).toBe(seed2.worker);
+}, 90000);
+
+test('lost-stop c2: a resumed worker racing the claim keeps its claim atomic and keeps the concurrent stop evidence', async () => {
+  // B check.review F1/F6 (#865): a file-mode SubagentStart that publishes
+  // after the judged position read must never share a window where a
+  // stale claim is observable. The start hook is spawned inside the
+  // mutation; the claim must commit before that start can publish, and a
+  // real SubagentStop run at the claim's first visible instant must keep
+  // the suspension evidence it writes. Under the old publish-then-revert
+  // repair the stop judged the stale binding and the revert deleted its
+  // suspension.
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2f.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  convertForTest();
+
+  const offeredTranscript = path.join(TEMP_ROOT, '.temp', nextId('offered-worker') + '.jsonl');
+  fs.mkdirSync(path.dirname(offeredTranscript), { recursive: true });
+  fs.writeFileSync(offeredTranscript, [
+    JSON.stringify(forkPromptEntry(seed.worker, SESSION)),
+    JSON.stringify({
+      type: 'user', isMeta: true, agentId: seed.worker, sessionId: SESSION,
+      message: { role: 'user', content: 'Your final report is delivered through SubagentHandback' }
+    })
+  ].join('\n') + '\n');
+
+  const record = dispatches()[seed.key];
+  let startProc: { exited: Promise<number> } | undefined;
+  const restoreBindProbe = setBindClaimProbe(() => {
+    startProc = Bun.spawn({
+      cmd: ['bun', START_HOOK],
+      stdin: new Blob([JSON.stringify({ session_id: SESSION, agent_id: seed.worker })]),
+      env: childEnv(),
+      cwd: TEMP_ROOT,
+      stdout: 'ignore',
+      stderr: 'ignore'
+    });
+  });
+  let claimSeen: { agent_id?: string; claimed_at?: number } | undefined;
+  const restoreVisibleProbe = setClaimVisibleProbe(() => {
+    // An independent reader sees whatever is durable right now; the real
+    // stop hook then runs exactly as it would in production.
+    const visible = readHookState(true).skill_dispatches?.[seed.key];
+    claimSeen = { agent_id: visible?.agent_id, claimed_at: visible?.claimed_at };
+    // Wait for the spawned start's fact before judging publication order.
+    const deadline = Date.now() + 60000;
+    while (Date.now() < deadline
+      && !(readLedgerForTest(SESSION, seed.worker)?.events.length === 2)) {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+    const stop = stopAgent(seed.worker, { agent_transcript_path: offeredTranscript });
+    expect(stop.status, String(stop.stdout) + String(stop.stderr)).toBe(0);
+  });
+  let write: ReturnType<typeof bindAndClaimDispatchAttempt> | undefined;
+  try {
+    write = bindAndClaimDispatchAttempt(seed.key, {
+      session_id: record.session_id,
+      opened_at: record.opened_at,
+      tool_use_id: record.tool_use_id,
+      agent_id: seed.worker,
+      judged_latest_event_index: 0,
+      claimed_at: record.claimed_at,
+      completed_at: record.completed_at
+    });
+  } finally {
+    restoreBindProbe();
+    restoreVisibleProbe();
+  }
+  expect(startProc).toBeDefined();
+  expect(await startProc!.exited).toBe(0);
+  // The start scheduled after the judged read published only after the
+  // claim committed, so the claim stands and the stop that observed the
+  // durable claim keeps its evidence.
+  expect(claimSeen?.agent_id).toBe(seed.worker);
+  expect(claimSeen?.claimed_at).toBeDefined();
+  expect(write?.status).toBe('bound-claimed');
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBe(seed.worker);
+  expect(after.claimed_at).toBeDefined();
+  expect(after.suspended_stop, 'the concurrent stop evidence survived the claim').toBeDefined();
+  const events = readLedgerForTest(SESSION, seed.worker)?.events.map((e) => e.kind) ?? [];
+  expect(events).toEqual(['start', 'start', 'stop']);
+}, 120000);
+
+test('lost-stop c2: a claim waiting on the state lock holds no append lock; a live resume refuses the stale read', async () => {
+  // B check.review round 4 F1 (#865): a claimant that held the append
+  // lock while it waited on the state lock blocked the resumed worker's
+  // SubagentStart past its 3 s deadline, then claimed on a superseded
+  // read. The real hook must publish inside its deadline while the
+  // claimant waits, and the claimant must refuse once it owns the lock.
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2g.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  convertForTest();
+
+  const record = dispatches()[seed.key];
+  const expected = {
+    session_id: record.session_id,
+    opened_at: record.opened_at,
+    tool_use_id: record.tool_use_id,
+    agent_id: seed.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record.claimed_at,
+    completed_at: record.completed_at
+  };
+  const locker = spawn('bun', [path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/agent-ledger/lock-holder.ts')], {
+    env: childEnv(), cwd: TEMP_ROOT, stdio: ['ignore', 'pipe', 'inherit']
+  });
+  await new Promise<void>((resolve) => locker.stdout.on('data', () => resolve()));
+  const claimant = spawn('bun', [
+    path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/agent-ledger/claim-attempt.ts'),
+    seed.key, JSON.stringify(expected)
+  ], { env: childEnv(), cwd: TEMP_ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
+  let claimantOut = '';
+  claimant.stdout.on('data', (d) => { claimantOut += d; });
+
+  const stateLock = path.join(orchestratorDir(), '.hook-state.json.lock');
+  try {
+    // The claimant is queued on the state lock; the real resume must
+    // still publish inside the SubagentStart deadline. A claimant
+    // holding the append lock through its 5 s state-lock wait keeps the
+    // hook waiting past it.
+    const start = runHook(START_HOOK, { session_id: SESSION, agent_id: seed.worker }, 4000);
+    expect(start.error, `SubagentStart ran inside its deadline: ${start.error ?? ''}`).toBeUndefined();
+    expect(start.status, String(start.stdout) + String(start.stderr)).toBe(0);
+    const events = readLedgerForTest(SESSION, seed.worker)?.events.map((e) => e.kind) ?? [];
+    expect(events, 'the resumed start published while the claimant waited').toEqual(['start', 'start']);
+  } finally {
+    // The killed holder leaves its lock file; removing it frees the
+    // claimant's pending acquisition so the verdict runs.
+    locker.kill('SIGKILL');
+    fs.rmSync(stateLock, { force: true });
+  }
+  expect(await new Promise<number>((resolve) => claimant.on('exit', (code) => resolve(code ?? 1)))).toBe(0);
+  expect(claimantOut, claimantOut).toContain('status=rejected');
+  expect(claimantOut).toContain('ledger advanced');
+  const after = dispatches()[seed.key];
+  expect(after.agent_id).toBeUndefined();
+  expect(after.claimed_at).toBeUndefined();
+}, 90000);
+
+test('lost-stop c2: backup recovery during cleanup never cycles the locks and never drops the pinned ledger', async () => {
+  // B check.review round 5 F10 (#865): the claimant holds hook state
+  // then takes the append lock, while a recorder's cleanup turn holds
+  // the append lock and its backup-recovery write once waited on hook
+  // state — the reverse order, a live cycle. The recovery write timed
+  // out, the sweep read fell back to empty state, and the quiet ledger
+  // still named by the dispatch in the valid backup was deleted. The
+  // preloads gate both processes: the claimant holds state while the
+  // recorder reaches its state read under the append lock.
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c2h.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  convertForTest();
+  ageSessionFiles(SESSION, Date.now() - 3_601_000);
+  expireCleanupClaims(Date.now() - 3_601_000);
+
+  // Capture the claim facts before corrupting: any test-process state
+  // read after this point runs backup recovery and, on a cyclic head,
+  // heals the primary before the spawned processes see it.
+  const record = dispatches()[seed.key];
+  const expected = {
+    session_id: record.session_id,
+    opened_at: record.opened_at,
+    tool_use_id: record.tool_use_id,
+    agent_id: seed.worker,
+    judged_latest_event_index: 0,
+    claimed_at: record.claimed_at,
+    completed_at: record.completed_at
+  };
+  const statePath = path.join(orchestratorDir(), '.hook-state.json');
+  fs.copyFileSync(statePath, statePath + '.bak');
+  fs.writeFileSync(statePath, '{"corrupt"');
+  const markDir = path.join(TEMP_ROOT, '.temp', nextId('f10-marks'));
+  fs.mkdirSync(markDir, { recursive: true });
+  const waitMark = (name: string, label: string): Promise<void> => new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => reject(new Error(label)), 20000);
+    const poll = setInterval(() => {
+      if (fs.existsSync(path.join(markDir, name))) {
+        clearInterval(poll);
+        clearTimeout(deadline);
+        resolve();
+      }
+    }, 5);
+  });
+
+  const fixtures = path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/agent-ledger');
+  const env = (extra: Record<string, string>): NodeJS.ProcessEnv => ({
+    ...childEnv(),
+    F10_MARK_DIR: markDir,
+    ...extra
+  });
+  const exitOf = (proc: import('child_process').ChildProcess): Promise<number> => new Promise((resolve) => proc.on('exit', (code) => resolve(code ?? 1)));
+  const claimant = spawn('bun', [
+    '--preload', path.join(fixtures, 'f10-claimant-preload.ts'),
+    path.join(fixtures, 'claim-attempt.ts'),
+    seed.key, JSON.stringify(expected)
+  ], { env: env({ F10_STATE_PATH: statePath, F10_STATE_LOCK: statePath + '.lock' }), cwd: TEMP_ROOT, stdio: ['ignore', 'pipe', 'inherit'] });
+  let claimantOut = '';
+  claimant.stdout.on('data', (d) => { claimantOut += d; });
+  const claimantExit = exitOf(claimant);
+  await waitMark('claimant-held', 'claimant never reached its in-lock state read');
+
+  const stopProc = spawn('bun', [
+    '--preload', path.join(fixtures, 'f10-stop-preload.ts'),
+    STOP_HOOK
+  ], { env: env({ F10_STATE_PATH: statePath, F10_STATE_LOCK: statePath + '.lock' }), cwd: TEMP_ROOT, stdio: ['pipe', 'pipe', 'inherit'] });
+  let stopOut = '';
+  stopProc.stdout.on('data', (d) => { stopOut += d; });
+  const stopExit = exitOf(stopProc);
+  stopProc.stdin.write(JSON.stringify({
+    hook_event_name: 'SubagentStop',
+    session_id: 'sess-f10stop',
+    agent_id: 'w-stop',
+    agent_type: 'worker',
+    last_assistant_message: 'done'
+  }));
+  stopProc.stdin.end();
+  await waitMark('sweep-reading', 'cleanup never reached its state read');
+
+  // Release the reader first. On a cyclic head its recovery write
+  // escalates into the state lock (the EEXIST attempts) while the
+  // claimant still waits at its gate; on a repaired head no such write
+  // runs. The claimant is released once the escalation is observed —
+  // or when none can still appear — so the reverse-order wait is
+  // deterministic instead of a race against its own persist.
+  fs.writeFileSync(path.join(markDir, 'go-read'), '');
+  const attemptsLog = path.join(markDir, 'attempts.log');
+  const escalationDeadline = Date.now() + 1500;
+  for (;;) {
+    const attempts = fs.existsSync(attemptsLog) ? fs.readFileSync(attemptsLog, 'utf8') : '';
+    if (attempts.includes('lock-write-EEXIST') || Date.now() > escalationDeadline) break;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  const goAt = Date.now();
+  fs.writeFileSync(path.join(markDir, 'go'), '');
+
+  const stopCode = await Promise.race([stopExit, new Promise<number>((resolve) => setTimeout(() => resolve(-1), 20000))]);
+  expect(stopCode, `stop exited ${stopCode}: ${stopOut}`).toBe(0);
+  const claimantCode = await Promise.race([claimantExit, new Promise<number>((resolve) => setTimeout(() => resolve(-1), 20000))]);
+  const clog = path.join(markDir, 'claimant.log');
+  console.log('DBG rec:', fs.existsSync(attemptsLog) ? fs.readFileSync(attemptsLog, 'utf8') : 'none', 'cla:', fs.existsSync(clog) ? fs.readFileSync(clog, 'utf8') : 'none', 'elapsed:', Date.now() - goAt);
+  expect(claimantCode, `claimant exited ${claimantCode}: ${claimantOut}`).toBe(0);
+  expect(Date.now() - goAt, 'the claimant finished without waiting out a recovery-write lock timeout').toBeLessThan(4500);
+  const entry = readLedgerForTest(SESSION, seed.worker);
+  expect(entry?.events.map((e) => e.kind), 'the ledger named by the dispatch in the backup survived cleanup').toEqual(['start']);
+  expect(dispatches()[seed.key]).toBeDefined();
+}, 120000);
+
+test('lost-stop c3: closing the first attempt after a second attempt passed keeps units complete and closes the phase', () => {
+  resetAll();
+  unitsPhase();
+  const manifest = specRef(writeManifest('m-ls-c3.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]));
+  const seed = seedLostReceipt(['u2'], manifest, { stop: 'none' });
+  handbackWorkerTranscript(derivedWorkerPath(seed.mainT, seed.worker), seed.worker, TERMINAL_TS);
+  recordAgentStart(SESSION, seed.worker, START_AT);
+  writeFactsLog(seed.handoff, [{ unit_id: 'u2', result: 'done' }]);
+  // The second attempt over the same units passes first.
+  completePassedBatch(['u1', 'u2'], manifest);
+
+  const r = runRecheck(selectorArgs('units', dispatches()[seed.key]));
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+
+  const manifestDir = path.dirname(path.join(TEMP_ROOT, manifest.slice(1)));
+  expect(unitStatus(manifestDir, { unit_id: 'u1' })).toBe('complete');
+  expect(unitStatus(manifestDir, { unit_id: 'u2' })).toBe('complete');
+
+  const close = advance(['--from', 'units', '--manifest', manifest]);
+  expect(close.status, close.stdout + close.stderr).toBe(0);
+  expect(close.stdout + close.stderr).toContain('units -> done');
 }, 90000);
 
 test('criterion 2: a suspended latest stop with launched shells and no task snapshot refuses', () => {
@@ -934,9 +1503,12 @@ function writeReviewManifest(name: string, units: Array<{ unit_id: string }>): s
 interface FfrTranscriptOpts {
   ending?: 'final-reply' | 'handback' | 'tool-call' | 'ended';
   offer?: 'none' | 'offered' | 'unknown';
-  openLaunch?: boolean;
+  openLaunch?: 'Agent' | 'Bash';
   hookTrailer?: boolean;
   lastText?: string;
+  // Stamps the terminal entry for the resume guard — required whenever the
+  // seeded ledger holds a start (the lost-stop leaf's start-only cases).
+  terminalTimestamp?: string;
 }
 
 // Synthetic pinned worker transcript (labelled synthetic), written at the
@@ -958,11 +1530,14 @@ function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptO
       message: { role: 'user', content: 'Your final report is delivered through SubagentHandback' }
     });
   }
-  if (opts.openLaunch === true) {
+  if (opts.openLaunch !== undefined) {
+    const input: { prompt: string; run_in_background: true } | { command: string; run_in_background: true } = opts.openLaunch === 'Agent'
+      ? { prompt: 'Review the draft', run_in_background: true }
+      : { command: 'sleep 30', run_in_background: true };
     lines.push({
       type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: null,
-        content: [{ type: 'tool_use', id: 'toolu-ffr-launch', name: 'Bash', input: { command: 'sleep 30', run_in_background: true } }] }
+        content: [{ type: 'tool_use', id: 'toolu-ffr-launch', name: opts.openLaunch, input }] }
     });
   }
   if (ending === 'handback') {
@@ -990,6 +1565,7 @@ function ffrWorkerTranscript(dest: string, agentId: string, opts: FfrTranscriptO
   } else {
     lines.push({
       type: 'assistant', agentId, sessionId: SESSION, version: '2.1.295', effort: OPUS_PIN.effort,
+      ...(opts.terminalTimestamp !== undefined ? { timestamp: opts.terminalTimestamp } : {}),
       message: { role: 'assistant', model: OPUS_PIN.model, stop_reason: 'end_turn',
         content: [{ type: 'text', text: opts.lastText ?? 'done' }] }
     });
@@ -1119,7 +1695,7 @@ test('forked-final-reply criterion 2: a harness-ended transcript stays unresolve
 }, 90000);
 
 test('forked-final-reply criterion 2: an open background launch stays unresolved', () => {
-  expectRefused('open launch', 'recorded launches still open', { openLaunch: true });
+  expectRefused('open launch', 'recorded launches still open', { openLaunch: 'Bash' });
 }, 90000);
 
 test('B-F1: an expired direct replay refuses without replacing or claiming the attempt', () => {
@@ -1173,7 +1749,7 @@ test('criterion 2: a competing claim or completion after the judged read stands 
       opened_at: record.opened_at,
       tool_use_id: record.tool_use_id,
       agent_id: worker,
-      judged_latest_stop_index: stopIndex,
+      judged_latest_event_index: stopIndex,
       claimed_at: record.claimed_at,
       completed_at: record.completed_at
     };

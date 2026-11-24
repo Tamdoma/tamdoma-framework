@@ -916,7 +916,8 @@ function parseStateFile(filePath: string): HookStateData {
   return normalizeHookState(state);
 }
 
-function readHookStateFromDisk(): HookStateDiskRead {
+/** Read the primary or backup without attempting to restore it on disk. */
+export function readHookStateFromDisk(): HookStateDiskRead {
   const statePath = getStatePath();
   if (!fs.existsSync(statePath)) {
     return { state: {}, recoveredFromBackup: false };
@@ -933,7 +934,7 @@ function readHookStateFromDisk(): HookStateDiskRead {
     console.error('[hook-state] Attempting recovery from backup...');
     try {
       const state = parseStateFile(backupPath);
-      console.error('[hook-state] Recovery successful, restoring from backup');
+      console.error('[hook-state] Read hook state from backup');
       return { state, recoveredFromBackup: true };
     } catch (error) {
       console.error(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
@@ -1117,8 +1118,17 @@ export function writeHookState(state: HookStateData): void {
 /**
  * Strict lock-covered mutation for strict-owned hook state.
  * Unlike legacy state writes, lock and persistence failures propagate.
+ *
+ * `hold` wraps fn and the persist inside the state lock so a caller can
+ * extend the atomic section to a second resource — the ledger append
+ * lock — while it waits on nothing else. The state lock is acquired
+ * first, so a caller blocked in acquireLock holds no other lock and a
+ * ledger append is never queued behind a waiting claimant (#865 F1/F7).
  */
-export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Result): Result {
+export function mutateHookStateStrict<Result>(
+  fn: (state: HookStateData) => Result,
+  hold: <T>(inner: () => T) => T = (inner) => inner()
+): Result {
   const stateDirectory = path.dirname(getStatePath());
   if (!fs.existsSync(stateDirectory)) {
     fs.mkdirSync(stateDirectory, { recursive: true });
@@ -1129,9 +1139,11 @@ export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Resu
 
   try {
     const state = readHookStateFromDisk().state;
-    const result = fn(state);
-    persistHookStateUnlocked(state);
-    return result;
+    return hold(() => {
+      const result = fn(state);
+      persistHookStateUnlocked(state);
+      return result;
+    });
   } finally {
     releaseLock();
   }

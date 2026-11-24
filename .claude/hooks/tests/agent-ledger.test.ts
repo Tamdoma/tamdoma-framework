@@ -11,6 +11,7 @@
  */
 
 import { test, expect, describe, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
+import { dlopen, FFIType } from 'bun:ffi';
 import { spawn, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -219,6 +220,42 @@ describe('criterion 2: recording while the state lock is held', () => {
       }
     });
   }, 90000);
+
+  test('F9: the append lock loads the platform C library, libSystem on Darwin', () => {
+    // B check.review round 4 F9 (#865): an unconditional libc.so.6 open
+    // fails on stock macOS before every converted start/stop callback.
+    // The platform name selects the library; on this host the selected
+    // library must actually yield a working flock symbol.
+    expect(ledger().appendLockLibraryName('darwin')).toBe('/usr/lib/libSystem.B.dylib');
+    expect(ledger().appendLockLibraryName('linux')).toBe('libc.so.6');
+    const lib = dlopen(ledger().appendLockLibraryName(), {
+      flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 }
+    });
+    fs.mkdirSync(ledgerDir(), { recursive: true });
+    const fd = fs.openSync(path.join(ledgerDir(), 'libname-probe.lock'), 'w');
+    try {
+      expect(lib.symbols.flock(fd, 0x2 | 0x4), 'flock resolved and acquired').toBe(0);
+      lib.symbols.flock(fd, 0x8);
+    } finally {
+      fs.closeSync(fd);
+      lib.close();
+      fs.rmSync(path.join(ledgerDir(), 'libname-probe.lock'), { force: true });
+    }
+  });
+
+  test('F7: a recorder exiting while it holds the append lock frees it inside the hook deadline', () => {
+    convertForTest();
+    const held = runDriver('append-lock-holder.ts', [], 15000);
+    expect(held.status, `holder exited holding the lock: ${held.stderr}`).toBe(0);
+    // The configured SubagentStop deadline is 8s (settings.json); kernel
+    // cleanup frees the lock the moment its owner exits, so this stop in
+    // a different session must publish well inside it.
+    const r = runDriver('recorder-once.ts', ['--kind', 'stop', '--session', 'sess-f7', '--agent', 'w1', '--offer', 'not-offered'], 8000);
+    expect(r.error, `stop driver ran inside the deadline: ${r.error ?? ''}`).toBeUndefined();
+    expect(r.status, `stop exited ${r.status}: ${r.stderr}`).toBe(0);
+    const events = factNames(path.join(ledgerAgentDir('sess-f7', 'w1'), 'events')).filter((n) => /^\d+\.json$/.test(n));
+    expect(events).toEqual(['00000000.json']);
+  }, 30000);
 });
 
 // ============================================================================
