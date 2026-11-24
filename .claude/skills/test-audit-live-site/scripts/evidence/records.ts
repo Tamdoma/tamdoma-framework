@@ -1,55 +1,18 @@
 // Record, route and office-service rows: business records named by
 // inputs.json, and the route/office-service data copied through plan.json.
 
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { load as loadYaml } from 'js-yaml';
+import { factBullets, gbpOffices, type GbpOffice } from '../../../_shared/libraries/business-records';
 import { dedupeRows, type EvidenceRow, type RowValue, type RunData, slug } from './load';
 
 // The compare set from the brief; fields a record never holds are "no record".
 const RECORD_FIELDS = ['phone', 'address', 'postcode', 'hours', 'website', 'categories', 'payment'] as const;
 type RecordField = (typeof RECORD_FIELDS)[number];
 
-// `## Facts` bullets of `locations/<office>/info.md`, `- Label: value (source: ...)`
-// -> {label -> value}; the source note stays out of the copied value.
-function factBullets(infoFile: string): Map<string, string> {
-	const facts = new Map<string, string>();
-	if (!existsSync(infoFile)) return facts;
-	let inFacts = false;
-	for (const line of readFileSync(infoFile, 'utf8').split('\n')) {
-		if (/^##\s+Facts/.test(line)) {
-			inFacts = true;
-			continue;
-		}
-		if (inFacts && /^##\s/.test(line)) break;
-		if (!inFacts) continue;
-		const match = /^-\s+([^:]+):\s*(.+)$/.exec(line.trim());
-		if (match === null) continue;
-		const value = match[2]!.replace(/\s*\(source:[^)]*\)\s*$/, '').trim();
-		facts.set(match[1]!.trim(), value);
-	}
-	return facts;
-}
-
 function zipFromAddress(address: string | undefined): string | null {
 	if (address === undefined) return null;
 	const zips = address.match(/\b\d{5}\b/g);
 	return zips === null ? null : zips[zips.length - 1]!;
-}
-
-interface GbpOffice {
-	name: string;
-	place_id: string;
-	phone?: string;
-	primary_category?: string;
-	secondary_categories?: string[];
-}
-
-function gbpOffices(business: string): Map<string, GbpOffice> {
-	const file = join(business, 'facts', 'gbp-profiles.yaml');
-	if (!existsSync(file)) return new Map();
-	const yaml = loadYaml(readFileSync(file, 'utf8')) as { offices?: GbpOffice[] };
-	return new Map((yaml.offices ?? []).map((office) => [office.name, office]));
 }
 
 interface RecordSource {
