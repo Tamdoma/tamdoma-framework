@@ -9,9 +9,8 @@ status: final
 
 1. hero
 2. product-card-grid
-3. category-sidebar
-4. tea-intro
-5. buying-guide-layout
-6. brewing-guide
-7. health-and-caffeine
-8. faq
+3. sencha-flavor
+4. sencha-production
+5. brewing-guide
+6. caffeine-and-health
+7. faq

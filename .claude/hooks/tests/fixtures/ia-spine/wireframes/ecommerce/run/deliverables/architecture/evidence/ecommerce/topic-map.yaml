@@ -14,23 +14,13 @@ topics:
       - 6572063ac89f8b15.4
       - 8fafe839d24f2912.1
       - 8fafe839d24f2912.3
+      - 9e3ce2cebeba5ae8.1
+      - 9e3ce2cebeba5ae8.2
+      - 9f2f2aa96326e289.1
       - b74ecc3d73ed1b24.1
       - b74ecc3d73ed1b24.3
-      - 9f2f2aa96326e289.1
-      - e4203892efde2122.1
-      - 9e3ce2cebeba5ae8.1
-  - read: united-states--sencha-green-tea
-    topic: What sencha is
-    service: sencha
-    heading_ids:
-      - 9e3ce2cebeba5ae8.2
       - bacdd5a11c3394a2.1
-  - read: united-states--sencha-green-tea
-    topic: Sencha flavor and aroma
-    service: sencha
-    heading_ids:
-      - b74ecc3d73ed1b24.13
-      - 9e3ce2cebeba5ae8.3
+      - e4203892efde2122.1
   - read: united-states--sencha-green-tea
     topic: Origin and growing region
     service: sencha
@@ -42,6 +32,19 @@ topics:
       - 8fafe839d24f2912.2
       - 9e3ce2cebeba5ae8.4
   - read: united-states--sencha-green-tea
+    topic: Flavor profile
+    service: sencha
+    heading_ids:
+      - 9e3ce2cebeba5ae8.3
+      - b74ecc3d73ed1b24.13
+  - read: united-states--sencha-green-tea
+    topic: Processing and steaming level
+    service: sencha
+    heading_ids:
+      - 52c9bdf720979813.5
+      - 52c9bdf720979813.6
+      - 9e3ce2cebeba5ae8.7
+  - read: united-states--sencha-green-tea
     topic: Tea cultivars
     service: sencha
     heading_ids:
@@ -52,23 +55,16 @@ topics:
     heading_ids:
       - 9e3ce2cebeba5ae8.6
   - read: united-states--sencha-green-tea
-    topic: Processing and steaming level
+    topic: Leaf grade and package contents
     service: sencha
     heading_ids:
-      - 52c9bdf720979813.5
-      - 52c9bdf720979813.6
-      - 9e3ce2cebeba5ae8.7
+      - 6572063ac89f8b15.3
   - read: united-states--sencha-green-tea
     topic: Organic certification
     service: sencha
     heading_ids:
       - 52c9bdf720979813.3
       - b74ecc3d73ed1b24.11
-  - read: united-states--sencha-green-tea
-    topic: Ingredients and contents
-    service: sencha
-    heading_ids:
-      - 6572063ac89f8b15.3
   - read: united-states--sencha-green-tea
     topic: Brewing instructions
     service: sencha
@@ -97,12 +93,17 @@ topics:
     heading_ids:
       - 28b540d88fe6a39a.8
   - read: united-states--sencha-green-tea
-    topic: Sencha questions
+    topic: Common sencha questions
     service: sencha
     heading_ids:
       - 8fafe839d24f2912.4
       - b74ecc3d73ed1b24.9
       - b74ecc3d73ed1b24.10
+  - read: united-states--sencha-green-tea
+    topic: Brand history and tradition
+    heading_ids:
+      - b74ecc3d73ed1b24.4
+      - b74ecc3d73ed1b24.5
   - read: united-states--sencha-green-tea
     topic: Customer reviews
     service: sencha
@@ -110,8 +111,3 @@ topics:
       - 28b540d88fe6a39a.5
       - 28b540d88fe6a39a.6
       - 28b540d88fe6a39a.7
-  - read: united-states--sencha-green-tea
-    topic: Brand history and heritage
-    heading_ids:
-      - b74ecc3d73ed1b24.4
-      - b74ecc3d73ed1b24.5

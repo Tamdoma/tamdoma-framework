@@ -1,0 +1,18 @@
+{
+  "session_id": "aa27d0ef-b473-4ae0-83bd-318c7b18cc2f",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-ecommerce-r4-wireframes-ecommerce-consume-mmgslf/aa27d0ef-b473-4ae0-83bd-318c7b18cc2f.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "be6ce410-2f8c-4fdc-8553-b68b152d0400",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "af32eb08d5c4883bb",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-ecommerce-r4-wireframes-ecommerce-consume-mmgslf/aa27d0ef-b473-4ae0-83bd-318c7b18cc2f/subagents/agent-af32eb08d5c4883bb.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-ecommerce-finalize.md\n\nFinalize ran clean. Every script exited 0 and the traceability gate returned PASS.\n\n- **Stems:** I wrote two section maps (sidecars) and the script built two stem lists, two stem briefs and one page brief, for `/shop/sencha`.\n  - **`category`** has 7 sections: hero, product-card-grid, sencha-flavor, sencha-production, brewing-guide, caffeine-and-health and faq. The FDA disclosure sits in caffeine-and-health next to the health benefits topic.\n  - **`home`** has no route in route facts. The skill says home always gets a stem, so I wrote it with no routes and the fixed homepage list. That list includes `service-area-map`, a local-business pattern. Its brief describes it as the shipping area.\n- **Topics:** of the 15 topics from competitor pages, 10 are kept. The other 5 were dropped because they would make claims about the business that no business record backs:\n  - where the tea is grown\n  - leaf grade, ingredients and servings\n  - organic certification\n  - brand history and years in tea\n  - customer reviews and ratings\n- **Bans:** there are no locks and no `overrides.yaml`. No topic is marked punished and no topics are listed for pages to borrow bans from, so neither ban list has entries.\n- **Gate report:** the trust record has no licences or insurance. The gate flags both as warnings only.\n\nFiles are in `/.spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/`:\n- `_section-source-map/category.yaml`\n- `_section-source-map/home.yaml`\n- `wireframes/category.md`\n- `wireframes/home.md`\n- `wireframes/briefs/category.yaml`\n- `wireframes/briefs/home.yaml`\n- `wireframes/briefs/category/shop/sencha.yaml`\n- `_wireframe-notes.md`",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -2,8 +2,8 @@
 
 ## Stems
 
-- home (HOME): 0 routes, evidence default
 - category (CATEGORY): 1 routes, evidence read
+- home (HOME): 0 routes, evidence default
 
 ## Evidence
 
@@ -16,13 +16,15 @@
 
 ## Custom Patterns
 
-- category > tea-intro: no library id covers an explainer of what the tea is and how it tastes
-- category > brewing-guide: no library id covers how-to-brew instructions for a product category; process-steps describes a service process
-- category > health-and-caffeine: no library id covers caffeine and health content with its FDA disclosure
+- category > sencha-flavor: no library id covers a tea's tasting notes
+- category > sencha-production: no library id covers how a tea is grown, harvested and processed
+- category > brewing-guide: no library id covers preparation instructions for a consumable
+- category > caffeine-and-health: no library id covers a product's caffeine and compound content with its regulatory disclosure
 
 ## Omission Waivers
 
-- CATEGORY > buying-guide-layout: rare Organic certification: The topic would state that the shop's sencha is certified organic and name a certifying body or an organic or decaf version. No business record states any certification or version; products/sample-products/sencha-100g.md gives only price and department.
-- CATEGORY > hero: rare Ingredients and contents: The sub-point "Ingredients" would state the product's own ingredients and no business record lists them. products/sample-products/sencha-100g.md backs only the 100 g size, which the hero already carries.
-- CATEGORY > product-reviews: rare Customer reviews: The topic would show buyer reviews and ratings of the shop's sencha. No business record holds reviews or ratings.
-- CATEGORY > about-story: rare Brand history and heritage: The sub-point "Background of the seller" and the brief's "how long they have been doing it" need an ownership or years record. business/info.md states only the shop's name, online loose-leaf model, DTC model and US-only shipping.
+- CATEGORY > sencha-origin: rare Origin and growing region: Its sub-point "Country and prefecture of origin" and its heading directive state where this shop's sencha is grown. No business record states the origin of the shop's sencha (products/sample-products/sencha-100g.md gives only price and department), so the topic is waived whole.
+- CATEGORY > product-specs: rare Leaf grade and package contents: Its sub-points "Ingredients", "Leaf grade or flush blend" and "Package size and servings" describe the shop's own product. products/sample-products/sencha-100g.md states the 100 g name and the price only, with no ingredients, leaf grade, flush blend or servings, so the topic is waived whole.
+- CATEGORY > credentials: rare Organic certification: The topic states whether the shop's sencha is certified organic and by which body. No business record states an organic certification or a certifying body.
+- CATEGORY > about-story: rare Brand history and tradition: The topic asserts the business's origin story and years in tea. business/info.md states only the shop name, model and shipping country, with no founding story or years in business.
+- CATEGORY > product-reviews: rare Customer reviews: The topic presents what the shop's buyers say and their ratings. No business record holds customer reviews or ratings for the shop's sencha.

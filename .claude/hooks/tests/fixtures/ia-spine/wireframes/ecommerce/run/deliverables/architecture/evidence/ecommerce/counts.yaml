@@ -4,24 +4,8 @@ reads:
       - topic: Sencha product overview
         usable_page1: 5
         usable_page2: 5
-        winners_with: 4
+        winners_with: 5
         page2_with: 5
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: What sencha is
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 2
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Sencha flavor and aroma
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 2
-        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
@@ -30,6 +14,22 @@ reads:
         usable_page2: 5
         winners_with: 1
         page2_with: 4
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Flavor profile
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Processing and steaming level
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 1
         punished: false
         inconclusive: false
         not_offered: false
@@ -49,10 +49,10 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Processing and steaming level
+      - topic: Leaf grade and package contents
         usable_page1: 5
         usable_page2: 5
-        winners_with: 1
+        winners_with: 0
         page2_with: 1
         punished: false
         inconclusive: false
@@ -61,14 +61,6 @@ reads:
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Ingredients and contents
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 0
         page2_with: 1
         punished: false
         inconclusive: false
@@ -105,11 +97,19 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Sencha questions
+      - topic: Common sencha questions
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
         page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Brand history and tradition
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
@@ -118,14 +118,6 @@ reads:
         usable_page2: 5
         winners_with: 0
         page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Brand history and heritage
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false
