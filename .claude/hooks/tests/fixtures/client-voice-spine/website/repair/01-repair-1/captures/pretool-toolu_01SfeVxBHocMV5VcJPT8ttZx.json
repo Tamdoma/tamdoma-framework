@@ -1,0 +1,17 @@
+{
+  "session_id": "87a8bd11-651c-47e8-81de-477bc180a6ec",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-00893734-mockup-sync-repair-b-SeoKZHuM-cvs-repair-repair-sonnet-5-5-high-consumer/87a8bd11-651c-47e8-81de-477bc180a6ec.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "cc8b2637-7f75-44e7-95e2-b414e340db99",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json"
+  },
+  "tool_use_id": "toolu_01SfeVxBHocMV5VcJPT8ttZx"
+}

@@ -1,0 +1,18 @@
+{
+  "session_id": "87a8bd11-651c-47e8-81de-477bc180a6ec",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-00893734-mockup-sync-repair-b-SeoKZHuM-cvs-repair-repair-sonnet-5-5-high-consumer/87a8bd11-651c-47e8-81de-477bc180a6ec.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "cc8b2637-7f75-44e7-95e2-b414e340db99",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a34fd1d6dd3661b65",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-00893734-mockup-sync-repair-b-SeoKZHuM-cvs-repair-repair-sonnet-5-5-high-consumer/87a8bd11-651c-47e8-81de-477bc180a6ec/subagents/agent-a34fd1d6dd3661b65.jsonl",
+  "last_assistant_message": "PARTIAL\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-repair-r2-b1.md\nCoverage: residue: read source_paths entry /.spec/shared/business/voc/research.md (file does not exist)\nAPPROVED_TEXT_CONFLICT homepage\n\nThe single repair item flags the hero line \"One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.\" That line sits inside the `hb-a1` approved marker, so I left it byte-identical and wrote the page back unchanged. The H1 already says \"Summit, NJ\". Only the approved line omits the state. Changing it needs the owner's approval.\n\nAll `/.spec/...` paths resolve under the project root, not the filesystem root.",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -22,11 +22,11 @@
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
             "findings": [
-              "Flagged hero line is approved text (hb-a1). Left byte-identical. See Approved-text conflicts."
+              "Repair item (hero line drops the state, rewrite to say Summit, NJ) targets text inside an approved marker (hb-a1). Text left byte-identical. See Approved-text conflicts."
             ]
           },
-          "recorded_at": "2026-11-24T19:03:38.885Z",
-          "log_fingerprint": "6d2f30c975c6366bd129fb91e8856b25a09b31fe007cd4c45cc48c47c24d3936",
+          "recorded_at": "2026-11-24T19:21:44.278Z",
+          "log_fingerprint": "39f0443e2cf1ea190b4e39ead55ec1236852b07bed700406eea224cd20a6b96e",
           "attempts": [
             {
               "kind": "ordinary",
@@ -43,11 +43,11 @@
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
                 "findings": [
-                  "Flagged hero line is approved text (hb-a1). Left byte-identical. See Approved-text conflicts."
+                  "Repair item (hero line drops the state, rewrite to say Summit, NJ) targets text inside an approved marker (hb-a1). Text left byte-identical. See Approved-text conflicts."
                 ]
               },
-              "recorded_at": "2026-11-24T19:03:38.885Z",
-              "log_fingerprint": "6d2f30c975c6366bd129fb91e8856b25a09b31fe007cd4c45cc48c47c24d3936"
+              "recorded_at": "2026-11-24T19:21:44.278Z",
+              "log_fingerprint": "39f0443e2cf1ea190b4e39ead55ec1236852b07bed700406eea224cd20a6b96e"
             }
           ]
         }
