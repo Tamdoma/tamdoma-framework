@@ -34,7 +34,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, setBindClaimProbe, lifecycleKey, openDeclaredOutputWindow, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { readHookState, recordAgentStart, recordAgentStop, recordShellLaunch, claimDispatch, finalizeDispatch, bindAndClaimDispatchAttempt, setBindClaimProbe, setClaimVisibleProbe, lifecycleKey, openDeclaredOutputWindow, mutateHookStateStrict } = require('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { unitStatus } = require('../../skills/_shared/scripts/unit-outcomes');
@@ -1077,27 +1077,58 @@ test('lost-stop c2: a ledger event appended between the judged read and the writ
   expect(dispatches()[seed2.key].agent_id).toBe(seed2.worker);
 }, 90000);
 
-test('lost-stop c2: a file-ledger start landing between the position check and the persisted claim refuses and restores the record', () => {
-  // B check.review F1 (#865): file-mode SubagentStart publishes starts
-  // with no state lock, so a start can land after the position read inside
-  // the claim mutation yet before that mutation persists. The probe runs
-  // inside the locked mutation after the position check; the real
-  // SubagentStart hook appends its fact there, and the claim must never
-  // land on that superseded read.
+test('lost-stop c2: a resumed worker racing the claim keeps its claim atomic and keeps the concurrent stop evidence', async () => {
+  // B check.review F1/F6 (#865): a file-mode SubagentStart that publishes
+  // after the judged position read must never share a window where a
+  // stale claim is observable. The start hook is spawned inside the
+  // mutation; the claim must commit before that start can publish, and a
+  // real SubagentStop run at the claim's first visible instant must keep
+  // the suspension evidence it writes. Under the old publish-then-revert
+  // repair the stop judged the stale binding and the revert deleted its
+  // suspension.
   resetAll();
   unitsPhase();
-  const manifest = specRef(writeManifest('m-ls-c2e.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
+  const manifest = specRef(writeManifest('m-ls-c2f.json', [{ unit_id: 'u1', path: 'u1.txt' }]));
   const seed = seedLostReceipt(['u1'], manifest, { stop: 'none' });
   recordAgentStart(SESSION, seed.worker, START_AT);
   convertForTest();
 
+  const offeredTranscript = path.join(TEMP_ROOT, '.temp', nextId('offered-worker') + '.jsonl');
+  fs.mkdirSync(path.dirname(offeredTranscript), { recursive: true });
+  fs.writeFileSync(offeredTranscript, [
+    JSON.stringify(forkPromptEntry(seed.worker, SESSION)),
+    JSON.stringify({
+      type: 'user', isMeta: true, agentId: seed.worker, sessionId: SESSION,
+      message: { role: 'user', content: 'Your final report is delivered through SubagentHandback' }
+    })
+  ].join('\n') + '\n');
+
   const record = dispatches()[seed.key];
-  let appendLanded = false;
-  const restoreProbe = setBindClaimProbe(() => {
-    const hook = runHook(START_HOOK, { session_id: SESSION, agent_id: seed.worker });
-    expect(hook.status, String(hook.stdout) + String(hook.stderr)).toBe(0);
-    appendLanded = readLedgerForTest(SESSION, seed.worker)?.events.at(-1)?.kind === 'start';
-    expect(appendLanded, 'the spawned start published before the claim persisted').toBe(true);
+  let startProc: { exited: Promise<number> } | undefined;
+  const restoreBindProbe = setBindClaimProbe(() => {
+    startProc = Bun.spawn({
+      cmd: ['bun', START_HOOK],
+      stdin: new Blob([JSON.stringify({ session_id: SESSION, agent_id: seed.worker })]),
+      env: childEnv(),
+      cwd: TEMP_ROOT,
+      stdout: 'ignore',
+      stderr: 'ignore'
+    });
+  });
+  let claimSeen: { agent_id?: string; claimed_at?: number } | undefined;
+  const restoreVisibleProbe = setClaimVisibleProbe(() => {
+    // An independent reader sees whatever is durable right now; the real
+    // stop hook then runs exactly as it would in production.
+    const visible = readHookState(true).skill_dispatches?.[seed.key];
+    claimSeen = { agent_id: visible?.agent_id, claimed_at: visible?.claimed_at };
+    // Wait for the spawned start's fact before judging publication order.
+    const deadline = Date.now() + 60000;
+    while (Date.now() < deadline
+      && !(readLedgerForTest(SESSION, seed.worker)?.events.length === 2)) {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+    const stop = stopAgent(seed.worker, { agent_transcript_path: offeredTranscript });
+    expect(stop.status, String(stop.stdout) + String(stop.stderr)).toBe(0);
   });
   let write: ReturnType<typeof bindAndClaimDispatchAttempt> | undefined;
   try {
@@ -1111,15 +1142,24 @@ test('lost-stop c2: a file-ledger start landing between the position check and t
       completed_at: record.completed_at
     });
   } finally {
-    restoreProbe();
+    restoreBindProbe();
+    restoreVisibleProbe();
   }
-  expect(appendLanded, 'the probe appended a start during the claim write').toBe(true);
-  expect(write?.status).toBe('rejected');
-  expect(write?.status === 'rejected' ? write.reason : '').toContain('ledger advanced');
+  expect(startProc).toBeDefined();
+  expect(await startProc!.exited).toBe(0);
+  // The start scheduled after the judged read published only after the
+  // claim committed, so the claim stands and the stop that observed the
+  // durable claim keeps its evidence.
+  expect(claimSeen?.agent_id).toBe(seed.worker);
+  expect(claimSeen?.claimed_at).toBeDefined();
+  expect(write?.status).toBe('bound-claimed');
   const after = dispatches()[seed.key];
-  expect(after.agent_id).toBeUndefined();
-  expect(after.claimed_at).toBeUndefined();
-}, 90000);
+  expect(after.agent_id).toBe(seed.worker);
+  expect(after.claimed_at).toBeDefined();
+  expect(after.suspended_stop, 'the concurrent stop evidence survived the claim').toBeDefined();
+  const events = readLedgerForTest(SESSION, seed.worker)?.events.map((e) => e.kind) ?? [];
+  expect(events).toEqual(['start', 'start', 'stop']);
+}, 120000);
 
 test('lost-stop c3: closing the first attempt after a second attempt passed keeps units complete and closes the phase', () => {
   resetAll();
