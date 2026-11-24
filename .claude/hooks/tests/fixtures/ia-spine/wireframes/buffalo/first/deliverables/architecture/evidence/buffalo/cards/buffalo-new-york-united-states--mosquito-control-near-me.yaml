@@ -1,154 +1,194 @@
 read: buffalo-new-york-united-states--mosquito-control-near-me
 call:
   use: sections
-  rationale: Five usable page-1 results and eleven usable digests, most of them mosquito pages that repeat the same subjects (treatment options, plans and one-time events, cost, safety, breeding sites, tick bundles, questions). The digests show what a mosquito page should hold.
+  rationale: Five usable page-1 results and ten digests repeat clear mosquito subjects, such as disease risk, breeding sites, local season, barrier treatments, visit steps, product safety, cost and one-time event treatments. The digests show what these pages should hold.
 topics:
-  - topic: Mosquito control service in Buffalo
+  - topic: Why mosquito control matters
     service: mosquitoes
-    heading_ids: [11658cda100d00e2.1, 11658cda100d00e2.3, 11658cda100d00e2.14, 4fd00a767f0d5b93.3, 4fd00a767f0d5b93.5, 9a2b53b96ac02290.1, c51afe5f536e8904.1, c51afe5f536e8904.2, c51afe5f536e8904.25, cc03718410c96352.6, e97485f129e1c28b.1]
-    heading_directive: Name mosquito control and Buffalo plainly
-    resolution_brief: We treat Buffalo yards to cut mosquito activity so you can use your outdoor space again. Resolve what the service covers for homes and businesses.
+    heading_ids: ["4fd00a767f0d5b93.2", "11658cda100d00e2.11"]
+    resolution_brief: Why mosquitoes in a yard are more than a nuisance.
     required_topics:
-      - Residential and commercial service
-      - Yard and perimeter treatment
-      - Getting back outside
-  - topic: Why professional mosquito control
+      - Disease risk such as West Nile virus
+      - Lost use of outdoor space
+  - topic: Signs of a mosquito problem
     service: mosquitoes
-    heading_ids: [4fd00a767f0d5b93.2, e97485f129e1c28b.2, 11658cda100d00e2.11, 11658cda100d00e2.12, 11658cda100d00e2.13]
-    resolution_brief: Mosquitoes carry diseases such as West Nile virus, and street spraying or general pest control does not treat where they breed on your property. Resolve why a dedicated yard service is worth it.
+    heading_ids: ["e97485f129e1c28b.11", "e97485f129e1c28b.12", "e97485f129e1c28b.13", "e97485f129e1c28b.14", "e97485f129e1c28b.15"]
+    resolution_brief: How a homeowner can tell the yard has a mosquito problem worth treating.
     required_topics:
-      - Disease risk
-      - Why street spraying is not enough
-      - Why general pest control does not cover mosquitoes
-  - topic: Mosquito treatment options
-    service: mosquitoes
-    heading_ids: [e97485f129e1c28b.3, e97485f129e1c28b.4, e97485f129e1c28b.5, e97485f129e1c28b.6, 11658cda100d00e2.7, 11658cda100d00e2.8, c51afe5f536e8904.19, cb8fe8062c197344.6]
-    resolution_brief: Barrier spray, breeding control and natural options are available depending on the yard. Resolve how each option works and what gets treated.
-    required_topics:
-      - Barrier spray
-      - Breeding site control
-      - Natural treatment option
-      - Whether the grass is sprayed
-  - topic: Mosquito plans and one-time treatments
-    service: mosquitoes
-    heading_ids: [e97485f129e1c28b.7, e97485f129e1c28b.8, e97485f129e1c28b.9, c51afe5f536e8904.23, aa8d36964024b404.14, aa8d36964024b404.15, aa8d36964024b404.16, cb8fe8062c197344.11, 373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.16, 373f2ffe9fe9bef7.18]
-    resolution_brief: Choose a recurring seasonal plan or a one-time treatment before an event. Resolve what each plan includes.
-    required_topics:
-      - Monthly seasonal service
-      - One-time event treatment
-      - Tailored plans
-  - topic: Mosquito and tick control bundle
-    service: mosquitoes
-    heading_ids: [e97485f129e1c28b.10, cb8fe8062c197344.4, b045f91ae3c03cbf.1, b045f91ae3c03cbf.2, b045f91ae3c03cbf.6, b045f91ae3c03cbf.9, b045f91ae3c03cbf.10, b045f91ae3c03cbf.11, b045f91ae3c03cbf.12, b045f91ae3c03cbf.13, b045f91ae3c03cbf.14, b045f91ae3c03cbf.15, b045f91ae3c03cbf.16, b045f91ae3c03cbf.17, b045f91ae3c03cbf.18, b045f91ae3c03cbf.19, b045f91ae3c03cbf.21]
-    resolution_brief: Ticks share the same yard and season, so mosquito treatments are often bundled with tick control. Resolve whether tick control is offered and how it works.
-    required_topics:
-      - Tick disease risk
-      - How often tick treatments are done
-      - Tick prevention tips
-  - topic: Mosquito breeding sites and signs
-    service: mosquitoes
-    heading_ids: [9a2b53b96ac02290.2, 9a2b53b96ac02290.3, e97485f129e1c28b.11, e97485f129e1c28b.12, e97485f129e1c28b.13, e97485f129e1c28b.14, e97485f129e1c28b.15]
-    resolution_brief: Standing water is the main cause, and bites, buzzing and dusk swarms are the signs. Resolve what homeowners can spot and fix.
-    required_topics:
-      - Standing water and breeding sites
       - Bites and buzzing
       - Swarms at dusk or dawn
-  - topic: Mosquito season in Buffalo
+      - Standing water
+  - topic: Mosquito breeding sites on the property
     service: mosquitoes
-    heading_ids: [9a2b53b96ac02290.4, c51afe5f536e8904.22, aa8d36964024b404.9, 373f2ffe9fe9bef7.12]
-    resolution_brief: Mosquito season in Buffalo runs from late spring into early fall, and treatment should start before peak activity. Resolve when to start and how local conditions matter.
+    heading_ids: ["9a2b53b96ac02290.2", "9a2b53b96ac02290.3", "e97485f129e1c28b.5"]
+    resolution_brief: Where mosquitoes breed around a home and what homeowners can remove.
     required_topics:
-      - Best time to start
-      - Local weather and conditions
-  - topic: How mosquito service works
+      - Standing water sources
+      - Gutters, containers and low spots
+      - Breeding control steps
+  - topic: Mosquito season and Buffalo conditions
     service: mosquitoes
-    heading_ids: [c51afe5f536e8904.15, c51afe5f536e8904.17, c51afe5f536e8904.18, c51afe5f536e8904.20, e97485f129e1c28b.19, e97485f129e1c28b.20, e97485f129e1c28b.21, e97485f129e1c28b.22, cb8fe8062c197344.7]
-    heading_directive: Present the visit as ordered steps
-    resolution_brief: A technician inspects the yard, treats resting and breeding areas, and returns on schedule. Resolve what happens during a visit, how long results last and whether rain matters.
+    heading_ids: ["9a2b53b96ac02290.4", "c51afe5f536e8904.22", "373f2ffe9fe9bef7.12", "aa8d36964024b404.9"]
+    resolution_brief: When mosquitoes are active in Buffalo and how local weather affects them.
     required_topics:
-      - Inspection
-      - Treatment and how long it takes
-      - How soon results show and how long they last
-      - Effect of rain
-  - topic: Mosquito control cost
+      - Season start and end
+      - Lake and wet-weather effects
+      - Best time to start treatment
+  - topic: Mosquito treatment options
     service: mosquitoes
-    heading_ids: [11658cda100d00e2.6, c51afe5f536e8904.14]
-    resolution_brief: Cost depends on yard size and how often you treat. Resolve what drives price.
+    heading_ids: ["e97485f129e1c28b.3", "e97485f129e1c28b.4", "e97485f129e1c28b.6"]
+    resolution_brief: Which kinds of mosquito treatment exist and how each works.
     required_topics:
-      - Yard size
-      - Frequency
-  - topic: Safety of mosquito treatments
+      - Barrier spray
+      - Breeding-site treatment
+      - Repellent devices
+  - topic: How a mosquito service visit works
     service: mosquitoes
-    heading_ids: [c51afe5f536e8904.16]
-    resolution_brief: Products are applied to be safe for kids, pets, plants and ponds when guidance is followed. Resolve what is used and what precautions apply.
+    heading_ids: ["c51afe5f536e8904.18", "e97485f129e1c28b.19", "e97485f129e1c28b.20", "e97485f129e1c28b.21", "e97485f129e1c28b.22", "cb8fe8062c197344.7", "cb8fe8062c197344.11", "4fd00a767f0d5b93.3", "11658cda100d00e2.8"]
+    heading_directive: Present the visit as ordered steps.
+    resolution_brief: What happens during a mosquito treatment visit and what the homeowner should expect.
+    required_topics:
+      - Yard inspection
+      - Where treatment is applied
+      - Visit frequency
+  - topic: How long mosquito treatment lasts
+    service: mosquitoes
+    heading_ids: ["c51afe5f536e8904.15", "c51afe5f536e8904.17"]
+    resolution_brief: How soon results show and how long a treatment keeps working.
+    required_topics:
+      - Time to see results
+      - Length of protection
+  - topic: Rain and mosquito treatment
+    service: mosquitoes
+    heading_ids: ["c51afe5f536e8904.20"]
+    resolution_brief: Whether rain reduces the effect of a mosquito treatment.
+    required_topics:
+      - Drying time
+      - Re-treatment after heavy rain
+  - topic: Mosquito product safety for kids, pets and plants
+    service: mosquitoes
+    heading_ids: ["c51afe5f536e8904.16"]
+    resolution_brief: Whether mosquito treatments are safe around children, pets, plants and ponds.
     required_topics:
       - Products used
-      - Kids and pets
-      - Plants and ponds
-  - topic: Satisfaction guarantee
+      - Re-entry time
+      - Pollinators and ponds
+  - topic: Natural mosquito treatment options
     service: mosquitoes
-    heading_ids: [11658cda100d00e2.2, aa8d36964024b404.3, b045f91ae3c03cbf.4, 2d9d0f0c9c0d4ef3.3, cc03718410c96352.10]
-    resolution_brief: If mosquitoes return between visits, the yard is re-treated free. Resolve what the guarantee covers.
+    heading_ids: ["11658cda100d00e2.7", "c51afe5f536e8904.19", "c51afe5f536e8904.10", "b045f91ae3c03cbf.5"]
+    resolution_brief: Whether the provider offers natural or eco-friendly mosquito treatment.
     required_topics:
-      - Free re-treatment
-      - No contracts
-  - topic: Why choose a local mosquito service
+      - Natural product options
+  - topic: What mosquito control costs
     service: mosquitoes
-    heading_ids: [11658cda100d00e2.4, 11658cda100d00e2.5, c51afe5f536e8904.9, c51afe5f536e8904.10, c51afe5f536e8904.11, cb8fe8062c197344.8, cb8fe8062c197344.9, cb8fe8062c197344.10, cb8fe8062c197344.12, b045f91ae3c03cbf.3, b045f91ae3c03cbf.5, aa8d36964024b404.2, aa8d36964024b404.4, 2d9d0f0c9c0d4ef3.2, e97485f129e1c28b.16, e97485f129e1c28b.17, e97485f129e1c28b.18]
-    resolution_brief: A local, family-owned team delivers consistent, eco-conscious results. Resolve the reasons to trust the provider.
+    heading_ids: ["11658cda100d00e2.6", "c51afe5f536e8904.14"]
+    resolution_brief: What affects the price of mosquito control.
     required_topics:
-      - Local ownership
-      - Consistent results
-      - Eco-conscious approach
-      - Reliable service
-  - topic: Commercial and HOA mosquito control
+      - Yard size and visit count
+      - Seasonal versus one-time pricing
+  - topic: Recurring and one-time event treatments
     service: mosquitoes
-    heading_ids: [11658cda100d00e2.9, 11658cda100d00e2.10, 373f2ffe9fe9bef7.17, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.20, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.23, 373f2ffe9fe9bef7.24, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.26, 373f2ffe9fe9bef7.27]
-    resolution_brief: Mosquito control is offered to businesses and homeowners associations as well as homes. Resolve which property types are served.
+    heading_ids: ["e97485f129e1c28b.7", "e97485f129e1c28b.9", "aa8d36964024b404.16", "c51afe5f536e8904.23"]
+    resolution_brief: Whether the provider offers seasonal programs and one-time treatments for events.
     required_topics:
-      - Commercial accounts
-      - Homeowners associations
-  - topic: Mosquito offers and discounts
+      - Seasonal program
+      - Event treatments
+  - topic: Mosquito and tick bundles
+    heading_ids: ["e97485f129e1c28b.8", "e97485f129e1c28b.10", "cb8fe8062c197344.3", "cb8fe8062c197344.4", "b045f91ae3c03cbf.7"]
+    resolution_brief: Whether the provider offers combined mosquito and tick treatment.
+    required_topics:
+      - What a bundle covers
+  - topic: Tick control and prevention
+    heading_ids: ["b045f91ae3c03cbf.1", "b045f91ae3c03cbf.2", "b045f91ae3c03cbf.9", "b045f91ae3c03cbf.10", "b045f91ae3c03cbf.11", "b045f91ae3c03cbf.12", "b045f91ae3c03cbf.13", "b045f91ae3c03cbf.14", "b045f91ae3c03cbf.15", "b045f91ae3c03cbf.16", "b045f91ae3c03cbf.17", "b045f91ae3c03cbf.18", "b045f91ae3c03cbf.19", "b045f91ae3c03cbf.21"]
+    resolution_brief: How ticks affect Buffalo yards and how tick treatment and prevention work.
+    required_topics:
+      - Tick season and disease risk
+      - Yard prevention tips
+      - How tick treatment works
+  - topic: Street spraying versus yard treatment
     service: mosquitoes
-    heading_ids: [c51afe5f536e8904.4, c51afe5f536e8904.5, c51afe5f536e8904.6, c51afe5f536e8904.7, aa8d36964024b404.6, aa8d36964024b404.7, aa8d36964024b404.8]
-    resolution_brief: Seasonal offers and discounts lower the cost of a plan. Resolve which offers apply.
+    heading_ids: ["11658cda100d00e2.12", "11658cda100d00e2.13", "cb8fe8062c197344.6"]
+    resolution_brief: How targeted yard treatment differs from municipal truck spraying and general pest control.
     required_topics:
-      - Early-season pricing
-      - Military or referral discounts
-      - Service bundles
-  - topic: Other pests treated
-    heading_ids: [c51afe5f536e8904.3, cb8fe8062c197344.3, cb8fe8062c197344.5, cc03718410c96352.4, cc03718410c96352.5, cc03718410c96352.7, cc03718410c96352.8, cc03718410c96352.9, aa8d36964024b404.11, aa8d36964024b404.12, aa8d36964024b404.13, aa8d36964024b404.17, b045f91ae3c03cbf.7, 373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11]
-    resolution_brief: Beyond mosquitoes, the same team handles other common Buffalo pests. Resolve which pests are and are not treated.
+      - Limits of street spraying
+      - Why general pest control misses mosquitoes
+  - topic: Residential, commercial and HOA service
+    heading_ids: ["11658cda100d00e2.9", "11658cda100d00e2.10", "c51afe5f536e8904.2"]
+    resolution_brief: Whether the provider serves homes, businesses and homeowners associations.
     required_topics:
-      - Related pests treated
-      - Indoor and outdoor service
-  - topic: Mosquito control near you
+      - Property types served
+  - topic: Satisfaction guarantee and free re-treatment
+    heading_ids: ["11658cda100d00e2.2", "aa8d36964024b404.3", "b045f91ae3c03cbf.4", "cc03718410c96352.10", "2d9d0f0c9c0d4ef3.3"]
+    resolution_brief: Whether the provider guarantees results and re-treats between visits.
+    required_topics:
+      - What the guarantee covers
+  - topic: No long-term contracts
+    heading_ids: ["b045f91ae3c03cbf.3"]
+    resolution_brief: Whether the provider requires a contract.
+    required_topics:
+      - Contract terms
+  - topic: Family-owned local company
+    heading_ids: ["cb8fe8062c197344.10", "c51afe5f536e8904.9"]
+    resolution_brief: Who owns the provider and how local it is.
+    required_topics:
+      - Ownership
+      - Local roots
+  - topic: Discounts and special offers
+    heading_ids: ["c51afe5f536e8904.4", "c51afe5f536e8904.5", "c51afe5f536e8904.6", "c51afe5f536e8904.7", "aa8d36964024b404.6", "aa8d36964024b404.7", "aa8d36964024b404.8"]
+    resolution_brief: Whether the provider offers discounts such as military, referral or early-season rates.
+    required_topics:
+      - Discount types
+  - topic: Fast service
+    heading_ids: ["aa8d36964024b404.4", "373f2ffe9fe9bef7.3", "4fd00a767f0d5b93.4"]
+    resolution_brief: How quickly the provider can schedule a first treatment.
+    required_topics:
+      - Response time
+  - topic: Free mosquito control quotes
     service: mosquitoes
-    heading_ids: [cb8fe8062c197344.2, c51afe5f536e8904.8, c51afe5f536e8904.24, 2d9d0f0c9c0d4ef3.1, 373f2ffe9fe9bef7.1, 373f2ffe9fe9bef7.2]
-    resolution_brief: The service covers Buffalo and surrounding Western New York communities. Resolve which areas are served and where the office is.
+    heading_ids: ["4fd00a767f0d5b93.6", "cb8fe8062c197344.13", "cb8fe8062c197344.14", "b045f91ae3c03cbf.6"]
+    resolution_brief: Whether the provider gives quotes at no charge and how to schedule.
     required_topics:
-      - Areas served
-      - Office location
+      - How to request a quote
+  - topic: Provider experience and reliability
+    heading_ids: ["11658cda100d00e2.4", "11658cda100d00e2.5", "c51afe5f536e8904.11", "c51afe5f536e8904.21", "4fd00a767f0d5b93.1", "cb8fe8062c197344.8", "cb8fe8062c197344.9", "cb8fe8062c197344.12", "cb8fe8062c197344.15", "aa8d36964024b404.1", "aa8d36964024b404.2", "aa8d36964024b404.5", "aa8d36964024b404.10", "aa8d36964024b404.18", "cc03718410c96352.1", "cc03718410c96352.3"]
+    resolution_brief: What experience and track record the provider brings to mosquito control.
+    required_topics:
+      - Years of experience
+      - Consistency of results
   - topic: Customer reviews
-    service: mosquitoes
-    heading_ids: [b045f91ae3c03cbf.8, c51afe5f536e8904.12, 373f2ffe9fe9bef7.5]
-    resolution_brief: Customers report usable yards and reliable visits. Resolve what past customers say.
+    heading_ids: ["c51afe5f536e8904.12", "b045f91ae3c03cbf.8", "373f2ffe9fe9bef7.5"]
+    resolution_brief: What past customers say about the provider's mosquito service.
     required_topics:
       - Customer quotes
-  - topic: Mosquito control questions
+  - topic: Common mosquito control questions
     service: mosquitoes
-    heading_ids: [c51afe5f536e8904.13, c51afe5f536e8904.21, e97485f129e1c28b.23, cb8fe8062c197344.16, 9a2b53b96ac02290.5, 373f2ffe9fe9bef7.28]
-    heading_directive: Frame as common questions with short answers
-    resolution_brief: Most questions are about cost, safety, timing and how long treatments last. Resolve the common questions directly.
+    heading_ids: ["c51afe5f536e8904.13", "e97485f129e1c28b.23", "cb8fe8062c197344.16", "9a2b53b96ac02290.5", "373f2ffe9fe9bef7.28"]
+    heading_directive: Use a question-and-answer format.
+    resolution_brief: Short answers to the questions Buffalo homeowners ask most about mosquito control.
     required_topics:
-      - Cost
-      - Safety
-      - When to start
-      - How long treatment lasts
-  - topic: Free mosquito control quote
+      - How often treatment is needed
+      - Whether treatment harms beneficial insects
+      - What to do if mosquitoes return
+  - topic: Other pests treated
+    heading_ids: ["cb8fe8062c197344.5", "aa8d36964024b404.11", "aa8d36964024b404.12", "aa8d36964024b404.13", "aa8d36964024b404.17", "c51afe5f536e8904.3", "373f2ffe9fe9bef7.4", "373f2ffe9fe9bef7.6", "373f2ffe9fe9bef7.7", "373f2ffe9fe9bef7.8", "373f2ffe9fe9bef7.9", "373f2ffe9fe9bef7.10", "373f2ffe9fe9bef7.11", "cc03718410c96352.4", "cc03718410c96352.5", "cc03718410c96352.7", "cc03718410c96352.8", "cc03718410c96352.9", "2d9d0f0c9c0d4ef3.2", "2d9d0f0c9c0d4ef3.4"]
+    resolution_brief: Which other pests the provider treats besides mosquitoes, and which it does not.
+    required_topics:
+      - Other pest services
+      - Pests not treated
+  - topic: Pest protection plans
+    heading_ids: ["aa8d36964024b404.14", "aa8d36964024b404.15", "373f2ffe9fe9bef7.13", "373f2ffe9fe9bef7.14", "373f2ffe9fe9bef7.15", "373f2ffe9fe9bef7.16", "373f2ffe9fe9bef7.18"]
+    resolution_brief: Whether the provider offers home and yard protection packages and what they include.
+    required_topics:
+      - Package coverage
+  - topic: Commercial pest control
+    heading_ids: ["373f2ffe9fe9bef7.17", "373f2ffe9fe9bef7.19", "373f2ffe9fe9bef7.20", "373f2ffe9fe9bef7.21", "373f2ffe9fe9bef7.22", "373f2ffe9fe9bef7.23", "373f2ffe9fe9bef7.24", "373f2ffe9fe9bef7.25", "373f2ffe9fe9bef7.26", "373f2ffe9fe9bef7.27"]
+    resolution_brief: Whether the provider serves commercial properties and which kinds.
+    required_topics:
+      - Property types served
+  - topic: Mosquito control service area around Buffalo
     service: mosquitoes
-    heading_ids: [4fd00a767f0d5b93.4, 4fd00a767f0d5b93.6, cb8fe8062c197344.13, cb8fe8062c197344.14, cb8fe8062c197344.15, 9a2b53b96ac02290.6, aa8d36964024b404.19, cc03718410c96352.11, 373f2ffe9fe9bef7.3]
-    resolution_brief: Request a free quote or schedule service to start mosquito control. Resolve how to get in touch and what happens next.
+    heading_ids: ["cb8fe8062c197344.1", "cb8fe8062c197344.2", "c51afe5f536e8904.1", "c51afe5f536e8904.8", "c51afe5f536e8904.24", "c51afe5f536e8904.25", "4fd00a767f0d5b93.5", "11658cda100d00e2.1", "11658cda100d00e2.3", "11658cda100d00e2.14", "9a2b53b96ac02290.1", "9a2b53b96ac02290.6", "e97485f129e1c28b.1", "e97485f129e1c28b.2", "cc03718410c96352.6", "2d9d0f0c9c0d4ef3.1", "373f2ffe9fe9bef7.1", "373f2ffe9fe9bef7.2"]
+    resolution_brief: Which Buffalo neighborhoods and nearby towns are covered for mosquito control.
     required_topics:
-      - Free quote
-      - Scheduling
+      - Towns and suburbs covered
+      - Office location

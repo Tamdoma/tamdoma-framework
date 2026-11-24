@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "68255a21-7697-454e-aff4-2772fb3ae776",
+  "id": "d957736f-5784-47d9-852a-fc21cb0a8183",
   "mode": "blueprint",
   "skill": "arch-create-wireframe",
   "inputs": {
@@ -18,7 +18,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/",
-    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-23-buffalo-prep.md"
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-prep.md"
   },
   "blueprint": "local-business-website",
   "phase": "wireframing-prep",

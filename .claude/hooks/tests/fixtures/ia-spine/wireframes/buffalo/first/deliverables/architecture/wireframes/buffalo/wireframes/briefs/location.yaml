@@ -3,84 +3,62 @@ template_type: LOCATION
 routes:
   - /locations/buffalo-ny
 blocks:
-  - table
   - faq
 required_sections:
   - section_id: hero
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Pest control services in Buffalo
+      kind: default
+      ref: hero
     required_topics: []
-    resolution_brief: This is the Buffalo office of a local pest control company. Name pest control and Buffalo in the heading and state what the office handles.
+    resolution_brief: Names the office and the area it serves, and offers the free estimate after an onsite inspection (facts/trust.yaml#pricing_stance) as the next step.
+    word_ceiling: null
+  - section_id: location-details
+    source:
+      kind: client_fact
+      ref: locations/<office>/info.md
+    required_topics: []
+    resolution_brief: Gives the office's address and phone from its info record.
     word_ceiling: null
   - section_id: services-grid
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Pests treated
-    required_topics: []
-    resolution_brief: The Buffalo office treats the common pests of the area, wasp removal included. Show each pest treated and link to its service page.
-    word_ceiling: null
-  - section_id: trust-signals
-    source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Local experience and ownership
+      ref: buffalo-new-york-united-states--pest-control#Pest services offered
     required_topics: []
-    resolution_brief: Local ownership and long experience are why Buffalo customers choose this office. Give the specific reasons to trust it.
-    word_ceiling: null
-  - section_id: property-types
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Commercial pest control
-    required_topics: []
-    resolution_brief: The office serves businesses as well as homes. Say which commercial properties are covered and how the service fits them.
+    resolution_brief: 'Lists the pest services the services/ records hold, each linked to its service page, with wasp removal (services/wasps.md) explained: nests, when to call and how removal works.'
     word_ceiling: null
   - section_id: local-conditions
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Pest seasons and local climate
+      ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
     required_topics: []
-    resolution_brief: Buffalo's seasons decide which pests show up when. Explain the yearly pattern of pest activity around the office.
+    resolution_brief: Explains which pests homes around this office face most and how the local seasons change them.
     word_ceiling: null
-  - section_id: pricing-plans
+  - section_id: trust-signals
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Pest protection plans
+      ref: buffalo-new-york-united-states--pest-control#Satisfaction guarantee
     required_topics: []
-    resolution_brief: Ongoing plans keep pests out year-round, backed by a service guarantee. Explain what a plan includes and what the guarantee covers.
+    resolution_brief: 'States the credentials the records hold: a state-certified, licensed and insured pest control operator (facts/trust.yaml#licences, #insurance) and the 100% service commitment in the record''s own words (facts/trust.yaml#guarantees), with no terms the record does not state.'
     word_ceiling: null
-  - section_id: testimonials
+  - section_id: faq
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Customer reviews
+      ref: buffalo-new-york-united-states--pest-control#Common pest control questions
     required_topics: []
-    resolution_brief: Customers of the Buffalo office confirm their pest problems were solved. Show what they say about results and service.
-    word_ceiling: null
-  - section_id: location-details
-    source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Service area and office
-    required_topics: []
-    resolution_brief: The office address, phone and hours tell the visitor exactly how to reach it. Give the contact details and the areas the office covers.
+    resolution_brief: Answers the questions residents near this office ask most about pest control in short question-and-answer form. Answers about safety and frequency speak in general terms. The first visit is the onsite inspection and customized plan from facts/trust.yaml#pricing_stance.
     word_ceiling: null
   - section_id: local-area
     source:
       kind: client_fact
       ref: locations/<office>/geo-areas.md
     required_topics: []
-    resolution_brief: Customers want proof the provider knows their part of the Buffalo area. Name the nearby towns, neighbourhoods and landmarks served from the office.
-    word_ceiling: null
-  - section_id: faq
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Pest control questions
-    required_topics: []
-    resolution_brief: Visitors ask which pests are treated, how visits work and whether treatments are safe. Answer the common questions briefly and directly.
+    resolution_brief: Names the towns and neighbourhoods the office serves from its geo-areas record and local places that tie the page to the area.
     word_ceiling: null
   - section_id: cta-banner
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Schedule pest control
+      ref: buffalo-new-york-united-states--pest-control#Booking pest control service
     required_topics: []
-    resolution_brief: Booking with the Buffalo office takes one call or a short form. Say how to schedule service and what happens next.
+    resolution_brief: 'Tells the reader how to book with this office: call the number from its info record and get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance).'
     word_ceiling: null
 prohibited_sections: []

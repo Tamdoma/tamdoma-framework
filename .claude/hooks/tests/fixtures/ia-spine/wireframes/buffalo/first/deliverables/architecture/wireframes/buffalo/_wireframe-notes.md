@@ -4,9 +4,9 @@
 
 - home (HOME): 1 routes, evidence read
 - location (LOCATION): 1 routes, evidence read
-- service (SERVICE): 11 routes, evidence read (2 facts-only)
-- service-location (SERVICE-LOCATION): 11 routes, evidence read (2 facts-only)
-- service-area (SERVICE-AREA): 16 routes, evidence facts-only
+- service (SERVICE): 11 routes, evidence read, facts-only on unread pages
+- service-location (SERVICE-LOCATION): 11 routes, evidence read, facts-only on unread pages
+- service-area (SERVICE-AREA): 16 routes, evidence default
 
 ## Evidence
 
@@ -31,6 +31,8 @@
 - Read notes: /rodents/buffalo-ny: buffalo-new-york-united-states--rodent-exterminator usable_page1 4
 - Read notes: /wasps: buffalo-new-york-united-states--wasp-exterminator usable_page1 3
 - Read notes: /wasps/buffalo-ny: buffalo-new-york-united-states--wasp-exterminator usable_page1 3
+- Facts-only pages: /flies: unread
+- Facts-only pages: /flies/buffalo-ny: unread
 - Facts-only pages: /locations/buffalo-ny/alden: no_read
 - Facts-only pages: /locations/buffalo-ny/amherst: no_read
 - Facts-only pages: /locations/buffalo-ny/cheektowaga: no_read
@@ -47,24 +49,168 @@
 - Facts-only pages: /locations/buffalo-ny/orchard-park: no_read
 - Facts-only pages: /locations/buffalo-ny/west-seneca: no_read
 - Facts-only pages: /locations/buffalo-ny/williamsville: no_read
-- Facts-only pages: /flies/buffalo-ny: unread
-- Facts-only pages: /ticks/buffalo-ny: unread
-- Facts-only pages: /flies: unread
 - Facts-only pages: /ticks: unread
+- Facts-only pages: /ticks/buffalo-ny: unread
 - Locks not offered: /locations/buffalo-ny: Termite control service
 - Borrowed bans: none (borrow-candidates.ts printed 0 candidates)
 - Punished bans: none (counts.yaml marks no topic punished)
 
 ## Custom Patterns
 
-- service, service-location > pest-identification: no library id covers telling pest species apart.
-- service, service-location > signs-and-risks: no library id covers infestation signs, hiding spots and health or sting risk.
-- home, location, service, service-location > local-conditions: no library id covers local seasons, weather and housing that drive pest activity. local-area is reserved for towns and neighbourhoods from client facts.
-- service, service-location > treatment-safety: no library id covers child and pet safety of treatments.
-- service, service-location > pest-prevention: no library id covers homeowner prevention and entry-point sealing.
-- home, location, service, service-location > property-types: no library id covers how the service adapts to rentals, multi-unit and commercial properties.
-- home, location, service, service-location > pricing-plans: no library id covers cost drivers, plans, offers and guarantees together.
+- home > local-conditions: how Western New York seasons and housing drive pests; local-area is for towns and landmarks, not climate
+- home > diy-vs-professional: comparison of DIY and partial methods with professional work; service-benefits is about the business, not method comparison
+- home > prevention: homeowner prevention steps; no library id covers it
+- location > local-conditions: how Western New York seasons and housing drive pests; local-area is for towns and landmarks, not climate
+- service > pest-types: species identification; no library id covers telling pest species apart
+- service > infestation-signs: signs of the pest and when to call; no library id covers warning signs
+- service > pest-habits: how the pest gets in and where it nests; no library id covers pest behaviour
+- service > local-conditions: how Western New York seasons and housing drive pests; local-area is for towns and landmarks, not climate
+- service > diy-vs-professional: comparison of DIY and partial methods with professional work; service-benefits is about the business, not method comparison
+- service > treatment-options: treatment methods that exist for the pest; service-intro and process-steps do not cover method comparison
+- service > prevention: homeowner prevention steps; no library id covers it
+- service > property-types: how the problem differs by property type; no library id covers it
+- service > pricing-factors: what drives price, with no figures; no library id covers cost factors on local sites
+- service-location > pest-types: species identification; no library id covers telling pest species apart
+- service-location > infestation-signs: signs of the pest and when to call; no library id covers warning signs
+- service-location > pest-habits: how the pest gets in and where it nests; no library id covers pest behaviour
+- service-location > local-conditions: how Western New York seasons and housing drive pests; local-area is for towns and landmarks, not climate
+- service-location > diy-vs-professional: comparison of DIY and partial methods with professional work; service-benefits is about the business, not method comparison
+- service-location > treatment-options: treatment methods that exist for the pest; service-intro and process-steps do not cover method comparison
+- service-location > prevention: homeowner prevention steps; no library id covers it
+- service-location > property-types: how the problem differs by property type; no library id covers it
+- service-location > pricing-factors: what drives price, with no figures; no library id covers cost factors on local sites
 
 ## Omission Waivers
 
-- LOCATION > services-grid: client_fact Termite control service: No service record under services/ offers termite control, so the Buffalo landing page does not list it.
+- HOME > services-grid: rare Ongoing and one-time pest plans: Claims recurring and one-time plans. No business record lists plans.
+- HOME > services-grid: rare Commercial pest control: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- HOME > trust-signals: rare Company history and years in business: Claims years in business or ownership history. No business record states either.
+- HOME > trust-signals: rare Family-owned local company: Claims ownership and local roots. No business record states who owns the business or how long it has worked in Buffalo; locations/buffalo-ny/info.md gives only an address and phone.
+- HOME > cta-banner: rare Real people answer the phone: Claims calls reach local staff. No business record states who answers calls.
+- HOME > cta-banner: rare Same-day service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- HOME > trust-signals: rare Customer reviews: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- LOCATION > services-grid: rare Ongoing and one-time pest plans: Claims recurring and one-time plans. No business record lists plans.
+- LOCATION > services-grid: rare Commercial pest control: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- LOCATION > trust-signals: rare Company history and years in business: Claims years in business or ownership history. No business record states either.
+- LOCATION > trust-signals: rare Family-owned local company: Claims ownership and local roots. No business record states who owns the business or how long it has worked in Buffalo; locations/buffalo-ny/info.md gives only an address and phone.
+- LOCATION > cta-banner: rare Real people answer the phone: Claims calls reach local staff. No business record states who answers calls.
+- LOCATION > cta-banner: rare Same-day service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- LOCATION > trust-signals: rare Customer reviews: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- LOCATION > faq: rare Why store-bought treatments can backfire: Does not fit the office landing page: the home page carries this general advice, and the office page keeps to the office, its services and its area.
+- LOCATION > faq: rare Pest prevention advice: Does not fit the office landing page: the home page carries this general advice, and the office page keeps to the office, its services and its area.
+- LOCATION > services-grid: client_fact Termite control service: Not offered: services/ holds no termite record, so the business does not offer termite control.
+- SERVICE > process-steps: rare Treating the colony at the source: Claims the business's ant treatment targets the whole colony. No business record states which treatment method the business uses.
+- SERVICE > process-steps: rare Follow-up visits after treatment: Claims follow-up visits are part of the service. No business record states follow-up visits; facts/trust.yaml#guarantees lists only '100% service commitment'.
+- SERVICE > property-types: rare Commercial pest control: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- SERVICE > trust-signals: rare Service guarantee or warranty: Sub-point 'What happens if ants return' claims re-treatment terms. facts/trust.yaml#guarantees lists only '100% service commitment' with no terms.
+- SERVICE > trust-signals: rare Family-owned local company: Claims ownership and local roots. No business record states who owns the business or how long it has worked in Buffalo; locations/buffalo-ny/info.md gives only an address and phone.
+- SERVICE > pricing-factors: rare Upfront no-pressure pricing: Claims a pricing policy (upfront, no-pressure pricing). facts/trust.yaml#pricing_stance states only a free estimate with a customized plan after an onsite inspection.
+- SERVICE > process-steps: rare Pet- and child-safe treatment options: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
+- SERVICE > trust-signals: rare Experience and licensing: Sub-point 'Years of experience' has no business record. Licensing stays in trust-signals from facts/trust.yaml#licences.
+- SERVICE > cta-banner: rare Extended service hours: Claims service hours. No business record states hours; locations/buffalo-ny/info.md has an address and phone only.
+- SERVICE > trust-signals: rare Discreet service: Claims unmarked or discreet visits. No business record states it.
+- SERVICE > cta-banner: rare Same-day service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE > service-intro: rare Termite treatment: Claims the business treats termites. services/ holds no termite record, and the termite lock is not offered.
+- SERVICE > service-intro: rare Other pests treated: Shared text across the ant, bee, mosquito, mouse and wasp cards. The wasp card's sub-point 'Termites' and the mosquito card's sub-point 'Pests not treated' claim facts no record backs: services/ holds no termite record, and no record lists pests the business does not treat.
+- SERVICE > prevention: rare Pest protection plans: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan.
+- SERVICE > trust-signals: rare Customer reviews: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- SERVICE > treatment-options: rare Bed bug treatment types offered: Claims which bed bug treatment types the business offers. No business record states treatment types.
+- SERVICE > process-steps: rare Pet- and child-safe bed bug treatment: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
+- SERVICE > trust-signals: rare Owner background and years in business: Claims owner background and years in business. No business record states either.
+- SERVICE > trust-signals: rare Local bed bug specialists: Sub-point 'Experience with bed bugs' claims experience no business record states. Licensing and insurance stay in trust-signals from facts/trust.yaml.
+- SERVICE > cta-banner: rare Quick response time: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE > trust-signals: rare Customer testimonials: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- SERVICE > process-steps: rare Verified follow-up: Claims follow-up visits are part of the service. No business record states follow-up visits; facts/trust.yaml#guarantees lists only '100% service commitment'.
+- SERVICE > cta-banner: rare Fast or same-day service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE > trust-signals: rare Local neighborhood company: Claims local roots. locations/buffalo-ny/info.md states only an office address and phone, not how rooted the business is.
+- SERVICE > property-types: rare Residential and commercial stinging insect service: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- SERVICE > trust-signals: rare Satisfaction guarantee: Shared text across the flea, mouse, rat and rodent cards. The rodent card's sub-point 'Follow-up visits' claims follow-up visits under the guarantee, and facts/trust.yaml#guarantees lists only '100% service commitment' with no terms.
+- SERVICE > trust-signals: consensus Why choose a flea control provider: Sub-point 'Experience and training' claims staff experience no business record states.
+- SERVICE > treatment-options: rare Natural mosquito treatment options: Claims the business offers natural or eco-friendly treatment. No business record states it.
+- SERVICE > treatment-options: rare Mosquito product safety for kids, pets and plants: Sub-point 'Products used' claims which products the business applies. No business record states products.
+- SERVICE > pricing-factors: rare What mosquito control costs: Sub-point 'Seasonal versus one-time pricing' claims a pricing structure. facts/trust.yaml#pricing_stance states only a free estimate after an onsite inspection.
+- SERVICE > treatment-options: consensus Recurring and one-time event treatments: Claims seasonal programs and one-time event treatments. services/mosquitoes.md states only that mosquito service is offered.
+- SERVICE > treatment-options: rare Mosquito and tick bundles: Claims combined mosquito and tick bundles. No business record lists a bundle.
+- SERVICE > treatment-options: rare Tick control and prevention: Does not fit: ticks have their own /ticks and /ticks/buffalo-ny pages, so tick treatment content on mosquito pages would compete with them.
+- SERVICE > property-types: rare Residential, commercial and HOA service: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- SERVICE > trust-signals: rare Satisfaction guarantee and free re-treatment: Claims a results guarantee with free re-treatment. facts/trust.yaml#guarantees lists only '100% service commitment' with no re-treatment terms.
+- SERVICE > pricing-factors: rare No long-term contracts: Claims contract terms. No business record states them.
+- SERVICE > pricing-factors: rare Discounts and special offers: Claims discounts or special offers. No business record states any.
+- SERVICE > cta-banner: rare Fast service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE > trust-signals: consensus Provider experience and reliability: Claims years of experience and a track record. No business record states either.
+- SERVICE > process-steps: rare Pet- and family-safe rodent control: Claims whether the business uses rodenticides and how it protects pets. No business record states its methods.
+- SERVICE > prevention: rare Ongoing rodent prevention plans: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan.
+- SERVICE > trust-signals: rare Years of rodent control experience: Claims years in business or ownership history. No business record states either.
+- SERVICE > cta-banner: rare Same-day or anytime service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE > treatment-options: rare Eco-friendly pest control: Claims the business offers natural or eco-friendly treatment. No business record states it.
+- SERVICE > cta-banner: rare Emergency rodent removal: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE > process-steps: rare Pet- and family-conscious methods: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
+- SERVICE > trust-signals: consensus Local rodent control team: Sub-point 'Experience with Buffalo housing' claims experience no business record states. The rodent card's same-text topic adds: Sub-points 'Who the technicians are' and 'Familiarity with Buffalo homes' claim staff and experience facts no business record states.
+- SERVICE > property-types: rare Homes and businesses served: Sub-point 'Commercial properties' claims the business serves commercial properties. No business record states property types served.
+- SERVICE > trust-signals: rare Customer stories about rodent problems: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- SERVICE > cta-banner: rare Urgent and same-day wasp removal: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE > property-types: rare Other commercial sectors: Claims which facility types the business covers (warehouses, hotels, healthcare, food distribution). No business record states property types served.
+- SERVICE > cta-banner: rare Long service hours: Claims service hours. No business record states hours; locations/buffalo-ny/info.md has an address and phone only.
+- SERVICE > prevention: rare Protection plans: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan. Its sub-point 'Termite defense' also names a service services/ does not hold.
+- SERVICE > service-intro: rare Ant control service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE > service-intro: rare Bed bug service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE > service-intro: rare Local Buffalo area content: Does not fit the hub: Buffalo landmark content belongs in the Buffalo city page's local-area section.
+- SERVICE > service-intro: rare Bee removal service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE > service-intro: consensus Mosquito control service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE > service-intro: consensus Mouse control service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE > service-intro: consensus Rat control service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE > service-intro: rare Rodent control service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE > service-intro: rare Wasp removal service area around Buffalo: Does not fit the hub: it has no office, and this topic names Buffalo towns and the office location. The Buffalo city page holds it in local-area from locations/buffalo-ny/geo-areas.md.
+- SERVICE-LOCATION > process-steps: rare Treating the colony at the source: Claims the business's ant treatment targets the whole colony. No business record states which treatment method the business uses.
+- SERVICE-LOCATION > process-steps: rare Follow-up visits after treatment: Claims follow-up visits are part of the service. No business record states follow-up visits; facts/trust.yaml#guarantees lists only '100% service commitment'.
+- SERVICE-LOCATION > property-types: rare Commercial pest control: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- SERVICE-LOCATION > trust-signals: rare Service guarantee or warranty: Sub-point 'What happens if ants return' claims re-treatment terms. facts/trust.yaml#guarantees lists only '100% service commitment' with no terms.
+- SERVICE-LOCATION > trust-signals: rare Family-owned local company: Claims ownership and local roots. No business record states who owns the business or how long it has worked in Buffalo; locations/buffalo-ny/info.md gives only an address and phone.
+- SERVICE-LOCATION > pricing-factors: rare Upfront no-pressure pricing: Claims a pricing policy (upfront, no-pressure pricing). facts/trust.yaml#pricing_stance states only a free estimate with a customized plan after an onsite inspection.
+- SERVICE-LOCATION > process-steps: rare Pet- and child-safe treatment options: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
+- SERVICE-LOCATION > trust-signals: rare Experience and licensing: Sub-point 'Years of experience' has no business record. Licensing stays in trust-signals from facts/trust.yaml#licences.
+- SERVICE-LOCATION > cta-banner: rare Extended service hours: Claims service hours. No business record states hours; locations/buffalo-ny/info.md has an address and phone only.
+- SERVICE-LOCATION > trust-signals: rare Discreet service: Claims unmarked or discreet visits. No business record states it.
+- SERVICE-LOCATION > cta-banner: rare Same-day service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE-LOCATION > service-intro: rare Termite treatment: Claims the business treats termites. services/ holds no termite record, and the termite lock is not offered.
+- SERVICE-LOCATION > service-intro: rare Other pests treated: Shared text across the ant, bee, mosquito, mouse and wasp cards. The wasp card's sub-point 'Termites' and the mosquito card's sub-point 'Pests not treated' claim facts no record backs: services/ holds no termite record, and no record lists pests the business does not treat.
+- SERVICE-LOCATION > prevention: rare Pest protection plans: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan.
+- SERVICE-LOCATION > trust-signals: rare Customer reviews: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- SERVICE-LOCATION > treatment-options: rare Bed bug treatment types offered: Claims which bed bug treatment types the business offers. No business record states treatment types.
+- SERVICE-LOCATION > process-steps: rare Pet- and child-safe bed bug treatment: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
+- SERVICE-LOCATION > trust-signals: rare Owner background and years in business: Claims owner background and years in business. No business record states either.
+- SERVICE-LOCATION > trust-signals: rare Local bed bug specialists: Sub-point 'Experience with bed bugs' claims experience no business record states. Licensing and insurance stay in trust-signals from facts/trust.yaml.
+- SERVICE-LOCATION > cta-banner: rare Quick response time: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE-LOCATION > trust-signals: rare Customer testimonials: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- SERVICE-LOCATION > process-steps: rare Verified follow-up: Claims follow-up visits are part of the service. No business record states follow-up visits; facts/trust.yaml#guarantees lists only '100% service commitment'.
+- SERVICE-LOCATION > cta-banner: rare Fast or same-day service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE-LOCATION > trust-signals: rare Local neighborhood company: Claims local roots. locations/buffalo-ny/info.md states only an office address and phone, not how rooted the business is.
+- SERVICE-LOCATION > property-types: rare Residential and commercial stinging insect service: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- SERVICE-LOCATION > trust-signals: rare Satisfaction guarantee: Shared text across the flea, mouse, rat and rodent cards. The rodent card's sub-point 'Follow-up visits' claims follow-up visits under the guarantee, and facts/trust.yaml#guarantees lists only '100% service commitment' with no terms.
+- SERVICE-LOCATION > trust-signals: consensus Why choose a flea control provider: Sub-point 'Experience and training' claims staff experience no business record states.
+- SERVICE-LOCATION > treatment-options: rare Natural mosquito treatment options: Claims the business offers natural or eco-friendly treatment. No business record states it.
+- SERVICE-LOCATION > treatment-options: rare Mosquito product safety for kids, pets and plants: Sub-point 'Products used' claims which products the business applies. No business record states products.
+- SERVICE-LOCATION > pricing-factors: rare What mosquito control costs: Sub-point 'Seasonal versus one-time pricing' claims a pricing structure. facts/trust.yaml#pricing_stance states only a free estimate after an onsite inspection.
+- SERVICE-LOCATION > treatment-options: consensus Recurring and one-time event treatments: Claims seasonal programs and one-time event treatments. services/mosquitoes.md states only that mosquito service is offered.
+- SERVICE-LOCATION > treatment-options: rare Mosquito and tick bundles: Claims combined mosquito and tick bundles. No business record lists a bundle.
+- SERVICE-LOCATION > treatment-options: rare Tick control and prevention: Does not fit: ticks have their own /ticks and /ticks/buffalo-ny pages, so tick treatment content on mosquito pages would compete with them.
+- SERVICE-LOCATION > property-types: rare Residential, commercial and HOA service: Claims the business serves commercial or HOA properties. No business record states which property types it serves.
+- SERVICE-LOCATION > trust-signals: rare Satisfaction guarantee and free re-treatment: Claims a results guarantee with free re-treatment. facts/trust.yaml#guarantees lists only '100% service commitment' with no re-treatment terms.
+- SERVICE-LOCATION > pricing-factors: rare No long-term contracts: Claims contract terms. No business record states them.
+- SERVICE-LOCATION > pricing-factors: rare Discounts and special offers: Claims discounts or special offers. No business record states any.
+- SERVICE-LOCATION > cta-banner: rare Fast service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE-LOCATION > trust-signals: consensus Provider experience and reliability: Claims years of experience and a track record. No business record states either.
+- SERVICE-LOCATION > process-steps: rare Pet- and family-safe rodent control: Claims whether the business uses rodenticides and how it protects pets. No business record states its methods.
+- SERVICE-LOCATION > prevention: rare Ongoing rodent prevention plans: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan.
+- SERVICE-LOCATION > trust-signals: rare Years of rodent control experience: Claims years in business or ownership history. No business record states either.
+- SERVICE-LOCATION > cta-banner: rare Same-day or anytime service: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE-LOCATION > treatment-options: rare Eco-friendly pest control: Claims the business offers natural or eco-friendly treatment. No business record states it.
+- SERVICE-LOCATION > cta-banner: rare Emergency rodent removal: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE-LOCATION > process-steps: rare Pet- and family-conscious methods: Claims the business's own treatments or products are safe around children and pets. No business record states which products or methods the business uses.
+- SERVICE-LOCATION > trust-signals: consensus Local rodent control team: Sub-point 'Experience with Buffalo housing' claims experience no business record states. The rodent card's same-text topic adds: Sub-points 'Who the technicians are' and 'Familiarity with Buffalo homes' claim staff and experience facts no business record states.
+- SERVICE-LOCATION > property-types: rare Homes and businesses served: Sub-point 'Commercial properties' claims the business serves commercial properties. No business record states property types served.
+- SERVICE-LOCATION > trust-signals: rare Customer stories about rodent problems: Claims what customers say about the business. No business record holds customer reviews or quotes.
+- SERVICE-LOCATION > cta-banner: rare Urgent and same-day wasp removal: Claims same-day, fast, urgent or emergency response. No business record states response times.
+- SERVICE-LOCATION > property-types: rare Other commercial sectors: Claims which facility types the business covers (warehouses, hotels, healthcare, food distribution). No business record states property types served.
+- SERVICE-LOCATION > cta-banner: rare Long service hours: Claims service hours. No business record states hours; locations/buffalo-ny/info.md has an address and phone only.
+- SERVICE-LOCATION > prevention: rare Protection plans: Claims the business sells recurring protection or prevention plans. No services/ record or other business record lists a plan. Its sub-point 'Termite defense' also names a service services/ does not hold.

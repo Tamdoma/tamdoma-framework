@@ -1,106 +1,120 @@
 read: buffalo-new-york-united-states--rat-exterminator
 call:
   use: sections
-  rationale: Three usable page-1 results and six usable digests. One is a very detailed rat and rodent page and the others agree on its core subjects (signs, process, local housing causes, why choose). The digests show what a rat page should hold.
+  rationale: Three page-1 results are usable and the six digests share clear rodent subjects, such as rodent types, why Buffalo housing invites rodents, weather, signs, the removal process, exclusion over bait and cost. That is enough to plan sections from.
 topics:
-  - topic: Rat control service in Buffalo
+  - topic: Rodent types in Buffalo homes
     service: rats
-    heading_ids: [3f67aa69d95783fd.1, 3f67aa69d95783fd.4, 426cb99d4d9077a9.1, ad514057ee043123.1, ad514057ee043123.3, ad514057ee043123.6, d229a9e39399c628.1, d229a9e39399c628.3]
-    heading_directive: Name rat removal and Buffalo plainly
-    resolution_brief: We remove rats from Buffalo homes and businesses and seal them out for good. Resolve what the service covers and who it is for.
+    heading_ids: ["426cb99d4d9077a9.9", "426cb99d4d9077a9.10", "426cb99d4d9077a9.11", "426cb99d4d9077a9.12", "426cb99d4d9077a9.38", "426cb99d4d9077a9.39"]
+    resolution_brief: Which rodents turn up in and around Buffalo homes and how to tell them apart.
     required_topics:
-      - Removal, exclusion and prevention
-      - Homes and businesses
-      - Permanent results
-  - topic: Why Buffalo homes get rats
+      - Norway rats versus roof rats
+      - Mice
+      - Voles, moles and lawn tunnels
+  - topic: Norway rat facts
     service: rats
-    heading_ids: [426cb99d4d9077a9.2, 426cb99d4d9077a9.3, 426cb99d4d9077a9.4, 426cb99d4d9077a9.5, 426cb99d4d9077a9.6, 426cb99d4d9077a9.37, 426cb99d4d9077a9.40]
-    resolution_brief: Buffalo's older housing, balloon framing and freeze-thaw foundations give rodents easy paths inside. Resolve how local housing makes infestations persistent.
+    heading_ids: ["bc025591880c9653.1"]
+    resolution_brief: What a Norway rat looks like, how fast it breeds and how to prepare for treatment.
     required_topics:
-      - Historic housing stock
-      - Balloon frame walls
+      - Size and appearance
+      - Breeding rate and lifespan
+      - Preparing for treatment
+  - topic: Why Buffalo homes get rodents
+    service: rats
+    heading_ids: ["426cb99d4d9077a9.2", "426cb99d4d9077a9.3", "426cb99d4d9077a9.4", "426cb99d4d9077a9.5", "426cb99d4d9077a9.6", "426cb99d4d9077a9.37", "426cb99d4d9077a9.40"]
+    resolution_brief: How Buffalo's housing stock makes rodent problems persistent.
+    required_topics:
+      - Historic homes and doubles
+      - Balloon-frame wall voids
       - Freeze-thaw foundation cracks
-      - Postwar homes
-  - topic: Weather and rodent season
+      - Postwar construction gaps
+  - topic: Weather and seasonal rodent activity
     service: rats
-    heading_ids: [426cb99d4d9077a9.32, 426cb99d4d9077a9.36]
-    resolution_brief: Rodents move indoors when Buffalo turns cold in fall. Resolve how weather drives activity.
+    heading_ids: ["426cb99d4d9077a9.32", "426cb99d4d9077a9.36"]
+    resolution_brief: How Buffalo's weather drives rodents indoors and when activity peaks.
     required_topics:
-      - Fall surge
+      - Fall move indoors
       - Winter activity
-  - topic: Signs of rats
+  - topic: Signs of a rodent infestation
     service: rats
-    heading_ids: [426cb99d4d9077a9.8, e03b96a4aa8e0036.5]
-    resolution_brief: Droppings, gnaw marks, grease trails and noise in walls are the main signs. Resolve how to confirm rats.
+    heading_ids: ["426cb99d4d9077a9.8", "e03b96a4aa8e0036.5"]
+    heading_directive: Frame the heading around warning signs.
+    resolution_brief: How a homeowner can tell rats or mice are present.
     required_topics:
       - Droppings and gnaw marks
-      - Noises in walls
-      - Burrows outside
-  - topic: Rodent types
+      - Noises in walls and ceilings
+      - Burrows and runways
+  - topic: Where rodents hide in homes
     service: rats
-    heading_ids: [426cb99d4d9077a9.9, 426cb99d4d9077a9.10, 426cb99d4d9077a9.11, 426cb99d4d9077a9.12, 426cb99d4d9077a9.38, 426cb99d4d9077a9.39, bc025591880c9653.1]
-    resolution_brief: Norway rats are the main rat species in Buffalo, alongside mice, voles and moles. Resolve which rodent you have and how they differ.
+    heading_ids: ["426cb99d4d9077a9.16"]
+    resolution_brief: Which parts of a house rodents use for nesting and travel.
     required_topics:
-      - Norway rats
-      - Mice
-      - Voles and moles
-  - topic: Rat removal process
+      - Attics and wall voids
+      - Basements and crawl spaces
+      - Garages
+  - topic: Rodent removal process
     service: rats
-    heading_ids: [426cb99d4d9077a9.13, 426cb99d4d9077a9.14, 426cb99d4d9077a9.15, 426cb99d4d9077a9.18, 426cb99d4d9077a9.19, 426cb99d4d9077a9.20, 426cb99d4d9077a9.21, 426cb99d4d9077a9.23, 426cb99d4d9077a9.25, e03b96a4aa8e0036.2, d229a9e39399c628.2]
-    heading_directive: Present the process as ordered steps
-    resolution_brief: Removal starts with an inspection, then trapping, then exclusion and cleanup. Resolve each step.
+    heading_ids: ["426cb99d4d9077a9.1", "426cb99d4d9077a9.13", "426cb99d4d9077a9.14", "426cb99d4d9077a9.15", "426cb99d4d9077a9.18", "426cb99d4d9077a9.19", "426cb99d4d9077a9.20", "426cb99d4d9077a9.21", "e03b96a4aa8e0036.1", "e03b96a4aa8e0036.2", "ad514057ee043123.1", "ad514057ee043123.3", "ad514057ee043123.6", "3f67aa69d95783fd.1", "3f67aa69d95783fd.4", "d229a9e39399c628.1", "d229a9e39399c628.3"]
+    heading_directive: Present the process as ordered steps.
+    resolution_brief: What happens from first call to cleanup when rats are removed professionally.
     required_topics:
       - Inspection
       - Trapping and removal
       - Exclusion and proofing
       - Restoration and cleanup
-  - topic: Why bait alone is not enough
+  - topic: Exclusion versus bait alone
     service: rats
-    heading_ids: [426cb99d4d9077a9.33]
-    resolution_brief: Bait kills some rats but leaves entry points open, so exclusion is what stops repeat problems. Resolve why the full process works better.
+    heading_ids: ["426cb99d4d9077a9.33", "426cb99d4d9077a9.25"]
+    resolution_brief: Why sealing entry points works better than relying on bait.
     required_topics:
       - Limits of bait
-      - Role of exclusion
-  - topic: Where rats are removed from
+      - How exclusion prevents return
+  - topic: What rodent control costs
     service: rats
-    heading_ids: [426cb99d4d9077a9.16]
-    resolution_brief: Rats are removed from walls, attics, basements, crawl spaces and garages. Resolve the areas treated.
+    heading_ids: ["426cb99d4d9077a9.22"]
+    resolution_brief: What affects the cost of rat control in Buffalo.
     required_topics:
-      - Walls and attics
-      - Basements and crawl spaces
-      - Garages and yards
-  - topic: Emergency rat removal
-    service: rats
-    heading_ids: [426cb99d4d9077a9.17, 426cb99d4d9077a9.27]
-    resolution_brief: Urgent rat problems get emergency response. Resolve how fast help arrives.
+      - Factors that change the price
+      - Inspection, trapping and exclusion costs
+  - topic: Emergency rodent removal
+    heading_ids: ["426cb99d4d9077a9.17", "426cb99d4d9077a9.27", "d229a9e39399c628.2"]
+    resolution_brief: Whether the provider handles urgent rodent calls and at what hours.
     required_topics:
       - Emergency availability
-  - topic: Rat control cost
-    service: rats
-    heading_ids: [426cb99d4d9077a9.22, 426cb99d4d9077a9.26]
-    resolution_brief: Cost depends on the size of the infestation and how much exclusion work is needed, and estimates are free. Resolve what drives price.
+  - topic: Free rodent control estimates
+    heading_ids: ["426cb99d4d9077a9.26", "3f67aa69d95783fd.3", "ad514057ee043123.5"]
+    resolution_brief: Whether the provider gives estimates at no charge.
     required_topics:
-      - What drives cost
-      - Free estimates
-  - topic: Why choose a local rat exterminator
-    service: rats
-    heading_ids: [426cb99d4d9077a9.7, 426cb99d4d9077a9.24, 426cb99d4d9077a9.28, 426cb99d4d9077a9.29, 426cb99d4d9077a9.30, 426cb99d4d9077a9.31, ad514057ee043123.2, e03b96a4aa8e0036.3, e03b96a4aa8e0036.4, 3f67aa69d95783fd.2]
-    resolution_brief: A licensed local team builds its approach around Buffalo housing and backs its work. Resolve the reasons to trust the provider.
+      - How to request an estimate
+  - topic: Inspection before treatment
+    heading_ids: ["426cb99d4d9077a9.23"]
+    resolution_brief: Whether the provider inspects before choosing a treatment.
     required_topics:
-      - Licensed and insured
-      - Pet- and family-conscious methods
-      - Satisfaction guarantee
-      - Local focus
-  - topic: Rat control service area
-    service: rats
-    heading_ids: [426cb99d4d9077a9.34, 426cb99d4d9077a9.35]
-    resolution_brief: The service covers Buffalo and surrounding communities. Resolve which areas are served.
+      - What the inspection covers
+  - topic: Licensed and insured technicians
+    heading_ids: ["426cb99d4d9077a9.28"]
+    resolution_brief: Whether the provider's technicians are licensed and insured.
     required_topics:
-      - Areas served
-  - topic: Free rat control quote
-    service: rats
-    heading_ids: [3f67aa69d95783fd.3, ad514057ee043123.4, ad514057ee043123.5, e03b96a4aa8e0036.1]
-    resolution_brief: Call or request a free quote to start rat removal. Resolve how to get in touch and what happens next.
+      - Licensing and insurance
+  - topic: Pet- and family-conscious methods
+    heading_ids: ["426cb99d4d9077a9.29"]
+    resolution_brief: Whether the provider's methods are suitable around children and pets.
     required_topics:
-      - Free quote
-      - Phone and request form
+      - Precautions for pets and children
+  - topic: Satisfaction guarantee
+    heading_ids: ["426cb99d4d9077a9.30"]
+    resolution_brief: Whether the provider's service carries a guarantee and what it covers.
+    required_topics:
+      - What the guarantee covers
+  - topic: Local rodent control team
+    heading_ids: ["426cb99d4d9077a9.7", "426cb99d4d9077a9.24", "426cb99d4d9077a9.31", "e03b96a4aa8e0036.3", "e03b96a4aa8e0036.4", "3f67aa69d95783fd.2", "ad514057ee043123.2"]
+    resolution_brief: Whether the provider is a local team and what local experience it brings.
+    required_topics:
+      - Local roots
+      - Experience with Buffalo housing
+  - topic: Rat control service area around Buffalo
+    service: rats
+    heading_ids: ["426cb99d4d9077a9.34", "426cb99d4d9077a9.35", "ad514057ee043123.4"]
+    resolution_brief: Which Buffalo neighborhoods and nearby towns are covered for rat control.
+    required_topics:
+      - Towns and suburbs covered

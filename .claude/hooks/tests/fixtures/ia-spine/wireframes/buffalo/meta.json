@@ -9,7 +9,7 @@
     {
       "step": "batch-create",
       "exit": 0,
-      "stdout": "/var/tmp/akr-1000/6855/929dc758/wf-buffalo-rec3-9mokrw/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n/var/tmp/akr-1000/6855/929dc758/wf-buffalo-rec3-9mokrw/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json\n"
+      "stdout": "/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-buffalo2/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b1.json\n/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-buffalo2/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json\n"
     },
     {
       "step": "wireframing",
@@ -29,7 +29,7 @@
     {
       "step": "content-parsing",
       "exit": 0,
-      "stdout": "{\n  \"ok\": true,\n  \"action\": \"content-parsing\",\n  \"integration\": \"dataforseo\",\n  \"profile\": \"local\",\n  \"manifest\": \"manifest-20261123T075755.211-eb85d701.json\",\n  \"answered\": 0,\n  \"reused\": 65,\n  \"spent\": 0,\n  \"cost_state\": \"exact\",\n  \"tasks\": [\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-43b17600cfe4400e.json\",\n      \"fingerprint\": \"43b17600cfe4400e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a87480d8d212b640.json\",\n      \"fingerprint\": \"a87480d8d212b640\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cfdd8aaace655f25.json\",\n      \"fingerprint\": \"cfdd8aaace655f25\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bd278e4e9f0f4b63.json\",\n      \"fingerprint\": \"bd278e4e9f0f4b63\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2d9d0f0c9c0d4ef3.json\",\n      \"fingerprint\": \"2d9d0f0c9c0d4ef3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9309292f14854efb.json\",\n      \"fingerprint\": \"9309292f14854efb\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-373f2ffe9fe9bef7.json\",\n      \"fingerprint\": \"373f2ffe9fe9bef7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feea06e000049228.json\",\n      \"fingerprint\": \"feea06e000049228\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-5e7a3a40272c8880.json\",\n      \"fingerprint\": \"5e7a3a40272c8880\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea39a2088c2c28ee.json\",\n      \"fingerprint\": \"ea39a2088c2c28ee\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8027f4f656f5075f.json\",\n      \"fingerprint\": \"8027f4f656f5075f\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f538cd870be21c.json\",\n      \"fingerprint\": \"f1f538cd870be21c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-142979006139001b.json\",\n      \"fingerprint\": \"142979006139001b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e45206efbc03d0f8.json\",\n      \"fingerprint\": \"e45206efbc03d0f8\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-426cb99d4d9077a9.json\",\n      \"fingerprint\": \"426cb99d4d9077a9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-3f67aa69d95783fd.json\",\n      \"fingerprint\": \"3f67aa69d95783fd\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ad514057ee043123.json\",\n      \"fingerprint\": \"ad514057ee043123\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-d229a9e39399c628.json\",\n      \"fingerprint\": \"d229a9e39399c628\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e03b96a4aa8e0036.json\",\n      \"fingerprint\": \"e03b96a4aa8e0036\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2e389ff86aa07938.json\",\n      \"fingerprint\": \"2e389ff86aa07938\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6afdcbe046f1ac36.json\",\n      \"fingerprint\": \"6afdcbe046f1ac36\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-da7e5508c5c6b3a7.json\",\n      \"fingerprint\": \"da7e5508c5c6b3a7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2277fbde090784c6.json\",\n      \"fingerprint\": \"2277fbde090784c6\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-303949ba6f72d634.json\",\n      \"fingerprint\": \"303949ba6f72d634\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-45d250f09dd1943b.json\",\n      \"fingerprint\": \"45d250f09dd1943b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eda1800681226fb3.json\",\n      \"fingerprint\": \"eda1800681226fb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-33d61c2c23bc271e.json\",\n      \"fingerprint\": \"33d61c2c23bc271e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feafc25e09609f5a.json\",\n      \"fingerprint\": \"feafc25e09609f5a\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-efffe5d74ef69b1d.json\",\n      \"fingerprint\": \"efffe5d74ef69b1d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3d3f3e9f166335.json\",\n      \"fingerprint\": \"8c3d3f3e9f166335\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a46983bcb3aec739.json\",\n      \"fingerprint\": \"a46983bcb3aec739\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6b050b007343f89b.json\",\n      \"fingerprint\": \"6b050b007343f89b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b65d57b3e29958bf.json\",\n      \"fingerprint\": \"b65d57b3e29958bf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e3a0f7c6e3b233f7.json\",\n      \"fingerprint\": \"e3a0f7c6e3b233f7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-1489b8b8434f734d.json\",\n      \"fingerprint\": \"1489b8b8434f734d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-66a8aff35ed1d71b.json\",\n      \"fingerprint\": \"66a8aff35ed1d71b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-851a2a11438be910.json\",\n      \"fingerprint\": \"851a2a11438be910\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ddeeb3a3f8c08a94.json\",\n      \"fingerprint\": \"ddeeb3a3f8c08a94\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-459890c5dbd9cbec.json\",\n      \"fingerprint\": \"459890c5dbd9cbec\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ae1876ebeafd8f38.json\",\n      \"fingerprint\": \"ae1876ebeafd8f38\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2a0f483fa6a4e573.json\",\n      \"fingerprint\": \"2a0f483fa6a4e573\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3a68bcfcd8b360.json\",\n      \"fingerprint\": \"8c3a68bcfcd8b360\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4e9ff6498bf55977.json\",\n      \"fingerprint\": \"4e9ff6498bf55977\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-992b8c006355294c.json\",\n      \"fingerprint\": \"992b8c006355294c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-47589b1cea1f4042.json\",\n      \"fingerprint\": \"47589b1cea1f4042\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f52d7972b31bb3.json\",\n      \"fingerprint\": \"f1f52d7972b31bb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eaf520fc2b9b4a92.json\",\n      \"fingerprint\": \"eaf520fc2b9b4a92\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-7ae6c870f3a094f9.json\",\n      \"fingerprint\": \"7ae6c870f3a094f9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9469f52cd1e122b3.json\",\n      \"fingerprint\": \"9469f52cd1e122b3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea1689c1f8e82540.json\",\n      \"fingerprint\": \"ea1689c1f8e82540\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cb8fe8062c197344.json\",\n      \"fingerprint\": \"cb8fe8062c197344\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aa8d36964024b404.json\",\n      \"fingerprint\": \"aa8d36964024b404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aeb0a12c0cfd7fbe.json\",\n      \"fingerprint\": \"aeb0a12c0cfd7fbe\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-c51afe5f536e8904.json\",\n      \"fingerprint\": \"c51afe5f536e8904\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e97485f129e1c28b.json\",\n      \"fingerprint\": \"e97485f129e1c28b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cc03718410c96352.json\",\n      \"fingerprint\": \"cc03718410c96352\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-11658cda100d00e2.json\",\n      \"fingerprint\": \"11658cda100d00e2\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9722fe80006be404.json\",\n      \"fingerprint\": \"9722fe80006be404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4fd00a767f0d5b93.json\",\n      \"fingerprint\": \"4fd00a767f0d5b93\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b045f91ae3c03cbf.json\",\n      \"fingerprint\": \"b045f91ae3c03cbf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9a2b53b96ac02290.json\",\n      \"fingerprint\": \"9a2b53b96ac02290\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bc025591880c9653.json\",\n      \"fingerprint\": \"bc025591880c9653\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ce2afb9509404146.json\",\n      \"fingerprint\": \"ce2afb9509404146\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0d9658bf4877667b.json\",\n      \"fingerprint\": \"0d9658bf4877667b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0f28483d1da39610.json\",\n      \"fingerprint\": \"0f28483d1da39610\"\n    }\n  ]\n}\n"
+      "stdout": "{\n  \"ok\": true,\n  \"action\": \"content-parsing\",\n  \"integration\": \"dataforseo\",\n  \"profile\": \"local\",\n  \"manifest\": \"manifest-20261124T132402.434-0e38de5e.json\",\n  \"answered\": 0,\n  \"reused\": 65,\n  \"spent\": 0,\n  \"cost_state\": \"exact\",\n  \"tasks\": [\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-43b17600cfe4400e.json\",\n      \"fingerprint\": \"43b17600cfe4400e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a87480d8d212b640.json\",\n      \"fingerprint\": \"a87480d8d212b640\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cfdd8aaace655f25.json\",\n      \"fingerprint\": \"cfdd8aaace655f25\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bd278e4e9f0f4b63.json\",\n      \"fingerprint\": \"bd278e4e9f0f4b63\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2d9d0f0c9c0d4ef3.json\",\n      \"fingerprint\": \"2d9d0f0c9c0d4ef3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9309292f14854efb.json\",\n      \"fingerprint\": \"9309292f14854efb\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-373f2ffe9fe9bef7.json\",\n      \"fingerprint\": \"373f2ffe9fe9bef7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feea06e000049228.json\",\n      \"fingerprint\": \"feea06e000049228\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-5e7a3a40272c8880.json\",\n      \"fingerprint\": \"5e7a3a40272c8880\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea39a2088c2c28ee.json\",\n      \"fingerprint\": \"ea39a2088c2c28ee\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8027f4f656f5075f.json\",\n      \"fingerprint\": \"8027f4f656f5075f\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f538cd870be21c.json\",\n      \"fingerprint\": \"f1f538cd870be21c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-142979006139001b.json\",\n      \"fingerprint\": \"142979006139001b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e45206efbc03d0f8.json\",\n      \"fingerprint\": \"e45206efbc03d0f8\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-426cb99d4d9077a9.json\",\n      \"fingerprint\": \"426cb99d4d9077a9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-3f67aa69d95783fd.json\",\n      \"fingerprint\": \"3f67aa69d95783fd\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ad514057ee043123.json\",\n      \"fingerprint\": \"ad514057ee043123\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-d229a9e39399c628.json\",\n      \"fingerprint\": \"d229a9e39399c628\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e03b96a4aa8e0036.json\",\n      \"fingerprint\": \"e03b96a4aa8e0036\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2e389ff86aa07938.json\",\n      \"fingerprint\": \"2e389ff86aa07938\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6afdcbe046f1ac36.json\",\n      \"fingerprint\": \"6afdcbe046f1ac36\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-da7e5508c5c6b3a7.json\",\n      \"fingerprint\": \"da7e5508c5c6b3a7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2277fbde090784c6.json\",\n      \"fingerprint\": \"2277fbde090784c6\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-303949ba6f72d634.json\",\n      \"fingerprint\": \"303949ba6f72d634\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-45d250f09dd1943b.json\",\n      \"fingerprint\": \"45d250f09dd1943b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eda1800681226fb3.json\",\n      \"fingerprint\": \"eda1800681226fb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-33d61c2c23bc271e.json\",\n      \"fingerprint\": \"33d61c2c23bc271e\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-feafc25e09609f5a.json\",\n      \"fingerprint\": \"feafc25e09609f5a\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-efffe5d74ef69b1d.json\",\n      \"fingerprint\": \"efffe5d74ef69b1d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3d3f3e9f166335.json\",\n      \"fingerprint\": \"8c3d3f3e9f166335\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-a46983bcb3aec739.json\",\n      \"fingerprint\": \"a46983bcb3aec739\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-6b050b007343f89b.json\",\n      \"fingerprint\": \"6b050b007343f89b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b65d57b3e29958bf.json\",\n      \"fingerprint\": \"b65d57b3e29958bf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e3a0f7c6e3b233f7.json\",\n      \"fingerprint\": \"e3a0f7c6e3b233f7\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-1489b8b8434f734d.json\",\n      \"fingerprint\": \"1489b8b8434f734d\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-66a8aff35ed1d71b.json\",\n      \"fingerprint\": \"66a8aff35ed1d71b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-851a2a11438be910.json\",\n      \"fingerprint\": \"851a2a11438be910\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ddeeb3a3f8c08a94.json\",\n      \"fingerprint\": \"ddeeb3a3f8c08a94\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-459890c5dbd9cbec.json\",\n      \"fingerprint\": \"459890c5dbd9cbec\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ae1876ebeafd8f38.json\",\n      \"fingerprint\": \"ae1876ebeafd8f38\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-2a0f483fa6a4e573.json\",\n      \"fingerprint\": \"2a0f483fa6a4e573\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-8c3a68bcfcd8b360.json\",\n      \"fingerprint\": \"8c3a68bcfcd8b360\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4e9ff6498bf55977.json\",\n      \"fingerprint\": \"4e9ff6498bf55977\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-992b8c006355294c.json\",\n      \"fingerprint\": \"992b8c006355294c\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-47589b1cea1f4042.json\",\n      \"fingerprint\": \"47589b1cea1f4042\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-f1f52d7972b31bb3.json\",\n      \"fingerprint\": \"f1f52d7972b31bb3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-eaf520fc2b9b4a92.json\",\n      \"fingerprint\": \"eaf520fc2b9b4a92\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-7ae6c870f3a094f9.json\",\n      \"fingerprint\": \"7ae6c870f3a094f9\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9469f52cd1e122b3.json\",\n      \"fingerprint\": \"9469f52cd1e122b3\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ea1689c1f8e82540.json\",\n      \"fingerprint\": \"ea1689c1f8e82540\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cb8fe8062c197344.json\",\n      \"fingerprint\": \"cb8fe8062c197344\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aa8d36964024b404.json\",\n      \"fingerprint\": \"aa8d36964024b404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-aeb0a12c0cfd7fbe.json\",\n      \"fingerprint\": \"aeb0a12c0cfd7fbe\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-c51afe5f536e8904.json\",\n      \"fingerprint\": \"c51afe5f536e8904\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-e97485f129e1c28b.json\",\n      \"fingerprint\": \"e97485f129e1c28b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-cc03718410c96352.json\",\n      \"fingerprint\": \"cc03718410c96352\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-11658cda100d00e2.json\",\n      \"fingerprint\": \"11658cda100d00e2\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9722fe80006be404.json\",\n      \"fingerprint\": \"9722fe80006be404\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-4fd00a767f0d5b93.json\",\n      \"fingerprint\": \"4fd00a767f0d5b93\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-b045f91ae3c03cbf.json\",\n      \"fingerprint\": \"b045f91ae3c03cbf\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-9a2b53b96ac02290.json\",\n      \"fingerprint\": \"9a2b53b96ac02290\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-bc025591880c9653.json\",\n      \"fingerprint\": \"bc025591880c9653\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-ce2afb9509404146.json\",\n      \"fingerprint\": \"ce2afb9509404146\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0d9658bf4877667b.json\",\n      \"fingerprint\": \"0d9658bf4877667b\"\n    },\n    {\n      \"state\": \"reused\",\n      \"cost\": 0,\n      \"file\": \"content-parsing-0f28483d1da39610.json\",\n      \"fingerprint\": \"0f28483d1da39610\"\n    }\n  ]\n}\n"
     },
     {
       "step": "build-digests",
@@ -54,7 +54,7 @@
     {
       "step": "batch-rewrite",
       "exit": 0,
-      "stdout": "/var/tmp/akr-1000/6855/929dc758/wf-buffalo-rec3-9mokrw/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json\n"
+      "stdout": "/var/tmp/akr-1000/6855/55f2231d/claude-1000/-home-ivan--akrogon-worktrees-framework-claims-need-a-record/4d45c0cf-f38b-4e0c-badb-b8175c3404ac/scratchpad/ev-wf-buffalo2/wireframes-buffalo/consumer/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r2-bb-g1-1.json\n"
     },
     {
       "step": "sync-units",
@@ -68,9 +68,9 @@
     }
   ],
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-wireframes.ts --case buffalo",
-  "source_revision": "2b545dc655fd7453c1252ceb0ff5996cbd316efa",
-  "recorded_at": "2026-11-23T08:00:48.320Z",
-  "claude_version": "2.1.330 (Claude Code)",
+  "source_revision": "d4ad0b242989ad7c0fe164a44e46cbdfd0bdea8b",
+  "recorded_at": "2026-11-24T13:29:25.518Z",
+  "claude_version": "2.1.331 (Claude Code)",
   "workspace": "website",
   "blueprint": "local-business-website",
   "skill": "arch-create-wireframe",
@@ -78,8 +78,8 @@
     "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "total_cost_usd": 7.065220200000001,
-  "wall_ms": 1051158,
+  "total_cost_usd": 8.9254303,
+  "wall_ms": 1491482,
   "sessions": [
     {
       "label": "prep",
@@ -89,27 +89,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "deed7612-538a-46e1-bc65-1b9b6adc5ff8",
+      "session_id": "b8601a1c-a15c-4d22-ae19-3f85a45e262c",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 31,
-          "outputTokens": 8870,
-          "cacheReadInputTokens": 753322,
-          "cacheCreationInputTokens": 88272,
+          "inputTokens": 33,
+          "outputTokens": 10559,
+          "cacheReadInputTokens": 774708,
+          "cacheCreationInputTokens": 77223,
           "webSearchRequests": 0,
-          "costUSD": 0.8368233999999999,
+          "costUSD": 0.7981996,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 589,
-          "cacheCreationEphemeral5mInputTokens": 65847,
-          "cacheCreationEphemeral1hInputTokens": 22425,
+          "thinkingTokens": 662,
+          "cacheCreationEphemeral5mInputTokens": 61946,
+          "cacheCreationEphemeral1hInputTokens": 15277,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.8368233999999999,
-      "wall_ms": 108122,
+      "total_cost_usd": 0.7981996,
+      "wall_ms": 119127,
       "launch_command": [
         "claude",
         "-p",
@@ -131,43 +131,43 @@
         "model": "claude-opus-5-5",
         "effort": "medium"
       },
-      "session_id": "11b8fc01-9ede-4d92-be3d-fee77fb0cf8e",
+      "session_id": "2965f4be-a12e-4c8a-99f5-116a2dd8fd64",
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 219,
-          "cacheReadInputTokens": 45283,
-          "cacheCreationInputTokens": 21841,
+          "outputTokens": 210,
+          "cacheReadInputTokens": 51864,
+          "cacheCreationInputTokens": 14618,
           "webSearchRequests": 0,
-          "costUSD": 0.0940903,
+          "costUSD": 0.0657664,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
           "cacheCreationEphemeral5mInputTokens": 0,
-          "cacheCreationEphemeral1hInputTokens": 21841,
+          "cacheCreationEphemeral1hInputTokens": 14618,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         },
         "claude-opus-5-5": {
           "inputTokens": 5,
-          "outputTokens": 37383,
-          "cacheReadInputTokens": 40738,
-          "cacheCreationInputTokens": 231571,
+          "outputTokens": 42589,
+          "cacheReadInputTokens": 40601,
+          "cacheCreationInputTokens": 237812,
           "webSearchRequests": 0,
-          "costUSD": 1.9136826,
+          "costUSD": 2.0489802,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 7972,
-          "cacheCreationEphemeral5mInputTokens": 231571,
+          "thinkingTokens": 10108,
+          "cacheCreationEphemeral5mInputTokens": 237812,
           "cacheCreationEphemeral1hInputTokens": 0,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 2.0077729,
-      "wall_ms": 349413,
+      "total_cost_usd": 2.1147466,
+      "wall_ms": 358359,
       "launch_command": [
         "claude",
         "-p",
@@ -189,43 +189,43 @@
         "model": "claude-opus-5-5",
         "effort": "medium"
       },
-      "session_id": "c5f19f17-c3f6-4069-b3ec-30794fccfed6",
+      "session_id": "e59e3903-604f-4f5a-bdd5-1f53dba2b878",
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 196,
-          "cacheReadInputTokens": 46453,
-          "cacheCreationInputTokens": 20671,
+          "outputTokens": 205,
+          "cacheReadInputTokens": 50129,
+          "cacheCreationInputTokens": 14703,
           "webSearchRequests": 0,
-          "costUSD": 0.0892973,
+          "costUSD": 0.0658829,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
           "cacheCreationEphemeral5mInputTokens": 0,
-          "cacheCreationEphemeral1hInputTokens": 20671,
+          "cacheCreationEphemeral1hInputTokens": 14703,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         },
         "claude-opus-5-5": {
           "inputTokens": 6,
-          "outputTokens": 9754,
-          "cacheReadInputTokens": 99772,
-          "cacheCreationInputTokens": 53483,
+          "outputTokens": 10396,
+          "cacheReadInputTokens": 97668,
+          "cacheCreationInputTokens": 53194,
           "webSearchRequests": 0,
-          "costUSD": 0.4824734,
+          "costUSD": 0.4934476,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1861,
-          "cacheCreationEphemeral5mInputTokens": 53483,
+          "thinkingTokens": 2136,
+          "cacheCreationEphemeral5mInputTokens": 53194,
           "cacheCreationEphemeral1hInputTokens": 0,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.5717707,
-      "wall_ms": 96103,
+      "total_cost_usd": 0.5593305,
+      "wall_ms": 98103,
       "launch_command": [
         "claude",
         "-p",
@@ -247,27 +247,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "a2506287-93ab-4182-a7e8-cc783b5dae83",
+      "session_id": "e7f52c69-2cc8-46a4-be8f-85ef480fec93",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 50,
-          "outputTokens": 33065,
-          "cacheReadInputTokens": 2545240,
-          "cacheCreationInputTokens": 169005,
+          "inputTokens": 65,
+          "outputTokens": 61438,
+          "cacheReadInputTokens": 3737518,
+          "cacheCreationInputTokens": 197224,
           "webSearchRequests": 0,
-          "costUSD": 2.083649,
+          "costUSD": 3.0100165999999997,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 16205,
-          "cacheCreationEphemeral5mInputTokens": 146313,
-          "cacheCreationEphemeral1hInputTokens": 22692,
+          "thinkingTokens": 30614,
+          "cacheCreationEphemeral5mInputTokens": 181433,
+          "cacheCreationEphemeral1hInputTokens": 15791,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 2.083649,
-      "wall_ms": 325349,
+      "total_cost_usd": 3.0100165999999997,
+      "wall_ms": 593578,
       "launch_command": [
         "claude",
         "-p",
@@ -289,43 +289,43 @@
         "model": "claude-opus-5-5",
         "effort": "medium"
       },
-      "session_id": "a3f8e16c-df20-4f1c-a60f-88e76cdc8ff7",
+      "session_id": "124278e9-2c4d-48a1-af3c-6d361eaf70f2",
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 205,
-          "cacheReadInputTokens": 46458,
-          "cacheCreationInputTokens": 20686,
+          "outputTokens": 226,
+          "cacheReadInputTokens": 46212,
+          "cacheCreationInputTokens": 20360,
           "webSearchRequests": 0,
-          "costUSD": 0.08944780000000001,
+          "costUSD": 0.08832920000000001,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
           "cacheCreationEphemeral5mInputTokens": 0,
-          "cacheCreationEphemeral1hInputTokens": 20686,
+          "cacheCreationEphemeral1hInputTokens": 20360,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         },
         "claude-opus-5-5": {
           "inputTokens": 6,
-          "outputTokens": 5831,
-          "cacheReadInputTokens": 87574,
-          "cacheCreationInputTokens": 54288,
+          "outputTokens": 6459,
+          "cacheReadInputTokens": 87370,
+          "cacheCreationInputTokens": 54894,
           "webSearchRequests": 0,
-          "costUSD": 0.40559880000000004,
+          "costUSD": 0.421148,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 806,
-          "cacheCreationEphemeral5mInputTokens": 54288,
+          "thinkingTokens": 1431,
+          "cacheCreationEphemeral5mInputTokens": 54894,
           "cacheCreationEphemeral1hInputTokens": 0,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 0.49504660000000006,
-      "wall_ms": 59060,
+      "total_cost_usd": 0.5094772,
+      "wall_ms": 64064,
       "launch_command": [
         "claude",
         "-p",
@@ -347,27 +347,27 @@
         "model": "claude-opus-5-5",
         "effort": "high"
       },
-      "session_id": "75a511e8-5232-47b6-8da4-bf36d5fd39b0",
+      "session_id": "75fa32fd-161a-42a4-9e9e-24e162ab192e",
       "model_usage": {
         "claude-opus-5-5": {
-          "inputTokens": 39,
-          "outputTokens": 10276,
-          "cacheReadInputTokens": 1330203,
-          "cacheCreationInputTokens": 106784,
+          "inputTokens": 58,
+          "outputTokens": 22618,
+          "cacheReadInputTokens": 3121534,
+          "cacheCreationInputTokens": 158553,
           "webSearchRequests": 0,
-          "costUSD": 1.0701576,
+          "costUSD": 1.9336597999999998,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1767,
-          "cacheCreationEphemeral5mInputTokens": 85277,
-          "cacheCreationEphemeral1hInputTokens": 21507,
+          "thinkingTokens": 6392,
+          "cacheCreationEphemeral5mInputTokens": 137221,
+          "cacheCreationEphemeral1hInputTokens": 21332,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"
         }
       },
-      "total_cost_usd": 1.0701576,
-      "wall_ms": 113111,
+      "total_cost_usd": 1.9336597999999998,
+      "wall_ms": 258251,
       "launch_command": [
         "claude",
         "-p",

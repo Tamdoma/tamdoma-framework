@@ -10,5 +10,6 @@ status: final
 1. hero
 2. services-grid
 3. local-area
-4. trust-signals
-5. cta-banner
+4. location-details
+5. trust-signals
+6. cta-banner

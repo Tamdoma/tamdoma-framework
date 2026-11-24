@@ -23,26 +23,31 @@ sections:
     source_tier: default
     source_name: hero
     topics: []
-    resolution_brief: This page shows that the business serves this area. Name the area and the pest control services available there.
+    resolution_brief: Names the town the page covers and that the business serves it from its Buffalo office, with the free estimate after an onsite inspection (facts/trust.yaml#pricing_stance) as the next step.
   - id: services-grid
     source_tier: default
     source_name: services-grid
     topics: []
-    resolution_brief: Every pest service is available in this area. List the pests treated and link to their pages.
+    resolution_brief: Lists the pest services the services/ records hold, each linked to its service page.
   - id: local-area
     source_tier: client_fact
     source_name: locations/<office>/geo-areas.md
     topics: []
-    resolution_brief: Local detail is what makes an area page useful. Name this area's neighbourhoods and landmarks and the nearby towns served from the office.
+    resolution_brief: Ties the page to its own town using local facts about it and names the nearby towns the same office serves from its geo-areas record.
+  - id: location-details
+    source_tier: default
+    source_name: location-details
+    topics: []
+    resolution_brief: Gives the address and phone of the office that serves the town, from its info record.
   - id: trust-signals
     source_tier: default
     source_name: trust-signals
     topics: []
-    resolution_brief: Licensing, ratings and local experience show the provider can be trusted. Give the quick credibility facts.
+    resolution_brief: "States the credentials the records hold: a state-certified, licensed and insured pest control operator and the 100% service commitment (facts/trust.yaml)."
   - id: cta-banner
     source_tier: default
     source_name: cta-banner
     topics: []
-    resolution_brief: Customers in this area can book with one call or a short form. Say how to get in touch and what happens next.
+    resolution_brief: "Tells the reader how to book: call the serving office and get the free estimate with a customized treatment plan after an onsite inspection (facts/trust.yaml#pricing_stance)."
 omission_waivers: []
 borrowed_bans: []
