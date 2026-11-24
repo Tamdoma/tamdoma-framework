@@ -274,7 +274,7 @@ For each component identified in the gap analysis:
 
 1. **Create wrapper:** `<div id="comp-section-{root}" class="comp-wrapper">` (or `comp-block-{root}` for blocks, `comp-{root}` for standalone)
 2. **Apply taxonomy category** as section grouping
-3. **Build semantic HTML** preserving the variant's aesthetic -- **Section padding exception:** edge rhythm utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper, not on child content elements. Preserve all other markup verbatim.
+3. **Build semantic HTML** preserving the variant's aesthetic. Put edge rhythm utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) on the `<section>` wrapper and apply the [Wrapper Rules](../../kit/contracts.md#wrapper-rules). Preserve the rest of the variant markup verbatim.
 4. **Apply Tailwind classes** using design system tokens
 5. **Add interaction states** (hover, focus, transitions)
 6. **Use real content** from `content` object (never lorem ipsum)
