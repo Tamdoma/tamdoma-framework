@@ -1,0 +1,26 @@
+{
+  "session_id": "d775f4b9-be93-4f02-abcd-1c7eac1bb1d4",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-55f2231d-claude-1000--home-ivan--akrogon-worktrees-framework-claims-need-a-record-4d45c0cf-f38b-4e0c-badb-b8175c3404ac-scratchpad-ev-wf-ecommerce-r6-wireframes-ecommerce-consume-y86iit/d775f4b9-be93-4f02-abcd-1c7eac1bb1d4.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9b3af160-52e3-4fb1-8c0d-c6837da7bfab",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "arch-create-wireframe",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/prep.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "arch-create-wireframe",
+    "status": "forked",
+    "agentId": "a592cdfa78762901b",
+    "result": "DONE\nLog: /.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-ecommerce-prep.md\n\nPrep finished. Every script and the `prep-evidence` gate exited 0, and the log records `result: DONE` and `coverage: complete`.\n\n- The page plan has only one route, so prep produced one page and one unit. The page is `/shop/sencha`, which is a CATEGORY page using the `category` stem, with no locks and one FDA disclosure. Its unit is `united-states--sencha-green-tea`, with 5 usable page-1 results.\n- There is no `home` route in the page plan. Finalize expects a `home` stem, so this may need checking before that phase.\n- The fetch spent $0. All 11 pages were reused from saved answers, and 10 of them are usable.\n- The handoff paths start with `/.spec/`, which doesn't exist at the filesystem root. I ran the scripts from the project root with the leading `/` removed.\n\nThe batch check passed with one batch holding the one unit, and the prep gate printed `PREP_OK 1 pages`.",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01YRXhMabwVRa9xpeUpxweoZ",
+  "duration_ms": 94180
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "950c3f43-d684-4989-bbb5-9b3a2b2c6d03",
+  "id": "ea8f2ddc-c101-43bd-bf42-d4851472dc0b",
   "mode": "blueprint",
   "skill": "test-audit-technical-seo",
   "inputs": {
@@ -12,7 +12,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/seo-planning/ecommerce/",
-    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-technical-seo/2026-11-17-ecommerce-seo-planning.md"
+    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-technical-seo/2026-11-24-ecommerce-seo-planning.md"
   },
   "blueprint": "ecommerce-website",
   "phase": "seo-planning",

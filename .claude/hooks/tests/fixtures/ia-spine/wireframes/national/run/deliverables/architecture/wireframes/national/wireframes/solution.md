@@ -9,9 +9,9 @@ status: final
 
 1. hero
 2. feature-grid
-3. integration-grid
-4. process-steps
-5. pricing-tiers
-6. case-study-cards
-7. faq
+3. how-to-run-payroll
+4. payroll-accuracy
+5. payroll-compliance
+6. contractor-payroll
+7. trust-signals
 8. demo-cta

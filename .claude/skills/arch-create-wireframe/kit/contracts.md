@@ -119,11 +119,13 @@ topics:
     service: <service>            # optional
     heading_ids: [<heading id>, ...]
     heading_directive: <text>     # optional
-    resolution_brief: <first-sentence answer, then what to resolve>
+    resolution_brief: <what to resolve>
     required_topics: [<text>, ...]
 ```
 
 `call` is required. The unit model writes it after weighing the digests and `usable_page1`. With `use: sections`, the card holds one topic per distinct subject in the digest headings. With `use: facts_only`, it holds lock topics only. Either way it holds one topic per lock, whose text is the lock key exactly.
+
+A subject that asserts a fact about the business is its own topic, and no card `resolution_brief` asserts what the business does or offers. Finalize hosts such a topic only when a business record states it (`finalize/pool-stems`). A card that holds a claim as another topic's sub-point loses that whole topic at finalize, so a project reruns that read's topic-card unit to regain the topic's neutral points.
 
 ## Sidecar
 

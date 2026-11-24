@@ -1,132 +1,157 @@
 read: buffalo-new-york-united-states--wasp-exterminator
 call:
   use: sections
-  rationale: Three usable page-1 results and five usable digests. Two are dedicated stinging-insect pages with clear sub-headings on when to call, what the job includes, nest removal, safety and questions, and the others back the same subjects. One digest is a general pest page whose headings add commercial, plan and other-pest subjects. The evidence is thin but consistent enough to shape the sections.
+  rationale: Three usable page-1 results. One digest is a general pest page and one is a single preparation heading, but the other three are wasp-specific and agree on the core subjects such as when to call, stinging insect types, what to do about a nest, safety and urgency. That is enough to show what these pages should hold.
 topics:
-  - topic: Wasp and hornet removal overview
+  - topic: Wasp, hornet and yellow jacket control overview
     service: wasps
-    heading_ids: [4e9ff6498bf55977.1, efffe5d74ef69b1d.1, efffe5d74ef69b1d.4, efffe5d74ef69b1d.5, 8c3d3f3e9f166335.1, 373f2ffe9fe9bef7.1]
-    heading_directive: Name wasps, hornets and yellow jackets together.
-    resolution_brief: We remove wasp, hornet and yellow jacket nests from homes and businesses in Buffalo. Resolve which stinging insects are handled, where nests are removed from and that the work aims to stop them returning.
+    heading_ids: [4e9ff6498bf55977.1, 8c3d3f3e9f166335.1, efffe5d74ef69b1d.1, efffe5d74ef69b1d.4, efffe5d74ef69b1d.5, 373f2ffe9fe9bef7.1]
+    resolution_brief: Explain what stinging insect control covers for a Buffalo property and what the searcher can expect from it.
     required_topics:
-      - Wasps, hornets and yellow jackets handled
-      - Homes and businesses served
-      - Nests in eaves, soffits, sheds, trees and wall voids
+      - Wasps, hornets and yellow jackets as targets
+      - Nest removal versus treatment
+      - Homes and outdoor structures where nests form
   - topic: Why wasp control matters
     service: wasps
     heading_ids: [4e9ff6498bf55977.2]
-    resolution_brief: Wasp nests near a home put family, pets and guests at risk of stings. Resolve the risks of leaving a nest in place.
+    resolution_brief: Explain the risks stinging insects pose to people, pets and property.
     required_topics:
       - Sting risk and allergic reactions
-      - Nests growing through the season
-  - topic: When to call for wasp removal
+      - Aggression near nests
+      - Risk to children and pets
+  - topic: When to call a wasp exterminator
     service: wasps
     heading_ids: [4e9ff6498bf55977.3, 4e9ff6498bf55977.14, 8c3d3f3e9f166335.2]
-    resolution_brief: Call when a nest is near doors, play areas or inside a wall, or when wasps keep showing up. Resolve which signs and nest locations call for a professional.
+    heading_directive: Frame the heading around when a nest needs a professional.
+    resolution_brief: Help the searcher decide when a stinging insect problem needs professional help.
     required_topics:
-      - Signs of a nest nearby
-      - Nests in walls or hard-to-reach spots
-      - When DIY is unsafe
-  - topic: Stinging insect types
+      - Signs of a nest near the home
+      - Nests in wall voids, eaves or hard-to-reach places
+      - Large or growing nests
+  - topic: Types of stinging insects
     service: wasps
     heading_ids: [efffe5d74ef69b1d.3]
-    resolution_brief: Paper wasps, yellow jackets, bald-faced hornets and carpenter bees are the common stinging insects around Buffalo. Resolve how to tell them apart and why it matters.
+    resolution_brief: Help the searcher identify which stinging insect they have and how they differ.
     required_topics:
       - Paper wasps
       - Yellow jackets
-      - Hornets
-      - Bees and when they are handled differently
-  - topic: What to do on finding a nest
+      - Bald-faced hornets
+      - How bees differ from wasps
+  - topic: What to do about a nest outside your home
     service: wasps
     heading_ids: [efffe5d74ef69b1d.2]
-    resolution_brief: Keep people and pets away from the nest and do not spray or knock it down. Resolve the safe first steps before help arrives.
+    resolution_brief: Tell the searcher how to stay safe around a nest and what not to do before help arrives.
     required_topics:
-      - Keeping distance
-      - Why not to disturb the nest
-  - topic: Urgent and same-day wasp service
+      - Keeping distance from the nest
+      - Risks of removing a nest yourself
+      - Keeping children and pets away
+  - topic: What a wasp control job involves
     service: wasps
-    heading_ids: [4e9ff6498bf55977.15, 373f2ffe9fe9bef7.3]
-    resolution_brief: Nests causing stings or blocking entrances can be treated quickly. Resolve when a problem is urgent and how fast service comes.
+    heading_ids: [4e9ff6498bf55977.5]
+    resolution_brief: Walk the searcher through the general stages of a wasp control job.
     required_topics:
-      - What counts as urgent
-      - Response time
-  - topic: What the wasp job includes
+      - Locating the nest
+      - Treatment and removal
+      - Checking for remaining activity
+  - topic: Seasonal wasp activity in Buffalo
     service: wasps
-    heading_ids: [4e9ff6498bf55977.5, 4e9ff6498bf55977.10]
-    heading_directive: List what every job includes.
-    resolution_brief: Each job covers inspection, treatment, nest removal and a follow-up check. Resolve each step and how results are confirmed.
+    heading_ids: [373f2ffe9fe9bef7.12]
+    resolution_brief: Explain how Buffalo's climate shapes when wasps are active and when nests grow.
     required_topics:
-      - Inspection
-      - Treatment and nest removal
-      - Follow-up verification
+      - Spring nest building
+      - Late summer peak activity
+      - Winter dormancy
   - topic: Preparing for wasp treatment
     service: wasps
     heading_ids: [8c3a68bcfcd8b360.1]
-    resolution_brief: Keep the area clear and pets inside on the day of treatment. Resolve what the customer should do before and after the visit.
+    resolution_brief: Tell the searcher what to do before a wasp treatment visit.
     required_topics:
-      - Before the visit
-      - After treatment
-  - topic: Pet and family safety
+      - Clearing access to the nest area
+      - Keeping people and pets indoors
+  - topic: Pet and family safety during wasp nest removal
     service: wasps
     heading_ids: [4e9ff6498bf55977.13]
-    resolution_brief: Nest removal is done with methods chosen to keep children and pets safe. Resolve how treatment protects the household.
+    resolution_brief: Answer whether wasp nest removal can be done safely around children and pets.
     required_topics:
-      - Products and placement
-      - Precautions for pets and children
-  - topic: Why choose this wasp service
-    service: wasps
-    heading_ids: [4e9ff6498bf55977.7, 4e9ff6498bf55977.8, 4e9ff6498bf55977.9, 373f2ffe9fe9bef7.2, 373f2ffe9fe9bef7.5]
-    resolution_brief: A local team with long hours, discreet service and verified follow-up. Resolve what the customer can rely on and what local customers say.
-    required_topics:
-      - Local office
-      - Long hours
-      - Discreet service
-      - Customer reviews
-  - topic: Commercial and rental properties
-    service: wasps
-    heading_ids: [4e9ff6498bf55977.16, 4e9ff6498bf55977.18, 373f2ffe9fe9bef7.17, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.20, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.23, 373f2ffe9fe9bef7.24, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.26, 373f2ffe9fe9bef7.27]
-    resolution_brief: Wasp removal also covers restaurants, apartments, rentals and other commercial properties. Resolve which property types are served and how service fits them.
-    required_topics:
-      - Restaurants and food businesses
-      - Apartments and rentals
-      - Other commercial properties
-  - topic: Protection plans
-    heading_ids: [373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.16, 373f2ffe9fe9bef7.18]
-    resolution_brief: Ongoing plans keep the home and yard protected through the season. Resolve what a plan covers and who it suits.
-    required_topics:
-      - Home protection
-      - Yard coverage
-  - topic: Buffalo climate and pests
-    heading_ids: [373f2ffe9fe9bef7.12]
-    resolution_brief: Buffalo's warm summers and cold winters shape when wasps and other pests are active. Resolve how local weather affects pest activity.
-    required_topics:
-      - Seasonal activity
-      - Local weather effects
-  - topic: Other pests treated
-    heading_ids: [373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11]
-    resolution_brief: Other common pests are handled too. Resolve which other pests the business treats.
-    required_topics:
-      - Other pest services
-  - topic: Wasp removal service area
-    service: wasps
-    heading_ids: [4e9ff6498bf55977.4, 4e9ff6498bf55977.11, 4e9ff6498bf55977.12]
-    resolution_brief: Wasp removal covers Buffalo and Erie County. Resolve which areas are served.
-    required_topics:
-      - Buffalo
-      - Surrounding communities
-  - topic: Wasp control questions
+      - Precautions for households with pets and children
+  - topic: Common wasp control questions
     service: wasps
     heading_ids: [4e9ff6498bf55977.6, 373f2ffe9fe9bef7.28]
-    heading_directive: Use real searcher questions about wasps in Buffalo.
-    resolution_brief: Short answers to common wasp removal questions. Resolve the questions a searcher asks before booking.
+    resolution_brief: Answer the questions Buffalo searchers commonly ask about wasps and their removal.
     required_topics:
-      - Whether wasps come back
-      - How long treatment takes
-      - Safety during treatment
-  - topic: Booking wasp removal
+      - Whether nests come back
+      - How long removal takes
+      - Whether to remove a nest yourself
+  - topic: Urgent and same-day wasp service
     service: wasps
-    heading_ids: [4e9ff6498bf55977.17, 4e9ff6498bf55977.19, efffe5d74ef69b1d.6]
-    resolution_brief: Call or request a free quote to book. Resolve how booking works and what happens next.
+    heading_ids: [4e9ff6498bf55977.15, 373f2ffe9fe9bef7.3]
+    resolution_brief: Address whether urgent or same-day help for a stinging insect problem is available.
     required_topics:
-      - How to book
-      - Free quote
+      - Urgent situations
+      - Response time
+  - topic: Service hours
+    heading_ids: [4e9ff6498bf55977.8]
+    resolution_brief: Address when service is available.
+    required_topics:
+      - Hours of availability
+  - topic: Discreet service
+    heading_ids: [4e9ff6498bf55977.9]
+    resolution_brief: Address whether service visits can be discreet.
+    required_topics:
+      - Discretion during visits
+  - topic: Follow-up visits
+    service: wasps
+    heading_ids: [4e9ff6498bf55977.10]
+    resolution_brief: Address whether results are checked with a follow-up.
+    required_topics:
+      - Follow-up checks
+  - topic: Property types served
+    service: wasps
+    heading_ids: [4e9ff6498bf55977.16, 4e9ff6498bf55977.18, 373f2ffe9fe9bef7.17, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.20, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.23, 373f2ffe9fe9bef7.24, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.26, 373f2ffe9fe9bef7.27]
+    resolution_brief: Address whether homes, rentals and commercial properties such as restaurants are covered.
+    required_topics:
+      - Homes
+      - Apartments and rentals
+      - Restaurants and other businesses
+  - topic: Protection plans
+    heading_ids: [373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.16, 373f2ffe9fe9bef7.18]
+    resolution_brief: Address whether ongoing protection plans with repeat visits are available.
+    required_topics:
+      - Plan coverage
+      - Visit frequency
+  - topic: Other pests treated
+    heading_ids: [373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11]
+    resolution_brief: Address which other pests are treated besides stinging insects.
+    required_topics:
+      - Other pest services
+  - topic: Local office
+    heading_ids: [373f2ffe9fe9bef7.2]
+    resolution_brief: Address where the local office is and how it relates to Buffalo.
+    required_topics:
+      - Office location
+  - topic: Wasp control service area
+    service: wasps
+    heading_ids: [4e9ff6498bf55977.4, 4e9ff6498bf55977.11, 4e9ff6498bf55977.12]
+    resolution_brief: Address which parts of Buffalo and the surrounding area are covered.
+    required_topics:
+      - Buffalo neighborhoods
+      - Erie County and surrounding towns
+  - topic: Customer reviews
+    heading_ids: [373f2ffe9fe9bef7.5, 4e9ff6498bf55977.7]
+    resolution_brief: Show what local customers say about their experience.
+    required_topics:
+      - Reviews from Buffalo-area customers
+  - topic: Free quotes
+    service: wasps
+    heading_ids: [efffe5d74ef69b1d.6]
+    resolution_brief: Address whether a quote is free and how to request one.
+    required_topics:
+      - Quote terms
+      - How to request a quote
+  - topic: How to book wasp control
+    service: wasps
+    heading_ids: [4e9ff6498bf55977.17, 4e9ff6498bf55977.19]
+    resolution_brief: Tell the searcher how booking works and how to get started.
+    required_topics:
+      - Contact options
+      - What happens after booking

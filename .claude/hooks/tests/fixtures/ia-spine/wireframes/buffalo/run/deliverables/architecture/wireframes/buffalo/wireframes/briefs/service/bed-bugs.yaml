@@ -11,86 +11,133 @@ evidence:
     place: Buffalo,New York,United States
   call:
     use: sections
-    rationale: Only two usable page-1 results, but six usable digests are dedicated bed bug pages that agree on the core subjects (signs, treatment methods, process, prevention, safety). That is enough to show what a bed bug page should hold. Tourism and link-list headings are off-topic and not carried.
+    rationale: Only two usable page-1 results, but six usable digests repeat clear bed bug subjects (signs, treatment methods, process, prevention, safety), so the digests still show what these pages should hold.
 required_sections:
   - section_id: hero
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment in Buffalo
+      kind: default
+      ref: hero
+    required_topics: []
+    resolution_brief: Say which pest service this page covers and that the business serves Buffalo and the nearby towns listed in its Buffalo office area record, with the office phone 716-800-2847 as the next step.
+    word_ceiling: null
+  - section_id: service-intro
+    source:
+      kind: default
+      ref: service-intro
+    required_topics: []
+    resolution_brief: Explain what control of this pest covers and which pests it targets, and state that the business offers this service as named in its services record. Any statement of what happens on a visit stays within an onsite inspection followed by a free estimate with a customized treatment plan.
+    word_ceiling: null
+  - section_id: pest-signs
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of a bed bug infestation
     required_topics:
-      - topic: Bed bug treatment in Buffalo
+      - topic: Signs of a bed bug infestation
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment in Buffalo
-      - topic: Homes, rentals and businesses served
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of a bed bug infestation
+      - topic: Bites and welts
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment in Buffalo
-      - topic: Quick response
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of a bed bug infestation
+      - topic: Stains, shed skins and live bugs
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment in Buffalo
-      - topic: Targeted elimination
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of a bed bug infestation
+      - topic: Where to look on mattresses and furniture
         source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment in Buffalo
-    heading_directive: Name bed bug treatment and Buffalo plainly
-    resolution_brief: This page removes one named pest from Buffalo homes and businesses. Name the pest and Buffalo in the heading, then say what the service covers and who it serves.
-    word_ceiling: 60
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of a bed bug infestation
+    heading_directive: Lead with what the reader can check for themselves.
+    resolution_brief: Help the reader confirm from what they see, hear or find that this pest is present, and which signs point to an established problem.
+    word_ceiling: 40
   - section_id: pest-identification
     source:
       kind: default
       ref: pest-identification
     required_topics: []
-    resolution_brief: Knowing which species is present decides the treatment. Help the reader recognise the species found around Buffalo and say which ones the service handles.
+    resolution_brief: Help the reader tell which species they are dealing with and how it differs from look-alikes, since the species changes what the problem means.
     word_ceiling: null
-  - section_id: signs-and-risks
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
-    required_topics:
-      - topic: Signs of bed bugs
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
-      - topic: Bites and welts
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
-      - topic: Stains and shed skins
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
-      - topic: Where they hide
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
-      - topic: First steps if you suspect bed bugs
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Signs of bed bugs
-      - topic: Why bed bugs matter
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why bed bugs matter
-      - topic: How bed bugs spread
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why bed bugs matter
-      - topic: Why they do not go away alone
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why bed bugs matter
-    resolution_brief: The reader should know quickly whether they have an infestation and how urgent it is. Cover the signs, where the pest hides or comes from, the health, sting or damage risk, and when to call.
-    word_ceiling: 80
-  - section_id: local-conditions
+  - section_id: pest-risks
     source:
       kind: default
-      ref: local-conditions
+      ref: pest-risks
     required_topics: []
-    resolution_brief: Buffalo's seasons, weather and older housing decide when and why this pest shows up. Explain when activity peaks locally and which local conditions invite it.
+    resolution_brief: Explain the damage and health risks this pest brings to people, pets and property, and how the reader can handle contaminated areas safely.
     word_ceiling: null
-  - section_id: service-intro
+  - section_id: pest-entry
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#How bed bugs spread and where they hide
+    required_topics:
+      - topic: How bed bugs spread and where they hide
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#How bed bugs spread and where they hide
+      - topic: Luggage, clothing and used furniture
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#How bed bugs spread and where they hide
+      - topic: Mattress seams, bed frames and nearby furniture
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#How bed bugs spread and where they hide
+      - topic: Bed bug life cycle basics
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#How bed bugs spread and where they hide
+    resolution_brief: Explain how this pest gets onto the property or into the house, which features of older Buffalo housing let it in, and where it settles once inside.
+    word_ceiling: 390
+  - section_id: seasonal-activity
+    source:
+      kind: default
+      ref: seasonal-activity
+    required_topics: []
+    resolution_brief: Explain when this pest is most active in the Buffalo area and how the local climate and seasons drive it.
+    word_ceiling: null
+  - section_id: when-to-call
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#What to do if you suspect bed bugs
+    required_topics:
+      - topic: What to do if you suspect bed bugs
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#What to do if you suspect bed bugs
+      - topic: Steps to take immediately
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#What to do if you suspect bed bugs
+      - topic: Mistakes that spread bed bugs
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#What to do if you suspect bed bugs
+      - topic: When the situation is urgent
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#What to do if you suspect bed bugs
+    resolution_brief: Tell the reader what to do right away, what to avoid, and when the problem needs a professional rather than waiting.
+    word_ceiling: 120
+  - section_id: diy-vs-professional
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Why bed bugs need professional treatment
+    required_topics:
+      - topic: Why bed bugs need professional treatment
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why bed bugs need professional treatment
+      - topic: Resistance and hiding behavior
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why bed bugs need professional treatment
+      - topic: Why DIY attempts often fail
+        source:
+          kind: rare
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why bed bugs need professional treatment
+    resolution_brief: Explain why store products, traps, bait alone or municipal spraying often fail for this pest and what a professional approach changes, in general terms.
+    word_ceiling: 70
+  - section_id: treatment-methods
     source:
       kind: consensus
       ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment methods
@@ -99,72 +146,29 @@ required_sections:
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment methods
-      - topic: Heat treatment and why heat kills all stages
+      - topic: Heat treatment and why heat kills all life stages
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment methods
-      - topic: Eco treatment
+      - topic: Chemical treatment
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment methods
-      - topic: Standard pesticide treatment
+      - topic: Low-toxicity options
         source:
           kind: consensus
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment methods
-      - topic: Keeping furniture and staying home
-        source:
-          kind: consensus
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment methods
-    resolution_brief: The service uses methods matched to the pest and the property. Explain the treatment options or removal approach and where in the property the work happens.
+    heading_directive: Compare the main treatment types side by side.
+    resolution_brief: Compare the main treatment types used for this pest and how they differ, as general information about the methods.
     word_ceiling: 20
-  - section_id: process-steps
+  - section_id: preparation
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
-    required_topics:
-      - topic: Bed bug treatment process
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
-      - topic: Inspection
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
-      - topic: Treatment
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
-      - topic: Follow-up check
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
-      - topic: What every job includes
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment process
-    heading_directive: Present the process as ordered steps
-    resolution_brief: Every job follows a clear order from inspection to follow-up. Lay out the steps in order, what every job includes, and how to prepare before the visit.
-    word_ceiling: 90
-  - section_id: treatment-safety
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Safety for family and pets
-    required_topics:
-      - topic: Safety for family and pets
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Safety for family and pets
-      - topic: Products and methods used
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Safety for family and pets
-      - topic: Precautions during treatment
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Safety for family and pets
-    resolution_brief: Treatments are chosen and applied to be safe for children and pets. State the products or methods used and the precautions during and after the visit.
-    word_ceiling: 20
-  - section_id: pest-prevention
+      kind: default
+      ref: preparation
+    required_topics: []
+    resolution_brief: Tell the reader how to prepare the home, pets and problem areas before a treatment visit.
+    word_ceiling: null
+  - section_id: prevention
     source:
       kind: rare
       ref: buffalo-new-york-united-states--bed-bug-exterminator#Preventing bed bugs
@@ -173,125 +177,52 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Preventing bed bugs
-      - topic: Travel and luggage
+      - topic: Travel precautions
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Preventing bed bugs
-      - topic: Used furniture
+      - topic: Checking used furniture
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Preventing bed bugs
-      - topic: Mattress encasements
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Preventing bed bugs
-    resolution_brief: Sealing entry points and removing what draws the pest in keeps it from coming back. Give the prevention steps a homeowner can take and what sealing work covers.
+    resolution_brief: Give the reader practical habits and fixes that keep this pest from coming back.
     word_ceiling: 30
-  - section_id: service-benefits
+  - section_id: cost-factors
     source:
       kind: default
-      ref: service-benefits
+      ref: cost-factors
     required_topics: []
-    resolution_brief: Store-bought fixes deal with the pests you see, while professional treatment removes the source. Explain where DIY falls short and what professional service adds.
+    resolution_brief: Explain the general factors that drive the price of this service and the cost of waiting, and state that the business prices the job as a free estimate with a customized treatment plan after an onsite inspection.
     word_ceiling: null
-  - section_id: property-types
+  - section_id: free-estimate
     source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment for different property types
+      kind: consensus
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Free quotes
     required_topics:
-      - topic: Bed bug treatment for different property types
+      - topic: Free quotes
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment for different property types
-      - topic: Apartments and rentals
+          kind: consensus
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Free quotes
+      - topic: Quote policy
         source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment for different property types
-      - topic: Hotels and dorms
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment for different property types
-      - topic: Restaurants and food businesses
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment for different property types
-    resolution_brief: The service covers rentals, multi-unit buildings and businesses as well as family homes. Explain how the work adapts to each property type.
+          kind: consensus
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Free quotes
+    resolution_brief: State that the business gives a free estimate with a customized treatment plan after an onsite inspection, so the property is inspected before any treatment is planned, and how to request it by phone.
     word_ceiling: 40
-  - section_id: pricing-plans
+  - section_id: credentials
     source:
       kind: default
-      ref: pricing-plans
+      ref: credentials
     required_topics: []
-    resolution_brief: Price depends on the pest, the size of the problem and how often you treat. Explain what drives cost, which plans and offers exist, and what the guarantee covers.
+    resolution_brief: State that the business is a state-certified and licensed pest control operator and an insured pest control operator. Say nothing about the licences, certification or insurance of individual technicians or staff.
     word_ceiling: null
-  - section_id: trust-signals
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
-    required_topics:
-      - topic: Why choose a local bed bug specialist
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
-      - topic: Experience and licensing
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
-      - topic: Discreet service
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
-      - topic: Long hours
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
-      - topic: Verified follow-up
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Why choose a local bed bug specialist
-    resolution_brief: A local, experienced team that treats the source is the reason to choose this provider. Give the specific reasons a Buffalo customer can trust the business.
-    word_ceiling: 60
-  - section_id: testimonials
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
-    required_topics:
-      - topic: Customer reviews
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
-      - topic: Customer quotes
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Customer reviews
-    resolution_brief: Past customers confirm the problem was solved. Show what customers say about the results and the service.
-    word_ceiling: 390
-  - section_id: services-grid
+  - section_id: related-services
     source:
       kind: default
-      ref: services-grid
+      ref: related-services
     required_topics: []
-    resolution_brief: The same team treats other common Buffalo pests. List the related pests treated and link to their pages.
+    resolution_brief: 'Show the other pests common in the Buffalo area and list the other services the business offers as named in its services records: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal. Tick control is its own offered service.'
     word_ceiling: null
-  - section_id: service-area-map
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service areas
-    required_topics:
-      - topic: Bed bug service areas
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service areas
-      - topic: Areas served
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service areas
-      - topic: Office location
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service areas
-    resolution_brief: The service covers Buffalo and nearby communities from a local office. State where the office is and which areas are served.
-    word_ceiling: 70
   - section_id: faq
     source:
       kind: rare
@@ -305,44 +236,50 @@ required_sections:
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment questions
-      - topic: How to prepare
+      - topic: Whether you can stay home during treatment
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment questions
-      - topic: Whether they come back
+      - topic: Whether furniture must be thrown out
         source:
           kind: rare
           ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug treatment questions
-    heading_directive: Frame as common questions with short answers
-    resolution_brief: Searchers ask about timing, safety, cost and whether the pest comes back. Answer the common questions briefly and directly.
+    resolution_brief: Answer the common questions people ask about this pest and its treatment in general terms, such as how long it takes and whether the pest comes back.
     word_ceiling: 140
-  - section_id: cta-banner
+  - section_id: service-area-map
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service area
+    required_topics:
+      - topic: Bed bug service area
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service area
+      - topic: Buffalo and surrounding areas covered
+        source:
+          kind: consensus
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Bed bug service area
+    resolution_brief: 'Show that the business serves Buffalo and the towns its Buffalo office area record lists: Alden, Amherst, Cheektowaga, Clarence, Depew, East Aurora, Eden, Hamburg, Kaisertown, Kenmore, Lackawanna, Lancaster, North Buffalo, Orchard Park, West Seneca and Williamsville. The business works from its Buffalo office at 567 Exchange St, Suite 303, Buffalo, NY 14210.'
+    word_ceiling: 70
+  - section_id: cta-contact-form
     source:
       kind: rare
-      ref: buffalo-new-york-united-states--bed-bug-exterminator#Free bed bug quote
+      ref: buffalo-new-york-united-states--bed-bug-exterminator#Requesting bed bug help
     required_topics:
-      - topic: Free bed bug quote
+      - topic: Requesting bed bug help
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Free bed bug quote
-      - topic: Free quote
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Requesting bed bug help
+      - topic: How to get in touch
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Free bed bug quote
-      - topic: Phone and request form
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Requesting bed bug help
+      - topic: What happens after the first call
         source:
           kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Free bed bug quote
-      - topic: Urgent bed bug problems
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Urgent bed bug problems
-      - topic: Fast scheduling
-        source:
-          kind: rare
-          ref: buffalo-new-york-united-states--bed-bug-exterminator#Urgent bed bug problems
-    resolution_brief: Getting started takes one call or a short form, with a free quote. Say how to get in touch, how fast help arrives, and what happens next.
-    word_ceiling: 40
+          ref: buffalo-new-york-united-states--bed-bug-exterminator#Requesting bed bug help
+    resolution_brief: 'Show how to request help: call the Buffalo office at 716-800-2847 or visit 567 Exchange St, Suite 303, Buffalo, NY 14210. What follows the first call is an onsite inspection and a free estimate with a customized treatment plan.'
+    word_ceiling: 20
 prohibited_topics: []
 prohibited_sections: []
 locks: []

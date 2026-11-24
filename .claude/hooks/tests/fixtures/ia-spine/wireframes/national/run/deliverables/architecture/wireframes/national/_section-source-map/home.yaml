@@ -3,89 +3,202 @@ template_type: HOME
 routes:
   - /
 blocks:
-  - steps
-  - table
   - faq
 sections:
   - id: hero
+    source_tier: client_fact
+    source_name: business/info.md
+    topics: []
+    resolution_brief: Names Ledgerline Payroll as payroll and HR software for small employers and states that it serves employers in New York, New Jersey and Pennsylvania.
+  - id: services-grid
+    source_tier: client_fact
+    source_name: solutions/categories.md
+    topics: []
+    resolution_brief: Lists the three solution areas, payroll processing, payroll tax filing and employee onboarding, each linking its solution page. Payroll processing names weekly, biweekly and monthly runs with direct deposit. Payroll tax filing names federal and state filing for New York, New Jersey and Pennsylvania employers. Employee onboarding carries its name only, since no record describes it further.
+  - id: diy-vs-service
     source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Payroll service overview"
+    source_name: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
     topics:
-      - Payroll service overview
-    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
-  - id: feature-grid
-    source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Fast automated payroll runs"
-    topics:
-      - Fast automated payroll runs
-      - Payroll tax filing and compliance
-      - What is included
-      - Employee self-service
-      - Human support
-      - Payroll reports and dashboard
-    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
-  - id: process-steps
-    source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Getting started and switching"
-    topics:
-      - Getting started and switching
-    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
-  - id: integration-grid
-    source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Software integrations"
-    topics:
-      - Software integrations
-      - HR, time tracking and benefits add-ons
-    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
-  - id: pricing-tiers
+      - Doing payroll yourself versus using a service
+      - Choosing a payroll service
+    resolution_brief: "Helps an owner decide between doing payroll by hand and using a payroll service: what doing it yourself takes in time and risk, what a service takes off the owner, and what to compare when picking a provider."
+  - id: industries-served
     source_tier: rare
-    source_name: "united-states--payroll-services-for-small-business#Payroll pricing"
+    source_name: united-states--payroll-services-for-small-business#Payroll by industry
     topics:
-      - Payroll pricing
-      - Grows with your business
-    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
-  - id: case-study-cards
-    source_tier: rare
-    source_name: "united-states--payroll-services-for-small-business#Customer results and recognition"
-    topics:
-      - Customer results and recognition
-    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
-  - id: resource-listing
-    source_tier: rare
-    source_name: "united-states--payroll-services-for-small-business#Payroll guides and resources"
-    topics:
-      - Payroll guides and resources
-    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
+      - Payroll by industry
+    resolution_brief: Shows how payroll differs for the two industries the business serves, restaurants and construction contractors, each linking its industry page. For restaurants it covers tip reporting and shift-based pay for restaurant staff. For construction contractors it names the industry and states no practice beyond that.
+  - id: trust-signals
+    source_tier: client_fact
+    source_name: facts/trust.yaml
+    topics: []
+    resolution_brief: "States the trust facts the records give: Ledgerline is a registered IRS reporting agent for its clients' payroll tax filings, it carries errors and omissions insurance, and it pays any payroll tax penalty caused by its own filing error."
   - id: faq
-    source_tier: consensus
-    source_name: "united-states--payroll-services-for-small-business#Do I need a payroll service"
+    source_tier: rare
+    source_name: united-states--payroll-services-for-small-business#General small business payroll questions
     topics:
-      - Do I need a payroll service
-    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
+      - General small business payroll questions
+      - Payroll for one-person businesses
+    resolution_brief: Answers short questions owners ask before choosing payroll help, including whether a one-person business needs a payroll service and how an owner pays themselves.
   - id: demo-cta
     source_tier: default
     source_name: demo-cta
     topics: []
-    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
+    resolution_brief: Invites the visitor to book a demo, the primary conversion of the site.
 omission_waivers:
-  - section_id: pricing-tiers
-    source_tier: rare
-    source_name: Choosing a payroll provider
-    reason: Only 1 of 4 winning pages holds provider-comparison criteria. The homepage states the offer once, and the solution page answers how to choose.
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: What a small business payroll service covers
+    reason: "Sub-point 'Paying employees and contractors' would state that Ledgerline pays contractors. No business record says so: solutions/payroll-processing.md states weekly, biweekly and monthly payroll with direct deposit only. The record-backed scope of the service sits in the client_fact sections instead."
     template: HOME
-  - section_id: pricing-tiers
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Running payroll automatically
+    reason: Sub-point 'Automatic pay calculations' and the heading directive that payroll takes little effort state product behaviour no record gives. solutions/payroll-processing.md states pay schedules and direct deposit only.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Payroll tax filing and deposits
+    reason: Sub-point 'Federal, state and local payroll taxes' would claim Ledgerline handles local payroll taxes, and the topic claims it makes tax deposits. solutions/payroll-tax-filing.md states filing of federal and state payroll taxes for New York, New Jersey and Pennsylvania employers only.
+    template: HOME
+  - section_id: faq
     source_tier: rare
-    source_name: Solo and micro businesses
-    reason: Only 1 of 4 winning pages addresses one-person businesses. The homepage speaks to small businesses broadly, and the solution page covers paying the owner and a few contractors.
+    source_name: Payroll processing speed
+    reason: Claims a time from payroll submission to payday and late-cycle handling. No business record states Ledgerline processing times.
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: Number of payroll runs allowed
+    reason: Claims run limits and the cost of extra runs. solutions/payroll-processing.md names pay schedules only, and facts/trust.yaml pricing_stance says nothing about run limits or off-cycle fees.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Employee self-service access
+    reason: Claims an employee portal for pay stubs, tax forms and bank details. No business record states one.
     template: HOME
   - section_id: feature-grid
     source_tier: rare
-    source_name: Industry-specific payroll
-    reason: No winning page (0 of 4) holds industry pay rules. A homepage capability list does not need them.
+    source_name: Time tracking and overtime
+    reason: Claims clock-in and hours-to-payroll features. No business record states time tracking.
     template: HOME
   - section_id: feature-grid
+    source_tier: rare
+    source_name: Payroll reports and dashboard
+    reason: Claims payroll reports and a dashboard. No business record states them.
+    template: HOME
+  - section_id: integration-grid
+    source_tier: consensus
+    source_name: Integrations with business tools
+    reason: Sub-points 'Accounting software sync' and 'Accountant access' would state product integrations. No business record lists any integration.
+    template: HOME
+  - section_id: faq
     source_tier: rare
     source_name: Payroll technology partner
-    reason: No winning page (0 of 4) names the platform behind its payroll. The homepage does not need it.
+    reason: Asks who builds and runs the payroll platform. No business record names a technology partner.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: HR and benefits add-ons
+    reason: Sub-points 'Retirement plans' and 'Health benefits' would state benefit offerings. business/info.md says payroll and HR software only, and no record names a retirement or health benefit product.
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Payroll plan options compared
+    reason: Claims plan levels with HR and time tools. No record describes plan tiers, and facts/trust.yaml pricing_stance states only per-employee monthly pricing.
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Payroll service pricing
+    reason: Sub-point 'Base fee and per-person fee' would state that Ledgerline charges a base fee, and 'Typical monthly cost ranges' asks for price figures. facts/trust.yaml pricing_stance states per-employee monthly pricing published on the pricing page, with no base fee and no figures.
+    template: HOME
+  - section_id: pricing-tiers
+    source_tier: rare
+    source_name: Introductory offers
+    reason: Claims free months or starting offers. No business record states any offer.
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: Contract terms
+    reason: Claims contract length and cancellation terms. No business record states them.
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: Eligibility and account access
+    reason: Sub-point 'How to log in' would describe Ledgerline account access, which no business record describes.
+    template: HOME
+  - section_id: faq
+    source_tier: rare
+    source_name: State coverage
+    reason: Sub-point 'Multi-state employees' would state how Ledgerline handles employees across states. business/info.md and solutions/payroll-tax-filing.md name the three states served but say nothing about multi-state employees.
+    template: HOME
+  - section_id: process-steps
+    source_tier: consensus
+    source_name: Getting started with payroll setup
+    reason: Would state Ledgerline's own setup steps ('Adding employees', 'Running the first payroll'). No record describes client account setup. 'Employee onboarding' in solutions/categories.md is onboarding staff, not setting up a client account.
+    template: HOME
+  - section_id: process-steps
+    source_tier: rare
+    source_name: Switching payroll providers
+    reason: Sub-points 'Moving payroll history' and 'Onboarding time' state migration practice and onboarding speed. No business record states either.
+    template: HOME
+  - section_id: faq
+    source_tier: consensus
+    source_name: Customer support access
+    reason: Claims support channels and help from payroll-trained people. No business record states Ledgerline support.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: consensus
+    source_name: Payroll as the business grows
+    reason: Sub-point 'Adding HR and time tools later' states time tools, which no record lists. business/info.md names payroll and HR software only.
+    template: HOME
+  - section_id: feature-grid
+    source_tier: rare
+    source_name: Running payroll from a phone
+    reason: Claims mobile payroll. No business record states a mobile app.
+    template: HOME
+  - section_id: testimonials
+    source_tier: rare
+    source_name: Customer stories
+    reason: Needs customer quotes and outcomes. No business record holds testimonials.
+    template: HOME
+  - section_id: press-awards
+    source_tier: rare
+    source_name: Industry recognition
+    reason: Needs awards or ratings. No business record holds any.
+    template: HOME
+  - section_id: resource-listing
+    source_tier: rare
+    source_name: Small business payroll resources
+    reason: No resource pages exist in the page plan or navigation, and no business record lists published guides.
+    template: HOME
+  - section_id: payroll-compliance
+    source_tier: rare
+    source_name: Payroll compliance requirements
+    reason: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+    template: HOME
+  - section_id: payroll-compliance
+    source_tier: rare
+    source_name: Workers' compensation insurance
+    reason: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+    template: HOME
+  - section_id: contractor-payroll
+    source_tier: rare
+    source_name: Paying contractors and temporary staff
+    reason: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+    template: HOME
+  - section_id: contractor-payroll
+    source_tier: rare
+    source_name: Year-end W-2 and 1099 forms
+    reason: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+    template: HOME
+  - section_id: payroll-accuracy
+    source_tier: rare
+    source_name: Payroll accuracy and reliability
+    reason: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
+    template: HOME
+  - section_id: how-to-run-payroll
+    source_tier: rare
+    source_name: How to run payroll for a small business
+    reason: Fits the payroll processing solution page, which hosts it. The home page stays on the decision to use a service, the industries served and the business records.
     template: HOME
 borrowed_bans: []

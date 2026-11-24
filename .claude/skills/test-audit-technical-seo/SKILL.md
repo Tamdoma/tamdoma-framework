@@ -435,6 +435,7 @@ execution_log_entry:
 | Dropping ecommerce hybrid handling | Local or national projects with ecommerce addons need both primary and ecommerce outputs. | `phases/whole-skill-planning` |
 | Severity inflation or vague findings | Technical audits require specific evidence and useful priority. | `phases/whole-skill-validation`, `libraries/severity-classification.md` |
 | Pretending crawl success | Missing latest, manifest, or raw exports is a concrete failure. | `phases/whole-skill-crawl` |
+| Writing a helper script, backup copy or saved command output outside the project, such as `/tmp` | Fixed shared paths collide with concurrent runs and escape the project's cleanup. Such files go under `.temp/seo/` in the project. | all phases |
 
 ## Final Verification
 

@@ -1,15 +1,15 @@
 {
-  "duration_api_ms": 315859,
+  "duration_api_ms": 681904,
   "stop_reason": "end_turn",
-  "session_id": "a2506287-93ab-4182-a7e8-cc783b5dae83",
-  "total_cost_usd": 2.083649,
+  "session_id": "7ba4aadd-5701-44cb-a0fa-f4dc7d239fd6",
+  "total_cost_usd": 4.079172000000001,
   "usage": {
     "input_tokens": 4,
-    "cache_creation_input_tokens": 22692,
-    "cache_read_input_tokens": 45279,
-    "output_tokens": 465,
+    "cache_creation_input_tokens": 15100,
+    "cache_read_input_tokens": 51920,
+    "output_tokens": 377,
     "output_tokens_details": {
-      "thinking_tokens": 17
+      "thinking_tokens": 18
     },
     "server_tool_use": {
       "web_search_requests": 0,
@@ -17,19 +17,19 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 22692,
+      "ephemeral_1h_input_tokens": 15100,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "global",
     "iterations": [
       {
         "input_tokens": 2,
-        "output_tokens": 361,
-        "cache_read_input_tokens": 33553,
-        "cache_creation_input_tokens": 865,
+        "output_tokens": 273,
+        "cache_read_input_tokens": 33229,
+        "cache_creation_input_tokens": 562,
         "cache_creation": {
           "ephemeral_5m_input_tokens": 0,
-          "ephemeral_1h_input_tokens": 865
+          "ephemeral_1h_input_tokens": 562
         },
         "type": "message"
       }
@@ -39,17 +39,17 @@
   },
   "modelUsage": {
     "claude-opus-5-5": {
-      "inputTokens": 50,
-      "outputTokens": 33065,
-      "cacheReadInputTokens": 2545240,
-      "cacheCreationInputTokens": 169005,
+      "inputTokens": 3178,
+      "outputTokens": 66194,
+      "cacheReadInputTokens": 5527125,
+      "cacheCreationInputTokens": 318371,
       "webSearchRequests": 0,
-      "costUSD": 2.083649,
+      "costUSD": 4.079172000000001,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 16205,
-      "cacheCreationEphemeral5mInputTokens": 146313,
-      "cacheCreationEphemeral1hInputTokens": 22692,
+      "thinkingTokens": 31594,
+      "cacheCreationEphemeral5mInputTokens": 303271,
+      "cacheCreationEphemeral1hInputTokens": 15100,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
@@ -88,15 +88,15 @@
   "num_turns": 2,
   "subtype": "success",
   "api_error_status": null,
-  "result": "The finalize phase finished, and the traceability gate passed with no findings.\n\n- **Sections:** the scripts read 10 cards with 159 topics and built 5 stems (home, location, service, service-location, service-area) plus 40 page briefs. Every topic has a section.\n- **Geo pages:** the 16 geo pages have no search data, so each gets the same 5 standard sections.\n- **Termite control:** it was dropped because no service record offers it.\n- **New section ids:** 7 ids don't come from the pattern library. The reason for each is in `_wireframe-notes.md`.\n- **Empty sections:** some sections have no topics on some service pages. For example, `/fleas` has nothing in `pest-identification`. Those sections carry only a description and no word limit.\n\nThe outputs are in `.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/`. The log is at `.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-23-buffalo-finalize.md`.",
-  "ttft_ms": 3121,
+  "result": "The arch-create-wireframe finalize run completed. It covered 5 stems and 40 routes and wrote the stem lists, stem briefs, 40 page briefs and `_wireframe-notes.md`. The traceability gate passed with no codes, and the verification gates script exited 0.\n\nOne script bug is noted in the log. `assemble-wireframes.ts` labels the topic \"Things to do in Buffalo\" as `consensus` in the service-location page briefs, even when it has fewer reads than consensus requires. For example, bed bugs has 1 of 2. So those briefs overstate how many competitors cover that topic.\n\nLog: `.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-buffalo-finalize.md`",
+  "ttft_ms": 2427,
   "type": "result",
-  "duration_ms": 322665,
-  "uuid": "f6f26f77-6a8c-4793-a7c8-13ee244a4557",
-  "ttft_stream_ms": 2189,
-  "time_to_request_ms": 132,
-  "first_content_frame_ms": 2189,
+  "duration_ms": 694278,
+  "uuid": "9f1fc397-a581-40ed-b755-49b49041fad7",
+  "ttft_stream_ms": 1493,
+  "time_to_request_ms": 97,
+  "first_content_frame_ms": 1493,
   "queued_turn_count": 0,
   "result_index": 0,
-  "credential_expires_at": "2026-12-20T21:51:50.476Z"
+  "credential_expires_at": "2026-12-20T21:51:50.390Z"
 }

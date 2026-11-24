@@ -4,9 +4,9 @@
 
 - home (HOME): 1 routes, evidence read
 - location (LOCATION): 1 routes, evidence read
-- service (SERVICE): 11 routes, evidence read (2 facts-only)
-- service-location (SERVICE-LOCATION): 11 routes, evidence read (2 facts-only)
-- service-area (SERVICE-AREA): 16 routes, evidence facts-only
+- service (SERVICE): 11 routes, evidence read, plus facts-only pages
+- service-location (SERVICE-LOCATION): 11 routes, evidence read, plus facts-only pages
+- service-area (SERVICE-AREA): 16 routes, evidence default
 
 ## Evidence
 
@@ -31,6 +31,8 @@
 - Read notes: /rodents/buffalo-ny: buffalo-new-york-united-states--rodent-exterminator usable_page1 4
 - Read notes: /wasps: buffalo-new-york-united-states--wasp-exterminator usable_page1 3
 - Read notes: /wasps/buffalo-ny: buffalo-new-york-united-states--wasp-exterminator usable_page1 3
+- Facts-only pages: /flies: unread
+- Facts-only pages: /flies/buffalo-ny: unread
 - Facts-only pages: /locations/buffalo-ny/alden: no_read
 - Facts-only pages: /locations/buffalo-ny/amherst: no_read
 - Facts-only pages: /locations/buffalo-ny/cheektowaga: no_read
@@ -47,24 +49,158 @@
 - Facts-only pages: /locations/buffalo-ny/orchard-park: no_read
 - Facts-only pages: /locations/buffalo-ny/west-seneca: no_read
 - Facts-only pages: /locations/buffalo-ny/williamsville: no_read
-- Facts-only pages: /flies/buffalo-ny: unread
-- Facts-only pages: /ticks/buffalo-ny: unread
-- Facts-only pages: /flies: unread
 - Facts-only pages: /ticks: unread
+- Facts-only pages: /ticks/buffalo-ny: unread
 - Locks not offered: /locations/buffalo-ny: Termite control service
 - Borrowed bans: none (borrow-candidates.ts printed 0 candidates)
 - Punished bans: none (counts.yaml marks no topic punished)
 
 ## Custom Patterns
 
-- service, service-location > pest-identification: no library id covers telling pest species apart.
-- service, service-location > signs-and-risks: no library id covers infestation signs, hiding spots and health or sting risk.
-- home, location, service, service-location > local-conditions: no library id covers local seasons, weather and housing that drive pest activity. local-area is reserved for towns and neighbourhoods from client facts.
-- service, service-location > treatment-safety: no library id covers child and pet safety of treatments.
-- service, service-location > pest-prevention: no library id covers homeowner prevention and entry-point sealing.
-- home, location, service, service-location > property-types: no library id covers how the service adapts to rentals, multi-unit and commercial properties.
-- home, location, service, service-location > pricing-plans: no library id covers cost drivers, plans, offers and guarantees together.
+- home, location > common-pests: No library id lists the local pest problems a homepage reader scans to find theirs; services-grid lists only what the business offers.
+- service, service-location > pest-signs: No library id covers how a reader confirms the pest is present.
+- service, service-location > pest-identification: No library id covers telling the species apart from look-alikes.
+- service, service-location > pest-risks: No library id covers the health and damage risks of a pest.
+- service, service-location > pest-entry: No library id covers how a pest gets in and where it settles.
+- home, location, service, service-location > seasonal-activity: No library id covers when a pest is active in the local climate.
+- service, service-location > when-to-call: No library id covers what to do first and when a professional is needed.
+- home, location, service, service-location > diy-vs-professional: No library id covers why store products fail; service-benefits would present benefits the records do not state.
+- service, service-location > treatment-methods: No library id compares treatment types; process-steps describes the provider's job, which the records do not back.
+- service, service-location > preparation: No library id covers how the reader prepares before a visit.
+- service, service-location > prevention: No library id covers the reader's own prevention habits.
+- service, service-location > cost-factors: No library id covers general price drivers; pricing-tiers is a national pattern for priced plans the records do not hold.
+- service, service-location > free-estimate: No library id covers the free estimate after an onsite inspection that facts/trust.yaml#pricing_stance states.
+- service, service-location > related-services: services-grid is the hub overview; this section links the other offered services from a single service page.
 
 ## Omission Waivers
 
-- LOCATION > services-grid: client_fact Termite control service: No service record under services/ offers termite control, so the Buffalo landing page does not list it.
+- HOME > faq: rare Pest advice from local experts: The topic text presents the advice as coming from local experts. No business record states the expertise, training or local knowledge of the business or its staff.
+- HOME > protection-plans: rare Recurring protection plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- HOME > protection-plans: rare One-time pest control: No business record states whether the business offers single visits without a plan.
+- HOME > property-types: rare Commercial property types served: No business record states which property types the business serves (homes, apartments, rentals, restaurants, commercial or other properties).
+- HOME > service-guarantee: rare Service guarantee: facts/trust.yaml#guarantees lists only "100% service commitment" and states no guarantee terms and nothing about what happens if pests return, so it does not back the guarantee terms this topic asks for.
+- HOME > about-story: rare Ownership and years in business: No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- HOME > trust-signals: rare Local expertise: Sub-point "Knowledge of local pests and housing": No business record states the expertise, training or local knowledge of the business or its staff.
+- HOME > testimonials: rare Customer reviews: No business record holds customer reviews or testimonials; no review file exists under the business folder.
+- HOME > hours: rare Hours and response times: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- LOCATION > faq: rare Pest advice from local experts: The topic text presents the advice as coming from local experts. No business record states the expertise, training or local knowledge of the business or its staff.
+- LOCATION > protection-plans: rare Recurring protection plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- LOCATION > protection-plans: rare One-time pest control: No business record states whether the business offers single visits without a plan.
+- LOCATION > property-types: rare Commercial property types served: No business record states which property types the business serves (homes, apartments, rentals, restaurants, commercial or other properties).
+- LOCATION > service-guarantee: rare Service guarantee: facts/trust.yaml#guarantees lists only "100% service commitment" and states no guarantee terms and nothing about what happens if pests return, so it does not back the guarantee terms this topic asks for.
+- LOCATION > about-story: rare Ownership and years in business: No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- LOCATION > trust-signals: rare Local expertise: Sub-point "Knowledge of local pests and housing": No business record states the expertise, training or local knowledge of the business or its staff.
+- LOCATION > testimonials: rare Customer reviews: No business record holds customer reviews or testimonials; no review file exists under the business folder.
+- LOCATION > hours: rare Hours and response times: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- LOCATION > services-grid: client_fact Termite control service: Termite control is a GBP secondary category of the Buffalo office, but no services record names termites, so the business does not offer it and the page must not present it.
+- SERVICE > process-steps: rare Ant control process: Process sub-point "Colony elimination and exclusion" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/ants.md states only that the service is offered.
+- SERVICE > faq: rare Ant control questions: Sub-point "Which ants are treated" states which species the business treats; services/ants.md states only that Ant Control is offered and names no species.
+- SERVICE > safety: rare Treatment safety for kids and pets: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE > follow-up: rare Follow-up visits: No business record states that the business makes follow-up, return or verification visits.
+- SERVICE > service-guarantee: rare Service guarantee: facts/trust.yaml#guarantees lists only "100% service commitment" and states no guarantee terms and nothing about what happens if pests return, so it does not back the guarantee terms this topic asks for.
+- SERVICE > hours: rare Hours and response times: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE > about-story: rare Ownership and local roots: No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE > property-types: rare Property types served: No business record states which property types the business serves (homes, apartments, rentals, restaurants, commercial or other properties).
+- SERVICE > process-steps: rare Bed bug treatment process: Process sub-point "Confirming the infestation is gone" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/bed-bugs.md states only that the service is offered.
+- SERVICE > discreet-service: rare Discreet service: No business record states that the business offers discreet or unmarked service visits.
+- SERVICE > about-story: rare Ownership and experience: Sub-point "Ownership and years in business": No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE > testimonials: rare Customer reviews: No business record holds customer reviews or testimonials; no review file exists under the business folder.
+- SERVICE > local-area: rare Things to do in Buffalo: Local Buffalo interest content does not fit a service hub page, which carries no local-area section; the city service stem hosts it in local-area.
+- SERVICE > process-steps: consensus How bee and wasp nests are removed: Process sub-point "Preventing return nesting" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/bees.md states only that the service is offered.
+- SERVICE > diy-vs-professional: rare Benefits of professional bee control: Sub-point "Safety equipment and training": No business record states the expertise, training or local knowledge of the business or its staff.
+- SERVICE > service-intro: rare Honeybee colony removal from buildings: The topic presents removal of honeybee colonies from inside walls and upper floors as a service; services/bees.md states only that Bee Removal is offered and does not state structural colony removal.
+- SERVICE > cost-factors: rare Bee removal cost: Sub-point "What a removal visit includes" states what the business does on a visit; no record states it beyond facts/trust.yaml#pricing_stance (onsite inspection, free estimate, customized plan).
+- SERVICE > faq: rare Bee removal questions: Sub-point "Whether bees can be relocated" states whether the business relocates bees; services/bees.md states only that Bee Removal is offered.
+- SERVICE > protection-plans: rare Protection plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- SERVICE > process-steps: consensus Flea treatment process: Process sub-point "Monitoring and protection" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/fleas.md states only that the service is offered.
+- SERVICE > about-story: consensus Provider credentials and differentiators: Sub-point "Training and experience": No business record states the expertise, training or local knowledge of the business or its staff.
+- SERVICE > process-steps: consensus How a mosquito service visit works: Process sub-point "Ongoing maintenance" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/mosquitoes.md states only that the service is offered.
+- SERVICE > treatment-methods: rare Results timing and how long treatment lasts: The topic states how soon the business's treatment works and how long it lasts; no record states which products the business applies or their results or duration.
+- SERVICE > treatment-methods: rare Rain and mosquito treatment: The topic states how rain affects the business's treatment; no record states which products the business applies or how they hold up in rain.
+- SERVICE > safety: rare Treatment safety for kids, pets and plants: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE > treatment-methods: rare Natural treatment options: The topic asks whether the business offers natural treatments; no record states it.
+- SERVICE > cost-factors: rare Mosquito control cost: Sub-point "Per-visit versus seasonal pricing" states a pricing policy; facts/trust.yaml#pricing_stance states only a free estimate after an onsite inspection.
+- SERVICE > protection-plans: consensus Recurring treatment plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- SERVICE > protection-plans: consensus One-time event treatments: No business record states that the business offers single treatments before events or parties.
+- SERVICE > offers: rare Discounts and offers: No business record states any discount or offer.
+- SERVICE > protection-plans: rare Contract terms: No business record states contract requirements or terms.
+- SERVICE > related-services: consensus Other pests covered: Sub-point "Pests outside scope" would state which pests the business does not treat; services/ lists the offered services and no record states exclusions.
+- SERVICE > about-story: rare Provider differentiators: Sub-point "Reliability and consistency" claims a quality of the business's service; no record states it.
+- SERVICE > faq: consensus Mosquito control questions: Sub-points "Whether grass is sprayed" and "How often treatment is needed" state the business's application practice and visit frequency; no record states either.
+- SERVICE > process-steps: rare Mouse removal process: Process sub-point "Cleanup and confirmation" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/mice.md states only that the service is offered.
+- SERVICE > safety: rare Treatment safety and rodenticide use: No business record states which products or methods the business uses or how safe they are around children, pets or plants. No record states whether the business uses rodenticides.
+- SERVICE > protection-plans: rare Ongoing prevention plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- SERVICE > process-steps: consensus Rat removal process: Process sub-point "Exclusion and cleanup" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/rats.md states only that the service is offered.
+- SERVICE > hours: rare Emergency rodent removal: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE > about-story: consensus Local team and experience: Sub-point "Experience with Buffalo housing": No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE > process-steps: rare Rodent control process steps: Process sub-point "Exclusion, cleanup and restoration" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/rodents.md states only that the service is offered.
+- SERVICE > cost-factors: rare Cost of rodent control: Sub-points "Amount of exclusion work needed" and "Cleanup and restoration needs" present exclusion and cleanup as work the business prices; services/rodents.md states only that Rodent Control is offered.
+- SERVICE > safety: rare Pet and family safety during rodent control: Sub-point "Placement of traps and bait out of reach" states the business's own practice. No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE > free-estimate: rare Rodent inspection service: Sub-point "Findings explained to the customer" states a business practice; facts/trust.yaml#pricing_stance states a customized treatment plan after an onsite inspection, not that findings are explained.
+- SERVICE > service-intro: rare Rodent trapping and removal service: The topic presents trapping and removal of trapped rodents as the business's method; services/rodents.md states only that Rodent Control is offered and names no method.
+- SERVICE > service-intro: rare Rodent exclusion and proofing service: The topic presents exclusion and proofing as a service the business does; no record states it.
+- SERVICE > service-intro: rare Rodent cleanup and restoration: The topic presents cleanup and repair after rodents as a service the business does; no record states it.
+- SERVICE > hours: rare Emergency rodent removal availability: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE > free-estimate: consensus Free estimates and consultations: The topic text promises free consultations; facts/trust.yaml#pricing_stance states only a free estimate after an onsite inspection and does not state that a consultation or the inspection is free.
+- SERVICE > safety: rare Pet- and family-conscious treatment methods: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE > service-guarantee: rare Satisfaction guarantee: facts/trust.yaml#guarantees lists only "100% service commitment" and states no guarantee terms and nothing about what happens if pests return, so it does not back the guarantee terms this topic asks for.
+- SERVICE > about-story: consensus Local rodent control team: Sub-point "Who the team is": No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE > process-steps: rare What a wasp control job involves: Process sub-point "Checking for remaining activity" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/wasps.md states only that the service is offered.
+- SERVICE > safety: rare Pet and family safety during wasp nest removal: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE > hours: rare Urgent and same-day wasp service: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE > hours: rare Service hours: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE-LOCATION > process-steps: rare Ant control process: Process sub-point "Colony elimination and exclusion" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/ants.md states only that the service is offered.
+- SERVICE-LOCATION > faq: rare Ant control questions: Sub-point "Which ants are treated" states which species the business treats; services/ants.md states only that Ant Control is offered and names no species.
+- SERVICE-LOCATION > safety: rare Treatment safety for kids and pets: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE-LOCATION > follow-up: rare Follow-up visits: No business record states that the business makes follow-up, return or verification visits.
+- SERVICE-LOCATION > service-guarantee: rare Service guarantee: facts/trust.yaml#guarantees lists only "100% service commitment" and states no guarantee terms and nothing about what happens if pests return, so it does not back the guarantee terms this topic asks for.
+- SERVICE-LOCATION > hours: rare Hours and response times: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE-LOCATION > about-story: rare Ownership and local roots: No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE-LOCATION > property-types: rare Property types served: No business record states which property types the business serves (homes, apartments, rentals, restaurants, commercial or other properties).
+- SERVICE-LOCATION > process-steps: rare Bed bug treatment process: Process sub-point "Confirming the infestation is gone" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/bed-bugs.md states only that the service is offered.
+- SERVICE-LOCATION > discreet-service: rare Discreet service: No business record states that the business offers discreet or unmarked service visits.
+- SERVICE-LOCATION > about-story: rare Ownership and experience: Sub-point "Ownership and years in business": No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE-LOCATION > testimonials: rare Customer reviews: No business record holds customer reviews or testimonials; no review file exists under the business folder.
+- SERVICE-LOCATION > process-steps: consensus How bee and wasp nests are removed: Process sub-point "Preventing return nesting" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/bees.md states only that the service is offered.
+- SERVICE-LOCATION > diy-vs-professional: rare Benefits of professional bee control: Sub-point "Safety equipment and training": No business record states the expertise, training or local knowledge of the business or its staff.
+- SERVICE-LOCATION > service-intro: rare Honeybee colony removal from buildings: The topic presents removal of honeybee colonies from inside walls and upper floors as a service; services/bees.md states only that Bee Removal is offered and does not state structural colony removal.
+- SERVICE-LOCATION > cost-factors: rare Bee removal cost: Sub-point "What a removal visit includes" states what the business does on a visit; no record states it beyond facts/trust.yaml#pricing_stance (onsite inspection, free estimate, customized plan).
+- SERVICE-LOCATION > faq: rare Bee removal questions: Sub-point "Whether bees can be relocated" states whether the business relocates bees; services/bees.md states only that Bee Removal is offered.
+- SERVICE-LOCATION > protection-plans: rare Protection plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- SERVICE-LOCATION > process-steps: consensus Flea treatment process: Process sub-point "Monitoring and protection" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/fleas.md states only that the service is offered.
+- SERVICE-LOCATION > about-story: consensus Provider credentials and differentiators: Sub-point "Training and experience": No business record states the expertise, training or local knowledge of the business or its staff.
+- SERVICE-LOCATION > process-steps: consensus How a mosquito service visit works: Process sub-point "Ongoing maintenance" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/mosquitoes.md states only that the service is offered.
+- SERVICE-LOCATION > treatment-methods: rare Results timing and how long treatment lasts: The topic states how soon the business's treatment works and how long it lasts; no record states which products the business applies or their results or duration.
+- SERVICE-LOCATION > treatment-methods: rare Rain and mosquito treatment: The topic states how rain affects the business's treatment; no record states which products the business applies or how they hold up in rain.
+- SERVICE-LOCATION > safety: rare Treatment safety for kids, pets and plants: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE-LOCATION > treatment-methods: rare Natural treatment options: The topic asks whether the business offers natural treatments; no record states it.
+- SERVICE-LOCATION > cost-factors: rare Mosquito control cost: Sub-point "Per-visit versus seasonal pricing" states a pricing policy; facts/trust.yaml#pricing_stance states only a free estimate after an onsite inspection.
+- SERVICE-LOCATION > protection-plans: consensus Recurring treatment plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- SERVICE-LOCATION > protection-plans: consensus One-time event treatments: No business record states that the business offers single treatments before events or parties.
+- SERVICE-LOCATION > offers: rare Discounts and offers: No business record states any discount or offer.
+- SERVICE-LOCATION > protection-plans: rare Contract terms: No business record states contract requirements or terms.
+- SERVICE-LOCATION > related-services: consensus Other pests covered: Sub-point "Pests outside scope" would state which pests the business does not treat; services/ lists the offered services and no record states exclusions.
+- SERVICE-LOCATION > about-story: rare Provider differentiators: Sub-point "Reliability and consistency" claims a quality of the business's service; no record states it.
+- SERVICE-LOCATION > faq: consensus Mosquito control questions: Sub-points "Whether grass is sprayed" and "How often treatment is needed" state the business's application practice and visit frequency; no record states either.
+- SERVICE-LOCATION > process-steps: rare Mouse removal process: Process sub-point "Cleanup and confirmation" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/mice.md states only that the service is offered.
+- SERVICE-LOCATION > safety: rare Treatment safety and rodenticide use: No business record states which products or methods the business uses or how safe they are around children, pets or plants. No record states whether the business uses rodenticides.
+- SERVICE-LOCATION > protection-plans: rare Ongoing prevention plans: No business record states that the business offers recurring, seasonal or monthly protection plans or what they cover.
+- SERVICE-LOCATION > process-steps: consensus Rat removal process: Process sub-point "Exclusion and cleanup" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/rats.md states only that the service is offered.
+- SERVICE-LOCATION > hours: rare Emergency rodent removal: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE-LOCATION > about-story: consensus Local team and experience: Sub-point "Experience with Buffalo housing": No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE-LOCATION > process-steps: rare Rodent control process steps: Process sub-point "Exclusion, cleanup and restoration" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/rodents.md states only that the service is offered.
+- SERVICE-LOCATION > cost-factors: rare Cost of rodent control: Sub-points "Amount of exclusion work needed" and "Cleanup and restoration needs" present exclusion and cleanup as work the business prices; services/rodents.md states only that Rodent Control is offered.
+- SERVICE-LOCATION > safety: rare Pet and family safety during rodent control: Sub-point "Placement of traps and bait out of reach" states the business's own practice. No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE-LOCATION > free-estimate: rare Rodent inspection service: Sub-point "Findings explained to the customer" states a business practice; facts/trust.yaml#pricing_stance states a customized treatment plan after an onsite inspection, not that findings are explained.
+- SERVICE-LOCATION > service-intro: rare Rodent trapping and removal service: The topic presents trapping and removal of trapped rodents as the business's method; services/rodents.md states only that Rodent Control is offered and names no method.
+- SERVICE-LOCATION > service-intro: rare Rodent exclusion and proofing service: The topic presents exclusion and proofing as a service the business does; no record states it.
+- SERVICE-LOCATION > service-intro: rare Rodent cleanup and restoration: The topic presents cleanup and repair after rodents as a service the business does; no record states it.
+- SERVICE-LOCATION > hours: rare Emergency rodent removal availability: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE-LOCATION > free-estimate: consensus Free estimates and consultations: The topic text promises free consultations; facts/trust.yaml#pricing_stance states only a free estimate after an onsite inspection and does not state that a consultation or the inspection is free.
+- SERVICE-LOCATION > safety: rare Pet- and family-conscious treatment methods: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE-LOCATION > service-guarantee: rare Satisfaction guarantee: facts/trust.yaml#guarantees lists only "100% service commitment" and states no guarantee terms and nothing about what happens if pests return, so it does not back the guarantee terms this topic asks for.
+- SERVICE-LOCATION > about-story: consensus Local rodent control team: Sub-point "Who the team is": No business record states ownership, years in business, staff, technicians or their experience; the records hold only trust facts (facts/trust.yaml), offices (locations/*/info.md), areas and services.
+- SERVICE-LOCATION > process-steps: rare What a wasp control job involves: Process sub-point "Checking for remaining activity" would state this as the business's own practice. No record backs it: facts/trust.yaml#pricing_stance states only an onsite inspection and a free estimate with a customized treatment plan, and services/wasps.md states only that the service is offered.
+- SERVICE-LOCATION > safety: rare Pet and family safety during wasp nest removal: No business record states which products or methods the business uses or how safe they are around children, pets or plants.
+- SERVICE-LOCATION > hours: rare Urgent and same-day wasp service: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.
+- SERVICE-LOCATION > hours: rare Service hours: No business record states business hours, same-day, next-day or emergency availability, or response times; locations/buffalo-ny/info.md holds only town, address, phone and page URL.

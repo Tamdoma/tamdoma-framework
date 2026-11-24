@@ -10,334 +10,125 @@ evidence:
     place: United States
   call:
     use: sections
-    rationale: Eight usable digests share a clear, repeated set of subjects. Nearly every page covers automated runs, tax filing, pricing, human support, setup and the do-I-need-a-service questions, so the headings show what these pages should hold.
+    rationale: The usable digests agree on what a small business payroll page answers. Nearly every page covers automated payroll runs, tax filing, pricing, support, setup and a block of buyer questions, and the question headings repeat across pages (cost, doing payroll yourself, year-end forms). With usable page-1 results present and this much overlap, the headings give a clear picture of what the read's pages should hold.
 required_sections:
   - section_id: hero
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Payroll service overview
-    required_topics:
-      - topic: Payroll service overview
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll service overview
-      - topic: Who the service is for
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll service overview
-      - topic: What the owner no longer has to do
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll service overview
-      - topic: Accuracy and on-time pay
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll service overview
-    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
-    word_ceiling: 40
-  - section_id: feature-grid
+      kind: client_fact
+      ref: business/info.md
+    required_topics: []
+    resolution_brief: Names Ledgerline Payroll as payroll and HR software for small employers and states that it serves employers in New York, New Jersey and Pennsylvania.
+    word_ceiling: null
+  - section_id: services-grid
+    source:
+      kind: client_fact
+      ref: solutions/categories.md
+    required_topics: []
+    resolution_brief: Lists the three solution areas, payroll processing, payroll tax filing and employee onboarding, each linking its solution page. Payroll processing names weekly, biweekly and monthly runs with direct deposit. Payroll tax filing names federal and state filing for New York, New Jersey and Pennsylvania employers. Employee onboarding carries its name only, since no record describes it further.
+    word_ceiling: null
+  - section_id: diy-vs-service
     source:
       kind: consensus
-      ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
+      ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
     required_topics:
-      - topic: Fast automated payroll runs
+      - topic: Doing payroll yourself versus using a service
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
-      - topic: Time per payroll run
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Doing payroll by hand
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
-      - topic: Automatic recurring runs
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Who usually does small business payroll
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
-      - topic: Running payroll from a phone
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Time and money saved by a service
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
-      - topic: Last-minute and off-cycle runs
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Risk of errors and penalties
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
-      - topic: Payroll tax filing and compliance
+          ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
+      - topic: Choosing a payroll service
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll tax filing and compliance
-      - topic: Tax calculation, deposits and filings
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+      - topic: Features to compare
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll tax filing and compliance
-      - topic: W-2 and 1099 forms
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+      - topic: Cost and contract terms
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll tax filing and compliance
-      - topic: New hire and regulatory compliance
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+      - topic: Support quality
         source:
           kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll tax filing and compliance
-      - topic: Who is responsible if a filing is wrong
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll tax filing and compliance
-      - topic: What is included
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#What is included
-      - topic: Unlimited payroll runs
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#What is included
-      - topic: Employees and contractors
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#What is included
-      - topic: State coverage
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#What is included
-      - topic: Eligibility
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#What is included
-      - topic: Employee self-service
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Employee self-service
-      - topic: Pay stubs and tax forms
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Employee self-service
-      - topic: Updating personal and bank details
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Employee self-service
-      - topic: Mobile access for employees
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Employee self-service
-      - topic: Human support
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Human support
-      - topic: Support channels and hours
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Human support
-      - topic: Payroll expertise of the team
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Human support
-      - topic: Help during setup and after
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Human support
-      - topic: Payroll reports and dashboard
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll reports and dashboard
-      - topic: Real-time payroll data
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll reports and dashboard
-      - topic: Available reports
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Payroll reports and dashboard
-    heading_directive: Lead with how little time a payroll run takes.
-    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
-    word_ceiling: 40
-  - section_id: process-steps
-    source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Getting started and switching
-    required_topics:
-      - topic: Getting started and switching
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Getting started and switching
-      - topic: Setup steps in order
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Getting started and switching
-      - topic: Information needed to start
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Getting started and switching
-      - topic: Switching from another provider
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Getting started and switching
-      - topic: Time to first payroll
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Getting started and switching
-    heading_directive: Show setup as a short sequence of steps.
-    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
-    word_ceiling: 30
-  - section_id: integration-grid
-    source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Software integrations
-    required_topics:
-      - topic: Software integrations
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Software integrations
-      - topic: Accounting software sync
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Software integrations
-      - topic: Time tracking connections
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Software integrations
-      - topic: Accountant access
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Software integrations
-      - topic: HR, time tracking and benefits add-ons
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#HR, time tracking and benefits add-ons
-      - topic: Time and overtime tracking
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#HR, time tracking and benefits add-ons
-      - topic: Workers' compensation
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#HR, time tracking and benefits add-ons
-      - topic: Retirement plans
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#HR, time tracking and benefits add-ons
-      - topic: Health benefits
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#HR, time tracking and benefits add-ons
-    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
-    word_ceiling: 30
-  - section_id: pricing-tiers
+          ref: united-states--payroll-services-for-small-business#Choosing a payroll service
+    heading_directive: Frame as the question an owner asks.
+    resolution_brief: 'Helps an owner decide between doing payroll by hand and using a payroll service: what doing it yourself takes in time and risk, what a service takes off the owner, and what to compare when picking a provider.'
+    word_ceiling: 60
+  - section_id: industries-served
     source:
       kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll pricing
+      ref: united-states--payroll-services-for-small-business#Payroll by industry
     required_topics:
-      - topic: Payroll pricing
+      - topic: Payroll by industry
         source:
           kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll pricing
-      - topic: Base fee and per-person fee
+          ref: united-states--payroll-services-for-small-business#Payroll by industry
+      - topic: Tips and hourly staff
         source:
           kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll pricing
-      - topic: No hidden fees
+          ref: united-states--payroll-services-for-small-business#Payroll by industry
+      - topic: Industry-specific pay rules
         source:
           kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll pricing
-      - topic: Contract length and cancellation
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll pricing
-      - topic: Trial or introductory offer
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll pricing
-      - topic: Grows with your business
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Grows with your business
-      - topic: Plan tiers as the team grows
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Grows with your business
-      - topic: Temporary and seasonal staff
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Grows with your business
-      - topic: Adding HR tools later
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Grows with your business
-    heading_directive: State the price plainly and say there are no hidden fees.
-    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
-    word_ceiling: 50
-  - section_id: case-study-cards
+          ref: united-states--payroll-services-for-small-business#Payroll by industry
+    resolution_brief: Shows how payroll differs for the two industries the business serves, restaurants and construction contractors, each linking its industry page. For restaurants it covers tip reporting and shift-based pay for restaurant staff. For construction contractors it names the industry and states no practice beyond that.
+    word_ceiling: 70
+  - section_id: trust-signals
     source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Customer results and recognition
-    required_topics:
-      - topic: Customer results and recognition
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Customer results and recognition
-      - topic: Customer stories
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Customer results and recognition
-      - topic: Ratings and awards
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Customer results and recognition
-    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
-    word_ceiling: 50
-  - section_id: resource-listing
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll guides and resources
-    required_topics:
-      - topic: Payroll guides and resources
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll guides and resources
-      - topic: Payroll guides
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll guides and resources
-      - topic: Product tour or demo
-        source:
-          kind: rare
-          ref: united-states--payroll-services-for-small-business#Payroll guides and resources
-    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
-    word_ceiling: 20
+      kind: client_fact
+      ref: facts/trust.yaml
+    required_topics: []
+    resolution_brief: 'States the trust facts the records give: Ledgerline is a registered IRS reporting agent for its clients'' payroll tax filings, it carries errors and omissions insurance, and it pays any payroll tax penalty caused by its own filing error.'
+    word_ceiling: null
   - section_id: faq
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Do I need a payroll service
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#General small business payroll questions
     required_topics:
-      - topic: Do I need a payroll service
+      - topic: General small business payroll questions
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Do I need a payroll service
-      - topic: Doing payroll yourself versus a service
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#General small business payroll questions
+      - topic: Short answers to common payroll questions
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Do I need a payroll service
-      - topic: Payroll with one employee
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#General small business payroll questions
+      - topic: Payroll for one-person businesses
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Do I need a payroll service
-      - topic: Steps of running payroll
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll for one-person businesses
+      - topic: Paying yourself as an owner
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Do I need a payroll service
-      - topic: Whether a service saves money
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll for one-person businesses
+      - topic: One-employee tax obligations
         source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Do I need a payroll service
-      - topic: Doing payroll online
-        source:
-          kind: consensus
-          ref: united-states--payroll-services-for-small-business#Do I need a payroll service
-    heading_directive: Phrase as the owner's own questions.
-    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
-    word_ceiling: 70
+          kind: rare
+          ref: united-states--payroll-services-for-small-business#Payroll for one-person businesses
+    resolution_brief: Answers short questions owners ask before choosing payroll help, including whether a one-person business needs a payroll service and how an owner pays themselves.
+    word_ceiling: 140
   - section_id: demo-cta
     source:
       kind: default
       ref: demo-cta
     required_topics: []
-    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
+    resolution_brief: Invites the visitor to book a demo, the primary conversion of the site.
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

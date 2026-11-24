@@ -3,84 +3,62 @@ template_type: LOCATION
 routes:
   - /locations/buffalo-ny
 blocks:
-  - table
   - faq
 required_sections:
   - section_id: hero
     source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Pest control services in Buffalo
+      kind: default
+      ref: hero
     required_topics: []
-    resolution_brief: This is the Buffalo office of a local pest control company. Name pest control and Buffalo in the heading and state what the office handles.
-    word_ceiling: null
-  - section_id: services-grid
-    source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Pests treated
-    required_topics: []
-    resolution_brief: The Buffalo office treats the common pests of the area, wasp removal included. Show each pest treated and link to its service page.
-    word_ceiling: null
-  - section_id: trust-signals
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Local experience and ownership
-    required_topics: []
-    resolution_brief: Local ownership and long experience are why Buffalo customers choose this office. Give the specific reasons to trust it.
-    word_ceiling: null
-  - section_id: property-types
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Commercial pest control
-    required_topics: []
-    resolution_brief: The office serves businesses as well as homes. Say which commercial properties are covered and how the service fits them.
-    word_ceiling: null
-  - section_id: local-conditions
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Pest seasons and local climate
-    required_topics: []
-    resolution_brief: Buffalo's seasons decide which pests show up when. Explain the yearly pattern of pest activity around the office.
-    word_ceiling: null
-  - section_id: pricing-plans
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Pest protection plans
-    required_topics: []
-    resolution_brief: Ongoing plans keep pests out year-round, backed by a service guarantee. Explain what a plan includes and what the guarantee covers.
-    word_ceiling: null
-  - section_id: testimonials
-    source:
-      kind: rare
-      ref: buffalo-new-york-united-states--pest-control#Customer reviews
-    required_topics: []
-    resolution_brief: Customers of the Buffalo office confirm their pest problems were solved. Show what they say about results and service.
+    resolution_brief: Say that this is the Buffalo office of the business, a pest control service at 567 Exchange St, Suite 303, Buffalo, NY 14210, phone 716-800-2847.
     word_ceiling: null
   - section_id: location-details
     source:
       kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Service area and office
+      ref: buffalo-new-york-united-states--pest-control#Contacting for pest help
     required_topics: []
-    resolution_brief: The office address, phone and hours tell the visitor exactly how to reach it. Give the contact details and the areas the office covers.
+    resolution_brief: Give the Buffalo office address, 567 Exchange St, Suite 303, Buffalo, NY 14210, and phone, 716-800-2847, and show how to request help. What follows the first call is an onsite inspection and a free estimate with a customized treatment plan.
     word_ceiling: null
-  - section_id: local-area
+  - section_id: services-grid
     source:
-      kind: client_fact
-      ref: locations/<office>/geo-areas.md
+      kind: lock
+      ref: Wasp removal service
     required_topics: []
-    resolution_brief: Customers want proof the provider knows their part of the Buffalo area. Name the nearby towns, neighbourhoods and landmarks served from the office.
+    resolution_brief: 'List the services the business offers as named in its services records, wasp removal included: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal.'
+    word_ceiling: null
+  - section_id: common-pests
+    source:
+      kind: consensus
+      ref: buffalo-new-york-united-states--pest-control#Common pests in Buffalo
+    required_topics: []
+    resolution_brief: Show the pest problems common in the Buffalo area, grouped by type, so the reader can find theirs. Only the services named in the services records are presented as services the business offers.
+    word_ceiling: null
+  - section_id: seasonal-activity
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--pest-control#Climate and seasonal pests in Buffalo
+    required_topics: []
+    resolution_brief: Explain how Buffalo weather drives pest activity through the year, from spring pests to fall pests moving indoors.
+    word_ceiling: null
+  - section_id: diy-vs-professional
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--pest-control#Store-bought treatments versus professional service
+    required_topics: []
+    resolution_brief: Explain why store products often fail or make a pest problem worse and what professional service changes, in general terms.
+    word_ceiling: null
+  - section_id: service-area-map
+    source:
+      kind: rare
+      ref: buffalo-new-york-united-states--pest-control#Pest control service area
+    required_topics: []
+    resolution_brief: 'Show that the Buffalo office serves Buffalo and the towns its area record lists: Alden, Amherst, Cheektowaga, Clarence, Depew, East Aurora, Eden, Hamburg, Kaisertown, Kenmore, Lackawanna, Lancaster, North Buffalo, Orchard Park, West Seneca and Williamsville.'
     word_ceiling: null
   - section_id: faq
     source:
       kind: rare
       ref: buffalo-new-york-united-states--pest-control#Pest control questions
     required_topics: []
-    resolution_brief: Visitors ask which pests are treated, how visits work and whether treatments are safe. Answer the common questions briefly and directly.
-    word_ceiling: null
-  - section_id: cta-banner
-    source:
-      kind: consensus
-      ref: buffalo-new-york-united-states--pest-control#Schedule pest control
-    required_topics: []
-    resolution_brief: Booking with the Buffalo office takes one call or a short form. Say how to schedule service and what happens next.
+    resolution_brief: Answer common pest control questions in general terms. A first visit is an onsite inspection followed by a free estimate with a customized treatment plan, and how often service is needed depends on that plan.
     word_ceiling: null
 prohibited_sections: []

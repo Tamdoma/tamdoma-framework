@@ -3,71 +3,55 @@ template_type: HOME
 routes:
   - /
 blocks:
-  - steps
-  - table
   - faq
 required_sections:
   - section_id: hero
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Payroll service overview
+      kind: client_fact
+      ref: business/info.md
     required_topics: []
-    resolution_brief: Ledgerline runs payroll for small businesses so owners pay their people on time without doing the math or the filings. State who the service is for and what it takes off the owner's plate.
+    resolution_brief: Names Ledgerline Payroll as payroll and HR software for small employers and states that it serves employers in New York, New Jersey and Pennsylvania.
     word_ceiling: null
-  - section_id: feature-grid
+  - section_id: services-grid
+    source:
+      kind: client_fact
+      ref: solutions/categories.md
+    required_topics: []
+    resolution_brief: Lists the three solution areas, payroll processing, payroll tax filing and employee onboarding, each linking its solution page. Payroll processing names weekly, biweekly and monthly runs with direct deposit. Payroll tax filing names federal and state filing for New York, New Jersey and Pennsylvania employers. Employee onboarding carries its name only, since no record describes it further.
+    word_ceiling: null
+  - section_id: diy-vs-service
     source:
       kind: consensus
-      ref: united-states--payroll-services-for-small-business#Fast automated payroll runs
+      ref: united-states--payroll-services-for-small-business#Doing payroll yourself versus using a service
     required_topics: []
-    resolution_brief: Payroll runs in a few clicks, taxes are filed for you and real people help when needed. Show the core capabilities an owner gets in one scannable set.
+    resolution_brief: 'Helps an owner decide between doing payroll by hand and using a payroll service: what doing it yourself takes in time and risk, what a service takes off the owner, and what to compare when picking a provider.'
     word_ceiling: null
-  - section_id: process-steps
-    source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Getting started and switching
-    required_topics: []
-    resolution_brief: Getting started takes a few short steps, including a move from another provider. Show the setup sequence and how soon the first payroll can run.
-    word_ceiling: null
-  - section_id: integration-grid
-    source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Software integrations
-    required_topics: []
-    resolution_brief: Payroll connects to the accounting and time tools the owner already uses, and add-ons extend it. Show which tools connect and which add-ons tie into payroll.
-    word_ceiling: null
-  - section_id: pricing-tiers
+  - section_id: industries-served
     source:
       kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll pricing
+      ref: united-states--payroll-services-for-small-business#Payroll by industry
     required_topics: []
-    resolution_brief: Pricing is a plain monthly base fee plus a per-person fee with no hidden charges. Show the price structure and how plans step up as the team grows.
+    resolution_brief: Shows how payroll differs for the two industries the business serves, restaurants and construction contractors, each linking its industry page. For restaurants it covers tip reporting and shift-based pay for restaurant staff. For construction contractors it names the industry and states no practice beyond that.
     word_ceiling: null
-  - section_id: case-study-cards
+  - section_id: trust-signals
     source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Customer results and recognition
+      kind: client_fact
+      ref: facts/trust.yaml
     required_topics: []
-    resolution_brief: Small business owners report simpler, faster payroll after switching. Back the promise with customer stories, ratings and recognition.
-    word_ceiling: null
-  - section_id: resource-listing
-    source:
-      kind: rare
-      ref: united-states--payroll-services-for-small-business#Payroll guides and resources
-    required_topics: []
-    resolution_brief: Free guides and a product tour help owners learn payroll before they commit. List the guides and demo an owner can open next.
+    resolution_brief: 'States the trust facts the records give: Ledgerline is a registered IRS reporting agent for its clients'' payroll tax filings, it carries errors and omissions insurance, and it pays any payroll tax penalty caused by its own filing error.'
     word_ceiling: null
   - section_id: faq
     source:
-      kind: consensus
-      ref: united-states--payroll-services-for-small-business#Do I need a payroll service
+      kind: rare
+      ref: united-states--payroll-services-for-small-business#General small business payroll questions
     required_topics: []
-    resolution_brief: An owner can do payroll alone, but a service saves time and cuts penalty risk even with one employee. Answer the owner's own questions about doing payroll and whether a service pays off.
+    resolution_brief: Answers short questions owners ask before choosing payroll help, including whether a one-person business needs a payroll service and how an owner pays themselves.
     word_ceiling: null
   - section_id: demo-cta
     source:
       kind: default
       ref: demo-cta
     required_topics: []
-    resolution_brief: The next step is to start payroll setup or book a walkthrough. Give the owner one clear action to begin.
+    resolution_brief: Invites the visitor to book a demo, the primary conversion of the site.
     word_ceiling: null
 prohibited_sections: []

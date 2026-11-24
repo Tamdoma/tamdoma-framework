@@ -1,31 +1,15 @@
 reads:
   - read: united-states--sencha-green-tea
     topics:
-      - topic: Product overview
+      - topic: What sencha green tea is
         usable_page1: 5
         usable_page2: 5
-        winners_with: 2
+        winners_with: 5
         page2_with: 5
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: What sencha is
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 4
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Flavor profile
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Origin and growing region
+      - topic: Where sencha is grown
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -33,7 +17,15 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Cultivars and harvest season
+      - topic: Sencha flavor profile
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 2
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Tea cultivars used for sencha
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -41,7 +33,15 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Processing and steaming level
+      - topic: Sencha harvest seasons
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: How sencha is processed
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -49,15 +49,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Organic certification
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 2
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Brewing instructions
+      - topic: How to brew sencha
         usable_page1: 5
         usable_page2: 5
         winners_with: 2
@@ -73,15 +65,31 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Health benefits and caffeine
+      - topic: Health benefits of sencha
         usable_page1: 5
         usable_page2: 5
-        winners_with: 1
-        page2_with: 2
+        winners_with: 0
+        page2_with: 1
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Loose leaf or tea bags
+      - topic: Sencha caffeine content
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Organic certification of the tea
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Loose leaf versus tea bags
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -89,7 +97,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Producer story and tradition
+      - topic: Brand heritage and story
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -105,7 +113,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Sencha questions
+      - topic: Sencha frequently asked questions
         usable_page1: 5
         usable_page2: 5
         winners_with: 0

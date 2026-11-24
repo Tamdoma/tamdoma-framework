@@ -13,126 +13,140 @@ required_sections:
       kind: default
       ref: hero
     required_topics: []
-    resolution_brief: This page removes one named pest from Buffalo homes and businesses. Name the pest and Buffalo in the heading, then say what the service covers and who it serves.
-    word_ceiling: null
-  - section_id: pest-identification
-    source:
-      kind: default
-      ref: pest-identification
-    required_topics: []
-    resolution_brief: Knowing which species is present decides the treatment. Help the reader recognise the species found around Buffalo and say which ones the service handles.
-    word_ceiling: null
-  - section_id: signs-and-risks
-    source:
-      kind: default
-      ref: signs-and-risks
-    required_topics: []
-    resolution_brief: The reader should know quickly whether they have an infestation and how urgent it is. Cover the signs, where the pest hides or comes from, the health, sting or damage risk, and when to call.
-    word_ceiling: null
-  - section_id: local-conditions
-    source:
-      kind: default
-      ref: local-conditions
-    required_topics: []
-    resolution_brief: Buffalo's seasons, weather and older housing decide when and why this pest shows up. Explain when activity peaks locally and which local conditions invite it.
+    resolution_brief: Say which pest service this page covers and that the business serves Buffalo and the nearby towns listed in its Buffalo office area record, with the office phone 716-800-2847 as the next step.
     word_ceiling: null
   - section_id: service-intro
     source:
       kind: default
       ref: service-intro
     required_topics: []
-    resolution_brief: The service uses methods matched to the pest and the property. Explain the treatment options or removal approach and where in the property the work happens.
+    resolution_brief: Explain what control of this pest covers and which pests it targets, and state that the business offers this service as named in its services record. Any statement of what happens on a visit stays within an onsite inspection followed by a free estimate with a customized treatment plan.
     word_ceiling: null
-  - section_id: process-steps
+  - section_id: pest-signs
     source:
       kind: default
-      ref: process-steps
+      ref: pest-signs
     required_topics: []
-    resolution_brief: Every job follows a clear order from inspection to follow-up. Lay out the steps in order, what every job includes, and how to prepare before the visit.
+    resolution_brief: Help the reader confirm from what they see, hear or find that this pest is present, and which signs point to an established problem.
     word_ceiling: null
-  - section_id: treatment-safety
+  - section_id: pest-identification
     source:
       kind: default
-      ref: treatment-safety
+      ref: pest-identification
     required_topics: []
-    resolution_brief: Treatments are chosen and applied to be safe for children and pets. State the products or methods used and the precautions during and after the visit.
+    resolution_brief: Help the reader tell which species they are dealing with and how it differs from look-alikes, since the species changes what the problem means.
     word_ceiling: null
-  - section_id: pest-prevention
+  - section_id: pest-risks
     source:
       kind: default
-      ref: pest-prevention
+      ref: pest-risks
     required_topics: []
-    resolution_brief: Sealing entry points and removing what draws the pest in keeps it from coming back. Give the prevention steps a homeowner can take and what sealing work covers.
+    resolution_brief: Explain the damage and health risks this pest brings to people, pets and property, and how the reader can handle contaminated areas safely.
     word_ceiling: null
-  - section_id: service-benefits
+  - section_id: pest-entry
     source:
       kind: default
-      ref: service-benefits
+      ref: pest-entry
     required_topics: []
-    resolution_brief: Store-bought fixes deal with the pests you see, while professional treatment removes the source. Explain where DIY falls short and what professional service adds.
+    resolution_brief: Explain how this pest gets onto the property or into the house, which features of older Buffalo housing let it in, and where it settles once inside.
     word_ceiling: null
-  - section_id: property-types
+  - section_id: seasonal-activity
     source:
       kind: default
-      ref: property-types
+      ref: seasonal-activity
     required_topics: []
-    resolution_brief: The service covers rentals, multi-unit buildings and businesses as well as family homes. Explain how the work adapts to each property type.
+    resolution_brief: Explain when this pest is most active in the Buffalo area and how the local climate and seasons drive it.
     word_ceiling: null
-  - section_id: pricing-plans
+  - section_id: when-to-call
     source:
       kind: default
-      ref: pricing-plans
+      ref: when-to-call
     required_topics: []
-    resolution_brief: Price depends on the pest, the size of the problem and how often you treat. Explain what drives cost, which plans and offers exist, and what the guarantee covers.
+    resolution_brief: Tell the reader what to do right away, what to avoid, and when the problem needs a professional rather than waiting.
     word_ceiling: null
-  - section_id: trust-signals
+  - section_id: diy-vs-professional
     source:
       kind: default
-      ref: trust-signals
+      ref: diy-vs-professional
     required_topics: []
-    resolution_brief: A local, experienced team that treats the source is the reason to choose this provider. Give the specific reasons a Buffalo customer can trust the business.
+    resolution_brief: Explain why store products, traps, bait alone or municipal spraying often fail for this pest and what a professional approach changes, in general terms.
     word_ceiling: null
-  - section_id: testimonials
+  - section_id: treatment-methods
     source:
       kind: default
-      ref: testimonials
+      ref: treatment-methods
     required_topics: []
-    resolution_brief: Past customers confirm the problem was solved. Show what customers say about the results and the service.
+    resolution_brief: Compare the main treatment types used for this pest and how they differ, as general information about the methods.
     word_ceiling: null
-  - section_id: services-grid
+  - section_id: preparation
     source:
       kind: default
-      ref: services-grid
+      ref: preparation
     required_topics: []
-    resolution_brief: The same team treats other common Buffalo pests. List the related pests treated and link to their pages.
+    resolution_brief: Tell the reader how to prepare the home, pets and problem areas before a treatment visit.
     word_ceiling: null
-  - section_id: service-area-map
+  - section_id: prevention
     source:
       kind: default
-      ref: service-area-map
+      ref: prevention
     required_topics: []
-    resolution_brief: The service covers Buffalo and nearby communities from a local office. State where the office is and which areas are served.
+    resolution_brief: Give the reader practical habits and fixes that keep this pest from coming back.
     word_ceiling: null
-  - section_id: local-area
+  - section_id: cost-factors
     source:
-      kind: client_fact
-      ref: locations/buffalo-ny/geo-areas.md
+      kind: default
+      ref: cost-factors
     required_topics: []
-    resolution_brief: Customers want proof the provider knows their part of the Buffalo area. Name the nearby towns, neighbourhoods and landmarks served from the office.
+    resolution_brief: Explain the general factors that drive the price of this service and the cost of waiting, and state that the business prices the job as a free estimate with a customized treatment plan after an onsite inspection.
+    word_ceiling: null
+  - section_id: free-estimate
+    source:
+      kind: default
+      ref: free-estimate
+    required_topics: []
+    resolution_brief: State that the business gives a free estimate with a customized treatment plan after an onsite inspection, so the property is inspected before any treatment is planned, and how to request it by phone.
+    word_ceiling: null
+  - section_id: credentials
+    source:
+      kind: default
+      ref: credentials
+    required_topics: []
+    resolution_brief: State that the business is a state-certified and licensed pest control operator and an insured pest control operator. Say nothing about the licences, certification or insurance of individual technicians or staff.
+    word_ceiling: null
+  - section_id: related-services
+    source:
+      kind: default
+      ref: related-services
+    required_topics: []
+    resolution_brief: 'Show the other pests common in the Buffalo area and list the other services the business offers as named in its services records: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal. Tick control is its own offered service.'
     word_ceiling: null
   - section_id: faq
     source:
       kind: default
       ref: faq
     required_topics: []
-    resolution_brief: Searchers ask about timing, safety, cost and whether the pest comes back. Answer the common questions briefly and directly.
+    resolution_brief: Answer the common questions people ask about this pest and its treatment in general terms, such as how long it takes and whether the pest comes back.
     word_ceiling: null
-  - section_id: cta-banner
+  - section_id: service-area-map
     source:
       kind: default
-      ref: cta-banner
+      ref: service-area-map
     required_topics: []
-    resolution_brief: Getting started takes one call or a short form, with a free quote. Say how to get in touch, how fast help arrives, and what happens next.
+    resolution_brief: 'Show that the business serves Buffalo and the towns its Buffalo office area record lists: Alden, Amherst, Cheektowaga, Clarence, Depew, East Aurora, Eden, Hamburg, Kaisertown, Kenmore, Lackawanna, Lancaster, North Buffalo, Orchard Park, West Seneca and Williamsville. The business works from its Buffalo office at 567 Exchange St, Suite 303, Buffalo, NY 14210.'
+    word_ceiling: null
+  - section_id: local-area
+    source:
+      kind: client_fact
+      ref: locations/buffalo-ny/geo-areas.md
+    required_topics: []
+    resolution_brief: Ground the page in Buffalo and the nearby towns the office serves, using neighbourhoods, landmarks and local facts from the records, so the reader sees this page is about their area.
+    word_ceiling: null
+  - section_id: cta-contact-form
+    source:
+      kind: default
+      ref: cta-contact-form
+    required_topics: []
+    resolution_brief: 'Show how to request help: call the Buffalo office at 716-800-2847 or visit 567 Exchange St, Suite 303, Buffalo, NY 14210. What follows the first call is an onsite inspection and a free estimate with a customized treatment plan.'
     word_ceiling: null
 prohibited_topics: []
 prohibited_sections: []

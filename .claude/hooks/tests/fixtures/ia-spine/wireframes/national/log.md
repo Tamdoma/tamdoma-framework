@@ -1,4 +1,4 @@
-<!-- prep: .spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-prep.md -->
+<!-- prep: .spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-national-prep.md -->
 ---
 skill: arch-create-wireframe
 result: DONE
@@ -10,7 +10,6 @@ local_plans:
 inventory:
   - /.spec/workspaces/website/deliverables/architecture/evidence/national/parse-list.yaml
   - /.spec/workspaces/website/deliverables/architecture/evidence/national/content-parsing-tasks.json
-  - /.spec/workspaces/website/deliverables/architecture/evidence/national/manifest-20261117T131444.827-aec05ae2.json
   - /.spec/workspaces/website/deliverables/architecture/evidence/national/digests.yaml
   - /.spec/workspaces/website/deliverables/architecture/evidence/national/route-facts.yaml
   - /.spec/workspaces/website/deliverables/architecture/evidence/national/units/united-states--payroll-services-for-small-business.yaml
@@ -18,49 +17,49 @@ inventory:
   - /.spec/workspaces/website/context/architecture/national/unit-specs/_batch-assignments.yaml
 ---
 
-# arch-create-wireframe prep (national)
+# arch-create-wireframe: national prep
 
 ## Summary
 
-Route `prep` ran `prep/plan-units` in order. Every script exited 0 except the content-parsing fetch, which exited 1 on an account-wide HTTP 401. The evidence scripts ran anyway as the subroutine requires and accepted all 11 parse-list pages from saved answers. Prep wrote route facts for 2 pages, 1 unit input, the manifest and the batch assignments. The `prep-evidence` gate passed.
+Route `prep`, scope NATIONAL (B2B). Prep built the evidence, wrote route facts for 2 pages, 1 unit input, the manifest and the batch assignments. The prep gate passed and the `prep-evidence` gate passed.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["prep/plan-units"]
-  rationale: "Handoff route is prep; objective names prep work only."
+  rationale: "Handoff route prep maps to the prep subroutine."
 ```
 
 ## Script Lines
 
-Step 1, parse list:
+Step 1, parse list (exit 0):
 
 ```
 PARSE_LIST 1 reads, 11 references, 11 pages: .spec/workspaces/website/deliverables/architecture/evidence/national
 ```
 
-Step 1, fetch (`bun run integration dataforseo content-parsing ... --max-cost 1.00`):
+Step 1, fetch (exit 1, cost $0, no new answers fetched):
 
 ```
 dataforseo account-wide failure: http 401; https://quickbooks.intuit.com/payroll/: http 401
 error: script "integration" exited with code 1
 ```
 
-- Cost: the runner printed no cost line. Run manifest `manifest-20261117T131444.827-aec05ae2.json` totals: spent $0, cost_state exact.
-- Exit: 1. Tasks: 4 reused, 1 failed (http 401, quickbooks.intuit.com/payroll/), 6 skipped after the account-wide failure.
-
-Step 1, evidence scripts:
+Step 1, digests (exit 0, no `THIN` lines):
 
 ```
 DIGESTS 11 pages, 8 usable: .spec/workspaces/website/deliverables/architecture/evidence/national
-OK .spec/workspaces/website/deliverables/architecture/evidence/national/parse-list.yaml
-OK .spec/workspaces/website/deliverables/architecture/evidence/national/digests.yaml
-OK .spec/workspaces/website/deliverables/architecture/evidence/national/reads.yaml
-OK .spec/workspaces/website/deliverables/architecture/evidence/national/counts.yaml
 ```
 
-THIN notes: none printed.
+Step 1, evidence check (exit 0):
 
-Step 2, plan units:
+```
+OK .../evidence/national/parse-list.yaml
+OK .../evidence/national/digests.yaml
+OK .../evidence/national/reads.yaml
+OK .../evidence/national/counts.yaml
+```
+
+Step 2, plan units (exit 0):
 
 ```
 UNIT united-states--payroll-services-for-small-business / /solutions/payroll-processing
@@ -71,60 +70,56 @@ ROUTE_FACTS 2 pages, 1 units: .spec/workspaces/website/deliverables/architecture
 
 No `FACTS_ONLY` or `LOCK_NOT_OFFERED` lines were printed.
 
-Step 3, batch fit:
+Step 3, batch fit (exit 0):
 
 ```
-batch=1 pages=1 size=26209
+batch=1 pages=2 size=30774
 ```
 
-Step 4, prep gate (`check-prep.ts`):
+Step 4, prep gate (exit 0):
 
 ```
 PREP_OK 2 pages
 ```
 
-Gates (`run-verification-gates.ts --handoff`): `prep-evidence` passed. Executed set: `prep-evidence`, the only gate on route `prep`.
+Gates (exit 0): `prep-evidence` passed. Executed set: prep-evidence.
 
 ## Deliverables Created
 
-- `E/route-facts.yaml`: `/` (home, stem `home`) and `/solutions/payroll-processing` (SOLUTION, stem `solution`, service `payroll-processing`, one disclosure), both on read `united-states--payroll-services-for-small-business`.
-- `E/units/united-states--payroll-services-for-small-business.yaml`: usable_page1 4, routes `/` and `/solutions/payroll-processing`.
-- `<specs>/manifest.yaml` and `<specs>/_batch-assignments.yaml`: 1 `read-card` unit in batch 1.
-
-`E` = `/.spec/workspaces/website/deliverables/architecture/evidence/national/`. `<specs>` = `/.spec/workspaces/website/context/architecture/national/unit-specs/`.
+- `E/route-facts.yaml`: `/` (home, stem `home`) and `/solutions/payroll-processing` (SOLUTION, stem `solution`, one disclosure), both on read `united-states--payroll-services-for-small-business`.
+- `E/units/united-states--payroll-services-for-small-business.yaml`: one unit shared by both pages, `usable_page1: 4`, no locks.
+- `context/architecture/national/unit-specs/manifest.yaml` and `_batch-assignments.yaml`: one `read-card` row, one batch.
 
 ## Decisions
 
-- Scripts got project-relative paths. The handoff's leading-slash paths resolved to the filesystem root and failed with ENOENT on the first `build-parse-list.ts` attempt.
-- The fetch exit code decided nothing, per the subroutine. `build-digests.ts` exited 0, so every parse-list page had a saved response or a recorded failure.
+- The fetch exit code did not stop prep, per `prep/plan-units` Step 1. Both evidence scripts ran and exited 0.
 
 ## Handoff Notes
 
-- The DataForSEO credentials return HTTP 401 account-wide. This run used no new fetches. Any later prep that needs new pages will fail until the credentials are fixed.
-- The `wireframing` batch phase has 1 unit: `united-states--payroll-services-for-small-business` (usable_page1 4).
+- The DataForSEO fetch failed with http 401 (account-wide auth failure). The 10 saved answers from the earlier run were reused. `https://quickbooks.intuit.com/payroll/` (`4cf791c1f2b1fd6e`) has only a recorded vendor failure, so `build-digests.ts` marks it not usable. Fixing the DataForSEO credentials and rerunning prep could add that page to the evidence.
+- 3 of 11 pages are not usable (`4cf791c1f2b1fd6e`, `7ad384e74cd0d094`, `e6525a8cbc8ab69b`).
+- The next phase `wireframing` runs one `read-card` unit.
 
-<!-- cards-1: .spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-17-wireframe-cards-r1-b1.md -->
+<!-- cards-1: .spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b1.md -->
 ---
 skill: arch-template-build-batch
 result: DONE
-status: success
 coverage: complete
 units:
   - unit_id: united-states--payroll-services-for-small-business
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/architecture/evidence/national/cards/united-states--payroll-services-for-small-business.yaml
+    findings: []
 inventory:
   - /.spec/workspaces/website/deliverables/architecture/evidence/national/cards/united-states--payroll-services-for-small-business.yaml
-local_plans:
-  - patterns/topic-card
 ---
 
 # wireframe-cards-r1-b1
 
-Batch b1 wrote one topic card. Read `united-states--payroll-services-for-small-business` has the call `sections`. It has 8 usable digests (4 usable on page 1) and 19 subject topics. The unit has no locks.
+One read-card unit. Call `sections`: 8 usable digests with strong heading overlap. 36 topics written. No locks on this read. Business-fact subjects (pricing, offers, contract terms, support, state coverage, run counts, speed, eligibility, partner, recognition) are their own topics with neutral briefs.
 
-<!-- finalize: .spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-national-finalize.md -->
+<!-- finalize: .spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-national-finalize.md -->
 ---
 skill: arch-create-wireframe
 result: DONE
@@ -149,31 +144,39 @@ inventory:
   - /.spec/workspaces/website/deliverables/architecture/wireframes/national/_wireframe-notes.md
 ---
 
-# arch-create-wireframe finalize (national)
+# arch-create-wireframe: national finalize
 
 ## Summary
 
-Route `finalize` ran `finalize/pool-stems`, `finalize/section-traceability` and `finalize/wireframe-merge` in order. Every script exited 0. Two stems (`home`, `solution`) share the one read `united-states--payroll-services-for-small-business` (call `sections`, 19 topics). The traceability gate passed.
+Route `finalize`, scope NATIONAL (B2B), count route `national`. The one card (`united-states--payroll-services-for-small-business`, 36 topics, `call.use: sections`) was pooled and counted. Two sidecars were written (`home`, `solution`), assembly wrote 2 stem lists, 2 stem briefs and 2 page briefs, and the traceability gate passed.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["finalize/pool-stems", "finalize/section-traceability", "finalize/wireframe-merge"]
-  rationale: "Handoff route is finalize."
+  rationale: "Handoff route finalize maps to the three finalize subroutines in order."
 ```
 
 ## Script Lines
 
-Step 1, pool and count:
+Step 1, pool cards (exit 0):
 
 ```
-TOPIC_MAP 19 topics from 1 cards: .spec/workspaces/website/deliverables/architecture/evidence/national/topic-map.yaml
-COUNTS 19 topics over 1 reads: .spec/workspaces/website/deliverables/architecture/evidence/national
+TOPIC_MAP 36 topics from 1 cards: .spec/workspaces/website/deliverables/architecture/evidence/national/topic-map.yaml
+```
+
+Step 1, count topics (exit 0):
+
+```
+COUNTS 36 topics over 1 reads: .spec/workspaces/website/deliverables/architecture/evidence/national
+```
+
+Step 1, borrow candidates (exit 0, no candidate lines):
+
+```
 BORROW_CANDIDATES 0: .spec/workspaces/website/deliverables/architecture/evidence/national
 ```
 
-No `BORROW_CANDIDATE` lines were printed. No page is `captcha_skipped` or `unread`, and no topic is `punished`.
-
-Step 3, assemble:
+Step 3, assemble (exit 0):
 
 ```
 NEW /
@@ -181,41 +184,58 @@ NEW /solutions/payroll-processing
 ASSEMBLED 2 stems: .spec/workspaces/website/deliverables/architecture/wireframes/national/wireframes
 ```
 
-No `CHANGED`, `LOCK_NOT_OFFERED`, `FACTS_ONLY` or `BORROWED_BAN` lines were printed.
+No `CHANGED`, `LOCK_NOT_OFFERED`, `FACTS_ONLY`, `BORROWED_BAN` or `PUNISHED_BAN` lines were printed.
 
-Traceability gate (`verify-section-traceability.ts --json`):
+Traceability gate (exit 0):
 
 ```
 {"verdict":"PASS","codes":[],"details":[],"reports":[]}
 ```
 
-traceability_status: PASS. Reports: none.
+`traceability_status: PASS`. No `TRUST_FACT_GAP` report lines.
 
-Gates (`run-verification-gates.ts --handoff`): `section-traceability` passed. Executed set: `section-traceability`, the only gate on route `finalize`.
+Run gates (exit 0): `section-traceability` passed. Executed set: section-traceability. A second run recorded the set with nothing left to run.
 
 ## Deliverables Created
 
-- Sidecars `W/_section-source-map/home.yaml` and `W/_section-source-map/solution.yaml`.
-- Stem lists `W/wireframes/home.md` (hero, feature-grid, process-steps, integration-grid, pricing-tiers, case-study-cards, resource-listing, faq, demo-cta) and `W/wireframes/solution.md` (hero, feature-grid, integration-grid, process-steps, pricing-tiers, case-study-cards, faq, demo-cta).
-- Stem briefs `W/wireframes/briefs/home.yaml`, `W/wireframes/briefs/solution.yaml`.
-- Page briefs `W/wireframes/briefs/home/index.yaml`, `W/wireframes/briefs/solution/solutions/payroll-processing.yaml`.
-- `W/_wireframe-notes.md` with 7 omission waivers.
-
-`W` = `/.spec/workspaces/website/deliverables/architecture/wireframes/national/`.
+- `W/_section-source-map/home.yaml`: `/`, sections hero, services-grid, diy-vs-service, industries-served, trust-signals, faq, demo-cta. Blocks `faq`. 5 card topics hosted, 31 waived.
+- `W/_section-source-map/solution.yaml`: `/solutions/payroll-processing`, sections hero, feature-grid, how-to-run-payroll, payroll-accuracy, payroll-compliance, contractor-payroll, trust-signals, demo-cta. No blocks. 6 card topics hosted plus the route disclosure, 30 waived.
+- `W/wireframes/home.md`, `W/wireframes/solution.md`, both stem briefs and both page briefs, written by `assemble-wireframes.ts`.
+- `W/_wireframe-notes.md` with 61 omission waivers.
 
 ## Decisions
 
-- Tier per section follows the first hosted topic's `winners_with` against `usable_page1` 4: 3 or more is `consensus`, else `rare` (pricing-tiers, case-study-cards, resource-listing).
-- Both stems waive `Industry-specific payroll` and `Payroll technology partner`: 0 of 4 winning pages hold them.
-- Home waives `Choosing a payroll provider` and `Solo and micro businesses` (1 of 4 each). The solution page hosts them in faq and pricing-tiers.
-- Solution waives `Payroll guides and resources` (1 of 4). Home hosts it in resource-listing.
-- The solution disclosure is hosted in its faq section and lands as a `client_fact` required topic (`facts/trust.yaml#disclosures`).
-- Blocks on both stems: `steps` (setup topic cites a `steps`-flagged page), `table` (pricing topic cites `price`-flagged pages), `faq` (do-I-need topic cites `question`-flagged pages).
-- `demo-cta` is a `default`-tier closing section on both stems.
-- The prior `topic-map.yaml` and `counts.yaml` were hand-written stand-ins with 3 topics. `pool-cards.ts` and `count-topics.ts` replaced them from the card.
-- `borrowed_bans: []` on both sidecars because no candidate lines exist. No `overrides.yaml` exists.
+Business records read whole in this pass: `business/info.md`, `facts/market.yaml`, `facts/trust.yaml`, `industries/overview.md`, `industries/restaurants.md`, `solutions/categories.md`, `solutions/payroll-processing.md`, `solutions/payroll-tax-filing.md`. No `voc/` or `brand/` folder exists. No `W/overrides.yaml` exists.
+
+Hosted claim topic and the records it rests on:
+
+- `Payroll by industry` (home, industries-served): `industries/overview.md` (restaurants, construction contractors) and `industries/restaurants.md` (tip reporting and shift-based pay for restaurant staff). The section brief names only those two industries and states no construction practice.
+
+Record-backed client_fact sections (no card topics):
+
+- home hero: `business/info.md`. home services-grid: `solutions/categories.md`, with `solutions/payroll-processing.md` and `solutions/payroll-tax-filing.md` for the one-line facts.
+- solution hero and feature-grid: `solutions/payroll-processing.md`, with `solutions/payroll-tax-filing.md` for filing scope.
+- trust-signals on both stems: `facts/trust.yaml` (IRS reporting agent for client filings, errors and omissions insurance, penalty guarantee for its own filing errors).
+
+Other hosted topics are general payroll education with no claim about the business: Doing payroll yourself versus using a service, Choosing a payroll service, General small business payroll questions, Payroll for one-person businesses (home); How to run payroll for a small business, Payroll accuracy and reliability, Payroll compliance requirements, Workers' compensation insurance, Paying contractors and temporary staff, Year-end W-2 and 1099 forms (solution).
+
+Claim topics waived on both stems for a record gap (25), including all four with consensus counts that state product behaviour:
+
+- What a small business payroll service covers: sub-point "Paying employees and contractors", no record says Ledgerline pays contractors.
+- Running payroll automatically: sub-point "Automatic pay calculations" and its heading directive, no record.
+- Payroll tax filing and deposits: sub-point "Federal, state and local payroll taxes" and deposits, the filing record covers federal and state only.
+- Getting started with payroll setup, Switching payroll providers: no record of client setup, migration or onboarding time.
+- Employee self-service, time tracking, reports, integrations, mobile, HR and benefits add-ons, payroll as the business grows: no record of those features.
+- Pricing, plan options, introductory offers, contract terms, run limits: `facts/trust.yaml` pricing_stance states per-employee monthly pricing only.
+- Processing speed, support access, technology partner, eligibility and account access, state coverage (multi-state employees sub-point): no record.
+- Customer stories, industry recognition, payroll resources: no testimonials, awards or resource pages in records or the page plan.
+
+Topics hosted on one stem are waived on the other as a fit decision, naming the hosting stem.
+
+No `punished_bans`: every counts row is `punished: false`, and the unbacked claim topics are already removed by waivers. `borrowed_bans: []` on both stems because no candidate lines were printed.
 
 ## Handoff Notes
 
-- No locks exist on either page.
-- Word ceilings are computed by assembly. Facts-only and default sections carry `null`.
+- Every consensus product topic was waived for a record gap. The pages lean on general payroll education and the few record-backed facts. Adding business records (contractor payments, automatic calculations, local tax filing, setup steps, support, integrations, pricing figures) and rerunning finalize would let those topics back in.
+- `industries/overview.md` gives construction contractors no payroll fact, so construction gets its name only.
+- Sidecars were generated with a helper under `.temp/wireframe/`, which was deleted after use.

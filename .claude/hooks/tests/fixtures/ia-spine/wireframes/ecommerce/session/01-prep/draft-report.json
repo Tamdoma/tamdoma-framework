@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "b578198a-8580-4493-b66e-294e436ee298",
+    "id": "5589fa4a-fdde-4805-bd67-ccfbd2b4d42a",
     "mode": "blueprint",
     "skill": "arch-create-wireframe",
     "inputs": {
@@ -20,7 +20,7 @@
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/",
-      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-17-ecommerce-prep.md"
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-ecommerce-prep.md"
     },
     "blueprint": "ecommerce-website",
     "phase": "wireframing-prep",

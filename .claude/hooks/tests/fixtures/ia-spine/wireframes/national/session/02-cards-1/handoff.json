@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/evidence/national/",
-    "log_path": "/.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-17-wireframe-cards-r1-b1.md"
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -28,7 +28,7 @@
       {
         "unit_id": "united-states--payroll-services-for-small-business",
         "unit_type": "read-card",
-        "spec_path": ".spec/workspaces/website/deliverables/architecture/evidence/national/units/united-states--payroll-services-for-small-business.yaml",
+        "spec_path": "<consumer>/.spec/workspaces/website/deliverables/architecture/evidence/national/units/united-states--payroll-services-for-small-business.yaml",
         "path": "/.spec/workspaces/website/deliverables/architecture/evidence/national/cards/united-states--payroll-services-for-small-business.yaml",
         "output_path": "/.spec/workspaces/website/deliverables/architecture/evidence/national/cards/united-states--payroll-services-for-small-business.yaml"
       }

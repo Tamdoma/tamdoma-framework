@@ -9,11 +9,9 @@ status: final
 
 1. hero
 2. services-grid
-3. trust-signals
-4. property-types
-5. local-conditions
-6. pricing-plans
-7. testimonials
-8. service-area-map
-9. faq
-10. cta-banner
+3. common-pests
+4. seasonal-activity
+5. diy-vs-professional
+6. service-area-map
+7. faq
+8. cta-contact-form

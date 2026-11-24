@@ -1,5 +1,10 @@
 routes:
   - route: /shop/sencha
+    name: Sencha
+    type: CATEGORY
+    page_type: CATEGORY
+    keyword: sencha green tea
+    tree_parent: /shop/green-tea
     page_role: offering
     pages:
       - offering/sencha

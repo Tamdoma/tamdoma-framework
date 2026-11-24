@@ -1,39 +1,31 @@
 topics:
   - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Ant control service in Buffalo
-    service: ants
-    heading_ids:
-      - 2277fbde090784c6.1
-      - 2d9d0f0c9c0d4ef3.4
-      - 303949ba6f72d634.1
-      - 303949ba6f72d634.2
-      - 33d61c2c23bc271e.1
-      - 33d61c2c23bc271e.3
-      - 373f2ffe9fe9bef7.6
-      - 45d250f09dd1943b.1
-      - 45d250f09dd1943b.13
-      - 6afdcbe046f1ac36.3
-      - 6afdcbe046f1ac36.5
-      - da7e5508c5c6b3a7.1
-      - eda1800681226fb3.1
-      - eda1800681226fb3.4
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Carpenter ants
+    topic: Ant species found around Buffalo
     service: ants
     heading_ids:
       - 2277fbde090784c6.2
-      - 303949ba6f72d634.3
+      - da7e5508c5c6b3a7.2
       - da7e5508c5c6b3a7.3
-      - da7e5508c5c6b3a7.4
       - da7e5508c5c6b3a7.7
       - da7e5508c5c6b3a7.8
-      - da7e5508c5c6b3a7.12
+      - 373f2ffe9fe9bef7.6
   - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Ant species around Buffalo homes
+    topic: Carpenter ant damage and moisture
     service: ants
     heading_ids:
-      - da7e5508c5c6b3a7.2
-      - da7e5508c5c6b3a7.9
+      - 2277fbde090784c6.1
+      - da7e5508c5c6b3a7.4
+      - da7e5508c5c6b3a7.12
+      - 303949ba6f72d634.3
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Why ants come inside and how to find the nest
+    service: ants
+    heading_ids:
+      - 45d250f09dd1943b.3
+      - 45d250f09dd1943b.5
+      - 45d250f09dd1943b.6
+      - 303949ba6f72d634.2
+      - da7e5508c5c6b3a7.10
   - read: buffalo-new-york-united-states--ant-exterminator
     topic: When to call for ant control
     service: ants
@@ -43,32 +35,23 @@ topics:
       - 6afdcbe046f1ac36.2
       - eda1800681226fb3.2
       - eda1800681226fb3.3
-      - 45d250f09dd1943b.3
   - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Ant treatment process
+    topic: Ant control process
     service: ants
     heading_ids:
+      - 33d61c2c23bc271e.1
+      - 33d61c2c23bc271e.3
       - 33d61c2c23bc271e.8
       - 33d61c2c23bc271e.9
       - 33d61c2c23bc271e.10
       - 33d61c2c23bc271e.11
-      - 33d61c2c23bc271e.12
-      - 45d250f09dd1943b.5
-      - 45d250f09dd1943b.6
       - 45d250f09dd1943b.7
       - 45d250f09dd1943b.8
       - 45d250f09dd1943b.9
-      - 45d250f09dd1943b.10
-      - 45d250f09dd1943b.11
       - da7e5508c5c6b3a7.5
-      - da7e5508c5c6b3a7.10
       - eda1800681226fb3.5
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Preventing ants
-    service: ants
-    heading_ids:
-      - 2277fbde090784c6.3
-      - 33d61c2c23bc271e.13
+      - 6afdcbe046f1ac36.3
+      - 6afdcbe046f1ac36.5
   - read: buffalo-new-york-united-states--ant-exterminator
     topic: DIY versus professional ant control
     service: ants
@@ -77,131 +60,122 @@ topics:
       - 33d61c2c23bc271e.14
       - 45d250f09dd1943b.4
   - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Safety for kids and pets
+    topic: Preventing ants
     service: ants
     heading_ids:
-      - 33d61c2c23bc271e.20
-      - 45d250f09dd1943b.12
+      - 2277fbde090784c6.3
+      - 33d61c2c23bc271e.13
+      - 45d250f09dd1943b.15
   - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Guarantee and scheduling
-    service: ants
-    heading_ids:
-      - 2d9d0f0c9c0d4ef3.3
-      - 45d250f09dd1943b.14
-      - da7e5508c5c6b3a7.6
-      - eda1800681226fb3.14
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Why choose a local ant exterminator
-    service: ants
-    heading_ids:
-      - 2d9d0f0c9c0d4ef3.2
-      - 33d61c2c23bc271e.2
-      - 33d61c2c23bc271e.16
-      - 33d61c2c23bc271e.17
-      - 33d61c2c23bc271e.18
-      - 33d61c2c23bc271e.19
-      - 6afdcbe046f1ac36.1
-      - eda1800681226fb3.7
-      - eda1800681226fb3.8
-      - eda1800681226fb3.9
-      - eda1800681226fb3.10
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Ant control for different property types
-    service: ants
-    heading_ids:
-      - eda1800681226fb3.13
-      - eda1800681226fb3.15
-      - eda1800681226fb3.16
-      - eda1800681226fb3.18
-      - 373f2ffe9fe9bef7.17
-      - 373f2ffe9fe9bef7.19
-      - 373f2ffe9fe9bef7.20
-      - 373f2ffe9fe9bef7.21
-      - 373f2ffe9fe9bef7.22
-      - 373f2ffe9fe9bef7.23
-      - 373f2ffe9fe9bef7.24
-      - 373f2ffe9fe9bef7.25
-      - 373f2ffe9fe9bef7.26
-      - 373f2ffe9fe9bef7.27
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Ant season and local climate
+    topic: Ant season in Buffalo
     service: ants
     heading_ids:
       - eda1800681226fb3.17
       - 373f2ffe9fe9bef7.12
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Ant control near you
-    service: ants
-    heading_ids:
-      - eda1800681226fb3.11
-      - eda1800681226fb3.12
-      - 2d9d0f0c9c0d4ef3.1
-      - 373f2ffe9fe9bef7.2
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Protection plans
-    service: ants
-    heading_ids:
-      - 373f2ffe9fe9bef7.13
-      - 373f2ffe9fe9bef7.14
-      - 373f2ffe9fe9bef7.15
-      - 373f2ffe9fe9bef7.16
-      - 373f2ffe9fe9bef7.18
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Other pests treated
-    heading_ids:
-      - 373f2ffe9fe9bef7.4
-      - 373f2ffe9fe9bef7.7
-      - 373f2ffe9fe9bef7.8
-      - 373f2ffe9fe9bef7.9
-      - 373f2ffe9fe9bef7.10
-      - 373f2ffe9fe9bef7.11
-      - da7e5508c5c6b3a7.11
-  - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Customer reviews
-    service: ants
-    heading_ids:
-      - 45d250f09dd1943b.2
-      - 373f2ffe9fe9bef7.5
   - read: buffalo-new-york-united-states--ant-exterminator
     topic: Ant control questions
     service: ants
     heading_ids:
       - 33d61c2c23bc271e.6
       - eda1800681226fb3.6
+      - da7e5508c5c6b3a7.9
+      - da7e5508c5c6b3a7.11
       - 373f2ffe9fe9bef7.28
+      - 45d250f09dd1943b.1
   - read: buffalo-new-york-united-states--ant-exterminator
-    topic: Free ant control estimate
+    topic: Treatment safety for kids and pets
     service: ants
     heading_ids:
-      - 6afdcbe046f1ac36.4
+      - 33d61c2c23bc271e.20
+      - 45d250f09dd1943b.12
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Follow-up visits
+    service: ants
+    heading_ids:
+      - 33d61c2c23bc271e.12
+      - eda1800681226fb3.10
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Service guarantee
+    service: ants
+    heading_ids:
+      - 2d9d0f0c9c0d4ef3.3
+      - 45d250f09dd1943b.14
+      - da7e5508c5c6b3a7.6
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Hours and response times
+    service: ants
+    heading_ids:
+      - eda1800681226fb3.8
+      - 373f2ffe9fe9bef7.3
+      - 2d9d0f0c9c0d4ef3.1
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Free estimates
+    service: ants
+    heading_ids:
       - 6afdcbe046f1ac36.6
       - da7e5508c5c6b3a7.13
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Ownership and local roots
+    service: ants
+    heading_ids:
+      - 33d61c2c23bc271e.2
+      - 33d61c2c23bc271e.16
+      - 33d61c2c23bc271e.17
+      - 33d61c2c23bc271e.18
+      - 33d61c2c23bc271e.19
+      - 6afdcbe046f1ac36.1
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Property types served
+    service: ants
+    heading_ids:
+      - eda1800681226fb3.13
+      - eda1800681226fb3.15
+      - eda1800681226fb3.16
+      - eda1800681226fb3.18
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Ant control service area
+    service: ants
+    heading_ids:
+      - 303949ba6f72d634.1
+      - eda1800681226fb3.4
+      - eda1800681226fb3.11
+      - eda1800681226fb3.12
+  - read: buffalo-new-york-united-states--ant-exterminator
+    topic: Booking an ant service visit
+    service: ants
+    heading_ids:
+      - eda1800681226fb3.14
+      - eda1800681226fb3.19
       - 33d61c2c23bc271e.15
       - 33d61c2c23bc271e.21
-      - eda1800681226fb3.19
-      - 45d250f09dd1943b.15
-      - 373f2ffe9fe9bef7.1
-      - 373f2ffe9fe9bef7.3
+      - 6afdcbe046f1ac36.4
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Bed bug treatment in Buffalo
-    service: bed-bugs
-    heading_ids:
-      - 142979006139001b.1
-      - 8027f4f656f5075f.1
-      - f1f538cd870be21c.1
-      - f1f538cd870be21c.4
-      - feea06e000049228.1
-      - feea06e000049228.12
-      - e45206efbc03d0f8.1
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Signs of bed bugs
+    topic: Signs of a bed bug infestation
     service: bed-bugs
     heading_ids:
       - 142979006139001b.6
       - 8027f4f656f5075f.5
       - f1f538cd870be21c.3
       - f1f538cd870be21c.14
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    topic: How bed bugs spread and where they hide
+    service: bed-bugs
+    heading_ids:
+      - feea06e000049228.15
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    topic: What to do if you suspect bed bugs
+    service: bed-bugs
+    heading_ids:
       - feea06e000049228.16
+      - f1f538cd870be21c.15
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    topic: Why bed bugs need professional treatment
+    service: bed-bugs
+    heading_ids:
+      - f1f538cd870be21c.2
+      - feea06e000049228.9
+      - 142979006139001b.1
+      - 8027f4f656f5075f.1
   - read: buffalo-new-york-united-states--bed-bug-exterminator
     topic: Bed bug treatment methods
     service: bed-bugs
@@ -218,179 +192,162 @@ topics:
       - 142979006139001b.3
       - 142979006139001b.4
       - 8027f4f656f5075f.2
-      - f1f538cd870be21c.5
       - feea06e000049228.7
       - feea06e000049228.14
       - feea06e000049228.17
+      - f1f538cd870be21c.1
+      - f1f538cd870be21c.5
   - read: buffalo-new-york-united-states--bed-bug-exterminator
     topic: Preventing bed bugs
     service: bed-bugs
     heading_ids:
       - 142979006139001b.7
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Safety for family and pets
+    topic: Bed bug treatment questions
+    service: bed-bugs
+    heading_ids:
+      - f1f538cd870be21c.6
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    topic: Treatment safety for kids and pets
     service: bed-bugs
     heading_ids:
       - 142979006139001b.8
       - f1f538cd870be21c.13
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Why bed bugs matter
+    topic: Follow-up visits
     service: bed-bugs
     heading_ids:
-      - f1f538cd870be21c.2
-      - feea06e000049228.15
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Why choose a local bed bug specialist
-    service: bed-bugs
-    heading_ids:
-      - 142979006139001b.2
-      - 8027f4f656f5075f.3
-      - 8027f4f656f5075f.4
-      - feea06e000049228.2
-      - feea06e000049228.8
-      - feea06e000049228.9
-      - f1f538cd870be21c.7
-      - f1f538cd870be21c.8
-      - f1f538cd870be21c.9
       - f1f538cd870be21c.10
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Urgent bed bug problems
+    topic: Discreet service
     service: bed-bugs
     heading_ids:
-      - f1f538cd870be21c.15
+      - f1f538cd870be21c.9
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Bed bug treatment for different property types
+    topic: Hours and response times
     service: bed-bugs
     heading_ids:
-      - f1f538cd870be21c.16
-      - f1f538cd870be21c.17
-      - feea06e000049228.13
+      - e45206efbc03d0f8.1
+      - f1f538cd870be21c.8
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Bed bug service areas
+    topic: Free quotes
     service: bed-bugs
     heading_ids:
-      - f1f538cd870be21c.11
-      - f1f538cd870be21c.12
-      - feea06e000049228.10
-      - feea06e000049228.11
+      - 142979006139001b.5
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    topic: Ownership and experience
+    service: bed-bugs
+    heading_ids:
+      - feea06e000049228.2
+      - feea06e000049228.8
+      - 8027f4f656f5075f.3
+      - 8027f4f656f5075f.4
+      - 142979006139001b.2
   - read: buffalo-new-york-united-states--bed-bug-exterminator
     topic: Customer reviews
     service: bed-bugs
     heading_ids:
       - 5e7a3a40272c8880.2
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Bed bug treatment questions
+    topic: Property types served
     service: bed-bugs
     heading_ids:
-      - f1f538cd870be21c.6
+      - feea06e000049228.13
+      - f1f538cd870be21c.16
+      - f1f538cd870be21c.17
   - read: buffalo-new-york-united-states--bed-bug-exterminator
-    topic: Free bed bug quote
+    topic: Bed bug service area
     service: bed-bugs
     heading_ids:
-      - 142979006139001b.5
+      - feea06e000049228.10
+      - feea06e000049228.11
+      - feea06e000049228.12
+      - f1f538cd870be21c.4
+      - f1f538cd870be21c.11
+      - f1f538cd870be21c.12
+      - feea06e000049228.1
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    topic: Things to do in Buffalo
+    heading_ids:
+      - feea06e000049228.18
+  - read: buffalo-new-york-united-states--bed-bug-exterminator
+    topic: Requesting bed bug help
+    service: bed-bugs
+    heading_ids:
       - f1f538cd870be21c.18
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Bee removal service in Buffalo
-    service: bees
-    heading_ids:
-      - 8c3d3f3e9f166335.1
-      - a46983bcb3aec739.6
-      - b65d57b3e29958bf.1
-      - e3a0f7c6e3b233f7.1
-      - efffe5d74ef69b1d.4
-      - efffe5d74ef69b1d.5
-  - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Stinging insects removed
+    topic: Stinging insect types around Buffalo
     service: bees
     heading_ids:
       - efffe5d74ef69b1d.3
+      - 6b050b007343f89b.1
+      - e3a0f7c6e3b233f7.1
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: When to call for bee removal
+    topic: Sting risks and allergies
+    service: bees
+    heading_ids:
+      - a46983bcb3aec739.1
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    topic: When to call for bee or wasp removal
     service: bees
     heading_ids:
       - 8c3d3f3e9f166335.2
       - efffe5d74ef69b1d.2
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Removing the hive at the source
+    topic: How bee and wasp nests are removed
     service: bees
     heading_ids:
       - a46983bcb3aec739.2
       - a46983bcb3aec739.3
+      - a46983bcb3aec739.6
+      - efffe5d74ef69b1d.4
+      - efffe5d74ef69b1d.5
+      - b65d57b3e29958bf.1
+      - 8c3d3f3e9f166335.1
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Honeybee colony removal
-    service: bees
-    heading_ids:
-      - feafc25e09609f5a.1
-  - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Protecting your family from stings
-    service: bees
-    heading_ids:
-      - a46983bcb3aec739.1
-  - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Benefits of professional bee removal
+    topic: Benefits of professional bee control
     service: bees
     heading_ids:
       - e3a0f7c6e3b233f7.2
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Preparing for bee treatment
+    topic: Honeybee colony removal from buildings
     service: bees
     heading_ids:
-      - 6b050b007343f89b.1
+      - feafc25e09609f5a.1
   - read: buffalo-new-york-united-states--bee-removal-near-me
     topic: Bee removal cost
     service: bees
     heading_ids:
       - b65d57b3e29958bf.2
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Why choose a local bee exterminator
+    topic: Free quotes
     service: bees
     heading_ids:
-      - a46983bcb3aec739.4
-      - efffe5d74ef69b1d.1
+      - efffe5d74ef69b1d.6
+      - a46983bcb3aec739.5
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Bee removal service area
-    service: bees
-    heading_ids:
-      - 373f2ffe9fe9bef7.1
-      - 373f2ffe9fe9bef7.2
-  - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Pest activity and local climate
+    topic: Seasonal and local nesting patterns
     service: bees
     heading_ids:
       - 373f2ffe9fe9bef7.12
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Protection plans
+    topic: Bee removal questions
     service: bees
     heading_ids:
-      - 373f2ffe9fe9bef7.13
-      - 373f2ffe9fe9bef7.14
-      - 373f2ffe9fe9bef7.15
-      - 373f2ffe9fe9bef7.16
-      - 373f2ffe9fe9bef7.18
+      - b65d57b3e29958bf.3
+      - 373f2ffe9fe9bef7.28
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Commercial stinging insect control
+    topic: Hours and response times
     service: bees
     heading_ids:
-      - 373f2ffe9fe9bef7.17
-      - 373f2ffe9fe9bef7.19
-      - 373f2ffe9fe9bef7.20
-      - 373f2ffe9fe9bef7.21
-      - 373f2ffe9fe9bef7.22
-      - 373f2ffe9fe9bef7.23
-      - 373f2ffe9fe9bef7.24
-      - 373f2ffe9fe9bef7.25
-      - 373f2ffe9fe9bef7.26
-      - 373f2ffe9fe9bef7.27
+      - e3a0f7c6e3b233f7.3
+      - 373f2ffe9fe9bef7.3
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Other pests treated
+    topic: Ownership and local roots
+    service: bees
     heading_ids:
-      - 373f2ffe9fe9bef7.4
-      - 373f2ffe9fe9bef7.6
-      - 373f2ffe9fe9bef7.7
-      - 373f2ffe9fe9bef7.8
-      - 373f2ffe9fe9bef7.9
-      - 373f2ffe9fe9bef7.10
-      - 373f2ffe9fe9bef7.11
+      - a46983bcb3aec739.4
+      - 373f2ffe9fe9bef7.2
   - read: buffalo-new-york-united-states--bee-removal-near-me
     topic: Customer reviews
     service: bees
@@ -401,125 +358,99 @@ topics:
       - feafc25e09609f5a.5
       - 373f2ffe9fe9bef7.5
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Bee removal questions
+    topic: Property types served
     service: bees
     heading_ids:
-      - b65d57b3e29958bf.3
-      - 373f2ffe9fe9bef7.28
+      - efffe5d74ef69b1d.1
+      - 373f2ffe9fe9bef7.19
+      - 373f2ffe9fe9bef7.21
+      - 373f2ffe9fe9bef7.22
+      - 373f2ffe9fe9bef7.25
+      - 373f2ffe9fe9bef7.27
   - read: buffalo-new-york-united-states--bee-removal-near-me
-    topic: Free bee removal quote
+    topic: Protection plans
     service: bees
     heading_ids:
-      - a46983bcb3aec739.5
-      - e3a0f7c6e3b233f7.3
-      - efffe5d74ef69b1d.6
-      - 373f2ffe9fe9bef7.3
+      - 373f2ffe9fe9bef7.13
+      - 373f2ffe9fe9bef7.14
+      - 373f2ffe9fe9bef7.15
+      - 373f2ffe9fe9bef7.18
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    topic: Other pests commonly treated in Buffalo
+    heading_ids:
+      - 373f2ffe9fe9bef7.4
+      - 373f2ffe9fe9bef7.6
+      - 373f2ffe9fe9bef7.9
+      - 373f2ffe9fe9bef7.10
+      - 373f2ffe9fe9bef7.11
+  - read: buffalo-new-york-united-states--bee-removal-near-me
+    topic: Bee removal service area
+    service: bees
+    heading_ids:
+      - 373f2ffe9fe9bef7.1
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Cockroach control service in Buffalo
+    topic: Cockroach control in Buffalo overview
     service: cockroaches
     heading_ids:
       - 1489b8b8434f734d.1
-      - 373f2ffe9fe9bef7.8
       - 459890c5dbd9cbec.1
       - 851a2a11438be910.1
       - 851a2a11438be910.5
-      - a87480d8d212b640.11
       - ae1876ebeafd8f38.1
       - ae1876ebeafd8f38.13
       - ddeeb3a3f8c08a94.1
+      - 373f2ffe9fe9bef7.8
+      - a87480d8d212b640.11
   - read: buffalo-new-york-united-states--cockroach-exterminator
     topic: Signs of a cockroach problem
     service: cockroaches
     heading_ids:
       - 1489b8b8434f734d.2
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Cockroach species and health risks
+    topic: Cockroach types and health risks
     service: cockroaches
     heading_ids:
       - 459890c5dbd9cbec.3
       - 851a2a11438be910.2
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Cockroach treatment process
+    topic: Common cockroach entry points
     service: cockroaches
     heading_ids:
-      - 851a2a11438be910.3
+      - ddeeb3a3f8c08a94.2
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: How cockroach treatment works
+    service: cockroaches
+    heading_ids:
+      - ddeeb3a3f8c08a94.3
       - ae1876ebeafd8f38.6
       - ae1876ebeafd8f38.7
       - ae1876ebeafd8f38.8
       - ae1876ebeafd8f38.9
       - ae1876ebeafd8f38.10
       - ae1876ebeafd8f38.11
-      - ddeeb3a3f8c08a94.3
+      - 851a2a11438be910.3
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Preparing your home for treatment
+    topic: Preparing your home for cockroach treatment
     service: cockroaches
     heading_ids:
       - 459890c5dbd9cbec.4
       - 66a8aff35ed1d71b.1
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: How cockroaches get into Buffalo homes
-    service: cockroaches
-    heading_ids:
-      - ddeeb3a3f8c08a94.2
-  - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Local climate and pest conditions
-    heading_ids:
-      - 373f2ffe9fe9bef7.12
-      - ddeeb3a3f8c08a94.4
-  - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: DIY cockroach products
+    topic: DIY cockroach killers
     service: cockroaches
     heading_ids:
       - ae1876ebeafd8f38.3
       - ae1876ebeafd8f38.4
       - ae1876ebeafd8f38.5
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Pest protection plans
+    topic: Local climate and seasonal pest activity
     heading_ids:
-      - 373f2ffe9fe9bef7.13
-      - 373f2ffe9fe9bef7.14
-      - 373f2ffe9fe9bef7.15
-      - 373f2ffe9fe9bef7.16
-      - 373f2ffe9fe9bef7.18
-      - a87480d8d212b640.4
-      - a87480d8d212b640.5
-      - a87480d8d212b640.6
+      - 373f2ffe9fe9bef7.12
+      - ddeeb3a3f8c08a94.4
       - a87480d8d212b640.7
       - a87480d8d212b640.8
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Satisfaction guarantee
-    heading_ids:
-      - 851a2a11438be910.4
-      - ae1876ebeafd8f38.14
-  - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Why choose a local exterminator
-    heading_ids:
-      - 459890c5dbd9cbec.2
-      - 373f2ffe9fe9bef7.5
-      - ae1876ebeafd8f38.2
-      - cfdd8aaace655f25.1
-      - cfdd8aaace655f25.2
-  - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Pet-friendly treatment
-    heading_ids:
-      - ae1876ebeafd8f38.12
-  - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Commercial cockroach control
-    service: cockroaches
-    heading_ids:
-      - 373f2ffe9fe9bef7.17
-      - 373f2ffe9fe9bef7.19
-      - 373f2ffe9fe9bef7.20
-      - 373f2ffe9fe9bef7.21
-      - 373f2ffe9fe9bef7.22
-      - 373f2ffe9fe9bef7.23
-      - 373f2ffe9fe9bef7.24
-      - 373f2ffe9fe9bef7.25
-      - 373f2ffe9fe9bef7.26
-      - 373f2ffe9fe9bef7.27
-      - a87480d8d212b640.9
-  - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Other pests treated
+    topic: Other pests in the Buffalo area
     heading_ids:
       - 373f2ffe9fe9bef7.1
       - 373f2ffe9fe9bef7.4
@@ -537,43 +468,78 @@ topics:
       - a87480d8d212b640.14
       - a87480d8d212b640.15
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Cockroach control FAQ
+    topic: Ongoing pest protection plans
+    heading_ids:
+      - 373f2ffe9fe9bef7.13
+      - 373f2ffe9fe9bef7.14
+      - 373f2ffe9fe9bef7.15
+      - 373f2ffe9fe9bef7.16
+      - 373f2ffe9fe9bef7.18
+      - a87480d8d212b640.4
+      - a87480d8d212b640.5
+      - a87480d8d212b640.6
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Commercial properties served
+    heading_ids:
+      - 373f2ffe9fe9bef7.17
+      - 373f2ffe9fe9bef7.19
+      - 373f2ffe9fe9bef7.20
+      - 373f2ffe9fe9bef7.21
+      - 373f2ffe9fe9bef7.22
+      - 373f2ffe9fe9bef7.23
+      - 373f2ffe9fe9bef7.24
+      - 373f2ffe9fe9bef7.25
+      - 373f2ffe9fe9bef7.26
+      - 373f2ffe9fe9bef7.27
+      - a87480d8d212b640.9
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Pet-friendly treatment
     service: cockroaches
+    heading_ids:
+      - ae1876ebeafd8f38.12
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Satisfaction guarantee
+    heading_ids:
+      - ae1876ebeafd8f38.14
+      - 851a2a11438be910.4
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Same-day service
+    heading_ids:
+      - 373f2ffe9fe9bef7.3
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Customer reviews
+    heading_ids:
+      - 373f2ffe9fe9bef7.5
+      - ae1876ebeafd8f38.2
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Why choose a cockroach exterminator
+    heading_ids:
+      - 459890c5dbd9cbec.2
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Company background and ownership
+    heading_ids:
+      - cfdd8aaace655f25.1
+      - cfdd8aaace655f25.2
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Local office and service area
+    heading_ids:
+      - 373f2ffe9fe9bef7.2
+      - a87480d8d212b640.17
+  - read: buffalo-new-york-united-states--cockroach-exterminator
+    topic: Cockroach and pest control FAQs
     heading_ids:
       - 373f2ffe9fe9bef7.28
       - a87480d8d212b640.16
       - ddeeb3a3f8c08a94.5
   - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Service area and office location
-    heading_ids:
-      - 373f2ffe9fe9bef7.2
-      - a87480d8d212b640.17
-  - read: buffalo-new-york-united-states--cockroach-exterminator
-    topic: Contact and booking
+    topic: Contact for pest help
     heading_ids:
       - 1489b8b8434f734d.3
-      - 373f2ffe9fe9bef7.3
       - 459890c5dbd9cbec.5
-      - ae1876ebeafd8f38.15
       - cfdd8aaace655f25.3
       - cfdd8aaace655f25.4
       - ddeeb3a3f8c08a94.6
-  - read: buffalo-new-york-united-states--flea-exterminator
-    topic: Flea treatment service
-    service: fleas
-    heading_ids:
-      - 0d9658bf4877667b.1
-      - 0d9658bf4877667b.2
-      - 0d9658bf4877667b.6
-      - ce2afb9509404146.1
-      - ce2afb9509404146.12
-  - read: buffalo-new-york-united-states--flea-exterminator
-    topic: Flea treatment methods
-    service: fleas
-    heading_ids:
-      - 0d9658bf4877667b.3
-      - 0d9658bf4877667b.4
-      - 0d9658bf4877667b.5
+      - ae1876ebeafd8f38.15
   - read: buffalo-new-york-united-states--flea-exterminator
     topic: Signs of fleas
     service: fleas
@@ -582,13 +548,28 @@ topics:
       - 0d9658bf4877667b.8
       - 0d9658bf4877667b.9
       - 0d9658bf4877667b.10
+      - 0d9658bf4877667b.11
   - read: buffalo-new-york-united-states--flea-exterminator
-    topic: Where fleas hide and come from
+    topic: How fleas get into the home
     service: fleas
     heading_ids:
-      - 0d9658bf4877667b.11
       - ce2afb9509404146.3
       - ce2afb9509404146.4
+  - read: buffalo-new-york-united-states--flea-exterminator
+    topic: Flea biology and health risks
+    service: fleas
+    heading_ids:
+      - 0f28483d1da39610.1
+  - read: buffalo-new-york-united-states--flea-exterminator
+    topic: Interior flea treatment methods
+    service: fleas
+    heading_ids:
+      - 0d9658bf4877667b.1
+      - 0d9658bf4877667b.2
+      - 0d9658bf4877667b.3
+      - 0d9658bf4877667b.4
+      - 0d9658bf4877667b.5
+      - 0d9658bf4877667b.6
   - read: buffalo-new-york-united-states--flea-exterminator
     topic: Flea treatment process
     service: fleas
@@ -596,6 +577,7 @@ topics:
       - 0d9658bf4877667b.15
       - 0d9658bf4877667b.16
       - 0d9658bf4877667b.17
+      - ce2afb9509404146.1
       - ce2afb9509404146.5
       - ce2afb9509404146.6
       - ce2afb9509404146.7
@@ -603,92 +585,169 @@ topics:
       - ce2afb9509404146.9
       - ce2afb9509404146.10
       - ce2afb9509404146.11
+      - ce2afb9509404146.12
   - read: buffalo-new-york-united-states--flea-exterminator
     topic: Preparing for flea treatment
     service: fleas
     heading_ids:
       - 0f28483d1da39610.1
   - read: buffalo-new-york-united-states--flea-exterminator
-    topic: Why choose a professional flea exterminator
+    topic: Preventing fleas
     service: fleas
     heading_ids:
-      - 0d9658bf4877667b.12
-      - 0d9658bf4877667b.13
-      - 0d9658bf4877667b.14
-      - ce2afb9509404146.2
-      - ce2afb9509404146.13
+      - ce2afb9509404146.14
   - read: buffalo-new-york-united-states--flea-exterminator
     topic: Flea control questions
     service: fleas
     heading_ids:
       - 0d9658bf4877667b.18
   - read: buffalo-new-york-united-states--flea-exterminator
-    topic: Schedule flea treatment
+    topic: Service guarantee
     service: fleas
     heading_ids:
-      - ce2afb9509404146.14
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito control service in Buffalo
-    service: mosquitoes
+      - ce2afb9509404146.13
+  - read: buffalo-new-york-united-states--flea-exterminator
+    topic: Provider credentials and differentiators
+    service: fleas
     heading_ids:
-      - 11658cda100d00e2.1
-      - 11658cda100d00e2.3
-      - 11658cda100d00e2.14
-      - 4fd00a767f0d5b93.3
-      - 4fd00a767f0d5b93.5
-      - 9a2b53b96ac02290.1
-      - c51afe5f536e8904.1
-      - c51afe5f536e8904.2
-      - c51afe5f536e8904.25
-      - cc03718410c96352.6
-      - e97485f129e1c28b.1
+      - 0d9658bf4877667b.12
+      - 0d9658bf4877667b.13
+      - 0d9658bf4877667b.14
+      - ce2afb9509404146.2
   - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Why professional mosquito control
+    topic: Why mosquito control matters
     service: mosquitoes
     heading_ids:
       - 4fd00a767f0d5b93.2
-      - e97485f129e1c28b.2
       - 11658cda100d00e2.11
-      - 11658cda100d00e2.12
-      - 11658cda100d00e2.13
+      - e97485f129e1c28b.2
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Mosquito breeding sites
+    service: mosquitoes
+    heading_ids:
+      - 9a2b53b96ac02290.2
+      - 9a2b53b96ac02290.3
+      - e97485f129e1c28b.5
+      - e97485f129e1c28b.13
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Local conditions and mosquito season
+    service: mosquitoes
+    heading_ids:
+      - 9a2b53b96ac02290.4
+      - 373f2ffe9fe9bef7.12
+      - c51afe5f536e8904.22
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Signs of a mosquito problem
+    service: mosquitoes
+    heading_ids:
+      - e97485f129e1c28b.11
+      - e97485f129e1c28b.12
+      - e97485f129e1c28b.14
+      - e97485f129e1c28b.15
   - read: buffalo-new-york-united-states--mosquito-control-near-me
     topic: Mosquito treatment options
     service: mosquitoes
     heading_ids:
       - e97485f129e1c28b.3
       - e97485f129e1c28b.4
-      - e97485f129e1c28b.5
       - e97485f129e1c28b.6
-      - 11658cda100d00e2.7
       - 11658cda100d00e2.8
-      - c51afe5f536e8904.19
       - cb8fe8062c197344.6
   - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito plans and one-time treatments
+    topic: How a mosquito service visit works
+    service: mosquitoes
+    heading_ids:
+      - c51afe5f536e8904.18
+      - e97485f129e1c28b.19
+      - e97485f129e1c28b.20
+      - e97485f129e1c28b.21
+      - e97485f129e1c28b.22
+      - cb8fe8062c197344.7
+      - cb8fe8062c197344.11
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Results timing and how long treatment lasts
+    service: mosquitoes
+    heading_ids:
+      - c51afe5f536e8904.15
+      - c51afe5f536e8904.17
+      - cb8fe8062c197344.8
+      - cb8fe8062c197344.15
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Rain and mosquito treatment
+    service: mosquitoes
+    heading_ids:
+      - c51afe5f536e8904.20
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Treatment safety for kids, pets and plants
+    service: mosquitoes
+    heading_ids:
+      - c51afe5f536e8904.16
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Natural treatment options
+    service: mosquitoes
+    heading_ids:
+      - 11658cda100d00e2.7
+      - c51afe5f536e8904.19
+      - b045f91ae3c03cbf.5
+      - c51afe5f536e8904.10
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Street spraying versus yard treatment
+    service: mosquitoes
+    heading_ids:
+      - 11658cda100d00e2.12
+      - 11658cda100d00e2.13
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Mosquito control cost
+    service: mosquitoes
+    heading_ids:
+      - 11658cda100d00e2.6
+      - c51afe5f536e8904.14
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Recurring treatment plans
     service: mosquitoes
     heading_ids:
       - e97485f129e1c28b.7
       - e97485f129e1c28b.8
-      - e97485f129e1c28b.9
-      - c51afe5f536e8904.23
+      - e97485f129e1c28b.10
+      - c51afe5f536e8904.7
       - aa8d36964024b404.14
       - aa8d36964024b404.15
-      - aa8d36964024b404.16
-      - cb8fe8062c197344.11
-      - 373f2ffe9fe9bef7.13
-      - 373f2ffe9fe9bef7.14
-      - 373f2ffe9fe9bef7.15
-      - 373f2ffe9fe9bef7.16
-      - 373f2ffe9fe9bef7.18
   - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito and tick control bundle
+    topic: One-time event treatments
     service: mosquitoes
     heading_ids:
-      - e97485f129e1c28b.10
-      - cb8fe8062c197344.4
+      - e97485f129e1c28b.9
+      - aa8d36964024b404.16
+      - c51afe5f536e8904.23
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Discounts and offers
+    service: mosquitoes
+    heading_ids:
+      - c51afe5f536e8904.4
+      - c51afe5f536e8904.5
+      - aa8d36964024b404.6
+      - aa8d36964024b404.7
+      - aa8d36964024b404.8
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Contract terms
+    service: mosquitoes
+    heading_ids:
+      - b045f91ae3c03cbf.3
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Service guarantee
+    service: mosquitoes
+    heading_ids:
+      - 11658cda100d00e2.2
+      - aa8d36964024b404.2
+      - aa8d36964024b404.3
+      - b045f91ae3c03cbf.4
+      - cc03718410c96352.10
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Tick control
+    service: mosquitoes
+    heading_ids:
       - b045f91ae3c03cbf.1
       - b045f91ae3c03cbf.2
-      - b045f91ae3c03cbf.6
       - b045f91ae3c03cbf.9
       - b045f91ae3c03cbf.10
       - b045f91ae3c03cbf.11
@@ -700,203 +759,88 @@ topics:
       - b045f91ae3c03cbf.17
       - b045f91ae3c03cbf.18
       - b045f91ae3c03cbf.19
-      - b045f91ae3c03cbf.21
+      - cb8fe8062c197344.4
   - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito breeding sites and signs
-    service: mosquitoes
+    topic: Other pests covered
     heading_ids:
-      - 9a2b53b96ac02290.2
-      - 9a2b53b96ac02290.3
-      - e97485f129e1c28b.11
-      - e97485f129e1c28b.12
-      - e97485f129e1c28b.13
-      - e97485f129e1c28b.14
-      - e97485f129e1c28b.15
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito season in Buffalo
-    service: mosquitoes
-    heading_ids:
-      - 9a2b53b96ac02290.4
-      - c51afe5f536e8904.22
-      - aa8d36964024b404.9
-      - 373f2ffe9fe9bef7.12
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: How mosquito service works
-    service: mosquitoes
-    heading_ids:
-      - c51afe5f536e8904.15
-      - c51afe5f536e8904.17
-      - c51afe5f536e8904.18
-      - c51afe5f536e8904.20
-      - e97485f129e1c28b.19
-      - e97485f129e1c28b.20
-      - e97485f129e1c28b.21
-      - e97485f129e1c28b.22
-      - cb8fe8062c197344.7
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito control cost
-    service: mosquitoes
-    heading_ids:
-      - 11658cda100d00e2.6
-      - c51afe5f536e8904.14
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Safety of mosquito treatments
-    service: mosquitoes
-    heading_ids:
-      - c51afe5f536e8904.16
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Satisfaction guarantee
-    service: mosquitoes
-    heading_ids:
-      - 11658cda100d00e2.2
-      - aa8d36964024b404.3
-      - b045f91ae3c03cbf.4
-      - 2d9d0f0c9c0d4ef3.3
-      - cc03718410c96352.10
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Why choose a local mosquito service
-    service: mosquitoes
-    heading_ids:
-      - 11658cda100d00e2.4
-      - 11658cda100d00e2.5
-      - c51afe5f536e8904.9
-      - c51afe5f536e8904.10
-      - c51afe5f536e8904.11
-      - cb8fe8062c197344.8
-      - cb8fe8062c197344.9
-      - cb8fe8062c197344.10
-      - cb8fe8062c197344.12
-      - b045f91ae3c03cbf.3
-      - b045f91ae3c03cbf.5
-      - aa8d36964024b404.2
-      - aa8d36964024b404.4
-      - 2d9d0f0c9c0d4ef3.2
-      - e97485f129e1c28b.16
-      - e97485f129e1c28b.17
-      - e97485f129e1c28b.18
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Commercial and HOA mosquito control
-    service: mosquitoes
-    heading_ids:
-      - 11658cda100d00e2.9
-      - 11658cda100d00e2.10
-      - 373f2ffe9fe9bef7.17
-      - 373f2ffe9fe9bef7.19
-      - 373f2ffe9fe9bef7.20
-      - 373f2ffe9fe9bef7.21
-      - 373f2ffe9fe9bef7.22
-      - 373f2ffe9fe9bef7.23
-      - 373f2ffe9fe9bef7.24
-      - 373f2ffe9fe9bef7.25
-      - 373f2ffe9fe9bef7.26
-      - 373f2ffe9fe9bef7.27
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito offers and discounts
-    service: mosquitoes
-    heading_ids:
-      - c51afe5f536e8904.4
-      - c51afe5f536e8904.5
-      - c51afe5f536e8904.6
-      - c51afe5f536e8904.7
-      - aa8d36964024b404.6
-      - aa8d36964024b404.7
-      - aa8d36964024b404.8
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Other pests treated
-    heading_ids:
-      - c51afe5f536e8904.3
-      - cb8fe8062c197344.3
-      - cb8fe8062c197344.5
-      - cc03718410c96352.4
-      - cc03718410c96352.5
-      - cc03718410c96352.7
-      - cc03718410c96352.8
-      - cc03718410c96352.9
       - aa8d36964024b404.11
       - aa8d36964024b404.12
       - aa8d36964024b404.13
       - aa8d36964024b404.17
-      - b045f91ae3c03cbf.7
-      - 373f2ffe9fe9bef7.4
-      - 373f2ffe9fe9bef7.6
-      - 373f2ffe9fe9bef7.7
-      - 373f2ffe9fe9bef7.8
-      - 373f2ffe9fe9bef7.9
-      - 373f2ffe9fe9bef7.10
-      - 373f2ffe9fe9bef7.11
+      - c51afe5f536e8904.3
+      - cb8fe8062c197344.5
+      - cb8fe8062c197344.3
+      - cc03718410c96352.4
   - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Mosquito control near you
+    topic: Property types served
     service: mosquitoes
     heading_ids:
-      - cb8fe8062c197344.2
-      - c51afe5f536e8904.8
-      - c51afe5f536e8904.24
-      - 2d9d0f0c9c0d4ef3.1
-      - 373f2ffe9fe9bef7.1
-      - 373f2ffe9fe9bef7.2
+      - 11658cda100d00e2.9
+      - 11658cda100d00e2.10
+      - c51afe5f536e8904.2
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Ownership and local roots
+    service: mosquitoes
+    heading_ids:
+      - cb8fe8062c197344.10
+      - c51afe5f536e8904.9
+      - 11658cda100d00e2.4
+      - cb8fe8062c197344.12
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Provider differentiators
+    service: mosquitoes
+    heading_ids:
+      - 11658cda100d00e2.5
+      - c51afe5f536e8904.21
+      - c51afe5f536e8904.11
+      - cb8fe8062c197344.9
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Hours and response times
+    service: mosquitoes
+    heading_ids:
+      - aa8d36964024b404.4
+      - 373f2ffe9fe9bef7.3
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Free quotes
+    service: mosquitoes
+    heading_ids:
+      - 4fd00a767f0d5b93.6
+      - cb8fe8062c197344.13
+      - cb8fe8062c197344.14
+      - b045f91ae3c03cbf.6
   - read: buffalo-new-york-united-states--mosquito-control-near-me
     topic: Customer reviews
     service: mosquitoes
     heading_ids:
       - b045f91ae3c03cbf.8
       - c51afe5f536e8904.12
-      - 373f2ffe9fe9bef7.5
+  - read: buffalo-new-york-united-states--mosquito-control-near-me
+    topic: Mosquito control service area
+    service: mosquitoes
+    heading_ids:
+      - cb8fe8062c197344.2
+      - c51afe5f536e8904.8
+      - aa8d36964024b404.9
+      - 4fd00a767f0d5b93.5
   - read: buffalo-new-york-united-states--mosquito-control-near-me
     topic: Mosquito control questions
     service: mosquitoes
     heading_ids:
       - c51afe5f536e8904.13
-      - c51afe5f536e8904.21
-      - e97485f129e1c28b.23
-      - cb8fe8062c197344.16
       - 9a2b53b96ac02290.5
-      - 373f2ffe9fe9bef7.28
-  - read: buffalo-new-york-united-states--mosquito-control-near-me
-    topic: Free mosquito control quote
-    service: mosquitoes
-    heading_ids:
-      - 4fd00a767f0d5b93.4
-      - 4fd00a767f0d5b93.6
-      - cb8fe8062c197344.13
-      - cb8fe8062c197344.14
-      - cb8fe8062c197344.15
-      - 9a2b53b96ac02290.6
-      - aa8d36964024b404.19
-      - cc03718410c96352.11
-      - 373f2ffe9fe9bef7.3
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Mouse control service in Buffalo
-    service: mice
-    heading_ids:
-      - eaf520fc2b9b4a92.1
-      - eaf520fc2b9b4a92.3
-      - eaf520fc2b9b4a92.19
-      - 9469f52cd1e122b3.1
-      - 9469f52cd1e122b3.4
-      - 2e389ff86aa07938.1
-      - ea1689c1f8e82540.1
-      - ea1689c1f8e82540.6
-      - f1f52d7972b31bb3.1
-      - f1f52d7972b31bb3.2
-      - f1f52d7972b31bb3.23
-      - 3f67aa69d95783fd.1
-      - 3f67aa69d95783fd.4
-      - 373f2ffe9fe9bef7.9
-      - 7ae6c870f3a094f9.5
-      - d229a9e39399c628.1
-      - d229a9e39399c628.3
+      - cb8fe8062c197344.16
+      - e97485f129e1c28b.23
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
     topic: Signs of mice
     service: mice
     heading_ids:
       - eaf520fc2b9b4a92.2
-      - 2e389ff86aa07938.3
-      - 2e389ff86aa07938.16
       - e03b96a4aa8e0036.5
       - f1f52d7972b31bb3.16
-      - f1f52d7972b31bb3.18
+      - 2e389ff86aa07938.16
+      - 2e389ff86aa07938.3
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Identifying the rodent
+    topic: Identifying the mouse or rodent
     service: mice
     heading_ids:
       - eaf520fc2b9b4a92.4
@@ -911,9 +855,15 @@ topics:
       - 2e389ff86aa07938.4
       - 2e389ff86aa07938.5
       - 2e389ff86aa07938.12
-      - 373f2ffe9fe9bef7.12
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Where mice live in the house
+    topic: Mouse entry points
+    service: mice
+    heading_ids:
+      - 9469f52cd1e122b3.3
+      - 2e389ff86aa07938.6
+      - 2e389ff86aa07938.13
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Where mice live in a house
     service: mice
     heading_ids:
       - eaf520fc2b9b4a92.6
@@ -922,21 +872,8 @@ topics:
       - eaf520fc2b9b4a92.9
       - eaf520fc2b9b4a92.10
       - eaf520fc2b9b4a92.11
-      - 2e389ff86aa07938.13
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Entry points and sealing
-    service: mice
-    heading_ids:
-      - 2e389ff86aa07938.6
-      - 2e389ff86aa07938.9
-      - 2e389ff86aa07938.10
-      - 9469f52cd1e122b3.2
-      - 9469f52cd1e122b3.3
-      - ea1689c1f8e82540.2
-      - f1f52d7972b31bb3.15
-      - f1f52d7972b31bb3.20
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Why DIY mouse traps fail
+    topic: Why DIY traps fail
     service: mice
     heading_ids:
       - eaf520fc2b9b4a92.12
@@ -951,14 +888,40 @@ topics:
       - eaf520fc2b9b4a92.16
       - eaf520fc2b9b4a92.17
       - e03b96a4aa8e0036.2
-      - d229a9e39399c628.2
+      - ea1689c1f8e82540.2
+      - 9469f52cd1e122b3.1
+      - 9469f52cd1e122b3.2
+      - f1f52d7972b31bb3.15
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Mice and health
+    topic: Keeping mice out for good
+    service: mice
+    heading_ids:
+      - 2e389ff86aa07938.9
+      - 2e389ff86aa07938.10
+      - f1f52d7972b31bb3.20
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Mice and health risks
     service: mice
     heading_ids:
       - eaf520fc2b9b4a92.18
-      - eaf520fc2b9b4a92.20
       - f1f52d7972b31bb3.17
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Cleaning up after mice safely
+    service: mice
+    heading_ids:
+      - eaf520fc2b9b4a92.20
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: What to do after seeing a mouse
+    service: mice
+    heading_ids:
+      - f1f52d7972b31bb3.18
+      - 2e389ff86aa07938.7
+      - eaf520fc2b9b4a92.23
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Preparing for mouse control
+    service: mice
+    heading_ids:
+      - 2e389ff86aa07938.14
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
     topic: Mouse removal cost
     service: mice
@@ -967,90 +930,56 @@ topics:
       - f1f52d7972b31bb3.12
       - f1f52d7972b31bb3.21
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Mouse control for different property types
-    service: mice
-    heading_ids:
-      - eaf520fc2b9b4a92.22
-      - 373f2ffe9fe9bef7.17
-      - 373f2ffe9fe9bef7.19
-      - 373f2ffe9fe9bef7.20
-      - 373f2ffe9fe9bef7.21
-      - 373f2ffe9fe9bef7.22
-      - 373f2ffe9fe9bef7.23
-      - 373f2ffe9fe9bef7.24
-      - 373f2ffe9fe9bef7.25
-      - 373f2ffe9fe9bef7.26
-      - 373f2ffe9fe9bef7.27
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Safety for family and pets
+    topic: Treatment safety and rodenticide use
     service: mice
     heading_ids:
       - 2e389ff86aa07938.15
       - f1f52d7972b31bb3.19
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Preparing for mouse control
+    topic: Ongoing prevention plans
     service: mice
     heading_ids:
-      - 2e389ff86aa07938.14
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Ongoing rodent prevention plans
-    service: mice
-    heading_ids:
-      - f1f52d7972b31bb3.6
       - f1f52d7972b31bb3.14
-      - 373f2ffe9fe9bef7.13
-      - 373f2ffe9fe9bef7.14
-      - 373f2ffe9fe9bef7.15
-      - 373f2ffe9fe9bef7.16
-      - 373f2ffe9fe9bef7.18
+      - f1f52d7972b31bb3.6
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Why choose a local mouse exterminator
-    service: mice
-    heading_ids:
-      - ea1689c1f8e82540.3
-      - ea1689c1f8e82540.7
-      - e03b96a4aa8e0036.3
-      - e03b96a4aa8e0036.4
-      - 3f67aa69d95783fd.2
-      - 7ae6c870f3a094f9.6
-      - 7ae6c870f3a094f9.7
-      - f1f52d7972b31bb3.9
-      - 43b17600cfe4400e.5
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Calling a mouse exterminator near you
-    service: mice
-    heading_ids:
-      - eaf520fc2b9b4a92.23
-      - 2e389ff86aa07938.7
-      - 2e389ff86aa07938.11
-      - f1f52d7972b31bb3.8
-      - 43b17600cfe4400e.1
-      - 373f2ffe9fe9bef7.1
-      - 373f2ffe9fe9bef7.2
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Other pests treated
-    heading_ids:
-      - 43b17600cfe4400e.3
-      - 43b17600cfe4400e.4
-      - 7ae6c870f3a094f9.1
-      - 7ae6c870f3a094f9.2
-      - 7ae6c870f3a094f9.3
-      - 7ae6c870f3a094f9.4
-      - 7ae6c870f3a094f9.8
-      - f1f52d7972b31bb3.3
-      - 373f2ffe9fe9bef7.4
-      - 373f2ffe9fe9bef7.6
-      - 373f2ffe9fe9bef7.7
-      - 373f2ffe9fe9bef7.8
-      - 373f2ffe9fe9bef7.10
-      - 373f2ffe9fe9bef7.11
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Mouse control offers
+    topic: Discounts and offers
     service: mice
     heading_ids:
       - f1f52d7972b31bb3.4
       - f1f52d7972b31bb3.5
       - f1f52d7972b31bb3.7
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Service guarantee
+    service: mice
+    heading_ids:
+      - 7ae6c870f3a094f9.6
+      - 43b17600cfe4400e.5
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Free estimates
+    service: mice
+    heading_ids:
+      - 3f67aa69d95783fd.3
+      - 7ae6c870f3a094f9.1
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Hours and response times
+    service: mice
+    heading_ids:
+      - 373f2ffe9fe9bef7.3
+      - d229a9e39399c628.2
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Ownership and experience
+    service: mice
+    heading_ids:
+      - ea1689c1f8e82540.3
+      - e03b96a4aa8e0036.3
+      - e03b96a4aa8e0036.4
+      - 3f67aa69d95783fd.2
+      - 7ae6c870f3a094f9.7
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Property types served
+    service: mice
+    heading_ids:
+      - eaf520fc2b9b4a92.22
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
     topic: Customer reviews
     service: mice
@@ -1058,44 +987,37 @@ topics:
       - f1f52d7972b31bb3.10
       - 373f2ffe9fe9bef7.5
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Other common pests in Buffalo
+    heading_ids:
+      - 43b17600cfe4400e.3
+      - 43b17600cfe4400e.4
+      - 373f2ffe9fe9bef7.4
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    topic: Mouse control service area
+    service: mice
+    heading_ids:
+      - 2e389ff86aa07938.11
+      - 3f67aa69d95783fd.1
+      - ea1689c1f8e82540.1
+      - f1f52d7972b31bb3.8
+  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
     topic: Mouse control questions
     service: mice
     heading_ids:
-      - eaf520fc2b9b4a92.24
       - 2e389ff86aa07938.8
+      - eaf520fc2b9b4a92.24
       - f1f52d7972b31bb3.11
-      - 373f2ffe9fe9bef7.28
-  - read: buffalo-new-york-united-states--mouse-exterminator-near-me
-    topic: Free mouse control consultation
-    service: mice
-    heading_ids:
-      - 3f67aa69d95783fd.3
-      - 43b17600cfe4400e.6
-      - 373f2ffe9fe9bef7.3
-      - e03b96a4aa8e0036.1
   - read: buffalo-new-york-united-states--pest-control
-    topic: Pest control services in Buffalo
+    topic: Common pests in Buffalo
     heading_ids:
-      - 373f2ffe9fe9bef7.1
-      - a87480d8d212b640.1
-      - a87480d8d212b640.2
-      - a87480d8d212b640.3
-      - a87480d8d212b640.10
-      - bd278e4e9f0f4b63.2
-      - 9309292f14854efb.1
-      - 9309292f14854efb.14
-      - 2d9d0f0c9c0d4ef3.2
-  - read: buffalo-new-york-united-states--pest-control
-    topic: Pests treated
-    heading_ids:
+      - 43b17600cfe4400e.3
+      - 43b17600cfe4400e.4
       - 373f2ffe9fe9bef7.4
       - 373f2ffe9fe9bef7.6
       - 373f2ffe9fe9bef7.7
       - 373f2ffe9fe9bef7.8
       - 373f2ffe9fe9bef7.9
       - 373f2ffe9fe9bef7.10
-      - 43b17600cfe4400e.3
-      - 43b17600cfe4400e.4
       - 9309292f14854efb.5
       - 9309292f14854efb.6
       - 9309292f14854efb.7
@@ -1104,13 +1026,21 @@ topics:
       - a87480d8d212b640.14
       - 2d9d0f0c9c0d4ef3.4
   - read: buffalo-new-york-united-states--pest-control
-    topic: Pest seasons and local climate
+    topic: Climate and seasonal pests in Buffalo
     heading_ids:
       - 373f2ffe9fe9bef7.12
       - a87480d8d212b640.7
       - a87480d8d212b640.8
   - read: buffalo-new-york-united-states--pest-control
-    topic: Pest protection plans
+    topic: Store-bought treatments versus professional service
+    heading_ids:
+      - 2d9d0f0c9c0d4ef3.2
+  - read: buffalo-new-york-united-states--pest-control
+    topic: Pest advice from local experts
+    heading_ids:
+      - 9309292f14854efb.16
+  - read: buffalo-new-york-united-states--pest-control
+    topic: Recurring protection plans
     heading_ids:
       - 373f2ffe9fe9bef7.13
       - 373f2ffe9fe9bef7.14
@@ -1119,9 +1049,12 @@ topics:
       - 373f2ffe9fe9bef7.18
       - a87480d8d212b640.4
       - a87480d8d212b640.5
+  - read: buffalo-new-york-united-states--pest-control
+    topic: One-time pest control
+    heading_ids:
       - a87480d8d212b640.6
   - read: buffalo-new-york-united-states--pest-control
-    topic: Commercial pest control
+    topic: Commercial property types served
     heading_ids:
       - 373f2ffe9fe9bef7.17
       - 373f2ffe9fe9bef7.19
@@ -1135,26 +1068,33 @@ topics:
       - 373f2ffe9fe9bef7.27
       - a87480d8d212b640.9
   - read: buffalo-new-york-united-states--pest-control
-    topic: Local experience and ownership
+    topic: Service guarantee
     heading_ids:
+      - 2d9d0f0c9c0d4ef3.3
+      - 43b17600cfe4400e.5
+      - 43b17600cfe4400e.6
+  - read: buffalo-new-york-united-states--pest-control
+    topic: Ownership and years in business
+    heading_ids:
+      - 9309292f14854efb.1
       - 9309292f14854efb.2
       - 9309292f14854efb.3
-      - 9309292f14854efb.4
-      - 9309292f14854efb.16
-      - 9309292f14854efb.18
+      - 9309292f14854efb.14
       - bd278e4e9f0f4b63.1
       - bd278e4e9f0f4b63.3
       - cfdd8aaace655f25.1
       - cfdd8aaace655f25.2
   - read: buffalo-new-york-united-states--pest-control
-    topic: Service guarantee
+    topic: Local expertise
     heading_ids:
-      - 2d9d0f0c9c0d4ef3.3
-      - 43b17600cfe4400e.5
+      - 9309292f14854efb.4
+      - bd278e4e9f0f4b63.2
+      - 373f2ffe9fe9bef7.1
+      - a87480d8d212b640.1
+      - a87480d8d212b640.3
   - read: buffalo-new-york-united-states--pest-control
     topic: Customer reviews
     heading_ids:
-      - 373f2ffe9fe9bef7.5
       - 9309292f14854efb.8
       - 9309292f14854efb.9
       - 9309292f14854efb.10
@@ -1162,51 +1102,44 @@ topics:
       - 9309292f14854efb.12
       - 9309292f14854efb.13
       - 9309292f14854efb.15
+      - 373f2ffe9fe9bef7.5
   - read: buffalo-new-york-united-states--pest-control
-    topic: Service area and office
+    topic: Hours and response times
     heading_ids:
-      - 373f2ffe9fe9bef7.2
-      - 9309292f14854efb.17
-      - a87480d8d212b640.17
+      - 373f2ffe9fe9bef7.3
+      - 9309292f14854efb.18
       - 2d9d0f0c9c0d4ef3.1
-      - 43b17600cfe4400e.1
+  - read: buffalo-new-york-united-states--pest-control
+    topic: Pest control service area
+    heading_ids:
+      - 9309292f14854efb.17
+      - a87480d8d212b640.2
+      - a87480d8d212b640.10
+      - 373f2ffe9fe9bef7.2
   - read: buffalo-new-york-united-states--pest-control
     topic: Pest control questions
     heading_ids:
       - 373f2ffe9fe9bef7.28
       - a87480d8d212b640.16
   - read: buffalo-new-york-united-states--pest-control
-    topic: Schedule pest control
+    topic: Contacting for pest help
     heading_ids:
-      - 373f2ffe9fe9bef7.3
       - bd278e4e9f0f4b63.4
       - cfdd8aaace655f25.3
       - cfdd8aaace655f25.4
-      - 43b17600cfe4400e.2
-      - 43b17600cfe4400e.6
+      - a87480d8d212b640.17
   - read: buffalo-new-york-united-states--pest-control
     topic: Termite control service
     heading_ids:
       - 373f2ffe9fe9bef7.11
+      - 373f2ffe9fe9bef7.16
       - a87480d8d212b640.13
   - read: buffalo-new-york-united-states--pest-control
     topic: Wasp removal service
     heading_ids:
       - a87480d8d212b640.15
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Rat control service in Buffalo
-    service: rats
-    heading_ids:
-      - 3f67aa69d95783fd.1
-      - 3f67aa69d95783fd.4
-      - 426cb99d4d9077a9.1
-      - ad514057ee043123.1
-      - ad514057ee043123.3
-      - ad514057ee043123.6
-      - d229a9e39399c628.1
-      - d229a9e39399c628.3
-  - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Why Buffalo homes get rats
+    topic: Why Buffalo homes get rodents
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.2
@@ -1217,19 +1150,14 @@ topics:
       - 426cb99d4d9077a9.37
       - 426cb99d4d9077a9.40
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Weather and rodent season
-    service: rats
-    heading_ids:
-      - 426cb99d4d9077a9.32
-      - 426cb99d4d9077a9.36
-  - read: buffalo-new-york-united-states--rat-exterminator
     topic: Signs of rats
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.8
       - e03b96a4aa8e0036.5
+      - e03b96a4aa8e0036.1
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Rodent types
+    topic: Rodent species in the area
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.9
@@ -1239,6 +1167,12 @@ topics:
       - 426cb99d4d9077a9.38
       - 426cb99d4d9077a9.39
       - bc025591880c9653.1
+  - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Weather and seasonal rodent activity
+    service: rats
+    heading_ids:
+      - 426cb99d4d9077a9.32
+      - 426cb99d4d9077a9.36
   - read: buffalo-new-york-united-states--rat-exterminator
     topic: Rat removal process
     service: rats
@@ -1250,74 +1184,113 @@ topics:
       - 426cb99d4d9077a9.19
       - 426cb99d4d9077a9.20
       - 426cb99d4d9077a9.21
-      - 426cb99d4d9077a9.23
-      - 426cb99d4d9077a9.25
       - e03b96a4aa8e0036.2
-      - d229a9e39399c628.2
+      - ad514057ee043123.3
+      - 426cb99d4d9077a9.1
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Why bait alone is not enough
+    topic: Why exclusion beats bait alone
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.33
+      - 426cb99d4d9077a9.25
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Where rats are removed from
+    topic: Where rodents are found in homes
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.16
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Emergency rat removal
+    topic: Preparing for rat treatment
     service: rats
     heading_ids:
-      - 426cb99d4d9077a9.17
-      - 426cb99d4d9077a9.27
+      - bc025591880c9653.1
   - read: buffalo-new-york-united-states--rat-exterminator
     topic: Rat control cost
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.22
-      - 426cb99d4d9077a9.26
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Why choose a local rat exterminator
+    topic: Free estimates
+    service: rats
+    heading_ids:
+      - 426cb99d4d9077a9.26
+      - 3f67aa69d95783fd.3
+      - ad514057ee043123.5
+  - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Emergency rodent removal
+    service: rats
+    heading_ids:
+      - 426cb99d4d9077a9.17
+      - 426cb99d4d9077a9.27
+  - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Inspection before treatment
+    service: rats
+    heading_ids:
+      - 426cb99d4d9077a9.23
+  - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Licensing and insurance
+    service: rats
+    heading_ids:
+      - 426cb99d4d9077a9.28
+  - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Treatment safety for kids and pets
+    service: rats
+    heading_ids:
+      - 426cb99d4d9077a9.29
+  - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Service guarantee
+    service: rats
+    heading_ids:
+      - 426cb99d4d9077a9.30
+  - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Local team and experience
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.7
       - 426cb99d4d9077a9.24
-      - 426cb99d4d9077a9.28
-      - 426cb99d4d9077a9.29
-      - 426cb99d4d9077a9.30
       - 426cb99d4d9077a9.31
       - ad514057ee043123.2
       - e03b96a4aa8e0036.3
       - e03b96a4aa8e0036.4
       - 3f67aa69d95783fd.2
   - read: buffalo-new-york-united-states--rat-exterminator
+    topic: Property types served
+    service: rats
+    heading_ids:
+      - ad514057ee043123.1
+  - read: buffalo-new-york-united-states--rat-exterminator
     topic: Rat control service area
     service: rats
     heading_ids:
       - 426cb99d4d9077a9.34
       - 426cb99d4d9077a9.35
+      - ad514057ee043123.6
+      - 3f67aa69d95783fd.1
+      - 3f67aa69d95783fd.4
   - read: buffalo-new-york-united-states--rat-exterminator
-    topic: Free rat control quote
+    topic: Contacting a rodent exterminator
     service: rats
     heading_ids:
-      - 3f67aa69d95783fd.3
+      - d229a9e39399c628.1
+      - d229a9e39399c628.2
+      - d229a9e39399c628.3
       - ad514057ee043123.4
-      - ad514057ee043123.5
-      - e03b96a4aa8e0036.1
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Rodent removal service overview
+    topic: Rodent control overview
     service: rodents
     heading_ids:
       - 2e389ff86aa07938.1
       - 3f67aa69d95783fd.1
       - 3f67aa69d95783fd.4
       - 426cb99d4d9077a9.1
-      - ad514057ee043123.1
       - ad514057ee043123.3
       - ad514057ee043123.6
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Risks of leaving a rodent problem untreated
+    service: rodents
+    heading_ids:
       - e03b96a4aa8e0036.1
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Signs of a rodent problem
+    topic: Signs of rodent activity
     service: rodents
     heading_ids:
       - 2e389ff86aa07938.3
@@ -1325,7 +1298,7 @@ topics:
       - 426cb99d4d9077a9.8
       - e03b96a4aa8e0036.5
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Identifying the rodent
+    topic: Identifying the rodent species
     service: rodents
     heading_ids:
       - 2e389ff86aa07938.2
@@ -1334,9 +1307,8 @@ topics:
       - 426cb99d4d9077a9.11
       - 426cb99d4d9077a9.12
       - 426cb99d4d9077a9.38
-      - 426cb99d4d9077a9.39
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Why Buffalo homes get rodents
+    topic: Buffalo housing and local conditions that invite rodents
     service: rodents
     heading_ids:
       - 2e389ff86aa07938.4
@@ -1349,7 +1321,7 @@ topics:
       - 426cb99d4d9077a9.37
       - 426cb99d4d9077a9.40
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Seasonal rodent activity
+    topic: Seasonal rodent activity in Buffalo
     service: rodents
     heading_ids:
       - 2e389ff86aa07938.5
@@ -1357,73 +1329,115 @@ topics:
       - 426cb99d4d9077a9.32
       - 426cb99d4d9077a9.36
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Entry points and exclusion
+    topic: Entry points and sealing them
     service: rodents
     heading_ids:
       - 2e389ff86aa07938.6
       - 2e389ff86aa07938.9
       - 2e389ff86aa07938.10
-      - 426cb99d4d9077a9.15
-      - 426cb99d4d9077a9.25
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Where rodents hide in the home
+    topic: Where rodents hide in and around a home
     service: rodents
     heading_ids:
       - 426cb99d4d9077a9.16
+      - 426cb99d4d9077a9.39
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Rodent control process
+    topic: Rodent control process steps
     service: rodents
     heading_ids:
-      - 426cb99d4d9077a9.13
-      - 426cb99d4d9077a9.14
+      - e03b96a4aa8e0036.2
       - 426cb99d4d9077a9.18
       - 426cb99d4d9077a9.19
       - 426cb99d4d9077a9.20
       - 426cb99d4d9077a9.21
-      - 426cb99d4d9077a9.23
-      - 426cb99d4d9077a9.33
-      - e03b96a4aa8e0036.2
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Emergency rodent removal
+    topic: Exclusion compared with bait-only control
+    service: rodents
+    heading_ids:
+      - 426cb99d4d9077a9.33
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Cost of rodent control
+    service: rodents
+    heading_ids:
+      - 426cb99d4d9077a9.22
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Preparing for rodent control service
+    service: rodents
+    heading_ids:
+      - 2e389ff86aa07938.14
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Pet and family safety during rodent control
+    service: rodents
+    heading_ids:
+      - 2e389ff86aa07938.15
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Common rodent control questions
+    service: rodents
+    heading_ids:
+      - 2e389ff86aa07938.8
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Rodent inspection service
+    service: rodents
+    heading_ids:
+      - 426cb99d4d9077a9.13
+      - 426cb99d4d9077a9.23
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Rodent trapping and removal service
+    service: rodents
+    heading_ids:
+      - 426cb99d4d9077a9.14
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Rodent exclusion and proofing service
+    service: rodents
+    heading_ids:
+      - 426cb99d4d9077a9.15
+      - 426cb99d4d9077a9.25
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Rodent cleanup and restoration
+    service: rodents
+    heading_ids:
+      - 426cb99d4d9077a9.24
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Emergency rodent removal availability
     service: rodents
     heading_ids:
       - 426cb99d4d9077a9.17
       - 426cb99d4d9077a9.27
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Rodent control cost
+    topic: Free estimates and consultations
     service: rodents
     heading_ids:
-      - 426cb99d4d9077a9.22
       - 426cb99d4d9077a9.26
+      - 3f67aa69d95783fd.3
+      - ad514057ee043123.5
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Why choose this rodent service
-    service: rodents
+    topic: Licensing and insurance
     heading_ids:
-      - 426cb99d4d9077a9.7
-      - 426cb99d4d9077a9.24
       - 426cb99d4d9077a9.28
-      - 426cb99d4d9077a9.30
-      - 426cb99d4d9077a9.31
-      - e03b96a4aa8e0036.3
-      - ad514057ee043123.2
-      - 3f67aa69d95783fd.2
-      - 2e389ff86aa07938.7
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Customer experiences
+    topic: Pet- and family-conscious treatment methods
     service: rodents
     heading_ids:
-      - e03b96a4aa8e0036.4
-  - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Pet and family safety
-    service: rodents
-    heading_ids:
-      - 2e389ff86aa07938.15
       - 426cb99d4d9077a9.29
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Preparing for rodent service
+    topic: Satisfaction guarantee
+    heading_ids:
+      - 426cb99d4d9077a9.30
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Local rodent control team
     service: rodents
     heading_ids:
-      - 2e389ff86aa07938.14
+      - 2e389ff86aa07938.7
+      - 426cb99d4d9077a9.7
+      - 426cb99d4d9077a9.31
+      - 3f67aa69d95783fd.2
+      - ad514057ee043123.2
+      - e03b96a4aa8e0036.3
+  - read: buffalo-new-york-united-states--rodent-exterminator
+    topic: Property types served
+    service: rodents
+    heading_ids:
+      - ad514057ee043123.1
   - read: buffalo-new-york-united-states--rodent-exterminator
     topic: Rodent control service area
     service: rodents
@@ -1432,29 +1446,27 @@ topics:
       - 426cb99d4d9077a9.34
       - 426cb99d4d9077a9.35
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Rodent control questions
+    topic: Customer reviews
     service: rodents
     heading_ids:
-      - 2e389ff86aa07938.8
+      - e03b96a4aa8e0036.4
   - read: buffalo-new-york-united-states--rodent-exterminator
-    topic: Getting a free quote
+    topic: How to book rodent control
     service: rodents
     heading_ids:
-      - 3f67aa69d95783fd.3
       - ad514057ee043123.4
-      - ad514057ee043123.5
       - d229a9e39399c628.1
       - d229a9e39399c628.2
       - d229a9e39399c628.3
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Wasp and hornet removal overview
+    topic: Wasp, hornet and yellow jacket control overview
     service: wasps
     heading_ids:
       - 4e9ff6498bf55977.1
+      - 8c3d3f3e9f166335.1
       - efffe5d74ef69b1d.1
       - efffe5d74ef69b1d.4
       - efffe5d74ef69b1d.5
-      - 8c3d3f3e9f166335.1
       - 373f2ffe9fe9bef7.1
   - read: buffalo-new-york-united-states--wasp-exterminator
     topic: Why wasp control matters
@@ -1462,22 +1474,48 @@ topics:
     heading_ids:
       - 4e9ff6498bf55977.2
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: When to call for wasp removal
+    topic: When to call a wasp exterminator
     service: wasps
     heading_ids:
       - 4e9ff6498bf55977.3
       - 4e9ff6498bf55977.14
       - 8c3d3f3e9f166335.2
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Stinging insect types
+    topic: Types of stinging insects
     service: wasps
     heading_ids:
       - efffe5d74ef69b1d.3
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: What to do on finding a nest
+    topic: What to do about a nest outside your home
     service: wasps
     heading_ids:
       - efffe5d74ef69b1d.2
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: What a wasp control job involves
+    service: wasps
+    heading_ids:
+      - 4e9ff6498bf55977.5
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Seasonal wasp activity in Buffalo
+    service: wasps
+    heading_ids:
+      - 373f2ffe9fe9bef7.12
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Preparing for wasp treatment
+    service: wasps
+    heading_ids:
+      - 8c3a68bcfcd8b360.1
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Pet and family safety during wasp nest removal
+    service: wasps
+    heading_ids:
+      - 4e9ff6498bf55977.13
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Common wasp control questions
+    service: wasps
+    heading_ids:
+      - 4e9ff6498bf55977.6
+      - 373f2ffe9fe9bef7.28
   - read: buffalo-new-york-united-states--wasp-exterminator
     topic: Urgent and same-day wasp service
     service: wasps
@@ -1485,32 +1523,20 @@ topics:
       - 4e9ff6498bf55977.15
       - 373f2ffe9fe9bef7.3
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: What the wasp job includes
+    topic: Service hours
+    heading_ids:
+      - 4e9ff6498bf55977.8
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Discreet service
+    heading_ids:
+      - 4e9ff6498bf55977.9
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Follow-up visits
     service: wasps
     heading_ids:
-      - 4e9ff6498bf55977.5
       - 4e9ff6498bf55977.10
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Preparing for wasp treatment
-    service: wasps
-    heading_ids:
-      - 8c3a68bcfcd8b360.1
-  - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Pet and family safety
-    service: wasps
-    heading_ids:
-      - 4e9ff6498bf55977.13
-  - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Why choose this wasp service
-    service: wasps
-    heading_ids:
-      - 4e9ff6498bf55977.7
-      - 4e9ff6498bf55977.8
-      - 4e9ff6498bf55977.9
-      - 373f2ffe9fe9bef7.2
-      - 373f2ffe9fe9bef7.5
-  - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Commercial and rental properties
+    topic: Property types served
     service: wasps
     heading_ids:
       - 4e9ff6498bf55977.16
@@ -1534,10 +1560,6 @@ topics:
       - 373f2ffe9fe9bef7.16
       - 373f2ffe9fe9bef7.18
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Buffalo climate and pests
-    heading_ids:
-      - 373f2ffe9fe9bef7.12
-  - read: buffalo-new-york-united-states--wasp-exterminator
     topic: Other pests treated
     heading_ids:
       - 373f2ffe9fe9bef7.4
@@ -1548,22 +1570,29 @@ topics:
       - 373f2ffe9fe9bef7.10
       - 373f2ffe9fe9bef7.11
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Wasp removal service area
+    topic: Local office
+    heading_ids:
+      - 373f2ffe9fe9bef7.2
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Wasp control service area
     service: wasps
     heading_ids:
       - 4e9ff6498bf55977.4
       - 4e9ff6498bf55977.11
       - 4e9ff6498bf55977.12
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Wasp control questions
+    topic: Customer reviews
+    heading_ids:
+      - 373f2ffe9fe9bef7.5
+      - 4e9ff6498bf55977.7
+  - read: buffalo-new-york-united-states--wasp-exterminator
+    topic: Free quotes
     service: wasps
     heading_ids:
-      - 4e9ff6498bf55977.6
-      - 373f2ffe9fe9bef7.28
+      - efffe5d74ef69b1d.6
   - read: buffalo-new-york-united-states--wasp-exterminator
-    topic: Booking wasp removal
+    topic: How to book wasp control
     service: wasps
     heading_ids:
       - 4e9ff6498bf55977.17
       - 4e9ff6498bf55977.19
-      - efffe5d74ef69b1d.6

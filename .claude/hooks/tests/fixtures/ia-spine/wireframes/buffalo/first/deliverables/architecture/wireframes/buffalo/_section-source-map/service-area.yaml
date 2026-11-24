@@ -23,26 +23,26 @@ sections:
     source_tier: default
     source_name: hero
     topics: []
-    resolution_brief: This page shows that the business serves this area. Name the area and the pest control services available there.
+    resolution_brief: Say that the business serves this town from its Buffalo office and name the pest services it offers there, with the office phone 716-800-2847 as the next step.
+  - id: local-area
+    source_tier: client_fact
+    source_name: locations/buffalo-ny/geo-areas.md
+    topics: []
+    resolution_brief: Ground the page in this town with its neighbourhoods, landmarks, waterways and local facts from the records, and confirm the town is in the Buffalo office area record.
   - id: services-grid
     source_tier: default
     source_name: services-grid
     topics: []
-    resolution_brief: Every pest service is available in this area. List the pests treated and link to their pages.
-  - id: local-area
-    source_tier: client_fact
-    source_name: locations/<office>/geo-areas.md
-    topics: []
-    resolution_brief: Local detail is what makes an area page useful. Name this area's neighbourhoods and landmarks and the nearby towns served from the office.
-  - id: trust-signals
+    resolution_brief: "List the services the business offers as named in its services records: ant control, bed bug, bee removal, cockroach, flea, fly, mouse control, mosquito, rat, rodent control, tick and wasp removal."
+  - id: service-area-map
     source_tier: default
-    source_name: trust-signals
+    source_name: service-area-map
     topics: []
-    resolution_brief: Licensing, ratings and local experience show the provider can be trusted. Give the quick credibility facts.
-  - id: cta-banner
+    resolution_brief: Show this town among the Buffalo and nearby towns the Buffalo office area record lists, so the reader sees the coverage around it.
+  - id: cta-contact-form
     source_tier: default
-    source_name: cta-banner
+    source_name: cta-contact-form
     topics: []
-    resolution_brief: Customers in this area can book with one call or a short form. Say how to get in touch and what happens next.
+    resolution_brief: Show how to request help by calling the Buffalo office at 716-800-2847. What follows the first call is an onsite inspection and a free estimate with a customized treatment plan. Do not say customers come to the office.
 omission_waivers: []
 borrowed_bans: []
