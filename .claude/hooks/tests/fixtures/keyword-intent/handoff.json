@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "bf277e73-84e2-4e0a-93b6-05eea558fecb",
+  "id": "cbba8959-06d3-442c-9d19-b48043af4ce7",
   "mode": "blueprint",
   "skill": "arch-create-ia",
   "inputs": {
@@ -12,7 +12,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/ia/",
-    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-keyword-intent.md"
+    "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-keyword-intent.md"
   },
   "blueprint": "ecommerce-website",
   "phase": "information-architecture",

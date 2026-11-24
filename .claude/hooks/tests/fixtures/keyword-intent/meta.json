@@ -1,9 +1,9 @@
 {
   "case": "keyword-intent",
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --keyword-intent",
-  "source_revision": "a625dd18d0f41ea3f34b1391e4d854ee47da9e46",
-  "recorded_at": "2026-11-17T06:03:46.475Z",
-  "claude_version": "2.1.326 (Claude Code)",
+  "source_revision": "d50d6152e6a25feee18779de56bdd56c774b2bb5",
+  "recorded_at": "2026-11-24T21:20:59.888Z",
+  "claude_version": "2.1.331 (Claude Code)",
   "workspace": "website",
   "blueprint": "ecommerce-website",
   "phase": "information-architecture",
@@ -16,27 +16,27 @@
     "model": "claude-opus-5-5",
     "effort": "high"
   },
-  "session_id": "c2053916-ade7-4d97-a65c-de779c565ecb",
+  "session_id": "e0e3b257-475b-4997-a6af-ed0ea4785d3e",
   "model_usage": {
     "claude-opus-5-5": {
-      "inputTokens": 35,
-      "outputTokens": 19201,
-      "cacheReadInputTokens": 1465186,
-      "cacheCreationInputTokens": 133890,
+      "inputTokens": 37,
+      "outputTokens": 19668,
+      "cacheReadInputTokens": 1653624,
+      "cacheCreationInputTokens": 153397,
       "webSearchRequests": 0,
-      "costUSD": 1.4100371999999997,
+      "costUSD": 1.5576617999999998,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 9601,
-      "cacheCreationEphemeral5mInputTokens": 112760,
-      "cacheCreationEphemeral1hInputTokens": 21130,
+      "thinkingTokens": 10412,
+      "cacheCreationEphemeral5mInputTokens": 131249,
+      "cacheCreationEphemeral1hInputTokens": 22148,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     }
   },
-  "total_cost_usd": 1.4100371999999997,
-  "wall_ms": 223226,
+  "total_cost_usd": 1.5576617999999998,
+  "wall_ms": 210209,
   "launch_command": [
     "claude",
     "-p",
@@ -49,15 +49,15 @@
     "Invoke the Skill tool with skill \"arch-create-ia\" and args \"/.spec/workspaces/website/orchestrator/handoffs/information-architecture.json\". Then stop.",
     "--dangerously-skip-permissions"
   ],
-  "framework_revision": "a625dd18d0f41ea3f34b1391e4d854ee47da9e46",
+  "framework_revision": "d50d6152e6a25feee18779de56bdd56c774b2bb5",
   "transcript_path": {
-    "parent": "~/.claude/projects/-var-tmp-akr-1000-6855-520f7500-run-DQffLr-ia-spine-ia-eJz6YB-ia-keyword-intent-consumer/c2053916-ade7-4d97-a65c-de779c565ecb.jsonl",
-    "child": "~/.claude/projects/-var-tmp-akr-1000-6855-520f7500-run-DQffLr-ia-spine-ia-eJz6YB-ia-keyword-intent-consumer/c2053916-ade7-4d97-a65c-de779c565ecb/subagents/agent-aaa7ff2e6d29aa602.jsonl"
+    "parent": "~/.claude/projects/-tmp-akr-run-run-7XAChY-ia-spine-ia-KOCAyV-ia-keyword-intent-consumer/e0e3b257-475b-4997-a6af-ed0ea4785d3e.jsonl",
+    "child": "~/.claude/projects/-tmp-akr-run-run-7XAChY-ia-spine-ia-KOCAyV-ia-keyword-intent-consumer/e0e3b257-475b-4997-a6af-ed0ea4785d3e/subagents/agent-aefef306a8dd67523.jsonl"
   },
   "deliverable_paths": {
     "output/ia.md": "/.spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea-co.md",
     "output/navigation.md": "/.spec/workspaces/website/deliverables/architecture/ia/navigation.md",
     "output/page-plan.yaml": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
-    "output/log.md": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-keyword-intent.md"
+    "output/log.md": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-keyword-intent.md"
   }
 }

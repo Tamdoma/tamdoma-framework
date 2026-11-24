@@ -1,5 +1,5 @@
 ---
-created: 2026-11-17
+created: 2026-11-24
 skill: arch-create-ia
 business-type: ecommerce
 ecommerce-model: DTC
@@ -16,11 +16,8 @@ project: fernhollow-tea-co
 | 🏠 | HOME |
 | 📂 | CUSTOM (hub/landing) |
 | 🛒 | PRODUCT |
-| 📦 | CATEGORY (department/category/subcategory) |
-| 🏷️ | COLLECTION (curated/brand) |
-| 📖 | BUYING-GUIDE |
-| ⚖️ | COMPARISON |
-| ⚙️ | FUNCTIONAL (cart/checkout/account) |
+| 📦 | CATEGORY (department/category) |
+| ⚙️ | FUNCTIONAL (cart/checkout/order tracking) |
 | 📄 | SECONDARY |
 
 **Line Format:** `[emoji] Page Name | /url | TYPE | pageType | "keyword"`
@@ -29,20 +26,20 @@ project: fernhollow-tea-co
 
 ```
 🏠 Home | / | HOME | CUSTOM | "loose leaf tea"
-├── 📂 Shop | /shop | CUSTOM | CUSTOM | "buy tea online"
+├── 📂 Shop | /shop | CUSTOM | CUSTOM | "fernhollow tea shop"
 │   ├── 📦 Green Tea | /shop/green-tea | CATEGORY | CATEGORY | "green tea"
-│   │   ├── 📦 Matcha | /shop/matcha | CATEGORY | CATEGORY | "matcha"
-│   │   └── 📦 Sencha Green Tea | /shop/sencha | CATEGORY | CATEGORY | "sencha green tea"
-│   │       └── 🛒 Sencha 100 g | /products/sencha-100g | PRODUCT | PRODUCT | "sencha 100g"
+│   │   ├── 📦 Sencha | /shop/sencha | CATEGORY | CATEGORY | "sencha green tea"
+│   │   │   └── 🛒 Sencha 100 g | /products/sencha | PRODUCT | PRODUCT | "fernhollow sencha"
+│   │   └── 📦 Matcha | /shop/matcha | CATEGORY | CATEGORY | "matcha"
 │   └── 📦 Black Tea | /shop/black-tea | CATEGORY | CATEGORY | "black tea"
-│       ├── 📦 Assam | /shop/assam | CATEGORY | CATEGORY | "assam"
-│       │   └── 🛒 Assam 100 g | /products/assam-100g | PRODUCT | PRODUCT | "assam 100g"
+│       ├── 📦 Assam | /shop/assam | CATEGORY | CATEGORY | "assam tea"
+│       │   └── 🛒 Assam 100 g | /products/assam | PRODUCT | PRODUCT | "fernhollow assam"
 │       └── 📦 Earl Grey | /shop/earl-grey | CATEGORY | CATEGORY | "earl gray black tea"
-├── 📂 Our Story | /about | CUSTOM | CUSTOM | "about fernhollow tea"
+├── 📂 About | /about | CUSTOM | CUSTOM | "about fernhollow tea co"
+├── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact fernhollow tea co"
 ├── ⚙️ Cart | /cart | FUNCTIONAL | FUNCTIONAL | -
 ├── ⚙️ Checkout | /checkout | FUNCTIONAL | FUNCTIONAL | -
 ├── ⚙️ Order Tracking | /order-tracking | FUNCTIONAL | FUNCTIONAL | "fernhollow tea order tracking"
-├── 📄 Contact | /contact | SECONDARY | SECONDARY | "contact fernhollow tea"
 ├── 📄 Shipping | /shipping | SECONDARY | SECONDARY | "fernhollow tea shipping"
 ├── 📄 Returns | /returns | SECONDARY | SECONDARY | "fernhollow tea returns"
 ├── 📄 Privacy Policy | /privacy | SECONDARY | SECONDARY | -
@@ -51,32 +48,37 @@ project: fernhollow-tea-co
 
 ## Catalog Taxonomy
 
-| Department | Categories | Product Count |
+| Department | Categories | Recorded products |
 |-----------|-----------|---------------|
-| Green Tea | Matcha, Sencha | 1 recorded (Sencha 100 g) |
-| Black Tea | Assam, Earl Grey | 1 recorded (Assam 100 g) |
+| Green Tea | Sencha, Matcha | 1 (Sencha 100 g) |
+| Black Tea | Assam, Earl Grey | 1 (Assam 100 g) |
+
+Indexing: `/cart` and `/checkout` are noindex. `/order-tracking`, `/shipping` and `/returns` are indexable. Filter, sort and page parameters on `/shop/*` canonical to the base category URL.
 
 ## Content-Commerce Map
 
 | Content Page | Linked Products/Categories |
 |-------------|---------------------------|
-| None planned | Every category has fewer than 5 recorded products, below the buying-guide minimum, and no comparison has 2 recorded products in one category |
+| None planned | Each department has 1 recorded product, below the 5 a buying guide needs and the 2 in one category a comparison needs |
 
 ## Handoff Notes
 
 ### Decisions
 
-- No merges. All 15 service pairs keep their own pages: 0 shared competitor pages on every pair (keep band), and every pair with Assam is thin because the Assam read has 0 real competitors.
-- Homepage/offering keyword: the homepage term "matcha" is also the Matcha offering's query. `/shop/matcha` holds "matcha" because the page-1 competitors for it are matcha shops and matcha category pages, and a two-department tea store home does not answer it. Home takes "loose leaf tea", which names the business as recorded (online loose-leaf tea shop).
-- Sencha and Assam are category pages with one recorded product each. The category query ("sencha green tea", "assam") is a browse query that differs from the product's own name ("sencha 100g", "assam 100g"), and the records call the 2 products samples, so the categories keep a stable home as the catalog grows.
-- No collections, buying guides or comparisons: no product sits in two categories, and no category has enough recorded products to support a guide or comparison.
-- Cart and checkout are noindex. Order tracking, shipping and returns stay indexable for brand queries.
-- No kept live URLs: the business records list no live site.
+- No merges. All 15 service pairs are `keep` with 0 shared competitor pages, so each of matcha, green tea, sencha, black tea, assam and earl grey keeps its own page.
+- Homepage/offering keyword: the homepage term "matcha" is also the Matcha category's query. `/shop/matcha` holds "matcha" because Matcha is one category of four and the page-1 sellers for "matcha" (matcha.com, sugimotousa.com, tezumi.com) rank matcha pages. `/` takes "loose leaf tea", the store's own description in `business/info.md`.
+- Assam keyword: `/shop/assam` holds "assam tea" (22,200/mo, a term in the assam group), not the head term "assam". All 16 saved results for "assam" are about the Indian state (Wikipedia, assam.gov.in, tourism and news sites). None sells tea, so "assam" is a place query a tea category cannot rank for.
+- Taxonomy follows the recorded departments and categories (`products/departments/*.md`): 2 departments, 4 categories. Each category answers its own measured tea-type query, which differs from its product's brand-name query.
+- Product URLs carry no size. "100 g" is the recorded size, so other sizes become selector variants on `/products/sencha` and `/products/assam`.
+- No collections, buying guides, comparisons, brand pages or blog: 2 recorded products cannot fill them.
+- No account, order history or wishlist pages: no record says the store has accounts or wishlists.
+- No kept live URLs: the business records name no live site.
 
 ### Open
 
-- Assam keyword intent: every saved result for "assam" (pages 1 and 2) is about the Indian state (Wikipedia, Britannica, state and tourism portals, news). No result sells tea, so `/shop/assam` targets a query no shopper intent backs. Recommend replacing the head term with "assam tea" (22,200/mo, the largest term in the Assam group) or "assam black tea" (14,800/mo), then rereading the competition for the new term. Title suggestion: none (no_titles, read united-states--assam has 0 real competitors on page 1).
-- Home keyword "loose leaf tea" has no volume in phrases.yaml. Confirm it or pick another home phrase.
-- Matcha and Earl Grey have no recorded products. Their category pages need product records before build.
-- Account, order history and wishlist pages are not planned: the business records do not say whether the store has customer accounts or wishlists.
-- Unread pages: none. Geo pages: none. Refused areas: none. Recorded-fact conflicts: none.
+- Title suggestion for assam: none (`no_titles`). The "assam" read has 0 real competitors, so it gives no source titles and no volume. Consider changing the head term in `phrases.yaml` to "assam tea" and rerunning the Assam competition read: the current read gives the wireframe no tea-seller evidence.
+- Unread pages: none.
+- Geo pages and refused areas: none (no geo areas on this route).
+- Matcha and Earl Grey have no product records. The catalog lists only 2 sample products, so catalog size, real product names and any further categories need records before the product layer is final.
+- Accounts and wishlist: confirm whether the store offers them. If yes, add `/account`, `/account/orders` and `/account/wishlist`.
+- "loose leaf tea" on `/` and the brand keywords on `/shop`, `/about`, `/contact`, `/order-tracking`, `/shipping` and `/returns` have no measured volume in `phrases.yaml`.
