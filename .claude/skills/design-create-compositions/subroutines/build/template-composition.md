@@ -58,6 +58,8 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 | `tokens_path` | string | Yes (batch) | `work.items[].tokens_path` file (`tokens.yaml`) |
 | `wireframe_path` | string | Yes (batch) | `work.items[].wireframe_path` file; canonical section list and order |
 | `mockup_path` | string | No (batch, nullable) | `work.items[].mockup_path`; unused for templates (CUSTOM only, always null) |
+| `photo_map_path` | string | Yes (batch, nullable) | `work.items[].photo_map_path` — pool map for per-member picks |
+| `photo_notes_path` | string | No (batch, nullable) | `work.items[].photo_notes_path` — notes for alt |
 | `design_evidence_path` | string | No (batch, nullable) | `work.items[].design_evidence_path`; approved component and design evidence file, read for shown props and visual literals when non-null |
 
 ## Process
@@ -120,7 +122,7 @@ For each section:
 - Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
 - Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`). `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. When a heading prop binds beside a steps or rows prop from the same section, ref the heading alone as `"<source-id>#<slug>@heading"` so its value carries the heading text, not the nested steps or rows. `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Every `binding.shown` prop resolves through the binding: bound in `binding.props` as a literal or a `ref` against declared `sources`, resolving non-blank (block-carried values count). A shown prop missing from `binding.props`, or resolving blank, fails `SECTION_FIELD_EMPTY:<page>/<sectionId>:shown:<field>`. Sample-page reading still informs shape detection. Read the approved component entry (component map plus `_component-library.html`) and `work.items[].design_evidence_path` when non-null for shown props and visual literals before emitting bindings.
 - A hero CTA button shown in the approved design binds the writer CTA line (`ctaText`/`ctaHref` refs to the hero source) or carries the approved literal label and target by the component's real CTA prop names. The first markdown link is never automatically the CTA; a missing CTA line is reported, never invented.
-- `variant` defaults based on whether the template type typically has images (in batch, media checks are skipped; image sections keep `suggestion` text only)
+- `variant` defaults based on whether the template type typically has images (in batch the composer fills members from `photo_map_path`: pick a fitting entry per member and write `by_page {member: {media_path, alt}}`; `by_page` may name every member, members without a pick are omitted)
 - When the writer pages name per-member images for a slot, the `images[]` entry emits `{ slot, by_page: { "<unit_id>": { media_path, alt } } }` keyed by member `pages[]` unit IDs; members without a named image are omitted and the shared scalar `media_path` stays a placeholder.
 - `rationale` explains why this component serves this template type
 

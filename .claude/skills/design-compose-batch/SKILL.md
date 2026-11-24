@@ -19,9 +19,9 @@ batch:
     missing_slots: targeted/missing-slots
     rendered_review: targeted/rendered-review
   reads:
-    create: [content_files, members, component_map_path, tokens_path, wireframe_path, mockup_path, design_evidence_path, assignment_manifest_path]
+    create: [content_files, members, component_map_path, tokens_path, wireframe_path, mockup_path, design_evidence_path, photo_map_path, photo_notes_path, source_paths]
     review: [path, content_files, component_map_path, tokens_path, wireframe_path]
-    repair: [path, spec_path, content_files, component_map_path, tokens_path, wireframe_path, assignment_manifest_path]
+    repair: [path, spec_path, content_files, component_map_path, tokens_path, wireframe_path, photo_map_path, photo_notes_path, source_paths]
 ---
 
 # Design Compose Batch (forked)
