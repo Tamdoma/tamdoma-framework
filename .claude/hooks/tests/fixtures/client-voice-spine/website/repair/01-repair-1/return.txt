@@ -1,8 +1,4 @@
 PARTIAL
 Log: /.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-repair-r2-b1.md
-Coverage: residue: read source_paths entry /.spec/shared/business/voc/research.md (file does not exist)
+Coverage: residue: homepage repair item 1 (hero line must say Summit, NJ): the line sits inside approved marker hb-a1 and was left byte-identical
 APPROVED_TEXT_CONFLICT homepage
-
-The single repair item flags the hero line "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last." That line sits inside the `hb-a1` approved marker, so I left it byte-identical and wrote the page back unchanged. The H1 already says "Summit, NJ". Only the approved line omits the state. Changing it needs the owner's approval.
-
-All `/.spec/...` paths resolve under the project root, not the filesystem root.

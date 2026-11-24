@@ -8,7 +8,7 @@
         "homepage": {
           "unit_id": "homepage",
           "kind": "ordinary",
-          "disposition": "complete",
+          "disposition": "failed",
           "request_id": "sha256:551267e949fd4f1135627ebcbd98d83d6dea81bc2402c599a9c9e266b0063f43",
           "attempt_id": "website-repair-r2-b1",
           "artifact_revision": {
@@ -17,20 +17,20 @@
           "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-repair-r2-b1.md",
-            "result": "done",
+            "result": "failed",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
             "findings": [
-              "Repair item (hero line drops the state, rewrite to say Summit, NJ) targets text inside an approved marker (hb-a1). Text left byte-identical. See Approved-text conflicts."
+              "Repair item 1 not applied: flagged hero line is approved text (hb-a1)."
             ]
           },
-          "recorded_at": "2026-11-24T19:21:44.278Z",
-          "log_fingerprint": "39f0443e2cf1ea190b4e39ead55ec1236852b07bed700406eea224cd20a6b96e",
+          "recorded_at": "2026-11-24T19:33:31.538Z",
+          "log_fingerprint": "ab745919f75d90c9b9c7ed121a812801463d6ff89d86ff78ecf000d8024589b7",
           "attempts": [
             {
               "kind": "ordinary",
-              "disposition": "complete",
+              "disposition": "failed",
               "attempt_id": "website-repair-r2-b1",
               "artifact_revision": {
                 "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "c8fb55502d455eabfa2e50907458159112e22eb79672b6a94650165e9c70e4d8"
@@ -38,16 +38,16 @@
               "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-24-website-repair-r2-b1.md",
-                "result": "done",
+                "result": "failed",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
                 "findings": [
-                  "Repair item (hero line drops the state, rewrite to say Summit, NJ) targets text inside an approved marker (hb-a1). Text left byte-identical. See Approved-text conflicts."
+                  "Repair item 1 not applied: flagged hero line is approved text (hb-a1)."
                 ]
               },
-              "recorded_at": "2026-11-24T19:21:44.278Z",
-              "log_fingerprint": "39f0443e2cf1ea190b4e39ead55ec1236852b07bed700406eea224cd20a6b96e"
+              "recorded_at": "2026-11-24T19:33:31.538Z",
+              "log_fingerprint": "ab745919f75d90c9b9c7ed121a812801463d6ff89d86ff78ecf000d8024589b7"
             }
           ]
         }
