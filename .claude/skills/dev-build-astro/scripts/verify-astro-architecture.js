@@ -1012,19 +1012,22 @@ function runSourceChecksSelfTest() {
 
   // Pre-page mode (#647): the pre-page-gate documented command carries no
   // --dist-root and no --strict. Source checks must run; the dist assertion and
-  // Checks 21/29 must print skip lines counted in the summary.
+  // Checks 21/29/31 must print skip lines counted in the summary.
+  const prePageSkipCount = 4;
   {
     const project = materializePrePage('skip-mode');
     const lib = withComponentLib(project);
     const run = runCli(project, ['--mockup-path', mockupDir(project), '--component-library-path', lib], { noDistRoot: true });
     const skipLines = (run.output.match(/\[SKIP\]/g) || []).length;
     const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
+    const check31 = run.blockOf('Check 31');
     report('pre-page-skip-mode', run.status === 0
       && run.blockOf('Check 21').includes('[SKIP]')
       && run.blockOf('Check 29').includes('[SKIP]')
-      && skipLines === 3
-      && skipped !== null && Number(skipped[1]) === 3,
-      `exit ${run.status}; skips=${skipLines}; summary=${skipped}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}`);
+      && check31.includes('[SKIP]')
+      && skipLines === prePageSkipCount
+      && skipped !== null && Number(skipped[1]) === prePageSkipCount,
+      `exit ${run.status}; skips=${skipLines}; summary=${skipped}; check21: ${run.blockOf('Check 21').slice(0, 160)}; check29: ${run.blockOf('Check 29').slice(0, 160)}; check31: ${check31.slice(0, 160)}`);
   }
 
   // Skip mode must not gate the source checks: a planted pages.json still fails.
@@ -1046,7 +1049,7 @@ function runSourceChecksSelfTest() {
     const skipped = run.output.match(/^\s+(\d+) check\(s\) skipped\b/m);
     report('pre-page-source-failure-summary', run.status === 1
       && run.stderr === ''
-      && skipped !== null && Number(skipped[1]) === 3,
+      && skipped !== null && Number(skipped[1]) === prePageSkipCount,
       `exit ${run.status}; summary=${skipped}; stderr: ${run.stderr.slice(0, 300)}`);
   }
 
