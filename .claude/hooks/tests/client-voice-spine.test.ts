@@ -887,37 +887,75 @@ describe('stage 2: research', () => {
 });
 
 describe('stage 3: prep', () => {
+  const ALLOCATE: string = path.join(repoRoot, SKILLS, 'write-content/scripts/allocate-area-facts.ts');
+  interface AreaRow { origin: 'research' | 'folder'; id?: string; place: string }
+  interface LocalSpec { unit_id: string; unit_type: string; inputs: { area_facts?: AreaRow[] } }
+
+  const specNameCache = new Map<string, string[]>();
+  const specNames = (dir: string): string[] => {
+    let names: string[] | undefined = specNameCache.get(dir);
+    if (names === undefined) {
+      names = fs.readdirSync(dir).filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml').sort();
+      specNameCache.set(dir, names);
+    }
+    return names;
+  };
+  const specCache = new Map<string, LocalSpec>();
+  const localSpec = (dir: string, name: string): LocalSpec => {
+    const key: string = dir + '/' + name;
+    let spec: LocalSpec | undefined = specCache.get(key);
+    if (spec === undefined) {
+      spec = loadYamlFile<LocalSpec>(path.join(dir, name));
+      specCache.set(key, spec);
+    }
+    return spec;
+  };
+
+  function replayAreaAllocation(input: {
+    request: AllocateRequest;
+    facts: string;
+    wireframes: string;
+    specs: string;
+    clear: readonly string[];
+  }): { specDir: string; stdout: string } {
+    const specDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-area-facts-'));
+    tmpRoots.push(specDir);
+    const specs: Record<string, string> = readTree(input.specs);
+    for (const name of input.clear) {
+      const record = yaml.load(specs[name], { schema: yaml.CORE_SCHEMA }) as LocalSpec;
+      if (record.inputs.area_facts !== undefined) {
+        const { area_facts: _areaFacts, ...inputs } = record.inputs;
+        specs[name] = yaml.dump({ ...record, inputs }, { lineWidth: -1 });
+      }
+    }
+    for (const [name, spec] of Object.entries(specs)) writeText(path.join(specDir, name), spec);
+    const run = Bun.spawnSync({
+      cmd: [process.execPath, ALLOCATE, input.facts, specDir, input.wireframes],
+      cwd: repoRoot,
+      stdin: Buffer.from(JSON.stringify(input.request)),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    expect(run.exitCode, run.stderr.toString()).toBe(0);
+    return { specDir, stdout: run.stdout.toString() };
+  }
+
+  function expectAreaAllocations(actual: string, recorded: string): void {
+    const names: string[] = specNames(recorded);
+    expect(names.some((name) => localSpec(recorded, name).inputs.area_facts !== undefined)).toBe(true);
+    for (const name of names) {
+      expect(localSpec(actual, name).inputs.area_facts, name).toEqual(localSpec(recorded, name).inputs.area_facts);
+    }
+  }
+
   // Replays S4 (prep create) and S7 (prep rewrite) of the local-area-facts
   // recording, with the real allocate-area-facts.ts run on the recorded request.
   describe('area_facts allocation (replayed local prep and rewrite)', () => {
-    const ALLOCATE: string = path.join(repoRoot, SKILLS, 'write-content/scripts/allocate-area-facts.ts');
     const S4_SPECS: string = path.join(LOCAL_REC, 'snapshots', 's4', 'unit-specs');
     const LOCAL_WIREFRAMES: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'inputs', 'wireframes');
     const S7_BEFORE: string = path.join(LOCAL_REC, 'snapshots', 's7', 'unit-specs-before');
     const S7_AFTER: string = path.join(LOCAL_REC, 'snapshots', 's7', 'unit-specs-after');
-    interface AreaRow { origin: 'research' | 'folder'; id?: string; place: string }
     interface ToolResult { type: string; content?: string }
-    interface LocalSpec { unit_id: string; unit_type: string; inputs: { area_facts?: AreaRow[] } }
-
-    const specNameCache = new Map<string, string[]>();
-    const specNames = (dir: string): string[] => {
-      let names: string[] | undefined = specNameCache.get(dir);
-      if (names === undefined) {
-        names = fs.readdirSync(dir).filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml').sort();
-        specNameCache.set(dir, names);
-      }
-      return names;
-    };
-    const specCache = new Map<string, LocalSpec>();
-    const localSpec = (dir: string, name: string): LocalSpec => {
-      const key: string = dir + '/' + name;
-      let spec: LocalSpec | undefined = specCache.get(key);
-      if (spec === undefined) {
-        spec = loadYamlFile<LocalSpec>(path.join(dir, name));
-        specCache.set(key, spec);
-      }
-      return spec;
-    };
     const researchIdsOf = (spec: LocalSpec): string[] => (spec.inputs.area_facts ?? []).filter((row) => row.origin === 'research').map((row) => row.id as string);
     // S4's allocate request and tool-result texts feed three sibling tests; parse once.
     const s4Full = memoized((): AllocateRequest => allocateRequestOf(localSession('04-s4-prep')));
@@ -938,29 +976,26 @@ describe('stage 3: prep', () => {
     }
 
     test('the real allocator on the recorded S4 request and S3 facts reproduces every recorded spec area_facts', () => {
-      const specDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-area-facts-'));
-      tmpRoots.push(specDir);
-      for (const name of fs.readdirSync(S4_SPECS)) {
-        const text: string = fs.readFileSync(path.join(S4_SPECS, name), 'utf8');
-        const record = yaml.load(text, { schema: yaml.CORE_SCHEMA }) as { inputs?: Record<string, object> };
-        const stripped: string = record.inputs?.area_facts === undefined
-          ? text
-          : yaml.dump({ ...record, inputs: Object.fromEntries(Object.entries(record.inputs).filter(([key]) => key !== 'area_facts')) }, { lineWidth: -1 });
-        writeText(path.join(specDir, name), stripped);
-      }
-      const run = Bun.spawnSync({
-        cmd: [process.execPath, ALLOCATE, localBusiness('s3', 'facts', 'local.md'), specDir, LOCAL_WIREFRAMES],
-        cwd: repoRoot,
-        stdin: Buffer.from(JSON.stringify(s4Full())),
-        stdout: 'pipe',
-        stderr: 'pipe',
+      const { specDir } = replayAreaAllocation({
+        request: s4Full(),
+        facts: localBusiness('s3', 'facts', 'local.md'),
+        wireframes: LOCAL_WIREFRAMES,
+        specs: S4_SPECS,
+        clear: specNames(S4_SPECS),
       });
-      expect(run.exitCode, run.stderr.toString()).toBe(0);
-      const allocated: string[] = specNames(S4_SPECS).filter((name) => localSpec(S4_SPECS, name).inputs.area_facts !== undefined);
-      expect(allocated.length).toBeGreaterThan(0);
-      for (const name of specNames(S4_SPECS)) {
-        expect(localSpec(specDir, name).inputs.area_facts, name).toEqual(localSpec(S4_SPECS, name).inputs.area_facts);
-      }
+      expectAreaAllocations(specDir, S4_SPECS);
+    });
+
+    test('the real allocator on the recorded S7 request reproduces the rewrite with the held specs', () => {
+      const request: AllocateRequest = allocateRequestOf(localSession('07-s7-prep-rewrite'));
+      const { specDir } = replayAreaAllocation({
+        request,
+        facts: localBusiness('s3', 'facts', 'local.md'),
+        wireframes: LOCAL_WIREFRAMES,
+        specs: S7_BEFORE,
+        clear: request.units.map(({ unit_id }) => unit_id + '.yaml'),
+      });
+      expectAreaAllocations(specDir, S7_AFTER);
     });
 
     test('a location page holds one research row per researched place, a folder row per entry-less place, and S4 printed EXHAUSTED for each', () => {
@@ -1043,10 +1078,12 @@ describe('stage 3: prep', () => {
   describe('area_facts for SAB service-area pages (replayed SAB research and prep)', () => {
     const SAB_REC: string = path.join(import.meta.dir, 'fixtures', 'client-voice-spine', 'local', 'sab-recording');
     const SAB_SPECS: string = path.join(SAB_REC, 'snapshots', 's2', 'unit-specs');
+    const SAB_FACTS: string = path.join(SAB_REC, 'snapshots', 's1', 'business', 'facts', 'local.md');
+    const SAB_WIREFRAMES: string = path.join(path.dirname(SAB_REC), 'sab-inputs', 'wireframes');
     const SAB_AREAS: readonly string[] = ['Union County', 'Morris County'];
     interface SabSpec { unit_id: string; unit_type: string; route: string; inputs: { area_facts?: { origin: 'research' | 'folder'; id?: string; place: string }[] } }
 
-    const sabFacts = memoized((): LocalFacts => parseLocalFacts(fs.readFileSync(path.join(SAB_REC, 'snapshots', 's1', 'business', 'facts', 'local.md'), 'utf8')));
+    const sabFacts = memoized((): LocalFacts => parseLocalFacts(fs.readFileSync(SAB_FACTS, 'utf8')));
     const sabSpecs = memoized((): SabSpec[] =>
       fs.readdirSync(SAB_SPECS)
         .filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml')
@@ -1064,6 +1101,17 @@ describe('stage 3: prep', () => {
       const facts: LocalFacts = sabFacts();
       expect(facts.scope.places.map((row) => ({ place: row.place, location: row.location }))).toEqual(SAB_AREAS.map((place) => ({ place, location: null })));
       expect(placesWithoutEntries(facts)).toEqual([]);
+    });
+
+    test('the real allocator on the recorded SAB S2 request reproduces every recorded spec area_facts', () => {
+      const { specDir } = replayAreaAllocation({
+        request: allocateRequestOf(recOf(SAB_REC, '02-s2-prep')),
+        facts: SAB_FACTS,
+        wireframes: SAB_WIREFRAMES,
+        specs: SAB_SPECS,
+        clear: specNames(SAB_SPECS),
+      });
+      expectAreaAllocations(specDir, SAB_SPECS);
     });
 
     test('S2 requests each service-area page for its own county and the service page for every county', () => {
