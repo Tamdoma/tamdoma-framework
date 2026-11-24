@@ -1867,6 +1867,32 @@ describe('verify-network', () => {
     ]);
   });
 
+  // The #800 sibling write can rot the evidence stamp while the weave
+  // manifest stays current; the stale committed stamp still gates the
+  // dependent binding and link checks on that body (D12).
+  test('AC3.2 an evidence-only stale generation hash still gates dependent checks', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    const body = BODY + '\nRead [another guide](https://other.example/x) here.\n\n' + FOOTER + '\n';
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    const fresh = pageHash(repo, 'site-1', 'page-01');
+    const stale = hash('stale-body');
+    writeEvidence(repo, 'site-1', 'page-01', { bodyHash: stale, judgmentsHash: fresh });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: fresh, judgmentsHash: fresh }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    const items = repairs[0].items as string[];
+    expect(items).toEqual(['body_hash_mismatch: evidence body_sha256 stale: body=' + fresh]);
+  });
+
   // A hand-written evidence file is schema-valid but carries no assembly
   // stamp; verify flags it as a links repair instead of letting finalize
   // crash on the missing generation field.
