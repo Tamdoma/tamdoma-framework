@@ -1,5 +1,5 @@
 ---
-created: 2026-11-24
+created: 2026-11-25
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
@@ -17,18 +17,26 @@ status: complete
 
 This document provides JSON-LD structured data recommendations for each template type. Every page includes the organization entity alongside page-specific schemas in a single `@graph` array, so all `@id` references resolve on the same page.
 
-**Business Type:** PLB (office `buffalo-ny`, `office_type: plb` in the page plan)
-**Business Schema Type:** HomeAndConstructionBusiness (handoff input)
+**Business Type:** PLB (`buffalo-ny` office, `office_type: plb`)
+**Business Schema Type:** `HomeAndConstructionBusiness` (from the handoff; Schema.org has no pest-control subtype)
 **Page Plan:** /.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml
 **Wireframes:** /.spec/workspaces/website/deliverables/architecture/wireframes/buffalo/
+
+| Template | Routes | Organization rendering | Geo |
+|----------|--------|------------------------|-----|
+| HOME | 1 | full | Buffalo office coordinates |
+| LOCATION | 1 | branch + inlined parentOrganization | Buffalo office coordinates |
+| SERVICE | 12 | compact | Buffalo office coordinates |
+| SERVICE-LOCATION | 12 | compact | Buffalo office coordinates |
+| SERVICE-AREA | 16 | compact | none (SERVICE-AREA carries no geo) |
+
+The organization entity carries the Buffalo office address (`locations/buffalo-ny/info.md`). Its coordinates in `facts/office-coordinates.yaml` are `42.8754464, -78.8559144`, so every geo-bearing route binds its base template and no `-NO-GEO` variant is needed.
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page carries the organization entity alongside its page-specific schema. The organization `@id` stays `[site-url]#organization` on every page. Only the property depth varies: full on HOME, compact elsewhere.
-
-The organization entity carries the Buffalo office address (`locations/buffalo-ny/info.md`: 567 Exchange St, Suite 303, Buffalo, NY 14210, 716-800-2847). Its coordinates come from `facts/office-coordinates.yaml` (`buffalo-ny`: 42.8754464, -78.8559144), so every geo-bearing route binds its base template and no `-NO-GEO` variant is needed.
+Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page includes the organization entity alongside page-specific schemas. The `@id` stays `[Home_URL]#organization` on every page. Only the property depth varies: full on HOME, compact elsewhere.
 
 ---
 
@@ -36,8 +44,7 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
 
 ### HOME Template
 
-**Routes:** `/`
-**Schema Type:** HomeAndConstructionBusiness (full) + WebPage
+**Schema Type:** HomeAndConstructionBusiness (full) + WebPage in `@graph`
 
 ```json
 {
@@ -45,10 +52,10 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
   "@graph": [
     {
       "@type": "HomeAndConstructionBusiness",
-      "@id": "[site-url]#organization",
+      "@id": "[Home_URL]#organization",
       "name": "[Business Name]",
       "description": "[Business description]",
-      "url": "[site-url]",
+      "url": "[Home_URL]",
       "telephone": "[Phone]",
       "email": "[Email]",
       "address": {
@@ -90,10 +97,10 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
     },
     {
       "@type": "WebPage",
-      "@id": "[site-url]#webpage",
-      "url": "[site-url]",
+      "@id": "[Home_URL]#webpage",
+      "url": "[Home_URL]",
       "mainEntity": {
-        "@id": "[site-url]#organization"
+        "@id": "[Home_URL]#organization"
       }
     }
   ]
@@ -104,8 +111,7 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
 
 ### LOCATION Template
 
-**Routes:** `/locations/buffalo-ny`
-**Schema Type:** HomeAndConstructionBusiness (branch) + inlined parentOrganization + WebPage
+**Schema Type:** HomeAndConstructionBusiness (branch) + inlined parentOrganization + WebPage in `@graph`
 
 ```json
 {
@@ -113,14 +119,14 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
   "@graph": [
     {
       "@type": "HomeAndConstructionBusiness",
-      "@id": "[page-url]#location",
+      "@id": "[Location_URL]#location",
       "name": "[Business Name] - [Location]",
-      "url": "[page-url]",
+      "url": "[Location_URL]",
       "parentOrganization": {
         "@type": "HomeAndConstructionBusiness",
-        "@id": "[site-url]#organization",
+        "@id": "[Home_URL]#organization",
         "name": "[Business Name]",
-        "url": "[site-url]",
+        "url": "[Home_URL]",
         "telephone": "[Phone]"
       },
       "address": {
@@ -138,9 +144,9 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
     },
     {
       "@type": "WebPage",
-      "@id": "[page-url]#webpage",
+      "@id": "[Location_URL]#webpage",
       "mainEntity": {
-        "@id": "[page-url]#location"
+        "@id": "[Location_URL]#location"
       }
     }
   ]
@@ -151,8 +157,7 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
 
 ### SERVICE Template
 
-**Routes:** `/bed-bugs`, `/rodents`, `/ants`, `/bees`, `/cockroaches`, `/wasps`, `/mice`, `/mosquitoes`, `/rats`, `/fleas`, `/flies`, `/ticks`
-**Schema Type:** HomeAndConstructionBusiness (compact) + Service, `areaServed` City
+**Schema Type:** HomeAndConstructionBusiness (compact) + Service with `areaServed` City in `@graph`
 
 ```json
 {
@@ -160,9 +165,9 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
   "@graph": [
     {
       "@type": "HomeAndConstructionBusiness",
-      "@id": "[site-url]#organization",
+      "@id": "[Home_URL]#organization",
       "name": "[Business Name]",
-      "url": "[site-url]",
+      "url": "[Home_URL]",
       "telephone": "[Phone]",
       "address": {
         "@type": "PostalAddress",
@@ -179,10 +184,10 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
     },
     {
       "@type": "Service",
-      "@id": "[page-url]#service",
+      "@id": "[Service_URL]#service",
       "name": "[Service Name]",
       "provider": {
-        "@id": "[site-url]#organization"
+        "@id": "[Home_URL]#organization"
       },
       "areaServed": {
         "@type": "City",
@@ -194,61 +199,13 @@ The organization entity carries the Buffalo office address (`locations/buffalo-n
 }
 ```
 
----
-
-### SERVICE-LOCATION Template
-
-**Routes:** `/bed-bugs/buffalo-ny`, `/rodents/buffalo-ny`, `/ants/buffalo-ny`, `/bees/buffalo-ny`, `/cockroaches/buffalo-ny`, `/wasps/buffalo-ny`, `/mice/buffalo-ny`, `/mosquitoes/buffalo-ny`, `/rats/buffalo-ny`, `/fleas/buffalo-ny`, `/flies/buffalo-ny`, `/ticks/buffalo-ny`
-**Schema Type:** HomeAndConstructionBusiness (compact) + Service, `areaServed` City
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "HomeAndConstructionBusiness",
-      "@id": "[site-url]#organization",
-      "name": "[Business Name]",
-      "url": "[site-url]",
-      "telephone": "[Phone]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "[LAT]",
-        "longitude": "[LONG]"
-      }
-    },
-    {
-      "@type": "Service",
-      "@id": "[page-url]#service",
-      "name": "[Service Name]",
-      "provider": {
-        "@id": "[site-url]#organization"
-      },
-      "areaServed": {
-        "@type": "City",
-        "name": "[Area Name]"
-      },
-      "description": "[15-20 word declarative description]"
-    }
-  ]
-}
-```
+SERVICE-LOCATION uses the same graph. Its routes set `area-name` to `Buffalo`.
 
 ---
 
 ### SERVICE-AREA Template
 
-**Routes:** `/locations/buffalo-ny/alden`, `/locations/buffalo-ny/amherst`, `/locations/buffalo-ny/cheektowaga`, `/locations/buffalo-ny/clarence`, `/locations/buffalo-ny/depew`, `/locations/buffalo-ny/east-aurora`, `/locations/buffalo-ny/eden`, `/locations/buffalo-ny/hamburg`, `/locations/buffalo-ny/kaisertown`, `/locations/buffalo-ny/kenmore`, `/locations/buffalo-ny/lackawanna`, `/locations/buffalo-ny/lancaster`, `/locations/buffalo-ny/north-buffalo`, `/locations/buffalo-ny/orchard-park`, `/locations/buffalo-ny/west-seneca`, `/locations/buffalo-ny/williamsville`
-**Schema Type:** HomeAndConstructionBusiness (compact, no `geo`) + Service, `areaServed` AdministrativeArea
-
-These are the Buffalo office's geo-area pages. The wireframe views name them SERVICE-AREA, so they bind that template and carry no `geo`.
+**Schema Type:** HomeAndConstructionBusiness (compact, no geo) + Service with `areaServed` AdministrativeArea in `@graph`
 
 ```json
 {
@@ -256,9 +213,9 @@ These are the Buffalo office's geo-area pages. The wireframe views name them SER
   "@graph": [
     {
       "@type": "HomeAndConstructionBusiness",
-      "@id": "[site-url]#organization",
+      "@id": "[Home_URL]#organization",
       "name": "[Business Name]",
-      "url": "[site-url]",
+      "url": "[Home_URL]",
       "telephone": "[Phone]",
       "address": {
         "@type": "PostalAddress",
@@ -270,10 +227,10 @@ These are the Buffalo office's geo-area pages. The wireframe views name them SER
     },
     {
       "@type": "Service",
-      "@id": "[page-url]#service",
+      "@id": "[Service_URL]#service",
       "name": "[Service Name]",
       "provider": {
-        "@id": "[site-url]#organization"
+        "@id": "[Home_URL]#organization"
       },
       "areaServed": {
         "@type": "AdministrativeArea",
@@ -285,93 +242,19 @@ These are the Buffalo office's geo-area pages. The wireframe views name them SER
 }
 ```
 
-**SERVICE-AREA-COMBO** (no route in this plan): same graph, with `areaServed` as an array of AdministrativeArea.
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "HomeAndConstructionBusiness",
-      "@id": "[site-url]#organization",
-      "name": "[Business Name]",
-      "url": "[site-url]",
-      "telephone": "[Phone]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
-      }
-    },
-    {
-      "@type": "Service",
-      "@id": "[page-url]#service",
-      "name": "[Service Name]",
-      "provider": {
-        "@id": "[site-url]#organization"
-      },
-      "areaServed": [
-        {
-          "@type": "AdministrativeArea",
-          "name": "[Area Name 1]"
-        },
-        {
-          "@type": "AdministrativeArea",
-          "name": "[Area Name 2]"
-        }
-      ],
-      "description": "[15-20 word declarative description]"
-    }
-  ]
-}
-```
+The 16 geo-area routes under `/locations/buffalo-ny/` carry `template_type: SERVICE-AREA` in their wireframe views, so they bind this template even though their office is PLB.
 
 ---
 
-### CUSTOM and SECONDARY Templates
+### Unbound Templates
 
-No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their graphs are in the machine plan for completeness: compact organization plus WebPage, AboutPage or ContactPage, each with `mainEntity` pointing at `[site-url]#organization`.
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "HomeAndConstructionBusiness",
-      "@id": "[site-url]#organization",
-      "name": "[Business Name]",
-      "url": "[site-url]",
-      "telephone": "[Phone]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": "[LAT]",
-        "longitude": "[LONG]"
-      }
-    },
-    {
-      "@type": "WebPage",
-      "@id": "[page-url]#webpage",
-      "url": "[page-url]",
-      "mainEntity": {
-        "@id": "[site-url]#organization"
-      }
-    }
-  ]
-}
-```
+SERVICE-AREA-COMBO, CUSTOM, SECONDARY-ABOUT and SECONDARY-CONTACT are declared in the machine plan as the subroutine documents them. No page-plan route binds them.
 
 ---
 
 ## Machine Plan
+
+The block below is the only machine-read region of this document. Route tokens carry the values the business records already give: `lat`/`long` from `facts/office-coordinates.yaml`, `service-name` from each `services/*.md` record, `area-name` from the page plan, and `location` for the Buffalo office.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -380,8 +263,7 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
   "scope": "local",
   "producer_revision": "schema-recommendation@1.0.4",
   "tokens": [
-    "site-url",
-    "page-url",
+    "home-url",
     "business-name",
     "business-description",
     "phone",
@@ -398,22 +280,25 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "instagram-url",
     "price-range",
     "logo-url",
+    "location-url",
     "location",
+    "service-url",
     "service-name",
     "area-name",
     "area-name-1",
     "area-name-2",
-    "15-20-word-declarative-description"
+    "15-20-word-declarative-description",
+    "current-url"
   ],
   "templates": {
     "HOME": {
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
           "description": "[Business description]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "email": "[Email]",
           "address": {
@@ -455,10 +340,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "WebPage",
-          "@id": "[site-url]#webpage",
-          "url": "[site-url]",
+          "@id": "[Home_URL]#webpage",
+          "url": "[Home_URL]",
           "mainEntity": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           }
         }
       ]
@@ -467,14 +352,14 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[page-url]#location",
+          "@id": "[Location_URL]#location",
           "name": "[Business Name] - [Location]",
-          "url": "[page-url]",
+          "url": "[Location_URL]",
           "parentOrganization": {
             "@type": "HomeAndConstructionBusiness",
-            "@id": "[site-url]#organization",
+            "@id": "[Home_URL]#organization",
             "name": "[Business Name]",
-            "url": "[site-url]",
+            "url": "[Home_URL]",
             "telephone": "[Phone]"
           },
           "address": {
@@ -492,9 +377,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "WebPage",
-          "@id": "[page-url]#webpage",
+          "@id": "[Location_URL]#webpage",
           "mainEntity": {
-            "@id": "[page-url]#location"
+            "@id": "[Location_URL]#location"
           }
         }
       ]
@@ -503,9 +388,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "address": {
             "@type": "PostalAddress",
@@ -522,10 +407,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "Service",
-          "@id": "[page-url]#service",
+          "@id": "[Service_URL]#service",
           "name": "[Service Name]",
           "provider": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           },
           "areaServed": {
             "@type": "City",
@@ -539,9 +424,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "address": {
             "@type": "PostalAddress",
@@ -558,10 +443,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "Service",
-          "@id": "[page-url]#service",
+          "@id": "[Service_URL]#service",
           "name": "[Service Name]",
           "provider": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           },
           "areaServed": {
             "@type": "City",
@@ -575,9 +460,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "address": {
             "@type": "PostalAddress",
@@ -589,10 +474,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "Service",
-          "@id": "[page-url]#service",
+          "@id": "[Service_URL]#service",
           "name": "[Service Name]",
           "provider": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           },
           "areaServed": {
             "@type": "AdministrativeArea",
@@ -606,9 +491,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "address": {
             "@type": "PostalAddress",
@@ -620,10 +505,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "Service",
-          "@id": "[page-url]#service",
+          "@id": "[Service_URL]#service",
           "name": "[Service Name]",
           "provider": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           },
           "areaServed": [
             {
@@ -643,9 +528,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "address": {
             "@type": "PostalAddress",
@@ -662,10 +547,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "WebPage",
-          "@id": "[page-url]#webpage",
-          "url": "[page-url]",
+          "@id": "[Current_URL]#webpage",
+          "url": "[Current_URL]",
           "mainEntity": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           }
         }
       ]
@@ -674,9 +559,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "address": {
             "@type": "PostalAddress",
@@ -693,10 +578,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "AboutPage",
-          "@id": "[page-url]#webpage",
-          "url": "[page-url]",
+          "@id": "[Current_URL]#webpage",
+          "url": "[Current_URL]",
           "mainEntity": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           }
         }
       ]
@@ -705,9 +590,9 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
       "graph": [
         {
           "@type": "HomeAndConstructionBusiness",
-          "@id": "[site-url]#organization",
+          "@id": "[Home_URL]#organization",
           "name": "[Business Name]",
-          "url": "[site-url]",
+          "url": "[Home_URL]",
           "telephone": "[Phone]",
           "address": {
             "@type": "PostalAddress",
@@ -724,10 +609,10 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
         },
         {
           "@type": "ContactPage",
-          "@id": "[page-url]#webpage",
-          "url": "[page-url]",
+          "@id": "[Current_URL]#webpage",
+          "url": "[Current_URL]",
           "mainEntity": {
-            "@id": "[site-url]#organization"
+            "@id": "[Home_URL]#organization"
           }
         }
       ]
@@ -737,7 +622,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/": {
       "template": "HOME",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
         "lat": "42.8754464",
         "long": "-78.8559144"
       }
@@ -745,18 +629,14 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny": {
       "template": "LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/",
-        "location": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "location": "Buffalo"
       }
     },
     "/locations/buffalo-ny/alden": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/alden/",
         "service-name": "Pest Control",
         "area-name": "Alden"
       }
@@ -764,8 +644,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/amherst": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/amherst/",
         "service-name": "Pest Control",
         "area-name": "Amherst"
       }
@@ -773,8 +651,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/cheektowaga": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/cheektowaga/",
         "service-name": "Pest Control",
         "area-name": "Cheektowaga"
       }
@@ -782,8 +658,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/clarence": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/clarence/",
         "service-name": "Pest Control",
         "area-name": "Clarence"
       }
@@ -791,8 +665,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/depew": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/depew/",
         "service-name": "Pest Control",
         "area-name": "Depew"
       }
@@ -800,8 +672,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/east-aurora": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/east-aurora/",
         "service-name": "Pest Control",
         "area-name": "East Aurora"
       }
@@ -809,8 +679,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/eden": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/eden/",
         "service-name": "Pest Control",
         "area-name": "Eden"
       }
@@ -818,8 +686,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/hamburg": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/hamburg/",
         "service-name": "Pest Control",
         "area-name": "Hamburg"
       }
@@ -827,8 +693,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/kaisertown": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/kaisertown/",
         "service-name": "Pest Control",
         "area-name": "Kaisertown"
       }
@@ -836,8 +700,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/kenmore": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/kenmore/",
         "service-name": "Pest Control",
         "area-name": "Kenmore"
       }
@@ -845,8 +707,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/lackawanna": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/lackawanna/",
         "service-name": "Pest Control",
         "area-name": "Lackawanna"
       }
@@ -854,8 +714,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/lancaster": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/lancaster/",
         "service-name": "Pest Control",
         "area-name": "Lancaster"
       }
@@ -863,8 +721,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/north-buffalo": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/north-buffalo/",
         "service-name": "Pest Control",
         "area-name": "North Buffalo"
       }
@@ -872,8 +728,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/orchard-park": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/orchard-park/",
         "service-name": "Pest Control",
         "area-name": "Orchard Park"
       }
@@ -881,8 +735,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/west-seneca": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/west-seneca/",
         "service-name": "Pest Control",
         "area-name": "West Seneca"
       }
@@ -890,8 +742,6 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/locations/buffalo-ny/williamsville": {
       "template": "SERVICE-AREA",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/locations/buffalo-ny/williamsville/",
         "service-name": "Pest Control",
         "area-name": "Williamsville"
       }
@@ -899,265 +749,205 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
     "/bed-bugs": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/bed-bugs/",
-        "service-name": "Bed Bug Exterminator",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Bed Bug Exterminator"
       }
     },
     "/bed-bugs/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/bed-bugs/buffalo-ny/",
-        "service-name": "Bed Bug Exterminator in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Bed Bug Exterminator",
+        "area-name": "Buffalo"
       }
     },
     "/rodents": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/rodents/",
-        "service-name": "Rodent Control",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Rodent Control"
       }
     },
     "/rodents/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/rodents/buffalo-ny/",
-        "service-name": "Rodent Control in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Rodent Control",
+        "area-name": "Buffalo"
       }
     },
     "/ants": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/ants/",
-        "service-name": "Ant Control",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Ant Control"
       }
     },
     "/ants/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/ants/buffalo-ny/",
-        "service-name": "Ant Control in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Ant Control",
+        "area-name": "Buffalo"
       }
     },
     "/bees": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/bees/",
-        "service-name": "Bee Removal",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Bee Removal"
       }
     },
     "/bees/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/bees/buffalo-ny/",
-        "service-name": "Bee Removal in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Bee Removal",
+        "area-name": "Buffalo"
       }
     },
     "/cockroaches": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/cockroaches/",
-        "service-name": "Cockroach Exterminator",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Cockroach Exterminator"
       }
     },
     "/cockroaches/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/cockroaches/buffalo-ny/",
-        "service-name": "Cockroach Exterminator in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Cockroach Exterminator",
+        "area-name": "Buffalo"
       }
     },
     "/wasps": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/wasps/",
-        "service-name": "Wasp Removal",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Wasp Removal"
       }
     },
     "/wasps/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/wasps/buffalo-ny/",
-        "service-name": "Wasp Removal in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Wasp Removal",
+        "area-name": "Buffalo"
       }
     },
     "/mice": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/mice/",
-        "service-name": "Mouse Control",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Mouse Control"
       }
     },
     "/mice/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/mice/buffalo-ny/",
-        "service-name": "Mouse Control in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Mouse Control",
+        "area-name": "Buffalo"
       }
     },
     "/mosquitoes": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/mosquitoes/",
-        "service-name": "Mosquito Exterminator",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Mosquito Exterminator"
       }
     },
     "/mosquitoes/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/mosquitoes/buffalo-ny/",
-        "service-name": "Mosquito Exterminator in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Mosquito Exterminator",
+        "area-name": "Buffalo"
       }
     },
     "/rats": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/rats/",
-        "service-name": "Rat Exterminator",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Rat Exterminator"
       }
     },
     "/rats/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/rats/buffalo-ny/",
-        "service-name": "Rat Exterminator in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Rat Exterminator",
+        "area-name": "Buffalo"
       }
     },
     "/fleas": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/fleas/",
-        "service-name": "Flea Exterminator",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Flea Exterminator"
       }
     },
     "/fleas/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/fleas/buffalo-ny/",
-        "service-name": "Flea Exterminator in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Flea Exterminator",
+        "area-name": "Buffalo"
       }
     },
     "/flies": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/flies/",
-        "service-name": "Fly Exterminator",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Fly Exterminator"
       }
     },
     "/flies/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/flies/buffalo-ny/",
-        "service-name": "Fly Exterminator in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Fly Exterminator",
+        "area-name": "Buffalo"
       }
     },
     "/ticks": {
       "template": "SERVICE",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/ticks/",
-        "service-name": "Tick Exterminator",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Tick Exterminator"
       }
     },
     "/ticks/buffalo-ny": {
       "template": "SERVICE-LOCATION",
       "tokens": {
-        "site-url": "https://buffaloexterminators.com/",
-        "page-url": "https://buffaloexterminators.com/ticks/buffalo-ny/",
-        "service-name": "Tick Exterminator in Buffalo",
-        "area-name": "Buffalo",
         "lat": "42.8754464",
-        "long": "-78.8559144"
+        "long": "-78.8559144",
+        "service-name": "Tick Exterminator",
+        "area-name": "Buffalo"
       }
     }
   }
@@ -1173,338 +963,338 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
 {
   "routes": {
     "/": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[site-url]#webpage": {
+      "[Home_URL]#webpage": {
         "section": "hero"
       }
     },
     "/locations/buffalo-ny": {
-      "[page-url]#location": {
+      "[Location_URL]#location": {
         "section": "location-details"
       },
-      "[page-url]#webpage": {
+      "[Location_URL]#webpage": {
         "section": "hero"
       }
     },
     "/locations/buffalo-ny/alden": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/amherst": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/cheektowaga": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/clarence": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/depew": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/east-aurora": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/eden": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/hamburg": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/kaisertown": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/kenmore": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/lackawanna": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/lancaster": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/north-buffalo": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/orchard-park": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/west-seneca": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/locations/buffalo-ny/williamsville": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
-        "section": "services-grid"
+      "[Service_URL]#service": {
+        "fact": "locations/buffalo-ny/geo-areas.md"
       }
     },
     "/bed-bugs": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/bed-bugs.md"
       }
     },
     "/bed-bugs/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/bed-bugs.md"
       }
     },
     "/rodents": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/rodents.md"
       }
     },
     "/rodents/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/rodents.md"
       }
     },
     "/ants": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/ants.md"
       }
     },
     "/ants/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/ants.md"
       }
     },
     "/bees": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/bees.md"
       }
     },
     "/bees/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/bees.md"
       }
     },
     "/cockroaches": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/cockroaches.md"
       }
     },
     "/cockroaches/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/cockroaches.md"
       }
     },
     "/wasps": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/wasps.md"
       }
     },
     "/wasps/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/wasps.md"
       }
     },
     "/mice": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/mice.md"
       }
     },
     "/mice/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/mice.md"
       }
     },
     "/mosquitoes": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/mosquitoes.md"
       }
     },
     "/mosquitoes/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/mosquitoes.md"
       }
     },
     "/rats": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/rats.md"
       }
     },
     "/rats/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/rats.md"
       }
     },
     "/fleas": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/fleas.md"
       }
     },
     "/fleas/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/fleas.md"
       }
     },
     "/flies": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/flies.md"
       }
     },
     "/flies/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/flies.md"
       }
     },
     "/ticks": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/ticks.md"
       }
     },
     "/ticks/buffalo-ny": {
-      "[site-url]#organization": {
+      "[Home_URL]#organization": {
         "fact": "locations/buffalo-ny/info.md"
       },
-      "[page-url]#service": {
+      "[Service_URL]#service": {
         "fact": "services/ticks.md"
       }
     }
@@ -1517,19 +1307,20 @@ No route in this plan binds CUSTOM, SECONDARY-ABOUT or SECONDARY-CONTACT. Their 
 ## Implementation Notes
 
 1. **Self-contained pages:** Every page includes both the business entity and page-specific schema in a single `@graph`.
-2. **Machine plan:** The `## Machine Plan` block is the only machine-read region. Its `templates.<NAME>.graph` is the entity array emitted for routes bound to that template.
-3. **Consistent @id:** The organization `@id` is always `[site-url]#organization`.
-4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
-5. **Route tokens:** Each route stamps `site-url` and `page-url` (production domain from the office records, trailing slash). Geo-bearing routes stamp `lat`/`long`. Service routes stamp `service-name` from the services record and `area-name`. Geo-area routes stamp `service-name` "Pest Control" (GBP primary category) and `area-name` from the area record.
-6. **Validation:** After substituting all placeholders, JSON-encode values and validate with `JSON.parse()` or Google's Rich Results Test.
+2. **Consistent @id:** The organization `@id` is always `[Home_URL]#organization`.
+3. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
+4. **Entity ordering:** The organization comes first in each `@graph`, then the referencing entity.
+5. **BreadcrumbList:** May be added to the same `@graph`. It is not part of the plan graphs because the subroutine's breadcrumb example carries no `@id`.
+6. **Validation:** After substituting all tokens, JSON-encode values and validate with `JSON.parse()` or the [Google Rich Results Test](https://search.google.com/test/rich-results) and [Schema.org Validator](https://validator.schema.org/).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 42 routes across 5 bound template types (HOME, LOCATION, SERVICE, SERVICE-LOCATION, SERVICE-AREA)
+- **Deliverable:** Schema recommendations for 42 routes across 5 bound template types
 - **Next Skill:** dev-build-astro
 - **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Missing business records:** No record supplies business name, business description, email, opening hours, sameAs URLs, price range or logo. HOME carries these properties per the template, and the verifier treats every graph property as required. The build must supply them or the HOME graph will fail conformance.
-- **Service description:** `[15-20 word declarative description]` has no record source. The build must write it per service route from the service page copy.
-- **BreadcrumbList:** Not in the template graphs, because the base templates do not carry it.
+- **Known from records:** phone `716-800-2847`, street `567 Exchange St, Suite 303`, city `Buffalo`, state `NY`, ZIP `14210` (`locations/buffalo-ny/info.md`), coordinates (`facts/office-coordinates.yaml`)
+- **Not in any business record:** `business-name`, `business-description`, `email`, `opens`/`closes`, `facebook-url`, `instagram-url`, `price-range`, `logo-url`. The HOME graph requires them. They must be added to the business records before the build, or the build will carry unresolved tokens. Do not invent them.
+- **Page URL tokens:** `home-url` gets the build site origin. `service-url`, `location-url` and `current-url` are left for the build to set from each route under its trailing-slash policy.
+- **SERVICE areaServed:** the 12 region service pages target Western New York, which is not a City. Their `area-name` is left unset for the build to decide.
