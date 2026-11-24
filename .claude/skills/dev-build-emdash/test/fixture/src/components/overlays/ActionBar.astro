@@ -1,0 +1,8 @@
+---
+interface Props {
+  phone: string;
+  phoneHref: string;
+}
+const { phone, phoneHref } = Astro.props;
+---
+<div class="action-bar"><a href={phoneHref}>Call {phone}</a></div>

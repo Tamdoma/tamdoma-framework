@@ -226,10 +226,13 @@ test("a layout-mounted overlay component keeps its mount in the converted layout
   const { exitCode } = runStdout(baseArgs(projectDir));
   expect(exitCode).toBe(0);
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
-  // The fixture mounts ActionBar in its BaseLayout but carries no ContactPopup
-  // import: the converted layout keeps the ActionBar mount and drops only the
+  // The fixture mounts ActionBar from a subdirectory import with bound props
+  // but carries no ContactPopup import: the converted layout keeps the real
+  // import path and the mount with its prop bindings, and drops only the
   // overlays the static layout did not mount.
-  expect(layout).toContain("ActionBar");
+  expect(layout).toContain("import ActionBar from '../components/overlays/ActionBar.astro';");
+  expect(layout).toContain("<ActionBar phone={barPhone} phoneHref={barPhoneHref} />");
+  expect(layout).toContain("const barPhone = '555-0100';");
   expect(layout).not.toContain("ContactPopup");
 }, 120000);
 
