@@ -108,14 +108,13 @@ const republishMissingSnapshot = async (
   siteId: string,
   siteRoot: string,
   ledger: Ledger,
-  distHash: string,
 ): Promise<void> => {
   const domainName = findLedgerSite(ledger, siteId).domain?.name
     ?? halt("DOMAIN_NOT_READY", "no ledger domain name for " + siteId, "phases/per-network", { site_id: siteId });
   const siteUrl = "https://" + domainName.replace(/^https?:\/\//, "").replace(/\/+$/, "");
   // one-build-freshness-rule: the shared freshness read; this caller keeps
   // SNAPSHOT_SOURCE_CHANGED for both a broken record and changed inputs.
-  const { record, changedInputs } = await buildFreshness(siteRoot, siteUrl).catch((error) => {
+  const { record, distHash, changedInputs } = await buildFreshness(siteRoot, siteUrl).catch((error) => {
     const field = error instanceof BuildRecordHalt ? error.field : "build_record";
     return halt("SNAPSHOT_SOURCE_CHANGED", `cannot rebuild snapshot for ${siteId}: build record ${field}`, "phases/per-network", { site_id: siteId, input: field });
   });
@@ -225,7 +224,7 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
         const snapshot = await currentSnapshot(config.network_id, siteId);
         if (snapshot === null) {
           try {
-            await republishMissingSnapshot(config.network_id, siteId, siteRoot, ledger, distHash);
+            await republishMissingSnapshot(config.network_id, siteId, siteRoot, ledger);
           } catch (error) {
             if (!(error instanceof DeployHalt)) throw error;
             await captureSiteHalt(siteId, error);
