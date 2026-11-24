@@ -82,5 +82,5 @@ Log: [outputs.log_path]
 Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
 
-When the log has approved-text conflicts, end the reply with one `APPROVED_TEXT_CONFLICT <unit_id>` line per conflicting unit.
+When the log has approved-text conflicts, end the reply with one `APPROVED_TEXT_CONFLICT <unit_id>` line per conflicting unit. Write nothing after the last of those lines: the log's `## Approved-text conflicts` section holds the explanation.
 
