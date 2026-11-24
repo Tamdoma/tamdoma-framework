@@ -110,10 +110,18 @@ export type WranglerInstaller = (root: string) => WranglerInstallResult | Promis
 // registry variables reach it.
 const installWranglerTool = (root: string): WranglerInstallResult => {
   const nm = path.join(root, "node_modules");
-  rmSync(nm, { recursive: true, force: true });
+  try {
+    rmSync(nm, { recursive: true, force: true });
+  } catch (error) {
+    return { exitCode: 1, output: error instanceof Error ? error.message : String(error) };
+  }
   const result = spawnSync(process.execPath, ["install", "--frozen-lockfile", "--cwd", root], { encoding: "utf8" });
   if (result.error !== undefined || result.status !== 0) {
-    rmSync(nm, { recursive: true, force: true });
+    try {
+      rmSync(nm, { recursive: true, force: true });
+    } catch (error) {
+      return { exitCode: 1, output: error instanceof Error ? error.message : String(error) };
+    }
   }
   return { exitCode: result.status ?? 1, output: (result.stdout ?? "") + (result.stderr ?? "") };
 };
@@ -137,10 +145,10 @@ export const assertWranglerVersion = async (expected: string, install: WranglerI
     const installed = redact(installResult.output);
     probe = await resolveWrangler({ root, expected, env: { PATH: process.env.PATH } });
     if (probe.status === "missing") {
-      halt("WRANGLER_NOT_INSTALLED", `project-local wrangler not found at ${probe.bin} after self-install; ${installed}; run bun install --frozen-lockfile --cwd ${root}`, "validation/preflight", { wrangler_bin: probe.bin });
+      halt("WRANGLER_NOT_INSTALLED", `expected wrangler ${expected}; no version reported; project-local wrangler not found at ${probe.bin} after self-install; ${installed}; run bun install --frozen-lockfile --cwd ${root}`, "validation/preflight", { wrangler_bin: probe.bin, expected, actual: null });
     }
     if (probe.status === "failed") {
-      halt("WRANGLER_VERSION_MISMATCH", `${redact(probe.stderr || `wrangler --version exited ${probe.exitCode}`)}; ${installed}; run bun install --frozen-lockfile --cwd ${root}`, "validation/preflight", { exit_code: probe.exitCode });
+      halt("WRANGLER_VERSION_MISMATCH", `expected wrangler ${expected}; no version reported; ${redact(probe.stderr || `wrangler --version exited ${probe.exitCode}`)}; ${installed}; run bun install --frozen-lockfile --cwd ${root}`, "validation/preflight", { exit_code: probe.exitCode, expected, actual: null });
     }
     if (probe.status === "mismatch") {
       halt("WRANGLER_VERSION_MISMATCH", `expected ${expected}, got ${probe.reported} after self-install; ${installed}; run bun install --frozen-lockfile --cwd ${root}`, "validation/preflight", { expected, actual: probe.reported });
