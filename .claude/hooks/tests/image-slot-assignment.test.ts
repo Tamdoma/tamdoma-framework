@@ -204,6 +204,43 @@ test('assign writes manifest covering every declared slot on every instantiated 
   }
 });
 
+// composer-picks-photos criterion 1: an unfilled slot gets no manifest
+// entry — no pool pick, no derived image — and `check` reports it; only
+// reviewed media_path / by_page fills write manifest slots.
+test('an unfilled slot writes no manifest fill and check reports it', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
+  try {
+    const manifest = assignAll(f);
+    const key = (s: { page: string; section: string; slot: string }) => s.page + '|' + s.section + '|' + s.slot;
+    const keys = new Set(manifest.slots.map(key));
+    // Unfilled slots: suggestion-only, empty plural and bare-slot decls, on
+    // custom pages and template members alike, gain no manifest entry.
+    for (const unfilled of [
+      'home|feature|image',
+      'home|grid|image',
+      'home|cards|card-4',
+      'alpha|hero|image',
+      'beta|hero|image',
+    ]) {
+      expect(keys.has(unfilled), 'no manifest entry for ' + unfilled).toBe(false);
+    }
+    // Only reviewed fills exist: every entry carries 'reviewed' + real bytes.
+    for (const s of manifest.slots) {
+      expect(s.assigned.pool_revision).toBe('reviewed');
+      expect(s.assigned.derivative_hash.length).toBe(64);
+    }
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
+    expect(gapOf(gaps, 'home', 'feature', 'image')?.code).toBe('suggestion_only');
+    expect(gapOf(gaps, 'home', 'grid', 'image')?.code).toBe('empty_plural');
+    expect(gapOf(gaps, 'home', 'cards', 'card-4')?.code).toBe('missing');
+    expect(gapOf(gaps, 'alpha', 'hero', 'image')?.code).toBe('suggestion_only');
+    expect(gapOf(gaps, 'beta', 'hero', 'image')?.code).toBe('suggestion_only');
+    expect(gaps.every((g) => g.code !== 'shared_identity')).toBe(true);
+  } finally {
+    cleanup(f);
+  }
+});
+
 test('reviewed media_path entries hash real bytes and carry pool_revision reviewed', () => {
   const f = makeFixture([poolEntry('pool-a.jpg')]);
   try {
