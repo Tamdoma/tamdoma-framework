@@ -29,7 +29,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  componentRequiresShape,
   SECTION_SHAPE_BY_ROLE,
+  type EntryShape,
   type SectionRole,
   type ShapeKind
 } from '../../skills/_shared/schemas/section-shape-contract';
@@ -93,6 +95,9 @@ interface ComponentEntry {
   consumes_shape?: unknown;
   content_rendering?: boolean;
   astroComponent?: unknown;
+  source?: unknown;
+  contentArea?: unknown;
+  category?: unknown;
 }
 
 interface FixtureResult {
@@ -188,7 +193,7 @@ function validateSectionCase(root: string, filePath: string, testCase: FixtureCa
   }
 
   if (testCase.component) {
-    const componentViolations = validateComponentEntry(root, filePath, testCase.component);
+    const componentViolations = componentShapeFindings(root, filePath, testCase.component);
     violations.push(...componentViolations);
     if (testCase.template && hasLegacyFlatConsumer(testCase.component, testCase.template)) {
       legacy.push(makeFinding(root, 'LEGACY_FLAT_CONSUMER', `${testCase.component.id} reads flat entry fields while declaring structured consumes_shape`, filePath));
@@ -198,8 +203,8 @@ function validateSectionCase(root: string, filePath: string, testCase: FixtureCa
   return { violations, legacy };
 }
 
-function validateComponentEntry(root: string, filePath: string, component: ComponentEntry): Finding[] {
-  if (!component.content_rendering && !component.id.startsWith('comp-section-') && !component.id.startsWith('comp-block-')) return [];
+function componentShapeFindings(root: string, filePath: string, component: ComponentEntry): Finding[] {
+  if (!componentRequiresShape(component.id, component as EntryShape)) return [];
   const consumesShape = asStringArray(component.consumes_shape);
   if (!consumesShape || consumesShape.length === 0) {
     return [makeFinding(root, 'COMPONENT_SHAPE_UNDECLARED', `${component.id} must declare consumes_shape: string[]`, filePath)];
@@ -409,10 +414,13 @@ function validateComponentMaps(root: string, reportMode: boolean): { violations:
       const component: ComponentEntry = {
         id,
         consumes_shape: entry.consumes_shape,
-        content_rendering: entry.content_rendering === true || entry.source === 'content' || Boolean(entry.contentArea),
-        astroComponent: entry.astroComponent
+        content_rendering: entry.content_rendering === true,
+        astroComponent: entry.astroComponent,
+        source: entry.source,
+        contentArea: entry.contentArea,
+        category: entry.category
       };
-      violations.push(...validateComponentEntry(root, mapPath, component));
+      violations.push(...componentShapeFindings(root, mapPath, component));
       const templatePath = componentTemplatePath(root, component);
       if (templatePath) {
         const template = readText(templatePath);
