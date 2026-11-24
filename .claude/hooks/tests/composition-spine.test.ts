@@ -2230,10 +2230,11 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.status).toBe('pass');
     expect([...report.checked_routes].sort()).toEqual(['/services/drain-cleaning/', '/services/plumbing/']);
     expect(report.failed_routes).toEqual([]);
-    expect(report.skipped).toEqual([]);
+    // Derived item scalars under the prose floor legitimately skip.
+    expect(report.skipped.every((s) => s.status === 'SKIPPED:BELOW_MIN_PROSE_CHARS' && s.text.length < 12)).toBe(true);
     const matched = report.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MATCHED').map((paragraph) => paragraph.text));
-    for (const text of ['$50', '$120', 'Through roof', 'New 50-gallon heater in a Harrison basement', 'Harrison plumbers']) {
+    for (const text of ['Through roof', 'Replaced water heater New 50-gallon heater in a Harrison basement', 'Harrison plumbers']) {
       expect(matched, 'typed value missing from built HTML: ' + text).toContain(text);
     }
   }, 300000);

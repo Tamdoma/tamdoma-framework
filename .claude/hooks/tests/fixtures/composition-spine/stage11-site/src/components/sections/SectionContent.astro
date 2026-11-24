@@ -1,9 +1,61 @@
 ---
-interface Props {
-  background?: string;
-  consumer?: string;
+import { md } from '../../utils/markdown';
+
+interface GalleryImage {
+  src: string;
+  alt?: string;
+  caption?: string;
 }
 
-const { background } = Astro.props;
+interface Props {
+  className?: string;
+  items?: unknown[];
+  images?: GalleryImage[];
+}
+
+const { className, items, images } = Astro.props;
+
+// A record item renders every string field it carries; a string item renders
+// as markdown, with ![alt](src)\n*caption* recognized as one figure whose
+// visible caption keeps alt and caption text together.
+const mdImage = /^!\[([^\]]*)\]\(([^)\s]+)\)\s*(?:\n\*([^*]+)\*\s*)?$/;
+const itemFigure = (item: unknown): GalleryImage | null => {
+  if (typeof item !== 'string') return null;
+  const match = mdImage.exec(item.trim());
+  return match === null ? null : { src: match[2], alt: match[1], caption: match[3] };
+};
+const itemMarkup = (item: unknown): string[] =>
+  typeof item === 'string'
+    ? [md(item)]
+    : Object.values(item as Record<string, unknown>).filter((v): v is string => typeof v === 'string').map((v) => md(v));
 ---
-<section class={background}><slot /></section>
+<section class={className}>
+  <slot />
+  {items && (
+    <ul class="item-list">
+      {items.map((item) => {
+        const fig = itemFigure(item);
+        return fig === null ? (
+          <li>{itemMarkup(item).map((html) => <div set:html={html} />)}</li>
+        ) : (
+          <li>
+            <figure>
+              <img src={fig.src} alt={fig.alt ?? ''} loading="lazy" />
+              <figcaption>{[fig.alt, fig.caption].filter(Boolean).join(' ')}</figcaption>
+            </figure>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+  {images && (
+    <div class="gallery">
+      {images.map((image) => (
+        <figure>
+          <img src={image.src} alt={image.alt ?? ''} loading="lazy" />
+          {image.caption && <figcaption>{image.caption}</figcaption>}
+        </figure>
+      ))}
+    </div>
+  )}
+</section>
