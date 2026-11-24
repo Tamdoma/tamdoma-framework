@@ -56,7 +56,7 @@ const COMPOSITION: Record<string, unknown> = {
           heading: { ref: 'process#how-it-works@heading' },
           steps: { ref: 'process#how-it-works' },
         },
-        shown: ['heading'],
+        shown: ['heading', 'steps'],
       },
     }],
   },
@@ -304,7 +304,7 @@ describe('entry inventory boundary', () => {
         heading: { ref: 'process#how-it-works@heading' },
         steps: { ref: 'process#how-it-works' },
       },
-      shown: ['heading'],
+      shown: ['heading', 'steps'],
     },
   };
 
@@ -316,6 +316,27 @@ describe('entry inventory boundary', () => {
       ],
     });
     expect(errors, JSON.stringify(errors)).toEqual([]);
+  });
+
+  test('a populated typed steps array satisfies its shown prop without block units', () => {
+    const errors = requiredSectionFieldErrors(section, {
+      heading: 'How It Works',
+      steps: [
+        { title: 'Call the crew', content: 'Reach the office' },
+        { title: 'Clear the line', content: 'Remove the blockage' },
+      ],
+      blocks: [],
+    });
+    expect(errors, JSON.stringify(errors)).toEqual([]);
+  });
+
+  test('an empty typed steps array still reports shown:steps', () => {
+    const errors = requiredSectionFieldErrors(section, {
+      heading: 'How It Works',
+      steps: [],
+      blocks: [],
+    });
+    expect(errors.some((error) => error.field === 'steps')).toBe(true);
   });
 
   test('a non-heading field never satisfies a heading-only ref', () => {

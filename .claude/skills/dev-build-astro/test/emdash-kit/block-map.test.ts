@@ -212,16 +212,8 @@ const EXPECTED_MAP: BlockMapRow[] = [
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "intro", type: "text", required: false, markdown: true },
-      {
-        name: "items",
-        type: "repeater",
-        required: true,
-        items: [
-          { name: "title", type: "string", required: true },
-          { name: "content", type: "text", required: true, markdown: true },
-          { name: "href", type: "string", required: true },
-        ],
-      },
+      { name: "title", type: "string", required: true },
+      { name: "content", type: "text", required: true, markdown: true },
     ],
   },
   {
@@ -231,28 +223,9 @@ const EXPECTED_MAP: BlockMapRow[] = [
     fields: [
       { name: "heading", type: "text", required: false },
       { name: "intro", type: "text", required: false, markdown: true },
-      {
-        name: "items",
-        type: "repeater",
-        required: true,
-        items: [
-          { name: "title", type: "string", required: true },
-          { name: "content", type: "text", required: true, markdown: true },
-          { name: "href", type: "string", required: true },
-        ],
-      },
+      { name: "title", type: "string", required: true },
+      { name: "content", type: "text", required: true, markdown: true },
       { name: "outro", type: "text", required: false, markdown: true },
-      {
-        name: "groups",
-        type: "repeater",
-        required: false,
-        items: [
-          { name: "heading", type: "text", required: false },
-          { name: "title", type: "string", required: false },
-          { name: "content", type: "text", required: false, markdown: true },
-          { name: "href", type: "string", required: false },
-        ],
-      },
     ],
   },
   {
@@ -311,15 +284,7 @@ const EXPECTED_MAP: BlockMapRow[] = [
       { name: "eyebrow", type: "text", required: false },
       { name: "headline", type: "string", required: false },
       { name: "subhead", type: "string", required: false },
-      {
-        name: "items",
-        type: "repeater",
-        required: false,
-        items: [
-          { name: "county", type: "string", required: false },
-          { name: "links", type: "string", required: false },
-        ],
-      },
+      { name: "county", type: "string", required: false },
     ],
   },
 ];
@@ -383,11 +348,11 @@ test("shape rule: X[] paths group into flat repeater fields, no blocks row anywh
   // faq keeps heading, items and the outro scalar.
   const faq = rowFor(map, "faq");
   expect(faq.fields.map((field) => field.name)).toEqual(["heading", "items", "outro"]);
-  // child-listing groups flattens its nested items into one repeater.
-  const listing = rowFor(map, "child-listing");
-  const groups = listing.fields.find((field) => field.name === "groups");
-  expect(groups?.type).toBe("repeater");
-  expect(groups?.items?.map((item) => item.name)).toEqual(["heading", "title", "content", "href"]);
+  // body-prose prose units group under the items repeater.
+  const prose = rowFor(map, "body-prose");
+  const proseItems = prose.fields.find((field) => field.name === "items");
+  expect(proseItems?.type).toBe("repeater");
+  expect(proseItems?.items?.map((item) => item.name)).toEqual(["heading", "content"]);
 });
 
 test("shape rule: client-gallery photo asset leaves stay scalar strings, no _alt sibling", () => {
@@ -407,7 +372,6 @@ test("shape rule: repeater item text is Markdown", () => {
     ["process-steps", "steps", "content"],
     ["list-items", "items", "content"],
     ["body-prose", "items", "content"],
-    ["related-links", "items", "content"],
     ["testimonials", "items", "content"],
   ] as const) {
     const field = rowFor(map, role).fields.find((entry) => entry.name === repeater);
@@ -421,14 +385,36 @@ test("shape rule: repeater item text is Markdown", () => {
   expect(content?.markdown).toBe(true);
 });
 
-test("shape rule: related-links and child-listing items mark every leaf required", () => {
+test("shape rule: listing roles stay text-only — no repeaters, leaf drops applied", () => {
   const map = buildBlockMap();
-  for (const role of ["related-links", "child-listing", "stats"]) {
-    const repeater = rowFor(map, role).fields.find((field) => field.type === "repeater");
-    expect(repeater?.required, `${role} repeater required`).toBe(true);
-    for (const item of repeater?.items ?? []) {
-      expect(item.required, `${role} item ${item.name} required`).toBe(true);
-    }
+  for (const role of ["related-links", "child-listing", "service-area-grid"]) {
+    const row = rowFor(map, role);
+    expect(row.fields.every((field) => field.type !== "repeater"), `${role} emits no repeater`)
+      .toBe(true);
+    expect(row.fields.every((field) => field.name !== "items" && field.name !== "groups"),
+      `${role} emits no collection fields`).toBe(true);
+  }
+  const related = rowFor(map, "related-links").fields.map((field) => field.name);
+  expect(related).not.toContain("href");
+  const child = rowFor(map, "child-listing").fields.map((field) => field.name);
+  expect(child).not.toContain("href");
+  const grid = rowFor(map, "service-area-grid").fields.map((field) => field.name);
+  expect(grid).not.toContain("links");
+  // Listing text fields keep markdown and the items-required rule.
+  for (const role of ["related-links", "child-listing"]) {
+    const title = rowFor(map, role).fields.find((field) => field.name === "title");
+    const content = rowFor(map, role).fields.find((field) => field.name === "content");
+    expect(title?.required, `${role} title required`).toBe(true);
+    expect(content?.required, `${role} content required`).toBe(true);
+    expect(content?.markdown, `${role} content markdown`).toBe(true);
+  }
+});
+
+test("shape rule: stats repeater marks every leaf required", () => {
+  const repeater = rowFor(buildBlockMap(), "stats").fields.find((field) => field.type === "repeater");
+  expect(repeater?.required, "stats repeater required").toBe(true);
+  for (const item of repeater?.items ?? []) {
+    expect(item.required, `stats item ${item.name} required`).toBe(true);
   }
 });
 

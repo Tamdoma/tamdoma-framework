@@ -24,7 +24,16 @@
  * formTitle, submitLabel, subhead }) are { type: "string" }; every
  * other leaf is { type: "text" } (heading, eyebrow, caption).
  *
- * Notes: hero gets blockType: null, pageFields as the string name list, and
+ * Carve-out (locked text-only scope): `related-links`, `child-listing` and
+ * `service-area-grid` flatten each collection prop's item leaves into the
+ * same flat text/string field list as scalar props — no repeater fields —
+ * because their list data arrives from menus, collections or code
+ * (`related-links` drops `*href`, `child-listing` drops `*href`,
+ * `service-area-grid` drops `*links`).
+ *
+ * Notes: drop patterns match the leaf name by suffix (`*href` = leaf ends
+ * with `href`, case-insensitive); first field under a given leaf name wins.
+ * hero gets blockType: null, pageFields as the string name list, and
  * the full field defs in fields; every other role keeps the plain role
  * string as blockType (N1) with pageFields: null. No slug derivation here —
  * collection slugs come from toSchemaSlug.
@@ -105,6 +114,18 @@ const toField = (leaf: string, required: boolean): BlockMapSubField => {
 const leafRequired = (propRequired: boolean, spec: CollectionSpec, leaf: string): boolean =>
   propRequired || (spec.required ?? []).includes(leaf);
 
+const TEXT_ONLY_ROLES = new Set(['related-links', 'child-listing', 'service-area-grid']);
+const ROLE_LEAF_DROPS: Record<string, readonly string[]> = {
+  'related-links': ['*href'],
+  'child-listing': ['*href'],
+  'service-area-grid': ['*links'],
+};
+
+const dropsLeaf = (role: string, leaf: string): boolean =>
+  (ROLE_LEAF_DROPS[role] ?? []).some((pattern) =>
+    leaf.toLowerCase().endsWith(pattern.slice(1).toLowerCase())
+  );
+
 /** Emits the repeater items for a collection spec: its own item_fields plus
  * any nested spec's items flattened into the same one-level list. */
 const collectionItems = (spec: CollectionSpec, propRequired: boolean): BlockMapSubField[] => [
@@ -115,10 +136,19 @@ const collectionItems = (spec: CollectionSpec, propRequired: boolean): BlockMapS
 const roleFields = (entry: SectionShapeEntry): BlockMapField[] => {
   const required = entry.required_fields as readonly string[];
   const fields: BlockMapField[] = [];
+  const textOnly = TEXT_ONLY_ROLES.has(entry.role);
   for (const [prop, spec] of Object.entries(entry.component_props)) {
     const propRequired = required.includes(prop);
     if (typeof spec === 'string') {
-      fields.push(toField(prop, propRequired));
+      if (fields.every((field) => field.name !== prop)) fields.push(toField(prop, propRequired));
+      continue;
+    }
+    if (textOnly) {
+      for (const leaf of collectionItems(spec, propRequired)) {
+        if (dropsLeaf(entry.role, leaf.name)) continue;
+        if (fields.some((field) => field.name === leaf.name)) continue;
+        fields.push(leaf);
+      }
       continue;
     }
     fields.push({

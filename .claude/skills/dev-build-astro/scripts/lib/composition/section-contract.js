@@ -290,10 +290,15 @@ function outsidePropsOf(binding) {
 }
 
 // A shown prop covers when its binding resolves to non-blank text, the same
-// rule checkBinding's blank-shown uses. A shown prop absent from
-// binding.props resolves to nothing and is reported, unless declared outside
-// or blankShownCovered holds for it (evidence null keeps the render-claim
-// gate form; a populated evidence map swaps in writer source text).
+// rule checkBinding's blank-shown uses, or when it is an item prop and the
+// entry already holds a non-empty array under it — the same
+// Array.isArray(entry[key]) presence rule check-extracted-entries' list-prop
+// coverage applies (steps[], items[]). Scalar entry fields still judge by
+// binding resolution, so a non-heading field never satisfies a heading-only
+// ref. A shown prop absent from binding.props resolves to nothing and is
+// reported, unless declared outside or blankShownCovered holds for it
+// (evidence null keeps the render-claim gate form; a populated evidence map
+// swaps in writer source text).
 function shownFieldErrors(section, entry, evidence) {
   const binding = section && section.binding;
   const shown = binding && Array.isArray(binding.shown) ? binding.shown : [];
@@ -304,6 +309,7 @@ function shownFieldErrors(section, entry, evidence) {
   const outside = outsidePropsOf(binding);
   return shown
     .filter((field) => !outside.has(field)
+      && !(Array.isArray(entry[field]) && entry[field].length > 0)
       && (!Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field]))
       && !blankShownCovered(field, { props: targeted.props, render: units, units: inventory, evidence }))
     .map((field) => ({ role: 'shown', field }));

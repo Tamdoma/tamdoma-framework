@@ -481,27 +481,15 @@
         "markdown": true
       },
       {
-        "name": "items",
-        "type": "repeater",
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "content",
+        "type": "text",
         "required": true,
-        "items": [
-          {
-            "name": "title",
-            "type": "string",
-            "required": true
-          },
-          {
-            "name": "content",
-            "type": "text",
-            "required": true,
-            "markdown": true
-          },
-          {
-            "name": "href",
-            "type": "string",
-            "required": true
-          }
-        ]
+        "markdown": true
       }
     ]
   },
@@ -522,61 +510,21 @@
         "markdown": true
       },
       {
-        "name": "items",
-        "type": "repeater",
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "content",
+        "type": "text",
         "required": true,
-        "items": [
-          {
-            "name": "title",
-            "type": "string",
-            "required": true
-          },
-          {
-            "name": "content",
-            "type": "text",
-            "required": true,
-            "markdown": true
-          },
-          {
-            "name": "href",
-            "type": "string",
-            "required": true
-          }
-        ]
+        "markdown": true
       },
       {
         "name": "outro",
         "type": "text",
         "required": false,
         "markdown": true
-      },
-      {
-        "name": "groups",
-        "type": "repeater",
-        "required": false,
-        "items": [
-          {
-            "name": "heading",
-            "type": "text",
-            "required": false
-          },
-          {
-            "name": "title",
-            "type": "string",
-            "required": false
-          },
-          {
-            "name": "content",
-            "type": "text",
-            "required": false,
-            "markdown": true
-          },
-          {
-            "name": "href",
-            "type": "string",
-            "required": false
-          }
-        ]
       }
     ]
   },
@@ -701,21 +649,9 @@
         "required": false
       },
       {
-        "name": "items",
-        "type": "repeater",
-        "required": false,
-        "items": [
-          {
-            "name": "county",
-            "type": "string",
-            "required": false
-          },
-          {
-            "name": "links",
-            "type": "string",
-            "required": false
-          }
-        ]
+        "name": "county",
+        "type": "string",
+        "required": false
       }
     ]
   }
