@@ -128,28 +128,6 @@ const unitLine = (raw: string): string | null => {
   return s === '' ? null : s;
 };
 
-// Unit lines inside writer section markers only: frontmatter and
-// out-of-section preamble are not part of derived content.
-const bodyLines = (file: string): { text: string; heading: boolean }[] => {
-  const lines = readFileSync(file, 'utf8').split('\n');
-  let inFrontmatter = lines[0] === '---';
-  let inSection = false;
-  const out: { text: string; heading: boolean }[] = [];
-  for (const [index, line] of lines.entries()) {
-    if (inFrontmatter) {
-      if (index !== 0 && line.trim() === '---') inFrontmatter = false;
-      continue;
-    }
-    const start = /^<!-- section: [a-z0-9-]+ -->$/.exec(line.trim());
-    if (start !== null) { inSection = true; continue; }
-    if (/^<!-- \/section -->$/.test(line.trim()) || line.trim() === '<!-- METADATA -->') { inSection = false; continue; }
-    if (!inSection) continue;
-    const u = unitLine(line);
-    if (u !== null) out.push({ text: u, heading: /^#{1,6}\s/.test(line.trim()) });
-  }
-  return out;
-};
-
 // The derived data's sections map, whichever envelope level it sits at.
 const dataSections = (data: Record<string, unknown>): Record<string, Record<string, unknown>> =>
   (data.sections ?? {}) as Record<string, Record<string, unknown>>;
@@ -560,22 +538,16 @@ describe('secondary units', () => {
       const meta = data.meta as { title?: unknown; description?: unknown } | undefined;
       expect(typeof meta?.title).toBe('string');
       expect(typeof meta?.description).toBe('string');
-      const content = data.content as string;
-      expect(typeof content).toBe('string');
-      // Every writer body line lands verbatim in content exactly once; the
-      // content holds no marker or frontmatter residue.
       const manifest = loadWriterManifest(join(WRITER, 'manifest.yaml'));
       const writerPath = manifest.units.find((u) => u.unit_id === unit)?.path;
-      const body = readFileSync(join(WRITER, writerPath!), 'utf8').split('<!-- METADATA -->')[0];
-      for (const { text } of bodyLines(join(WRITER, writerPath!))) {
-        expect(content).toContain(text);
-      }
-      const contentLines = content.split('\n').filter((l) => l.trim() !== '');
-      for (const line of contentLines) {
-        expect(body, `content line not in writer body: ${line.slice(0, 60)}`).toContain(line.trim());
-      }
-      expect(content).not.toContain('<!-- section');
-      expect(content).not.toContain('---');
+      const body: string = readFileSync(join(WRITER, writerPath!), 'utf8')
+        .replace(/^---\n[\s\S]*?\n---\n/, '')
+        .split('<!-- METADATA -->', 1)[0]!;
+      const expected: string = body
+        .replace(/^<!-- (?:section: [a-z0-9-]+|\/section) -->\n?/gm, '')
+        .replace(/^\n+/, '')
+        .trimEnd();
+      expect(data.content).toBe(expected);
     });
   }
 });
