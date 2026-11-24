@@ -84,7 +84,8 @@
         "source": { "const": "session" },
         "session_id": { "type": "string", "minLength": 1 },
         "tool_use_id": { "type": "string", "minLength": 1 },
-        "body_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        "body_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "brief": { "type": "string", "minLength": 1 }
       }
     }
   },

@@ -20,6 +20,7 @@ import {
   swapContexts,
   type UpdateBlock,
 } from '../../../../skills/write-satellite-content/scripts/assemble-page';
+import { assemblyBriefPath } from '../../../../skills/write-satellite-content/scripts/assembly-brief';
 import { siteArtifactRoot } from './network-paths';
 
 export interface StaleBodyBinding {
@@ -89,7 +90,7 @@ function manifestClientLink(entry: JsonObject): ClientLink | undefined {
 }
 
 function pageUpdate(contentDir: string, slug: string): UpdateBlock | undefined {
-  const brief = readJsonOrNull(join(contentDir, 'briefs', `${slug}.json`));
+  const brief = readJsonOrNull(assemblyBriefPath(contentDir, slug));
   const update = brief?.update;
   return typeof update === 'object' && update !== null ? (update as UpdateBlock) : undefined;
 }

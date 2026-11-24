@@ -342,6 +342,248 @@ describe('assemble parity (criterion 4)', () => {
     }));
   }
 
+  // assembly-brief-recorded criteria 1-2: a swap-repaired page records the
+  // repair brief it assembled with; the resolver returns it, the page brief
+  // for fieldless evidence; a later link-preserving edit reassembles through
+  // it while the page brief still reports a finding, and the binding passes.
+  describe('assembly brief recorded', () => {
+    const OLD_URL = 'https://old.example/guide';
+    const NEW_URL = 'https://new.example/guide';
+
+    interface SwapFixture {
+      fix: NetFixture;
+      contentDir: string;
+      briefPath: string;
+      repairBriefPath: string;
+      bodyPath: string;
+      evidencePath: string;
+      pagePath: string;
+      publishedBody: string;
+    }
+
+    // Assembles the page once with its session body so the published page,
+    // bound hash and manifest row are what assemble really wrote.
+    async function publishPage(): Promise<SwapFixture> {
+      const fix = makeNetwork();
+      const contentDir = fix.contentDir;
+      const brief = {
+        ...baseBrief(),
+        client_link: { ...CLIENT, position: 'body' },
+        dilutors: [{ url: OLD_URL, title: 'Old Guide' }],
+      };
+      const briefPath = path.join(contentDir, 'briefs', SLUG + '.json');
+      const bodyPath = path.join(contentDir, 'bodies', SLUG + '.body.md');
+      const evidencePath = path.join(contentDir, 'evidence', SLUG + '.json');
+      const pagePath = path.join(contentDir, 'pages', SLUG + '.md');
+      const sessionBody = [
+        'Cold mornings strain old pipe joints in Tucson homes.',
+        '',
+        'See [the old guide](' + OLD_URL + ') for the checklist.',
+        '',
+        'Crews document each valve. ' + BODY_LINK_SENTINEL,
+        '',
+      ].join('\n');
+      writeJson(briefPath, brief);
+      write(bodyPath, sessionBody);
+      const { injectClientLink } = await import(
+        '../../../../skills/write-satellite-content/scripts/content-weaver-contract'
+      );
+      const linked = injectClientLink(sessionBody, {
+        slug: SLUG,
+        page_kind: 'article',
+        client_link: { ...CLIENT, position: 'body' },
+        cross_links: [],
+      });
+      const publishedBody = parseMarkdownDocument(
+        serializeMarkdownDocument({ slug: SLUG }, linked.body),
+      ).body;
+      writeJson(evidencePath, {
+        _schema_version: '1.0.0',
+        slug: SLUG,
+        meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+        anchor_judgments_body_sha256: sha256(publishedBody),
+        anchor_judgments: judgmentsFor(publishedBody),
+        claim_bindings: [],
+        applied_ideas: [],
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1',
+      });
+      const run = await runMain(assembleMain, [briefPath, bodyPath], { repoRoot: fix.root });
+      expect(run.code, run.stdout + run.stderr).toBe(0);
+      return {
+        fix,
+        contentDir,
+        briefPath,
+        repairBriefPath: path.join(contentDir, 'briefs', 'repairs', SLUG + '.json'),
+        bodyPath,
+        evidencePath,
+        pagePath,
+        publishedBody,
+      };
+    }
+
+    function swapRepairBrief(): Record<string, unknown> {
+      return {
+        ...baseBrief(),
+        client_link: { ...CLIENT, position: 'body' },
+        dilutors: [{ url: OLD_URL, title: 'Old Guide' }],
+        update: {
+          cycle_id: 'cycle-1',
+          bound_body_sha256: null,
+          ideas: [
+            {
+              idea: {
+                kind: 'dilutor_refresh',
+                idea_id: 'd1',
+                replace_url: OLD_URL,
+                candidate_urls: [NEW_URL],
+              },
+              outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW_URL },
+              planned_slug: null,
+            },
+          ],
+        },
+      };
+    }
+
+    function writeSwapDraft(fx: SwapFixture, finalBody: string, extra: Record<string, unknown> = {}): void {
+      const evidence: Record<string, unknown> = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8'));
+      writeJson(fx.evidencePath, {
+        ...evidence,
+        anchor_judgments_body_sha256: sha256(finalBody),
+        anchor_judgments: judgmentsFor(finalBody),
+        ...extra,
+      });
+    }
+
+    async function assemblyBriefPathOf(contentDir: string): Promise<string> {
+      const { assemblyBriefPath } = await import(
+        '../../../../skills/write-satellite-content/scripts/assembly-brief'
+      );
+      return assemblyBriefPath(contentDir, SLUG);
+    }
+
+    test('a swap-repaired page records its repair brief and reassembles through it', async () => {
+      const fx = await publishPage();
+      writeJson(fx.repairBriefPath, swapRepairBrief());
+      const repairedBody = fx.publishedBody.replace('[the old guide](' + OLD_URL + ')', '[the fresh guide](' + NEW_URL + ')');
+      write(fx.bodyPath, repairedBody.trimStart());
+      // assemble's swap-mode final body is '\n' + the session body trimmed.
+      writeSwapDraft(fx, '\n' + repairedBody.trimStart(), {
+        applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
+      });
+      const repaired = await runMain(assembleMain, [fx.repairBriefPath, fx.bodyPath], { repoRoot: fx.fix.root });
+      expect(repaired.code, repaired.stdout + repaired.stderr).toBe(0);
+
+      // Criterion 2: the evidence records the assembly brief relative to
+      // 04-content, and the manifest row carries it.
+      const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as {
+        generation?: { brief?: string };
+      };
+      expect(evidence.generation?.brief).toBe('briefs/repairs/' + SLUG + '.json');
+      const manifest = JSON.parse(
+        fs.readFileSync(path.join(fx.contentDir, 'weave-manifest.json'), 'utf8'),
+      ) as { pages: { slug: string; generation?: { brief?: string } }[] };
+      expect(manifest.pages.find((page) => page.slug === SLUG)?.generation?.brief).toBe(
+        'briefs/repairs/' + SLUG + '.json',
+      );
+      expect(await assemblyBriefPathOf(fx.contentDir)).toBe(fx.repairBriefPath);
+
+      const reviewScript: string = path.resolve(import.meta.dir, '../../../../skills/write-review-copy/scripts/check-review-edit.ts');
+      const networkRoot: string = path.join(fx.fix.root, 'seo', 'satellite-network', NETWORK_ID);
+      const reviewArgs: string[] = ['satellite', networkRoot, path.join(fx.fix.root, 'review.before.json')];
+      const before = Bun.spawnSync([process.execPath, reviewScript, 'record', ...reviewArgs]);
+      expect(before.exitCode, before.stderr.toString()).toBe(0);
+
+      // A link-preserving body edit: prose changed, every link target kept.
+      const editedBody = repairedBody.replace(
+        'Crews document each valve.',
+        'Crews photograph and document each valve.',
+      );
+      write(fx.bodyPath, editedBody.trimStart());
+      writeSwapDraft(fx, '\n' + editedBody.trimStart());
+
+      // Red contrast (brief criterion 1): the page brief gives an assembly
+      // finding on the same body the recorded brief accepts.
+      const viaPageBrief = await runMain(assembleMain, [fx.briefPath, fx.bodyPath], { repoRoot: fx.fix.root });
+      expect(viaPageBrief.code).toBe(1);
+      expect(viaPageBrief.stdout).toContain('ASSEMBLY_FINDING');
+
+      const viaRecorded = await runMain(
+        assembleMain,
+        [await assemblyBriefPathOf(fx.contentDir), fx.bodyPath],
+        { repoRoot: fx.fix.root },
+      );
+      expect(viaRecorded.code, viaRecorded.stdout + viaRecorded.stderr).toBe(0);
+      expect(viaRecorded.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+      await expect(assertBodyBindings(NETWORK_ID, [SITE])).resolves.toBeUndefined();
+      const checked = Bun.spawnSync([process.execPath, reviewScript, 'check', ...reviewArgs]);
+      expect(checked.exitCode, checked.stdout.toString() + checked.stderr.toString()).toBe(0);
+    });
+
+    test('the CLI prints the resolved brief as an absolute path', async () => {
+      const fix = makeNetwork();
+      const contentDir = fix.contentDir;
+      writeJson(path.join(contentDir, 'evidence', SLUG + '.json'), {
+        generation: { brief: 'briefs/repairs/' + SLUG + '.json' },
+      });
+      // Review handoffs carry repo-relative network paths, so the lane can
+      // pass a relative <site>/04-content; the printed path must still name
+      // the file from any cwd.
+      const relativeDir = path.relative(process.cwd(), contentDir);
+      const { main: assemblyBriefMain } = await import(
+        '../../../../skills/write-satellite-content/scripts/assembly-brief'
+      );
+      const run = await runMain(assemblyBriefMain, [relativeDir, SLUG], { repoRoot: fix.root });
+      expect(run.code).toBe(0);
+      expect(run.stdout.trim()).toBe(path.join(contentDir, 'briefs', 'repairs', SLUG + '.json'));
+    });
+
+    test('a page-brief assembly records the page brief; fieldless evidence resolves to it', async () => {
+      const fx = await publishPage();
+      const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as {
+        generation?: { brief?: string };
+      };
+      expect(evidence.generation?.brief).toBe('briefs/' + SLUG + '.json');
+      delete evidence.generation?.brief;
+      writeJson(fx.evidencePath, evidence);
+      expect(await assemblyBriefPathOf(fx.contentDir)).toBe(fx.briefPath);
+    });
+
+    test('the binding replays the recorded brief, not the page brief', async () => {
+      const fix = makeNetwork();
+      const contentDir = fix.contentDir;
+      // A page whose last assembly ran under a swap brief while its body file
+      // still carries a sentinel: the recorded brief's swap context recompute
+      // is verbatim (bound), the page brief's non-swap recompute injects
+      // (stale). The bound hash is what assemble stamps for the recorded
+      // brief: '\n' + session body, client link not re-injected.
+      const sessionBody = `Fixture prose. ${BODY_LINK_SENTINEL} See [the fresh guide](${NEW_URL}).\n`;
+      const bound = sha256('\n' + sessionBody.trimStart());
+      write(path.join(contentDir, 'bodies', SLUG + '.body.md'), sessionBody);
+      writeJson(path.join(contentDir, 'briefs', 'repairs', SLUG + '.json'), swapRepairBrief());
+      writeJson(path.join(contentDir, 'evidence', SLUG + '.json'), {
+        _schema_version: '1.0.0',
+        slug: SLUG,
+        meta_description: 'Description for ' + SLUG,
+        anchor_judgments_body_sha256: bound,
+        anchor_judgments: [],
+        applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1',
+        generation: {
+          source: 'session',
+          session_id: 'session-1',
+          tool_use_id: 'toolu-1',
+          body_sha256: bound,
+          brief: 'briefs/repairs/' + SLUG + '.json',
+        },
+      });
+      writeManifest(fix, [{ slug: SLUG, kind: 'article', hash: bound, clientLink: CLIENT }]);
+      expect(await staleBodyBindings(NETWORK_ID, [SITE])).toEqual([]);
+    });
+  });
+
   test('the check accepts the page the real assemble just wrote', async () => {
     const fix = makeNetwork();
     const contentDir = fix.contentDir;

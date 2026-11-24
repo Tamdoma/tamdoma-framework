@@ -853,6 +853,66 @@ describe('finalize-network', () => {
     expect(missing.stderr).not.toContain('batch-lane.ts rewrite');
   });
 
+  // assembly-brief-recorded: when the stale evidence records the brief the
+  // page last assembled with, the printed assemble command uses that brief,
+  // not the page brief — a swap-repaired page's command names the repair
+  // brief, else it refuses the same way the review lane used to.
+  test('the EVIDENCE_UNSTAMPED assemble command resolves the recorded brief', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
+    writeAssemblyBrief(repo, 'site-1', 'page-01');
+    const repairBriefPath = path.join(contentDir(repo, 'site-1'), 'briefs', 'repairs', 'page-01.json');
+    fs.cpSync(
+      path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'),
+      repairBriefPath,
+    );
+    const draftBody = BODY + '\nSee [the fixture resource](https://d.example/fixture) before filing.\n';
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
+    writeFile(bodyPath, draftBody);
+    const finalBody = '\n' + draftBody.trimStart();
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'meta-batch-slot-1',
+      tool_use_id: 'batch-1:page-01',
+      // The stamp's body hash is deliberately stale so the preflight halts;
+      // the recorded brief is the resolution under test.
+      generation: {
+        source: 'session',
+        session_id: 'meta-batch-slot-1',
+        tool_use_id: 'batch-1:page-01',
+        body_sha256: '0'.repeat(64),
+        brief: 'briefs/repairs/page-01.json',
+      },
+    });
+    writeContentManifest(repo, []);
+
+    const halted = await runFinalize(repo);
+    expect(halted.code).toBe(1);
+    expect(halted.stderr).toContain('EVIDENCE_UNSTAMPED');
+    const assembleLine = halted.stderr.split('\n').find((line) => line.includes('assemble-page.ts '));
+    expect(assembleLine, 'halt prints the resolved assemble command').toBeDefined();
+    expect(assembleLine).toContain('briefs' + path.sep + 'repairs' + path.sep + 'page-01.json');
+    const assembleArgs = assembleLine!.trim().split(/\s+/);
+    const assembled = await runMain(assembleMain, assembleArgs.slice(-2), {
+      repoRoot: repo.root,
+      specRoot: specRoot(repo)
+    });
+    expectOk(assembled);
+    const completed = await runFinalize(repo);
+    expectOk(completed);
+  });
+
   test('AC6.1 a refusal recorded in evidence lands in refusals.json', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);

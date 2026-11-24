@@ -89,7 +89,7 @@ ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.R
 bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <spec_path> <body_path>
 ```
 
-  Assembly stamps `generation` (source, body_sha256, plus session_id/tool_use_id copied from a draft that already carries them) into the assembled `evidence/<slug>.json` and `finalize-network` halts `EVIDENCE_UNSTAMPED` before any write on any evidence without it. Never rewrite `evidence/` or `pages/` output after `ASSEMBLY_OK`: change the body or draft and rerun `assemble-page.ts`.
+  Assembly stamps `generation` (source, body_sha256, the spec path relative to `04-content` as `brief`, plus session_id/tool_use_id copied from a draft that already carries them) into the assembled `evidence/<slug>.json` and `finalize-network` halts `EVIDENCE_UNSTAMPED` before any write on any evidence without it. Never rewrite `evidence/` or `pages/` output after `ASSEMBLY_OK`: change the body or draft and rerun `assemble-page.ts`.
 
   `ASSEMBLY_OK` writes the page and final evidence. `ASSEMBLY_FINDING` lines name the kind and paragraph: rewrite the flagged paragraph or evidence draft in-session and rerun until clean. A `body_h1` finding is resolved by deleting the named heading line — the hero prints the planned title — then rerunning assembly. A genuinely unfixable finding is recorded as a refusal entry in the evidence draft and rerun once; if it still fails, log the unit failed and continue. Assembly and this loop never touch `link-plan.json` or `dilutors.json`.
 
