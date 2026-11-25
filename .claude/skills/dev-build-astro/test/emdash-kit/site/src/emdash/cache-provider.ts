@@ -1,3 +1,4 @@
+/// <reference types="@cloudflare/workers-types" />
 /**
  * EmDash cache provider (src/emdash/cache-provider.ts in the project).
  *
@@ -10,13 +11,14 @@
  * every site on the account: {"success":false,"errors":[...]}). The stock
  * provider drops that result, so an editor's save succeeds while pages
  * stay silently stale. This invalidate writes exactly one structured
- * console.error on a resolved result that does not report success —
+ * console.error, a single object carrying message, tags and the
+ * result's errors, on a resolved result that does not report success —
  * the shape may drift upstream, so the guard reads the negative, never a
- * strict false or an error code — carrying the purged tags and the
- * result's errors. It never throws on a refusal and never retries: the
- * purge budget is shared account-wide, so a retry spends tokens sibling
- * sites need, and expiry already bounds staleness. A purge that rejects
- * passes through unchanged, exactly as with the stock provider.
+ * strict false or an error code. It never throws on a refusal and
+ * never retries: the purge budget is shared account-wide, so a retry
+ * spends tokens sibling sites need, and expiry already bounds staleness.
+ * A purge that rejects passes through unchanged, exactly as with the
+ * stock provider.
  */
 
 import stockFactory from "@astrojs/cloudflare/cache/provider";
@@ -34,7 +36,7 @@ const factory: CacheProviderFactory = (config) => {
       if (tags.length > 0) {
         const result: unknown = await cache.purge({ tags });
         if (result !== null && typeof result === "object" && (result as { success?: unknown }).success !== true) {
-          console.error("Cloudflare cache purge refused", { tags, errors: (result as { errors?: unknown }).errors });
+          console.error({ message: "Cloudflare cache purge refused", tags, errors: (result as { errors?: unknown }).errors });
         }
       }
     },
