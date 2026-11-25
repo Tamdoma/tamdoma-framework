@@ -80,6 +80,35 @@ describe("photo relevance rule copies", () => {
     }
   });
 
+  // photo-rule-judges-anatomy criterion 1: the rule moves to 1.1.0 with the
+  // anatomy and plausibility clause, and the example review JSON's verdict
+  // version is held to the constant like the stated copies.
+  test("the rule is version 1.1.0 and asks for physically possible anatomy and objects", () => {
+    expect(PHOTO_RELEVANCE_RULE_VERSION).toBe("1.1.0");
+    expect(PHOTO_RELEVANCE_RULE_TEXT).toContain("physically possible");
+  });
+
+  test("an example rule_version that differs from the constant is refused", () => {
+    const dir = mkdtempSync(join(tmpdir(), "photo-rule-example-"));
+    try {
+      const original = readFileSync(REVIEW_DOC, "utf8");
+      const drifted = original.replace(
+        '"rule_version": "' + PHOTO_RELEVANCE_RULE_VERSION + '"',
+        '"rule_version": "0.0.0"',
+      );
+      expect(drifted, "the example review JSON carries a rule_version to drift").not.toBe(original);
+      writeFileSync(join(dir, "rendered-satellite-review.md"), drifted);
+      writeFileSync(join(dir, "photo-gate.md"), readFileSync(GATE_DOC, "utf8"));
+      const failures = checkPhotoRuleSubroutines({
+        "rendered-satellite-review.md": join(dir, "rendered-satellite-review.md"),
+        "photo-gate.md": join(dir, "photo-gate.md"),
+      });
+      expect(failures.length).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("the rendered review subroutine binds the verdict fields, judged inputs and fail mapping", () => {
     const doc = readFileSync(REVIEW_DOC, "utf8");
     for (const token of [

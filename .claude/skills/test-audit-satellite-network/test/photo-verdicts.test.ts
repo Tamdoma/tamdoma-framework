@@ -226,6 +226,18 @@ describe("requirePhotoVerdicts", () => {
     expect(outcome.message).toContain("0.0.0");
   });
 
+  // photo-rule-judges-anatomy criterion 2: a verdict judged under the
+  // previous rule version is refused once the rule moves to 1.1.0.
+  test("refuses a verdict recorded under rule 1.0.0", async () => {
+    const outcome = await run(PHOTOS, review("pass", [], [
+      verdictFor(PHOTOS, 0, { rule_version: "1.0.0" }),
+      verdictFor(PHOTOS, 1),
+    ]));
+    expect(outcome.code).toBe("PHOTO_VERDICTS_INVALID");
+    expect(outcome.message).toContain("entry=0");
+    expect(outcome.message).toContain("1.0.0");
+  });
+
   test("a site with no photos.json entries needs no verdicts", async () => {
     const outcome = await run([], review("pass", []));
     expect(outcome.code).toBeUndefined();
