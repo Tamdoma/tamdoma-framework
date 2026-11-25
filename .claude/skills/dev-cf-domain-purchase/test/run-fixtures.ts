@@ -359,7 +359,7 @@ async function run(): Promise<CaseResult[]> {
       if (url.hostname === 'dns.google') return new Response(dohFixture('google-example.com-NS.json'), { status: 200, headers: { 'content-type': 'application/dns-json' } });
       return originalFetch(input, init);
     }) as typeof fetch;
-    let adopted;
+    let adopted: Awaited<ReturnType<typeof adoptExistingZone>>;
     try {
       adopted = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example.com');
     } finally {
