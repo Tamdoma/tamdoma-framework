@@ -141,6 +141,16 @@ test("kit site builds through buildEmdashProject's real spawn and fails without 
     const greenResult = await buildEmdashProject(green.fixtureDir, "bun run build", { SITE: SITE_URL });
     expect(greenResult.stderr).not.toContain("require is not defined");
 
+    // purge-refusal-log criterion 3: the fixture registers the kit cache
+    // provider under the name "cloudflare", and the adapter turns Workers
+    // Cache on only for that provider name, so the built Worker config must
+    // carry cache.enabled. (Deliberate break: registering the same entrypoint
+    // under another name drops cache.enabled and fails this assertion.)
+    const builtConfigPath: string = path.join(green.fixtureDir, "dist", "server", "wrangler.json");
+    expect(existsSync(builtConfigPath)).toBe(true);
+    const builtConfig: { cache?: { enabled?: boolean } } = JSON.parse(readFileSync(builtConfigPath, "utf8")) as { cache?: { enabled?: boolean } };
+    expect(builtConfig.cache?.enabled).toBe(true);
+
     expect(await envFilesIn(red.fixtureDir)).toEqual([]);
     await materializeTemplateBindings(red.fixtureDir);
     const redError = await buildEmdashProject(red.fixtureDir, "bun run build", scrubbed).then(
