@@ -11,7 +11,7 @@
 //                       from the world/controls or recorded as unmatched
 //   state.json        - world + persisted worker versions/deployments
 //   controls.json     - liveness answers + kill_parent_after, reread per call
-//   calls.jsonl       - every wrangler argv, fetch request and dns call
+//   calls.jsonl       - every wrangler argv and fetch request
 //
 // bin_dir no longer carries wrangler: production spawns the absolute
 // <root>/node_modules/.bin/wrangler, so the seam root (or the optional
@@ -60,7 +60,7 @@ export interface OfflineWorkerRead {
 }
 
 export interface OfflineCall {
-  kind: "wrangler" | "fetch" | "dns";
+  kind: "wrangler" | "fetch";
   detail: string;
   unmatched: boolean;
   // True when the request arrived through the registered pinnedFetch: the
@@ -210,16 +210,22 @@ const offlineFetch = async (input, init) => {
     throw new TypeError("offline-cloudflare: unmatched request " + detail);
   }
   // Public DoH endpoints: a world hostname answers one fixed type-1 address,
-  // anything else is NXDOMAIN, and controls.doh overrides per name. Queries
-  // record as fetch calls so the dns kind is gone from calls.jsonl.
+  // an exact zone name answers type 2 with that zone's name_servers plus
+  // trailing dots, anything else is NXDOMAIN, and controls.doh overrides per
+  // name. Queries record as fetch calls.
   const state = loadState();
   const controls = loadControls();
   if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google") {
     const name = url.searchParams.get("name") ?? "";
     const queryType = Number(url.searchParams.get("type") ?? "1");
-    const positive = controls.doh?.[name] === undefined && isWorldHostname(name, state, controls) && queryType === 1;
+    const zone = state.zones.find((entry) => entry.name === name);
+    const positiveA = queryType === 1 && isWorldHostname(name, state, controls);
+    const positiveNs = queryType === 2 && zone !== undefined;
+    const positive = controls.doh?.[name] === undefined && (positiveA || positiveNs);
     const body = positive
-      ? { Status: 0, Question: [{ name, type: 1 }], Answer: [{ name, type: 1, TTL: 60, data: "203.0.113.10" }] }
+      ? (positiveNs
+        ? { Status: 0, Question: [{ name, type: 2 }], Answer: zone.name_servers.map((entry) => ({ name, type: 2, TTL: 60, data: entry + "." })) }
+        : { Status: 0, Question: [{ name, type: 1 }], Answer: [{ name, type: 1, TTL: 60, data: "203.0.113.10" }] })
       : { Status: 3, Question: [{ name, type: queryType }], Authority: [{ name: "", type: 6, TTL: 60, data: "a.root-servers.net. nstld 1 1800 900 604800 86400" }] };
     record("fetch", detail, false);
     return json(body, 200);
@@ -239,18 +245,6 @@ const offlineFetch = async (input, init) => {
   throw new TypeError("offline-cloudflare: unmatched request " + detail);
 };
 
-const offlineResolveNs = async (domain) => {
-  const zone = loadState().zones.find((entry) => entry.name === domain);
-  if (zone) {
-    record("dns", "resolveNs " + domain, false);
-    return [...zone.name_servers];
-  }
-  record("dns", "resolveNs " + domain, true);
-  const error = new Error("getaddrinfo ENOTFOUND " + domain);
-  error.code = "ENOTFOUND";
-  throw error;
-};
-
 globalThis[Symbol.for("tamdoma.cloudflare.transport")] = {
   fetch: offlineFetch,
   // The seam answers the real resolver endpoints, so the shared DoH
@@ -263,7 +257,6 @@ globalThis[Symbol.for("tamdoma.cloudflare.transport")] = {
     pendingPinned = true;
     return offlineFetch(hostnameUrl, init);
   },
-  resolveNs: offlineResolveNs,
 };
 globalThis.fetch = offlineFetch;
 `;
