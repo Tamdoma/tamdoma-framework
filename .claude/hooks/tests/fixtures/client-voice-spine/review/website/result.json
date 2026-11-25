@@ -66,9 +66,43 @@
   "check_exit": 0,
   "check_output": "",
   "reply_conflicts": [
-    "core-pages/homepage.md"
+    "service-pages/sports-injury.md"
   ],
-  "total_cost_usd": 0.9981445999999999,
-  "wall_ms": 214224,
+  "total_cost_usd": 0.7182338999999999,
+  "wall_ms": 111115,
+  "model_usage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 1013,
+      "cacheReadInputTokens": 45331,
+      "cacheCreationInputTokens": 22813,
+      "webSearchRequests": 0,
+      "costUSD": 0.1059231,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 136,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 22813,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 19,
+      "outputTokens": 9185,
+      "cacheReadInputTokens": 459974,
+      "cacheCreationInputTokens": 67308,
+      "webSearchRequests": 0,
+      "costUSD": 0.6123107999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3001,
+      "cacheCreationEphemeral5mInputTokens": 67308,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
   "pass": true
 }

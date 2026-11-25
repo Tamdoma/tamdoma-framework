@@ -3,20 +3,26 @@
   "pages": {
     "core-pages/contact.md": {
       "kind": "website",
-      "sha256": "933e09db9e9600aca48a15d55944c0bd5fa96004b1e3529842cdad621a202779",
-      "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: contact\nroute: \"/contact/\"\n---\n",
+      "sha256": "d85565daed098049b5a5c3925bad2564451eb18dabeeed34ee82284f008d9705",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"contact\"\nroute: \"/contact/\"\n---\n",
       "section_ids": [
         "hero",
         "contact-methods",
         "visit-info"
       ],
+      "section_marker_lines": [
+        11,
+        19,
+        28
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     },
     "core-pages/homepage.md": {
       "kind": "website",
-      "sha256": "6eff82756f4b70fe37662db09dce59e36d5a8ad200fce833c902aa038b98764a",
-      "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: homepage\nroute: \"/\"\n---\n",
+      "sha256": "cb9d1f3153569458215b332cbb3275b1a128a171ea0902b2324f8ef34d676098",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: core\nslug: \"homepage\"\nroute: \"/\"\n---\n",
       "section_ids": [
         "hero",
         "what-makes-us-different",
@@ -24,28 +30,41 @@
         "testimonials",
         "cta"
       ],
+      "section_marker_lines": [
+        11,
+        19,
+        31,
+        39,
+        45
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
-      "approved_spans": [
-        "<!-- approved: Dana Kessler, intake call, 2026-09-30 -->We accept most commercial plans. Self-pay is $135 per visit.<!-- /approved -->"
-      ]
+      "approved_spans": []
     },
     "custom-pages/new-patients.md": {
       "kind": "website",
-      "sha256": "721063a1633d19de959dbfd18ca62054fccc4ff533b78d67c97d2863a31c8bfc",
-      "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: custom\nslug: new-patients\nroute: \"/new-patients/\"\n---\n",
+      "sha256": "e4cec0f984faed2fbb82d78792b34d222ab392c3e4051ab4cae7226f265fcd45",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: custom\nslug: \"new-patients\"\nroute: \"/new-patients/\"\n---\n",
       "section_ids": [
         "hero",
         "intro",
         "body",
         "cta"
       ],
+      "section_marker_lines": [
+        11,
+        19,
+        25,
+        51
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     },
     "custom-pages/services.md": {
       "kind": "website",
-      "sha256": "c2e505e8536f09900ea214ae5db3049a9c7b857a56391aba244e3ec4f180eb82",
-      "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: custom\nslug: services\nroute: \"/services/\"\n---\n",
+      "sha256": "98d78bc0f9083cd9bab13dc1c7b794370a3e4934e133a1843f4d9a0ad334a007",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: custom\nslug: \"services\"\nroute: \"/services/\"\n---\n",
       "section_ids": [
         "hero",
         "intro",
@@ -53,26 +72,41 @@
         "body",
         "cta"
       ],
+      "section_marker_lines": [
+        11,
+        19,
+        27,
+        33,
+        53
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     },
     "location-pages/summit.md": {
       "kind": "website",
-      "sha256": "fdfd9899b43b06b4f0e83006e7fc5a25c842b9dd56e2f35064eaec70bc137ff6",
-      "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: summit\nroute: \"/locations/summit/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "sha256": "a6dc29af87681e6c483897fad8864f8ba46948bc65d9202e3c306ec635cbbc0b",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: location\nslug: \"summit\"\nroute: \"/locations/summit/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "location-details",
         "areas-served",
         "cta"
       ],
+      "section_marker_lines": [
+        12,
+        20,
+        32,
+        38
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     },
     "service-pages/sports-injury.md": {
       "kind": "website",
-      "sha256": "b331430e6f601524f9aa2b358e40393b2495f0f5dda2dbfbfac1c7b49747e23c",
-      "frontmatter": "---\ncreated: 2026-11-17\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: sports-injury\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit, NJ\"\n---\n",
+      "sha256": "3db70d33ceed2bfe8e41061dc808b470d420ba42c15e32144fd63e23e7035a17",
+      "frontmatter": "---\ncreated: 2026-11-25\nskill: write-content\nstatus: draft\nbusiness: \"Hollow Brook Physical Therapy\"\npage_type: service\nslug: \"sports-injury\"\nroute: \"/services/sports-injury/\"\ntarget_location: \"Summit\"\n---\n",
       "section_ids": [
         "hero",
         "service-intro",
@@ -80,8 +114,39 @@
         "faq",
         "cta"
       ],
+      "section_marker_lines": [
+        12,
+        20,
+        35,
+        45,
+        57
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
-      "approved_spans": []
+      "approved_spans": [
+        "<!-- approved: Dana Kessler, intake call, 2026-09-30 -->We accept most commercial plans. Self-pay is $135 per visit.<!-- /approved -->"
+      ]
     }
+  },
+  "input_hashes": {
+    ".spec/shared/business/brand/voice.md": "d58675bff05cb32b75320aa525ebcf6a93ac8e61b32a472efb20f9a56bae40f3",
+    ".spec/shared/business/business/competitors.md": "e1f8ee7f08ed3ac0f8ac0235618349c59d12fb515775bbc98a190c789cf742e1",
+    ".spec/shared/business/business/info.md": "39358ce68e46ee0e015e9a36072d07ce0cf727f9694d6a1ce330b86d1eb81da2",
+    ".spec/shared/business/customers/testimonials.md": "1c56ee6a0249d71d605eb2ad197256cc08b3ce3cd24cf2e23eaf7f7b94e928dd",
+    ".spec/shared/business/goals/audience.md": "1ec7d27c54aa98c34838b67a072c57a74e58fc7102bd2a7cf14d5ae552889e0d",
+    ".spec/shared/business/locations/summit/geo-areas.md": "298c6263cf9e6a54aa957669e78c66d41d1949dcc2f5b3036dca49e24caa6fbc",
+    ".spec/shared/business/locations/summit/info.md": "b9def52d211791feaa5b469c40c54ae3dc6bb8c2991f2c173837bd6a4ce9a7f7",
+    ".spec/shared/business/services/categories.md": "dee2157e137f84b98fa0482943af010410515897df4b25379d616420c36649ee",
+    ".spec/shared/business/services/pelvic-floor.md": "c9437c051f41ae8566d62c45a92869a30d0521dd018ade822828ee9b3726e2dc",
+    ".spec/shared/business/services/post-surgical-rehab.md": "0d9c142a50b5069758e8eed91674b4e82d18f2c5c5e04c9345b13968571a11e6",
+    ".spec/shared/business/services/sports-injury.md": "70bb8f472df109d61e1d10e42f9d70db608eca1f958fca79a4ece3d57704e03f",
+    ".spec/shared/business/services/vestibular-balance.md": "0448790bece45eccf904ad5399522c5408fc8e78fb7526aec41e624f8cfeb9b6",
+    ".spec/shared/business/team/overview.md": "1f6fc6515dcbf9ac2cb9443773019f155e5954cc18f03a12aa9889bff381c31e",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml": "b8ad903e7c5c41cb7ba5db91088abd9127ef106e18620ca71e3a1f3ab744c5fd",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml": "c02e6ac79b0a060d191075060150ba550fea17fbc90bb67f7f36e121d65c7696",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-patients.yaml": "07e568e169d2bd17907fc6e07e4cf9b9996b7fafbed070c6e673c5715313fc6c",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/services.yaml": "5113e69e6857d950ece2328d9f85d147b7326d8a9f265bb3e4a62e58669a3482",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml": "f89eb55dbf8e11dd846575cb57ebb85c88a57db65bbfda460d4e46a88eb9fa4f",
+    ".spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml": "3d6594b86dfc4cd6149398e22ac2982c2e7f899ede98dbe244b80aa9b1a44d2f"
   }
 }

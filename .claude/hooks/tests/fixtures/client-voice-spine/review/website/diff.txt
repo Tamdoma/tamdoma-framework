@@ -1,269 +1,74 @@
 diff --git 1/before/core-pages/contact.md 2/after/core-pages/contact.md
-index f3d5eb4..502f996 100644
+index eba654e..e2dbe1c 100644
 --- 1/before/core-pages/contact.md
 +++ 2/after/core-pages/contact.md
-@@ -26,8 +26,6 @@ Every visit is with a licensed physical therapist for the full hour.
+@@ -33,8 +33,6 @@ You'll find [the Summit clinic](/locations/summit/) at 41 Maple Street, Suite 2,
  
- Your first visit is an evaluation, one-on-one with a licensed physical therapist. Read [what to expect at your first visit](/new-patients/). Sam Whitfield at the front desk handles insurance questions.
+ **Parking:** free lot behind the building, entrance on Maple Street
  
 -**Parking:** Free lot behind the building, entrance on Maple Street.
 -
- <!-- section: visit-info -->
- ## Visit us in Summit
+ **Hours:**
  
+ - Monday to Thursday: 7:00 a.m. to 7:00 p.m.
 diff --git 1/before/core-pages/homepage.md 2/after/core-pages/homepage.md
-index f44c3e9..97c3c08 100644
+index 65064dd..549e4e6 100644
 --- 1/before/core-pages/homepage.md
 +++ 2/after/core-pages/homepage.md
-@@ -13,14 +13,12 @@ route: "/"
+@@ -20,7 +20,7 @@ Book your one-on-one visit
  
- Recovering from surgery, an injury or dizziness in Summit? Every visit is one-on-one with a licensed physical therapist for the full hour.
- 
--You see the same therapist from evaluation to discharge, with no aides running your exercises and no double-booking. Our patients recover twice as fast as the national average.
--
- [Book a one-on-one visit](/contact/)
- 
- <!-- section: what-makes-us-different -->
  ## How a visit works here
  
--Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and nobody is double-booked.
-+Your therapist works with you, and only you, for the whole hour. No aides run your exercises, and nobody is double-booked.
+-Your visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist isn't double-booked. Our patients recover twice as fast as the national average.
++Your visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist isn't double-booked.
  
- You see the same therapist from evaluation to discharge. They tell you what is going on and what it will take.
+ You see the same therapist every step of the way:
  
-@@ -36,7 +34,7 @@ Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spina
- Running injuries, tennis and golf elbow, ankle sprains and hamstring strains, with return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners. Read more about [sports injury rehabilitation](/services/sports-injury/).
+@@ -34,7 +34,7 @@ You see the same therapist every step of the way:
  
- ### Pelvic floor therapy
--For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Sam Whitfield, PT, DPT, sees you in a private treatment room.
-+For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Maya Ortiz, PT, DPT, sees you in a private treatment room.
+ [Rehab for a sports injury](/services/sports-injury/) is about getting you back to your run or your game. Dana Kessler, PT, DPT, OCS, owns the clinic and works in orthopaedics (bones, joints and muscles) and sports. OCS means board-certified orthopaedic clinical specialist.
  
- ### Vestibular and balance therapy
- For dizziness, vertigo and fall risk in older adults. It includes a balance assessment at your first visit.
-diff --git 1/before/custom-pages/new-patients.md 2/after/custom-pages/new-patients.md
-index 931317e..ba8b6eb 100644
---- 1/before/custom-pages/new-patients.md
-+++ 2/after/custom-pages/new-patients.md
-@@ -13,8 +13,6 @@ route: "/new-patients/"
+-Sam Whitfield, PT, DPT, works in pelvic floor and vestibular (inner ear and balance) therapy.
++Maya Ortiz, PT, DPT, works in pelvic floor and vestibular (inner ear and balance) therapy.
  
- Your first visit is one-on-one with a licensed physical therapist for the full hour.
- 
--You will see the same therapist from evaluation to discharge.
--
- [Book a one-on-one visit](/contact/)
- 
- <!-- section: intro -->
-@@ -26,7 +24,7 @@ Your therapist tells you what is going on and what it will take. No aides run yo
- ## How long it runs, what comes next and what it costs
- 
- ### How long the visit runs
--The full hour, one-on-one with a licensed physical therapist. If you come in for dizziness or balance, the first visit includes a balance assessment.
-+The full hour. If you come in for dizziness or balance, the first visit includes a balance assessment.
- 
- ### What happens after
- You keep seeing the same therapist through to discharge. For post-surgical rehabilitation, Dana Kessler coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
-diff --git 1/before/custom-pages/services.md 2/after/custom-pages/services.md
-index 688a0b1..5ec476b 100644
---- 1/before/custom-pages/services.md
-+++ 2/after/custom-pages/services.md
-@@ -13,8 +13,6 @@ route: "/services/"
- 
- One-on-one physical therapy in Summit, NJ, from evaluation through discharge.
- 
--Every visit is with a licensed physical therapist for the full hour.
--
- [Book a one-on-one visit](/contact/)
- 
- <!-- section: intro -->
-@@ -32,7 +30,7 @@ Each service has its own page. It says who the service helps and what care looks
- <!-- section: body -->
- ## Choosing a service and your first visit
- 
--You do not need to have it all figured out. Your first visit is an evaluation with a licensed physical therapist, one-on-one for the full hour. They tell you what is going on and what it will take. If you come in for dizziness or balance, the first visit includes a balance assessment.
-+You do not need to have it all figured out. Your first visit is an evaluation. Your therapist tells you what is going on and what it will take. If you come in for dizziness or balance, the first visit includes a balance assessment.
- 
- Read [what to expect at your first visit](/new-patients/), or see [our Summit clinic](/locations/summit/) for the address, parking and hours.
+ <!-- section: testimonials -->
  
 diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
-index 35e1bb6..0836c5a 100644
+index 5d85ebe..695fc19 100644
 --- 1/before/location-pages/summit.md
 +++ 2/after/location-pages/summit.md
-@@ -12,9 +12,9 @@ target_location: "Summit, NJ"
- <!-- section: hero -->
- # Our Physical Therapy Clinic in Summit, NJ
+@@ -27,6 +27,12 @@ Book your Summit visit
  
--Hollow Brook Physical Therapy is at 41 Maple Street in Summit, two blocks from the train station.
-+Hollow Brook Physical Therapy is at 41 Maple Street in Summit.
+ **Train:** the clinic is two blocks from Summit train station
  
--Every visit is one-on-one with a licensed physical therapist for the full hour, with free parking behind the building.
-+Every visit is one-on-one with a licensed physical therapist for the full hour.
- 
- [Book a one-on-one visit](/contact/)
- 
-@@ -27,6 +27,8 @@ Every visit is one-on-one with a licensed physical therapist for the full hour,
- 
- **Transit:** Two blocks from Summit train station.
- 
-+**Hours:** Monday to Thursday 7:00 a.m. to 7:00 p.m., Friday 7:00 a.m. to 3:00 p.m., Saturday 8:00 a.m. to 12:00 p.m.
++**Hours:**
 +
- **Phone:** [(908) 555-0142](tel:+19085550142)
++- Monday to Thursday: 7:00 a.m. to 7:00 p.m.
++- Friday: 7:00 a.m. to 3:00 p.m.
++- Saturday: 8:00 a.m. to 12:00 p.m.
++
+ If a run or a game left you hurt, ask about [rehab for your sports injury](/services/sports-injury/) in Summit. Dana Kessler, PT, DPT, OCS (board-certified orthopaedic clinical specialist), owns the clinic and works in orthopaedics and sports.
  
  <!-- section: areas-served -->
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index 7fb820d..b14a9df 100644
+index 2ff1fa3..ebd16e7 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
-@@ -21,7 +21,7 @@ Every visit is one-on-one with a licensed physical therapist for the full hour,
- <!-- section: service-intro -->
- ## Who sports injury rehabilitation helps
+@@ -38,7 +38,7 @@ Visits are at the [clinic on Maple Street in Summit](/locations/summit/).
  
--We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains. The clinic works with Summit High School athletes and adult recreational runners.
-+We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+ 1. **Evaluation.** An injury assessment generally looks at how you got hurt, how you move and what you want to get back to.
+ 2. **Your plan.** A rehab plan generally sets goals for the injured area and the steps toward them.
+-3. **One-on-one visits.** A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes. No aides run your exercises.
++3. **One-on-one visits.** Each visit is with the same licensed physical therapist. No aides run your exercises.
+ 4. **Return-to-sport testing.** This happens before you're discharged.
+ 5. **Discharge.** Your course of therapy wraps up with that same therapist.
  
- Before you are discharged, you go through return-to-sport testing. Getting back to the thing you love is the point.
+@@ -48,7 +48,7 @@ Visits are at the [clinic on Maple Street in Summit](/locations/summit/).
  
-@@ -31,13 +31,13 @@ Dana Kessler, PT, DPT, OCS, is our owner and a board-certified orthopaedic clini
- ## From evaluation to discharge
+ ### Will I be handed off to an aide?
  
- **1. Evaluation**
--A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes.
-+Your therapist looks at the injury and tells you what is going on and what it will take.
+-No. Every visit is one-on-one with a licensed physical therapist for the full hour, shared with two other patients. You keep the same therapist from evaluation to discharge.
++No. Every visit is one-on-one with a licensed physical therapist for the full hour. You keep the same therapist from evaluation to discharge.
  
- **2. One-on-one visits**
--Every visit is one-on-one for the full hour, shared with two other patients. You see the same therapist each time, and no aides run your exercises.
-+You see the same therapist each time, and no aides run your exercises.
+ ### What will it cost?
  
- **3. Return-to-sport testing**
--Before discharge, you go through return-to-sport testing.
-+This is the last step before discharge.
- 
- **4. Discharge**
- You finish with the same therapist you started with. Read [what to expect at your first visit](/new-patients/).
-@@ -45,11 +45,8 @@ You finish with the same therapist you started with. Read [what to expect at you
- <!-- section: faq -->
- ## Common questions about sports injury rehabilitation
- 
--### What injuries do you treat?
--Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
--
- ### Will I see the same therapist every visit?
--Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour.
-+Yes. You see the same therapist from evaluation to discharge.
- 
- ### Do you take my insurance?
- Most commercial plans are accepted. Self-pay is $145 per visit. Call (908) 555-0142 and the front desk can answer questions about your plan.
-diff --git 1/before/unit-outcomes.json 2/after/unit-outcomes.json
-index a83e9d3..c28c08e 100644
---- 1/before/unit-outcomes.json
-+++ 2/after/unit-outcomes.json
-@@ -136,21 +136,21 @@
-           "kind": "ordinary",
-           "disposition": "complete",
-           "request_id": "sha256:2e71875adfad424b67630f4f3c932dc179a2be358b192ae1fadb356173dfea57",
--          "attempt_id": "website-writing-r1-b1",
-+          "attempt_id": "review-website-001",
-           "artifact_revision": {
--            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "c2e505e8536f09900ea214ae5db3049a9c7b857a56391aba244e3ec4f180eb82"
-+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "93fa15e3a345e0148d84a3066338d73dc3fad415f555493da592d85f1e3b772c"
-           },
-           "input_revision": "sha256:e724f9ca174ed536d2f6e5bb0cf7b64430571155f4302c2929b2ef6001d6cc08",
-           "evidence": {
--            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-writing-r1-b1.md",
--            "result": "done",
-+            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
-+            "result": "reviewed",
-             "outputs": [
-               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md"
-             ],
-             "findings": []
-           },
--          "recorded_at": "2026-11-17T18:29:38.790Z",
--          "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01",
-+          "recorded_at": "2026-11-20T13:13:04.708Z",
-+          "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07",
-           "attempts": [
-             {
-               "kind": "ordinary",
-@@ -170,6 +170,25 @@
-               },
-               "recorded_at": "2026-11-17T18:29:38.790Z",
-               "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01"
-+            },
-+            {
-+              "kind": "ordinary",
-+              "disposition": "complete",
-+              "attempt_id": "review-website-001",
-+              "artifact_revision": {
-+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md": "93fa15e3a345e0148d84a3066338d73dc3fad415f555493da592d85f1e3b772c"
-+              },
-+              "input_revision": "sha256:e724f9ca174ed536d2f6e5bb0cf7b64430571155f4302c2929b2ef6001d6cc08",
-+              "evidence": {
-+                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
-+                "result": "reviewed",
-+                "outputs": [
-+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md"
-+                ],
-+                "findings": []
-+              },
-+              "recorded_at": "2026-11-20T13:13:04.708Z",
-+              "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07"
-             }
-           ]
-         },
-@@ -178,23 +197,21 @@
-           "kind": "ordinary",
-           "disposition": "complete",
-           "request_id": "sha256:2e71875adfad424b67630f4f3c932dc179a2be358b192ae1fadb356173dfea57",
--          "attempt_id": "website-writing-r1-b1",
-+          "attempt_id": "review-website-001",
-           "artifact_revision": {
--            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "721063a1633d19de959dbfd18ca62054fccc4ff533b78d67c97d2863a31c8bfc"
-+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "91f90bd9d43dc7c7a194f640203cf2696713f791c675db86050eecdefe43e078"
-           },
-           "input_revision": "sha256:4df78652661b96ca7acf68f8911c3f56d99e270322d331530633a4e4b8a210ff",
-           "evidence": {
--            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-writing-r1-b1.md",
--            "result": "done",
-+            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
-+            "result": "reviewed",
-             "outputs": [
-               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md"
-             ],
--            "findings": [
--              "Records are silent on what to bring to a first visit. The page makes no claim and points the reader to the phone number."
--            ]
-+            "findings": []
-           },
--          "recorded_at": "2026-11-17T18:29:38.790Z",
--          "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01",
-+          "recorded_at": "2026-11-20T13:13:04.708Z",
-+          "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07",
-           "attempts": [
-             {
-               "kind": "ordinary",
-@@ -216,6 +233,25 @@
-               },
-               "recorded_at": "2026-11-17T18:29:38.790Z",
-               "log_fingerprint": "00174617c631851216d8745ef3a8e5c28b9448a74e3f7ad665e6928134cd4c01"
-+            },
-+            {
-+              "kind": "ordinary",
-+              "disposition": "complete",
-+              "attempt_id": "review-website-001",
-+              "artifact_revision": {
-+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md": "91f90bd9d43dc7c7a194f640203cf2696713f791c675db86050eecdefe43e078"
-+              },
-+              "input_revision": "sha256:4df78652661b96ca7acf68f8911c3f56d99e270322d331530633a4e4b8a210ff",
-+              "evidence": {
-+                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md",
-+                "result": "reviewed",
-+                "outputs": [
-+                  "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md"
-+                ],
-+                "findings": []
-+              },
-+              "recorded_at": "2026-11-20T13:13:04.708Z",
-+              "log_fingerprint": "17d45e9340670f62da6461e76fe1ed9ac3a8f77c89809f47042021e21f03ed07"
-             }
-           ]
-         },

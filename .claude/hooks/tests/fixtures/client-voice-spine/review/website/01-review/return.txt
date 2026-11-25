@@ -1,25 +1,31 @@
-I reviewed all 6 hollow-brook pages and made 17 edits. The structure check passed (exit 0), and frontmatter, section markers, titles and the approved span are unchanged.
+I reviewed all 6 pages and made 6 fixes on 4 of them. The structure check passed after the edits (exit 0). The sports-injury page still shows two different self-pay prices, and only the owner can fix that.
 
-**Main fixes**
-1. **Homepage:** I removed "Our patients recover twice as fast as the national average." No record backs it, and the voice file rules out promises like that. I also changed the pelvic floor therapist from Sam Whitfield to Maya Ortiz, PT, DPT. Sam works the front desk.
-2. **Sports injury:**
-   - I removed "shared with two other patients". It contradicts the one-on-one promise.
-   - I replaced a jargon sentence ("biomechanical evaluation leveraging evidence-based modalities") with Dana's plain wording.
-   - I cut the FAQ "What injuries do you treat?" because it copied the intro word for word.
-3. **Summit:** I added the clinic hours. The section's brief requires them, and they were missing.
-4. **All 6 pages:** I cut passages repeated within the same page, such as hero lines that repeated body sections and the parking line on contact. I did not judge repeats across pages, because the verify phase owns those.
+**Fixes made:**
+1. **Homepage:** removed "Our patients recover twice as fast as the national average." No record backs it.
+2. **Homepage:** the page said Sam Whitfield does pelvic floor and vestibular therapy. That's Maya Ortiz. Sam runs the front desk and insurance.
+3. **Sports injury:** replaced the jargon line "comprehensive biomechanical evaluation leveraging evidence-based modalities" with the record fact that each visit is with the same licensed physical therapist.
+4. **Sports injury:** removed "shared with two other patients". It contradicts the record, which says visits are one-on-one with no double-booking.
+5. **Summit:** added the clinic hours. The brief asks for them and the section had none.
+6. **Contact:** removed a parking line that appeared twice.
 
-**Price conflict:** the marked-approved homepage text says self-pay is $135 per visit. The business record (`business/info.md:24`) and all unit specs say $145. I did not edit it because approved text can't be changed. Also, `brand/voice.md` says "Approved copy: none", so the owner needs to confirm both the price and the approval.
+The services and new-patients pages had no concrete defects, so I left them alone.
 
-The `voc/research.md` and `brand/approved-copy.md` files don't exist, so I judged voice against `brand/voice.md` only.
+**Price conflict on sports injury:** the approved text says self-pay is $135 per visit. The business record says $145. I'm not allowed to edit approved text, so it's listed as a conflict. The next sentence on the page already says $145, so readers see both prices until the owner picks one.
 
-Files are in `<consumer>/`:
-- Log: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md`
-- Before record: `.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.before.json`
-- Edited pages: `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
+**Gaps I couldn't fill:** three business files aren't on any page's source list, so they don't count as records here: `customers/testimonials.md`, `services/categories.md` and `locations/summit/geo-areas.md`. Because of that:
+- The homepage has no patient quotes.
+- The homepage describes only the sports injury service.
+- The Summit page names no nearby towns.
+
+Adding those files to the source lists is a prep fix. I logged these gaps as open items.
+
+Files:
+- Log: `<consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-hollow-brook-content-writing-review.md`
+- Before record: `<consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-hollow-brook-content-writing-review.before.json`
+- Pages: `<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/`
 
 ```text
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-20-hollow-brook-content-writing-review.md
-APPROVED_TEXT_CONFLICT core-pages/homepage.md
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-hollow-brook-content-writing-review.md
+APPROVED_TEXT_CONFLICT service-pages/sports-injury.md
 ```

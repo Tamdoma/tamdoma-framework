@@ -1,0 +1,17 @@
+{
+  "session_id": "1f135149-6858-46b4-8645-ffd147a60461",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-nQmBTj-copy-review-step-fasHI3-record-opus55-medium-consumer/1f135149-6858-46b4-8645-ffd147a60461.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "28fbf0cd-ea02-4a33-b1e3-a79d0fe421b8",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_01U8msWDi87YPXaKTJxBETYX"
+}
