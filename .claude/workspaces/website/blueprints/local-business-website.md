@@ -168,10 +168,11 @@ phases:
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
     route: data-extraction-prep
   - name: development-data-extraction
-    skill: dev-extract-batch
+    skill: dev-build-astro
     checkpoint: false
     scope: data-extraction
     parallelizable: true
+    route: data-extraction-finalize
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
@@ -195,7 +196,6 @@ phases:
     checkpoint: false
     scope: foundation
     route: foundation-data
-    repairs_with: dev-extract-batch
   - name: development-foundation-component-verify
     skill: test-verify
     checkpoint: false
@@ -630,7 +630,7 @@ content-writing (no checkpoint)
 | `analytics-config` | arch-create-analytics-config | plan | No |
 | `deployment-intake` | manual | user | Yes |
 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
-| `development-data-extraction` | dev-extract-batch | data-extraction | No |
+| `development-data-extraction` | dev-build-astro | data-extraction | No |
 | `development-component-build` | dev-build-astro | component-build | No |
 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
 | `development-foundation-data-verify` | test-verify | verification | No |
@@ -1215,7 +1215,7 @@ The seed is not standalone schema-valid by design. `repo.id` is resolved by `dev
 
 Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rules.md. Data extraction and page assembly are each prep/execution/finalize triples (SPLIT-01); component build runs parallel with data-extraction execution.
 
-- **Skill:** dev-build-astro (prep/finalize/component-build) + dev-extract-batch + dev-assemble-batch
+- **Skill:** dev-build-astro (prep/execution/finalize/component-build) + dev-assemble-batch
 - **Type:** log
 - **Purpose:** Build actual website from component library with composition maps
 
@@ -1231,7 +1231,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 
 #### Phase 5a: Data Extraction
 - **YAML:** `development-data-extraction-prep` → `development-data-extraction` → `development-data-extraction-finalize`
-- **Skills:** dev-build-astro (routes `data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch
+- **Skill:** dev-build-astro (routes `data-extraction-prep`/`data-extraction-finalize`; the parallelizable execution phase also runs under dev-build-astro)
 - **Scope:** `data-extraction-prep` / `data-extraction` / `data-extraction-finalize`
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
@@ -1426,7 +1426,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 | 4d | design-create-compositions (prep/finalize) + design-compose-batch | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
 | 4d-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
-| 5a | dev-build-astro (data-extraction-prep/finalize) + dev-extract-batch | log | Collection schemas + JSON data |
+| 5a | dev-build-astro (data-extraction prep/execution/finalize) | log | Collection schemas + JSON data |
 | 5b | dev-build-astro (component-build) | log | Astro components |
 | 5c | dev-build-astro (page-assembly-prep/finalize) + dev-assemble-batch | log | Built website + change log |
 | 5d | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |

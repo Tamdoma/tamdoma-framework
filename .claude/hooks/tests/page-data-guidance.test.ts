@@ -84,8 +84,7 @@ describe('criterion 2: model-facing guidance reads typed props at the derived pa
   test('read-model files name normalizePage and name no _approved page-data path', () => {
     for (const file of GUIDANCE_FILES) {
       const text = read(file);
-      const stripped = text.replace(/src\/offers\/<slug>\/data\/_approved/g, '');
-      expect(stripped, `${file} still names an _approved path`).not.toContain('_approved');
+      expect(text, `${file} still names an _approved path`).not.toContain('_approved');
     }
     for (const file of [
       '.claude/skills/dev-build-astro/kit/pattern-page-template.astro',

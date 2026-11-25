@@ -10,9 +10,9 @@
  *
  * The split model is the minimal executable form of the privacy rule in
  * subroutines/phases/page-assembly.md (Offer-Scoped Paths > Privacy split):
- * compare the offer's vendors and each vendor's purposes (its approved
- * src/offers/<slug>/data/_approved/pages/privacy.json) with the shared
- * /privacy page's vendors (src/data/_approved/pages/privacy.json). Equal -> link /privacy, shared
+ * compare the offer's vendors and each vendor's purposes (its extracted
+ * src/offers/<slug>/data/pages/privacy.json) with the shared
+ * /privacy page's vendors (src/data/pages/privacy.json). Equal -> link /privacy, shared
  * consent. Differ -> write src/pages/<slug>/privacy.astro, link
  * /<slug>/privacy, and load the offer's own src/offers/<slug>/consent.json.
  * Each fixture also renders one variant page form and asserts its _redirect
@@ -35,7 +35,7 @@ const DOC_CONTRACTS: Record<string, string[]> = {
     'purposes',
     'src/pages/<slug>/privacy.astro',
     'src/offers/<slug>/consent.json',
-    'src/offers/<slug>/data/_approved/pages/privacy.json',
+    'src/offers/<slug>/data/pages/privacy.json',
     '/<slug>/privacy',
   ],
 };
@@ -90,10 +90,10 @@ function sameVendors(a: Vendor[], b: Vendor[]): boolean {
  * assertions run against real writes.
  */
 function applyPrivacySplit(projectRoot: string, slug: string): 'shared' | 'own' {
-  const offerPrivacyPath = join(projectRoot, 'src', 'offers', slug, 'data', '_approved', 'pages', 'privacy.json');
-  assert(existsSync(offerPrivacyPath), `${slug}: missing approved privacy data at ${offerPrivacyPath}`);
-  const sharedPrivacyPath = join(projectRoot, 'src', 'data', '_approved', 'pages', 'privacy.json');
-  assert(existsSync(sharedPrivacyPath), 'shared /privacy page data missing at src/data/_approved/pages/privacy.json');
+  const offerPrivacyPath = join(projectRoot, 'src', 'offers', slug, 'data', 'pages', 'privacy.json');
+  assert(existsSync(offerPrivacyPath), `${slug}: missing offer privacy data at ${offerPrivacyPath}`);
+  const sharedPrivacyPath = join(projectRoot, 'src', 'data', 'pages', 'privacy.json');
+  assert(existsSync(sharedPrivacyPath), 'shared /privacy page data missing at src/data/pages/privacy.json');
   const offerVendors = (JSON.parse(readFileSync(offerPrivacyPath, 'utf8')) as { vendors: Vendor[] }).vendors;
   const sharedVendors = (JSON.parse(readFileSync(sharedPrivacyPath, 'utf8')) as { vendors: Vendor[] }).vendors;
 
@@ -148,7 +148,7 @@ function runCase(name: string, fixture: Fixture, root: string): void {
   }
 
   const sharedPrivacyBefore = hashFile(join(projectRoot, 'src', 'pages', 'privacy.astro'));
-  const sharedPrivacyDataBefore = hashFile(join(projectRoot, 'src', 'data', '_approved', 'pages', 'privacy.json'));
+  const sharedPrivacyDataBefore = hashFile(join(projectRoot, 'src', 'data', 'pages', 'privacy.json'));
 
   for (const leg of fixture.offers ?? []) {
     const reserve = reserveOffer({
@@ -161,12 +161,12 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     });
     assert(reserve.ok === true, `${name}: reserveOffer(${leg.slug}) failed: ${JSON.stringify(reserve)}`);
 
-    // Model content-extraction's offer output as approved: the privacy data
-    // lands in the approved mirror after reservation, carrying the offer's
-    // vendor list.
+    // Model content-extraction's offer output: the privacy data lands at
+    // the offer's data root after reservation, carrying the offer's vendor
+    // list.
     plant(
       projectRoot,
-      `src/offers/${leg.slug}/data/_approved/pages/privacy.json`,
+      `src/offers/${leg.slug}/data/pages/privacy.json`,
       JSON.stringify({ vendors: leg.vendors }) + '\n'
     );
 
@@ -199,8 +199,8 @@ function runCase(name: string, fixture: Fixture, root: string): void {
     `${name}: shared src/pages/privacy.astro was modified`
   );
   assert(
-    hashFile(join(projectRoot, 'src', 'data', '_approved', 'pages', 'privacy.json')) === sharedPrivacyDataBefore,
-    `${name}: shared src/data/_approved/pages/privacy.json was modified`
+    hashFile(join(projectRoot, 'src', 'data', 'pages', 'privacy.json')) === sharedPrivacyDataBefore,
+    `${name}: shared src/data/pages/privacy.json was modified`
   );
 
   if (fixture.variantRedirect) {

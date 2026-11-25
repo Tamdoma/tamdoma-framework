@@ -269,11 +269,10 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     fs.writeFileSync(path.join(siteAbs, 'src', 'data', 'pages', key + '.json'), STATUS_DATA(key === '404' ? 'Not found' : lead.replace(/\.$/, ''), lead));
   }
 
-  // Per-page data under src/data/pages/ AND the approved lane assembly reads.
+  // Per-page data under src/data/pages/ where the derived-data assembly reads it.
   for (const page of spec.pages) {
     const data = pageDataJson(page);
     consumerWrite(bc, spec.siteRel + '/src/data/pages/' + page.unit_id + '.json', data);
-    consumerWrite(bc, spec.siteRel + '/src/data/_approved/' + page.unit_id + '.json', data);
   }
   // Analytics sink: consent-lifecycle/apply-config write it, but the fixture's
   // Analytics.astro reads it at render time, so a prefilled sink keeps the
@@ -287,12 +286,12 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   if (spec.offerSlug !== undefined && spec.reserveOfferDir !== true) {
     const slugDir = path.join(siteAbs, 'src', 'offers', spec.offerSlug);
     fs.mkdirSync(path.join(slugDir, 'components'), { recursive: true });
-    fs.mkdirSync(path.join(slugDir, 'data', '_approved'), { recursive: true });
+    fs.mkdirSync(path.join(slugDir, 'data', 'pages'), { recursive: true });
     for (const f of ['Hero.astro', 'Body.astro', 'Nav.astro', 'SectionForm.astro']) {
       fs.copyFileSync(path.join(siteAbs, 'src', 'components', f), path.join(slugDir, 'components', f));
     }
     for (const page of spec.pages) {
-      fs.writeFileSync(path.join(slugDir, 'data', '_approved', page.unit_id + '.json'), pageDataJson(page));
+      fs.writeFileSync(path.join(slugDir, 'data', 'pages', page.unit_id + '.json'), pageDataJson(page));
     }
     fs.writeFileSync(path.join(slugDir, 'font-delivery.json'),
       fs.readFileSync(path.join(MPA_FIXTURE, 'font-delivery.json'), 'utf8'));

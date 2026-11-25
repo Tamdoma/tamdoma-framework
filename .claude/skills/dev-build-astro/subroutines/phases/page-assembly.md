@@ -117,7 +117,7 @@ request time; the env name is a declared string only.
 
 **Privacy split:** compare the offer's declared vendors and each vendor's
 purposes — the `vendors` list (each `name` + `purposes`) in the offer's
-extracted privacy data at `src/offers/<slug>/data/_approved/pages/privacy.json` —
+extracted privacy data at `src/offers/<slug>/data/pages/privacy.json` —
 against the `vendors` the shared `/privacy` page lists in
 `src/data/pages/privacy.json`. When both the vendor set and every vendor's
 purposes are equal, offer pages link the shared `/privacy` and the offer uses

@@ -1,7 +1,7 @@
 {
   "seeds": {
     "project/src/pages/privacy.astro": "---\nexport const prerender = true;\n---\n<html>shared privacy</html>\n",
-    "project/src/data/_approved/pages/privacy.json": "{\"vendors\":[{\"name\":\"formspark\",\"purposes\":[\"form-delivery\",\"lead-notification\"]},{\"name\":\"cloudflare\",\"purposes\":[\"hosting\"]}]}\n"
+    "project/src/data/pages/privacy.json": "{\"vendors\":[{\"name\":\"formspark\",\"purposes\":[\"form-delivery\",\"lead-notification\"]},{\"name\":\"cloudflare\",\"purposes\":[\"hosting\"]}]}\n"
   },
   "offers": [
     {

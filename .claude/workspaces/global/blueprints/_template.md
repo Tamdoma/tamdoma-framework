@@ -81,15 +81,10 @@ phases:
     skill: dev-build-astro
     scope: data-extraction-prep
     route: data-extraction-prep
-  - name: development-data-extraction
-    skill: dev-extract-batch
-    scope: data-extraction
-    parallelizable: true
   - name: development-component-build
     skill: dev-build-astro
     scope: component-build
     route: component-build
-    parallel-with: development-data-extraction
   - name: development-data-extraction-finalize
     skill: dev-build-astro
     scope: data-extraction-finalize
@@ -98,7 +93,6 @@ phases:
     skill: test-verify
     scope: foundation
     route: foundation-data
-    repairs_with: dev-extract-batch
   - name: development-foundation-component-verify
     skill: test-verify
     scope: foundation
