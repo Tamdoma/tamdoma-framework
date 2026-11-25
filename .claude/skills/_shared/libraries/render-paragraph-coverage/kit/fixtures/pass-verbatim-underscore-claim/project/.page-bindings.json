@@ -2,9 +2,9 @@
   {
     "route": "/",
     "unit_id": "home",
-    "data_file": "src/data/_approved/pages/home.json",
+    "data_file": "src/data/_legacy/pages/home.json",
     "template": "src/layouts/BaseLayout.astro",
-    "sources": ["src/data/_approved/pages/home.json", "src/pages/index.astro"]
+    "sources": ["src/data/_legacy/pages/home.json", "src/pages/index.astro"]
   },
   {
     "route": "/404",

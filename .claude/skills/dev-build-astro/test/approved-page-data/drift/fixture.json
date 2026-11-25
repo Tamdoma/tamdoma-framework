@@ -1,7 +1,0 @@
-{
-  "description": "diff reports changed, new, and removed files with a unified hunk and the recheck line, exiting 1.",
-  "commands": [
-    { "args": ["diff", "--root", "project/src/data"], "expectStatus": 1,
-      "expectIncludes": ["drift: services/plumbing.json", "new: services/new.json", "removed: services/retired.json", "recheck: rerun check-extracted-entries.js"] }
-  ]
-}

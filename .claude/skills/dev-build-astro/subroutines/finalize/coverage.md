@@ -95,7 +95,7 @@ Coverage scope is the resolved member set from `family-membership.ts check` — 
 
 #### Website lane
 
-When `offer_slug` is absent, derivation misfits gate page data writes in `prep/derive-page-data`. Use the producer-defect branch below for findings from a repair round. After all media and team integrations, diff any existing approved revision with `scripts/approved-page-data.js diff --root <output_path>/src/data`, resolve the reported drift, and save the integrated snapshot with `scripts/approved-page-data.js save --root <output_path>/src/data`. Continue to Step 4.1.
+When `offer_slug` is absent, derivation misfits gate page data writes in `prep/derive-page-data`. Use the producer-defect branch below for findings from a repair round. After all media and team integrations, continue to Step 4.1.
 
 #### Offer lane
 
@@ -117,13 +117,11 @@ EVIDENCE-CHOICE <page> choice=<kept|missing> reason=<why> evidence=<comma-separa
 
 `kept` means the page's content is complete as written; `missing` means content the page needs is absent — fix the page data and rerun the check. The record names the evidence lines it weighed, no matter which way the choice falls.
 
-After writing the records, rerun the same `check-extracted-entries.js` command with `--coverage-log <log_path>`. This validates record presence, allowed keys and choice states, nonblank reasons and evidence references for pages that still have evidence. A validation error must be repaired before saving approved data. It never judges the choice or the reason’s wording.
-
-When a prior approved revision exists, run `scripts/approved-page-data.js diff --root <output_path>/src/offers/<slug>/data`, resolve the reported drift, and rerun the offer check. After the final files pass with zero findings, save the offer's integrated snapshot with `scripts/approved-page-data.js save --root <output_path>/src/offers/<slug>/data`.
+After writing the records, rerun the same `check-extracted-entries.js` command with `--coverage-log <log_path>`. This validates record presence, allowed keys and choice states, nonblank reasons and evidence references for pages that still have evidence. A validation error must be repaired before the finalize returns. It never judges the choice or the reason’s wording.
 
 #### Producer defects
 
-Before halting for a producer defect on either lane, write the following signal and every non-data finding line verbatim in the body of the existing `handoff.outputs.log_path`. Return the signal on one line with the actual producer and log path: `HALT: BLOCKING_ERROR: producer <producer>: read the finding lines in Log: <log_path>`. The orchestrator's `## Producer-Defect HALT` reads the log and carries the lines for the named producer on its repair handoff. After the producer's repair, rerun the applicable lane checks before saving the approved revision.
+Before halting for a producer defect on either lane, write the following signal and every non-data finding line verbatim in the body of the existing `handoff.outputs.log_path`. Return the signal on one line with the actual producer and log path: `HALT: BLOCKING_ERROR: producer <producer>: read the finding lines in Log: <log_path>`. The orchestrator's `## Producer-Defect HALT` reads the log and carries the lines for the named producer on its repair handoff. After the producer's repair, rerun the applicable lane checks.
 
 ### Step 4.1: Hero Data Gate
 
@@ -157,6 +155,6 @@ After finalize completes, `src/data/` is fully populated:
 ## Validation Checklist
 
 - [ ] Content coverage verified across the resolved member set (`custom` + `families` + `secondary` from `family-membership.ts check`); stale files outside the set count for no one
-- [ ] Each finding's producer branch applied: `dev-extract-batch` findings repaired in the data flow; producer defects halted with `HALT: BLOCKING_ERROR` naming the producer and linking to the verbatim lines in the dispatch log, and this coverage operation rerun after the producer's repair, before saving
+- [ ] Each finding's producer branch applied: `dev-extract-batch` findings repaired in the data flow; producer defects halted with `HALT: BLOCKING_ERROR` naming the producer and linking to the verbatim lines in the dispatch log, and this coverage operation rerun after the producer's repair
 - [ ] Hero data gate applied to every `status: complete` page (`HERO_DATA_UNREADABLE` halt; required-field enforcement runs on `binding.shown` at extraction)
 - [ ] When `offer_slug` is bound, team-directory/location writes are under `src/offers/<slug>/data/`, the hero gate searched the offer data root, media delivery wrote only under `public/offers/<slug>/media/`, and `src/data/shared/` plus `public/` are byte-identical before and after the run

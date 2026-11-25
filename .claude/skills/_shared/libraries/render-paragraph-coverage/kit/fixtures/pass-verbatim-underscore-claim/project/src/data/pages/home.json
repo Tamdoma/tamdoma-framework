@@ -1,12 +1,12 @@
 {
-  "meta": { "title": "About" },
+  "meta": { "title": "Home" },
   "sections": {
     "intro": {
       "sectionId": "intro",
       "parseStatus": "structured",
       "component": "comp-section-body",
       "blocks": [
-        { "heading": "About us", "content": "Our crew has served the county for two decades.", "shape": "body-prose" }
+        { "heading": "Draft heading", "content": "Draft copy that no claim names and nothing rendered.", "shape": "paragraphs" }
       ]
     }
   }

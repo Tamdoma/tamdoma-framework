@@ -6,8 +6,7 @@ import { RenderCoverageHalt, type DataFile, type HtmlPage, type SkippedFile } fr
 const SRC_DATA_PREFIX = 'src/data/';
 
 // Each claim resolves verbatim: the page map records the data file each page
-// imports (assembled pages their _approved mirror file, finalize status pages
-// their src/data/pages file).
+// imports.
 export function resolveDataFileClaims(projectPath: string): { claims: Map<string, string>; skipped: SkippedFile[] } {
   const seen = new Map<string, string>();
   const claims = new Map<string, string>();
