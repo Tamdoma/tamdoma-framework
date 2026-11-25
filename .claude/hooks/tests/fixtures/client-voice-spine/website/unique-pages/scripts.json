@@ -1,0 +1,28 @@
+[
+  {
+    "label": "batch-lane create",
+    "argv": [
+      ".claude/skills/_shared/scripts/batch-lane.ts",
+      "create",
+      "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml",
+      "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml",
+      "/.spec/workspaces/website/orchestrator/handoffs",
+      "website-writing",
+      "1",
+      "/.temp/website-inputs/writer-objective.md",
+      "/.spec/workspaces/website/logs/writing/write-batch",
+      "content-writing",
+      "write-batch"
+    ],
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json\n"
+  },
+  {
+    "label": "batch-lane sync",
+    "argv": [
+      ".claude/skills/_shared/scripts/batch-lane.ts",
+      "sync",
+      "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml"
+    ],
+    "stdout": "4 complete\n"
+  }
+]

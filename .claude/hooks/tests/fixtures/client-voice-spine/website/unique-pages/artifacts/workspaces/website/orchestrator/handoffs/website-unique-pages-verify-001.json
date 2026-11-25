@@ -1,0 +1,24 @@
+{
+  "$schema": "handoff-v1",
+  "id": "website-unique-pages-verify-001",
+  "mode": "blueprint",
+  "skill": "test-verify",
+  "blueprint": "local-business-website",
+  "phase": "content-writing-verify",
+  "scope": "writing",
+  "route": "writing",
+  "objective": "Verify the written website pages cover every required wireframe section and keep proper nouns to the business records.",
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json",
+    "previous_phase_handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/website-unique-pages-prep-001.json",
+    "proper_noun_evidence_path": "/.spec/shared/business/"
+  },
+  "verified_inputs": [
+    "phase_handoff_path",
+    "previous_phase_handoff_path",
+    "proper_noun_evidence_path"
+  ],
+  "outputs": {
+    "log_path": "/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md"
+  }
+}

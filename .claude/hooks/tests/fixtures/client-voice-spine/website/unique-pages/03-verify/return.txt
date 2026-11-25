@@ -1,0 +1,16 @@
+PASS
+coverage_basis: scope=census; surface=every required wireframe section on 4 manifest pages plus every person/credential/affiliation and named-place surface on the prep unit specs and written pages; renditions=written markdown deliverables, unit specs, business evidence records
+- [check-writing-pages.ts] No findings, exit 0.
+- [find-repeated-passages.ts] No repeated passages found across pages, exit 0.
+- [wireframes home.md, service.md, town.md] All 37 required sections are present with real copy across the 4 pages: homepage 3, bed-bugs 18, new-providence-nj 8, chatham-nj 8.
+- [team/overview.md:5, business/info.md] Marta Velez and her "New Jersey licensed pesticide applicator" credential match the record. The prep unit specs and the written pages carry the same person record.
+- [customers/google-reviews-by-page.md:4-5] The R.K. and D.M. quotes appear word for word. "Marta" appears only inside the D.M. quote.
+- [facts/local.md new-providence-04, chatham-01] Every place name on the town pages comes from these records.
+- [gate-repairs] Findings were written with verdict `pass` and an empty list. Emit wrote `repairs.json` with 0 units.
+
+Two gaps I recorded as notes, not failures, because the check only asks that each section exists with real copy:
+1. The Chatham testimonials section shows the owner's credential instead of a customer quote, because the records have no Chatham review.
+2. The bed-bugs guarantee section only mentions the follow-up visit, because the records have no guarantee terms.
+
+Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md`
+Repairs: `.../logs/testing/test-verify/website-unique-pages-verify-001/{findings.json,repairs.json}`

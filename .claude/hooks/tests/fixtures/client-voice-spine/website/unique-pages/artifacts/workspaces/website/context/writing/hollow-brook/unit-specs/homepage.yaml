@@ -1,0 +1,88 @@
+unit_id: homepage
+unit_type: core-homepage
+content_origin: authored
+prep_run: website-unique-pages-prep-001
+output_relpath: core-pages/homepage.md
+route: /
+inputs:
+  seo:
+    title: Pest Control in Summit, NJ
+    description: Residential pest control from one office in Summit, NJ. A licensed technician inspects before any treatment is quoted.
+    keywords:
+      - pest control summit nj
+      - exterminator summit nj
+    h1: Pest Control in Summit, NJ
+  business:
+    name: Larkspur Pest Control
+    type: PLB
+    usps:
+      - A licensed technician inspects your home before any treatment is quoted.
+      - The same technician who inspects your home comes back for the treatment and the follow-up visit.
+  team:
+    people:
+      - display_name: Marta Velez
+        aliases: []
+        credentials:
+          - New Jersey licensed pesticide applicator
+        affiliations: []
+        role: Owner. Inspects and treats every bed bug job.
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: null
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the website fixture run
+  content_research: null
+  location_details:
+    address: 12 Elm Court, Summit, NJ 07901
+    phone: (908) 555-0187
+    hours: Mon-Fri 7:00-18:00, Sat 8:00-13:00
+    services:
+      - Bed bug control
+  primary_service: null
+  primary_location: Summit
+  target_word_count: null
+  internal_links:
+    - to_route: /bed-bugs/
+      anchor_text: bed bug control
+      section: services-overview
+  sections:
+    - hero
+    - services-overview
+    - cta
+  page_brief:
+    stem: home
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
+source:
+  path: /.temp/website-inputs/unique-pages/ia/ia.md
+  section: 'Page Hierarchy: Home | / | HOME'
+  notes: null
+status: pending
+reason: null
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say who Larkspur Pest Control helps in Summit and what it does, in the first sentence.
+      word_ceiling: 70
+  services-overview:
+    brief:
+      required_topics:
+        - topic: Bed bug control
+          source:
+            kind: client_fact
+            ref: services/bed-bugs.md
+      resolution_brief: Say what the company treats, in one short paragraph.
+      word_ceiling: 120
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book an inspection.
+      word_ceiling: 50
+batch:
+  batch_id: 1
+  sequence: 0

@@ -1,0 +1,26 @@
+{
+  "session_id": "53a091ac-00de-4012-8cb4-3daa83773913",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-U1jppM-website-writing-brief-xFulZW-unique-pages-sonnet-5-5-high-consumer/53a091ac-00de-4012-8cb4-3daa83773913.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "db261f28-8e59-4a22-9cd7-e23e8c0decb7",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-unique-pages-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "a8ad2660da262af54",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required wireframe section on 4 manifest pages plus every person/credential/affiliation and named-place surface on the prep unit specs and written pages; renditions=written markdown deliverables, unit specs, business evidence records\n- [check-writing-pages.ts] No findings, exit 0.\n- [find-repeated-passages.ts] No repeated passages found across pages, exit 0.\n- [wireframes home.md, service.md, town.md] All 37 required sections are present with real copy across the 4 pages: homepage 3, bed-bugs 18, new-providence-nj 8, chatham-nj 8.\n- [team/overview.md:5, business/info.md] Marta Velez and her \"New Jersey licensed pesticide applicator\" credential match the record. The prep unit specs and the written pages carry the same person record.\n- [customers/google-reviews-by-page.md:4-5] The R.K. and D.M. quotes appear word for word. \"Marta\" appears only inside the D.M. quote.\n- [facts/local.md new-providence-04, chatham-01] Every place name on the town pages comes from these records.\n- [gate-repairs] Findings were written with verdict `pass` and an empty list. Emit wrote `repairs.json` with 0 units.\n\nTwo gaps I recorded as notes, not failures, because the check only asks that each section exists with real copy:\n1. The Chatham testimonials section shows the owner's credential instead of a customer quote, because the records have no Chatham review.\n2. The bed-bugs guarantee section only mentions the follow-up visit, because the records have no guarantee terms.\n\nLog: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-11-25-hollow-brook-content-writing-verify.md`\nRepairs: `.../logs/testing/test-verify/website-unique-pages-verify-001/{findings.json,repairs.json}`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_013ETKSytok66r51aGPTvZ2Y",
+  "duration_ms": 73951
+}
