@@ -18,15 +18,12 @@ inputs:
     - /.spec/shared/business/locations/summit/info.md
   internal_links:
     - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-      section: visit-info
-  primary_service: null
-  primary_location: null
-  target_word_count: null
+      anchor_text: our Summit clinic
   sections:
     - hero
     - contact-methods
     - visit-info
+  target_word_count: null
   page_brief:
     stem: secondary-contact
     blocks: []
@@ -35,13 +32,13 @@ inputs:
   reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Contact'
+  section: 'Page Hierarchy: Contact (/contact/)'
   notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 5
-status: pending
-reason: null
 sections:
   hero:
     brief:

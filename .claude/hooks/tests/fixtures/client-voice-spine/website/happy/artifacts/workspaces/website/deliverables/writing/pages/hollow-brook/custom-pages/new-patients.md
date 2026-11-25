@@ -4,7 +4,7 @@ skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: custom
-slug: "new-patients"
+slug: new-patients
 route: "/new-patients/"
 ---
 
@@ -12,55 +12,53 @@ route: "/new-patients/"
 
 Your first visit is a full hour, one-on-one with a licensed physical therapist.
 
-That therapist stays with you from your evaluation until you're discharged.
+That therapist evaluates you and stays with you until discharge.
 
-Book your first visit
+Book a one-on-one visit
 
 <!-- section: intro -->
 
-## What to expect when you arrive
+## What to expect the first time
 
-Come ready to talk about what's bothering you and what you want to get back to. A first physical therapy visit is generally an evaluation, with questions about your health and a look at how you move. At Hollow Brook Physical Therapy, no aides run your exercises and your therapist isn't double-booked.
+Your first visit is an evaluation. It is a chance to explain what is bothering you and what you want to get back to. No aides run exercises here, and your therapist is not double-booked.
 
 <!-- section: body -->
 
-## Before, during and after your first visit
+## Your first visit, step by step
 
 ### What to bring
 
-For a first physical therapy visit, it generally helps to have:
+These are generally useful at a first physical therapy visit:
 
-- a photo ID and your insurance card
-- a referral or prescription, if a doctor gave you one
-- a list of your medicines
-- any surgery notes or imaging reports you have
-- clothes and shoes you can move in
+- Photo ID and your insurance card
+- A list of the medicines you take
+- Any referral, imaging report or surgery notes you have
+- Clothes you can move in, and that let the therapist see the area that hurts
+- Your questions, written down
 
-### Insurance and payment
+Most commercial plans are accepted, and self-pay is $145 per visit. Sam Whitfield handles the front desk and insurance.
 
-Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield handles the front desk and insurance, so call [(908) 555-0142](tel:+19085550142) with questions about your plan.
+### How long it takes
 
-### How long it runs
-
-Set aside the full hour, plus your travel time.
+The visit is a full hour with your therapist. So is each visit after it.
 
 ### What happens after
 
-You continue with the same therapist until discharge, when your course of therapy ends. After a physical therapy evaluation, the usual next step is a plan that covers your goals, how often to come in and what to practice at home. Ask about each one before you leave.
+You come back to the same therapist, one-on-one, until you are discharged. How many visits that takes depends on your problem and your goals, so ask about it during your evaluation.
 
 <!-- section: cta -->
 
-## Set your first appointment
+## Book your first visit
 
-Call the clinic or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [reserve your first one-on-one hour](/contact/).
+Call [(908) 555-0142](tel:+19085550142) or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [set up a one-on-one hour](/contact/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, intro, body, cta
-- Decisions: The packing list and the after-visit plan are written as general knowledge about physical therapy. Insurance and self-pay facts sit beside the insurance card item because cost is a common concern in customer research.
+- Decisions: The list of things to bring is written as general advice, not as a clinic requirement.
 - Open:
-  - body: no record states what the clinic asks patients to bring, whether a referral is required, whether there are intake forms or how early to arrive.
-  - body: no record states what the clinic does after the first visit beyond keeping the same therapist.
-  - body: the accepted insurance plans are not named in any record.
+  - No record states what the clinic requires at a first visit: paperwork, referral or prescription, arrival time or clothing.
+  - No record states visit frequency, typical number of visits or what happens between visits.
+  - No record lists which insurance plans are accepted.

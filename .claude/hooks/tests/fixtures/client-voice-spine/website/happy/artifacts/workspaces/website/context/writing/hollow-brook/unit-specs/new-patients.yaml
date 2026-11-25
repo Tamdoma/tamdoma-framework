@@ -16,20 +16,17 @@ inputs:
     - /.spec/shared/business/business/info.md
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
-  internal_links:
-    - to_route: /contact/
-      anchor_text: Book a one-on-one visit
-      section: cta
-  primary_service: null
-  primary_location: null
   page_title: Patient Resources
   has_child_pages: false
-  target_word_count: null
+  internal_links:
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
   sections:
     - hero
     - intro
     - body
     - cta
+  target_word_count: null
   page_brief:
     stem: new-patients
     blocks: []
@@ -38,13 +35,13 @@ inputs:
   reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Patient Resources'
+  section: 'Page Hierarchy: Patient Resources (/new-patients/)'
   notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 4
-status: pending
-reason: null
 sections:
   hero:
     brief:

@@ -38,7 +38,7 @@
           "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/",
-        "title": "Home",
+        "title": "Physical Therapy in Summit, NJ",
         "batch_id": 1,
         "batch_sequence": 0,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
@@ -56,7 +56,7 @@
           "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/services/",
-        "title": "Services",
+        "title": "Physical Therapy Services",
         "batch_id": 1,
         "batch_sequence": 1,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md"
@@ -93,7 +93,7 @@
           "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/locations/summit/",
-        "title": "Summit",
+        "title": "Physical Therapist in Summit, NJ",
         "batch_id": 1,
         "batch_sequence": 3,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
@@ -111,7 +111,7 @@
           "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/new-patients/",
-        "title": "Patient Resources",
+        "title": "New Patient Information",
         "batch_id": 1,
         "batch_sequence": 4,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md"
@@ -129,7 +129,7 @@
           "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/contact/",
-        "title": "Contact",
+        "title": "Contact Hollow Brook Physical Therapy",
         "batch_id": 1,
         "batch_sequence": 5,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md"
