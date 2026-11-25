@@ -36,7 +36,7 @@ Worked examples:
 - Anything those facts do not back is never stated as fact: no general claims about causes, risks, outcomes, costs, timelines or rules.
 - Body copy talks to the reader about the topic; it never narrates the writer's drafting inputs, missing sources or drafting constraints. Source attribution, a ranking or review method the reader needs, and the about page's research coverage stay allowed.
 - A point the facts do not back is left out rather than explained.
-- A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings` per the injected evidence draft contract.
+- A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings`. For the passage rule, batch writers use the injected draft contract. Copy reviewers read `$defs.topic_binding.properties.passage.description` in `/.claude/skills/write-satellite-content/data/page-evidence.schema.json`.
 - The page's job comes from its page-kind subroutine.
 - The client link never sits in a paragraph where the publisher describes itself or its method, and copy never presents the client as the one provider the site reads or recommends.
 - Sentences are plain and clear.
