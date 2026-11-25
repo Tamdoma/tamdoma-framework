@@ -34,6 +34,7 @@ import { leasePath } from '../infrastructure/session-lease';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { executeVerificationGates } from '../infrastructure/verification-gates';
 import { completeDispatch } from '../posttool/skill-completion';
+import { readTriageProblems } from '../infrastructure/residue-triage';
 import type { ParsedHandoff } from '../types';
 
 const SESSION = 'sess-outcome';
@@ -215,6 +216,12 @@ describe('completeDispatch outcome evaluator', () => {
     expect(stored?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
     expect(stored?.completed_at).not.toBeUndefined();
     expect(stepCommits()).toEqual([]);
+    // halt-record check.fix F2: the operator must be handed the executable
+    // recheck command on this ordinary no-gate completion path; red today
+    // because the NO_LOG branch finalizes without recordUnattributedFailureProblem.
+    const recovery = readTriageProblems().filter((problem) => problem.obligation === 'dispatch-failure');
+    expect(recovery.length).toBe(1);
+    expect(recovery[0]?.evidence).toContain('recheck with bun .claude/hooks/scripts/recheck-completion.ts');
   });
 
   test('residue coverage records failure_evidence and skips progression', () => {

@@ -7219,6 +7219,75 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  // halt-record check.fix F1: a shared-reader halt (SATELLITE_CONFIG_SCHEMA_MISMATCH
+  // is an ordinary Error with the HALT: shape, never a GateHalt) must write the
+  // same FAILED log through the exit path. Red today: the wrapper tests
+  // instanceof GateHalt, so the shared-reader halt leaves no log and completion
+  // would report the run killed — issue #854's own misreport.
+  results.push(await captureCase('halt-record: a shared-reader halt writes a FAILED log carrying its halt code', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('gate-shared-halt-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot,
+        [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {});
+      const configAbs = join(controlRoot, 'satellite-network-config.json');
+      const broken = readJsonFile<Record<string, unknown>>(configAbs);
+      broken._schema_version = 'old';
+      delete broken.network_id;
+      writeJson(configAbs, broken);
+      const gatePath = reviewGateHandoff(networkId, controlRoot);
+      let message = '';
+      try {
+        await verifyRenderedReview(gatePath);
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        message = (error as Error).message;
+        if (!message.includes('SATELLITE_CONFIG_SCHEMA_MISMATCH')) throw error;
+      }
+      const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(gatePath).outputs as { log_path: string }).log_path);
+      if (!existsSync(logAbs)) fail('shared-reader halt wrote no log');
+      const logContent = readFileSync(logAbs, 'utf8');
+      const facts = parseLogFacts(logContent, contextFromHandoff(readJsonFile<ParsedHandoff>(gatePath), 'test-audit-satellite-network'));
+      if (facts.outcome !== 'FAILED') fail('halt log outcome ' + String(facts.outcome));
+      if (facts.halt !== 'SATELLITE_CONFIG_SCHEMA_MISMATCH') fail('halt log halt ' + String(facts.halt));
+      if (!logContent.includes(message)) fail('halt log body misses the halt message');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // halt-record check.fix F3: an unwritable log destination — here a directory
+  // occupying the declared log path, which makes the stale-log cleanup itself
+  // fail with EISDIR — must never replace the halt's own code and message.
+  // Red today: initializePrepLog's rmSync throws before the try, so the run
+  // reports EISDIR instead of SITEMAP_PAGE_MISSING.
+  results.push(await captureCase('halt-record: a halted prep whose log path is unwritable still exits with its own code and message', () => withCaptureStub(async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('prep-unwritable-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [{
+        siteId: 'site-1',
+        pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
+      }]);
+      rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+      rebindRecordDist(join(networkRoot, 'site-1'));
+      const handoffPath = reviewPrepHandoff(networkId, controlRoot);
+      const handoff = readJsonFile<ParsedHandoff>(handoffPath);
+      const logAbs = resolveRepoPathField((handoff.outputs as { log_path: string }).log_path);
+      mkdirSync(logAbs, { recursive: true });
+      const run = spawnSync(process.execPath, [
+        resolve(repoRoot(), '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts'),
+        networkId, handoffPath
+      ], { encoding: 'utf8', env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1', TAMDOMA_TEST_SPEC_ROOT: REVIEW_SPEC_ROOT } });
+      if (run.status !== 1) fail('status ' + String(run.status) + ' stderr=' + run.stderr);
+      if (!run.stderr.includes('HALT: SITEMAP_PAGE_MISSING')) fail('stderr masks the halt: ' + run.stderr);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  })));
+
   results.push(await captureCase('halt-record: one halt names every repair class and route after the design requests are written', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('one-halt-2026-q2');
     try {
