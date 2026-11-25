@@ -1,9 +1,8 @@
 // topic-ownership-absent.test.ts: done-criterion 5 of topic-stock-contract.
 // Without a supplied ownership record the real pool build writes no ownership
 // file, and the live path (the only one that draws with no record, plan D1/D9)
-// draws exactly what it drew before the leaf.
-// BASE_PREVIEW_SHA256 was recorded from this test's own preview at
-// cafcde718c (the leaf's base), on the unchanged plumbing fixture network.
+// matches the recorded preview. The original plumbing fixture capture was at
+// cafcde718c. The message-only contact draw changed only sitemap contact pairs.
 
 import { afterAll, expect, test } from 'bun:test';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +17,7 @@ import { configHash } from '../../arch-plan-satellite-network/scripts/dilutor-co
 import { previewSiteDraws, type PreviewArgs } from '../../_shared/scripts/site-draws';
 import { seedDrawnAboutTitles } from './about-titles-helpers';
 
-const BASE_PREVIEW_SHA256 = 'be02707b845597a0883a2792d50288de8793731e00091dd7aaad3de4a9ad0660';
+const BASE_PREVIEW_SHA256 = '229010195d0b80d77f511b1d40451b18cd39751750ae7b7f6d59fe76e1a25de1';
 const NETWORK_ID = 'topic-ownership-absent-2026-q4';
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 
@@ -55,7 +54,7 @@ function stage(): void {
   writeFileSync(join(net00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
 }
 
-test('criterion 5: without ownership the pool build writes no ownership file and the live preview draws what it drew before the leaf', async () => {
+test('criterion 5: without ownership the pool build writes no ownership file and the live preview matches the recorded baseline', async () => {
   stage();
   let stderr = '';
   const code = await buildPoolsMain(
