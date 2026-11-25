@@ -188,6 +188,21 @@ function collectionRoleOf(section) {
   return declaredSectionRoles(section).find((role) => COMPONENT_PROPS_BY_ROLE.has(role));
 }
 
+// Effective component-map key for thin form resolution: the base entry's
+// imageVariant key when the section selects variant "image" and the base
+// entry carries a nonempty imageVariant string, else the section's own
+// component key. Mirrors composition-page-map-resolver.js sectionComponent
+// lines 144-161 without the status findings: a needs-creation entry
+// resolves the same way, so every gate and the derivation read the thin
+// declaration of the entry that actually renders.
+function thinFormKeyOf(section, components) {
+  const component = section && typeof section.component === 'string' ? section.component : undefined;
+  const entry = component !== undefined && components ? components[component] : undefined;
+  return section && section.variant === 'image' && entry && typeof entry.imageVariant === 'string' && entry.imageVariant !== ''
+    ? entry.imageVariant
+    : component;
+}
+
 // thin_form declares when it is exactly "comp-section-note" or exactly the
 // component's own map key; any other value counts as undeclared.
 function thinFormDeclares(mapEntry, componentKey) {
@@ -486,5 +501,6 @@ module.exports = {
   COMPONENT_PROPS_BY_ROLE,
   collectionPropNames,
   collectionRoleOf,
+  thinFormKeyOf,
   thinFormDeclares
 };

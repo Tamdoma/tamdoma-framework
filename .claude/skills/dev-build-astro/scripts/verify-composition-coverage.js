@@ -53,6 +53,7 @@ const {
   validatePropsOnlySectionFields,
   validateSectionContentPurity,
   thinFormDeclares,
+  thinFormKeyOf,
 } = require('./lib/composition/section-contract.js');
 const {
   isMetadataSectionId,
@@ -253,9 +254,11 @@ function main() {
   };
   const componentMapResult = loadComponentMap([componentLibraryPath, projectPath]);
   // No component library loaded means no component declares a thin form.
-  const thinFormOf = (section) => thinFormDeclares(
-    componentMapResult.components ? componentMapResult.components[section.component] : undefined,
-    section.component);
+  const thinFormOf = (section) => {
+    const components = componentMapResult.components || {};
+    const key = thinFormKeyOf(section, components);
+    return thinFormDeclares(components[key], key);
+  };
   if (componentMapResult.mapPath && componentMapResult.componentIds) {
     console.log(`--- Component Map ---`);
     console.log(`  Loaded _component-map.json from ${componentMapResult.mapPath}`);

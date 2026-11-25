@@ -113,7 +113,7 @@ const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { componentIdOf, sectionComponent } = require('../../dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js');
-const { collectionRoleOf, thinFormDeclares } = require('../../dev-build-astro/scripts/lib/composition/section-contract.js');
+const { collectionRoleOf, thinFormDeclares, thinFormKeyOf } = require('../../dev-build-astro/scripts/lib/composition/section-contract.js');
 const { checkActionSection } = require('./lib/action-check.js');
 const { attrValue, extractCompSections, scanElements } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
 
@@ -555,7 +555,11 @@ function main() {
       sources: normalized && normalized.kind === 'writer' ? normalized.sources : [],
     };
     const role = collectionRoleOf(section);
-    const thinForm = thinFormDeclares(mapEntry, componentIdOf(mapEntry, components));
+    // One thin-resolution rule everywhere: the effective key follows the
+    // image-variant selection regardless of build status, so a needs-creation
+    // base entry with variant "image" reads the variant's declaration.
+    const thinKey = thinFormKeyOf(section, components);
+    const thinForm = thinFormDeclares(components[thinKey], thinKey);
     return { section, label, normalized, consumer, authorityError, layoutMounted, componentProps, unreadableComponent, authority, role, thinForm };
   });
 

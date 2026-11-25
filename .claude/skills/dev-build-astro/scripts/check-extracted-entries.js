@@ -99,7 +99,7 @@ const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdow
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
 const { componentIdOf, sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
-const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription, collectionPropNames, collectionRoleOf, thinFormDeclares } = require('./lib/composition/section-contract.js');
+const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription, collectionPropNames, collectionRoleOf, thinFormDeclares, thinFormKeyOf } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 const { loadCensus } = require('../../_shared/scripts/family-membership.ts');
 const { resolveRepoPathField } = require('../../_shared/libraries/repo-paths/index.ts');
@@ -1019,11 +1019,15 @@ function main() {
     const componentProps = loadedEntry.props || {};
     const unreadableComponent = loadedEntry.finding === 'unreadable' ? componentIdOf(mapEntry, components) : null;
     const role = collectionRoleOf(section);
+    // One thin-resolution rule everywhere: the effective key follows the
+    // image-variant selection regardless of build status, so a needs-creation
+    // base entry with variant "image" reads the variant's declaration.
+    const thinKey = thinFormKeyOf(section, components);
     return {
       section, normalized, cons, componentProps, unreadableComponent,
       role,
       collectionProps: collectionPropNames(role),
-      thinForm: thinFormDeclares(mapEntry, componentIdOf(mapEntry, components)),
+      thinForm: thinFormDeclares(components[thinKey], thinKey),
       authority: {
         consumerId: cons,
         component: typeof section.component === 'string' ? section.component : undefined,

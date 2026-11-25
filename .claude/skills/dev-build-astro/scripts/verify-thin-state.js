@@ -30,7 +30,7 @@ const { fileRoute } = require('../../_shared/libraries/file-route/index.js');
 const { loadComponentMap } = require('./lib/composition/component-map.js');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
 const resolver = require('./lib/architecture/composition-page-map-resolver.js');
-const { collectionPropNames, collectionRoleOf, thinFormDeclares } = require('./lib/composition/section-contract.js');
+const { collectionPropNames, collectionRoleOf, thinFormDeclares, thinFormKeyOf } = require('./lib/composition/section-contract.js');
 
 // The entry's data key: binding.consumer_id wins, else the normalized
 // consumer derivation. Sections whose authority cannot resolve are judged by
@@ -129,8 +129,9 @@ function main() {
     if (!data) return;
     const entries = entryMapFor(data, isCustom);
     for (const section of sections) {
-      const component = section.component;
-      if (typeof component !== 'string' || !thinFormDeclares(components[component], component)) continue;
+      if (typeof section.component !== 'string') continue;
+      const thinKey = thinFormKeyOf(section, components);
+      if (!thinFormDeclares(components[thinKey], thinKey)) continue;
       const role = collectionRoleOf(section);
       if (role === undefined) continue;
       const collectionProps = collectionPropNames(role);
