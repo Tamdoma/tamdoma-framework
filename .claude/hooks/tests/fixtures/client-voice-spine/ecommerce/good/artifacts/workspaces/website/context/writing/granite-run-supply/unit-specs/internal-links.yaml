@@ -1,19 +1,10 @@
+rules:
+  category_to_product: true
+  product_to_category: true
 links:
-  - from_slug: "camp-kitchen"
-    to_route: "/products/pantry-pack/"
-    anchor_text: "Pantry Pack"
-  - from_slug: "camp-kitchen"
-    to_route: "/products/cooler-tote/"
-    anchor_text: "Cooler Tote"
-  - from_slug: "camp-kitchen"
-    to_route: "/products/camp-kit/"
-    anchor_text: "Camp Kitchen Kit"
-  - from_slug: "pantry-pack"
-    to_route: "/categories/camp-kitchen/"
-    anchor_text: "Camp Kitchen"
-  - from_slug: "cooler-tote"
-    to_route: "/categories/camp-kitchen/"
-    anchor_text: "Camp Kitchen"
-  - from_slug: "camp-kit"
-    to_route: "/categories/camp-kitchen/"
-    anchor_text: "Camp Kitchen"
+  - {from_slug: camp-kitchen, to_route: "/products/pantry-pack/", anchor_text: "Pantry Pack"}
+  - {from_slug: camp-kitchen, to_route: "/products/cooler-tote/", anchor_text: "Cooler Tote"}
+  - {from_slug: camp-kitchen, to_route: "/products/camp-kit/", anchor_text: "Camp Kitchen Kit"}
+  - {from_slug: pantry-pack, to_route: "/categories/camp-kitchen/", anchor_text: "Camp Kitchen"}
+  - {from_slug: cooler-tote, to_route: "/categories/camp-kitchen/", anchor_text: "Camp Kitchen"}
+  - {from_slug: camp-kit, to_route: "/categories/camp-kitchen/", anchor_text: "Camp Kitchen"}

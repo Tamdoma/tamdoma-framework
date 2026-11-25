@@ -1,23 +1,11 @@
+I reviewed all 4 granite-run-supply pages and made no edits, because none had a concrete defect. The structure check passes (exit 0) and there are no approved-text conflicts.
+
+1. Every price, the Bozeman, MT shipping origin and the parcel counts match `business/info.md` or the product's own record.
+2. Every confirmed purchase fact in the product records appears in the page copy. That covers the pantry pack's case of 24 pouches, the cooler tote's one per order and 4-8 °C storage, and the camp kit's one per order with the frame in a second parcel.
+3. The category page describes the products only in general terms. That is correct, because the product records are not among that page's sources.
+4. Two owner questions were already flagged by the writer, and I carried them into the log as open items:
+   - **Cooler tote:** does "store at 4-8 °C" apply to the tote or the food? The page also says ice keeps overnight in a car.
+   - **Pantry pack:** the record says "nine meals" but the case holds 24 pouches. How do the two relate?
+
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
-
-I reviewed all 4 pages and made 10 fixes in place. The structure check passed (exit 0). None of the pages had approved text, so there are no conflicts to report. I didn't touch titles, frontmatter, section markers or metadata.
-
-**Fixes:**
-1. **Category page:** The "Browse the three products" link only went to the Pantry Pack page, so I changed the label to "Start with the Pantry Pack". I also cut an intro sentence that repeated the hero line and switched from "we" to "the owner".
-2. **Cooler Tote:**
-   - The line "Store the tote at 4-8 °C" sat in the answer to "can it sit in the car overnight?", where it read as contradicting that answer. I moved it into its own sentence as the supplier's storage fact.
-   - I removed the hero's copy of the ice lines, which the Q&A repeated word for word.
-   - I removed the Features list, which repeated the description prose above it.
-3. **Pantry Pack:** I removed the Features list. Every bullet repeated a sentence already on the page.
-4. **Camp Kitchen Kit:** I cut a sentence about the two-parcel delivery that repeated the hero. I also changed "burned by" to "surprised by", which is the word the customer research records.
-5. **All product pages:** "About X" headings became "About the X".
-
-Every product page still states all of its known purchase facts. The H1s match their source fields (category name and product name).
-
-**Left for the owner:**
-- Does "store at 4-8 °C" on the Cooler Tote mean the empty tote or what's inside it?
-- The Pantry Pack spec table lists 24 pouches twice ("Sale unit" and "Pouches per case").
-- The same customer quote ("I got exactly what the page said, right down to the pouch count.") appears on both the category page and the Pantry Pack page.
-
-The edited pages are in /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md

@@ -1,83 +1,64 @@
-unit_id: "cooler-tote"
-unit_type: "product-page"
+unit_id: cooler-tote
+unit_type: product-page
 content_origin: authored
-prep_run: "ecommerce-prep-001"
-output_relpath: "product-pages/cooler-tote.md"
-route: "/products/cooler-tote/"
-
+prep_run: ecommerce-prep-001
+output_relpath: product-pages/cooler-tote.md
+route: /products/cooler-tote/
 inputs:
-  seo:
-    title: "Cooler Tote"
-    description: "A 28-litre soft cooler that carries like a duffel, opens flat and keeps ice overnight in a car. Store at 4-8 °C."
-    keywords: ["camping cooler tote", "soft cooler bag", "cooler tote for camping"]
-
-  business:
-    name: "Granite Run Supply"
-
   voice:
-    sources: ["/.spec/shared/business/brand/voice.md"]
+    sources:
+      - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
-
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-
-  sections:
-    - "product-title"
-    - "product-description"
-    - "specifications"
-    - "cta"
-
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/products/sample-products/cooler-tote.md
   internal_links:
-    - to_route: "/categories/camp-kitchen/"
-      anchor_text: "Camp Kitchen"
-
-  purchase_facts:
-    sale_quantity:
-      state: known
-      value: "one tote per order"
-      source: "supplier spec sheet 2026-09"
-    storage_handling:
-      state: known
-      value: "store at 4-8 °C"
-      source: "supplier spec sheet 2026-09"
-    bundle_fulfilment:
-      state: not_applicable
-      reason: "single item, no bundle components"
-  product_record_path: "/.spec/shared/business/products/sample-products/cooler-tote.md"
-
-  content_research: null
-
-  product_name: "Cooler Tote"
-  product_category: "Camp Kitchen"
-  product_description_brief: |-
-    A soft cooler that holds a day of chilled food and carries like a duffel. Stiff base, welded liner, and a lid that opens flat so you can reach the bottom without unpacking the whole bag.
-
-    It holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people. Ice keeps overnight in a car in summer; it is not a three-day cooler and the product page says so.
-
-    USD 148.00. Ships from Bozeman, MT in one parcel.
-  product_features:
-    - "Welded leak-proof liner, drains at one corner"
-    - "Rigid base so it stands when loaded"
-    - "Lid opens flat, no lid flop"
-    - "Shoulder strap and two grab handles"
-  product_specifications:
-    "Capacity": "28 litres"
-    "Empty weight": "1.4 kg"
-    "Outer": "600D recycled polyester"
-    "Storage": "store at 4-8 °C"
-  product_price: "USD 148.00"
-
+    - to_route: /categories/camp-kitchen/
+      anchor_text: Camp Kitchen
+      section: cta
+  product_record_path: /.spec/shared/business/products/sample-products/cooler-tote.md
   target_word_count: null
-
+  sections:
+    - product-title
+    - product-description
+    - specifications
+    - cta
+  page_brief:
+    stem: product
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/ecommerce-inputs/ia/ia.md"
-  section: "Page Inventory: Cooler Tote | /products/cooler-tote/ | PRODUCT"
+  path: /.temp/ecommerce-inputs/ia/ia.md
+  section: 'Page Inventory: Cooler Tote'
   notes: null
-
 status: pending
 reason: null
-
 batch:
   batch_id: 1
   sequence: 2
+sections:
+  product-title:
+    brief:
+      required_topics: []
+      resolution_brief: Open with the product name as plain text. Use the record for price and what ships.
+      word_ceiling: null
+  product-description:
+    brief:
+      required_topics: []
+      resolution_brief: Describe what the product is for and how it is used.
+      word_ceiling: null
+  specifications:
+    brief:
+      required_topics: []
+      resolution_brief: Use the product record for specs and applicable purchase facts.
+      word_ceiling: null
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with an add-to-cart call to action and link to the category.
+      word_ceiling: null
