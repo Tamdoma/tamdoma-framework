@@ -73,7 +73,7 @@ import {
   type SuppliedFacts,
 } from './content-weaver-contract';
 import { loadDirection, type DirectionDoc } from './editorial-direction';
-import { dilutorChoiceFields, pageBrief, type BriefFields } from './page-brief';
+import { dilutorChoiceFields, pageBrief, unlandableFactDiagnostics, type BriefFields } from './page-brief';
 import { buildUpdateBlock, ideaSlug, isValidChoiceFile } from './update-units';
 import {
   requestIdFor,
@@ -601,14 +601,19 @@ export function plannedDirectionPages(
   sitemap: Sitemap,
   cycle: ReturnType<typeof openCycleSite>
 ): BriefFields[] {
+  if (cycle === null) return projectDirectionPages(sitemap, null);
+  const pageIdeas: CycleIdea[] = cycle.site.ideas.filter((entry) => entry.idea.kind !== 'dilutor_refresh');
+  // Only fields are consumed, so the unit paths do not need a network prefix.
+  const resolution: SiteResolution = resolveSiteIdeas(artifactRoot, siteId, '', sitemap, cycle.cycle_id, pageIdeas);
+  return projectDirectionPages(sitemap, resolution);
+}
+
+function projectDirectionPages(sitemap: Sitemap, resolution: SiteResolution | null): BriefFields[] {
   const pages: Map<string, BriefFields> = new Map(
     sitemap.pages.map((page) => [page.slug, sitemapFields(sitemap, page.slug)])
   );
-  if (cycle !== null) {
-    const pageIdeas: CycleIdea[] = cycle.site.ideas.filter((entry) => entry.idea.kind !== 'dilutor_refresh');
-    // Only fields are consumed, so the unit paths do not need a network prefix.
-    const resolution: SiteResolution = resolveSiteIdeas(artifactRoot, siteId, '', sitemap, cycle.cycle_id, pageIdeas);
-    for (const { fields } of resolution.briefs) pages.set(fields.slug, fields);
+  for (const { fields } of resolution?.briefs ?? []) {
+    if (fields.page_kind !== 'dilutor_choice') pages.set(fields.slug, fields);
   }
   return [...pages.values()];
 }
@@ -763,6 +768,7 @@ export interface PlannedRun {
   requestId: string;
   fingerprint: string;
   smellFailures: string[];
+  factDiagnostics: string[];
   windowsDoc: Record<string, unknown>;
   ledger: NetworkLedger;
   siteGeos: Map<string, { city: string; region: string; country: string; suppliedFacts: SuppliedFacts | undefined }>;
@@ -807,7 +813,7 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
     return {
       networkId, artifactRoot, controlRoot, relBase, affected, covered: new Map(),
       units: [], briefWrites: [], keepSets: new Map(), choiceDeletes: [], ledgerOps: [],
-      requestUnits: [], requestId: '', fingerprint: '', smellFailures: failures,
+      requestUnits: [], requestId: '', fingerprint: '', smellFailures: failures, factDiagnostics: [],
       windowsDoc: {}, ledger, siteGeos,
     };
   }
@@ -880,6 +886,7 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
   const ledgerOps: { siteId: string; rejections: { ideaId: string; reason: RejectReason; detail: string }[]; plannedSlugs: { ideaId: string; slug: string }[] }[] = [];
   const choiceDeletes: string[] = [];
   const keepSets = new Map<string, ReadonlySet<string>>();
+  const factDiagnostics: string[] = [];
   // cycle === null || firstBuild: the site's units are sitemap-driven, so a
   // forecast can answer its emit/delete sets without an open cycle.
   const covered = new Map<string, boolean>();
@@ -897,8 +904,16 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
     const firstBuild = cycle !== null
       && cycle.site.ideas.length === 0
       && !existsSync(join(siteRootAbs, '04-content', 'weave-manifest.json'));
-    covered.set(siteId, cycle === null || firstBuild);
-    if (cycle === null || firstBuild) {
+    const resolution: SiteResolution | null = cycle === null || firstBuild
+      ? null
+      : resolveSiteIdeas(artifactRoot, siteId, relBase, inputs.sitemap, cycle.cycle_id, cycle.site.ideas);
+    if (inputs.direction !== undefined && inputs.direction.required_facts.length > 0) {
+      const pages: BriefFields[] = projectDirectionPages(inputs.sitemap, resolution);
+      factDiagnostics.push(...unlandableFactDiagnostics(siteId, inputs.direction.required_facts, inputs, pages, topicFacts));
+    }
+
+    covered.set(siteId, resolution === null);
+    if (resolution === null) {
       keepSets.set(siteId, sitemapSlugs(inputs.sitemap));
       for (const page of inputs.sitemap.pages) {
         assertCanonicalPageKind(page.page_kind);
@@ -912,8 +927,6 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
       }
       continue;
     }
-
-    const resolution = resolveSiteIdeas(artifactRoot, siteId, relBase, inputs.sitemap, cycle.cycle_id, cycle.site.ideas);
 
     keepSets.set(siteId, resolution.keepSet);
     units.push(...resolution.units);
@@ -948,7 +961,7 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
   return {
     networkId, artifactRoot, controlRoot, relBase, affected, covered,
     units, briefWrites, keepSets, choiceDeletes, ledgerOps,
-    requestUnits, requestId, fingerprint, smellFailures: failures,
+    requestUnits, requestId, fingerprint, smellFailures: failures, factDiagnostics,
     windowsDoc, ledger, siteGeos,
   };
 }
@@ -965,6 +978,10 @@ export async function main(args: string[]): Promise<number> {
   const { artifactRoot, controlRoot, relBase, affected, units, briefWrites, keepSets, choiceDeletes, ledgerOps, requestUnits, requestId, fingerprint, ledger } = plan;
   if (plan.smellFailures.length > 0) {
     process.stderr.write(plan.smellFailures.join('\n') + '\n');
+    return 1;
+  }
+  if (plan.factDiagnostics.length > 0) {
+    process.stderr.write(plan.factDiagnostics.join('\n') + '\n');
     return 1;
   }
   atomicWrite(join(artifactRoot, 'link-rank-windows.json'), JSON.stringify({

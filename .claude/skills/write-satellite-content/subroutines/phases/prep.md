@@ -49,7 +49,7 @@ Run from the repo root:
 bun .claude/skills/write-satellite-content/scripts/prepare-briefs.ts <network_id>
 ```
 
-The script resolves network roots from `network_id`, runs the pool smell gate first, resolves pending update-cycle ideas, writes briefs under `<site>/04-content/briefs/`, and shells to batch-lane `create`. `prepare-briefs.ts` owns batch sizing: it runs the `batch-lane.ts fit` check and regroups oversize batches before `create`. An empty pending set prints `NO_UNITS` and skips create. Any non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+The script resolves network roots from `network_id`, runs the pool smell gate first, and resolves pending update-cycle ideas. It checks required facts with the same rule as the preflight and exits 1 with `DIRECTION_UNLANDABLE_FACT` before writing anything if a fact fails. On success it writes briefs under `<site>/04-content/briefs/` and shells to batch-lane `create`. `prepare-briefs.ts` owns batch sizing: it runs the `batch-lane.ts fit` check and regroups oversize batches before `create`. An empty pending set prints `NO_UNITS` and skips create. Any non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 ## Chrome copy
 

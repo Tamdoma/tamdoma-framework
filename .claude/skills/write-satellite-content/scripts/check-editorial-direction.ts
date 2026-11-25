@@ -28,26 +28,24 @@ import {
   buildSiteProperNounAllowlist,
   loadProvidersDossier,
   normalizeSuppliedFacts,
-  unknownProperNouns,
   type DossierGeography,
   type SuppliedFacts,
 } from './content-weaver-contract';
-import { pageBriefAllowlist } from './page-brief';
+import { unlandableFactDiagnostics, type PageAllowlistInputs } from './page-brief';
 import { plannedDirectionPages } from './prepare-briefs';
 
 type DirectionFailure = {
   site: string;
   file: string;
   field: string;
-} & ({ code: string; otherSite?: string } | { noun: string; otherSite?: never });
+  code: string;
+  otherSite?: string;
+};
 
 function formatFailure(failure: DirectionFailure): string {
   const sites: string = failure.otherSite === undefined ? failure.site : failure.site + ' site=' + failure.otherSite;
   const location: string = ': site=' + sites + ' file=' + failure.file + ' field=' + failure.field;
-  return 'noun' in failure
-    ? 'DIRECTION_INVALID' + location + ' code=DIRECTION_UNLANDABLE_FACT noun=' + JSON.stringify(failure.noun)
-      + ' operator: for a real service-area region, edit geography.service_area in the network config'
-    : failure.code + location + ' code=' + failure.code;
+  return failure.code + location + ' code=' + failure.code;
 }
 
 function artifactFailure(networkRoot: string, site: string, error: ArtifactLoadStop): DirectionFailure {
@@ -78,12 +76,12 @@ function loadSiteDirection(networkRoot: string, siteId: string): LoadedDirection
   }
 }
 
-function requiredFactFailures(
+function requiredFactDiagnostics(
   networkRoot: string,
   config: SatelliteNetworkConfig,
   ledger: NetworkLedger,
   loaded: LoadedDirection[],
-): DirectionFailure[] {
+): string[] {
   const sites: LoadedDirection[] = loaded.filter(({ direction }) => direction.required_facts.length > 0);
   if (sites.length === 0) return [];
 
@@ -98,10 +96,10 @@ function requiredFactFailures(
       : new Map();
   } catch (error) {
     if (!(error instanceof ArtifactLoadStop)) throw error;
-    return sites.map(({ site }) => artifactFailure(networkRoot, site, error));
+    return sites.map(({ site }) => formatFailure(artifactFailure(networkRoot, site, error)));
   }
 
-  return sites.flatMap(({ site, file, direction, sitemap }): DirectionFailure[] => {
+  return sites.flatMap(({ site, direction, sitemap }): string[] => {
     try {
       const persona: ReturnType<typeof loadPersona> = loadPersona(join(networkRoot, site, '01-persona', 'persona.json'));
       const dilutors: ReturnType<typeof loadDilutors> = loadDilutors(join(networkRoot, site, '04-content', 'dilutors.json'));
@@ -110,25 +108,18 @@ function requiredFactFailures(
       const siteConfig: { supplied_facts?: SuppliedFacts } =
         config.sites.find((entry) => entry.site_id === site) as { supplied_facts?: SuppliedFacts };
       const suppliedFacts: SuppliedFacts | undefined = normalizeSuppliedFacts(siteConfig.supplied_facts);
-      const inputs: Parameters<typeof pageBriefAllowlist>[1] = {
+      const inputs: PageAllowlistInputs = {
         sitemap,
         allowlist: buildSiteProperNounAllowlist(dossier.client.name, city, geography, persona, suppliedFacts),
         dilutorsBySlug: new Map(dilutors.pages.map((page) => [page.slug, page.dilutors])),
         citations,
         regions: siteRegionNames(config, site),
       };
-      const allowlists: string[][] = plannedDirectionPages(networkRoot, site, sitemap, openCycleSite(ledger, site))
-        .map((page) => pageBriefAllowlist(site, inputs, page, topicFacts));
-      return direction.required_facts.flatMap((fact, index): DirectionFailure[] => {
-        const missing: Set<string> = new Set();
-        for (const allowlist of allowlists) {
-          for (const noun of unknownProperNouns(fact, allowlist)) missing.add(noun);
-        }
-        return [...missing].map((noun) => ({ site, file, field: 'required_facts/' + index, noun }));
-      });
+      const pages: ReturnType<typeof plannedDirectionPages> = plannedDirectionPages(networkRoot, site, sitemap, openCycleSite(ledger, site));
+      return unlandableFactDiagnostics(site, direction.required_facts, inputs, pages, topicFacts);
     } catch (error) {
       if (!(error instanceof ArtifactLoadStop)) throw error;
-      return [artifactFailure(networkRoot, site, error)];
+      return [formatFailure(artifactFailure(networkRoot, site, error))];
     }
   });
 }
@@ -174,9 +165,9 @@ export async function main(args: string[]): Promise<number> {
       }
     }
   }
-  failures.push(...requiredFactFailures(networkRoot, config, ledger, loaded));
-  for (const failure of failures) process.stdout.write(formatFailure(failure) + '\n');
-  return failures.length > 0 ? 1 : 0;
+  const diagnostics: string[] = [...failures.map(formatFailure), ...requiredFactDiagnostics(networkRoot, config, ledger, loaded)];
+  for (const diagnostic of diagnostics) process.stdout.write(diagnostic + '\n');
+  return diagnostics.length > 0 ? 1 : 0;
 }
 
 if (import.meta.main) {
