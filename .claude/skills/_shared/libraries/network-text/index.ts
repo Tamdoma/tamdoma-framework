@@ -808,6 +808,12 @@ function collectSite(
     (config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts
   );
   const geography = dossier.geographies.find((g) => g.target_city === siteCityOf(config, siteId)) ?? null;
+  // exempt-bare-names: a unit whose whole text is a dossier business name is a label, not copy, in every unit kind.
+  const bareNameNorms = new Set(
+    [dossier.client.name, ...dossier.geographies.flatMap((g) => g.providers.map((p) => p.name))]
+      .map(normalizeSentence)
+      .filter((norm) => norm !== '')
+  );
   for (const row of manifest) {
     const page = pageOf(row.slug);
     if (page === null) {
@@ -834,8 +840,8 @@ function collectSite(
       entries.push({
         siteId, file: page.file, field: 'body', page: row.slug, text: unit.text, norm,
         chromeNorm: null, role: unit.kind === 'cell' ? 'prose' : 'body-sentence', owner: 'writer', lane: 'content',
-        exempt: unit.kind !== 'cell' && (exemptNorms.has(norm)
-          || isDossierRow({ norm, olOrd: unit.olOrd, liOrd: unit.liOrd }, dataRows)),
+        exempt: bareNameNorms.has(norm) || (unit.kind !== 'cell' && (exemptNorms.has(norm)
+          || isDossierRow({ norm, olOrd: unit.olOrd, liOrd: unit.liOrd }, dataRows))),
       });
     }
     for (const heading of headings) {
