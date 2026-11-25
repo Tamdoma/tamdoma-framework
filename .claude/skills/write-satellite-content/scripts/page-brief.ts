@@ -55,6 +55,23 @@ export function dilutorChoiceFields(slug: string, ideaId: string): BriefFields {
   return { slug, page_kind: 'dilutor_choice', url_path: '/', title: 'Dilutor choice ' + ideaId };
 }
 
+export function pageBriefAllowlist(
+  siteId: string,
+  inputs: Pick<PageBriefInputs, 'sitemap' | 'allowlist' | 'dilutorsBySlug' | 'citations' | 'regions'>,
+  fields: Pick<BriefFields, 'slug' | 'title'>,
+  topicFacts: ReadonlyMap<string, TopicFactsPage>,
+): string[] {
+  const sitemapPage: Sitemap['pages'][number] | undefined = inputs.sitemap.pages.find((page) => page.slug === fields.slug);
+  const factsEntry: TopicFactsPage | undefined = topicFacts.get(siteId + '/' + fields.slug);
+  return buildPageProperNounAllowlist(
+    inputs.allowlist,
+    fields.title,
+    sitemapPage ?? {},
+    (factsEntry?.facts ?? []).map((fact) => fact.publisher),
+    { dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [], citations: inputs.citations, regions: inputs.regions },
+  );
+}
+
 export function pageBrief(
   siteId: string,
   inputs: PageBriefInputs,
@@ -93,13 +110,7 @@ export function pageBrief(
           })),
         }
       : {}),
-    proper_noun_allowlist: buildPageProperNounAllowlist(
-      inputs.allowlist,
-      fields.title,
-      sitemapPage ?? {},
-      (factsEntry?.facts ?? []).map((fact) => fact.publisher),
-      { dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [], citations: inputs.citations, regions: inputs.regions },
-    ),
+    proper_noun_allowlist: pageBriefAllowlist(siteId, inputs, fields, topicFacts),
     ...(factsEntry === undefined ? {} : { topic_facts: factsEntry.facts }),
     provider_context: inputs.geography,
     ...(inputs.geography === null ? {} : { client_name: inputs.clientName }),

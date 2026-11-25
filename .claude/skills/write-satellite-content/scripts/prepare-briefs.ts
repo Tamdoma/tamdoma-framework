@@ -64,7 +64,7 @@ import {
 import {
   assertCanonicalPageKind,
   bodyLinks,
-  buildReviewProperNounAllowlist,
+  buildSiteProperNounAllowlist,
   loadProvidersDossier,
   normalizeSuppliedFacts,
   pageBodySha256,
@@ -73,7 +73,7 @@ import {
   type SuppliedFacts,
 } from './content-weaver-contract';
 import { loadDirection, type DirectionDoc } from './editorial-direction';
-import { dilutorChoiceFields, pageBrief } from './page-brief';
+import { dilutorChoiceFields, pageBrief, type BriefFields } from './page-brief';
 import { buildUpdateBlock, ideaSlug, isValidChoiceFile } from './update-units';
 import {
   requestIdFor,
@@ -254,10 +254,7 @@ function siteInputs(
   const citationsPath = resolve(join(artifactRoot, '00-network', 'citations.json'));
   const citations = existsSync(citationsPath) ? readPlanCitations(citationsPath) : [];
   const regions = siteRegionNames(config, siteId);
-  const authorName = suppliedFacts?.author_name?.trim();
-  const allowlist = geography === null
-    ? [dossier.client.name, targetCity, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
-    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
+  const allowlist: string[] = buildSiteProperNounAllowlist(dossier.client.name, targetCity, geography, persona, suppliedFacts);
   return {
     sitemap,
     linkPlanBySlug: new Map(linkPlan.pages.map((p) => [p.slug, p])),
@@ -283,20 +280,12 @@ function siteInputs(
   };
 }
 
-interface BriefFields {
-  slug: string;
-  page_kind: string;
-  url_path: string;
-  title: string;
-  subject?: string;
-}
-
-function fallbackFields(inputs: SiteInputs, slug: string, title: string, pageKind: string, subject?: string): BriefFields {
+function fallbackFields(slug: string, title: string, pageKind: string, subject?: string): BriefFields {
   return { slug, page_kind: pageKind, url_path: '/' + slug, title, ...(subject === undefined ? {} : { subject }) };
 }
 
-function sitemapFields(inputs: SiteInputs, slug: string): BriefFields {
-  const page = inputs.sitemap.pages.find((p) => p.slug === slug);
+function sitemapFields(sitemap: Sitemap, slug: string): BriefFields {
+  const page = sitemap.pages.find((p) => p.slug === slug);
   if (!page) halt('SITEMAP_PAGE_MISSING', slug);
   return {
     slug,
@@ -388,8 +377,8 @@ function manifestSlugs(siteRootAbs: string): Set<string> {
   return new Set((manifest.pages ?? []).map((p) => p.slug));
 }
 
-function sitemapSlugs(inputs: SiteInputs): Set<string> {
-  return new Set(inputs.sitemap.pages.map((p) => p.slug));
+function sitemapSlugs(sitemap: Sitemap): Set<string> {
+  return new Set(sitemap.pages.map((p) => p.slug));
 }
 
 function evidenceFor(siteRootAbs: string, slug: string): EvidenceDoc | null {
@@ -410,13 +399,13 @@ function resolveSiteIdeas(
   artifactRoot: string,
   siteId: string,
   networkRel: string,
-  inputs: SiteInputs,
+  sitemap: Sitemap,
   cycleId: string,
   ideas: CycleIdea[]
 ): SiteResolution {
   const siteRootAbs = join(artifactRoot, siteId);
   const manifest = manifestSlugs(siteRootAbs);
-  const sitemap = sitemapSlugs(inputs);
+  const sitemapPageSlugs: Set<string> = sitemapSlugs(sitemap);
   const out: SiteResolution = { units: [], briefs: [], rejections: [], plannedSlugs: [], choiceDeletes: [], keepSet: new Set() };
 
   const pending = ideas.filter((entry) => entry.outcome.status === 'pending');
@@ -427,7 +416,7 @@ function resolveSiteIdeas(
   for (const entry of nonRejected) {
     const idea = entry.idea;
     if (idea.kind === 'dilutor_refresh') continue;
-    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? idea.slug) : idea.slug;
+    const slug: string = ideaSlug(entry);
     if (!slug) halt('PREP_SITEMAP_PAGE_MISSING', idea.idea_id);
     pageIdeas.set(slug, [...(pageIdeas.get(slug) ?? []), entry]);
   }
@@ -437,13 +426,13 @@ function resolveSiteIdeas(
   for (const entry of pending) {
     const idea = entry.idea;
     if (idea.kind === 'dilutor_refresh') continue;
-    const slug = idea.kind === 'new_article' ? (entry.planned_slug ?? idea.slug) : idea.slug;
+    const slug: string = ideaSlug(entry);
     if (!slug) halt('PREP_SITEMAP_PAGE_MISSING', idea.idea_id);
     const evidence = evidenceFor(siteRootAbs, slug);
     if (evidencedIds(evidence, cycleId).has(idea.idea_id)) continue;
     if (idea.kind === 'new_article') {
       if (entry.planned_slug === null) {
-        if (sitemap.has(slug) || manifest.has(slug) || pageExists(siteRootAbs, slug)) {
+        if (sitemapPageSlugs.has(slug) || manifest.has(slug) || pageExists(siteRootAbs, slug)) {
           rejected.add(idea.idea_id);
           out.rejections.push({ ideaId: idea.idea_id, reason: 'TITLE_COLLISION', detail: 'slug ' + slug + ' already exists' });
           continue;
@@ -462,14 +451,14 @@ function resolveSiteIdeas(
       out.rejections.push({ ideaId: idea.idea_id, reason: 'SOURCE_CHANGED', detail: 'page ' + slug + ' body hash differs from source_body_sha256' });
       continue;
     }
-    if (idea.kind === 'internal_link' && !sitemap.has(idea.target_slug)) {
+    if (idea.kind === 'internal_link' && !sitemapPageSlugs.has(idea.target_slug)) {
       rejected.add(idea.idea_id);
       out.rejections.push({ ideaId: idea.idea_id, reason: 'SOURCE_MISSING', detail: 'internal_link target ' + idea.target_slug + ' not in sitemap' });
       continue;
     }
   }
 
-  out.keepSet = keepSetSlugs(sitemap, ideas, rejected);
+  out.keepSet = keepSetSlugs(sitemapPageSlugs, ideas, rejected);
 
   for (const [slug, entries] of [...pageIdeas.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const live = entries.filter((entry) => !rejected.has(entry.idea.idea_id) && entry.outcome.status !== 'rejected');
@@ -502,8 +491,8 @@ function resolveSiteIdeas(
           };
         })()
       : isNew
-        ? fallbackFields(inputs, slug, (pendingForSlug[0].idea as { title?: string }).title ?? slug, (pendingForSlug[0].idea as { page_kind?: string }).page_kind ?? 'article', (pendingForSlug[0].idea as { subject?: string }).subject)
-        : sitemapFields(inputs, slug);
+        ? fallbackFields(slug, (pendingForSlug[0].idea as { title?: string }).title ?? slug, (pendingForSlug[0].idea as { page_kind?: string }).page_kind ?? 'article', (pendingForSlug[0].idea as { subject?: string }).subject)
+        : sitemapFields(sitemap, slug);
     const unit = unitFor(siteId, slug, fields.page_kind, networkRel, exists);
     out.units.push(unit);
     out.briefs.push({
@@ -515,7 +504,7 @@ function resolveSiteIdeas(
           unitIdeas.map((entry) => ({
             idea: entry.idea,
             outcome: entry.outcome,
-            planned_slug: entry.idea.kind === 'new_article' ? entry.planned_slug ?? entry.idea.slug : entry.planned_slug,
+            planned_slug: entry.idea.kind === 'new_article' ? ideaSlug(entry) : entry.planned_slug,
           })),
           exists ? currentHash : null
         ),
@@ -604,6 +593,24 @@ function resolveSiteIdeas(
     });
   }
   return out;
+}
+
+export function plannedDirectionPages(
+  artifactRoot: string,
+  siteId: string,
+  sitemap: Sitemap,
+  cycle: ReturnType<typeof openCycleSite>
+): BriefFields[] {
+  const pages: Map<string, BriefFields> = new Map(
+    sitemap.pages.map((page) => [page.slug, sitemapFields(sitemap, page.slug)])
+  );
+  if (cycle !== null) {
+    const pageIdeas: CycleIdea[] = cycle.site.ideas.filter((entry) => entry.idea.kind !== 'dilutor_refresh');
+    // Only fields are consumed, so the unit paths do not need a network prefix.
+    const resolution: SiteResolution = resolveSiteIdeas(artifactRoot, siteId, '', sitemap, cycle.cycle_id, pageIdeas);
+    for (const { fields } of resolution.briefs) pages.set(fields.slug, fields);
+  }
+  return [...pages.values()];
 }
 
 // Per-slug 04-content files a prune removes for slugs outside the keep-set:
@@ -892,7 +899,7 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
       && !existsSync(join(siteRootAbs, '04-content', 'weave-manifest.json'));
     covered.set(siteId, cycle === null || firstBuild);
     if (cycle === null || firstBuild) {
-      keepSets.set(siteId, sitemapSlugs(inputs));
+      keepSets.set(siteId, sitemapSlugs(inputs.sitemap));
       for (const page of inputs.sitemap.pages) {
         assertCanonicalPageKind(page.page_kind);
         const unit = unitFor(siteId, page.slug, page.page_kind, relBase, false);
@@ -900,13 +907,13 @@ export async function planRun(networkId: string, opts?: { planRoot?: string; led
         briefWrites.push({
           specPath: unit.spec_path,
           absPath: join(siteRootAbs, '04-content', 'briefs', page.slug + '.json'),
-          content: briefJson(siteId, inputs, sitemapFields(inputs, page.slug), null, topicFacts),
+          content: briefJson(siteId, inputs, sitemapFields(inputs.sitemap, page.slug), null, topicFacts),
         });
       }
       continue;
     }
 
-    const resolution = resolveSiteIdeas(artifactRoot, siteId, relBase, inputs, cycle.cycle_id, cycle.site.ideas);
+    const resolution = resolveSiteIdeas(artifactRoot, siteId, relBase, inputs.sitemap, cycle.cycle_id, cycle.site.ideas);
 
     keepSets.set(siteId, resolution.keepSet);
     units.push(...resolution.units);

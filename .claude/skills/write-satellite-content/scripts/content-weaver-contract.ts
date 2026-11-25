@@ -1401,6 +1401,19 @@ export function buildReviewProperNounAllowlist(geography: DossierGeography, pers
   return [...entries].sort((left, right) => right.length - left.length);
 }
 
+export function buildSiteProperNounAllowlist(
+  clientName: string,
+  city: string,
+  geography: DossierGeography | null,
+  persona: unknown,
+  suppliedFacts?: SuppliedFacts
+): string[] {
+  const authorName: string | undefined = suppliedFacts?.author_name?.trim();
+  return geography === null
+    ? [clientName, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
+    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
+}
+
 export function extractPageSubjectEntities(title: string, page: { city?: string; geo_scope?: string }): string[] {
   const entries = new Set<string>();
   for (const match of title.matchAll(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/g)) {
