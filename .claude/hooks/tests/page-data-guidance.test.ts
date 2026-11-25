@@ -131,8 +131,8 @@ describe('criterion 3: vocabulary, validator and contract surfaces', () => {
     const contracts = read('.claude/skills/design-create-compositions/kit/contracts.md');
     const rule13 = block(contracts, '13. **Content authority');
     expect(rule13).not.toContain('props.links');
-    const gate8 = block(read('.claude/skills/design-create-compositions/subroutines/finalize/composition-validator.md'), 'Gate 8');
-    const item6 = block(gate8, '6. **DataSource-owned props');
+    const gate8 = block(read('.claude/skills/design-create-compositions/subroutines/finalize/composition-validator.md'), '### Gate 8:', '\n### ');
+    const item6 = block(gate8, '\n6. ', '\n7. ');
     expect(item6).not.toContain('props.links');
     expect(item6).toContain('items');
   });
