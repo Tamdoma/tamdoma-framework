@@ -300,14 +300,14 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
   }
   const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  // halt-record round 4: the terminal signal is read before the missing-log
-  // ruling because a run can halt and still lose its log — a retry over a
-  // read-only prior log is exactly that shape — and the halt is the
-  // operator-actionable truth of THIS run while a missing log is only the
-  // absence of evidence. A HALT in the output therefore never collapses
-  // into the returned-without-log evidence.
+  // halt-record rounds 4-5: the terminal signal is read before the
+  // missing-log ruling because a run can halt and still lose its log — a
+  // retry over a read-only prior log is exactly that shape. Both facts
+  // survive: the record keeps the NO_LOG evidence with its recheck recovery
+  // (readers key on the prefix), while the notice surfaces the halt the
+  // operator must act on, never collapsing one fact into the other.
   const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
-  if (!logPath && signal?.kind !== 'halt' && (resolvedLogPath || declaredLogPath !== null)) {
+  if (!logPath && (resolvedLogPath || declaredLogPath !== null)) {
     // Terminal return with no log on disk: the worker was killed. Report both
     // candidate paths and skip gates and progression — there is nothing to
     // verify or advance.
@@ -333,7 +333,12 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, null)
       : ctx.skillFailure !== undefined
         ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, null)
-        : blockedResult(skillName, 'NO_LOG', declaredLogPath ?? resolvedLogPath, 'outputs.log_path', killedEvidence, null));
+        : signal !== null && signal.kind === 'halt'
+          ? (() => {
+              const missingInputs = recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
+              return blockedResult(skillName, 'HALT', missingInputs === null || argsPath === '' ? null : argsPath, missingInputs === null ? null : missingInputs.join(', '), signal.line, null);
+            })()
+          : blockedResult(skillName, 'NO_LOG', declaredLogPath ?? resolvedLogPath, 'outputs.log_path', killedEvidence, null));
   }
 
   // A residue log (coverage: residue) means the run did not finish its
