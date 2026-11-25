@@ -73,7 +73,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 - Page unit (not `dilutor_choice`, `chrome`, or `display`): write new prose for create, start from the published body at `path` and apply every idea in the brief's `update` block for review, or resolve every item in `repair.items` for repair. Follow the injected page subroutine and the brief at `spec_path`.
 
-  In draft form, use exactly one `[[BODY_LINK_HOST]]` sentinel for a body-position client link, where the writing brief's client-link rule allows it. If the page kind cannot host that link, record a refusal. Leave no sentinel for a refused link. For swap repairs, edit the already-published Markdown body without conversion or sentinels.
+  In draft form, when the brief's `client_link.position` is `body`, place exactly one `[[BODY_LINK_HOST]]` sentinel where the writing brief's client-link rule allows it. If the injected subroutine says this kind never hosts a body link, record a refusal. Leave no sentinel for a refused link. For swap repairs, edit the already-published Markdown body without conversion or sentinels.
 
   Write the working body to `<site>/04-content/bodies/<slug>.body.md`, using the brief's `slug` and its `04-content` ancestor. Use that file as `body_path` for both commands below, not the published page at `path`.
 
