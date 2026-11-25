@@ -297,6 +297,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     // run" stays only for dead-session closes. The diagnostic paths keep
     // riding the record behind the fixed prefix.
     const killedEvidence = `NO_LOG: returned without its log (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
+    recordUnattributedFailureProblem(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, currentPhase);
     recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
       try {
