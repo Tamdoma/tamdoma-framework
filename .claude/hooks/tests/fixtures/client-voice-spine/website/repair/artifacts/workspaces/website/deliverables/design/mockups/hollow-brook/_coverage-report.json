@@ -66,7 +66,7 @@
         {
           "writer_file": "<consumer>/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md",
           "line": 27,
-          "text": "You see the same therapist every step of the way:",
+          "text": "You see the same therapist every step of the way, start to finish:",
           "status": "MATCHED",
           "matched_file": "<consumer>/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/final.html"
         },
@@ -172,7 +172,7 @@
       "invented": [
         "doctype html> physical therapy in summit, nj one-on-one physical therapy in summit, nj in summit, your joint, sports, pelvic floor or balance problem gets a full hour, one-on-one with a licensed physical therapist.",
         "book your one-on-one visit what a visit looks like your visit is one-on-one with a licensed physical therapist for the full hour.",
-        "you see the same therapist every step of the way: evaluation."
+        "you see the same therapist every step of the way, start to finish: evaluation."
       ]
     }
   ]

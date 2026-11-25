@@ -24,7 +24,7 @@ Book your one-on-one visit
 
 Your visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises, and your therapist isn't double-booked.
 
-You see the same therapist every step of the way:
+<!-- approved: client, hb-a2, 2026-10-09 -->You see the same therapist every step of the way, start to finish<!-- /approved -->:
 
 1. **Evaluation.** This is the assessment that starts your care.
 2. **Your visits.** Each one is a full hour with that therapist.

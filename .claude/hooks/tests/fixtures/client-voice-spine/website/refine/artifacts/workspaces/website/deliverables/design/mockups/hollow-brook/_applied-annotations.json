@@ -1,4 +1,5 @@
 {
+  "$schema": "applied-annotations-v1",
   "rounds": [
     {
       "round": 1,
@@ -26,10 +27,21 @@
         },
         {
           "id": "hb-a2",
-          "fingerprint": "76dd6cd40fe3c03fbb83dc7ed8b70c3325bf9c8b66d92d531b8233d87eb158ac",
-          "disposition": "needs_operator",
-          "reason": "Conflicts with hb-a1. hb-a1 replaces the whole hero sentence that contains this target, so the locator {\"exact\": \"keeps you with the same therapist\", \"prefix\": \"Hollow Brook Physical Therapy \", \"suffix\": \" from your first evaluation until you're discharged.\"} no longer matches the working copy after hb-a1 is applied. The two edits cannot both land. Operator picks one: keep hb-a1's replacement line, or restore the original sentence with \"keeps you with the same therapist for every visit\".",
-          "section_ids": ["hero"]
+          "fingerprint": "8ece887a1be9ceb45648c7876c4b537f91b004c62cbc3a172513f9c32d33d94b",
+          "disposition": "applied_content",
+          "approved": true,
+          "replacements": [
+            {
+              "replaced_text": "You see the same therapist every step of the way",
+              "applied_text": "You see the same therapist every step of the way, start to finish"
+            }
+          ],
+          "section_ids": ["what-makes-us-different"],
+          "edit_evidence": {
+            "paths": ["final.html", "core-pages/homepage.md"],
+            "present": ["You see the same therapist every step of the way, start to finish"],
+            "absent": ["You see the same therapist every step of the way:"]
+          }
         },
         {
           "id": "hb-a3",

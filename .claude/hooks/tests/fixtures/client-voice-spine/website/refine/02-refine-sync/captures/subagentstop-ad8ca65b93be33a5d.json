@@ -1,0 +1,18 @@
+{
+  "session_id": "f90066e5-dfa5-4c06-92be-054ae8df28fd",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-b71AIQ-website-writing-brief-qVRpxD-refine-opus-5-5-medium-repair-sonnet-5-5-high-consumer/f90066e5-dfa5-4c06-92be-054ae8df28fd.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "75309bf9-a610-492a-a1ce-dfd903bb69fa",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ad8ca65b93be33a5d",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-b71AIQ-website-writing-brief-qVRpxD-refine-opus-5-5-medium-repair-sonnet-5-5-high-consumer/f90066e5-dfa5-4c06-92be-054ae8df28fd/subagents/agent-ad8ca65b93be33a5d.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-refine-sync.md",
+  "background_tasks": [],
+  "session_crons": []
+}
