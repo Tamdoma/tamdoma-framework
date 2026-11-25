@@ -599,10 +599,8 @@ test('contact-forms-take-a-message criteria 1-2: CONTACT_PAIRS_EXHAUSTED fires e
 	).toBe(true);
 });
 
-// network-plan.ts halts identity_pool_exhausted above the identity pool size,
-// so the largest network it can plan is the smaller of the identity pool and the
-// drawable pair count; planning that size proves the plan guard counts
-// drawable pairs, not catalog profiles.
+// The planner checks contact capacity before identity capacity. Planning at
+// the smaller of those two limits shows that site count fits both pools.
 const IDENTITY_POOL_SIZE: number = (JSON.parse(readFileSync(resolve(import.meta.dir, '../../arch-define-entity/data/editorial-identities.json'), 'utf8')) as { records: unknown[] }).records.length;
 
 for (const size of [15, Math.min(IDENTITY_POOL_SIZE, MESSAGE_PAIRS.length)]) {

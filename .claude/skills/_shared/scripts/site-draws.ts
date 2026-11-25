@@ -735,7 +735,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     run_failures.push(previewFailure(error, code, detail, false));
   };
 
-  // Pre-run checks, verbatim order from network-plan's planSites.
+  // Record identity and contact capacity failures before drawing any sites.
   let identityPoolRecords: EditorialIdentity[] = [];
   try {
     identityPoolRecords = (JSON.parse(readFileSync(identityPoolPath, 'utf8')) as { records: EditorialIdentity[] }).records;
