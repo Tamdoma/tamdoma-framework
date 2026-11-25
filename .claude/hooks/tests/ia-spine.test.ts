@@ -3232,7 +3232,8 @@ describe('stage 4: IA tree and plan', () => {
     for (const service of phrases.offices[0]!.services) expect(plan.routes.some((entry: PlanEntry) => entry.pages?.includes(`service/${service.service}`)), `service/${service.service}`).toBe(true);
     const home = plan.routes.find((entry: PlanEntry) => routeKey(entry.route) === '/')!;
     expect(home.pages).toContain('home');
-    expect(rows.find((row: TreeRow) => routeKey(row.route) === '/')!.keyword).toBe(phrases.homepage.term);
+    const region = phrases.market_regions?.[0];
+    expect(rows.find((row: TreeRow) => routeKey(row.route) === '/')!.keyword).toBe(region?.covers_all === true ? region.phrase : phrases.homepage.term);
   });
 
   test('[ia-c13a] Buffalo plan and marks keep their keys: plural lists, one read per geo page, known services and page keys, marks cover every current read position once, and nested unknown keys are refused naming IA (criterion 13a)', () => {
@@ -4014,7 +4015,7 @@ describe('stage 5: evidence', () => {
     const list = readYaml<ParseList>(path.join(out, 'parse-list.yaml'));
     const expected = expectedParse('buffalo');
     expect(expected.reads).toHaveLength(BUFFALO_OFFICE_READS);
-    expect(expected.refs).toHaveLength(94);
+    expect(expected.refs).toHaveLength(readYaml<ParseList>(path.join(evRec('buffalo'), 'parse-list.yaml')).index.length);
     expect(list.reads).toEqual(expected.reads);
     const urls = [...new Set(expected.refs.map((ref: Ref) => ref.url))].sort();
     expect(urls.length, 'Buffalo reads share pages').toBeLessThan(expected.refs.length);
@@ -4027,7 +4028,7 @@ describe('stage 5: evidence', () => {
     const mouse = 'buffalo-new-york-united-states--mouse-exterminator-near-me';
     const mouseIndex = list.index.filter((entry: EvIndex) => entry.read === mouse);
     expect(mouseIndex.filter((entry: EvIndex) => entry.position > 10), 'page-2 cap').toHaveLength(8);
-    expect(mouseIndex.filter((entry: EvIndex) => entry.position <= 10), 'page 1 untouched by the page-2 cap').toHaveLength(4);
+    expect(mouseIndex.filter((entry: EvIndex) => entry.position <= 10), 'page 1 untouched by the page-2 cap').toHaveLength(expected.refs.filter((ref: Ref) => ref.read === mouse && ref.position <= 10).length);
     const tasks = JSON.parse(fs.readFileSync(path.join(out, 'content-parsing-tasks.json'), 'utf8')) as { url: string }[];
     expect(tasks).toEqual(list.pages.map((page) => ({ url: page.url })));
     expect(expected.omitted.map((ref: Ref) => ref.read)).toEqual([mouse]);
@@ -6250,6 +6251,64 @@ describe('stage 7: SEO planning', () => {
       expect(fs.existsSync(path.join(dir, SEO_FILES.meta)), `${path.relative(ROOT, dir)} holds a recorded meta-mapping`).toBe(true);
       expect(fs.existsSync(path.join(dir, `${names[0]}.md`)), path.relative(ROOT, dir)).toBe(false);
     }
+  });
+
+  // seo-targets-ia-keyword criterion 1: the keyword check reads the stamped plan's keyword per route.
+  test('[seo-c8] the planning check holds primary_keyword and the title tag to the stamped plan keyword', () => {
+    const root = tempDir('seo-keyword');
+    const wireframes = path.join(root, 'w');
+    const business = path.join(root, 'business');
+    const deliverables = path.join(root, 'deliverables');
+    for (const dir of [path.join(wireframes, 'wireframes'), business, deliverables]) fs.mkdirSync(dir, { recursive: true });
+    type Row = { route: string; keyword: string; primary: string; title: string };
+    const rows: Row[] = [
+      { route: '/bed-bugs/lockport-ny', keyword: 'bed bug exterminator lockport', primary: 'Bed Bug Exterminator, Lockport', title: 'BED-BUG Exterminator - Lockport, NY - Call Us Today!' },
+      { route: '/bed-bugs/amherst-ny', keyword: 'bed bug exterminator amherst', primary: 'bed bug exterminator amherst', title: 'Bed Bug Exterminator - Lockport, NY - Call Us Today!' },
+      { route: '/bed-bugs/clarence-ny', keyword: 'bed bug exterminator clarence', primary: 'bed bug exterminator near me', title: 'Bed Bug Exterminator - Clarence, NY - Call Us Today!' },
+      { route: '/privacy', keyword: '-', primary: 'privacy policy', title: 'Privacy - Buffalo Exterminators' }
+    ];
+    const entry = (row: Row): Record<string, string> => ({ route: row.route, name: row.route, type: 'SERVICE', page_type: 'SERVICE', keyword: row.keyword });
+    const plan = path.join(root, 'page-plan.yaml');
+    fs.writeFileSync(plan, dump({ routes: rows.map(entry) }));
+    const cell = (value: string): string => value.replace(/\|/g, '\\|');
+    fs.writeFileSync(
+      path.join(deliverables, SEO_FILES.meta),
+      [
+        '## Quick Reference Table',
+        '',
+        '| Page URL | Title Tag | Meta Description | H1 |',
+        '|----------|-----------|------------------|----|',
+        ...rows.map((row: Row) => `| ${row.route} | ${cell(row.title)} | Description of ${row.route}. | Heading for ${row.route} |`),
+        '',
+        ...rows.flatMap((row: Row) => ['', `### ${row.route}`, '', '| Field | Value | Source |', '|-------|-------|--------|', `| **URL** | ${row.route} | - |`, `| **Target Keyword** | ${row.primary} | - |`])
+      ].join('\n')
+    );
+    const block = (marker: string, value: object): string => `<!-- ${marker} -->\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\`\n`;
+    fs.writeFileSync(
+      path.join(deliverables, SEO_FILES.schema),
+      [
+        block('schema-plan:v1', { plan_format: 'schema-plan/v1', scope: 'local', producer_revision: 'seo-c8@1', tokens: [], templates: {}, routes: {} }),
+        block('schema-sources:v1', { routes: {} })
+      ].join('\n')
+    );
+    const checkWith = (planFile: string): Run => run(SEO_CHECK, ['--plan', planFile, '--wireframes', wireframes, '--business', business, '--deliverables', deliverables]);
+
+    const result = checkWith(plan);
+    const output = `${result.stdout}\n${result.stderr}`;
+    expect(result.status, output).toBe(1);
+    const faults = result.stdout.split('\n').filter((line: string) => line.trim() !== '');
+    expect(faults.every((line: string) => line.startsWith('SEO_PLAN_KEYWORD ')), output).toBe(true);
+    const faulted = (route: string): boolean => faults.some((line: string) => line.split(' ')[1] === route);
+    expect(faulted('/bed-bugs/amherst-ny'), `wrong-place title tag faults:\n${output}`).toBe(true);
+    expect(faulted('/bed-bugs/clarence-ny'), `read-query primary_keyword faults:\n${output}`).toBe(true);
+    expect(faulted('/bed-bugs/lockport-ny'), `case and punctuation are ignored:\n${output}`).toBe(false);
+    expect(faulted('/privacy'), `a - plan keyword is skipped:\n${output}`).toBe(false);
+
+    const unstamped = path.join(root, 'unstamped.yaml');
+    fs.writeFileSync(unstamped, dump({ routes: rows.map((row: Row) => { const { keyword: _dropped, ...rest } = entry(row); return rest; }) }));
+    const refused = checkWith(unstamped);
+    expect(refused.status, `${refused.stdout}\n${refused.stderr}`).toBe(2);
+    expect(refused.stderr).toContain('stamp-page-plan.ts');
   });
 
   test('[seo-c6] stages.json lists SEO planning as stage 7 and every case is recorded', () => {

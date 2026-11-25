@@ -1,9 +1,9 @@
 {
   "case": "buffalo",
   "capture_command": "bun .claude/hooks/tests/fixtures/ia-spine/scripts/capture-ia.ts --case buffalo",
-  "source_revision": "f65c89c8a967fc8c0c9107a9c039a96fea11e550",
-  "recorded_at": "2026-11-17T05:50:54.288Z",
-  "claude_version": "2.1.326 (Claude Code)",
+  "source_revision": "d50d6152e6a25feee18779de56bdd56c774b2bb5",
+  "recorded_at": "2026-11-24T21:21:32.920Z",
+  "claude_version": "2.1.331 (Claude Code)",
   "workspace": "website",
   "blueprint": "local-business-website",
   "phase": "information-architecture",
@@ -16,27 +16,27 @@
     "model": "claude-opus-5-5",
     "effort": "high"
   },
-  "session_id": "9fa8f605-045a-4e12-a552-3bd41b8c293f",
+  "session_id": "960435a2-2b77-4c20-a245-b8070032d898",
   "model_usage": {
     "claude-opus-5-5": {
-      "inputTokens": 44,
-      "outputTokens": 21081,
-      "cacheReadInputTokens": 2384987,
-      "cacheCreationInputTokens": 170593,
+      "inputTokens": 59,
+      "outputTokens": 23042,
+      "cacheReadInputTokens": 3665683,
+      "cacheCreationInputTokens": 211850,
       "webSearchRequests": 0,
-      "costUSD": 1.8151274000000002,
+      "costUSD": 2.3198945999999996,
       "contextWindow": 1000000,
       "maxOutputTokens": 128000,
-      "thinkingTokens": 8544,
-      "cacheCreationEphemeral5mInputTokens": 149470,
-      "cacheCreationEphemeral1hInputTokens": 21123,
+      "thinkingTokens": 8383,
+      "cacheCreationEphemeral5mInputTokens": 189706,
+      "cacheCreationEphemeral1hInputTokens": 22144,
       "canonicalModel": "claude-opus-5-5",
       "provider": "firstParty",
       "costBasis": "list"
     }
   },
-  "total_cost_usd": 1.8151274000000002,
-  "wall_ms": 239237,
+  "total_cost_usd": 2.3198945999999996,
+  "wall_ms": 243243,
   "launch_command": [
     "claude",
     "-p",
@@ -50,5 +50,5 @@
     "--dangerously-skip-permissions"
   ],
   "ia_file": "buffalo.md",
-  "log_rel": ".spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md"
+  "log_rel": ".spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-buffalo.md"
 }

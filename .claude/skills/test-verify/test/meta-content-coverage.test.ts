@@ -145,7 +145,7 @@ test('meta-mapping parser returns the H1 of each page and refuses a table with n
   expect(() => parseMetaMapping(legacy)).toThrow(/META_MAPPING_H1_MISSING/);
 });
 
-test('meta-plan-summary emits plan rows, over-cap violations, and rendered rows', () => {
+test('meta-plan-summary emits plan rows and rendered rows, with no title tag length violation', () => {
   const root = mkdtempSync(join(tmpdir(), 'meta-plan-summary-'));
   try {
     const distPath = join(root, 'dist');
@@ -170,7 +170,7 @@ test('meta-plan-summary emits plan rows, over-cap violations, and rendered rows'
       rendered: MetaRecord[] | null;
     };
     expect(summary.plan.length).toBe(2);
-    expect(summary.plan_violations).toContain('META_PLAN_TITLE_OVERCAP:/about/:69');
+    expect(summary.plan_violations).toEqual([]);
     expect(summary.rendered?.length).toBe(2);
   } finally {
     rmSync(root, { recursive: true, force: true });

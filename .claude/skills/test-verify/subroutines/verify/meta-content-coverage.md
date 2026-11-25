@@ -71,23 +71,21 @@ Cross-reference:
 1. Resolve `dist_root` from `inputs.dist_root`.
 2. Collect the rendered slice, one record per built HTML route. When `meta_mapping_path` is set, run `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_root>` and use its `rendered` array. When `meta_mapping_path` is unset, invoke `.claude/skills/test-verify/scripts/extract-meta-slice.js <dist_root>` and collect one JSONL record per built HTML route.
 3. For each indexable route, assert a non-empty `<title>`.
-4. For each indexable route, assert title length is at or below 60 characters unless a stricter or looser cap is documented inline in `meta-mapping.md`.
-5. For each indexable route, assert a non-empty `<meta name="description" content="...">`.
-6. For each indexable route, assert description length is at or below 160 characters unless a stricter or looser cap is documented inline in `meta-mapping.md`.
-7. For indexable routes, assert title exact-string uniqueness.
-8. For indexable routes, assert description exact-string uniqueness.
-9. When `meta_mapping_path` is set, assert rendered title exact-string correspondence to the route's planned title from the script's `plan` records, matched by normalized route key.
-10. When `meta_mapping_path` is set, assert rendered description exact-string correspondence to the route's planned description from the script's `plan` records, matched by normalized route key.
-11. When `meta_mapping_path` is set, assert the rendered first non-empty H1 text (`h1_first_nonempty_text`) exact-string correspondence to the route's planned `h1` from the script's `plan` records, matched by normalized route key.
-12. For each indexable route, assert exactly one non-empty `<h1>`. Count only whitespace-normalized non-empty H1 text and skip empty or `&nbsp;`-only elements.
-13. Assert the rendered 404 route ships `<meta name="robots" content="noindex">`.
+4. For each indexable route, assert a non-empty `<meta name="description" content="...">`.
+5. For each indexable route, assert description length is at or below 160 characters unless a stricter or looser cap is documented inline in `meta-mapping.md`.
+6. For indexable routes, assert title exact-string uniqueness.
+7. For indexable routes, assert description exact-string uniqueness.
+8. When `meta_mapping_path` is set, assert rendered title exact-string correspondence to the route's planned title from the script's `plan` records, matched by normalized route key.
+9. When `meta_mapping_path` is set, assert rendered description exact-string correspondence to the route's planned description from the script's `plan` records, matched by normalized route key.
+10. When `meta_mapping_path` is set, assert the rendered first non-empty H1 text (`h1_first_nonempty_text`) exact-string correspondence to the route's planned `h1` from the script's `plan` records, matched by normalized route key.
+11. For each indexable route, assert exactly one non-empty `<h1>`. Count only whitespace-normalized non-empty H1 text and skip empty or `&nbsp;`-only elements.
+12. Assert the rendered 404 route ships `<meta name="robots" content="noindex">`.
 
 PASS threshold:
 - PASS only if every applicable assertion passes.
 
 FAIL threshold:
 - FAIL with `META_TITLE_MISSING:<route>` when an indexable route has no title.
-- FAIL with `META_TITLE_OVERCAP:<route>:<len>` when an indexable route title exceeds the cap.
 - FAIL with `META_DESCRIPTION_MISSING:<route>` when an indexable route has no meta description.
 - FAIL with `META_DESCRIPTION_OVERCAP:<route>:<len>` when an indexable route description exceeds the cap.
 - FAIL with `META_TITLE_DUPLICATE:<route-a>,<route-b>` when two indexable routes share the same title.
@@ -109,7 +107,6 @@ Repairs mapping (route `development-render-verify`):
 | finding | kind | items content |
 |---|---|---|
 | `META_TITLE_MISSING:<route>` | `failing_checks` | the check code plus the page |
-| `META_TITLE_OVERCAP:<route>:<len>` | `failing_checks` | the check code, the page, and the observed title |
 | `META_DESCRIPTION_MISSING:<route>` | `failing_checks` | the check code plus the page |
 | `META_DESCRIPTION_OVERCAP:<route>:<len>` | `failing_checks` | the check code, the page, and the observed description |
 | `META_TITLE_DUPLICATE:<route-a>,<route-b>` | `failing_checks` | the check code, both routes, and the shared title |

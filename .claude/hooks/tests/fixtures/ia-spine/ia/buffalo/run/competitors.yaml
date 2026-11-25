@@ -151,10 +151,10 @@ marks:
     class: article
   - read: buffalo-new-york-united-states--rodent-exterminator
     position: 18
-    class: directory
+    class: competitor
   - read: buffalo-new-york-united-states--rodent-exterminator
     position: 19
-    class: directory
+    class: competitor
   - read: buffalo-new-york-united-states--ant-exterminator
     position: 1
     class: directory
@@ -241,7 +241,7 @@ marks:
     class: directory
   - read: buffalo-new-york-united-states--bee-removal-near-me
     position: 13
-    class: directory
+    class: other
   - read: buffalo-new-york-united-states--bee-removal-near-me
     position: 14
     class: article
@@ -385,7 +385,7 @@ marks:
     class: competitor
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
     position: 9
-    class: directory
+    class: competitor
   - read: buffalo-new-york-united-states--mouse-exterminator-near-me
     position: 11
     class: competitor
@@ -505,7 +505,7 @@ marks:
     class: directory
   - read: buffalo-new-york-united-states--rat-exterminator
     position: 13
-    class: directory
+    class: competitor
   - read: buffalo-new-york-united-states--rat-exterminator
     position: 14
     class: competitor
@@ -706,7 +706,7 @@ marks:
     class: competitor
   - read: niagara-falls-new-york-united-states--bee-removal-near-me
     position: 7
-    class: directory
+    class: other
   - read: niagara-falls-new-york-united-states--bee-removal-near-me
     position: 8
     class: competitor
@@ -952,7 +952,7 @@ marks:
     class: competitor
   - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
     position: 16
-    class: directory
+    class: competitor
   - read: niagara-falls-new-york-united-states--mouse-exterminator-near-me
     position: 17
     class: competitor
@@ -1006,7 +1006,7 @@ marks:
     class: competitor
   - read: niagara-falls-new-york-united-states--cockroach-exterminator
     position: 17
-    class: directory
+    class: article
   - read: niagara-falls-new-york-united-states--cockroach-exterminator
     position: 18
     class: competitor
@@ -1060,7 +1060,7 @@ marks:
     class: competitor
   - read: niagara-falls-new-york-united-states--mosquito-control-near-me
     position: 16
-    class: competitor
+    class: other
   - read: niagara-falls-new-york-united-states--mosquito-control-near-me
     position: 17
     class: competitor
@@ -1102,7 +1102,7 @@ marks:
     class: directory
   - read: niagara-falls-new-york-united-states--rat-exterminator
     position: 12
-    class: directory
+    class: competitor
   - read: niagara-falls-new-york-united-states--rat-exterminator
     position: 13
     class: article
@@ -1315,7 +1315,7 @@ marks:
     class: directory
   - read: sanborn-new-york-united-states--bee-removal-near-me
     position: 7
-    class: directory
+    class: other
   - read: sanborn-new-york-united-states--bee-removal-near-me
     position: 8
     class: competitor
@@ -1453,7 +1453,7 @@ marks:
     class: competitor
   - read: sanborn-new-york-united-states--mouse-exterminator-near-me
     position: 17
-    class: directory
+    class: competitor
   - read: sanborn-new-york-united-states--mouse-exterminator-near-me
     position: 18
     class: other
@@ -1603,7 +1603,7 @@ marks:
     class: competitor
   - read: sanborn-new-york-united-states--mosquito-control-near-me
     position: 9
-    class: competitor
+    class: other
   - read: sanborn-new-york-united-states--mosquito-control-near-me
     position: 11
     class: competitor
@@ -1660,7 +1660,7 @@ marks:
     class: article
   - read: sanborn-new-york-united-states--rat-exterminator
     position: 9
-    class: directory
+    class: competitor
   - read: sanborn-new-york-united-states--rat-exterminator
     position: 11
     class: directory
@@ -1720,7 +1720,7 @@ marks:
     class: article
   - read: sanborn-new-york-united-states--cockroach-exterminator
     position: 14
-    class: directory
+    class: article
   - read: sanborn-new-york-united-states--cockroach-exterminator
     position: 15
     class: competitor

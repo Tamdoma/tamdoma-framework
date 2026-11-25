@@ -1,9 +1,28 @@
 routes:
   - route: /
+    name: Home
+    type: CORE
+    page_type: HOME
+    keyword: outdoor gear
     page_role: home
   - route: /products/trail-pack/
+    name: Trail Pack
+    type: PRODUCT
+    page_type: PRODUCT
+    keyword: trail pack
+    tree_parent: /
     page_role: offering
   - route: /collections/packs/
+    name: Packs
+    type: COLLECTION
+    page_type: COLLECTION
+    keyword: packs collection
+    tree_parent: /
     page_role: offering
   - route: /cart/
+    name: Cart
+    type: FUNCTIONAL
+    page_type: FUNCTIONAL
+    keyword: '-'
+    tree_parent: /
     page_role: functional

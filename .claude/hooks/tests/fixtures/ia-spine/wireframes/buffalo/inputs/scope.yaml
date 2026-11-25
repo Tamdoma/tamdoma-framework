@@ -3,7 +3,7 @@ routes:
     name: Home
     type: HOME
     page_type: CUSTOM
-    keyword: pest control
+    keyword: pest control western new york
     page_role: home
     pages:
       - home
@@ -33,12 +33,12 @@ routes:
     keyword: pest control alden
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Alden
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/amherst
     name: Amherst
     type: SERVICE-AREA
@@ -46,12 +46,12 @@ routes:
     keyword: pest control amherst
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Amherst
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/cheektowaga
     name: Cheektowaga
     type: SERVICE-AREA
@@ -59,12 +59,12 @@ routes:
     keyword: pest control cheektowaga
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Cheektowaga
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/clarence
     name: Clarence
     type: SERVICE-AREA
@@ -72,12 +72,12 @@ routes:
     keyword: pest control clarence
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Clarence
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/depew
     name: Depew
     type: SERVICE-AREA
@@ -85,12 +85,12 @@ routes:
     keyword: pest control depew
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Depew
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/east-aurora
     name: East Aurora
     type: SERVICE-AREA
@@ -98,12 +98,12 @@ routes:
     keyword: pest control east aurora
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: East Aurora
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/eden
     name: Eden
     type: SERVICE-AREA
@@ -111,12 +111,12 @@ routes:
     keyword: pest control eden
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Eden
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/hamburg
     name: Hamburg
     type: SERVICE-AREA
@@ -124,12 +124,12 @@ routes:
     keyword: pest control hamburg
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Hamburg
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/kaisertown
     name: Kaisertown
     type: SERVICE-AREA
@@ -137,12 +137,12 @@ routes:
     keyword: pest control kaisertown
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Kaisertown
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/kenmore
     name: Kenmore
     type: SERVICE-AREA
@@ -150,12 +150,12 @@ routes:
     keyword: pest control kenmore
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Kenmore
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/lackawanna
     name: Lackawanna
     type: SERVICE-AREA
@@ -163,12 +163,12 @@ routes:
     keyword: pest control lackawanna
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Lackawanna
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/lancaster
     name: Lancaster
     type: SERVICE-AREA
@@ -176,12 +176,12 @@ routes:
     keyword: pest control lancaster
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Lancaster
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/north-buffalo
     name: North Buffalo
     type: SERVICE-AREA
@@ -189,12 +189,12 @@ routes:
     keyword: pest control north buffalo
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: North Buffalo
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/orchard-park
     name: Orchard Park
     type: SERVICE-AREA
@@ -202,12 +202,12 @@ routes:
     keyword: pest control orchard park
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Orchard Park
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/west-seneca
     name: West Seneca
     type: SERVICE-AREA
@@ -215,12 +215,12 @@ routes:
     keyword: pest control west seneca
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: West Seneca
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /locations/buffalo-ny/williamsville
     name: Williamsville
     type: SERVICE-AREA
@@ -228,17 +228,17 @@ routes:
     keyword: pest control williamsville
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
+    reads:
+      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Williamsville
     parent:
       route: /locations/buffalo-ny
-    reads:
-      - buffalo-new-york-united-states--pest-control
   - route: /bed-bugs
     name: Bed Bug Exterminator
     type: SERVICE
     page_type: SERVICE
-    keyword: bed bug exterminator
+    keyword: bed bug exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -266,7 +266,7 @@ routes:
     name: Rodent Control
     type: SERVICE
     page_type: SERVICE
-    keyword: rodent exterminator
+    keyword: rodent exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -294,7 +294,7 @@ routes:
     name: Ant Control
     type: SERVICE
     page_type: SERVICE
-    keyword: ant exterminator
+    keyword: ant exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -322,7 +322,7 @@ routes:
     name: Bee Removal
     type: SERVICE
     page_type: SERVICE
-    keyword: bee removal near me
+    keyword: bee exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -335,7 +335,7 @@ routes:
     name: Bee Removal in Buffalo
     type: SERVICE-LOCATION
     page_type: SERVICE-LOCATION
-    keyword: bee removal near me buffalo
+    keyword: bee exterminator buffalo
     tree_parent: /bees
     page_role: city_service
     pages:
@@ -350,7 +350,7 @@ routes:
     name: Cockroach Exterminator
     type: SERVICE
     page_type: SERVICE
-    keyword: cockroach exterminator
+    keyword: cockroach exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -378,7 +378,7 @@ routes:
     name: Wasp Removal
     type: SERVICE
     page_type: SERVICE
-    keyword: wasp exterminator
+    keyword: wasp exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -406,7 +406,7 @@ routes:
     name: Mouse Control
     type: SERVICE
     page_type: SERVICE
-    keyword: mouse exterminator near me
+    keyword: mouse exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -419,7 +419,7 @@ routes:
     name: Mouse Control in Buffalo
     type: SERVICE-LOCATION
     page_type: SERVICE-LOCATION
-    keyword: mouse exterminator near me buffalo
+    keyword: mouse exterminator buffalo
     tree_parent: /mice
     page_role: city_service
     pages:
@@ -434,7 +434,7 @@ routes:
     name: Mosquito Exterminator
     type: SERVICE
     page_type: SERVICE
-    keyword: mosquito control near me
+    keyword: mosquito exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -447,7 +447,7 @@ routes:
     name: Mosquito Exterminator in Buffalo
     type: SERVICE-LOCATION
     page_type: SERVICE-LOCATION
-    keyword: mosquito control near me buffalo
+    keyword: mosquito exterminator buffalo
     tree_parent: /mosquitoes
     page_role: city_service
     pages:
@@ -462,7 +462,7 @@ routes:
     name: Rat Exterminator
     type: SERVICE
     page_type: SERVICE
-    keyword: rat exterminator
+    keyword: rat exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -490,7 +490,7 @@ routes:
     name: Flea Exterminator
     type: SERVICE
     page_type: SERVICE
-    keyword: flea exterminator
+    keyword: flea exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -518,7 +518,7 @@ routes:
     name: Fly Exterminator
     type: SERVICE
     page_type: SERVICE
-    keyword: fly exterminator
+    keyword: fly exterminator western new york
     tree_parent: /services
     page_role: service
     pages:
@@ -542,7 +542,7 @@ routes:
     name: Tick Exterminator
     type: SERVICE
     page_type: SERVICE
-    keyword: tick exterminator
+    keyword: tick exterminator western new york
     tree_parent: /services
     page_role: service
     pages:

@@ -1,0 +1,18 @@
+{
+  "session_id": "f53d91c9-b98e-4ed9-846a-e13f62b230e8",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/f53d91c9-b98e-4ed9-846a-e13f62b230e8.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "d021f3f9-19f6-41e2-840e-f2921227a540",
+  "permission_mode": "auto",
+  "agent_id": "aa0f015053fed138e",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/f53d91c9-b98e-4ed9-846a-e13f62b230e8/subagents/agent-aa0f015053fed138e.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/schema-spine/logs/testing/test-audit-technical-seo/2026-11-25-producer-local.md\n\nI wrote both planning files for the 4 page-plan routes. The plan check passed (`check-seo-plan.ts` printed `SEO_PLAN_OK pages=4`) and the meta summary script found no problems.\n\nFiles (all under `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/schema-spine/`):\n- `deliverables/testing/seo-planning/spine-local/meta-mapping.md`\n- `deliverables/testing/seo-planning/spine-local/schema-recommendations.md`\n- `logs/testing/test-audit-technical-seo/2026-11-25-producer-local.md`\n\nDecisions:\n- **D1:** The `harrison` office has no coordinates, so every route uses a version of its template with `geo` removed (`HOME-NO-GEO`, `SERVICE-NO-GEO`, `SECONDARY-CONTACT-NO-GEO`, `SECONDARY-OTHER-NO-GEO`). `lat` and `long` are left out of the plan's token list.\n- **D2:** `/thank-you/` is a SECONDARY page but neither About nor Contact, and the local subroutine has no template for that. I bound it to a new `SECONDARY-OTHER` template: the documented compact-organization page template with `@type: WebPage`. The name comes from the national subroutine.\n- **D3:** As the handoff asked, every route's tokens set `site-url` to `https://spine.example.com/` (from `business/info.md`) and `page-url` to the route on that site. I ran the injector with empty facts and no `[site-url]` or `[page-url]` text was left in any route's schema. The service route also sets its service name, area and description.\n\nRisks:\n- **R1:** Values set in the plan override build facts in `inject-schema-facts.ts` and `verify-schema-conformance.js`. A staging or preview build will still put `https://spine.example.com/` in its `@id` values.\n- **R2:** The HOME template has one Monday-Friday opening-hours slot, so the Saturday 09:00-14:00 hours in `business/info.md` are missing from the schema.",
+  "background_tasks": [],
+  "session_crons": []
+}

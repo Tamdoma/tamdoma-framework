@@ -1121,6 +1121,31 @@ digests:
       table: false
       price: false
     usable: true
+  - id: 6f61c6f1e24220e7
+    headings:
+      - id: 6f61c6f1e24220e7.1
+        text: 'Call us: 716-650-4630'
+        level: 1
+        words: 158
+      - id: 6f61c6f1e24220e7.2
+        text: CALL US ANY TIME AT 716-650-4630
+        level: 2
+        words: 136
+      - id: 6f61c6f1e24220e7.3
+        text: What Prices Do We Charge?
+        level: 2
+        words: 26
+      - id: 6f61c6f1e24220e7.4
+        text: 'Call us: 716-650-4630'
+        level: 1
+        words: 252
+    excerpt: Welcome! Buffalo Mouse Control is a full-service wildlife control company specializing in the permanent removal of mice, rats, and other rodents in Buffalo, New York. Call us at 716-650-4630 any time. Whether you have a problem with mice in your house, rats in your attic, or rodents scratching in th
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
   - id: 7ae6c870f3a094f9
     headings:
       - id: 7ae6c870f3a094f9.1
@@ -1872,6 +1897,27 @@ digests:
       steps: false
       table: false
       price: false
+    usable: true
+  - id: c223040c1ebcddab
+    headings:
+      - id: c223040c1ebcddab.1
+        text: Buffalo Rat Removal and Rodent Control
+        level: 1
+        words: 180
+      - id: c223040c1ebcddab.2
+        text: Buffalo Rat Removal and Rodent Control
+        level: 1
+        words: 96
+      - id: c223040c1ebcddab.3
+        text: 'Our Prices:'
+        level: 4
+        words: 71
+    excerpt: The best rat removal company in Buffalo, NY is Attic Rat, Inc. This is because Attic Rat is not a traditional pest control company or exterminator. They are an animal removal company that specializes in rodent control. Rats and mice are not like insects, but most Buffalo pest control companies treat
+    flags:
+      question: false
+      steps: false
+      table: false
+      price: true
     usable: true
   - id: c51afe5f536e8904
     headings:

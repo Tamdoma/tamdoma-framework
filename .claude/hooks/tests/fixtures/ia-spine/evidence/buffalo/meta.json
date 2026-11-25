@@ -1,11 +1,12 @@
 {
   "command": "akrogon run-check --name rec-buffalo -- bun --env-file=<framework repo .env> integrations/_runner.ts dataforseo content-parsing --input <evidence>/content-parsing-tasks.json --out <evidence> --max-cost 0.05",
-  "source_revision": "a99fe9829b",
-  "recorded_at": "2026-11-17T07:05:53.586Z",
-  "requests": 68,
-  "spent": 0.00975,
+  "source_revision": "17206107cb",
+  "recorded_at": "2026-11-24T23:09:32.328Z",
+  "requests": 2,
+  "spent": 0.0003,
   "manifests": [
-    "manifest-20261117T070553.586-6d1067b5.json"
+    "manifest-20261117T070553.586-6d1067b5.json",
+    "manifest-20261124T230932.328-95e1b6b2.json"
   ],
-  "check_log": "implementation/check-rec-buffalo-1794899502207-3688274.log"
+  "check_log": "implementation/check-rec-buffalo-1795561774439-787184.log"
 }

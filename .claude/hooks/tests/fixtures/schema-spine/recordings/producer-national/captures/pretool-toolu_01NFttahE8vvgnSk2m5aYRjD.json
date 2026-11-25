@@ -1,0 +1,17 @@
+{
+  "session_id": "05d85c33-542d-45a9-a68c-da71d4a60a96",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/05d85c33-542d-45a9-a68c-da71d4a60a96.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "c5ac985a-a95b-4ac0-bc96-884cdf9c6a83",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-technical-seo",
+    "args": "/.spec/workspaces/schema-spine/orchestrator/handoffs/producer-national.json"
+  },
+  "tool_use_id": "toolu_01NFttahE8vvgnSk2m5aYRjD"
+}

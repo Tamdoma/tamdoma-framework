@@ -1,49 +1,38 @@
----
-created: 2026-11-17
-skill: arch-create-ia
-project: fernhollow-tea-co
----
-
 # Fernhollow Tea Co. — Navigation
 
-All items below are clickable pages. There are no non-clickable headers.
+Order (e-commerce, DTC): Home, Shop, About, Cart. Collections, Deals and Guides are not planned.
 
 ## Primary Navigation
 
-1. Home → /
-2. Shop (dropdown) → /shop
-   - Green Tea → /shop/green-tea
-     - Matcha → /shop/matcha
-     - Sencha Green Tea → /shop/sencha
-   - Black Tea → /shop/black-tea
-     - Assam → /shop/assam
-     - Earl Grey → /shop/earl-grey
-3. Our Story → /about
-
-Products are reached from their category pages: Sencha 100 g (/products/sencha-100g) from /shop/sencha, Assam 100 g (/products/assam-100g) from /shop/assam.
+- Home → /
+- Shop (dropdown) → /shop
+  - Green Tea → /shop/green-tea
+    - Sencha → /shop/sencha
+    - Matcha → /shop/matcha
+  - Black Tea → /shop/black-tea
+    - Assam → /shop/assam
+    - Earl Grey → /shop/earl-grey
+- Our Story → /about
 
 ## Utility Navigation
 
-- Cart → /cart
+- Search (site search box, no page)
 - Order Tracking → /order-tracking
+- Cart → /cart
 
-Checkout (/checkout) is reached from the cart.
+Checkout → /checkout is reached from the cart only.
 
 ## Footer Navigation
 
-Shop
-- Green Tea → /shop/green-tea
-- Black Tea → /shop/black-tea
-
-Company
+- Shop → /shop
 - Our Story → /about
 - Contact → /contact
-
-Customer Service
 - Shipping → /shipping
 - Returns → /returns
 - Order Tracking → /order-tracking
-
-Legal
 - Privacy Policy → /privacy
 - Terms of Service → /terms
+
+## Breadcrumbs
+
+Breadcrumbs follow the IA tree, for example Home > Shop > Green Tea > Sencha > Sencha 100 g.

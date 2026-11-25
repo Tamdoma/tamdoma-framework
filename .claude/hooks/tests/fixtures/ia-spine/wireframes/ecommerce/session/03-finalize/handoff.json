@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "400f0c0f-7a58-4915-9579-73d4eacef141",
+  "id": "97355365-a4f4-435c-8564-17ee27611f69",
   "mode": "blueprint",
   "skill": "arch-create-wireframe",
   "inputs": {
@@ -8,7 +8,7 @@
     "evidence_path": "/.spec/workspaces/website/deliverables/architecture/evidence/ecommerce/",
     "output_path": "/.spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/",
     "business_data_path": "/.spec/shared/business/",
-    "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/ecommerce.md",
+    "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea-co.md",
     "navigation_path": "/.spec/workspaces/website/deliverables/architecture/ia/navigation.md",
     "business_type": "ECOMMERCE",
     "business_scope": "ECOMMERCE",

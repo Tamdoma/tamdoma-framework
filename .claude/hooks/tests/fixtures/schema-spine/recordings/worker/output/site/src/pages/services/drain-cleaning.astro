@@ -4,36 +4,35 @@ import ContentBlock from '../../components/ContentBlock.astro';
 import { sectionParts } from '../../utils/section-content';
 import data from '../../data/pages/drain-cleaning.json';
 
-const graph = [
-  {
-    '@type': 'Plumber',
-    '@id': 'https://spine.example.com/#organization',
-    name: 'Spine Plumbing Co',
-    url: 'https://spine.example.com/',
-    telephone: '+1-555-013-4477',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '12 Foundry Row',
-      addressLocality: 'Harrison',
-      addressRegion: 'OH',
-      postalCode: '45030',
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Plumber',
+      '@id': 'https://spine.example.com/#organization',
+      name: 'Spine Plumbing Co',
+      url: 'https://spine.example.com/',
+      telephone: '+1-555-013-4477',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12 Foundry Row',
+        addressLocality: 'Harrison',
+        addressRegion: 'OH',
+        postalCode: '45030',
+      },
     },
-  },
-  {
-    '@type': 'Service',
-    '@id': 'https://spine.example.com/services/drain-cleaning/#service',
-    name: 'Drain Cleaning',
-    provider: { '@id': 'https://spine.example.com/#organization' },
-    areaServed: { '@type': 'City', name: 'Harrison' },
-    description: 'Spine Plumbing Co clears slow and blocked drains for homes and shops in Harrison, Ohio, on a scheduled visit.',
-  },
-];
-
-const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\/script');
-JSON.parse(jsonLd);
-if (/\[[A-Za-z][A-Za-z0-9_ -]*\]/.test(jsonLd)) throw new Error(`Unresolved schema token in JSON-LD for route /services/drain-cleaning/`);
+    {
+      '@type': 'Service',
+      '@id': 'https://spine.example.com/services/drain-cleaning/#service',
+      name: 'Drain Cleaning',
+      provider: { '@id': 'https://spine.example.com/#organization' },
+      areaServed: { '@type': 'City', name: 'Harrison' },
+      description: 'Scheduled drain cleaning from Spine Plumbing Co that clears blocked drains for Harrison homes and shops.',
+    },
+  ],
+}).replace(/<\/script/gi, '<\\/script');
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
-  <script type="application/ld+json" set:html={jsonLd} />
-  <ContentBlock {...data.sections.body} blocks={sectionParts(data.sections.body)} className="bg-surface-base text-role-body" />
+  <script type="application/ld+json" is:inline set:html={jsonLd} />
+  <ContentBlock {...data.sections.body} className="bg-surface-base text-role-body" />
 </BaseLayout>

@@ -4,51 +4,53 @@ import ContentBlock from '../components/ContentBlock.astro';
 import { sectionParts } from '../utils/section-content';
 import data from '../data/pages/home.json';
 
-const graph = [
-  {
-    '@type': 'Plumber',
-    '@id': 'https://spine.example.com/#organization',
-    name: 'Spine Plumbing Co',
-    description: 'Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.',
-    url: 'https://spine.example.com/',
-    telephone: '+1-555-013-4477',
-    email: 'dispatch@spine.example.com',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '12 Foundry Row',
-      addressLocality: 'Harrison',
-      addressRegion: 'OH',
-      postalCode: '45030',
-      addressCountry: 'US',
-    },
-    openingHoursSpecification: [
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-        opens: '08:00',
-        closes: '18:00',
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Plumber',
+      '@id': 'https://spine.example.com/#organization',
+      name: 'Spine Plumbing Co',
+      description: 'Spine Plumbing Co provides scheduled drain, pipe, and fixture service for Harrison homes and shops.',
+      url: 'https://spine.example.com/',
+      telephone: '+1-555-013-4477',
+      email: 'dispatch@spine.example.com',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12 Foundry Row',
+        addressLocality: 'Harrison',
+        addressRegion: 'OH',
+        postalCode: '45030',
+        addressCountry: 'US',
       },
-    ],
-    sameAs: ['https://facebook.com/spineplumbingco', 'https://instagram.com/spineplumbingco'],
-    priceRange: '$$',
-    logo: {
-      '@type': 'ImageObject',
-      url: 'https://spine.example.com/logo.png',
+      openingHoursSpecification: [
+        {
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+          opens: '08:00',
+          closes: '18:00',
+        },
+      ],
+      sameAs: [
+        'https://facebook.com/spineplumbingco',
+        'https://instagram.com/spineplumbingco',
+      ],
+      priceRange: '$$',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://spine.example.com/logo.png',
+      },
     },
-  },
-  {
-    '@type': 'WebPage',
-    '@id': 'https://spine.example.com/#webpage',
-    url: 'https://spine.example.com/',
-    mainEntity: { '@id': 'https://spine.example.com/#organization' },
-  },
-];
-
-const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\/script/gi, '<\\/script');
-JSON.parse(jsonLd);
-if (/\[[A-Za-z][A-Za-z0-9_ -]*\]/.test(jsonLd)) throw new Error(`Unresolved schema token in JSON-LD for route /`);
+    {
+      '@type': 'WebPage',
+      '@id': 'https://spine.example.com/#webpage',
+      url: 'https://spine.example.com/',
+      mainEntity: { '@id': 'https://spine.example.com/#organization' },
+    },
+  ],
+}).replace(/<\/script/gi, '<\\/script');
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
-  <script type="application/ld+json" set:html={jsonLd} />
-  <ContentBlock {...data.sections.body} blocks={sectionParts(data.sections.body)} className="bg-surface-base text-role-body" />
+  <script type="application/ld+json" is:inline set:html={jsonLd} />
+  <ContentBlock {...data.sections.body} className="bg-surface-base text-role-body" />
 </BaseLayout>

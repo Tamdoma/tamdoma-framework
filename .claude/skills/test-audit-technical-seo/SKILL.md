@@ -445,7 +445,7 @@ When `handoff.inputs.scope` is `planning`, after the selected route targets or w
 bun .claude/skills/test-audit-technical-seo/scripts/check-seo-plan.ts --plan <page_plan_path> --wireframes <wireframes_path> --business <business_data_path> --deliverables <deliverable_dir>
 ```
 
-Exit 0 prints `SEO_PLAN_OK pages=<n>`. Exit 1 prints one `<CODE> <route> <detail>` line per fault (`SEO_PLAN_PAGE_MISSING`, `SEO_PLAN_TITLE_MISSING`, `SEO_PLAN_META_MISSING`, `SEO_PLAN_H1_MISSING`, `SEO_PLAN_H1_DUPLICATE`, `SEO_PLAN_SOURCE_MISSING`, `SEO_PLAN_SECTION_MISSING`, `SEO_PLAN_FACT_MISSING`, `SEO_PLAN_FAQPAGE`): repair the named rows or entries and rerun until exit 0. Exit 2 means an unreadable input: halt with its message.
+Exit 0 prints `SEO_PLAN_OK pages=<n>`. Exit 1 prints one `<CODE> <route> <detail>` line per fault (`SEO_PLAN_PAGE_MISSING`, `SEO_PLAN_TITLE_MISSING`, `SEO_PLAN_META_MISSING`, `SEO_PLAN_H1_MISSING`, `SEO_PLAN_H1_DUPLICATE`, `SEO_PLAN_SOURCE_MISSING`, `SEO_PLAN_SECTION_MISSING`, `SEO_PLAN_FACT_MISSING`, `SEO_PLAN_FAQPAGE`, `SEO_PLAN_KEYWORD`): repair the named rows or entries and rerun until exit 0. For `SEO_PLAN_KEYWORD`, set the row's Target Keyword to the page plan `keyword` and put every keyword word in the title tag. Exit 2 means an unreadable input: halt with its message.
 
 Before completing, verify the execution log exists, includes Summary, Deliverables, Decisions, and Handoff Notes, and return only:
 

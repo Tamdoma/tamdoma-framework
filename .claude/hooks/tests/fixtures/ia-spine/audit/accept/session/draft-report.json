@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "c9363620-6102-4366-a66e-fd2e4214a063",
+    "id": "cb90ce00-d71d-4566-a488-9f15e73f93b2",
     "mode": "direct",
     "skill": "test-audit-deliverable",
     "inputs": {
@@ -13,11 +13,11 @@
       ],
       "category": "architecture",
       "scope": "full",
-      "execution_log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md"
+      "execution_log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-buffalo.md"
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/qa-reports/",
-      "log_path": "/.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-17-ia-audit-accept.md"
+      "log_path": "/.spec/workspaces/website/logs/testing/test-audit-deliverable/2026-11-24-ia-audit-accept.md"
     },
     "objective": "Audit the arch-create-ia deliverable in /.spec/workspaces/website/deliverables/architecture/ia/ (scope full) against its specification and the architecture rule pack. The IA was built from phrases at /.spec/workspaces/website/deliverables/architecture/keywords/phrases.yaml, the competition report at /.spec/workspaces/website/deliverables/architecture/competition/report.yaml and the business folder at /.spec/shared/business/. Write the QA report under deliverable_dir and the execution log at log_path.",
     "route": "default"
@@ -53,7 +53,7 @@
     {
       "key": "execution_log_path",
       "action": "glob",
-      "target": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-buffalo.md",
+      "target": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-buffalo.md",
       "reason": "user overlay path-backed input must be verified before spawn"
     }
   ],

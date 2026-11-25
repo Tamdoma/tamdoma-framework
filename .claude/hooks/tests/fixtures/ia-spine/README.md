@@ -111,6 +111,8 @@ Re-record when any of these change:
 - the skill's model pin
 - `test-audit-deliverable` (audit cases)
 
+Exception: `ia/national/` stays as recorded on 2026-11-17. The `arch-create-ia` changes since then touch local-route rules, e-commerce product and category title tags, and script-stamped plan fields only, and market-region-pick changed the national `phrases.yaml` by shape only (`region: null` became `market_regions: []`).
+
 ## Stage 5: evidence
 
 Inputs:

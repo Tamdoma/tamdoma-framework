@@ -1,5 +1,5 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
@@ -11,41 +11,36 @@ status: complete
 
 # Schema Recommendations: spine-national
 
-> Schema patterns follow `subroutines/planning/national-schema-recommendation.md` (v1.0.2), national scope.
+> Schema patterns defined in `subroutines/planning/national-schema-recommendation.md` (version 1.0.2).
 
 ## Overview
 
-JSON-LD recommendations for Spine Cloud Systems, a B2B SaaS company with no local storefront. The root entity is `Organization`, never `LocalBusiness`. Every page carries the organization in one `@graph` array, so every `@id` reference resolves on the same page.
+JSON-LD recommendations for every template type of the national scope. Every page carries the Organization entity alongside its page-specific entities in one `@graph` array, so every `@id` reference resolves on the same page.
 
-**Business Type:** B2B
-**Page Plan:** /.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml
-**Wireframes:** /.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-national/
+**Business Type:** B2B (national, no ecommerce addon)
+**Page Plan:** `/.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml`
+**Wireframes:** `/.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-national/`
+**Business Records:** `/.spec/shared/business/business/info.md`
 
-| Route | View template_type | Bound template | Primary schema |
-|-------|--------------------|----------------|----------------|
-| / | HOME | HOME | Organization (full), WebSite |
-| /platform/ | SOLUTION | SOLUTION | SoftwareApplication |
-| /about/ | SECONDARY (stem secondary) | SECONDARY-ABOUT | AboutPage |
-| /contact/ | SECONDARY (stem secondary-contact) | SECONDARY-CONTACT | ContactPage |
+| Route | View template_type | Stem | Bound template |
+|-------|--------------------|------|----------------|
+| `/` | HOME | home | HOME |
+| `/platform/` | SOLUTION | solution | SOLUTION |
+| `/about/` | SECONDARY | secondary | SECONDARY-ABOUT |
+| `/contact/` | SECONDARY | secondary-contact | SECONDARY-CONTACT |
 
 ---
 
 ## Self-Contained Schema Pattern
 
-Google reads structured data page by page and cannot follow cross-page `@id` references. Each page therefore defines the organization next to its page entities. The organization `@id` is always `[site-url]#organization`. Only its depth changes: full on HOME, compact (name, url) elsewhere.
+Google processes structured data page by page and cannot resolve cross-page `@id` references. Each page carries the Organization entity with the same `@id` (`[site-url]#organization`). Only property depth varies: full on HOME, compact elsewhere. `WebSite` (`[site-url]#website`) appears on HOME only, so no inner page references it.
 
-## Reference IDs
+## Token Convention
 
-| ID pattern | Entity | Defined on |
-|------------|--------|-----------|
-| `[site-url]#organization` | Organization | Every page |
-| `[site-url]#website` | WebSite | HOME only |
-| `[page-url]#webpage` | WebPage or subtype | Every page |
-| `[page-url]#breadcrumb` | BreadcrumbList | Every page |
-| `[page-url]#product` | SoftwareApplication | SOLUTION |
-| `[page-url]#article` | Article | RESOURCE, CASE-STUDY |
-
-`[site-url]` is the homepage URL with its trailing slash (`https://spine.example.com/`). `[page-url]` is the current page's absolute URL.
+- `[site-url]` is the homepage base URL with no trailing slash: `https://spine.example.com`.
+- `[page-url]` is the route's absolute URL: `[site-url]` + the route (`https://spine.example.com/platform/`).
+- Both are stamped per route in the machine plan, together with the route-specific `page-name` (and `product-name`, `product-description` on `/platform/`).
+- Business-wide tokens (`business-name`, `logo-url`, `linkedin-url`, `x-url`) resolve from the build facts file, sourced from `business/info.md`.
 
 ---
 
@@ -53,7 +48,7 @@ Google reads structured data page by page and cannot follow cross-page `@id` ref
 
 ### HOME
 
-Full Organization (logo, sameAs, contactPoint), WebSite, WebPage and a one-item BreadcrumbList. WebSite carries no `potentialAction` SearchAction: the wireframes plan no site search.
+**Schema Type:** Organization (full) + WebSite + WebPage + BreadcrumbList
 
 ```json
 {
@@ -64,86 +59,48 @@ Full Organization (logo, sameAs, contactPoint), WebSite, WebPage and a one-item 
       "@id": "[site-url]#organization",
       "name": "[business-name]",
       "url": "[site-url]",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "[logo-url]"
-      },
-      "sameAs": [
-        "[linkedin-url]",
-        "[x-url]"
-      ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer service",
-        "availableLanguage": "English"
-      }
+      "logo": { "@type": "ImageObject", "url": "[logo-url]" },
+      "sameAs": ["[linkedin-url]", "[x-url]"],
+      "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
     },
     {
       "@type": "WebSite",
       "@id": "[site-url]#website",
       "url": "[site-url]",
       "name": "[business-name]",
-      "publisher": {
-        "@id": "[site-url]#organization"
-      }
+      "publisher": { "@id": "[site-url]#organization" }
     },
     {
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "isPartOf": {
-        "@id": "[site-url]#website"
-      },
-      "about": {
-        "@id": "[site-url]#organization"
-      },
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "isPartOf": { "@id": "[site-url]#website" },
+      "about": { "@id": "[site-url]#organization" },
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[page-url]#breadcrumb",
       "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        }
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
       ]
     }
   ]
 }
 ```
 
+No `SearchAction`: neither the page plan nor the home wireframe carries site search.
+
 ### SOLUTION
 
-B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand` points at the organization on the same page. The breadcrumb has two levels because the page plan gives `/platform/` no parent.
+**Schema Type:** Organization (compact) + SoftwareApplication + WebPage + BreadcrumbList. SoftwareApplication because the business is B2B SaaS.
 
 ```json
 {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "[site-url]#organization",
-      "name": "[business-name]",
-      "url": "[site-url]"
-    },
-    {
-      "@type": "WebPage",
-      "@id": "[page-url]#webpage",
-      "url": "[page-url]",
-      "name": "[page-name]",
-      "mainEntity": {
-        "@id": "[page-url]#product"
-      },
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
-    },
+    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
     {
       "@type": "SoftwareApplication",
       "@id": "[page-url]#product",
@@ -151,272 +108,160 @@ B2B SaaS, so the primary entity is `SoftwareApplication`, not `Product`. `brand`
       "description": "[product-description]",
       "url": "[page-url]",
       "applicationCategory": "BusinessApplication",
-      "brand": {
-        "@id": "[site-url]#organization"
-      }
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[page-url]#breadcrumb",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### INDUSTRY (no planned route)
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "[site-url]#organization",
-      "name": "[business-name]",
-      "url": "[site-url]"
+      "brand": { "@id": "[site-url]#organization" }
     },
     {
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "about": {
-        "@type": "Thing",
-        "name": "[industry-name]"
-      },
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "mainEntity": { "@id": "[page-url]#product" },
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[page-url]#breadcrumb",
       "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
       ]
     }
   ]
 }
 ```
 
-### RESOURCE (no planned route)
+`offers` is left out: no price record exists under the business folder. Add an `Offer` once a pricing record is filed.
 
-Use `Article` for evergreen pillar guides. Switch `@type` to `BlogPosting` for date-driven posts. Company authorship is acceptable for B2B.
+### INDUSTRY
+
+**Schema Type:** Organization (compact) + WebPage (with `about` the industry) + BreadcrumbList
 
 ```json
 {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "[site-url]#organization",
-      "name": "[business-name]",
-      "url": "[site-url]"
-    },
+    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
     {
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "mainEntity": {
-        "@id": "[page-url]#article"
-      },
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "about": { "@type": "Thing", "name": "[industry-name]" },
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+        { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[page-url]" }
+      ]
+    }
+  ]
+}
+```
+
+### RESOURCE
+
+**Schema Type:** Organization (compact) + Article + WebPage + BreadcrumbList. Use `BlogPosting` instead of `Article` for date-driven blog posts. Company author is acceptable for B2B.
+
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
     {
       "@type": "Article",
       "@id": "[page-url]#article",
       "headline": "[headline]",
-      "author": {
-        "@id": "[site-url]#organization"
-      },
-      "publisher": {
-        "@id": "[site-url]#organization"
-      },
+      "author": { "@id": "[site-url]#organization" },
+      "publisher": { "@id": "[site-url]#organization" },
       "datePublished": "[date-published]",
       "dateModified": "[date-modified]",
-      "mainEntityOfPage": {
-        "@id": "[page-url]#webpage"
-      }
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[page-url]#breadcrumb",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### CASE-STUDY (no planned route)
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "[site-url]#organization",
-      "name": "[business-name]",
-      "url": "[site-url]"
+      "mainEntityOfPage": { "@id": "[page-url]#webpage" }
     },
     {
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "mainEntity": {
-        "@id": "[page-url]#article"
-      },
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+        { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[page-url]" }
+      ]
+    }
+  ]
+}
+```
+
+### CASE-STUDY
+
+**Schema Type:** Organization (compact) + Article (with `about` the customer) + WebPage + BreadcrumbList
+
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
     {
       "@type": "Article",
       "@id": "[page-url]#article",
       "headline": "[headline]",
-      "author": {
-        "@id": "[site-url]#organization"
-      },
-      "publisher": {
-        "@id": "[site-url]#organization"
-      },
+      "author": { "@id": "[site-url]#organization" },
       "datePublished": "[date-published]",
-      "dateModified": "[date-modified]",
-      "mainEntityOfPage": {
-        "@id": "[page-url]#webpage"
-      },
-      "about": {
-        "@type": "Thing",
-        "name": "[customer-name]"
-      }
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": "[page-url]#breadcrumb",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### PRICING (no planned route)
-
-No `Product` schema on a pricing overview page: it describes no single product.
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "[site-url]#organization",
-      "name": "[business-name]",
-      "url": "[site-url]"
+      "about": { "@type": "Organization", "name": "[customer-name]" },
+      "mainEntityOfPage": { "@id": "[page-url]#webpage" }
     },
     {
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[page-url]#breadcrumb",
       "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+        { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[page-url]" }
+      ]
+    }
+  ]
+}
+```
+
+### PRICING
+
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList. No Product schema on a pricing overview.
+
+```json
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
+    {
+      "@type": "WebPage",
+      "@id": "[page-url]#webpage",
+      "url": "[page-url]",
+      "name": "[page-name]",
+      "about": { "@id": "[site-url]#organization" },
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "[page-url]#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
       ]
     }
   ]
@@ -425,44 +270,27 @@ No `Product` schema on a pricing overview page: it describes no single product.
 
 ### SECONDARY-ABOUT
 
+**Schema Type:** Organization (compact) + AboutPage (with `about` the Organization) + BreadcrumbList
+
 ```json
 {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "[site-url]#organization",
-      "name": "[business-name]",
-      "url": "[site-url]"
-    },
+    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
     {
       "@type": "AboutPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "about": {
-        "@id": "[site-url]#organization"
-      },
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "about": { "@id": "[site-url]#organization" },
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[page-url]#breadcrumb",
       "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
       ]
     }
   ]
@@ -471,7 +299,7 @@ No `Product` schema on a pricing overview page: it describes no single product.
 
 ### SECONDARY-CONTACT
 
-The organization carries `contactPoint` here, mirroring HOME.
+**Schema Type:** Organization (compact, with the HOME `contactPoint` mirrored) + ContactPage + BreadcrumbList
 
 ```json
 {
@@ -482,91 +310,50 @@ The organization carries `contactPoint` here, mirroring HOME.
       "@id": "[site-url]#organization",
       "name": "[business-name]",
       "url": "[site-url]",
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer service",
-        "availableLanguage": "English"
-      }
+      "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
     },
     {
       "@type": "ContactPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "about": {
-        "@id": "[site-url]#organization"
-      },
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "about": { "@id": "[site-url]#organization" },
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[page-url]#breadcrumb",
       "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
       ]
     }
   ]
 }
 ```
 
-### SECONDARY-OTHER (no planned route)
+### SECONDARY-OTHER
 
-For legal, careers and similar pages.
+**Schema Type:** Organization (compact) + WebPage + BreadcrumbList (legal, careers and similar pages)
 
 ```json
 {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "[site-url]#organization",
-      "name": "[business-name]",
-      "url": "[site-url]"
-    },
+    { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
     {
       "@type": "WebPage",
       "@id": "[page-url]#webpage",
       "url": "[page-url]",
       "name": "[page-name]",
-      "breadcrumb": {
-        "@id": "[page-url]#breadcrumb"
-      }
+      "breadcrumb": { "@id": "[page-url]#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "[page-url]#breadcrumb",
       "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "[site-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "[parent-name]",
-          "item": "[parent-url]"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": "[page-name]",
-          "item": "[page-url]"
-        }
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+        { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
       ]
     }
   ]
@@ -577,7 +364,7 @@ For legal, careers and similar pages.
 
 ## Machine Plan
 
-The block below is the only machine-read region of this document. Each route's `tokens` map is stamped with resolved values for every token its bound template uses, including `site-url` and `page-url`, so no bracket literal survives on a planned route.
+The block below is the only machine-read region of this document. Each route's `tokens` map carries the resolved `site-url` and `page-url`.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -588,16 +375,16 @@ The block below is the only machine-read region of this document. Each route's `
   "tokens": [
     "site-url",
     "page-url",
+    "page-name",
     "business-name",
     "logo-url",
     "linkedin-url",
     "x-url",
-    "page-name",
     "product-name",
     "product-description",
+    "industry-name",
     "parent-name",
     "parent-url",
-    "industry-name",
     "headline",
     "date-published",
     "date-modified",
@@ -611,78 +398,38 @@ The block below is the only machine-read region of this document. Each route's `
           "@id": "[site-url]#organization",
           "name": "[business-name]",
           "url": "[site-url]",
-          "logo": {
-            "@type": "ImageObject",
-            "url": "[logo-url]"
-          },
-          "sameAs": [
-            "[linkedin-url]",
-            "[x-url]"
-          ],
-          "contactPoint": {
-            "@type": "ContactPoint",
-            "contactType": "customer service",
-            "availableLanguage": "English"
-          }
+          "logo": { "@type": "ImageObject", "url": "[logo-url]" },
+          "sameAs": ["[linkedin-url]", "[x-url]"],
+          "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
         },
         {
           "@type": "WebSite",
           "@id": "[site-url]#website",
           "url": "[site-url]",
           "name": "[business-name]",
-          "publisher": {
-            "@id": "[site-url]#organization"
-          }
+          "publisher": { "@id": "[site-url]#organization" }
         },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "isPartOf": {
-            "@id": "[site-url]#website"
-          },
-          "about": {
-            "@id": "[site-url]#organization"
-          },
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
+          "isPartOf": { "@id": "[site-url]#website" },
+          "about": { "@id": "[site-url]#organization" },
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" }
           ]
         }
       ]
     },
     "SOLUTION": {
       "graph": [
-        {
-          "@type": "Organization",
-          "@id": "[site-url]#organization",
-          "name": "[business-name]",
-          "url": "[site-url]"
-        },
-        {
-          "@type": "WebPage",
-          "@id": "[page-url]#webpage",
-          "url": "[page-url]",
-          "name": "[page-name]",
-          "mainEntity": {
-            "@id": "[page-url]#product"
-          },
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
-        },
+        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
         {
           "@type": "SoftwareApplication",
           "@id": "[page-url]#product",
@@ -690,284 +437,147 @@ The block below is the only machine-read region of this document. Each route's `
           "description": "[product-description]",
           "url": "[page-url]",
           "applicationCategory": "BusinessApplication",
-          "brand": {
-            "@id": "[site-url]#organization"
-          }
+          "brand": { "@id": "[site-url]#organization" }
+        },
+        {
+          "@type": "WebPage",
+          "@id": "[page-url]#webpage",
+          "url": "[page-url]",
+          "name": "[page-name]",
+          "mainEntity": { "@id": "[page-url]#product" },
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
     },
     "INDUSTRY": {
       "graph": [
-        {
-          "@type": "Organization",
-          "@id": "[site-url]#organization",
-          "name": "[business-name]",
-          "url": "[site-url]"
-        },
+        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "about": {
-            "@type": "Thing",
-            "name": "[industry-name]"
-          },
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
+          "about": { "@type": "Thing", "name": "[industry-name]" },
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+            { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
     },
     "RESOURCE": {
       "graph": [
+        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
         {
-          "@type": "Organization",
-          "@id": "[site-url]#organization",
-          "name": "[business-name]",
-          "url": "[site-url]"
+          "@type": "Article",
+          "@id": "[page-url]#article",
+          "headline": "[headline]",
+          "author": { "@id": "[site-url]#organization" },
+          "publisher": { "@id": "[site-url]#organization" },
+          "datePublished": "[date-published]",
+          "dateModified": "[date-modified]",
+          "mainEntityOfPage": { "@id": "[page-url]#webpage" }
         },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "mainEntity": {
-            "@id": "[page-url]#article"
-          },
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
-        },
-        {
-          "@type": "Article",
-          "@id": "[page-url]#article",
-          "headline": "[headline]",
-          "author": {
-            "@id": "[site-url]#organization"
-          },
-          "publisher": {
-            "@id": "[site-url]#organization"
-          },
-          "datePublished": "[date-published]",
-          "dateModified": "[date-modified]",
-          "mainEntityOfPage": {
-            "@id": "[page-url]#webpage"
-          }
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+            { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
     },
     "CASE-STUDY": {
       "graph": [
+        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
         {
-          "@type": "Organization",
-          "@id": "[site-url]#organization",
-          "name": "[business-name]",
-          "url": "[site-url]"
+          "@type": "Article",
+          "@id": "[page-url]#article",
+          "headline": "[headline]",
+          "author": { "@id": "[site-url]#organization" },
+          "datePublished": "[date-published]",
+          "about": { "@type": "Organization", "name": "[customer-name]" },
+          "mainEntityOfPage": { "@id": "[page-url]#webpage" }
         },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "mainEntity": {
-            "@id": "[page-url]#article"
-          },
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
-        },
-        {
-          "@type": "Article",
-          "@id": "[page-url]#article",
-          "headline": "[headline]",
-          "author": {
-            "@id": "[site-url]#organization"
-          },
-          "publisher": {
-            "@id": "[site-url]#organization"
-          },
-          "datePublished": "[date-published]",
-          "dateModified": "[date-modified]",
-          "mainEntityOfPage": {
-            "@id": "[page-url]#webpage"
-          },
-          "about": {
-            "@type": "Thing",
-            "name": "[customer-name]"
-          }
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[parent-name]", "item": "[parent-url]" },
+            { "@type": "ListItem", "position": 3, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
     },
     "PRICING": {
       "graph": [
-        {
-          "@type": "Organization",
-          "@id": "[site-url]#organization",
-          "name": "[business-name]",
-          "url": "[site-url]"
-        },
+        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
+          "about": { "@id": "[site-url]#organization" },
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
     },
     "SECONDARY-ABOUT": {
       "graph": [
-        {
-          "@type": "Organization",
-          "@id": "[site-url]#organization",
-          "name": "[business-name]",
-          "url": "[site-url]"
-        },
+        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
         {
           "@type": "AboutPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "about": {
-            "@id": "[site-url]#organization"
-          },
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
+          "about": { "@id": "[site-url]#organization" },
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
@@ -979,83 +589,42 @@ The block below is the only machine-read region of this document. Each route's `
           "@id": "[site-url]#organization",
           "name": "[business-name]",
           "url": "[site-url]",
-          "contactPoint": {
-            "@type": "ContactPoint",
-            "contactType": "customer service",
-            "availableLanguage": "English"
-          }
+          "contactPoint": { "@type": "ContactPoint", "contactType": "customer service", "availableLanguage": "English" }
         },
         {
           "@type": "ContactPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "about": {
-            "@id": "[site-url]#organization"
-          },
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
+          "about": { "@id": "[site-url]#organization" },
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
     },
     "SECONDARY-OTHER": {
       "graph": [
-        {
-          "@type": "Organization",
-          "@id": "[site-url]#organization",
-          "name": "[business-name]",
-          "url": "[site-url]"
-        },
+        { "@type": "Organization", "@id": "[site-url]#organization", "name": "[business-name]", "url": "[site-url]" },
         {
           "@type": "WebPage",
           "@id": "[page-url]#webpage",
           "url": "[page-url]",
           "name": "[page-name]",
-          "breadcrumb": {
-            "@id": "[page-url]#breadcrumb"
-          }
+          "breadcrumb": { "@id": "[page-url]#breadcrumb" }
         },
         {
           "@type": "BreadcrumbList",
           "@id": "[page-url]#breadcrumb",
           "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "[site-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "[parent-name]",
-              "item": "[parent-url]"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": "[page-name]",
-              "item": "[page-url]"
-            }
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "[site-url]" },
+            { "@type": "ListItem", "position": 2, "name": "[page-name]", "item": "[page-url]" }
           ]
         }
       ]
@@ -1065,22 +634,17 @@ The block below is the only machine-read region of this document. Each route's `
     "/": {
       "template": "HOME",
       "tokens": {
-        "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
+        "site-url": "https://spine.example.com",
         "page-url": "https://spine.example.com/",
-        "page-name": "Home",
-        "logo-url": "https://spine.example.com/logo.png",
-        "linkedin-url": "https://linkedin.com/company/spinecloudsystems",
-        "x-url": "https://x.com/spinecloudsystems"
+        "page-name": "Home"
       }
     },
     "/platform/": {
       "template": "SOLUTION",
       "tokens": {
-        "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
+        "site-url": "https://spine.example.com",
         "page-url": "https://spine.example.com/platform/",
-        "page-name": "Inventory Management Platform",
+        "page-name": "Platform",
         "product-name": "Inventory Management Platform",
         "product-description": "Spine Cloud Systems builds a cloud inventory management platform for mid-market distributors."
       }
@@ -1088,8 +652,7 @@ The block below is the only machine-read region of this document. Each route's `
     "/about/": {
       "template": "SECONDARY-ABOUT",
       "tokens": {
-        "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
+        "site-url": "https://spine.example.com",
         "page-url": "https://spine.example.com/about/",
         "page-name": "About"
       }
@@ -1097,8 +660,7 @@ The block below is the only machine-read region of this document. Each route's `
     "/contact/": {
       "template": "SECONDARY-CONTACT",
       "tokens": {
-        "site-url": "https://spine.example.com/",
-        "business-name": "Spine Cloud Systems",
+        "site-url": "https://spine.example.com",
         "page-url": "https://spine.example.com/contact/",
         "page-name": "Contact"
       }
@@ -1116,54 +678,26 @@ The block below is the only machine-read region of this document. Each route's `
 {
   "routes": {
     "/": {
-      "[site-url]#organization": {
-        "fact": "business/info.md"
-      },
-      "[site-url]#website": {
-        "fact": "business/info.md"
-      },
-      "[page-url]#webpage": {
-        "section": "hero"
-      },
-      "[page-url]#breadcrumb": {
-        "section": "hero"
-      }
+      "[site-url]#organization": { "fact": "business/info.md" },
+      "[site-url]#website": { "fact": "business/info.md" },
+      "[page-url]#webpage": { "section": "hero" },
+      "[page-url]#breadcrumb": { "section": "hero" }
     },
     "/platform/": {
-      "[site-url]#organization": {
-        "fact": "business/info.md"
-      },
-      "[page-url]#webpage": {
-        "section": "hero"
-      },
-      "[page-url]#product": {
-        "section": "feature-grid"
-      },
-      "[page-url]#breadcrumb": {
-        "section": "hero"
-      }
+      "[site-url]#organization": { "fact": "business/info.md" },
+      "[page-url]#product": { "section": "feature-grid" },
+      "[page-url]#webpage": { "section": "hero" },
+      "[page-url]#breadcrumb": { "section": "hero" }
     },
     "/about/": {
-      "[site-url]#organization": {
-        "fact": "business/info.md"
-      },
-      "[page-url]#webpage": {
-        "section": "company-story"
-      },
-      "[page-url]#breadcrumb": {
-        "section": "company-story"
-      }
+      "[site-url]#organization": { "fact": "business/info.md" },
+      "[page-url]#webpage": { "section": "company-story" },
+      "[page-url]#breadcrumb": { "section": "company-story" }
     },
     "/contact/": {
-      "[site-url]#organization": {
-        "fact": "business/info.md"
-      },
-      "[page-url]#webpage": {
-        "section": "contact-details"
-      },
-      "[page-url]#breadcrumb": {
-        "section": "contact-details"
-      }
+      "[site-url]#organization": { "fact": "business/info.md" },
+      "[page-url]#webpage": { "section": "contact-details" },
+      "[page-url]#breadcrumb": { "section": "contact-form" }
     }
   }
 }
@@ -1173,18 +707,19 @@ The block below is the only machine-read region of this document. Each route's `
 
 ## Implementation Notes
 
-1. Place one `<script type="application/ld+json">` holding the route's `@graph` in `<head>`.
-2. Keep the organization first in each `@graph`, then the entities that reference it.
-3. Never change the organization `@id` per page.
-4. JSON-encode every substituted value and validate with Google Rich Results Test or validator.schema.org before deploy.
-5. No FAQPage anywhere: FAQ rich results stopped 2026-05.
-6. No Review or AggregateRating: B2B review markup is avoided.
+1. **Self-contained pages:** each page emits one `@graph` with the Organization first, then the entities that reference it.
+2. **Consistent @id:** the Organization `@id` is always `[site-url]#organization`. Never vary it per page.
+3. **No LocalBusiness:** national scope uses `Organization` as the root entity. The business address is not marked up as a local entity.
+4. **No FAQPage:** FAQ rich results stopped 2026-05.
+5. **No Review or AggregateRating:** avoided for B2B.
+6. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`.
+7. **Validation:** after token substitution, JSON-encode values and validate with `JSON.parse()`, the [Google Rich Results Test](https://search.google.com/test/rich-results) and the [Schema.org Validator](https://validator.schema.org/).
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 9 national template types, 4 planned routes bound
+- **Deliverable:** schema recommendations for 9 national template types, 4 routes bound
 - **Next Skill:** dev-build-astro
-- **Related:** See `meta-mapping.md` for title, description and H1 values
-- **Notes:** The SOLUTION SoftwareApplication carries no `offers` because the business records hold no price. Google needs `offers.price` (or a rating) for a software rich result. Add `offers` once the pricing-tiers content has real prices in the business records.
+- **Related:** `meta-mapping.md` for title, description and H1 values
+- **Notes:** SoftwareApplication carries no `offers` until a price record exists. No `SearchAction` until site search exists.

@@ -360,7 +360,8 @@ describe('criterion 2: plan.json route rows', () => {
 
 		const home = plan.routes.find((r) => r.route === '/')!;
 		expect(home.status).toBe('live-and-planned');
-		expect(home.keyword).toBe('pest control');
+		const region = (phrases() as PhrasesFile & { market_regions?: { phrase: string; covers_all: boolean }[] }).market_regions?.[0];
+		expect(home.keyword).toBe(region?.covers_all === true ? region.phrase : phrases().homepage.term);
 
 		const about = plan.routes.find((r) => r.route === '/about')!;
 		expect(about.status).toBe('live-and-planned');

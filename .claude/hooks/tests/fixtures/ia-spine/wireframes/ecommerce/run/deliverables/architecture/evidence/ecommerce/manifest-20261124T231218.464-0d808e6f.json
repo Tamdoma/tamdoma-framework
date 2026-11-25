@@ -1,0 +1,144 @@
+{
+  "integration": "dataforseo",
+  "profile": "local",
+  "created": "2026-11-24T23:12:18.464Z",
+  "totals": {
+    "spent": 0,
+    "highest_single_cost": null,
+    "cost_state": "exact"
+  },
+  "tasks": [
+    {
+      "task": {
+        "url": "https://harney.com/products/japanese-sencha"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "b74ecc3d73ed1b24",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-b74ecc3d73ed1b24.json"
+    },
+    {
+      "task": {
+        "url": "https://rivalbros.com/products/sencha-green-tea"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "e4203892efde2122",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-e4203892efde2122.json"
+    },
+    {
+      "task": {
+        "url": "https://shop.sugimotousa.com/catalog/category/tea-by-type/sencha/"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9f2f2aa96326e289",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-9f2f2aa96326e289.json"
+    },
+    {
+      "task": {
+        "url": "https://denstea.com/collections/sencha-green-tea"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "9e3ce2cebeba5ae8",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-9e3ce2cebeba5ae8.json"
+    },
+    {
+      "task": {
+        "url": "https://senbirdtea.com/collections/sencha-green-tea"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "bacdd5a11c3394a2",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-bacdd5a11c3394a2.json"
+    },
+    {
+      "task": {
+        "url": "https://kettl.co/collections/sencha-green-tea"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "574f342ef7333dc7",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-574f342ef7333dc7.json"
+    },
+    {
+      "task": {
+        "url": "https://republicoftea.com/products/sencha-kyoto-full-leaf-loose-green-tea"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "6572063ac89f8b15",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-6572063ac89f8b15.json"
+    },
+    {
+      "task": {
+        "url": "https://rishi-tea.com/products/organic-sencha-green-tea"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "5eb444dc41bada4e",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-5eb444dc41bada4e.json"
+    },
+    {
+      "task": {
+        "url": "https://arborteas.com/products/organic-sencha-green-tea-html"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "28b540d88fe6a39a",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-28b540d88fe6a39a.json"
+    },
+    {
+      "task": {
+        "url": "https://fullleafteacompany.com/products/organic-sencha"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "8fafe839d24f2912",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-8fafe839d24f2912.json"
+    },
+    {
+      "task": {
+        "url": "https://kyotoyamasan-onlinestore.com/products/organic-senchagreentea-sencha80g"
+      },
+      "endpoint": "on_page/content_parsing/live",
+      "fingerprint": "52c9bdf720979813",
+      "state": "reused",
+      "cost": 0,
+      "attempts": [],
+      "reused": true,
+      "file": "content-parsing-52c9bdf720979813.json"
+    }
+  ]
+}

@@ -2,7 +2,7 @@ read:
   id: buffalo-new-york-united-states--mouse-exterminator-near-me
   query: mouse exterminator near me
   place: Buffalo,New York,United States
-usable_page1: 4
+usable_page1: 5
 routes:
   - /mice
   - /mice/buffalo-ny
@@ -263,6 +263,31 @@ digests:
         level: 2
         words: 13
     excerpt: FOR SAME OR NEXT-DAY SERVICE IN (Call Before Noon for Same-Day Service) Create an account to schedule online, pay your bill and more. Exterminate pests in Buffalo, NY, including cockroaches, ants, mosquitoes, rodents like rats and mice, plus stinging pests like hornets and wasps. Contact Orkin for p
+    flags:
+      question: true
+      steps: false
+      table: false
+      price: false
+    usable: true
+  - id: 6f61c6f1e24220e7
+    headings:
+      - id: 6f61c6f1e24220e7.1
+        text: 'Call us: 716-650-4630'
+        level: 1
+        words: 158
+      - id: 6f61c6f1e24220e7.2
+        text: CALL US ANY TIME AT 716-650-4630
+        level: 2
+        words: 136
+      - id: 6f61c6f1e24220e7.3
+        text: What Prices Do We Charge?
+        level: 2
+        words: 26
+      - id: 6f61c6f1e24220e7.4
+        text: 'Call us: 716-650-4630'
+        level: 1
+        words: 252
+    excerpt: Welcome! Buffalo Mouse Control is a full-service wildlife control company specializing in the permanent removal of mice, rats, and other rodents in Buffalo, New York. Call us at 716-650-4630 any time. Whether you have a problem with mice in your house, rats in your attic, or rodents scratching in th
     flags:
       question: true
       steps: false

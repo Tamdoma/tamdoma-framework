@@ -139,16 +139,13 @@ Read each route's view:
 bun .claude/skills/_shared/scripts/read-wireframes.ts --wireframes <wireframes_path> --route <route>
 ```
 
-The view's `template_type` picks the description format below. The **Target Keyword** is the view's `page_brief.evidence.read.query` when `page_brief` has a read, else `-`.
+The view's `template_type` picks the description format below. The **Target Keyword** is the page plan entry's `keyword` for the route (`page_plan_path`, stamped by `arch-create-ia/scripts/stamp-page-plan.ts`), `-` when that keyword is `-`.
 
 ### Title Tag Generation (P2)
 
-The SEO title names the page's main concepts and entities (for "botox summit nj": Botox and Summit, New Jersey), not necessarily as an exact match, and is persuasive.
+Write each title tag under the one title tag rule in `libraries/on-page-elements-guide.md` "Mapping Guidelines". Local slot values: the place is `City, ST` for a city or area keyword and the region words for a region keyword, and the commercial ending is one site-wide short call to action, chosen once and reused on every commercial page.
 
-**Title Guidelines:**
-- Brand at end with separator (` - ` or ` | `)
-- Unique per page
-- A page whose wireframe briefs ask it to report an outcome (form confirmation, form error, 404, unsubscribe) gets a title tag that states the outcome, because a form redirect loads a new page
+A page whose wireframe briefs ask it to report an outcome (form confirmation, form error, 404, unsubscribe) gets a title tag that states the outcome, because a form redirect loads a new page.
 
 ### Meta Description Generation (P3)
 

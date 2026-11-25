@@ -1,0 +1,17 @@
+{
+  "session_id": "58c74d1d-4025-44c1-bda4-85e220475102",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-2a58252d-claude-1000--home-ivan--akrogon-worktrees-framework-seo-targets-ia-keyword-3204c0aa-33f1-4c8c-9527-8f28447fa76b-scratchpad-ev-wf-buffalo-wireframes-buffalo-consumer/58c74d1d-4025-44c1-bda4-85e220475102.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "a20483e3-2b5e-49f8-a8dc-d69d89d56782",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-2",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/wireframe-cards-r1-b2.json"
+  },
+  "tool_use_id": "toolu_0126sMQ2G7Gnrnv68qeuFq5o"
+}

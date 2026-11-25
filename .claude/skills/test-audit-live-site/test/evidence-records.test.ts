@@ -77,13 +77,13 @@ describe('criterion 5: business-record values are rows with record paths; absent
 
 describe('criterion 5: route and office-service rows copy plan.json; one-office routes carry office-service ids', () => {
 	test('every plan route and service row is an evidence row', () => {
-		const run = writeRun({ packTasks: [] });
+		const planRoutes = defaultRoutes([]);
+		const run = writeRun({ packTasks: [], routes: planRoutes });
 		const doc = build(run);
 		const routes = doc.rows.filter((row) => row.kind === 'route');
-		const planRoutes = defaultRoutes([]);
 		expect(routes).toHaveLength(planRoutes.length);
 		const home = routes.find((row) => row.route === '/')!;
-		expect(home.keyword).toBe('pest control');
+		expect(home.keyword).toBe(planRoutes.find((row) => row.route === '/')!.keyword);
 		expect(home.status).toBe('planned-not-live');
 		const serviceRows = doc.rows.filter((row) => row.kind === 'office-service');
 		expect(serviceRows).toHaveLength(36);

@@ -1,11 +1,30 @@
 routes:
   - route: /
+    name: Home
+    type: CORE
+    page_type: HOME
+    keyword: inventory software
     page_role: home
   - route: /platform/
+    name: Platform
+    type: SOLUTION
+    page_type: SOLUTION
+    keyword: inventory management platform
+    tree_parent: /
     page_role: offering
     services:
       - inventory-management-platform
   - route: /about/
+    name: About
+    type: SECONDARY
+    page_type: ABOUT
+    keyword: about spine cloud systems
+    tree_parent: /
     page_role: utility
   - route: /contact/
+    name: Contact
+    type: CORE
+    page_type: CONTACT
+    keyword: contact spine cloud systems
+    tree_parent: /
     page_role: utility

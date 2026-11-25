@@ -8,7 +8,8 @@ status: final
 ## Sections
 
 1. hero
-2. local-area
-3. services-grid
-4. service-area-map
-5. cta-contact-form
+2. services-grid
+3. local-area
+4. trust-signals
+5. location-details
+6. cta-banner

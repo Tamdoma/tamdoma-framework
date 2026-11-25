@@ -51,6 +51,10 @@ pages:
     url: https://ecoservepest.com/services/rodent-control/buffalo-ny
   - id: 2e389ff86aa07938
     url: https://pestcontrolbuffalony.com/rodent-control/
+  - id: 6f61c6f1e24220e7
+    url: https://mousecontrol.org/Buffalo-NY.html
+  - id: c223040c1ebcddab
+    url: https://attic-rat.com/Buffalo-NY.php
   - id: 6afdcbe046f1ac36
     url: https://prostarpest.com/ant-control
   - id: da7e5508c5c6b3a7
@@ -226,6 +230,14 @@ index:
     read: buffalo-new-york-united-states--rodent-exterminator
     position: 16
     mark: competitor
+  - id: 6f61c6f1e24220e7
+    read: buffalo-new-york-united-states--rodent-exterminator
+    position: 18
+    mark: competitor
+  - id: c223040c1ebcddab
+    read: buffalo-new-york-united-states--rodent-exterminator
+    position: 19
+    mark: competitor
   - id: ea39a2088c2c28ee
     read: buffalo-new-york-united-states--ant-exterminator
     position: 2
@@ -394,6 +406,10 @@ index:
     read: buffalo-new-york-united-states--mouse-exterminator-near-me
     position: 8
     mark: competitor
+  - id: 6f61c6f1e24220e7
+    read: buffalo-new-york-united-states--mouse-exterminator-near-me
+    position: 9
+    mark: competitor
   - id: eaf520fc2b9b4a92
     read: buffalo-new-york-united-states--mouse-exterminator-near-me
     position: 11
@@ -493,6 +509,10 @@ index:
   - id: ad514057ee043123
     read: buffalo-new-york-united-states--rat-exterminator
     position: 7
+    mark: competitor
+  - id: c223040c1ebcddab
+    read: buffalo-new-york-united-states--rat-exterminator
+    position: 13
     mark: competitor
   - id: bc025591880c9653
     read: buffalo-new-york-united-states--rat-exterminator

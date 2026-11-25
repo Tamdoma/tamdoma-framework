@@ -20,7 +20,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.temp/schema-spine/site/",
-    "log_path": "/.spec/development/logs/dev-assemble-batch/2026-11-24-schema-spine-assembly-r1-b1.md"
+    "log_path": "/.spec/development/logs/dev-assemble-batch/2026-11-25-schema-spine-assembly-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -234,7 +234,7 @@
                 "@type": "City",
                 "name": "Harrison"
               },
-              "description": "Spine Plumbing Co clears slow and blocked drains for homes and shops in Harrison, Ohio, on a scheduled visit."
+              "description": "Scheduled drain cleaning from Spine Plumbing Co that clears blocked drains for Harrison homes and shops."
             }
           ],
           "token_values": {
@@ -262,7 +262,7 @@
             "service-name": "Drain Cleaning",
             "page-name": "Drain Cleaning",
             "service-description": "Scheduled drain cleaning that clears blockages and restores full pipe flow.",
-            "15-20-word-declarative-description": "Spine Plumbing Co clears slow and blocked drains for homes and shops in Harrison, Ohio, on a scheduled visit.",
+            "15-20-word-declarative-description": "Scheduled drain cleaning from Spine Plumbing Co that clears blocked drains for Harrison homes and shops.",
             "current-url": "https://spine.example.com/services/drain-cleaning/",
             "page-url": "https://spine.example.com/services/drain-cleaning/"
           },
@@ -287,7 +287,7 @@
         ],
         "schema_facts": {
           "route": "/thank-you/",
-          "template": "SECONDARY-NO-GEO",
+          "template": "SECONDARY-OTHER-NO-GEO",
           "graph": [
             {
               "@type": "Plumber",

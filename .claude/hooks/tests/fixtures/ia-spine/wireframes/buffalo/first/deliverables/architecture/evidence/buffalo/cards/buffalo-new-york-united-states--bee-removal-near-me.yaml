@@ -1,122 +1,127 @@
 read: buffalo-new-york-united-states--bee-removal-near-me
 call:
   use: sections
-  rationale: Five usable page-1 results and eight digests share clear stinging insect subjects (insect types, sting risk, when to call, hive removal, cost), enough to plan sections.
+  rationale: Five usable page-1 results. Most digests are bee and stinging-insect pages with shared subjects such as insect types, sting risk, when to call, hive removal and cost, so the digests show what the page should hold. One general pest page adds service-area and plan subjects.
 topics:
-  - topic: Stinging insect types around Buffalo
+  - topic: Types of bees and stinging insects
     service: bees
     heading_ids: [efffe5d74ef69b1d.3, 6b050b007343f89b.1, e3a0f7c6e3b233f7.1]
-    heading_directive: Name the bees, wasps and hornets readers usually confuse.
-    resolution_brief: Help the reader identify whether they have honeybees, carpenter bees, wasps, hornets or yellow jackets.
+    resolution_brief: How to tell honeybees, carpenter bees, yellow jackets, wasps and hornets apart.
     required_topics:
-      - Honeybees versus carpenter bees
-      - Wasps, hornets and yellow jackets
-      - Where each type nests
+      - Honeybees
+      - Carpenter bees
+      - Yellow jackets, wasps and hornets
+  - topic: Bee and wasp nests around homes
+    service: bees
+    heading_ids: [8c3d3f3e9f166335.1]
+    resolution_brief: Where bees and wasps build nests on a property and how nests grow through the season.
+    required_topics:
+      - Common nest locations
+      - Seasonal nest growth
   - topic: Sting risks and allergies
     service: bees
     heading_ids: [a46983bcb3aec739.1]
-    resolution_brief: Explain why a nest near the home is a safety risk, especially for allergic people, children and pets.
+    resolution_brief: Why a nest near the home is a danger to family and pets, especially for people with allergies.
     required_topics:
       - Allergic reactions
       - Risks to children and pets
-      - Defensive behavior near nests
+  - topic: What to do when you find a nest
+    service: bees
+    heading_ids: [efffe5d74ef69b1d.2]
+    resolution_brief: What a homeowner should and should not do on finding a bee or wasp nest.
+    required_topics:
+      - Keeping distance
+      - Why not to disturb the nest
   - topic: When to call for bee or wasp removal
     service: bees
-    heading_ids: [8c3d3f3e9f166335.2, efffe5d74ef69b1d.2]
-    resolution_brief: Help the reader decide what to do about a nest and when a professional is needed.
+    heading_ids: [8c3d3f3e9f166335.2, e3a0f7c6e3b233f7.3]
+    resolution_brief: Which situations call for a professional rather than waiting.
     required_topics:
-      - What to do on finding a nest
-      - Why not to disturb a nest yourself
-  - topic: How bee and wasp nests are removed
-    service: bees
-    heading_ids: [a46983bcb3aec739.2, a46983bcb3aec739.3, a46983bcb3aec739.6, efffe5d74ef69b1d.4, efffe5d74ef69b1d.5, b65d57b3e29958bf.1, 8c3d3f3e9f166335.1]
-    resolution_brief: Explain in general terms how nests are located and removed so the problem does not return.
-    required_topics:
-      - Species identification
-      - Treating the nest at the source
-      - Preventing return nesting
-  - topic: Benefits of professional bee control
+      - Nests near doors and play areas
+      - Nests inside walls
+  - topic: Why hire a professional for bee control
     service: bees
     heading_ids: [e3a0f7c6e3b233f7.2]
-    resolution_brief: Explain what professional removal gives the reader over DIY attempts.
+    resolution_brief: What professional bee control offers over DIY sprays.
     required_topics:
-      - Safety equipment and training
-      - Complete nest removal
-  - topic: Honeybee colony removal from buildings
+      - Safety equipment
+      - Treating the whole nest
+  - topic: Removing the hive at its source
     service: bees
-    heading_ids: [feafc25e09609f5a.1]
-    resolution_brief: Explain what happens when honeybees settle inside walls or upper floors of a building.
+    heading_ids: [a46983bcb3aec739.2, a46983bcb3aec739.3, feafc25e09609f5a.1]
+    resolution_brief: Why the hive itself must be found and removed or treated to stop bees returning.
     required_topics:
-      - Colonies inside structures
-      - Why honeybees need careful handling
-  - topic: Bee removal cost
+      - Locating the hive
+      - Honeybee colonies in buildings
+      - Preventing return
+  - topic: Bee and wasp removal cost
     service: bees
     heading_ids: [b65d57b3e29958bf.2]
-    resolution_brief: Resolve what drives the cost of bee or wasp removal.
+    resolution_brief: What bee or wasp removal costs and what drives the price.
     required_topics:
-      - Factors that affect price
-      - What a removal visit includes
-  - topic: Free quotes
+      - Price factors
+      - What a visit includes
+  - topic: Seasonal and local conditions in Buffalo
     service: bees
-    heading_ids: [efffe5d74ef69b1d.6, a46983bcb3aec739.5]
-    resolution_brief: Resolve whether the reader can get a quote before committing.
-    required_topics:
-      - Quote or consultation policy
-  - topic: Seasonal and local nesting patterns
-    service: bees
-    heading_ids: [373f2ffe9fe9bef7.12]
-    resolution_brief: Explain when stinging insects are most active locally and how older wood-frame homes affect nesting.
+    heading_ids: [b65d57b3e29958bf.1, 373f2ffe9fe9bef7.12]
+    resolution_brief: How Buffalo's seasons and older wood-frame houses shape stinging insect problems.
     required_topics:
       - Seasonal activity
-      - Older wood-frame homes and nesting
-  - topic: Bee removal questions
+      - Older wood-frame houses
+  - topic: Preparing for treatment
+    service: bees
+    heading_ids: [6b050b007343f89b.1]
+    resolution_brief: How a homeowner prepares the property before a bee treatment visit.
+    required_topics:
+      - Steps before the visit
+  - topic: Bee removal FAQ
     service: bees
     heading_ids: [b65d57b3e29958bf.3, 373f2ffe9fe9bef7.28]
-    resolution_brief: Answer the common questions people ask about bee and wasp removal.
+    resolution_brief: Answers to the common questions searchers ask about bee and wasp removal.
     required_topics:
-      - Whether bees can be relocated
       - How long removal takes
-  - topic: Hours and response times
-    service: bees
-    heading_ids: [e3a0f7c6e3b233f7.3, 373f2ffe9fe9bef7.3]
-    resolution_brief: Resolve how quickly the reader can get help with an active nest.
+      - Whether bees come back
+  - topic: Local ownership and experience
+    heading_ids: [a46983bcb3aec739.4, efffe5d74ef69b1d.4]
+    resolution_brief: Who runs the business and how long it has worked locally.
+    required_topics:
+      - Ownership
+      - Years in the area
+  - topic: Free quotes
+    heading_ids: [a46983bcb3aec739.5, efffe5d74ef69b1d.6]
+    resolution_brief: Whether a quote or consultation costs anything and how to get one.
+    required_topics:
+      - Whether quotes are free
+      - How to request one
+  - topic: Same-day service
+    heading_ids: [373f2ffe9fe9bef7.3]
+    resolution_brief: How quickly a stinging insect problem can be seen to.
     required_topics:
       - Same-day availability
-      - Business hours
-  - topic: Ownership and local roots
-    service: bees
-    heading_ids: [a46983bcb3aec739.4, 373f2ffe9fe9bef7.2]
-    resolution_brief: Resolve who the reader would be hiring and where they are based.
-    required_topics:
-      - Local presence
-      - Experience
-  - topic: Customer reviews
-    service: bees
-    heading_ids: [feafc25e09609f5a.2, feafc25e09609f5a.3, feafc25e09609f5a.4, feafc25e09609f5a.5, 373f2ffe9fe9bef7.5]
-    resolution_brief: Show the reader what past customers say about bee removal service.
-    required_topics:
-      - Customer testimonials
   - topic: Property types served
-    service: bees
     heading_ids: [efffe5d74ef69b1d.1, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.27]
-    resolution_brief: Resolve whether the reader's property type is covered.
+    resolution_brief: Which kinds of properties bee control covers.
     required_topics:
       - Homes
       - Businesses and commercial properties
-  - topic: Protection plans
-    service: bees
-    heading_ids: [373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.18]
-    resolution_brief: Resolve whether recurring protection is available beyond a one-time removal.
+  - topic: Ongoing protection plans
+    heading_ids: [373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15]
+    resolution_brief: Whether recurring plans that include stinging insects exist and what they cover.
     required_topics:
-      - Recurring visit options
-  - topic: Other pests commonly treated in Buffalo
-    heading_ids: [373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11]
-    resolution_brief: Show the reader the other pest problems common in the area.
+      - What a plan covers
+  - topic: Other pests treated
+    heading_ids: [373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.8, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11]
+    resolution_brief: Which other pests a searcher can get help with besides bees.
     required_topics:
-      - Common local pests
-  - topic: Bee removal service area
-    service: bees
-    heading_ids: [373f2ffe9fe9bef7.1]
-    resolution_brief: Resolve whether the reader's town is within reach.
+      - Other insects and rodents covered
+  - topic: Customer reviews
+    heading_ids: [feafc25e09609f5a.2, feafc25e09609f5a.3, feafc25e09609f5a.4, feafc25e09609f5a.5, 373f2ffe9fe9bef7.5]
+    resolution_brief: What past customers say about bee removal work.
     required_topics:
-      - Buffalo and Western New York towns covered
+      - Customer quotes
+  - topic: Service area across Western New York
+    heading_ids: [e3a0f7c6e3b233f7.1, efffe5d74ef69b1d.5, a46983bcb3aec739.6, 373f2ffe9fe9bef7.2]
+    resolution_brief: Which towns around Buffalo and Western New York are covered.
+    required_topics:
+      - Buffalo neighbourhoods
+      - Nearby towns

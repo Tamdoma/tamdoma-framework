@@ -46,7 +46,7 @@ routes:
     name: Sencha 100 g
     type: PRODUCT
     page_type: PRODUCT
-    keyword: sencha 100g
+    keyword: sencha 100 g
     tree_parent: /shop/sencha
     page_role: offering
   - route: /shop/matcha
@@ -92,7 +92,7 @@ routes:
     name: Assam 100 g
     type: PRODUCT
     page_type: PRODUCT
-    keyword: assam 100g
+    keyword: assam 100 g
     tree_parent: /shop/assam
     page_role: offering
   - route: /shop/earl-grey
@@ -109,10 +109,17 @@ routes:
     reads:
       - united-states--earl-gray-black-tea
   - route: /about
-    name: Our Story
+    name: About
     type: CUSTOM
     page_type: CUSTOM
     keyword: about fernhollow tea
+    tree_parent: /
+    page_role: utility
+  - route: /contact
+    name: Contact
+    type: SECONDARY
+    page_type: SECONDARY
+    keyword: contact fernhollow tea
     tree_parent: /
     page_role: utility
   - route: /cart
@@ -136,25 +143,18 @@ routes:
     keyword: fernhollow tea order tracking
     tree_parent: /
     page_role: functional
-  - route: /contact
-    name: Contact
-    type: SECONDARY
-    page_type: SECONDARY
-    keyword: contact fernhollow tea
-    tree_parent: /
-    page_role: utility
   - route: /shipping
     name: Shipping
     type: SECONDARY
     page_type: SECONDARY
-    keyword: fernhollow tea shipping
+    keyword: fernhollow tea shipping policy
     tree_parent: /
     page_role: utility
   - route: /returns
     name: Returns
     type: SECONDARY
     page_type: SECONDARY
-    keyword: fernhollow tea returns
+    keyword: fernhollow tea return policy
     tree_parent: /
     page_role: utility
   - route: /privacy

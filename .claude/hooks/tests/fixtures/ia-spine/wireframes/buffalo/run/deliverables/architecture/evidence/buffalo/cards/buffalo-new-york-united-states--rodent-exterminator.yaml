@@ -1,216 +1,184 @@
 read: buffalo-new-york-united-states--rodent-exterminator
 call:
   use: sections
-  rationale: Four usable page-1 results and six digests with real rodent-specific structure. Several pages share clear subjects such as warning signs, rodent types, Buffalo housing and weather conditions, entry points, the control process and cost, so the headings show what these pages should hold.
+  rationale: Eight usable digests and four usable page-1 results give a clear subject spread. Several pages share headings on signs of activity, rodent types, Buffalo housing and weather, entry points, the control process and cost, so the digests show what these pages should hold.
 topics:
-  - topic: Rodent control overview
+  - topic: What rodent control covers
     service: rodents
-    heading_ids: [2e389ff86aa07938.1, 3f67aa69d95783fd.1, 3f67aa69d95783fd.4, 426cb99d4d9077a9.1, ad514057ee043123.3, ad514057ee043123.6]
-    resolution_brief: Explain what rodent control covers for a Buffalo property, from finding the problem to removing rodents and keeping them out.
+    heading_ids: [2e389ff86aa07938.1, 3f67aa69d95783fd.1, 3f67aa69d95783fd.4, 426cb99d4d9077a9.1, c223040c1ebcddab.1, c223040c1ebcddab.2, ad514057ee043123.6, e03b96a4aa8e0036.1]
+    resolution_brief: The searcher wants to know what rodent control means for a home with mice or rats and why it needs more than a quick fix.
     required_topics:
-      - Mice and rats as the main targets
-      - Removal versus long-term prevention
-      - What a searcher should expect from a rodent control visit
-  - topic: Risks of leaving a rodent problem untreated
-    service: rodents
-    heading_ids: [e03b96a4aa8e0036.1]
-    resolution_brief: Explain why a rodent problem should be handled early and what damage and health risks it brings.
-    required_topics:
-      - Property damage such as chewed wiring and insulation
-      - Food and surface contamination
-      - How fast rodent populations grow
-  - topic: Signs of rodent activity
+      - Mice and rats as the main problem
+      - Removal plus prevention as the goal
+      - Damage and contamination risks
+  - topic: Signs of a rodent infestation
     service: rodents
     heading_ids: [2e389ff86aa07938.3, 2e389ff86aa07938.16, 426cb99d4d9077a9.8, e03b96a4aa8e0036.5]
-    heading_directive: Frame the heading around the signs that tell a homeowner they have rodents.
-    resolution_brief: Help the searcher tell whether they have rodents and when the signs mean it is time to call a professional.
+    heading_directive: Frame the heading around warning signs a homeowner can spot.
+    resolution_brief: The searcher wants to tell whether they have rodents and when the signs mean it is time to call a professional.
     required_topics:
-      - Droppings, gnaw marks and grease trails
-      - Noises in walls, ceilings and attics
-      - Nests and odors
-      - When signs point to an established infestation
+      - Droppings and gnaw marks
+      - Noises in walls, attic or ceilings
+      - Nesting material and grease marks
+      - When signs call for professional help
   - topic: Identifying the rodent species
     service: rodents
-    heading_ids: [2e389ff86aa07938.2, 426cb99d4d9077a9.9, 426cb99d4d9077a9.10, 426cb99d4d9077a9.11, 426cb99d4d9077a9.12, 426cb99d4d9077a9.38]
-    resolution_brief: Help the searcher work out which rodent they are dealing with and why the species changes the approach.
+    heading_ids: [2e389ff86aa07938.2, 426cb99d4d9077a9.9, 426cb99d4d9077a9.10, 426cb99d4d9077a9.11, 426cb99d4d9077a9.12, 426cb99d4d9077a9.38, 426cb99d4d9077a9.39]
+    resolution_brief: The searcher wants to know which rodent they are dealing with and how that changes the problem.
     required_topics:
       - House mice
       - Norway rats and roof rats
-      - Voles and moles outdoors
-      - Why identification matters before treatment
-  - topic: Buffalo housing and local conditions that invite rodents
+      - Voles and moles in the yard
+      - Whether lawn tunnels mean rodents indoors
+  - topic: Buffalo housing and rodent problems
     service: rodents
-    heading_ids: [2e389ff86aa07938.4, 2e389ff86aa07938.13, 426cb99d4d9077a9.2, 426cb99d4d9077a9.3, 426cb99d4d9077a9.4, 426cb99d4d9077a9.5, 426cb99d4d9077a9.6, 426cb99d4d9077a9.37, 426cb99d4d9077a9.40]
-    resolution_brief: Explain why Buffalo homes are prone to rodent problems, tied to the local housing stock and climate.
+    heading_ids: [2e389ff86aa07938.4, 2e389ff86aa07938.13, 426cb99d4d9077a9.2, 426cb99d4d9077a9.3, 426cb99d4d9077a9.4, 426cb99d4d9077a9.5, 426cb99d4d9077a9.6, 426cb99d4d9077a9.37]
+    resolution_brief: The searcher wants to understand why Buffalo homes, especially older ones, keep getting rodents.
     required_topics:
-      - Older homes and basements
-      - Balloon frame walls that let rodents travel between floors
+      - Historic housing stock and basements
+      - Balloon-frame walls as travel routes
       - Freeze-thaw damage to foundations
-      - Gaps common in postwar construction
+      - Gaps common in postwar homes
   - topic: Seasonal rodent activity in Buffalo
     service: rodents
-    heading_ids: [2e389ff86aa07938.5, 2e389ff86aa07938.12, 426cb99d4d9077a9.32, 426cb99d4d9077a9.36]
-    resolution_brief: Explain when rodent activity peaks in Buffalo and how the weather drives rodents indoors.
+    heading_ids: [2e389ff86aa07938.5, 2e389ff86aa07938.12, 426cb99d4d9077a9.32, 426cb99d4d9077a9.36, 426cb99d4d9077a9.40]
+    resolution_brief: The searcher wants to know when rodents move indoors and how Buffalo weather drives it.
     required_topics:
-      - Fall movement indoors as temperatures drop
-      - Winter activity inside homes
-      - Best time of year to address rodents
-  - topic: Entry points and sealing them
+      - Fall movement indoors
+      - Winter cold and shelter seeking
+      - Best timing for control work
+  - topic: Entry points and sealing gaps
     service: rodents
     heading_ids: [2e389ff86aa07938.6, 2e389ff86aa07938.9, 2e389ff86aa07938.10]
-    heading_directive: Point the heading at where rodents get in and why closing those gaps matters.
-    resolution_brief: Show the searcher where rodents get into a property and why sealing those gaps prevents repeat problems.
+    resolution_brief: The searcher wants to know where rodents get in and why closing those gaps stops repeat problems.
     required_topics:
-      - Common entry points around foundations, vents, pipes and rooflines
-      - How small a gap a mouse or rat can use
-      - Why sealing gaps stops repeat infestations
-  - topic: Where rodents hide in and around a home
+      - Common entry points around a property
+      - How small a gap rodents use
+      - Why sealing prevents return problems
+  - topic: Where rodents hide inside homes
     service: rodents
-    heading_ids: [426cb99d4d9077a9.16, 426cb99d4d9077a9.39]
-    resolution_brief: Explain the parts of a home and yard where rodents nest and travel, and whether outdoor signs mean an indoor problem.
+    heading_ids: [426cb99d4d9077a9.16]
+    resolution_brief: The searcher wants to know which parts of a home rodents usually nest in.
     required_topics:
-      - Attics, wall voids and basements
-      - Crawl spaces and garages
-      - Lawn tunnels and what they indicate
-  - topic: Rodent control process steps
+      - Attics
+      - Wall voids
+      - Basements and crawl spaces
+  - topic: How the rodent control process works
     service: rodents
-    heading_ids: [e03b96a4aa8e0036.2, 426cb99d4d9077a9.18, 426cb99d4d9077a9.19, 426cb99d4d9077a9.20, 426cb99d4d9077a9.21]
-    resolution_brief: Walk the searcher through the general stages of professional rodent control so they know what happens and in what order.
+    heading_ids: [426cb99d4d9077a9.13, 426cb99d4d9077a9.14, 426cb99d4d9077a9.15, 426cb99d4d9077a9.18, 426cb99d4d9077a9.19, 426cb99d4d9077a9.20, 426cb99d4d9077a9.21, e03b96a4aa8e0036.2]
+    heading_directive: Present the process as ordered steps.
+    resolution_brief: The searcher wants to know what typically happens from first contact to a rodent-free home.
     required_topics:
-      - First contact
       - Inspection
       - Trapping and removal
-      - Exclusion, cleanup and restoration
-  - topic: Exclusion compared with bait-only control
+      - Exclusion and proofing
+      - Cleanup and restoration
+  - topic: Exclusion compared with bait alone
     service: rodents
     heading_ids: [426cb99d4d9077a9.33]
-    resolution_brief: Explain why baiting alone tends to fail and how combining removal with exclusion addresses the cause.
+    resolution_brief: The searcher wants to know why baiting by itself often fails and what exclusion adds.
     required_topics:
-      - Limits of bait on its own
-      - Why rodents return when gaps stay open
-      - How exclusion and removal work together
-  - topic: Cost of rodent control
+      - Limits of bait-only treatment
+      - Why sealing entry points lasts longer
+  - topic: Exclusion included in the plan
     service: rodents
-    heading_ids: [426cb99d4d9077a9.22]
-    resolution_brief: Explain what drives the cost of rodent control so the searcher can judge a quote.
+    heading_ids: [426cb99d4d9077a9.25]
+    resolution_brief: The searcher wants to know whether sealing entry points is part of the plan or an added cost.
     required_topics:
-      - Infestation size and species
-      - Amount of exclusion work needed
-      - Cleanup and restoration needs
-  - topic: Preparing for rodent control service
+      - Whether exclusion is part of the plan
+  - topic: Inspection before treatment
     service: rodents
-    heading_ids: [2e389ff86aa07938.14]
-    resolution_brief: Tell the searcher what to do before a rodent control visit.
-    required_topics:
-      - Clearing access to basements, attics and problem areas
-      - Storing food securely
-      - Noting where activity was seen
-  - topic: Pet and family safety during rodent control
-    service: rodents
-    heading_ids: [2e389ff86aa07938.15]
-    resolution_brief: Answer whether rodent control can be done safely around children and pets, and what precautions apply.
-    required_topics:
-      - Placement of traps and bait out of reach
-      - Precautions for households with pets and children
-  - topic: Common rodent control questions
-    service: rodents
-    heading_ids: [2e389ff86aa07938.8]
-    resolution_brief: Answer the questions Buffalo searchers commonly ask about rodent problems and their control.
-    required_topics:
-      - How long rodent control takes
-      - Whether rodents come back
-      - What a homeowner can do on their own
-  - topic: Rodent inspection service
-    service: rodents
-    heading_ids: [426cb99d4d9077a9.13, 426cb99d4d9077a9.23]
-    resolution_brief: Address whether an inspection comes before any treatment and what the searcher learns from it.
+    heading_ids: [426cb99d4d9077a9.23]
+    resolution_brief: The searcher wants to know whether findings are explained before any work starts.
     required_topics:
       - Inspection before treatment
-      - Findings explained to the customer
-  - topic: Rodent trapping and removal service
-    service: rodents
-    heading_ids: [426cb99d4d9077a9.14]
-    resolution_brief: Address how trapping and removal of rodents is handled.
-    required_topics:
-      - Trapping approach
-      - Removal of trapped rodents
-  - topic: Rodent exclusion and proofing service
-    service: rodents
-    heading_ids: [426cb99d4d9077a9.15, 426cb99d4d9077a9.25]
-    resolution_brief: Address whether exclusion and proofing work is part of the rodent control offered.
-    required_topics:
-      - Sealing entry points
-      - Exclusion as part of the plan
-  - topic: Rodent cleanup and restoration
+      - Findings explained first
+  - topic: Approach built for Buffalo homes
     service: rodents
     heading_ids: [426cb99d4d9077a9.24]
-    resolution_brief: Address whether cleanup and repair after rodents is available, including work suited to older Buffalo homes.
+    resolution_brief: The searcher wants to know whether the work is planned around local housing types.
     required_topics:
-      - Cleanup of droppings and nesting material
-      - Repairs suited to older housing stock
-  - topic: Emergency rodent removal availability
+      - Approach suited to local housing stock
+  - topic: Rodent control cost
+    service: rodents
+    heading_ids: [426cb99d4d9077a9.22, 6f61c6f1e24220e7.3, c223040c1ebcddab.3]
+    resolution_brief: The searcher wants to know what drives the cost of rodent control.
+    required_topics:
+      - Factors that change the price
+      - Inspection, removal and exclusion as cost parts
+  - topic: Free estimates
+    heading_ids: [426cb99d4d9077a9.26, 3f67aa69d95783fd.3, ad514057ee043123.5]
+    resolution_brief: The searcher wants to know whether an estimate or consultation costs anything.
+    required_topics:
+      - Estimate or consultation terms
+  - topic: Emergency and after-hours availability
     service: rodents
     heading_ids: [426cb99d4d9077a9.17, 426cb99d4d9077a9.27]
-    resolution_brief: Address whether urgent or after-hours rodent removal is available.
+    resolution_brief: The searcher wants to know whether help is available urgently or outside normal hours.
     required_topics:
-      - Urgent situations
-      - Availability hours
-  - topic: Free estimates and consultations
+      - Emergency availability
+      - Hours of service
+  - topic: Pet- and family-safe methods
     service: rodents
-    heading_ids: [426cb99d4d9077a9.26, 3f67aa69d95783fd.3, ad514057ee043123.5]
-    resolution_brief: Address whether an estimate or consultation is free and without obligation.
+    heading_ids: [2e389ff86aa07938.15, 426cb99d4d9077a9.29]
+    resolution_brief: The searcher wants to know whether the methods used are safe around children and pets.
     required_topics:
-      - Estimate terms
-      - How to request one
-  - topic: Licensing and insurance
+      - Safety of methods around pets
+      - Safety around children
+  - topic: Licensed and insured technicians
     heading_ids: [426cb99d4d9077a9.28]
-    resolution_brief: Address whether the technicians are licensed and insured.
+    resolution_brief: The searcher wants to know whether the technicians are licensed and insured.
     required_topics:
       - Licensing
       - Insurance
-  - topic: Pet- and family-conscious treatment methods
-    service: rodents
-    heading_ids: [426cb99d4d9077a9.29]
-    resolution_brief: Address whether the treatment methods used take pets and family members into account.
-    required_topics:
-      - Methods used around pets and children
   - topic: Satisfaction guarantee
     heading_ids: [426cb99d4d9077a9.30]
-    resolution_brief: Address whether the work comes with a guarantee and what it covers.
+    resolution_brief: The searcher wants to know what happens if the problem is not solved.
     required_topics:
       - Guarantee terms
   - topic: Local rodent control team
-    service: rodents
-    heading_ids: [2e389ff86aa07938.7, 426cb99d4d9077a9.7, 426cb99d4d9077a9.31, 3f67aa69d95783fd.2, ad514057ee043123.2, e03b96a4aa8e0036.3]
-    resolution_brief: Address who the searcher would be working with and why a local provider matters for a Buffalo rodent problem.
+    heading_ids: [426cb99d4d9077a9.7, 426cb99d4d9077a9.31, 2e389ff86aa07938.7, ad514057ee043123.2, 3f67aa69d95783fd.2, e03b96a4aa8e0036.3]
+    resolution_brief: The searcher wants to know who will do the work and why a local team matters.
     required_topics:
       - Who the team is
       - Local focus
       - Reasons to choose this provider
-  - topic: Property types served
-    service: rodents
-    heading_ids: [ad514057ee043123.1]
-    resolution_brief: Address whether homes, apartments and businesses are all covered.
+  - topic: Homes and businesses served
+    heading_ids: [ad514057ee043123.1, ad514057ee043123.3]
+    resolution_brief: The searcher wants to know whether their property type, home or business, is covered.
     required_topics:
       - Residential properties
       - Commercial properties
-  - topic: Rodent control service area
-    service: rodents
+  - topic: Service area around Buffalo
     heading_ids: [2e389ff86aa07938.11, 426cb99d4d9077a9.34, 426cb99d4d9077a9.35]
-    resolution_brief: Address which parts of Buffalo and the surrounding communities are covered.
+    resolution_brief: The searcher wants to know whether their town or neighbourhood is covered.
     required_topics:
-      - Buffalo neighborhoods
-      - Surrounding towns and suburbs
-  - topic: Customer reviews
+      - Buffalo neighbourhoods
+      - Surrounding communities
+  - topic: How to prepare for rodent control
     service: rodents
+    heading_ids: [2e389ff86aa07938.14]
+    resolution_brief: The searcher wants to know what to do before a technician arrives.
+    required_topics:
+      - Clearing access to problem areas
+      - Storing food securely
+      - Noting where activity was seen
+  - topic: Rodent control questions
+    service: rodents
+    heading_ids: [2e389ff86aa07938.8]
+    resolution_brief: The searcher wants quick answers to the common questions about dealing with rodents.
+    required_topics:
+      - How long removal takes
+      - Whether rodents come back
+      - Health risks of rodents
+  - topic: Customer stories
     heading_ids: [e03b96a4aa8e0036.4]
-    resolution_brief: Show what local customers say about their rodent control experience.
+    resolution_brief: The searcher wants to hear from neighbours who had rodent problems.
     required_topics:
-      - Reviews from Buffalo-area customers
-  - topic: How to book rodent control
-    service: rodents
-    heading_ids: [ad514057ee043123.4, d229a9e39399c628.1, d229a9e39399c628.2, d229a9e39399c628.3]
-    resolution_brief: Tell the searcher how to get in touch and start service.
+      - Customer experiences
+  - topic: Contacting a rodent exterminator
+    heading_ids: [6f61c6f1e24220e7.1, 6f61c6f1e24220e7.2, 6f61c6f1e24220e7.4, d229a9e39399c628.1, d229a9e39399c628.2, d229a9e39399c628.3, ad514057ee043123.4]
+    resolution_brief: The searcher wants to know how to reach someone and get started.
     required_topics:
-      - Contact options
+      - How to make contact
       - What happens after the first call

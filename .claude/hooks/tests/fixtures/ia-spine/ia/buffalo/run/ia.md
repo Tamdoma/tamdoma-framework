@@ -1,5 +1,5 @@
 ---
-created: 2026-11-17
+created: 2026-11-24
 skill: arch-create-ia
 business-type: PLB
 status: draft
@@ -22,10 +22,10 @@ project: buffalo
 
 ## Page Hierarchy
 
-Three offices in different towns (Buffalo, Niagara Falls, Sanborn). Each town has a landing page, one city service page per service and the shared `/<service>` hubs. Geo pages sit under their office landing page.
+Three offices in three different towns (Buffalo, Niagara Falls, Sanborn). Each town has a landing page, one city service page per service, and the geo pages its records list. Each service has one `/<service>` hub.
 
 ```
-🏠 Home | / | HOME | CUSTOM | "pest control"
+🏠 Home | / | HOME | CUSTOM | "pest control western new york"
 ├── 📂 Locations | /locations | CUSTOM | CUSTOM | -
 │   ├── 📍 Buffalo NY | /locations/buffalo-ny | LOCATION | LOCATION | "pest control buffalo"
 │   │   ├── 📍 Alden | /locations/buffalo-ny/alden | SERVICE-AREA | SERVICE-AREA | "pest control alden"
@@ -55,52 +55,52 @@ Three offices in different towns (Buffalo, Niagara Falls, Sanborn). Each town ha
 │       ├── 📍 Getzville | /locations/sanborn-ny/getzville | SERVICE-AREA | SERVICE-AREA | "pest control getzville"
 │       ├── 📍 Lockport | /locations/sanborn-ny/lockport | SERVICE-AREA | SERVICE-AREA | "pest control lockport"
 │       └── 📍 Wheatfield | /locations/sanborn-ny/wheatfield | SERVICE-AREA | SERVICE-AREA | "pest control wheatfield"
-├── 📂 Services | /services | CUSTOM | CUSTOM | "exterminator services"
-│   ├── 🔧 Bed Bug Exterminator | /bed-bugs | SERVICE | SERVICE | "bed bug exterminator"
+├── 📂 Services | /services | CUSTOM | CUSTOM | "pest control services"
+│   ├── 🔧 Bed Bug Exterminator | /bed-bugs | SERVICE | SERVICE | "bed bug exterminator western new york"
 │   │   ├── 🔧 Bed Bug Exterminator in Buffalo | /bed-bugs/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bed bug exterminator buffalo"
 │   │   ├── 🔧 Bed Bug Exterminator in Niagara Falls | /bed-bugs/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bed bug exterminator niagara falls"
 │   │   └── 🔧 Bed Bug Exterminator in Sanborn | /bed-bugs/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bed bug exterminator sanborn"
-│   ├── 🔧 Rodent Control | /rodents | SERVICE | SERVICE | "rodent exterminator"
+│   ├── 🔧 Rodent Control | /rodents | SERVICE | SERVICE | "rodent exterminator western new york"
 │   │   ├── 🔧 Rodent Control in Buffalo | /rodents/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rodent exterminator buffalo"
-│   │   ├── 🔧 Rodent Control in Niagara Falls | /rodents/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rodent control near me niagara falls"
-│   │   └── 🔧 Rodent Control in Sanborn | /rodents/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rodent control near me sanborn"
-│   ├── 🔧 Ant Control | /ants | SERVICE | SERVICE | "ant exterminator"
+│   │   ├── 🔧 Rodent Control in Niagara Falls | /rodents/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rodent exterminator niagara falls"
+│   │   └── 🔧 Rodent Control in Sanborn | /rodents/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rodent exterminator sanborn"
+│   ├── 🔧 Ant Control | /ants | SERVICE | SERVICE | "ant exterminator western new york"
 │   │   ├── 🔧 Ant Control in Buffalo | /ants/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator buffalo"
-│   │   ├── 🔧 Ant Control in Niagara Falls | /ants/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator near me niagara falls"
-│   │   └── 🔧 Ant Control in Sanborn | /ants/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator near me sanborn"
-│   ├── 🔧 Bee Removal | /bees | SERVICE | SERVICE | "bee removal near me"
-│   │   ├── 🔧 Bee Removal in Buffalo | /bees/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee removal near me buffalo"
-│   │   ├── 🔧 Bee Removal in Niagara Falls | /bees/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee removal near me niagara falls"
-│   │   └── 🔧 Bee Removal in Sanborn | /bees/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee removal near me sanborn"
-│   ├── 🔧 Cockroach Exterminator | /cockroaches | SERVICE | SERVICE | "cockroach exterminator"
+│   │   ├── 🔧 Ant Control in Niagara Falls | /ants/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator niagara falls"
+│   │   └── 🔧 Ant Control in Sanborn | /ants/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "ant exterminator sanborn"
+│   ├── 🔧 Bee Removal | /bees | SERVICE | SERVICE | "bee exterminator western new york"
+│   │   ├── 🔧 Bee Removal in Buffalo | /bees/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee exterminator buffalo"
+│   │   ├── 🔧 Bee Removal in Niagara Falls | /bees/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee exterminator niagara falls"
+│   │   └── 🔧 Bee Removal in Sanborn | /bees/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "bee exterminator sanborn"
+│   ├── 🔧 Cockroach Exterminator | /cockroaches | SERVICE | SERVICE | "cockroach exterminator western new york"
 │   │   ├── 🔧 Cockroach Exterminator in Buffalo | /cockroaches/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "cockroach exterminator buffalo"
 │   │   ├── 🔧 Cockroach Exterminator in Niagara Falls | /cockroaches/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "cockroach exterminator niagara falls"
 │   │   └── 🔧 Cockroach Exterminator in Sanborn | /cockroaches/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "cockroach exterminator sanborn"
-│   ├── 🔧 Wasp Removal | /wasps | SERVICE | SERVICE | "wasp exterminator"
+│   ├── 🔧 Wasp Removal | /wasps | SERVICE | SERVICE | "wasp exterminator western new york"
 │   │   ├── 🔧 Wasp Removal in Buffalo | /wasps/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "wasp exterminator buffalo"
 │   │   ├── 🔧 Wasp Removal in Niagara Falls | /wasps/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "wasp exterminator niagara falls"
-│   │   └── 🔧 Wasp Removal in Sanborn | /wasps/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "wasp exterminator near me sanborn"
-│   ├── 🔧 Mouse Control | /mice | SERVICE | SERVICE | "mouse exterminator near me"
-│   │   ├── 🔧 Mouse Control in Buffalo | /mice/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mouse exterminator near me buffalo"
-│   │   ├── 🔧 Mouse Control in Niagara Falls | /mice/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mouse exterminator near me niagara falls"
-│   │   └── 🔧 Mouse Control in Sanborn | /mice/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mouse exterminator near me sanborn"
-│   ├── 🔧 Mosquito Exterminator | /mosquitoes | SERVICE | SERVICE | "mosquito control near me"
-│   │   ├── 🔧 Mosquito Exterminator in Buffalo | /mosquitoes/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mosquito control near me buffalo"
-│   │   ├── 🔧 Mosquito Exterminator in Niagara Falls | /mosquitoes/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mosquito control near me niagara falls"
-│   │   └── 🔧 Mosquito Exterminator in Sanborn | /mosquitoes/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mosquito control near me sanborn"
-│   ├── 🔧 Rat Exterminator | /rats | SERVICE | SERVICE | "rat exterminator"
+│   │   └── 🔧 Wasp Removal in Sanborn | /wasps/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "wasp exterminator sanborn"
+│   ├── 🔧 Mouse Control | /mice | SERVICE | SERVICE | "mouse exterminator western new york"
+│   │   ├── 🔧 Mouse Control in Buffalo | /mice/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mouse exterminator buffalo"
+│   │   ├── 🔧 Mouse Control in Niagara Falls | /mice/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mouse exterminator niagara falls"
+│   │   └── 🔧 Mouse Control in Sanborn | /mice/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mouse exterminator sanborn"
+│   ├── 🔧 Mosquito Exterminator | /mosquitoes | SERVICE | SERVICE | "mosquito exterminator western new york"
+│   │   ├── 🔧 Mosquito Exterminator in Buffalo | /mosquitoes/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mosquito exterminator buffalo"
+│   │   ├── 🔧 Mosquito Exterminator in Niagara Falls | /mosquitoes/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mosquito exterminator niagara falls"
+│   │   └── 🔧 Mosquito Exterminator in Sanborn | /mosquitoes/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "mosquito exterminator sanborn"
+│   ├── 🔧 Rat Exterminator | /rats | SERVICE | SERVICE | "rat exterminator western new york"
 │   │   ├── 🔧 Rat Exterminator in Buffalo | /rats/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rat exterminator buffalo"
 │   │   ├── 🔧 Rat Exterminator in Niagara Falls | /rats/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rat exterminator niagara falls"
 │   │   └── 🔧 Rat Exterminator in Sanborn | /rats/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "rat exterminator sanborn"
-│   ├── 🔧 Flea Exterminator | /fleas | SERVICE | SERVICE | "flea exterminator"
+│   ├── 🔧 Flea Exterminator | /fleas | SERVICE | SERVICE | "flea exterminator western new york"
 │   │   ├── 🔧 Flea Exterminator in Buffalo | /fleas/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "flea exterminator buffalo"
 │   │   ├── 🔧 Flea Exterminator in Niagara Falls | /fleas/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "flea exterminator niagara falls"
 │   │   └── 🔧 Flea Exterminator in Sanborn | /fleas/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "flea exterminator sanborn"
-│   ├── 🔧 Fly Exterminator | /flies | SERVICE | SERVICE | "fly exterminator"
+│   ├── 🔧 Fly Exterminator | /flies | SERVICE | SERVICE | "fly exterminator western new york"
 │   │   ├── 🔧 Fly Exterminator in Buffalo | /flies/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "fly exterminator buffalo"
 │   │   ├── 🔧 Fly Exterminator in Niagara Falls | /flies/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "fly exterminator niagara falls"
 │   │   └── 🔧 Fly Exterminator in Sanborn | /flies/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "fly exterminator sanborn"
-│   └── 🔧 Tick Exterminator | /ticks | SERVICE | SERVICE | "tick exterminator"
+│   └── 🔧 Tick Exterminator | /ticks | SERVICE | SERVICE | "tick exterminator western new york"
 │       ├── 🔧 Tick Exterminator in Buffalo | /ticks/buffalo-ny | SERVICE-LOCATION | SERVICE-LOCATION | "tick exterminator buffalo"
 │       ├── 🔧 Tick Exterminator in Niagara Falls | /ticks/niagara-falls-ny | SERVICE-LOCATION | SERVICE-LOCATION | "tick exterminator niagara falls"
 │       └── 🔧 Tick Exterminator in Sanborn | /ticks/sanborn-ny | SERVICE-LOCATION | SERVICE-LOCATION | "tick exterminator sanborn"
@@ -114,24 +114,51 @@ Three offices in different towns (Buffalo, Niagara Falls, Sanborn). Each town ha
 
 ### Decisions
 
-- No service pages merge. `plan-pages.ts` returned `keep` for all 66 service pairs: 45 by low competitor overlap (`keep`) and 21 because flies or ticks have no read (`unread`). The closest pairs still keep their own pages because at least one city reads `keep`: rodents + mice (Niagara Falls merge, Buffalo keep), rodents + rats (Buffalo merge, Sanborn keep), bees + wasps (Buffalo and Sanborn model, Niagara Falls keep).
-- Kept live URL /locations/buffalo-ny: it replaces the live Buffalo location page the business records list (https://buffaloexterminators.com/locations/buffalo-ny/).
-- Kept live URL /locations/niagara-falls-ny: it replaces the live Niagara Falls location page the business records list (https://buffaloexterminators.com/locations/niagara-falls-ny/).
-- Kept live URL /locations/sanborn-ny: it replaces the live Sanborn location page the business records list (https://buffaloexterminators.com/locations/sanborn-ny/).
-- The homepage term "pest control" is no offering's query, so `/` holds it alone. City landing and geo pages hold "pest control" plus the town or area name.
-- Sanborn is an SAB office with a published address and a live location page, so it gets a LOCATION landing page like the two PLB offices. Its lock is its secondary GBP category "Service establishment".
-- City service pages use `/<service>/<office>` (for example /bed-bugs/buffalo-ny), matching the office slugs of the kept landing URLs.
+- No services merged. The selection decides `keep` for every service pair, so each service keeps its own hub and its own page in each town. Some town bands lean toward sharing (rodents + mice is `merge` in Niagara Falls and `model` in Sanborn, rodents + rats is `merge` in Buffalo and `model` in Niagara Falls), but the site decision for both pairs is `keep`.
+- Kept live URL /locations/buffalo-ny: it replaces the live Buffalo location page listed in `locations/buffalo-ny/info.md`.
+- Kept live URL /locations/niagara-falls-ny: it replaces the live Niagara Falls location page listed in `locations/niagara-falls-ny/info.md`.
+- Kept live URL /locations/sanborn-ny: it replaces the live Sanborn location page listed in `locations/sanborn-ny/info.md`.
+- `/` is the brand homepage, not an office landing page. No office lists `/` as its live landing URL and no operator record assigns `/` to an office. It holds "pest control western new york" because Western New York covers all three offices (`market_regions[0].covers_all: true`).
+- The homepage term "pest control" is no service's query, so no homepage/offering keyword choice was needed.
+- City service routes use the nested form `/<service>/<office-slug>` with the office slugs of the kept location URLs.
+- No geo service pages planned. No business record asks for a service in a geo area.
+- `category_hub_pages` stays false. Services are grouped only on `/services` and in navigation.
 
 ### Open
 
-- Unread pages (no competition read). Each keeps its own route:
-  - /flies/buffalo-ny, /flies/niagara-falls-ny, /flies/sanborn-ny, /ticks/buffalo-ny, /ticks/niagara-falls-ny, /ticks/sanborn-ny: `service_limit` (outside the per-office read limit).
-  - /flies, /ticks: `hub_term` (hub term not read separately).
-- Title suggestion for Sanborn fleas (/fleas/sanborn-ny), read sanborn-new-york-united-states--flea-exterminator, thin (2 real competitors on page 1): suggested term "flea pest control" (volume 10) from the source title "Fleas Pest Control Treatment & Removal Services". The plan keeps the current head term "flea exterminator". Accepting it runs through the `targeted` route.
-- Geo pages (no search volume). Area, parent office, fact count:
-  - Buffalo office (/locations/buffalo-ny): Alden 8, Amherst 9, Cheektowaga 10, Clarence 10, Depew 10, East Aurora 9, Eden 9, Hamburg 9, Kaisertown 9, Kenmore 9, Lackawanna 10, Lancaster 10, North Buffalo 9, Orchard Park 8, West Seneca 10, Williamsville 8.
-  - Niagara Falls office (/locations/niagara-falls-ny): Grand Island 10, Lewiston 10, Tonawanda 10, Youngstown 8.
-  - Sanborn office (/locations/sanborn-ny): East Amherst 8, Gasport 8, Getzville 6, Lockport 10, Wheatfield 10.
-- Refused areas: none.
-- No page was dropped for contradicting a recorded fact. No pricing page is planned: prices come as a free estimate after an onsite inspection (facts/trust.yaml).
-- Live service URLs: the business records name the live site but list no service page URLs. The search results show buffaloexterminators.com/near/youngstown-ny/ and the archived site shows /services/bed-bug-exterminator/. Which of these are still live and must keep their URL?
+- Unread page city/buffalo/flies: no competition read (service_limit, past `read_services_per_office`). The route keeps its own page.
+- Unread page city/buffalo/ticks: no competition read (service_limit).
+- Unread page city/niagara-falls/flies: no competition read (service_limit).
+- Unread page city/niagara-falls/ticks: no competition read (service_limit).
+- Unread page city/sanborn/flies: no competition read (service_limit).
+- Unread page city/sanborn/ticks: no competition read (service_limit).
+- Unread page service/flies: no competition read (hub_term).
+- Unread page service/ticks: no competition read (hub_term).
+- Title suggestion for sanborn-ny fleas (thin read sanborn-new-york-united-states--flea-exterminator, 2 real competitors): "flea pest control", volume 10. Source title: "Fleas Pest Control Treatment & Removal Services" (orkin.com). The plan keeps the current head term "flea exterminator". An accepted suggestion runs through the `targeted` route.
+- Geo page Alden: parent Buffalo NY office (/locations/buffalo-ny), 8 facts. No search volume.
+- Geo page Amherst: parent Buffalo NY office (/locations/buffalo-ny), 9 facts. No search volume.
+- Geo page Cheektowaga: parent Buffalo NY office (/locations/buffalo-ny), 10 facts. No search volume.
+- Geo page Clarence: parent Buffalo NY office (/locations/buffalo-ny), 10 facts. No search volume.
+- Geo page Depew: parent Buffalo NY office (/locations/buffalo-ny), 10 facts. No search volume.
+- Geo page East Aurora: parent Buffalo NY office (/locations/buffalo-ny), 9 facts. No search volume.
+- Geo page Eden: parent Buffalo NY office (/locations/buffalo-ny), 9 facts. No search volume.
+- Geo page Hamburg: parent Buffalo NY office (/locations/buffalo-ny), 9 facts. No search volume.
+- Geo page Kaisertown: parent Buffalo NY office (/locations/buffalo-ny), 9 facts. No search volume.
+- Geo page Kenmore: parent Buffalo NY office (/locations/buffalo-ny), 9 facts. No search volume.
+- Geo page Lackawanna: parent Buffalo NY office (/locations/buffalo-ny), 10 facts. No search volume.
+- Geo page Lancaster: parent Buffalo NY office (/locations/buffalo-ny), 10 facts. No search volume.
+- Geo page North Buffalo: parent Buffalo NY office (/locations/buffalo-ny), 9 facts. No search volume.
+- Geo page Orchard Park: parent Buffalo NY office (/locations/buffalo-ny), 8 facts. No search volume.
+- Geo page West Seneca: parent Buffalo NY office (/locations/buffalo-ny), 10 facts. No search volume.
+- Geo page Williamsville: parent Buffalo NY office (/locations/buffalo-ny), 8 facts. No search volume.
+- Geo page Grand Island: parent Niagara Falls NY office (/locations/niagara-falls-ny), 10 facts. No search volume.
+- Geo page Lewiston: parent Niagara Falls NY office (/locations/niagara-falls-ny), 10 facts. No search volume.
+- Geo page Tonawanda: parent Niagara Falls NY office (/locations/niagara-falls-ny), 10 facts. No search volume.
+- Geo page Youngstown: parent Niagara Falls NY office (/locations/niagara-falls-ny), 8 facts. No search volume.
+- Geo page East Amherst: parent Sanborn NY office (/locations/sanborn-ny), 8 facts. No search volume.
+- Geo page Gasport: parent Sanborn NY office (/locations/sanborn-ny), 8 facts. No search volume.
+- Geo page Getzville: parent Sanborn NY office (/locations/sanborn-ny), 6 facts. No search volume.
+- Geo page Lockport: parent Sanborn NY office (/locations/sanborn-ny), 10 facts. No search volume.
+- Geo page Wheatfield: parent Sanborn NY office (/locations/sanborn-ny), 10 facts. No search volume.
+- Refused areas: none. Every recorded geo area passed the fact gate.
+- Pages not planned because of a recorded fact: none. No pricing page is planned. `facts/trust.yaml` records a free estimate after onsite inspection, not published prices.

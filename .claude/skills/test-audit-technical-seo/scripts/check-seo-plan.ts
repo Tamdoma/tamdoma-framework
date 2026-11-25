@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
 // SEO planning check: one SEO planning output (meta-mapping.md, schema-recommendations.md) against the page
 // plan, the wireframes and the business records. Iterates the page plan's routes and prints every fault.
+// The page plan must be stamped (arch-create-ia/scripts/stamp-page-plan.ts). Each meta-mapping row's Target
+// Keyword and title tag are checked against the plan entry's `keyword`. A `-` keyword skips that check.
 //
 // Usage:
 //   check-seo-plan.ts --plan <page-plan.yaml> --wireframes <W> --business <B> --deliverables <dir>
@@ -12,7 +14,7 @@ import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { parseArgs } from 'node:util';
 import { type Wireframes, WireframeError, joinRoute, readWireframes } from '../../_shared/libraries/wireframe/wireframe';
-import { IaPlanError, readPagePlan } from '../../arch-create-ia/scripts/ia-plan';
+import { IaPlanError, type StampedEntry, readStampedPlan } from '../../arch-create-ia/scripts/ia-plan';
 import { BusinessFactsError, type Yaml, factsFileExists, isRecord, readFactsYaml } from '../../admin-add-business-records/scripts/business-facts';
 
 type MetaRecord = { route: string; title: string; description: string; h1: string; primary_keyword: string };
@@ -108,10 +110,28 @@ function factFault(business: string, fact: string): string | null {
   return filled(fact.slice(at + 1).split('.').reduce(step, readFactsYaml(business, file))) ? null : 'key is missing or blank';
 }
 
+const words = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((word: string) => word !== '');
+
+function keywordFaults(route: string, keyword: string, record: MetaRecord): string[] {
+  if (keyword === '-') return [];
+  const want = words(keyword);
+  const titleWords = new Set<string>(words(record.title));
+  const missing = want.filter((word: string) => !titleWords.has(word));
+  return [
+    ...(words(record.primary_keyword).join(' ') === want.join(' ') ? [] : [`SEO_PLAN_KEYWORD ${route} primary keyword "${record.primary_keyword}" is not the plan keyword "${keyword}"`]),
+    ...(missing.length === 0 ? [] : [`SEO_PLAN_KEYWORD ${route} title tag "${record.title}" misses ${missing.join(', ')} of the plan keyword "${keyword}"`])
+  ];
+}
+
 const typesOf = (entity: SchemaEntity): string[] => (typeof entity['@type'] === 'string' ? [entity['@type']] : entity['@type']);
 
 function routeFaults(
-  route: string,
+  { route, keyword }: StampedEntry,
   meta: Map<string, MetaRecord>,
   plan: SchemaPlan,
   bindings: Map<string, { template: string }>,
@@ -133,7 +153,8 @@ function routeFaults(
           ] as const
         )
           .filter(([, , value]) => value.trim() === '')
-          .map(([code, field]) => `${code} ${route} blank ${field} in ${META_FILE}`);
+          .map(([code, field]) => `${code} ${route} blank ${field} in ${META_FILE}`)
+          .concat(keywordFaults(route, keyword, record));
   const peers = dupH1.get(key);
   if (peers !== undefined && record !== undefined) metaFaults.push(`SEO_PLAN_H1_DUPLICATE ${route} h1 "${record.h1}" is shared with ${peers.join(', ')}`);
   const binding = bindings.get(key);
@@ -155,7 +176,8 @@ function routeFaults(
 }
 
 function check(files: { plan: string; wireframes: string; business: string; deliverables: string }): { pages: number; faults: string[] } {
-  const routes = readPagePlan(need(files.plan)).map((entry) => entry.route);
+  const entries = readStampedPlan(need(files.plan));
+  const routes = entries.map((entry: StampedEntry) => entry.route);
   const wireframes = readWireframes(need(files.wireframes));
   const business = need(files.business);
   const meta = metaMapping.parseMetaMapping(readFileSync(need(path.join(files.deliverables, META_FILE)), 'utf8'));
@@ -174,7 +196,7 @@ function check(files: { plan: string; wireframes: string; business: string; deli
   const dupH1 = new Map<string, string[]>();
   for (const members of byH1.values())
     for (const route of members) if (members.length > 1) dupH1.set(normalizeRouteKey(route), members.filter((member: string) => member !== route));
-  return { pages: routes.length, faults: routes.flatMap((route: string) => routeFaults(route, meta, parsed.plan, bindings, sources, dupH1, wireframes, business)) };
+  return { pages: routes.length, faults: entries.flatMap((entry: StampedEntry) => routeFaults(entry, meta, parsed.plan, bindings, sources, dupH1, wireframes, business)) };
 }
 
 const { values } = parseArgs({

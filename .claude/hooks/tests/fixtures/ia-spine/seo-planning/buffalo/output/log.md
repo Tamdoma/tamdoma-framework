@@ -8,48 +8,49 @@ inventory:
   - .spec/workspaces/website/deliverables/testing/seo-planning/buffalo/meta-mapping.md
   - .spec/workspaces/website/deliverables/testing/seo-planning/buffalo/schema-recommendations.md
 local_plans:
+  - phases/whole-skill-planning
   - planning/meta-tag-generation
   - planning/schema-recommendation
 ---
 
-# Execution Log: test-audit-technical-seo, buffalo SEO planning
+# test-audit-technical-seo: buffalo SEO planning
 
 ## Summary
 
-Route `planning-local` ran its two targets in order: `planning/meta-tag-generation`, then `planning/schema-recommendation`. Scope is LOCAL. `has_ecommerce` is not set, so no ecommerce subroutines ran.
-
-The page plan has 42 routes: 1 HOME, 1 LOCATION, 16 SERVICE-AREA, 12 SERVICE, 12 SERVICE-LOCATION. Every route's view was read through `read-wireframes.ts` with no refusals. Both deliverables were written and checked.
-
-- `check-seo-plan.ts`: `SEO_PLAN_OK pages=42` (exit 0).
-- `meta-plan-summary.js`: 42 records, `plan_violations` empty. Longest title is 60 characters. Descriptions are 151 to 160 characters.
-- `parseSchemaPlan`: valid. 9 templates, 42 route bindings.
-
-## Deliverables
-
-- `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/meta-mapping.md`: title, meta description and H1 for all 42 routes.
-- `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/schema-recommendations.md`: JSON-LD templates, one `schema-plan:v1` block and one `schema-sources:v1` block.
-
-## Decisions
-
-- D1 Brand name: no business record holds a business name. Titles use "Buffalo Exterminators", taken from the `buffaloexterminators.com` domain in `locations/*/info.md`. The schema keeps `[Business Name]` as a token.
-- D2 Organization address and geo: the organization entity carries the Buffalo office (`locations/buffalo-ny/info.md`). Its coordinates exist in `facts/office-coordinates.yaml`. HOME, LOCATION, SERVICE and SERVICE-LOCATION routes bind their base templates with `lat` 42.8754464 and `long` -78.8559144. No `-NO-GEO` template was needed.
-- D3 Geo-area pages: the 16 Buffalo-office geo-area routes have view `template_type: SERVICE-AREA`. They bind SERVICE-AREA (no `geo`, `areaServed` AdministrativeArea) even though the office is `plb`.
-- D4 Token spelling: graphs use `[site-url]` and `[page-url]`, the aliases from the kit and machine-plan spec, because dev-build-astro supplies `site-url`. Each route stamps `site-url`, `page-url` (with trailing slash), `service-name`, `area-name` and `location` where they apply.
-- D5 `@type`: `HomeAndConstructionBusiness`, as the handoff sets it.
-- D6 BreadcrumbList is left out, because base templates A to D do not carry it.
-- D7 Target Keyword: the view's `page_brief.evidence.read.query`. It is `-` for the facts-only routes (16 geo areas, `/flies`, `/flies/buffalo-ny`, `/ticks`, `/ticks/buffalo-ny`).
-- D8 H1 families (geo_area, service, city_service): each member uses its own sentence form. Every qualifier comes from `facts/trust.yaml`, `facts/market.yaml`, `facts/gbp-profiles.yaml`, `locations/buffalo-ny/*` or `facts/local.md`.
-- D9 Termite control: the location wireframe dropped this lock as `not_offered`. No title, description or H1 mentions it.
+Planned the title tag, meta description, H1 and JSON-LD binding for all 42 page-plan routes (1 HOME, 1 LOCATION, 12 SERVICE, 12 SERVICE-LOCATION, 16 SERVICE-AREA) on the `planning-local` route with `business_schema_type: HomeAndConstructionBusiness`.
 
 ```yaml
 execution_log_entry:
-  chosen_plan: ["planning/meta-tag-generation", "planning/schema-recommendation"]
-  rationale: "Resolved route planning-local carries these two targets; executed in array order."
+  chosen_plan: ["phases/whole-skill-planning"]
+  rationale: "Handoff carries no route targets; scope=planning on route planning-local selects LOCAL whole-skill planning, which runs planning/meta-tag-generation and planning/schema-recommendation inline (has_ecommerce not set)."
 ```
+
+Checks run:
+- `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping meta-mapping.md`: 42 plan records, `plan_violations: []`. The meta-mapping `## Summary` table is built from this output.
+- `bun .claude/skills/test-audit-technical-seo/scripts/check-seo-plan.ts ...`: `SEO_PLAN_OK pages=42`, exit 0.
+- `inject-schema-facts.ts` dry run with a minimal facts file parsed the plan and resolved route tokens (Service `@id`, `areaServed`, `geo`) as expected.
+
+## Deliverables
+
+- `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/meta-mapping.md`: 42 rows, every title unique, every description unique and 152-160 characters, every H1 unique.
+- `/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/schema-recommendations.md`: per-template JSON-LD examples, one `schema-plan:v1` block (9 templates, 42 route bindings) and one `schema-sources:v1` block.
+
+## Decisions
+
+1. Titles: every page is local commercial, so each title is `[keyword words] - [place] - Call Us Today!`. Region keyword pages (home and the 12 service hubs, keyword `... western new york`) use `Western New York`. City and area pages use `City, NY`. `Call Us Today!` is the one site-wide ending.
+2. H1s are written per family (12 service hubs, 12 Buffalo service pages, 16 geo-area pages) with a different sentence form for each member. Every qualifier comes from a record: state-certified, licensed and insured (`facts/trust.yaml`), 100% service commitment, free estimate with a customized treatment plan after an onsite inspection, the Exchange St office and phone (`locations/buffalo-ny/info.md`), the three offices (`facts/gbp-profiles.yaml`), wasp removal (Buffalo GBP category), the geo-area towns and the 12 service records.
+3. Brand: no business record states the business name. No title or description uses it, and `business-name` stays a schema token for the build to fill.
+4. Schema geo office: the organization carries the Buffalo office address. Its `facts/office-coordinates.yaml` row has coordinates, so HOME, LOCATION, SERVICE and SERVICE-LOCATION routes bind base templates with `lat` 42.8754464 and `long` -78.8559144. No `-NO-GEO` template is emitted.
+5. SERVICE-AREA is bound to the 16 geo-area routes because their route views name that template, although the Buffalo office is `plb`. These routes carry no `geo`.
+6. `areaServed`: SERVICE and SERVICE-LOCATION use `City` "Buffalo" per the subroutine's variation table. SERVICE-AREA uses `AdministrativeArea` with the page's area name.
+7. Route tokens set: page URLs on `https://buffaloexterminators.com` (the site named in `locations/*/info.md`), service and area names from the page plan, and a 15-20 word Service description built from record facts only. Site-wide tokens come from the build's facts file.
+8. Sources: organization cites `locations/buffalo-ny/info.md`. WebPage entities cite `hero`, the branch entity cites `location-details`, Service entities cite `service-intro` (service pages) or `hero` (geo-area pages).
+9. `HomeAndConstructionBusiness` kept as given. Schema.org has no pest control subtype under it.
+10. BreadcrumbList is documented but kept out of the machine plan because it carries no `@id`.
 
 ## Handoff Notes
 
-- R1 The HOME graph lists `[Business description]`, `[Email]`, `[Opens]`/`[Closes]`, `[Facebook_URL]`, `[Instagram_URL]`, `[Price Range]` and `[Logo_URL]`. No business record supplies any of them. `verify-schema-conformance.js` treats every graph property as required, so the build must supply these values or HOME will fail conformance.
-- R2 `[15-20 word declarative description]` on Service entities has no record source. The build must write it for each service and geo-area route.
-- R3 The brand "Buffalo Exterminators" (D1) should be confirmed before build, or added as a business record.
 - Next skill: dev-build-astro.
+- The HOME graph keeps `description`, `email`, `openingHoursSpecification`, `sameAs`, `priceRange` and `logo` as the template defines them. No business record backs any of these values, and none records the business name. The build must source each one or the schema conformance check will report the unresolved token.
+- Phone in descriptions is the Buffalo office number (716) 800-2847.
+- If the new site is not served from `https://buffaloexterminators.com`, the `service-url` and `location-url` route tokens in the plan must change with it.

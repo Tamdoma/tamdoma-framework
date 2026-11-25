@@ -35,3 +35,17 @@ install), so the recorded run sees this lane's skill docs and hooks.
 Re-record trigger: any change to the kit template, a planning subroutine,
 schema-graph-rendering.md, the schema_facts shape (D10), or the family plan
 inputs under ../family/plan/<scope>/.
+
+Stamp the family page plan from its IA tree by running this from the repository
+root. Set `scope` to `local`, `national`, or `ecommerce`.
+
+```bash
+scope=local
+fixture=.claude/hooks/tests/fixtures/schema-spine
+bun .claude/skills/arch-create-ia/scripts/stamp-page-plan.ts \
+  --ia "$fixture/family/ia/$scope.md" \
+  --plan "$fixture/family/plan/$scope/page-plan.yaml" \
+  --phrases .claude/hooks/tests/fixtures/ia-spine/phrases/buffalo/run/phrases.yaml
+```
+
+The planning check reads each route's Target Keyword from the stamped `keyword`.

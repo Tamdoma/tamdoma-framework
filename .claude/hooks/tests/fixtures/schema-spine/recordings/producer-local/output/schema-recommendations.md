@@ -1,5 +1,5 @@
 ---
-created: 2026-11-24
+created: 2026-11-25
 skill: test-audit-technical-seo
 mode: planning
 version: 2.2.1
@@ -21,78 +21,50 @@ This document provides JSON-LD structured data recommendations for each template
 **Page Plan:** /.spec/workspaces/schema-spine/deliverables/architecture/ia/page-plan.yaml
 **Wireframes:** /.spec/workspaces/schema-spine/deliverables/architecture/wireframes/spine-local/
 
-| Route | Template Type | Bound Template | Page Schema |
-|-------|---------------|----------------|-------------|
-| / | HOME | HOME-NO-GEO | Plumber (full) + WebPage |
-| /services/drain-cleaning/ | SERVICE | SERVICE-NO-GEO | Plumber (compact) + Service |
-| /contact/ | SECONDARY (contact) | SECONDARY-CONTACT-NO-GEO | Plumber (compact) + ContactPage |
-| /thank-you/ | SECONDARY (confirmation) | SECONDARY-NO-GEO | Plumber (compact) + WebPage |
-
-Every route binds a `-NO-GEO` variant because the `harrison` office row in `facts/office-coordinates.yaml` has `coordinates: null`.
-
 ---
 
 ## Self-Contained Schema Pattern
 
-Google processes structured data page-by-page; cross-page `@id` references are dangling pointers that Google cannot resolve. Each page must include the organization entity alongside page-specific schemas. This is not duplicate spam — each inclusion serves a semantic purpose (`provider`, `mainEntity`). The `@id` remains consistent across pages (`[site-url]#organization`) for entity identity; only the property depth varies (full on HOME, compact elsewhere).
+Google processes structured data page-by-page. Cross-page `@id` references are dangling pointers that Google cannot resolve, so each page includes the organization entity alongside its page-specific schema. The organization `@id` stays `[site-url]#organization` on every page (`https://spine.example.com/#organization`). Only the property depth varies: full on HOME, compact elsewhere.
 
-`[site-url]` is `https://spine.example.com/` (with trailing slash), so the organization `@id` resolves to `https://spine.example.com/#organization`. Page-specific ids use `[page-url]`, the route's full absolute URL.
+---
+
+## Route Bindings
+
+| Route | View template_type | Stem | Bound template | Page schema |
+|-------|--------------------|------|----------------|-------------|
+| / | HOME | home | HOME-NO-GEO | Plumber (full) + WebPage |
+| /services/drain-cleaning/ | SERVICE | service | SERVICE-NO-GEO | Plumber (compact) + Service (areaServed City: Harrison) |
+| /contact/ | SECONDARY | secondary-contact | SECONDARY-CONTACT-NO-GEO | Plumber (compact) + ContactPage |
+| /thank-you/ | SECONDARY | secondary | SECONDARY-OTHER-NO-GEO | Plumber (compact) + WebPage |
+
+Every route binds a `-NO-GEO` variant because the only office, `harrison`, has `coordinates: null` in `facts/office-coordinates.yaml`. No route carries `geo`, so `lat` and `long` are not plan tokens.
+
+`/thank-you/` is a SECONDARY page that is neither About nor Contact. It uses `SECONDARY-OTHER`, which is the documented Page template (D) with `@type: WebPage`.
+
+Every route's `tokens` carry the resolved `site-url` (`https://spine.example.com/`, from `business/info.md` `website`) and `page-url` (the route on that origin). The service route also carries `service-name`, `area-name` and its Service description.
 
 ---
 
 ## Schema by Template Type
 
-### HOME Template (`/`)
+The `templates` map in the Machine Plan is the authoritative entity array per template. Summary:
 
-**Schema Type:** Plumber (full) + WebPage in `@graph`
+| Template | Entities |
+|----------|----------|
+| HOME | Plumber full (`[site-url]#organization`) + WebPage (`[site-url]#webpage`) |
+| LOCATION | Plumber branch (`[page-url]#location`) with inlined parentOrganization + WebPage |
+| SERVICE | Plumber compact + Service (areaServed City) |
+| SERVICE-LOCATION | Plumber compact + Service (areaServed City) |
+| SERVICE-AREA | Plumber compact without geo + Service (areaServed AdministrativeArea) |
+| SERVICE-AREA-COMBO | Plumber compact without geo + Service (areaServed AdministrativeArea array) |
+| CUSTOM | Plumber compact + WebPage |
+| SECONDARY-ABOUT | Plumber compact + AboutPage |
+| SECONDARY-CONTACT | Plumber compact + ContactPage |
+| SECONDARY-OTHER | Plumber compact + WebPage |
+| `*-NO-GEO` | The base template with every `geo` key removed (emitted only for bound templates) |
 
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Plumber",
-      "@id": "[site-url]#organization",
-      "name": "[Business Name]",
-      "description": "[Business description]",
-      "url": "[site-url]",
-      "telephone": "[Phone]",
-      "email": "[Email]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]",
-        "addressCountry": "US"
-      },
-      "openingHoursSpecification": [
-        {
-          "@type": "OpeningHoursSpecification",
-          "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-          "opens": "[Opens]",
-          "closes": "[Closes]"
-        }
-      ],
-      "sameAs": ["[Facebook_URL]", "[Instagram_URL]"],
-      "priceRange": "[Price Range]",
-      "logo": { "@type": "ImageObject", "url": "[Logo_URL]" }
-    },
-    {
-      "@type": "WebPage",
-      "@id": "[site-url]#webpage",
-      "url": "[site-url]",
-      "mainEntity": { "@id": "[site-url]#organization" }
-    }
-  ]
-}
-```
-
----
-
-### SERVICE Template (`/services/drain-cleaning/`)
-
-**Schema Type:** Plumber (compact) + Service in `@graph`
+Resolved example for `/services/drain-cleaning/` (business values from `business/info.md`):
 
 ```json
 {
@@ -100,71 +72,35 @@ Google processes structured data page-by-page; cross-page `@id` references are d
   "@graph": [
     {
       "@type": "Plumber",
-      "@id": "[site-url]#organization",
-      "name": "[Business Name]",
-      "url": "[site-url]",
-      "telephone": "[Phone]",
+      "@id": "https://spine.example.com/#organization",
+      "name": "Spine Plumbing Co",
+      "url": "https://spine.example.com/",
+      "telephone": "+1-555-013-4477",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
+        "streetAddress": "12 Foundry Row",
+        "addressLocality": "Harrison",
+        "addressRegion": "OH",
+        "postalCode": "45030"
       }
     },
     {
       "@type": "Service",
-      "@id": "[page-url]#service",
-      "name": "[Service Name]",
-      "provider": { "@id": "[site-url]#organization" },
-      "areaServed": { "@type": "City", "name": "[Area Name]" },
-      "description": "[15-20 word declarative description]"
+      "@id": "https://spine.example.com/services/drain-cleaning/#service",
+      "name": "Drain Cleaning",
+      "provider": { "@id": "https://spine.example.com/#organization" },
+      "areaServed": { "@type": "City", "name": "Harrison" },
+      "description": "Scheduled drain cleaning from Spine Plumbing Co that clears blocked drains for Harrison homes and shops."
     }
   ]
 }
 ```
-
----
-
-### SECONDARY Templates (`/contact/`, `/thank-you/`)
-
-**Contact Page:** Plumber (compact) + ContactPage in `@graph`. **Thank-you Page:** the same graph with `"@type": "WebPage"` in place of `ContactPage`.
-
-```json
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Plumber",
-      "@id": "[site-url]#organization",
-      "name": "[Business Name]",
-      "url": "[site-url]",
-      "telephone": "[Phone]",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "[Street]",
-        "addressLocality": "[City]",
-        "addressRegion": "[State]",
-        "postalCode": "[ZIP]"
-      }
-    },
-    {
-      "@type": "ContactPage",
-      "@id": "[page-url]#webpage",
-      "url": "[page-url]",
-      "mainEntity": { "@id": "[site-url]#organization" }
-    }
-  ]
-}
-```
-
-The machine plan below also carries the unbound LOCATION, SERVICE-LOCATION, SERVICE-AREA, SERVICE-AREA-COMBO, CUSTOM and SECONDARY-ABOUT templates for completeness.
 
 ---
 
 ## Machine Plan
 
-This artifact carries exactly one marked machine plan block, placed after the prose and before the sources block. The block between the marker and its closing fence is the only machine-read region of this document; prose and the fenced examples above are human documentation only.
+This artifact carries exactly one marked machine plan block, placed after the prose and before the sources block. The block between the marker and its closing fence is the only machine-read region of this document.
 
 <!-- schema-plan:v1 -->
 ```json
@@ -523,7 +459,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
         }
       ]
     },
-    "SECONDARY": {
+    "SECONDARY-OTHER": {
       "graph": [
         {
           "@type": "Plumber",
@@ -663,7 +599,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
         }
       ]
     },
-    "SECONDARY-NO-GEO": {
+    "SECONDARY-OTHER-NO-GEO": {
       "graph": [
         {
           "@type": "Plumber",
@@ -705,7 +641,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
         "page-url": "https://spine.example.com/services/drain-cleaning/",
         "service-name": "Drain Cleaning",
         "area-name": "Harrison",
-        "15-20-word-declarative-description": "Spine Plumbing Co clears slow and blocked drains for homes and shops in Harrison, Ohio, on a scheduled visit."
+        "15-20-word-declarative-description": "Scheduled drain cleaning from Spine Plumbing Co that clears blocked drains for Harrison homes and shops."
       }
     },
     "/contact/": {
@@ -716,7 +652,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
       }
     },
     "/thank-you/": {
-      "template": "SECONDARY-NO-GEO",
+      "template": "SECONDARY-OTHER-NO-GEO",
       "tokens": {
         "site-url": "https://spine.example.com/",
         "page-url": "https://spine.example.com/thank-you/"
@@ -730,7 +666,7 @@ This artifact carries exactly one marked machine plan block, placed after the pr
 
 ## Schema Sources
 
-After the machine plan, one marked sources block ties every top-level graph entity of each planned route's template to a section of that route or a business record.
+Every organization entity cites `business/info.md`. Every page entity cites the route's `body` section, the only section in each route's wireframe view.
 
 <!-- schema-sources:v1 -->
 ```json
@@ -776,27 +712,27 @@ After the machine plan, one marked sources block ties every top-level graph enti
 
 ## LocalBusiness Subtypes
 
-`Plumber` is the most specific Schema.org subtype for this business (HomeAndConstructionBusiness → Plumber). See the **Canonical LocalBusiness Subtypes Reference** in `libraries/schema-structured-data-guide.md`.
-
-Full list: https://schema.org/LocalBusiness
+`Plumber` is the most specific Schema.org subtype for this business (HomeAndConstructionBusiness > Plumber). See the **Canonical LocalBusiness Subtypes Reference** in `libraries/schema-structured-data-guide.md`.
 
 ---
 
 ## Implementation Notes
 
-1. **Self-contained pages:** Every page includes both the business entity and page-specific schema in a single `@graph`. Google processes pages independently and cannot resolve cross-page `@id` references.
-2. **Machine plan:** The `## Machine Plan` block is the only machine-read region. Its `templates.<NAME>.graph` is the entity array downstream tooling emits for routes bound to that template.
-3. **Consistent @id:** The organization `@id` is always `[site-url]#organization` (`https://spine.example.com/#organization`) on every page.
+1. **Self-contained pages:** Every page includes both the business entity and page-specific schema in a single `@graph`.
+2. **Machine plan:** `templates.<NAME>.graph` is the authoritative entity array downstream tooling emits for routes bound to that template.
+3. **Consistent @id:** The organization `@id` is always `[site-url]#organization`. Never change it per page.
 4. **Placement:** JSON-LD in `<script type="application/ld+json">` within `<head>`, ideally in the first 14KB.
 5. **Entity ordering:** The organization comes first in each `@graph`, then the referencing entity.
-6. **Compact vs Full:** Only the homepage carries the full organization. Other pages use the compact version. No route carries `geo` because the `harrison` office has null coordinates.
-7. **Validation:** After substituting all placeholders, JSON-encode values and validate with `JSON.parse()` or Google's Rich Results Test before deployment.
+6. **Compact vs Full:** Only the homepage carries the full organization (description, email, openingHoursSpecification, sameAs, priceRange, logo). No route carries `geo` because the SAB office has no coordinates.
+7. **Opening hours:** The HOME template carries one Monday-Friday `OpeningHoursSpecification` (`[Opens]`/`[Closes]` = 08:00/18:00). The Saturday 09:00-14:00 hours in `business/info.md` have no slot in the documented template.
+8. **BreadcrumbList:** Not in the plan graphs. The documented examples do not carry it inline and it has no `@id`.
+9. **Validation:** After substituting all placeholders, JSON-encode values and validate with `JSON.parse()` or Google's Rich Results Test before deployment.
 
 ---
 
 ## Handoff Notes
 
-- **Deliverable:** Schema recommendations for 4 routes (HOME, SERVICE, SECONDARY contact, SECONDARY confirmation)
+- **Deliverable:** Schema recommendations for all template types, with machine plan and sources for 4 routes
 - **Next Skill:** dev-build-astro
 - **Related:** See `meta-mapping.md` for title/description values
-- **Notes:** Every route's `tokens` sets resolved `site-url` and `page-url`. `/services/drain-cleaning/` also sets `service-name`, `area-name` and the Service description. Business-wide tokens (name, phone, address, hours, social, logo) resolve from `business/info.md` downstream. The HOME graph carries one Monday-Friday hours row. The Saturday 09:00-14:00 hours in `business/info.md` have no row in the template. `/thank-you/` binds a `SECONDARY` template (compact organization + WebPage) because the documented SECONDARY keys cover only About and Contact. BreadcrumbList is left out of the graphs because the base examples do not carry it and it has no `@id`.
+- **Notes:** Route tokens stamp `site-url` as `https://spine.example.com/`. Producer-stamped route tokens win over build facts in `inject-schema-facts.ts` and `verify-schema-conformance.js`, so a build on another origin keeps these production URLs in its `@id` values.

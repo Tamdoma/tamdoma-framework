@@ -1,136 +1,136 @@
 marks:
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 1
-    class: competitor
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 2
-    class: directory
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 3
-    class: competitor
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 4
-    class: competitor
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 5
-    class: competitor
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 6
-    class: directory
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 7
-    class: directory
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 8
-    class: directory
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 9
-    class: article
-  - read: buffalo-new-york-united-states--ant-control-near-me
-    position: 10
-    class: article
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 1
-    class: competitor
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 2
-    class: directory
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 3
-    class: competitor
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 4
-    class: competitor
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 5
-    class: directory
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 6
-    class: directory
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 7
-    class: directory
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 8
-    class: article
-  - read: buffalo-new-york-united-states--wasp-removal-near-me
-    position: 9
-    class: article
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 1
-    class: competitor
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 2
-    class: directory
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 3
-    class: competitor
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 4
-    class: competitor
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 5
-    class: directory
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 6
-    class: directory
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 7
-    class: directory
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 8
-    class: article
-  - read: buffalo-new-york-united-states--general-pest-control
-    position: 9
-    class: article
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 1
-    class: competitor
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 2
-    class: directory
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 3
-    class: competitor
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 4
-    class: directory
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 5
-    class: directory
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 6
-    class: directory
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 7
-    class: article
-  - read: buffalo-new-york-united-states--bed-bug-exterminator
-    position: 8
-    class: article
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 1
-    class: competitor
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 2
-    class: directory
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 3
-    class: competitor
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 4
-    class: competitor
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 5
-    class: directory
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 6
-    class: directory
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 7
-    class: directory
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 8
-    class: article
-  - read: buffalo-new-york-united-states--flea-control-near-me
-    position: 9
-    class: article
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 1
+  class: competitor
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 2
+  class: directory
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 3
+  class: competitor
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 4
+  class: competitor
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 5
+  class: competitor
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 6
+  class: directory
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 7
+  class: directory
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 8
+  class: directory
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 9
+  class: article
+- read: buffalo-new-york-united-states--ant-control-near-me
+  position: 10
+  class: article
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 1
+  class: competitor
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 2
+  class: directory
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 3
+  class: competitor
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 4
+  class: competitor
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 5
+  class: directory
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 6
+  class: directory
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 7
+  class: directory
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 8
+  class: article
+- read: buffalo-new-york-united-states--wasp-removal-near-me
+  position: 9
+  class: article
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 1
+  class: competitor
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 2
+  class: directory
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 3
+  class: competitor
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 4
+  class: competitor
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 5
+  class: directory
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 6
+  class: directory
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 7
+  class: directory
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 8
+  class: article
+- read: buffalo-new-york-united-states--general-pest-control
+  position: 9
+  class: article
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 1
+  class: competitor
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 2
+  class: directory
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 3
+  class: competitor
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 4
+  class: directory
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 5
+  class: directory
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 6
+  class: directory
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 7
+  class: article
+- read: buffalo-new-york-united-states--bed-bug-exterminator
+  position: 8
+  class: article
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 1
+  class: competitor
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 2
+  class: directory
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 3
+  class: competitor
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 4
+  class: competitor
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 5
+  class: directory
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 6
+  class: directory
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 7
+  class: directory
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 8
+  class: article
+- read: buffalo-new-york-united-states--flea-control-near-me
+  position: 9
+  class: article

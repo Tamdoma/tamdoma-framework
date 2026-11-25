@@ -2,282 +2,165 @@ read: buffalo-new-york-united-states--cockroach-exterminator
 call:
   use: sections
   rationale: >-
-    Four usable page-1 results and nine usable digests with clear, repeated
-    subjects: cockroach signs, roach biology, entry points, home preparation,
-    the treatment process, local climate and FAQs. The headings show what a
-    cockroach page in Buffalo should hold, so the pages get evidence-backed
-    sections.
+    Nine usable digests, four of them on page 1, share clear repeated subjects:
+    signs of an infestation, what cockroaches are, how treatment works, home
+    preparation, local conditions and FAQs. That is enough agreement to shape
+    the read's pages into sections.
 topics:
-  - topic: Cockroach control in Buffalo overview
+  - topic: Cockroach extermination overview
     service: cockroaches
-    heading_ids:
-      - 1489b8b8434f734d.1
-      - 459890c5dbd9cbec.1
-      - 851a2a11438be910.1
-      - 851a2a11438be910.5
-      - ae1876ebeafd8f38.1
-      - ae1876ebeafd8f38.13
-      - ddeeb3a3f8c08a94.1
-      - 373f2ffe9fe9bef7.8
-      - a87480d8d212b640.11
-    resolution_brief: >-
-      Tell the searcher what professional cockroach control involves for a
-      Buffalo home and why a roach problem calls for it.
+    heading_ids: [1489b8b8434f734d.1, 373f2ffe9fe9bef7.1, 459890c5dbd9cbec.1, 851a2a11438be910.1, 851a2a11438be910.5, a87480d8d212b640.1, a87480d8d212b640.3, ae1876ebeafd8f38.1, ae1876ebeafd8f38.13, ddeeb3a3f8c08a94.1]
+    resolution_brief: Confirm the searcher can get cockroach extermination in Buffalo and what the problem means for their home.
     required_topics:
-      - Why cockroaches are hard to remove without professional help
-      - What professional cockroach control aims to achieve
-      - Why roach problems in Buffalo homes need prompt attention
+      - Why cockroaches need professional removal
+      - Health risks from bacteria and allergens
+      - Buffalo as the place served
   - topic: Signs of a cockroach problem
     service: cockroaches
-    heading_ids:
-      - 1489b8b8434f734d.2
+    heading_ids: [1489b8b8434f734d.2]
     heading_directive: Name the warning signs directly.
-    resolution_brief: >-
-      Help the searcher tell whether they have a cockroach infestation and how
-      serious it is.
+    resolution_brief: Help the searcher tell whether they have a cockroach infestation.
     required_topics:
-      - Live sightings, especially in daylight
+      - Live or dead roaches seen
       - Droppings and egg cases
-      - Musty odor
-      - Smear marks and shed skins
-      - Where signs usually show up in a home
-  - topic: Cockroach types and health risks
+      - Odor and smear marks
+      - Where signs usually show up
+  - topic: Cockroach species and behavior
     service: cockroaches
-    heading_ids:
-      - 459890c5dbd9cbec.3
-      - 851a2a11438be910.2
-    heading_directive: Frame it as knowing the pest.
-    resolution_brief: >-
-      Explain which cockroaches are common in the area, how they behave and why
-      they are a health concern.
+    heading_ids: [459890c5dbd9cbec.3, 851a2a11438be910.2]
+    resolution_brief: Explain the common cockroach types and why they are hard to get rid of.
     required_topics:
-      - Common species such as the German cockroach and how to recognize them
-      - How fast roaches breed and why they survive so well
-      - Bacteria and allergens roaches spread
-  - topic: Common cockroach entry points
+      - Common species such as German roaches
+      - Size and appearance
+      - Why they survive and spread
+  - topic: Common entry points in homes
     service: cockroaches
-    heading_ids:
-      - ddeeb3a3f8c08a94.2
-    resolution_brief: >-
-      Show the searcher how cockroaches get into local homes so they can spot
-      weak points.
+    heading_ids: [ddeeb3a3f8c08a94.2]
+    resolution_brief: Show how cockroaches get into a home.
     required_topics:
       - Gaps around pipes, doors and utility lines
-      - Groceries, boxes and secondhand items
-      - Shared walls in multi-unit buildings
+      - Items carried in from outside
+      - Where they hide once inside
+  - topic: Local climate and conditions that drive cockroaches
+    service: cockroaches
+    heading_ids: [373f2ffe9fe9bef7.12, ddeeb3a3f8c08a94.4]
+    resolution_brief: Explain how Buffalo weather and housing affect cockroach activity.
+    required_topics:
+      - Cold winters pushing pests indoors
+      - Older housing stock and shared walls
+      - Humidity and moisture
+  - topic: Seasonal pest activity
+    heading_ids: [a87480d8d212b640.7, a87480d8d212b640.8]
+    resolution_brief: Explain how pest pressure changes between spring and fall.
+    required_topics:
+      - Spring activity
+      - Fall activity
   - topic: How cockroach treatment works
     service: cockroaches
-    heading_ids:
-      - ddeeb3a3f8c08a94.3
-      - ae1876ebeafd8f38.6
-      - ae1876ebeafd8f38.7
-      - ae1876ebeafd8f38.8
-      - ae1876ebeafd8f38.9
-      - ae1876ebeafd8f38.10
-      - ae1876ebeafd8f38.11
-      - 851a2a11438be910.3
-    heading_directive: Lay the process out as clear stages.
-    resolution_brief: >-
-      Explain the general stages of professional cockroach treatment so the
-      searcher knows what to expect.
+    heading_ids: [851a2a11438be910.3, ae1876ebeafd8f38.6, ae1876ebeafd8f38.7, ae1876ebeafd8f38.8, ae1876ebeafd8f38.9, ae1876ebeafd8f38.10, ae1876ebeafd8f38.11, ddeeb3a3f8c08a94.3]
+    heading_directive: Present the process as ordered steps.
+    resolution_brief: Explain what a typical cockroach treatment process involves from inspection to monitoring.
     required_topics:
-      - Inspection to find harborage and activity
+      - Inspection of likely harborage areas
       - Identifying the species and source
-      - Treatment methods in general terms
-      - Monitoring results after treatment
-  - topic: Preparing your home for cockroach treatment
+      - Treatment and prevention
+      - Monitoring results
+  - topic: Preparing a home for cockroach treatment
     service: cockroaches
-    heading_ids:
-      - 459890c5dbd9cbec.4
-      - 66a8aff35ed1d71b.1
-    resolution_brief: >-
-      Tell the searcher what to do before and after treatment so it works.
+    heading_ids: [459890c5dbd9cbec.4, 66a8aff35ed1d71b.1]
+    resolution_brief: Tell the searcher what to do before a cockroach treatment so it works.
     required_topics:
       - Clearing cabinets and counters
-      - Cleaning food debris and grease
-      - Storing food and pet food sealed
-      - Fixing leaks and removing standing water
-  - topic: DIY cockroach killers
+      - Cleaning food and grease sources
+      - Handling pets and people during treatment
+  - topic: DIY cockroach killers compared
     service: cockroaches
-    heading_ids:
-      - ae1876ebeafd8f38.3
-      - ae1876ebeafd8f38.4
-      - ae1876ebeafd8f38.5
-    heading_directive: Answer each DIY product as a question.
-    resolution_brief: >-
-      Help the searcher judge whether store-bought roach products will solve
-      their problem.
+    heading_ids: [ae1876ebeafd8f38.3, ae1876ebeafd8f38.4, ae1876ebeafd8f38.5]
+    resolution_brief: Answer whether powders, gels and electric killers work on cockroaches.
     required_topics:
-      - Roach powders and how they work
-      - Roach gel baits and their limits
-      - Electric roach killers
-      - When DIY is not enough
-  - topic: Local climate and seasonal pest activity
-    heading_ids:
-      - 373f2ffe9fe9bef7.12
-      - ddeeb3a3f8c08a94.4
-      - a87480d8d212b640.7
-      - a87480d8d212b640.8
-    resolution_brief: >-
-      Explain how Buffalo weather and housing push cockroaches and other pests
-      indoors through the year.
+      - Powders
+      - Gel baits
+      - Electric killers
+      - Limits of DIY methods
+  - topic: Cockroach and pest control FAQ
+    heading_ids: [373f2ffe9fe9bef7.28, a87480d8d212b640.16, ddeeb3a3f8c08a94.5]
+    heading_directive: Phrase as common questions from Buffalo residents.
+    resolution_brief: Answer the common questions searchers ask about getting rid of cockroaches.
     required_topics:
-      - Cold winters driving pests into heated buildings
-      - Humidity and older housing stock
-      - How activity changes in spring and fall
-  - topic: Other pests in the Buffalo area
-    heading_ids:
-      - 373f2ffe9fe9bef7.1
-      - 373f2ffe9fe9bef7.4
-      - 373f2ffe9fe9bef7.6
-      - 373f2ffe9fe9bef7.7
-      - 373f2ffe9fe9bef7.9
-      - 373f2ffe9fe9bef7.10
-      - 373f2ffe9fe9bef7.11
-      - a87480d8d212b640.1
-      - a87480d8d212b640.2
-      - a87480d8d212b640.3
-      - a87480d8d212b640.10
-      - a87480d8d212b640.12
-      - a87480d8d212b640.13
-      - a87480d8d212b640.14
-      - a87480d8d212b640.15
-    resolution_brief: >-
-      Point the searcher to the other common pests in the area they may also be
-      dealing with.
+      - How long treatment takes to work
+      - Whether treatment is safe for kids and pets
+      - How to prevent roaches coming back
+  - topic: Pet-friendly treatment
+    service: cockroaches
+    heading_ids: [ae1876ebeafd8f38.12]
+    resolution_brief: Address whether cockroach treatment can be done safely around pets.
+    required_topics:
+      - Pet safety concerns
+      - Products and methods used around pets
+  - topic: Satisfaction guarantee
+    heading_ids: [851a2a11438be910.4, ae1876ebeafd8f38.14]
+    resolution_brief: Address the searcher's worry about what happens if roaches return after treatment.
+    required_topics:
+      - Guarantee terms
+      - What happens if pests return
+  - topic: Ongoing protection plans versus one-time treatment
+    heading_ids: [373f2ffe9fe9bef7.13, 373f2ffe9fe9bef7.14, 373f2ffe9fe9bef7.15, 373f2ffe9fe9bef7.16, a87480d8d212b640.4, a87480d8d212b640.5, a87480d8d212b640.6]
+    resolution_brief: Help the searcher choose between a recurring plan and a single treatment.
+    required_topics:
+      - Recurring protection
+      - One-time service
+      - Which suits which situation
+  - topic: Same-day service
+    heading_ids: [373f2ffe9fe9bef7.3]
+    resolution_brief: Address how fast the searcher can get help.
+    required_topics:
+      - Response time
+      - Hours of availability
+  - topic: Commercial property types served
+    heading_ids: [373f2ffe9fe9bef7.17, 373f2ffe9fe9bef7.18, 373f2ffe9fe9bef7.19, 373f2ffe9fe9bef7.20, 373f2ffe9fe9bef7.21, 373f2ffe9fe9bef7.22, 373f2ffe9fe9bef7.23, 373f2ffe9fe9bef7.24, 373f2ffe9fe9bef7.25, 373f2ffe9fe9bef7.26, 373f2ffe9fe9bef7.27, a87480d8d212b640.9]
+    resolution_brief: Address whether cockroach control is available for business properties.
+    required_topics:
+      - Multi-family housing
+      - Restaurants and food facilities
+      - Healthcare, schools and hospitality
+      - Retail and warehouses
+  - topic: Other pests treated
+    heading_ids: [373f2ffe9fe9bef7.4, 373f2ffe9fe9bef7.6, 373f2ffe9fe9bef7.7, 373f2ffe9fe9bef7.9, 373f2ffe9fe9bef7.10, 373f2ffe9fe9bef7.11, a87480d8d212b640.11, a87480d8d212b640.12, a87480d8d212b640.13, a87480d8d212b640.14, a87480d8d212b640.15, 373f2ffe9fe9bef7.8]
+    resolution_brief: Address which other pests the searcher can get help with besides cockroaches.
     required_topics:
       - Ants
       - Bed bugs
-      - Mice and rats
+      - Rodents
       - Termites
       - Stinging insects
-  - topic: Ongoing pest protection plans
-    heading_ids:
-      - 373f2ffe9fe9bef7.13
-      - 373f2ffe9fe9bef7.14
-      - 373f2ffe9fe9bef7.15
-      - 373f2ffe9fe9bef7.16
-      - 373f2ffe9fe9bef7.18
-      - a87480d8d212b640.4
-      - a87480d8d212b640.5
-      - a87480d8d212b640.6
-    resolution_brief: >-
-      Help the searcher choose between a one-time treatment and recurring
-      protection.
-    required_topics:
-      - One-time treatment versus a recurring plan
-      - What a recurring plan typically covers
-      - Who benefits from ongoing protection
-  - topic: Commercial properties served
-    heading_ids:
-      - 373f2ffe9fe9bef7.17
-      - 373f2ffe9fe9bef7.19
-      - 373f2ffe9fe9bef7.20
-      - 373f2ffe9fe9bef7.21
-      - 373f2ffe9fe9bef7.22
-      - 373f2ffe9fe9bef7.23
-      - 373f2ffe9fe9bef7.24
-      - 373f2ffe9fe9bef7.25
-      - 373f2ffe9fe9bef7.26
-      - 373f2ffe9fe9bef7.27
-      - a87480d8d212b640.9
-    resolution_brief: >-
-      Tell a business owner whether cockroach control applies to their type of
-      property.
-    required_topics:
-      - Restaurants and food service
-      - Multi-family housing
-      - Healthcare, hospitality and schools
-      - Warehouses and food distribution
-  - topic: Pet-friendly treatment
-    service: cockroaches
-    heading_ids:
-      - ae1876ebeafd8f38.12
-    resolution_brief: >-
-      Answer whether cockroach treatment can be done safely around pets and
-      children.
-    required_topics:
-      - Safety concerns for pets and children
-      - Precautions during and after treatment
-  - topic: Satisfaction guarantee
-    heading_ids:
-      - ae1876ebeafd8f38.14
-      - 851a2a11438be910.4
-    resolution_brief: >-
-      Answer what happens if cockroaches come back after treatment.
-    required_topics:
-      - What a guarantee covers
-      - What happens if roaches return
-  - topic: Same-day service
-    heading_ids:
-      - 373f2ffe9fe9bef7.3
-    resolution_brief: >-
-      Answer how quickly a searcher can get help with a cockroach problem.
-    required_topics:
-      - How soon a visit can happen
-      - Hours of availability
   - topic: Customer reviews
-    heading_ids:
-      - 373f2ffe9fe9bef7.5
-      - ae1876ebeafd8f38.2
-    resolution_brief: >-
-      Show the searcher what local customers say about getting rid of
-      cockroaches.
+    heading_ids: [373f2ffe9fe9bef7.5, ae1876ebeafd8f38.2]
+    resolution_brief: Show the searcher what past customers say about results.
     required_topics:
-      - Customer experiences with cockroach removal
-      - Results customers noticed
-  - topic: Why choose a cockroach exterminator
-    heading_ids:
-      - 459890c5dbd9cbec.2
-    resolution_brief: >-
-      Help the searcher judge what to look for when choosing a cockroach
-      exterminator.
+      - Customer quotes
+      - Outcomes customers describe
+  - topic: Reasons to choose this provider
+    heading_ids: [459890c5dbd9cbec.2]
+    resolution_brief: Address what the searcher should look for in a cockroach exterminator.
     required_topics:
-      - Experience with cockroach infestations
-      - Treatment tailored to the home
-      - Clear communication and follow-through
-  - topic: Company background and ownership
-    heading_ids:
-      - cfdd8aaace655f25.1
-      - cfdd8aaace655f25.2
-    resolution_brief: >-
-      Answer who runs the company and how long it has worked in the area.
+      - Speed and effectiveness
+      - Tailored treatment
+  - topic: Company history and ownership
+    heading_ids: [cfdd8aaace655f25.1, cfdd8aaace655f25.2]
+    resolution_brief: Address who runs the business and how long it has operated.
     required_topics:
-      - Who owns the company
-      - Years serving the area
-  - topic: Local office and service area
-    heading_ids:
-      - 373f2ffe9fe9bef7.2
-      - a87480d8d212b640.17
-    resolution_brief: >-
-      Answer where the provider is based and which nearby areas it covers.
+      - Years in operation
+      - Ownership
+      - What it means for customers
+  - topic: Office location and service area
+    heading_ids: [373f2ffe9fe9bef7.2, a87480d8d212b640.2, a87480d8d212b640.10, a87480d8d212b640.17]
+    resolution_brief: Tell the searcher where the office is and which areas around Buffalo are covered.
     required_topics:
       - Office address
-      - Towns and neighborhoods covered
-  - topic: Cockroach and pest control FAQs
-    heading_ids:
-      - 373f2ffe9fe9bef7.28
-      - a87480d8d212b640.16
-      - ddeeb3a3f8c08a94.5
-    heading_directive: Use real questions searchers in Buffalo ask.
-    resolution_brief: >-
-      Answer the common questions Buffalo residents ask about cockroaches and
-      pest control.
+      - Towns and areas covered
+  - topic: Contact and next step
+    heading_ids: [1489b8b8434f734d.3, 459890c5dbd9cbec.5, cfdd8aaace655f25.3, cfdd8aaace655f25.4, ddeeb3a3f8c08a94.6, ae1876ebeafd8f38.15]
+    resolution_brief: Give the searcher a clear way to get help with a cockroach problem now.
     required_topics:
-      - How long it takes to get rid of cockroaches
-      - Whether roaches mean a home is dirty
-      - How many treatments are usually needed
-      - How to keep roaches from coming back
-  - topic: Contact for pest help
-    heading_ids:
-      - 1489b8b8434f734d.3
-      - 459890c5dbd9cbec.5
-      - cfdd8aaace655f25.3
-      - cfdd8aaace655f25.4
-      - ddeeb3a3f8c08a94.6
-      - ae1876ebeafd8f38.15
-    resolution_brief: >-
-      Give the searcher a clear next step to get help with a cockroach problem.
-    required_topics:
-      - Why not to wait on a roach problem
       - How to get in touch
+      - What happens after contact

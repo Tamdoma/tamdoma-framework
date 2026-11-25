@@ -10,56 +10,53 @@ local_plans:
 inventory:
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/parse-list.yaml
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/content-parsing-tasks.json
-  - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/manifest-20261124T171835.452-b3214f63.json
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/digests.yaml
+  - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/reads.yaml
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/route-facts.yaml
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/units/united-states--sencha-green-tea.yaml
   - .spec/workspaces/website/context/architecture/ecommerce/unit-specs/manifest.yaml
   - .spec/workspaces/website/context/architecture/ecommerce/unit-specs/_batch-assignments.yaml
 ---
 
-# arch-create-wireframe prep: ecommerce
+# arch-create-wireframe prep (ecommerce)
 
 ## Summary
 
-Route `prep`, scope ECOMMERCE. Prep built the evidence, wrote route facts for 1 scope page, 1 unit input, the manifest and batch assignments. The prep gate passed and the `prep-evidence` verification gate passed.
+Route `prep`, scope ECOMMERCE. Prep built the evidence, wrote route facts, one unit input, the manifest and batch assignments, and the prep gate passed.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["prep/plan-units"]
-  rationale: "Handoff route prep lists prep/plan-units as the only prep subroutine."
+  rationale: "Handoff route is prep; the phase table maps it to prep/plan-units."
 ```
 
 ## Script Lines
 
-build-parse-list.ts (exit 0):
+Step 1, build the evidence:
 
 ```
 PARSE_LIST 1 reads, 11 references, 11 pages: .spec/workspaces/website/deliverables/architecture/evidence/ecommerce
 ```
 
-dataforseo content-parsing (exit 0), cost line:
+Fetch (`bun run integration dataforseo content-parsing --max-cost 1.00`):
 
 ```
-answered: 0, reused: 11, spent: 0, cost_state: exact, ok: true
+answered: 0, reused: 11, spent: 0, cost_state: exact
+manifest: manifest-20261124T231218.464-0d808e6f.json
+EXIT=0
 ```
-
-build-digests.ts (exit 0). No `THIN` lines were printed.
 
 ```
 DIGESTS 11 pages, 10 usable: .spec/workspaces/website/deliverables/architecture/evidence/ecommerce
+OK .../evidence/ecommerce/parse-list.yaml
+OK .../evidence/ecommerce/digests.yaml
+OK .../evidence/ecommerce/reads.yaml
+OK .../evidence/ecommerce/counts.yaml
 ```
 
-check-evidence.ts (exit 0):
+No `THIN` lines were printed.
 
-```
-OK .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/parse-list.yaml
-OK .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/digests.yaml
-OK .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/reads.yaml
-OK .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/counts.yaml
-```
-
-plan-units.ts (exit 0):
+Step 2, plan the units:
 
 ```
 UNIT united-states--sencha-green-tea /shop/sencha
@@ -69,63 +66,60 @@ ROUTE_FACTS 1 pages, 1 units: .spec/workspaces/website/deliverables/architecture
 
 No `FACTS_ONLY` or `LOCK_NOT_OFFERED` lines were printed.
 
-batch-lane.ts fit (exit 0):
+Step 3, batch fit:
 
 ```
 batch=1 pages=2 size=30500
 ```
 
-check-prep.ts (exit 0):
+Step 4, prep gate (`check-prep.ts`):
 
 ```
 PREP_OK 1 pages
 ```
 
-run-verification-gates.ts (exit 0, second run executed nothing new):
+Run gates (`run-verification-gates.ts --handoff`):
 
 ```
 Gate "prep-evidence" passed
-run-verification-gates: arch-create-wireframe gates recorded for attempt d775f4b9-be93-4f02-abcd-1c7eac1bb1d4/1795540679296; executed: prep-evidence
+arch-create-wireframe gates recorded for attempt a58295dd-561d-4574-a254-902ae2b4c3d1/1795561914364; executed: prep-evidence
 ```
+
+A rerun reported the set already recorded, with nothing left to run.
 
 ## Deliverables Created
 
-- `E/route-facts.yaml`: `/shop/sencha`, CATEGORY, stem `category`, service `sencha`, no locks, 1 FDA disclosure, evidence read `united-states--sencha-green-tea`.
-- `E/units/united-states--sencha-green-tea.yaml`
-- `context/architecture/ecommerce/unit-specs/manifest.yaml`: 1 `read-card` unit, status pending.
-- `context/architecture/ecommerce/unit-specs/_batch-assignments.yaml`: batch 1 holds the one unit.
+- `E/route-facts.yaml`: 1 page, `/shop/sencha` (CATEGORY, stem `category`, service `sencha`, no locks, 1 FDA disclosure).
+- `E/units/united-states--sencha-green-tea.yaml`: 1 unit, usable_page1 5.
+- `<specs>/manifest.yaml` and `<specs>/_batch-assignments.yaml`: 1 `read-card` unit in batch 1.
 
 ## Decisions
 
-- Handoff paths start with `/.spec/`, which is project-root relative. Scripts ran from the project root with the leading `/` removed.
-- The page plan holds one route, so route facts hold one page. No home entry exists in the page plan.
+- Paths passed to scripts are relative to the project root (`/` prefix removed).
+- `<max>` = 1.00 from `arch-research-keywords/data/settings.yaml`.
 
 ## Handoff Notes
 
-- Next phase `wireframing` runs 1 `read-card` unit. The read has usable_page1 5 as a note for the unit model.
-- Fetch reused 11 saved answers at $0. 10 of 11 parsed pages are usable.
+- Next phase `wireframing` runs 1 `read-card` unit for `united-states--sencha-green-tea`.
+- The page plan scope holds one page (`/shop/sencha`), so route facts hold one page.
 
 <!-- cards-1: .spec/workspaces/website/logs/architecture/arch-template-build-batch/2026-11-24-wireframe-cards-r1-b1.md -->
 ---
 skill: arch-template-build-batch
 result: DONE
-status: success
 coverage: complete
 units:
   - unit_id: united-states--sencha-green-tea
     result: done
     outputs:
       - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/cards/united-states--sencha-green-tea.yaml
-    findings: []
 inventory:
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/cards/united-states--sencha-green-tea.yaml
-local_plans:
-  - patterns/topic-card
 ---
 
-# Batch b1 (wireframe-cards-r1-b1)
+# wireframe-cards-r1-b1
 
-One read-card unit written. The call for united-states--sencha-green-tea is `sections` with 15 topics. The read has no locks. The brand story and organic certification subjects are their own topics, and their briefs make no claims about the business.
+One read-card unit. Card written for united-states--sencha-green-tea with call `sections` and 16 topics. The read has no locks. Shipping text showed up only in excerpts, never in a heading, so it got no topic.
 
 <!-- finalize: .spec/workspaces/website/logs/architecture/arch-create-wireframe/2026-11-24-ecommerce-finalize.md -->
 ---
@@ -142,94 +136,87 @@ local_plans:
 inventory:
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/topic-map.yaml
   - .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/counts.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/_section-source-map/category.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/_section-source-map/home.yaml
-  - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes/category.md
+  - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/_section-source-map/category.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes/home.md
-  - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes/briefs/category.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes/category.md
   - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes/briefs/home.yaml
+  - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes/briefs/category.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes/briefs/category/shop/sencha.yaml
   - .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/_wireframe-notes.md
 ---
 
-# arch-create-wireframe finalize: ecommerce
+# arch-create-wireframe finalize (ecommerce)
 
 ## Summary
 
-Route `finalize`, scope ECOMMERCE, count route `ecommerce`, libraries `section-patterns.md` and `ecommerce-section-patterns.md`. Pooled 1 card (15 topics), wrote 2 sidecars (`category`, `home`), assembled 2 stem lists, 2 stem briefs and 1 page brief. Traceability gate PASS. `_wireframe-notes.md` written once.
+Route `finalize`, scope ECOMMERCE, count route `ecommerce`. Scripts pooled and counted the one card, two sidecars were written (`home`, `category`), assembly wrote the stem lists and briefs, and the traceability gate passed.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["finalize/pool-stems", "finalize/section-traceability", "finalize/wireframe-merge"]
-  rationale: "Handoff route finalize runs the three finalize subroutines in order; definition/section-skeleton ran inside pool-stems for the read-less home stem."
+  rationale: "Handoff route is finalize; the phase table maps it to these three subroutines in order. definition/section-skeleton ran inside pool-stems for the home stem."
 ```
 
 ## Script Lines
 
-pool-cards.ts (exit 0):
+Step 1, pool and count:
 
 ```
-TOPIC_MAP 15 topics from 1 cards: .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/topic-map.yaml
-```
-
-count-topics.ts (exit 0):
-
-```
-COUNTS 15 topics over 1 reads: .spec/workspaces/website/deliverables/architecture/evidence/ecommerce
-```
-
-borrow-candidates.ts (exit 0). No `BORROW_CANDIDATE` lines were printed.
-
-```
+TOPIC_MAP 16 topics from 1 cards: .spec/workspaces/website/deliverables/architecture/evidence/ecommerce/topic-map.yaml
+COUNTS 16 topics over 1 reads: .spec/workspaces/website/deliverables/architecture/evidence/ecommerce
 BORROW_CANDIDATES 0: .spec/workspaces/website/deliverables/architecture/evidence/ecommerce
 ```
 
-assemble-wireframes.ts (exit 0, first run). No `LOCK_NOT_OFFERED`, `FACTS_ONLY`, `BORROWED_BAN` or `PUNISHED_BAN` lines were printed.
+No `BORROW_CANDIDATE` lines were printed. All three exited 0.
+
+Step 3, assemble (first run, exit 0):
 
 ```
 NEW /shop/sencha
 ASSEMBLED 2 stems: .spec/workspaces/website/deliverables/architecture/wireframes/ecommerce/wireframes
 ```
 
-verify-section-traceability.ts --json (exit 0):
+A second run after a wording fix to one waiver reason (no page-brief effect) printed only `ASSEMBLED 2 stems: ...` and exited 0. No `LOCK_NOT_OFFERED`, `FACTS_ONLY`, `BORROWED_BAN` or `PUNISHED_BAN` lines.
+
+Traceability gate (`verify-section-traceability.ts --json`, exit 0):
 
 ```
 {"verdict":"PASS","codes":[],"details":[],"reports":["TRUST_FACT_GAP licences","TRUST_FACT_GAP insurance"]}
 ```
 
-traceability_status: PASS. Reports: `TRUST_FACT_GAP licences`, `TRUST_FACT_GAP insurance` (non-failing, facts/trust.yaml holds neither key).
-
-run-verification-gates.ts (exit 0, second run executed nothing new):
-
-```
-Gate "section-traceability" passed
-run-verification-gates: arch-create-wireframe gates recorded for attempt 65c8c982-62d5-4230-af0d-e16ccc8f9693/1795540826356; executed: section-traceability
-```
+traceability_status: PASS. Reports: `TRUST_FACT_GAP licences`, `TRUST_FACT_GAP insurance` (non-failing; trust.yaml holds neither key).
 
 ## Deliverables Created
 
-- `W/_section-source-map/category.yaml`: route `/shop/sencha`, blocks `table`, `faq`, 8 sections, 3 omission waivers, `borrowed_bans: []`, no `punished_bans`.
-- `W/_section-source-map/home.yaml`: no routes (route facts hold no `/`), fixed homepage list, tier `default`.
-- `W/wireframes/category.md`: hero, product-card-grid, flavor-profile, growing-origin, processing-method, brewing-guide, health-benefits, faq.
-- `W/wireframes/home.md`: hero, services-grid, trust-signals, service-area-map.
-- `W/wireframes/briefs/category.yaml`, `W/wireframes/briefs/home.yaml`, `W/wireframes/briefs/category/shop/sencha.yaml`.
+- Sidecars `W/_section-source-map/home.yaml` and `W/_section-source-map/category.yaml`.
+- Stem lists `W/wireframes/home.md` (4 sections) and `W/wireframes/category.md` (11 sections).
+- Stem briefs `W/wireframes/briefs/home.yaml`, `W/wireframes/briefs/category.yaml`.
+- Page brief `W/wireframes/briefs/category/shop/sencha.yaml`.
 - `W/_wireframe-notes.md`.
 
 ## Decisions
 
-- Business records read whole in this pass (each under 12 lines, read first line to last): business/info.md, facts/market.yaml, facts/trust.yaml, policies/shipping.md, products/catalog-overview.md, products/departments/black-tea.md, products/departments/green-tea.md, products/sample-products/assam-100g.md, products/sample-products/sencha-100g.md. No `voc/` or `brand/` folder exists.
-- Stems: `/shop/sencha` takes `category` from route facts. `home` gets a sidecar with no routes and follows `definition/section-skeleton` with the fixed homepage list, since no home page exists in route facts.
-- Hosted card topics (12): none asserts a fact about the business. All are general sencha knowledge (what it is, origin, cultivars, harvest, processing, flavor, brewing, cold brew, health facts, caffeine, loose leaf vs bags, FAQ). No hosted claim topic exists, so none needs a record.
-- Business facts stated in resolution briefs, each with its record: Sencha 100 g at 14.00 USD (products/sample-products/sencha-100g.md); loose-leaf shop, DTC, United States only (business/info.md); US-only shipping, 3-5 business days (policies/shipping.md); 30-day returns on unopened tea and USD prices with no hidden fees (facts/trust.yaml); departments green and black tea (products/catalog-overview.md); categories sencha, matcha, Assam, Earl Grey (products/departments/green-tea.md, black-tea.md).
-- Waived claim topics (3): `Organic certification of the tea` (no record of organic certification or decaf option), `Brand heritage and story` (no record of the people or history), `Customer reviews` (no review record).
-- The route-fact FDA disclosure is hosted in `health-benefits` and lands as a `client_fact` topic from `facts/trust.yaml#disclosures`.
-- Tiers: `hero` is consensus (`What sencha green tea is`, winners_with 5 of 5). Every other card section is rare (first topic winners_with 0 to 2 of 5).
-- Blocks: `table` for processing-method (steaming levels side by side, page 52c9bdf720979813 carries the price flag), `faq` for faq (page b74ecc3d73ed1b24 carries the question flag). No hosted page carries the `steps` flag.
-- `product-card-grid` added as tier `default` so the category stem holds a browsing section. `category-sidebar` left out because the catalog holds one sencha product.
-- No counts row is punished or not_offered, so no `punished_bans` were picked.
+- Business records read whole in this pass: `business/info.md`, `facts/market.yaml`, `facts/trust.yaml`, `policies/shipping.md`, `products/catalog-overview.md`, `products/departments/black-tea.md`, `products/departments/green-tea.md`, `products/sample-products/assam-100g.md`, `products/sample-products/sencha-100g.md`. No `voc/` or `brand/` folder exists.
+- `home` has no route in route facts (the page plan scope holds only `/shop/sencha`), so its sidecar has `routes: []` and the fixed homepage list, tier `default`, per `definition/section-skeleton`.
+- `category` hosts 12 of 16 card topics. Hero is `consensus` (Sencha product overview, 5/5 winners). Every other card section is `rare` (first topic at 0-2 of 5 winners).
+- Hosted claim topic: "Sencha product overview" carries the sub-point "Available formats and sizes". It rests on `products/sample-products/sencha-100g.md` (Sencha 100 g) and `business/info.md` (loose-leaf tea shop).
+- Resolution briefs that state business facts rest on: `products/sample-products/sencha-100g.md` (100 g, 14.00 USD), `facts/trust.yaml` (30-day returns on unopened tea, USD prices with no hidden fees), `policies/shipping.md` (US only, 3-5 business days), `products/departments/green-tea.md` and `products/catalog-overview.md` (departments and categories).
+- Waived as unbacked claims: Organic certification, What is in the package (packaging and servings sub-points), Customer reviews, Brand heritage and tea tradition. Reasons are in the sidecar and `_wireframe-notes.md`.
+- The FDA disclosure from route facts is hosted in `health-benefits` beside the Health benefits topic.
+- Blocks: `table` (the steaming-level chart and price-flagged pages cited by hosted topics), `faq` (question-flagged pages cited by the FAQ, flavor and caffeine topics).
+- No locks, no borrow candidates, no punished rows, so `borrowed_bans: []` and no `punished_bans`. No `W/overrides.yaml` exists.
 
 ## Handoff Notes
 
-- Five custom section ids on `category` (flavor-profile, growing-origin, processing-method, brewing-guide, health-benefits), listed in `_wireframe-notes.md`.
-- `home` has no route. If the page plan adds `/`, rerun prep and finalize so it gets a page brief.
-- Rerunning the `Organic certification of the tea` topic needs a product record stating organic or decaf status. `Brand heritage and story` and `Customer reviews` need business records for the people and for reviews.
+- The home stem has no page brief because `/` is outside the page plan scope.
+- `trust.yaml` has no `licences` or `insurance` keys. This is a report, not a failure.
+
+## Gates
+
+```
+Gate "section-traceability" passed
+arch-create-wireframe gates recorded for attempt d4926d31-84a4-4e83-b762-ccdba0320482/1795562054668; executed: section-traceability
+```
+
+A rerun reported the set already recorded, with nothing left to run.

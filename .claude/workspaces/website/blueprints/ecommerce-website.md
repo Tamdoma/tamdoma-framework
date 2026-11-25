@@ -884,7 +884,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 2. `planning/ecommerce-meta-tag-generation` -- title tags and meta descriptions for e-commerce page types
 
 **Generates:**
-- Title tags for all pages (50-60 characters, product/category keywords)
+- Title tags for all pages
 - Meta descriptions for all pages (150-160 characters)
 - JSON-LD schema templates: Product, Offer, AggregateOffer, ItemList, BreadcrumbList, Organization, FAQPage
 - Product variant canonical strategy (self-referential vs parameterized)

@@ -2,13 +2,13 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "5589fa4a-fdde-4805-bd67-ccfbd2b4d42a",
+    "id": "a0745cd9-e87e-4fd2-a607-a2d36b7181cc",
     "mode": "blueprint",
     "skill": "arch-create-wireframe",
     "inputs": {
       "workspace": "website",
       "page_plan_path": "/.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml",
-      "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/ecommerce.md",
+      "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea-co.md",
       "competition_report_path": "/.spec/workspaces/website/deliverables/architecture/competition/report.yaml",
       "competitor_marks_path": "/.spec/workspaces/website/deliverables/architecture/ia/competitors.yaml",
       "business_data_path": "/.spec/shared/business/",
@@ -48,7 +48,7 @@
       "status": "RESOLVED",
       "source": "user_overlay",
       "verification_required": true,
-      "value": "/.spec/workspaces/website/deliverables/architecture/ia/ecommerce.md"
+      "value": "/.spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea-co.md"
     },
     {
       "key": "competition_report_path",
@@ -98,7 +98,7 @@
     {
       "key": "ia_path",
       "action": "glob",
-      "target": "/.spec/workspaces/website/deliverables/architecture/ia/ecommerce.md",
+      "target": "/.spec/workspaces/website/deliverables/architecture/ia/fernhollow-tea-co.md",
       "reason": "user overlay path-backed input must be verified before spawn"
     },
     {

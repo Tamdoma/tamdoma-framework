@@ -1,3 +1,9 @@
+---
+created: 2026-11-24
+skill: arch-create-ia
+project: fernhollow-tea-co
+---
+
 # Fernhollow Tea Co. — Navigation
 
 ## Primary Navigation
@@ -10,31 +16,27 @@
    - Black Tea → /shop/black-tea
      - Assam → /shop/assam
      - Earl Grey → /shop/earl-grey
-3. Our Story → /about
+3. About → /about
 
 ## Utility Navigation
 
-- SEARCH (header search box - no link, not a page)
-- Order Tracking → /order-tracking
+- Search (control, no page)
 - Cart → /cart
-
-Checkout → /checkout is reached from the cart only.
 
 ## Footer Navigation
 
-SHOP (header - no link)
+Shop:
 - Green Tea → /shop/green-tea
 - Black Tea → /shop/black-tea
 
-CUSTOMER SERVICE (header - no link)
+Customer Service:
 - Contact → /contact
+- Order Tracking → /order-tracking
 - Shipping → /shipping
 - Returns → /returns
-- Order Tracking → /order-tracking
 
-COMPANY (header - no link)
-- Our Story → /about
-
-LEGAL (header - no link)
+Legal:
 - Privacy Policy → /privacy
 - Terms of Service → /terms
+
+Checkout (/checkout) is reached from the cart only, not from navigation.

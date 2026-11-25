@@ -1,7 +1,7 @@
 reads:
   - read: united-states--sencha-green-tea
     topics:
-      - topic: What sencha green tea is
+      - topic: Sencha product overview
         usable_page1: 5
         usable_page2: 5
         winners_with: 5
@@ -9,7 +9,15 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Where sencha is grown
+      - topic: Flavor profile
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 2
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Origin and growing region
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -17,15 +25,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Sencha flavor profile
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 2
-        page2_with: 1
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Tea cultivars used for sencha
+      - topic: Tea cultivars
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -33,7 +33,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Sencha harvest seasons
+      - topic: Harvest season
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -41,7 +41,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: How sencha is processed
+      - topic: Processing and steaming level
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -49,7 +49,23 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: How to brew sencha
+      - topic: Meaning of the name sencha
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 0
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Organic certification
+        usable_page1: 5
+        usable_page2: 5
+        winners_with: 1
+        page2_with: 1
+        punished: false
+        inconclusive: false
+        not_offered: false
+      - topic: Brewing instructions
         usable_page1: 5
         usable_page2: 5
         winners_with: 2
@@ -65,7 +81,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Health benefits of sencha
+      - topic: Health benefits
         usable_page1: 5
         usable_page2: 5
         winners_with: 0
@@ -73,7 +89,7 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Sencha caffeine content
+      - topic: Caffeine content
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
@@ -81,27 +97,19 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Organic certification of the tea
+      - topic: What is in the package
         usable_page1: 5
         usable_page2: 5
-        winners_with: 1
+        winners_with: 0
         page2_with: 1
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Loose leaf versus tea bags
+      - topic: Sencha FAQ
         usable_page1: 5
         usable_page2: 5
         winners_with: 1
-        page2_with: 0
-        punished: false
-        inconclusive: false
-        not_offered: false
-      - topic: Brand heritage and story
-        usable_page1: 5
-        usable_page2: 5
-        winners_with: 1
-        page2_with: 0
+        page2_with: 1
         punished: false
         inconclusive: false
         not_offered: false
@@ -113,11 +121,11 @@ reads:
         punished: false
         inconclusive: false
         not_offered: false
-      - topic: Sencha frequently asked questions
+      - topic: Brand heritage and tea tradition
         usable_page1: 5
         usable_page2: 5
-        winners_with: 0
-        page2_with: 1
+        winners_with: 1
+        page2_with: 0
         punished: false
         inconclusive: false
         not_offered: false

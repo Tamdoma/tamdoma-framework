@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "c99e9d47-d339-4635-a2a9-d51445c46737",
+    "id": "89e9c837-82ff-45d0-9706-347cd97b0781",
     "mode": "blueprint",
     "skill": "arch-create-ia",
     "inputs": {
@@ -14,7 +14,7 @@
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/website/deliverables/architecture/ia/",
-      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-17-titles.md"
+      "log_path": "/.spec/workspaces/website/logs/architecture/arch-create-ia/2026-11-24-titles.md"
     },
     "blueprint": "local-business-website",
     "phase": "information-architecture",

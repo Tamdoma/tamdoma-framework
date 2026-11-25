@@ -78,7 +78,6 @@ Define severity levels, verdict rules, and finding categorization for technical 
 | Multiple H1s | Medium | Hierarchy unclear |
 | Missing title tag | High | No title in search results |
 | Duplicate title tags | High | Pages compete with each other |
-| Title too long | Medium | Truncated in results |
 | Missing meta description | Medium | Auto-generated snippets |
 | Duplicate meta descriptions | Medium | Missed unique messaging |
 

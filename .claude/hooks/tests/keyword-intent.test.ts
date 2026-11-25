@@ -152,7 +152,7 @@ describe('url-rule criterion 7: the re-recorded e-commerce run follows the URL R
 });
 
 describe('criterion 2: the spine e-commerce IA fixture', () => {
-  const fixture = (): TreeRow[] => treeRows(sectionBody(read(path.join(SPINE, 'family', 'ia', 'ecommerce.md')), 'Site Tree'));
+  const fixture = (): TreeRow[] => treeRows(sectionBody(read(path.join(SPINE, 'family', 'ia', 'ecommerce.md')), 'Page Hierarchy'));
   const rowOfType = (type: string): TreeRow => {
     const row: TreeRow | undefined = fixture().find((r: TreeRow): boolean => r.type === type);
     expect(row, 'fixture tree has no ' + type + ' row').toBeDefined();
@@ -209,10 +209,11 @@ describe('criterion 3: removed keyword prescriptions stay removed', () => {
     expect(body.includes('### Prevention Rules'), 'section still holds its own rules').toBe(false);
   });
 
-  test('criterion 3: e-commerce meta planning takes the read query as its keyword and drops the old formats', () => {
+  test('criterion 3: e-commerce meta planning takes the page plan keyword as its keyword and drops the old formats', () => {
     const md: string = read(META_FILE);
     expect(md.includes('Shop [category]'), 'old CATEGORY format Shop [category] present').toBe(false);
     expect(md.includes('Find the best [product type]'), 'old BUYING_GUIDE format Find the best [product type] present').toBe(false);
-    expect(md.includes('evidence.read.query'), 'Target Keyword does not come from the page brief read query').toBe(true);
+    expect(md.includes('evidence.read.query'), 'Target Keyword still comes from the page brief read query').toBe(false);
+    expect(md.includes("page plan entry's `keyword`"), 'Target Keyword does not come from the page plan keyword').toBe(true);
   });
 });

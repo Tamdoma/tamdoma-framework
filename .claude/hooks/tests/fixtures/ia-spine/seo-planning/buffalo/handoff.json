@@ -1,6 +1,6 @@
 {
   "$schema": "handoff-v1",
-  "id": "2970168c-16c5-43c1-9ebb-8bdbeb98c279",
+  "id": "571ed254-1eeb-487c-81a6-45ecf02b4cc3",
   "mode": "blueprint",
   "skill": "test-audit-technical-seo",
   "inputs": {
@@ -13,7 +13,7 @@
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/testing/seo-planning/buffalo/",
-    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-technical-seo/2026-11-24-buffalo-seo-planning.md"
+    "log_path": "/.spec/workspaces/website/logs/testing/test-audit-technical-seo/2026-11-25-buffalo-seo-planning.md"
   },
   "blueprint": "local-business-website",
   "phase": "seo-planning",
