@@ -360,7 +360,72 @@ const producerEntryArgs = (s: ProducerScenario): string[] => [
   '--bundle-root', s.bundle,
 ];
 
-issing').toBeDefined();
+const entryArgs = (s: Scenario): string[] => [
+  BUILD_ENTRY,
+  '--project', s.project,
+  '--writer-content', s.writer,
+  '--compositions', s.compositions,
+  '--component-map', s.componentMap,
+];
+
+const readData = (s: Scenario, rel: string): Record<string, unknown> | undefined => {
+  const abs: string = path.join(s.project, 'src', 'data', rel);
+  return fs.existsSync(abs) ? JSON.parse(fs.readFileSync(abs, 'utf8')) as Record<string, unknown> : undefined;
+};
+
+const MEMBERS: readonly ServiceMember[] = [
+  { unitId: 'plumbing', heading: 'Plumbing Services in Harrison', content: 'Fast, licensed plumbing for Harrison homes.', route: '/services/plumbing' },
+  { unitId: 'drains', heading: 'Drain Cleaning in Harrison', content: 'Same-day drain clearing.', route: '/services/drains' },
+];
+
+// ---------------------------------------------------------------------------
+// Criterion 1 + ordering + criterion 3a
+// ---------------------------------------------------------------------------
+
+describe('criterion 1: one build entry run carries a writer edit into the build', () => {
+  let scenario: Scenario | undefined;
+  const ready = async (): Promise<Scenario> => {
+    if (scenario === undefined) scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
+    return scenario;
+  };
+
+  test('initial entry run exits zero and derives every census unit', async () => {
+    const s: Scenario = await ready();
+    const result: RunResult = run(entryArgs(s), repoRoot);
+    expect(result.stderr + result.stdout).not.toContain('INVALID_INPUT');
+    expect(result.code, 'entry stderr: ' + result.stderr).toBe(0);
+    expect(readData(s, 'service/plumbing.json')).toBeDefined();
+    expect(readData(s, 'service/drains.json')).toBeDefined();
+    expect(fs.existsSync(path.join(s.project, 'dist', 'services', 'plumbing.html'))).toBe(true);
+  }, 300000);
+
+  test('published media bytes exist before derivation consumed the map (publish precedes derivation)', async () => {
+    const s: Scenario = await ready();
+    // The initial run already happened in the first test of this describe.
+    // Publish copies the derivative into public/media; its presence with the
+    // recorded derivative bytes is only possible when the publish step ran.
+    const mediaDir: string = path.join(s.project, 'public', 'media');
+    expect(fs.existsSync(mediaDir), 'public/media missing - publish step did not run').toBe(true);
+    const published: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs: string = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(abs);
+        else published.push(abs);
+      }
+    };
+    walk(mediaDir);
+    expect(published.length).toBeGreaterThan(0);
+    const publishedAt = fs.statSync(path.join(s.project, 'public', 'site-media-map.json.published.json'), { bigint: true }).mtimeNs;
+    const derivedAt = fs.statSync(path.join(s.project, 'src', 'data', 'service', 'plumbing.json'), { bigint: true }).mtimeNs;
+    expect(publishedAt).toBeLessThan(derivedAt);
+  });
+
+  test('derived JSON carries the published URL form of the image, not the raw identity', async () => {
+    const s: Scenario = await ready();
+    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
+    const src: string | undefined = data.sections.hero.image?.src;
+    expect(src, 'derived hero image missing').toBeDefined();
     expect(src!.startsWith('/media/'), `expected published URL form, got ${src}`).toBe(true);
     expect(src!).not.toContain('.spec/');
   });
@@ -562,5 +627,41 @@ describe('a reviewed assignment rebind reaches the built HTML', () => {
     expect(html).toContain('buffalo-hero-alt');
     const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
     expect(data.sections.hero.image?.src ?? '').toContain('buffalo-hero-alt');
+  }, 300000);
+});
+
+// ---------------------------------------------------------------------------
+// Review repro: the no-writer legacy lane still builds (A F3)
+// ---------------------------------------------------------------------------
+
+describe('legacy lane: no writer content and no compositions still builds', () => {
+  test('an entry run without writer and composition inputs builds without deriving', async () => {
+    const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'build-entry-legacy-'));
+    tmpDirs.push(root);
+    const project: string = path.join(root, 'project');
+    fs.mkdirSync(path.join(project, 'src', 'pages'), { recursive: true });
+    fs.symlinkSync(REPO_NODE_MODULES, path.join(project, 'node_modules'));
+    writeFile(project, 'astro.config.mjs', "import { defineConfig } from 'astro/config';\nexport default defineConfig({ trailingSlash: 'never', build: { format: 'file' } });\n");
+    writeJson(project, 'package.json', {
+      name: 'build-entry-legacy-fixture',
+      private: true,
+      scripts: { build: 'node node_modules/astro/bin/astro.mjs build' },
+    });
+    writeFile(project, 'src/pages/index.astro', '<html><body><h1>legacy</h1></body></html>\n');
+    const result: RunResult = run([BUILD_ENTRY, '--project', project], repoRoot);
+    expect(result.code, 'legacy entry stderr: ' + result.stderr + result.stdout).toBe(0);
+    expect(fs.existsSync(path.join(project, 'dist', 'index.html'))).toBe(true);
+    expect(fs.existsSync(path.join(project, 'src', 'data'))).toBe(false);
+  }, 300000);
+
+  test('exactly one of writer-content and compositions is still INVALID_INPUT', async () => {
+    const s: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
+    const result: RunResult = run([
+      BUILD_ENTRY,
+      '--project', s.project,
+      '--writer-content', s.writer,
+    ], repoRoot);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr + result.stdout).toContain('INVALID_INPUT');
   }, 300000);
 });
