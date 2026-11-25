@@ -41,6 +41,39 @@ function fail(name: string, detail: string): string {
 // when the correct version string survives elsewhere in the file.
 const SEMVER = /\d+\.\d+\.\d+/g;
 
+// The rendered review states an example review JSON; its photo verdicts
+// teach the reviewer which rule_version to write, so each must equal the
+// rule version. The example is the fenced json block holding "photos".
+const JSON_FENCE = /```json\n([\s\S]*?)\n```/g;
+
+interface ExampleReview {
+  photos: { rule_version: string }[];
+}
+
+function examplePhotoVersionFailures(name: string, file: string, content: string): string[] {
+  const block = [...content.matchAll(JSON_FENCE)]
+    .map((match) => match[1] as string)
+    .find((body) => body.includes('"photos"'));
+  if (block === undefined) {
+    return [fail(name, `${file}: no example review JSON block holding "photos"`)];
+  }
+  const versions = (JSON.parse(block) as ExampleReview).photos.map(
+    (verdict) => verdict.rule_version,
+  );
+  if (
+    versions.length === 0 ||
+    versions.some((version) => version !== PHOTO_RELEVANCE_RULE_VERSION)
+  ) {
+    return [
+      fail(
+        name,
+        `${file}: example photo verdicts must carry rule_version ${PHOTO_RELEVANCE_RULE_VERSION}, found ${versions.join(", ") || "none"}`,
+      ),
+    ];
+  }
+  return [];
+}
+
 export function checkPhotoRuleSubroutines(
   paths: Record<PhotoRuleDoc, string> = DEFAULT_PATHS,
 ): string[] {
@@ -75,6 +108,9 @@ export function checkPhotoRuleSubroutines(
           `${paths[doc]}: rule paragraph must state PHOTO_RELEVANCE_RULE_VERSION ${PHOTO_RELEVANCE_RULE_VERSION} and no other version, found ${versions.join(", ") || "none"}`,
         ),
       );
+    }
+    if (doc === "rendered-satellite-review.md") {
+      failures.push(...examplePhotoVersionFailures(name, paths[doc], content));
     }
   }
   return failures;

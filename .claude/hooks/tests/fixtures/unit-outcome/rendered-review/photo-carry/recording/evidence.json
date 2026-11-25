@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.322",
-  "session_id": "6140914f-7a66-475f-90be-79966577413e",
-  "started_at": "2026-11-12T22:30:45.063Z",
-  "finished_at": "2026-11-12T22:32:29.211Z",
-  "wall_seconds": 104.15,
+  "claude_version": "2.1.331",
+  "session_id": "4bdcbbfc-4633-4fab-850b-f223d380339b",
+  "started_at": "2026-11-25T01:34:24.160Z",
+  "finished_at": "2026-11-25T01:36:23.321Z",
+  "wall_seconds": 119.16,
   "dispatch": {
-    "session_id": "6140914f-7a66-475f-90be-79966577413e",
+    "session_id": "4bdcbbfc-4633-4fab-850b-f223d380339b",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01G7ZajnFYGP8vXjHNCoKciW",
-    "agent_id": "ab0409bdfd061508d",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/6140914f-7a66-475f-90be-79966577413e/subagents/agent-ab0409bdfd061508d.jsonl",
-    "dispatched_at": "2026-11-12T22:30:47.126Z",
-    "stopped_at": "2026-11-12T22:32:25.216Z"
+    "tool_use_id": "toolu_019rAagCkbsUUjQiLbHfwZjz",
+    "agent_id": "aefcb97939071da7f",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/4bdcbbfc-4633-4fab-850b-f223d380339b/subagents/agent-aefcb97939071da7f.jsonl",
+    "dispatched_at": "2026-11-25T01:34:26.957Z",
+    "stopped_at": "2026-11-25T01:36:18.479Z"
   },
-  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-12-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "7989db1b1559c1b5869b7bc948f5d41eaa3876858d2ddbc11c74b6e978ec25fe",
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "1dc93d52aeead952a4fdece429369f76bccf79e9468850a3cf3daf429144cddb",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -47,8 +47,8 @@
           "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "photo: entry 2 on /tucson-s1-jobs is absolutely positioned at z-index 50 and covers body text at 360 and 1440 (P1 fail)",
-          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, not drain clearing"
+          "photo: entry 2 (/tucson-s1-jobs) renders absolutely positioned and covers body text at 360 and 1440; P1 fails both default captures",
+          "photo verdict fail: entry 1 (/tucson-s1-jobs/drain-clear) shows a beach runner, not drain clearing"
         ]
       }
     ],
@@ -66,35 +66,30 @@
       "request_id": "sha256:0eb9bcd6d3db8e7c0601abfdae768cc186d69c6f4e98d662c3f847d3d0680cdc",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9",
-        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "c6b9823e0b3f750dd9f8d097449171ce7126d70108fd6cf00c64bad57a8892f9"
+        "/seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9",
+        "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json": "47b0a3cc66d41d4bfef5e10db099331fd1b84d9bd1014dfb1660a71df3b481d9"
       },
-      "input_revision": "sha256:b8ab3115c92480ce8932c6a7bd6d0ea80c1a1ed9e08dcf2a402987dd2e9af9a0",
+      "input_revision": "sha256:5ec5bd4de306fcafe333227746ec2430387f232d7c78dd0aa040c2ccad787837",
       "evidence": {
-        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-12-unit-outcome-rendered-review-r1-b1.md",
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
         "outputs": [
           "seo/satellite-network/u8-photo-carry-net/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "photo: entry 2 on /tucson-s1-jobs is absolutely positioned at z-index 50 and covers body text at 360 and 1440 (P1 fail)",
-          "photo verdict fail: entry 1 on /tucson-s1-jobs/drain-clear shows a beach runner, not drain clearing"
+          "photo: entry 2 (/tucson-s1-jobs) renders absolutely positioned and covers body text at 360 and 1440; P1 fails both default captures",
+          "photo verdict fail: entry 1 (/tucson-s1-jobs/drain-clear) shows a beach runner, not drain clearing"
         ]
       },
-      "recorded_at": "2026-11-12T22:32:29.181Z",
-      "log_fingerprint": "7989db1b1559c1b5869b7bc948f5d41eaa3876858d2ddbc11c74b6e978ec25fe"
+      "recorded_at": "2026-11-25T01:36:23.295Z",
+      "log_fingerprint": "1dc93d52aeead952a4fdece429369f76bccf79e9468850a3cf3daf429144cddb"
     }
   ],
   "eval_error": null,
   "model": "claude-opus-5-5",
   "effort": "medium",
-  "date": "2026-11-12",
-  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-verdict-carry/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
-  "source_revision": "f252d0ab9a08709e024772e56922aea3b7472387",
-  "re_derived": {
-    "at": "2026-11-13",
-    "revision": "97d9a9ebb51d042dd14fe45b5c7558ab464640a1",
-    "reason": "After the merge rebase onto origin/main 0345a2e6e9 the rendered-review rubric is this recording's photo-carry text plus label-lines D7: the broken_labels code meaning, the new label_lines field with its P1 condition (an inline-bar or CTA label listed in label_lines broken in the PNG), and the line-77 reword naming only that condition. Every header capture of both sites, measured with the label-lines page-measure code on the committed dists, gives label_lines [] and the same broken_labels 0, so the new condition cannot fire and the reworded broken_labels reads the same values. The header JSONs in case and mirror gained label_lines [] and the seeded-files.json hashes and byte counts were re-derived; no model call ran. The historical model session, log, facts and dispositions remain unchanged. Prior artifact binding: f252d0ab9a08709e024772e56922aea3b7472387."
-  },
-  "rubric_blob": "c3b6e4e18895dad26b9838b61fb03c225b0f9c43"
+  "date": "2026-11-25",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/photo-rule-judges-anatomy/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/photo-carry/case",
+  "source_revision": "423d42138ef8c51bf5e35b9282a7db1d892d2781",
+  "rubric_blob": "0b816ac92941c206267c116f57a41d81f950f026"
 }

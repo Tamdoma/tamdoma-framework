@@ -30,14 +30,14 @@ import { treeHash, treeHashSync } from "./tree-hash";
 
 export const REVIEW_RECORD_SCHEMA_VERSION = "1.0.0";
 
-export const PHOTO_RELEVANCE_RULE_VERSION = "1.0.0";
+export const PHOTO_RELEVANCE_RULE_VERSION = "1.1.0";
 
 // One definition the placement lane (photo-gate.md, writer) and the rendered
 // review (rendered-satellite-review.md, judge) state verbatim; check-photo-
 // relevance-rule.ts refuses a drifted copy. Judged from bytes only — alt
 // text, file names and prompts are never evidence.
 export const PHOTO_RELEVANCE_RULE_TEXT =
-  "A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.";
+  "A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Visible anatomy (hands, feet, digits, limbs, faces) and visible objects (stairs, furniture, equipment) are physically possible: a malformed, missing, extra or merged body part, or an object that could not exist, fails, while a real, physically possible condition within the site's subject, such as a bunion, wound, deformity or amputation, is not a defect. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.";
 
 // The rule a photo verdict was judged under. The default is the current
 // rule; the key and the request fingerprint take another identity only in

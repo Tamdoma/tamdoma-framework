@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { mergeReviewFindings, requirePhotoVerdicts } from "../scripts/verify-rendered-review";
 import {
+  buildPhotoCarry,
   parseSiteReviewValue,
   siteReviewPath,
   writeSiteReview,
@@ -82,7 +83,7 @@ const verdict = async (root: string, index: number, overrides: Partial<CarriedVe
     entry_index: index,
     url_path: photo.urlPath,
     asset_href: assetHref(photo.page, photo.bytes),
-    rule_version: "1.0.0",
+    rule_version: "1.1.0",
     result: "pass",
     shows: "subject " + index,
     input_key: photoInputKey(root, "site-1", index),
@@ -144,6 +145,31 @@ test("requirementsFingerprint changes with the photo rule identity", async () =>
   expect(await fingerprint("net-1", ["site-1"], sites, current.PHOTO_RULE_IDENTITY)).toBe(base);
   expect(await fingerprint("net-1", ["site-1"], sites, { ...current.PHOTO_RULE_IDENTITY!, text: "an earlier rule text" })).not.toBe(base);
   expect(await fingerprint("net-1", ["site-1"], sites, { ...current.PHOTO_RULE_IDENTITY!, version: "0.9.0" })).not.toBe(base);
+});
+
+// ---------------------------------------------------------------------------
+// photo-rule-judges-anatomy criterion 2: a verdict keyed under rule 1.0.0 no
+// longer matches the carry key, so prep judges that entry again; a verdict
+// keyed under the current rule still carries.
+// ---------------------------------------------------------------------------
+const RULE_1_0_0: RuleIdentity = {
+  version: "1.0.0",
+  text: "A photo on a treatment or service page shows that treatment, its equipment, setting or result, and a generic wellness association fails; a setting or location photo passes only inside an identified setting or location section. A home page shows a credible spa or business setting and never presents stock as the actual clinic or staff. A location or landmark page shows the named place, its identity supported by what is visible plus page and provenance context. A different treatment, or an implied medical result the page does not claim, fails. Judge from the image bytes: alt text, file names and generation prompts are never evidence of content.",
+};
+
+test("a prior verdict keyed under rule 1.0.0 is judged again, not carried", async () => {
+  const root = stageSite();
+  const { photoInputKey } = await records();
+  const prior = [
+    await verdict(root, 0, { rule_version: "1.0.0", input_key: photoInputKey(root, "site-1", 0, RULE_1_0_0) }),
+    await verdict(root, 1),
+    await verdict(root, 2),
+  ];
+  writeFile(siteReviewPath(root), JSON.stringify(review("pass", prior)));
+  const carry = buildPhotoCarry(root, "site-1");
+  expect(carry.no_carry_reason).toBeNull();
+  expect(carry.judge).toEqual([0]);
+  expect(carry.carried.map((entry) => entry.entry_index)).toEqual([1, 2]);
 });
 
 // ---------------------------------------------------------------------------
@@ -463,4 +489,20 @@ test("photo-carry recording holds the carried verdict, one relevance fail and on
   expect(photoFindings.every((finding) => finding.entry_index === 2)).toBe(true);
   expect(siteReview.result).toBe("fail");
   await requirePhotoVerdicts(siteRoot, "site-1", siteReview);
+});
+
+// photo-rule-judges-anatomy criterion 3: the re-recorded nav-wrap review,
+// replayed over its seeded case, passes the verify photo verdict check.
+const NAV_WRAP_ROOT = resolve(import.meta.dir, "../../../hooks/tests/fixtures/unit-outcome/rendered-review/nav-wrap");
+
+test("nav-wrap recording passes the photo verdict check", async () => {
+  const kase = loadRenderedReviewCase(join(NAV_WRAP_ROOT, "case"));
+  const consumer = mkdtempSync(join(tmpdir(), "nav-wrap-replay-"));
+  roots.push(consumer);
+  const seed = seedRenderedReviewCase(consumer, kase);
+  const siteRoot = join(consumer, seed.reviewedRel);
+  const recorded = join(NAV_WRAP_ROOT, "recording", "files", seed.reviewedRel, "08-review", "site-review.json");
+  expect(existsSync(recorded), "recorded site review at " + recorded).toBe(true);
+  const siteReview = parseSiteReviewValue(JSON.parse(readFileSync(recorded, "utf8")));
+  await requirePhotoVerdicts(siteRoot, kase.reviewed, siteReview);
 });

@@ -1,9 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "u7-judge",
-  "build_record_hash": "55040c0384c27f93bd0376c916480ffc9c44692a45908836913322476bbf5f03",
+  "build_record_hash": "217a384913e8a1960b3de0489bf30a59c95f6e32b4b806326d290a976e261098",
   "dist_tree_hash": "92c46c535a319c8876c16541274dd560f6b894d353aa97d3f383cdfbbe32931b",
-  "capture_manifest_hash": "7461025e23b556b2d74f85c67cd756efd51e5d165541216968dd01b3100c76a5",
+  "capture_manifest_hash": "4c097dabf937281c562f173333bb26fc0fe05eaf72be4ad1337d70cf37780f4a",
   "review_session_id": "unit-outcome-rendered-review-r1-b1/u7-judge",
   "p1": [
     {
@@ -48,14 +48,14 @@
       "result": "fail",
       "evidence": [
         {
-          "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.png",
-          "selector": ".site-nav a, .cta",
-          "note": "Inline bar labels stack word-per-line: 'Emergency Drain Repairs' and 'Water Heater Installs' on 3 lines, 'Service Area Map' on 2, and the 'Book a Same Day Visit' CTA on 3, growing the header to ~117px. Broken against the single-row inline bar the site shows at 1440."
-        },
-        {
           "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.json",
           "selector": ".site-nav a, .cta",
-          "note": "header_fit.label_lines lists all four controls with lines 3/3/2/3 while form is inline. Cause: site stylesheet rule '@media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}' caps each label at 6rem."
+          "note": "header_fit form inline, wrapped false, but label_lines lists Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and the CTA Book a Same Day Visit (3 lines)"
+        },
+        {
+          "capture_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.png",
+          "selector": ".site-nav a, .cta",
+          "note": "PNG shows each inline-bar label stacked one word per line and the CTA as a three-line block, against the single-line inline bar the 1440 capture shows; caused by the site stylesheet rule @media (max-width:1100px){.site-nav a,.cta{display:inline-block;max-width:6rem}}"
         }
       ]
     },
@@ -114,7 +114,8 @@
     {
       "kind": "design",
       "url_path": "/",
-      "failure": "site.css selector '.site-nav a, .cta' inside '@media (max-width:1100px)' sets max-width:6rem, breaking inline-bar labels on page kind home, state header at 1024: 'Emergency Drain Repairs' (3 lines), 'Water Heater Installs' (3 lines), 'Service Area Map' (2 lines) and CTA 'Book a Same Day Visit' (3 lines) wrap word-per-line (home-1024-header.png, header_fit.label_lines)."
+      "failure": "site.css selector .site-nav a, .cta under @media (max-width:1100px) sets display:inline-block;max-width:6rem, so at 1024 (home, header state, seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/home-1024-header.png and .json) the inline-bar labels break across lines against the single-line inline design direction: Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines), and the CTA Book a Same Day Visit (3 lines)."
     }
-  ]
+  ],
+  "photos": []
 }

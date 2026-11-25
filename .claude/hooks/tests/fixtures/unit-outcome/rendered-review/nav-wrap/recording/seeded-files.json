@@ -12,9 +12,9 @@
       "bytes": 23
     },
     {
-      "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md",
-      "sha256": "e80885ad831dbbb58f8bdd873cdbe10c08348ab7230a2746adc815c8174d7ddf",
-      "bytes": 1092
+      "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
+      "sha256": "c026be5640e369b86ae61441112bd26b6350297badc83768f6d8ade9c6d32c60",
+      "bytes": 1324
     },
     {
       "path": ".spec/workspaces/seo/orchestrator/state.md",
@@ -38,8 +38,8 @@
     },
     {
       "path": "seo/satellite-network/u7-navwrap-net/08-review/unit-outcomes.json",
-      "sha256": "277d62cf9f74de32af3e31c84f4e3d0ec218370a79f75e93aef1fb6de2659c07",
-      "bytes": 3146
+      "sha256": "920881f777156e120259f2b490d0831ab09365a42ca52c427a1cf05385907291",
+      "bytes": 3376
     },
     {
       "path": "seo/satellite-network/u7-navwrap-net/08-review/unit-outcomes.json.lock",
@@ -48,8 +48,8 @@
     },
     {
       "path": "seo/satellite-network/u7-navwrap-net/u7-judge/07-build/build-record.json",
-      "sha256": "55040c0384c27f93bd0376c916480ffc9c44692a45908836913322476bbf5f03",
-      "bytes": 1308
+      "sha256": "217a384913e8a1960b3de0489bf30a59c95f6e32b4b806326d290a976e261098",
+      "bytes": 1389
     },
     {
       "path": "seo/satellite-network/u7-navwrap-net/u7-judge/07-build/dist/404.html",
@@ -178,7 +178,7 @@
     },
     {
       "path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/manifest.json",
-      "sha256": "7461025e23b556b2d74f85c67cd756efd51e5d165541216968dd01b3100c76a5",
+      "sha256": "4c097dabf937281c562f173333bb26fc0fe05eaf72be4ad1337d70cf37780f4a",
       "bytes": 4269
     },
     {
@@ -203,8 +203,8 @@
     },
     {
       "path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json",
-      "sha256": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed",
-      "bytes": 3483
+      "sha256": "1e64f284c3b2d5c86ed69700e9b4e61ee1aaf92927a36fb830cd2d13442f7415",
+      "bytes": 3573
     },
     {
       "path": "seo/satellite-network/u7-navwrap-net/u7-peer/08-review/capture/404-1440.json",

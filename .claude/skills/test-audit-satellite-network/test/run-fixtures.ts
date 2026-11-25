@@ -6765,7 +6765,7 @@ async function run(): Promise<CaseResult[]> {
       ], {
         'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 0, failure: 'hero photo visibly broken' }] }
       }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
-      writeKeyedPhotoVerdicts(networkRoot, 'site-1', [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', 'hero-bytes', 'webp'), rule_version: '1.0.0', result: 'pass', shows: 'a treatment room' }]);
+      writeKeyedPhotoVerdicts(networkRoot, 'site-1', [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', 'hero-bytes', 'webp'), rule_version: '1.1.0', result: 'pass', shows: 'a treatment room' }]);
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
@@ -6798,7 +6798,7 @@ async function run(): Promise<CaseResult[]> {
   const homePhotoSite = (siteId: string, designed: boolean, bytes: string): ReviewSiteSpec =>
     ({ siteId, pages: [{ url_path: '/', page_kind: 'home', photos: [{ file: 'hero.webp', bytes }] }], designed });
   const homePhotoVerdicts = (networkRoot: string, siteId: string, bytes: string): void =>
-    writeKeyedPhotoVerdicts(networkRoot, siteId, [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', bytes, 'webp'), rule_version: '1.0.0', result: 'pass', shows: 'an empty treatment room' }]);
+    writeKeyedPhotoVerdicts(networkRoot, siteId, [{ entry_index: 0, url_path: '/', asset_href: photoAssetHref('home', bytes, 'webp'), rule_version: '1.1.0', result: 'pass', shows: 'an empty treatment room' }]);
   const writeConvergence = (networkRoot: string, siteIds: string[], groups: Array<{ sites: string[]; subject: string }>, samePairs: VarietyPairFixture[] = []): void =>
     writeJson(join(networkRoot, '08-review', 'variety-findings.json'), {
       ...varietyFindingsFor(networkRoot, siteIds, samePairs),
@@ -6997,7 +6997,7 @@ async function run(): Promise<CaseResult[]> {
     photoSiteWith('site-1', ['laser-bytes', 'filler-bytes']),
     { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
   ];
-  const photoVerdict = (entryIndex: number, urlPath: string, slug: string, bytes: string, result = 'pass', version = '1.0.0'): Record<string, unknown> => ({
+  const photoVerdict = (entryIndex: number, urlPath: string, slug: string, bytes: string, result = 'pass', version = '1.1.0'): Record<string, unknown> => ({
     entry_index: entryIndex,
     url_path: urlPath,
     asset_href: photoAssetHref(slug, bytes, 'webp'),
