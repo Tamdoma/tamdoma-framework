@@ -810,7 +810,7 @@ const H1_STATUS: readonly { unitId: string; route: string; withHash: boolean }[]
   { unitId: 'thank-you', route: '/thank-you', withHash: true },
   { unitId: 'form-error', route: '/form-error', withHash: false },
 ];
-const H1_SECONDARY_NOHASH: readonly { unitId: string; route: string } = { unitId: 'terms', route: '/terms' };
+const H1_SECONDARY_NOHASH: { unitId: string; route: string } = { unitId: 'terms', route: '/terms' };
 
 const h1PlanRows = (emptyFor?: string): { route: string; h1: string }[] => {
   const rows: { route: string; h1: string }[] = [
