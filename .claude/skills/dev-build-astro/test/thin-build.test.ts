@@ -65,11 +65,20 @@ const writeJson = (root: string, rel: string, data: unknown): void => {
 // Fixture writer members
 // ---------------------------------------------------------------------------
 
-const memberFrontmatter = (slug: string): string => [
+const MEMBER_ROUTES = {
+  'full-faq': '/services/full-faq/',
+  'single-faq': '/services/single-faq/',
+  'empty-faq': '/services/empty-faq/',
+  'prose-faq': '/services/prose-faq/',
+} as const;
+type MemberSlug = keyof typeof MEMBER_ROUTES;
+const MEMBER_SLUGS: readonly MemberSlug[] = Object.keys(MEMBER_ROUTES) as MemberSlug[];
+
+const memberFrontmatter = (slug: MemberSlug): string => [
   '---',
   'page_type: service',
   `slug: ${slug}`,
-  `route: /services/${slug}/`,
+  `route: ${MEMBER_ROUTES[slug]}`,
   '---',
   '',
   `# ${slug}`,
@@ -79,7 +88,7 @@ const memberFrontmatter = (slug: string): string => [
 const FAQ_HEAD = '<!-- section: faq -->\n\n## Common questions\n\n';
 const FAQ_TAIL = '\n<!-- /section -->\n';
 
-const MEMBERS: Record<string, string> = {
+const MEMBERS: Record<MemberSlug, string> = {
   'full-faq': memberFrontmatter('full-faq')
     + FAQ_HEAD
     + '### Are you licensed?\n\nYes, licensed and insured in Pennsylvania.\n\n'
@@ -396,24 +405,23 @@ async function makeScenario(): Promise<Scenario> {
   const compositions: string = path.join(root, 'compositions');
   const project: string = path.join(root, 'project');
 
-  const slugs: string[] = Object.keys(MEMBERS);
   fs.mkdirSync(writer, { recursive: true });
   fs.writeFileSync(path.join(writer, 'manifest.yaml'), yaml.dump({
     blueprint: 'thin-build-fixture',
-    units: slugs.map((slug) => ({
+    units: MEMBER_SLUGS.map((slug) => ({
       unit_id: slug,
       unit_type: 'service-page',
       path: `${slug}.md`,
-      route: `/services/${slug}/`,
+      route: MEMBER_ROUTES[slug],
       status: 'complete',
     })),
   }));
-  for (const slug of slugs) writeFile(writer, `${slug}.md`, MEMBERS[slug]);
+  for (const slug of MEMBER_SLUGS) writeFile(writer, `${slug}.md`, MEMBERS[slug]);
 
   writeJson(compositions, 'templates/service.json', {
     $schema: 'template-composition-v1',
     templateType: 'service',
-    pages: slugs,
+    pages: MEMBER_SLUGS,
     contentArea: {
       sections: [
         {
@@ -565,15 +573,16 @@ async function ready(): Promise<Scenario> {
   if ((run.status ?? 1) !== 0) {
     throw new Error('build-entry failed:\n' + run.stdout + '\n' + run.stderr);
   }
-  for (const slug of Object.keys(MEMBERS)) {
-    distHtml[slug] = fs.readFileSync(path.join(s.project, 'dist', 'services', `${slug}.html`), 'utf8');
+  for (const slug of MEMBER_SLUGS) {
+    const routePath: string = MEMBER_ROUTES[slug].replace(/^\/+|\/+$/g, '');
+    distHtml[slug] = fs.readFileSync(path.join(s.project, 'dist', `${routePath}.html`), 'utf8');
   }
   const MIME: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
   server = http.createServer((req, res) => {
     const url: string = (req.url ?? '').split('?')[0];
     const file: string = url.startsWith('/_astro/')
       ? path.join(s.project, 'dist', url)
-      : path.join(s.project, 'dist', 'services', `${url.replace(/^\/+|\/+$/g, '').replace('services/', '')}.html`);
+      : path.join(s.project, 'dist', `${url.replace(/^\/+|\/+$/g, '')}.html`);
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.statusCode = 404;
       res.end('not found');
@@ -682,7 +691,7 @@ describe('thin rendering: stacked notes share one surface', () => {
     const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
     try {
       const page = await browser.newPage();
-      await page.goto(`${baseUrl}/services/empty-faq`, { waitUntil: 'load' });
+      await page.goto(baseUrl + MEMBER_ROUTES['empty-faq'], { waitUntil: 'load' });
       const notes = page.locator('[data-thin-form="note"]');
       expect(await notes.count()).toBe(2);
       // every note-form root computes the canvas surface over the inline panel
@@ -729,7 +738,7 @@ describe('thin rendering: stacked notes share one surface', () => {
       // the prose fallback never joins a note stack: on prose-faq the empty
       // faq note-form root immediately precedes the unmarked features prose
       // root, which keeps its inline panel surface and its full top padding
-      await page.goto(`${baseUrl}/services/prose-faq`, { waitUntil: 'load' });
+      await page.goto(baseUrl + MEMBER_ROUTES['prose-faq'], { waitUntil: 'load' });
       const proseRoot = page.locator('[data-section="features"]');
       expect(await proseRoot.count()).toBe(1);
       const proseBg: string = await proseRoot.evaluate((el) => getComputedStyle(el).backgroundColor);
