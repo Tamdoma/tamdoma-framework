@@ -646,6 +646,7 @@ function derivePage(
     };
 
     let thinValid = false;
+    let thinDeclared = false;
     let sectionCollectionProps: Set<string> | null = null;
     const bound = isRecord(sectionEffective.binding) && isRecord(sectionEffective.binding.props) && Object.keys(sectionEffective.binding.props).length > 0;
     if (bound && role !== undefined) {
@@ -681,8 +682,8 @@ function derivePage(
       // collection prop (thinValid unconditionally true).
       const thinKey = thinFormKeyOf(section, fold.components);
       const thinForm = thinKey === undefined ? undefined : fold.components[thinKey]?.thin_form;
-      thinValid = check === true ||
-        thinForm === 'comp-section-note' || thinForm === thinKey;
+      thinDeclared = thinForm === 'comp-section-note' || thinForm === thinKey;
+      thinValid = check === true || thinDeclared;
       sectionCollectionProps = new Set(Object.entries(SECTION_SHAPE_BY_ROLE[role].component_props)
         .filter(([, spec]) => typeof spec === 'object' && spec !== null)
         .map(([name]) => name));
@@ -702,7 +703,7 @@ function derivePage(
     // and the thin form carries no image — the implicit slot a bare
     // variant "image" would synthesize is moot. Explicitly declared
     // images[] slots still fold.
-    const thinRendered = thinValid && sectionCollectionProps !== null &&
+    const thinRendered = thinDeclared && sectionCollectionProps !== null &&
       [...sectionCollectionProps].reduce((count, prop) =>
         count + (Array.isArray(entry[prop]) ? (entry[prop] as unknown[]).length : 0), 0) <= 1;
     foldSectionImages(
