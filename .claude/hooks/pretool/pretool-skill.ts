@@ -508,7 +508,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
 
       // Create declared output dirs after admission and the declared-output window, so the worker can write into them.
       const outputs = invocation.handoff.outputs;
-      for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
+      for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined, outputs?.scratch_dir]) {
         if (typeof target !== 'string' || target.trim() === '') continue;
         const resolved = resolveRepoPathField(target);
         const relative = path.relative(repoRoot(), resolved);
