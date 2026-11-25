@@ -198,6 +198,9 @@ test("export writes the package and conversion receipt with complete written_pat
   }
 
   expect(receipt.written_paths).toContain("src/emdash/entry-ids.json");
+  // purge-refusal-log criterion 4: the conversion receipt lists the copied
+  // kit cache provider so launch commits it.
+  expect(receipt.written_paths).toContain("src/emdash/cache-provider.ts");
   expect(receipt.written_paths).toContain(path.join("seed", "seed.json").split(path.sep).join("/"));
   expect(receipt.written_paths).toContain("page-entry-map.json");
 

@@ -396,7 +396,7 @@ async function main(): Promise<void> {
   put(path.join("src", "middleware.ts"), GENERATED_MIDDLEWARE_MARKER + "\n" + kit("pattern-emdash-middleware.ts"));
   put(path.join("src", "live.config.ts"), kit("pattern-live-config.ts"));
   put(path.join("src", "components", "Sections.astro"), kit("pattern-emdash-sections.astro"));
-  for (const name of ["adapters.ts", "local-dev.ts", "schema-slug.ts", "sitemap-builder.ts", "site-settings.ts", "worker-redirects.ts"]) {
+  for (const name of ["adapters.ts", "cache-provider.ts", "local-dev.ts", "schema-slug.ts", "sitemap-builder.ts", "site-settings.ts", "worker-redirects.ts"]) {
     put(path.join("src", "emdash", name), kit(name));
   }
 

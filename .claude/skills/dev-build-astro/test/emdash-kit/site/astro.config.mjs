@@ -3,13 +3,12 @@
  * Copied and slot-filled by write-profile.ts; bracket slots stay literal here.
  *
  * Compared to the static kit config: output "server" on Cloudflare Workers,
- * route caching through cacheCloudflare(), EmDash in the integrations list,
+ * route caching through the kit cache provider (src/emdash/cache-provider.ts), EmDash in the integrations list,
  * no @astrojs/sitemap (the kit sitemap route owns /sitemap.xml), no sitemap
  * finalizer and no page-map writer.
  */
 
 import cloudflare from '@astrojs/cloudflare';
-import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
 import svelte from '@astrojs/svelte';
 import { d1, r2 } from '@emdash-cms/cloudflare';
@@ -48,7 +47,7 @@ export default defineConfig({
   // Edge route caching. Anonymous page loads are cached at the edge and
   // purged per tag; preview and edit sessions bypass (EmDash emits its own
   // cache-control on those).
-  cache: { provider: cacheCloudflare() },
+  cache: { provider: { name: 'cloudflare', entrypoint: './src/emdash/cache-provider.ts' } },
   routeRules: {
     '/': { maxAge: 300, swr: 86400 },
     '/sitemap.xml': { maxAge: 300, swr: 86400 },

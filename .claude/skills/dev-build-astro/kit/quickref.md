@@ -58,7 +58,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 ### Patterns
 - `kit/emdash/pattern-package.emdash.json` → merge into `package.json`: EmDash dependency block pinned to `EMDASH_BASELINE` + `astro` (no `@astrojs/sitemap`)
-- `kit/emdash/pattern-emdash-astro-config.mjs` → `astro.config.mjs`: server output on Workers, `cacheCloudflare()` route rules, `emdash()` integration; fill `[EMAIL_FROM]`/`[SITE_NAME]`/`[LOGO_PATH]`/`[FAVICON_PATH]`/`[FOOTER_LABEL]` + per-collection route rules; [SITE_NAME] fills both the sender name and the admin siteName.
+- `kit/emdash/pattern-emdash-astro-config.mjs` → `astro.config.mjs`: server output on Workers, the kit cache provider (`src/emdash/cache-provider.ts`) + route rules, `emdash()` integration; fill `[EMAIL_FROM]`/`[SITE_NAME]`/`[LOGO_PATH]`/`[FAVICON_PATH]`/`[FOOTER_LABEL]` + per-collection route rules; [SITE_NAME] fills both the sender name and the admin siteName.
 - `kit/emdash/pattern-live-config.ts` → `src/live.config.ts` byte-unchanged: the `_emdash` live collection every loader needs
 - `kit/emdash/pattern-emdash-worker.ts` → `src/worker.ts` byte-unchanged: redirect table first, then the EmDash handler, as a `WorkerEntrypoint` class whose `scheduled` routes through the default entrypoint's `sweep` RPC method; the Worker response wrapper sets the merged security headers outside `/_emdash`, the compiled CSP (an upstream CSP on `/_emdash` is kept, the site CSP set there only when the response has none), and `X-Robots-Tag: noindex` on non-canonical hosts from `canonical-host.json`
 - `kit/emdash/pattern-emdash-middleware.ts` → `src/middleware.ts` byte-unchanged: cache media/image responses 1 h, 404 `no-store`; does not merge security headers
@@ -75,6 +75,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 - `kit/emdash/pattern-emdash-sitemap-collection-route.ts` → `src/pages/sitemap-[collection].xml.ts` byte-unchanged: 404 the per-collection sitemap index
 
 ### Pure modules (copied to `src/emdash/`, byte-unchanged)
+- `cache-provider.ts` — the cache provider registered as `cloudflare`: stock `setHeaders`, `invalidate` purges once and logs exactly one structured error when Cloudflare refuses a purge, never retries
 - `adapters.ts` — `menuToNavigation`, `siteEntryToChrome`, `blockToSectionProps`, `heroFromEntry`: EmDash shapes back into kit `src/data` shapes, snake_case → camelCase, `_alt` fold, media `src` as the `/_image` delivery URL `/_image?href=<file route>&w=1920&f=webp`
 - `site-settings.ts` — `loadSiteSettings(keys)`: per-key settings reads plus the `emdash:settings` cache hint; batch readers are never used
 - `sitemap-builder.ts` — `buildSitemapUrls`/`sitemapCacheHint`/`renderUrlset`: flat URL list, `SITEMAP_PARTIAL_WALK` on a short walk

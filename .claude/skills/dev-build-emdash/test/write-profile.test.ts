@@ -143,6 +143,12 @@ test("happy path converts the fixture", async () => {
   expect(config).toContain("footerLabel: '" + FOOTER_VALUE + "'");
   expect(config).toContain("from: { email: 'cms@" + SENDER_VALUE + "', name: 'Fixture Site' }");
   expect(config).toContain("'/locations/[slug]'");
+  // purge-refusal-log criterion 4: the converted config registers the kit
+  // cache provider as "cloudflare" instead of cacheCloudflare(), and the
+  // module lands beside the other src/emdash kit files and in the receipt list.
+  expect(config).toContain("entrypoint: './src/emdash/cache-provider.ts'");
+  expect(config).not.toContain("cacheCloudflare");
+  expect(computeWrittenPaths(projectDir)).toContain("src/emdash/cache-provider.ts");
 
   for (const rel of [
     "src/worker.ts", "src/middleware.ts", "src/live.config.ts",
@@ -150,7 +156,7 @@ test("happy path converts the fixture", async () => {
     "src/pages/locations/[slug].astro", "src/pages/404.astro",
     "src/pages/sitemap.xml.ts", "src/pages/sitemap-[collection].xml.ts",
     "src/components/Sections.astro", "src/emdash/adapters.ts", "src/emdash/security-headers.json",
-    "src/emdash/canonical-host.json",
+    "src/emdash/canonical-host.json", "src/emdash/cache-provider.ts",
   ]) {
     expect(existsSync(path.join(projectDir, rel))).toBe(true);
   }

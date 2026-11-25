@@ -14,9 +14,6 @@ import { createFixtureRoot } from "../../_shared/libraries/fixture-install/index
 const KIT_SITE = path.resolve(import.meta.dir, "..", "..", "dev-build-astro", "test", "emdash-kit", "site");
 const SITE_URL = "https://fixture-emdash-kit.workers.dev";
 
-// The built fixture's helper-loading block is materialized from the real
-// EmDash kit template, so a template regression (helpers back to ESM imports)
-// fails here instead of leaving the fixture config an independent copy.
 const TEMPLATE_CONFIG = path.resolve(
   import.meta.dir,
   "..",
@@ -26,21 +23,15 @@ const TEMPLATE_CONFIG = path.resolve(
   "emdash",
   "pattern-emdash-astro-config.mjs",
 );
-const REQUIRE_BLOCK_RE =
-  /import \{ createRequire \} from 'node:module';\s*\nconst require = createRequire\(import\.meta\.url\);(?:\nconst [A-Za-z_$][\w$]* = require\('\.\/[a-z-]+\.cjs'\);)+/;
 
-const materializeTemplateBindings = async (fixtureDir: string): Promise<void> => {
-  const template = await readFile(TEMPLATE_CONFIG, "utf8");
-  const block = REQUIRE_BLOCK_RE.exec(template)?.[0];
-  if (block === undefined) {
-    throw new Error("EmDash kit template no longer carries the createRequire helper-loading block");
-  }
-  const configPath = path.join(fixtureDir, "astro.config.mjs");
-  const config = await readFile(configPath, "utf8");
-  if (!REQUIRE_BLOCK_RE.test(config)) {
-    throw new Error("fixture astro.config.mjs lost its createRequire helper-loading block");
-  }
-  await writeFile(configPath, config.replace(REQUIRE_BLOCK_RE, block));
+const materializeTemplateConfig = async (fixtureDir: string): Promise<void> => {
+  const config: string = (await readFile(TEMPLATE_CONFIG, "utf8"))
+    .replaceAll("[EMAIL_FROM]", "fixture@example.com")
+    .replaceAll("[SITE_NAME]", "Fixture Site")
+    .replaceAll("[LOGO_PATH]", "/images/brand/logo.svg")
+    .replaceAll("[FAVICON_PATH]", "/images/brand/favicon.svg")
+    .replaceAll("[FOOTER_LABEL]", "Fixture Agency");
+  await writeFile(path.join(fixtureDir, "astro.config.mjs"), config);
 };
 
 const envFilesIn = async (dir: string): Promise<string[]> => {
@@ -68,7 +59,7 @@ test("emdash site fresh clone builds from committed .env.production with SITE an
   const fx = createFixtureRoot(KIT_SITE, { installs: [] }) as { fixtureDir: string; dispose(): void };
   let tmpRoot: string | null = null;
   try {
-    await materializeTemplateBindings(fx.fixtureDir);
+    await materializeTemplateConfig(fx.fixtureDir);
     // A converted site carries the kit env section under a broad ignore rule;
     // .env.production is tracked only when the whitelist line admits it.
     await writeFile(
@@ -137,12 +128,18 @@ test("kit site builds through buildEmdashProject's real spawn and fails without 
     expect(await envFilesIn(green.fixtureDir)).toEqual([]);
     const scrubbed = { SITE: undefined, CF_PAGES_URL: undefined };
 
-    await materializeTemplateBindings(green.fixtureDir);
+    await materializeTemplateConfig(green.fixtureDir);
     const greenResult = await buildEmdashProject(green.fixtureDir, "bun run build", { SITE: SITE_URL });
     expect(greenResult.stderr).not.toContain("require is not defined");
 
+    // The shipped provider name must enable Workers Cache in the built config.
+    const builtConfigPath: string = path.join(green.fixtureDir, "dist", "server", "wrangler.json");
+    expect(existsSync(builtConfigPath)).toBe(true);
+    const builtConfig: { cache?: { enabled?: boolean } } = JSON.parse(readFileSync(builtConfigPath, "utf8")) as { cache?: { enabled?: boolean } };
+    expect(builtConfig.cache?.enabled).toBe(true);
+
     expect(await envFilesIn(red.fixtureDir)).toEqual([]);
-    await materializeTemplateBindings(red.fixtureDir);
+    await materializeTemplateConfig(red.fixtureDir);
     const redError = await buildEmdashProject(red.fixtureDir, "bun run build", scrubbed).then(
       () => { throw new Error("expected build halt without SITE injection"); },
       (reason) => reason as DeployHalt,

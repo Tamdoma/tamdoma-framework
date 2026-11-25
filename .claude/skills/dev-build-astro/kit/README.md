@@ -355,7 +355,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 ### emdash/pattern-emdash-astro-config.mjs
 
-**Purpose:** EmDash Astro config: `output: 'server'` on Cloudflare Workers, edge route caching via `cacheCloudflare()` and `routeRules`, the `emdash()` integration (d1, r2, github auth, cloudflare email, admin branding); no `@astrojs/sitemap`, no sitemap finalizer.
+**Purpose:** EmDash Astro config: `output: 'server'` on Cloudflare Workers, edge route caching via the kit cache provider (`src/emdash/cache-provider.ts`, registered under the name `cloudflare`) and `routeRules`, the `emdash()` integration (d1, r2, github auth, cloudflare email, admin branding); no `@astrojs/sitemap`, no sitemap finalizer.
 
 **Usage:** Copy to `./astro.config.mjs`; fill `[EMAIL_FROM]`, `[SITE_NAME]`, `[LOGO_PATH]`, `[FAVICON_PATH]`, `[FOOTER_LABEL]` and add one `routeRules` entry per routable collection URL pattern. [SITE_NAME] fills both the sender name (cloudflareEmail from.name) and the admin siteName.
 
@@ -470,6 +470,14 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 **Purpose:** Claims `/sitemap-<collection>.xml` and returns 404 so EmDash's per-collection sitemap index is overridden; the kit owns one flat `/sitemap.xml`.
 
 **Usage:** Copy byte-unchanged to `./src/pages/sitemap-[collection].xml.ts`.
+
+**When to use:** EmDash conversion, once per project.
+
+### emdash/cache-provider.ts
+
+**Purpose:** Cache provider registered under the name `cloudflare`: wraps the stock `@astrojs/cloudflare` provider, keeps its `setHeaders`, and on a purge Cloudflare refuses without throwing writes exactly one structured `console.error` with the purged tags and the result's errors; never retries, and a rejecting purge passes through unchanged.
+
+**Usage:** Copy byte-unchanged to `./src/emdash/cache-provider.ts`.
 
 **When to use:** EmDash conversion, once per project.
 

@@ -4,14 +4,14 @@
 
 When each `kit/emdash/` pattern and module is used inside a generated EmDash site, and which check codes guard it. Codes are cited by name only; their detection rules live once in `scripts/verify-emdash-seed.ts` and `scripts/verify-emdash-queries.ts`, never here.
 
-The runtime is Astro `output: 'server'` on Cloudflare Workers. Content comes from one `_emdash` live collection; every page render is a Worker request, edge-cached per `routeRules` and purged by the cache tags each route sets.
+The runtime is Astro `output: 'server'` on Cloudflare Workers. Content comes from one `_emdash` live collection; every page render is a Worker request, edge-cached per `routeRules` and purged by the cache tags each route sets; a purge Cloudflare refuses is logged by the kit cache provider.
 
 ## Setup-time pieces
 
 Used once per project when the conversion writes the site:
 
 - `pattern-package.emdash.json` — pins the EmDash dependency set (merged into `package.json`).
-- `pattern-emdash-astro-config.mjs` — `astro.config.mjs`: adapter on Workers, `cacheCloudflare()` provider, `routeRules` for cached anonymous routes, the `emdash()` integration with d1/r2/github/email/admin branding. `EMDASH_LOCAL_WRANGLER_CONFIG` is set only by local dev; builds and deploys read `wrangler.jsonc`.
+- `pattern-emdash-astro-config.mjs` — `astro.config.mjs`: adapter on Workers, the kit cache provider (`src/emdash/cache-provider.ts`, registered under the name `cloudflare`), `routeRules` for cached anonymous routes, the `emdash()` integration with d1/r2/github/email/admin branding. `EMDASH_LOCAL_WRANGLER_CONFIG` is set only by local dev; builds and deploys read `wrangler.jsonc`.
 - `pattern-live-config.ts` — `src/live.config.ts`: without it every EmDash loader throws `LiveCollectionError` at boot.
 - `block-map.json` + `labels/{en,hr}.json` — read by the conversion to emit block types, page fields and labels into the seed; not shipped to runtime.
 - `pattern-emdash-worker.ts` — `src/worker.ts`: on every request it checks the worker redirect table first (file-like sources, off-site targets, 410s) and falls through to the EmDash handler; the entry is a `WorkerEntrypoint` class: `scheduled` awaits `ctx.exports.default.sweep(cron)`, and `sweep` runs EmDash's `createScheduledHandler()` behind a collecting `waitUntil`, because a direct cron invocation cannot purge cached pages.
