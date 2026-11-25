@@ -701,6 +701,44 @@ const recordOutcomes = (
   writeStoreAtomic(manifestDir, store);
 };
 
+// The verdict must agree with the store (#design 1a): a unit the store
+// holds complete-but-not-current — its completing proof drifted after the
+// fact, the same-key rule kept the original record — can never read back as
+// complete from a re-evaluation of fresh bytes, or a recheck would commit
+// the drifted bytes against the store's own ruling.
+const storeAdjustedOutcome = (
+  outcome: UnitOutcome,
+  store: OutcomeStore,
+  requestId: string,
+  unitIndex: Map<string, Record<string, unknown>>,
+  requestManifest: Record<string, unknown>,
+  manifestDir: string,
+): UnitOutcome => {
+  const record = store.requests[requestId]?.units[outcome.unit_id];
+  if (outcome.disposition !== 'complete' || record === undefined || record.disposition !== 'complete') return outcome;
+  if (revisionsMatch(record, unitIndex.get(outcome.unit_id), requestManifest, manifestDir)) return outcome;
+  // One entry per file: the revision keys spell one artifact twice when the
+  // log output and the manifest unit path differ by a leading slash.
+  const drifted: string[] = [];
+  const seen = new Set<string>();
+  for (const [declared, hash] of Object.entries(record.artifact_revision)) {
+    const bytes = artifactBytesAt(declared);
+    if (bytes !== null && sha256Hex(bytes) === hash) continue;
+    const spelling = declared.replace(/^\/+/, '');
+    if (seen.has(spelling)) continue;
+    seen.add(spelling);
+    drifted.push(declared + ' changed since the completing attempt');
+  }
+  // Artifact bytes can all match while the void lives in the input or
+  // satellite leg; the downgrade still owes evidence.
+  if (drifted.length === 0) drifted.push('inputs or satellite content changed since the completing attempt');
+  return {
+    ...outcome,
+    disposition: 'unresolved',
+    evidence: { ...outcome.evidence, missing: [...outcome.evidence.missing ?? [], ...drifted] },
+  };
+};
+
 export function evaluateAttempt(handoffPath: string, logPath: string | null): UnitOutcome[] {
   const handoffAbs = resolveDeclaredPath(handoffPath);
   const handoffText = readFileSync(handoffAbs, 'utf8').replace(/^﻿/, '');
@@ -724,7 +762,8 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
     const outcomes: UnitOutcome[] = evaluateUnits(handoff, requestManifest, manifestDir, requestId, logPath);
     recordOutcomes(store, manifestDir, requestManifest, requestId,
       { ...handoff, inputs: { ...inputs, manifest_path: requestManifestPath } }, outcomes);
-    return outcomes;
+    const unitIndex = manifestUnitIndex(requestManifest);
+    return outcomes.map((outcome) => storeAdjustedOutcome(outcome, store, requestId, unitIndex, requestManifest, manifestDir));
   });
 }
 
