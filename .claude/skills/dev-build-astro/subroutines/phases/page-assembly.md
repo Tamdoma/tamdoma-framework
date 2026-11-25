@@ -121,11 +121,11 @@ and in the shared `/privacy` page's derived data at
 `src/data/pages/privacy.json`. Neither lane carries a structured vendor list;
 each file's `content` markdown is the only vendor and purpose declaration
 that exists, so weighing the two declarations is the assembler's judgment,
-never a text comparison — revision dates and wording may differ freely. When
-every vendor the offer declares also appears in the shared page with the same
-purposes, the offer's declared processing is the site's own: offer pages link
-the shared `/privacy` and the offer uses the shared consent config. When any
-vendor or any vendor's purposes differ, the offer gets
+never a text comparison — revision dates and wording may differ freely. If
+both policies declare the same vendor set and the same purposes for each
+vendor, offer pages link the shared `/privacy` and use the shared consent
+config. If either policy declares a vendor absent from the other, or a
+vendor's purposes differ, the offer gets
 `src/pages/<slug>/privacy.astro` rendered from the offer's own privacy data,
 its pages link `/<slug>/privacy`, and they load the offer's own consent
 config at `src/offers/<slug>/consent.json` instead of the shared config.
@@ -454,4 +454,4 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
 - [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved provider fields from the unit's `form_keys` row and the rendered form component received one `formspark` object
 - [ ] When `offer_slug` is bound, every `forms/formspark` invocation carried the offer's own `form_key` and page-scope `owner`, `thank_you_path: /<slug>/thank-you`, and `variant` (`main` on the index page)
-- [ ] When `offer_slug` is bound, the privacy split was evaluated and its `PRIVACY-SPLIT` line recorded in `log_path` with parseable vendor declarations on both sides: shared `/privacy` and shared consent only when every vendor the offer declares appears in the shared page with the same purposes, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`
+- [ ] When `offer_slug` is bound, the privacy split was evaluated and its `PRIVACY-SPLIT` line recorded in `log_path` with parseable vendor declarations on both sides: shared `/privacy` and shared consent only when both policies declare the same vendor set and the same purposes for each vendor, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`
