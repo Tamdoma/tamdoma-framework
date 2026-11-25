@@ -100,6 +100,9 @@ inputs:
         - key: writer_content_path
           type: path
           description: "Path to writer deliverables folder"
+        - key: meta_mapping_path
+          type: path
+          description: "Path to seo-planning meta-mapping.md (the derivation's only meta input; forwarded as --meta-mapping)"
         - key: analytics_config_path
           type: path
           description: "Path to analytics-config.yaml from arch-create-analytics-config"
