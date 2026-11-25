@@ -16,15 +16,15 @@
  *     --writer-content <writer-deliverables-dir>
  *     --compositions <composition-maps-dir>
  *     [--component-map <path>]
- *     [--meta-lookup <path>]
+ *     [--meta-mapping <path>]
  *     [--site-media-map <path>]
  *
- * Defaults: --meta-lookup resolves to <project>/src/data/shared/meta-lookup.json when
- * that file exists. The assignment manifest is
+ * The assignment manifest is
  * <compositions>/assignment-manifest.json when present, the site media map
  * is <project>/public/site-media-map.json (extract-template-family halts
  * when a composition run needs it and it is absent). Status units with no
- * resolved meta lookup halt INVALID_INPUT naming the missing file.
+ * --meta-mapping bound halt INVALID_INPUT; a write-content writer manifest
+ * with no --meta-mapping bound halts META_MAPPING_REQUIRED.
  *
  * Sweep: after every set's extraction exits 0, delete every file under
  * <project>/src/data carrying top-level "derived": true whose path no unit
@@ -40,6 +40,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import yaml from 'js-yaml';
 
 const EXTRACT: string = join(import.meta.dir, 'extract-template-family.ts');
 const MEMBERSHIP: string = resolve(import.meta.dir, '../../_shared/scripts/family-membership.ts');
@@ -54,7 +55,7 @@ interface CliArgs {
   writerContent: string;
   compositions: string;
   componentMap?: string;
-  metaLookup?: string;
+  metaMapping?: string;
   siteMediaMap?: string;
 }
 
@@ -78,7 +79,7 @@ function parseArgs(argv: string[]): CliArgs {
     writerContent: args['writer-content']!,
     compositions: args.compositions!,
     componentMap: args['component-map'],
-    metaLookup: args['meta-lookup'],
+    metaMapping: args['meta-mapping'],
     siteMediaMap: args['site-media-map'],
   };
 }
@@ -105,7 +106,7 @@ function runExtract(invocation: Invocation, membersFile: string, shared: {
   siteMediaMap?: string;
   componentMap?: string;
   assignmentManifest?: string;
-  metaLookup?: string;
+  metaMapping?: string;
 }): { ok: boolean; output: string } {
   const args: string[] = [
     EXTRACT,
@@ -124,7 +125,7 @@ function runExtract(invocation: Invocation, membersFile: string, shared: {
   if (shared.assignmentManifest !== undefined && invocation.composition !== undefined) {
     args.push('--assignment-manifest', shared.assignmentManifest);
   }
-  if (shared.metaLookup !== undefined) args.push('--meta-lookup', shared.metaLookup);
+  if (shared.metaMapping !== undefined) args.push('--meta-mapping', shared.metaMapping);
   const proc = spawnSync('bun', args, { encoding: 'utf8', timeout: 120000 });
   const output: string = (proc.stdout ?? '') + (proc.stderr ?? '');
   return { ok: proc.status === 0, output };
@@ -172,6 +173,15 @@ function main(): void {
   const args = parseArgs(process.argv.slice(2));
   const writerManifest: string = join(args.writerContent, 'manifest.yaml');
   if (!existsSync(writerManifest)) halt('INVALID_INPUT', `writer manifest not found: ${writerManifest}`);
+  // A write-content census cannot derive without the SEO plan (leaf
+  // h1-from-seo-plan D7): the writer `#` line is not a fallback the
+  // write-content lane may silently keep.
+  const manifestTop = yaml.load(readFileSync(writerManifest, 'utf8'));
+  if (typeof manifestTop === 'object' && manifestTop !== null && !Array.isArray(manifestTop)
+    && (manifestTop as Record<string, unknown>).skill === 'write-content'
+    && args.metaMapping === undefined) {
+    halt('META_MAPPING_REQUIRED', `${resolve(writerManifest)} is a write-content manifest; pass --meta-mapping`);
+  }
   const staging: string = mkdtempSync(join(tmpdir(), 'derive-members-'));
   // membership.ts reads the secondary list file unconditionally; an absent
   // one means an empty set, never a write into the compositions input dir.
@@ -194,12 +204,9 @@ function main(): void {
   const sets = JSON.parse(membership.stdout) as Membership;
 
   const componentMap: string | undefined = args.componentMap;
-  const metaLookup: string | undefined = args.metaLookup
-    ?? (existsSync(join(args.project, 'src', 'data', 'shared', 'meta-lookup.json'))
-      ? join(args.project, 'src', 'data', 'shared', 'meta-lookup.json')
-      : undefined);
-  if (sets.status.length > 0 && metaLookup === undefined) {
-    halt('INVALID_INPUT', `status units ${sets.status.join(', ')} require a meta lookup; neither --meta-lookup nor ${join(args.project, 'src', 'data', 'shared', 'meta-lookup.json')} exists`);
+  const metaMapping: string | undefined = args.metaMapping;
+  if (sets.status.length > 0 && metaMapping === undefined) {
+    halt('INVALID_INPUT', `status units ${sets.status.join(', ')} require the meta mapping; pass --meta-mapping`);
   }
 
   const invocations: Invocation[] = [];
@@ -236,7 +243,7 @@ function main(): void {
     siteMediaMap: existsSync(siteMediaMap) ? siteMediaMap : undefined,
     componentMap,
     assignmentManifest: existsSync(assignmentManifest) ? assignmentManifest : undefined,
-    metaLookup,
+    metaMapping,
   };
 
   try {

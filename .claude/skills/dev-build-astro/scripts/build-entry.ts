@@ -8,7 +8,7 @@
  *   bun build-entry.ts --project <project-root>
  *     [--writer-content <writer-deliverables-dir>
  *     --compositions <composition-maps-dir>]
- *     [--spec-root <repo-root>] [--component-map <path>] [--meta-lookup <path>]
+ *     [--spec-root <repo-root>] [--component-map <path>] [--meta-mapping <path>]
  *     [--bundle-root <dir>] [--map-path <file>]
  *     [--analytics <path>] [--forms <path>] [--embed <note.json>]...
  *     [--design-system <dir-or-design-system.md>] [--offer-slug <slug>]
@@ -64,7 +64,7 @@ interface CliArgs {
   compositions?: string;
   specRoot?: string;
   componentMap?: string;
-  metaLookup?: string;
+  metaMapping?: string;
   bundleRoot?: string;
   mapPath?: string;
   analytics?: string;
@@ -98,7 +98,7 @@ function parseArgs(argv: string[]): CliArgs {
     compositions: singles.compositions,
     specRoot: singles['spec-root'],
     componentMap: singles['component-map'],
-    metaLookup: singles['meta-lookup'],
+    metaMapping: singles['meta-mapping'],
     bundleRoot: singles['bundle-root'],
     mapPath: singles['map-path'],
     analytics: singles.analytics,
@@ -194,7 +194,7 @@ function main(): void {
       '--compositions', args.compositions!,
     ];
     if (args.componentMap !== undefined) deriveArgs.push('--component-map', args.componentMap);
-    if (args.metaLookup !== undefined) deriveArgs.push('--meta-lookup', args.metaLookup);
+    if (args.metaMapping !== undefined) deriveArgs.push('--meta-mapping', args.metaMapping);
     if (args.mapPath !== undefined) deriveArgs.push('--site-media-map', args.mapPath);
     runStep({ name: 'page-data-derivation', args: deriveArgs, cwd: args.project });
   } else if (!offerLane) {
