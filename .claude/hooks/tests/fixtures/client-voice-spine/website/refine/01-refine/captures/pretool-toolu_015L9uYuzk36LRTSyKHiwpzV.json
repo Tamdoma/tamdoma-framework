@@ -1,0 +1,17 @@
+{
+  "session_id": "65aae14e-738b-461d-a167-e74301202017",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-UalV26-website-writing-brief-uYaGRE-refine-opus-5-5-medium-repair-sonnet-5-5-high-consumer/65aae14e-738b-461d-a167-e74301202017.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "60f36f5e-780d-49f5-a90a-834b2500693e",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-mockup",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-refine-001.json"
+  },
+  "tool_use_id": "toolu_015L9uYuzk36LRTSyKHiwpzV"
+}

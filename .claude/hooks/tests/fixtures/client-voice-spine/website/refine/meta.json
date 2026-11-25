@@ -1,0 +1,101 @@
+{
+  "case": "refine",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair",
+  "source_revision": "8c4c2b330241ef9ed72cb521d2565b7b5bec40de",
+  "recorded_at": "2026-11-25T18:51:52.140Z",
+  "claude_version": "2.1.332 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "workspace": "website",
+  "project": "hollow-brook",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 278760,
+  "sessions": [
+    {
+      "label": "refine",
+      "skill": "design-create-mockup",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-refine-001.json",
+      "session_id": "65aae14e-738b-461d-a167-e74301202017",
+      "wall_ms": 241279,
+      "total_cost_usd": 0.8827955000000001,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 612,
+          "cacheReadInputTokens": 46539,
+          "cacheCreationInputTokens": 21459,
+          "webSearchRequests": 0,
+          "costUSD": 0.09661789999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 21459,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 34,
+          "outputTokens": 11038,
+          "cacheReadInputTokens": 1038858,
+          "cacheCreationInputTokens": 71502,
+          "webSearchRequests": 0,
+          "costUSD": 0.7861775999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1816,
+          "cacheCreationEphemeral5mInputTokens": 71502,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "label": "refine-sync",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-refine-sync-001.json",
+      "session_id": "6fa69ced-6d1f-4e9b-963c-1a8501c3064f",
+      "wall_ms": 37038,
+      "total_cost_usd": 0.3143722,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 16,
+          "outputTokens": 4799,
+          "cacheReadInputTokens": 316747,
+          "cacheCreationInputTokens": 81425,
+          "webSearchRequests": 0,
+          "costUSD": 0.3143722,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 2003,
+          "cacheCreationEphemeral5mInputTokens": 60683,
+          "cacheCreationEphemeral1hInputTokens": 20742,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+Refine round 1 is finished. I applied 2 of the 3 client annotations and sent 1 to the operator.
+
+| id | Result | Change |
+|----|--------|--------|
+| hb-a1 | Applied (exact client wording) | The second hero line now reads "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last." |
+| hb-a3 | Applied (exact client wording) | Three headings renamed: "What a visit looks like", "What we treat", "Questions for your first visit". |
+| hb-a2 | Sent to operator | Not applied, see below. |
+
+**Why hb-a2 waits for you:** it asks to extend "keeps you with the same therapist" to "keeps you with the same therapist for every visit". That phrase sits inside the sentence hb-a1 replaces, so both edits cannot land. I kept hb-a1 because it gives a full replacement sentence. You need to decide whether the client still wants "for every visit" worked into the new hero line. It is listed for round 2.
+
+**Checks:**
+- The review freshness check passed, and the base variant file is byte-for-byte unchanged.
+- The page keeps the same 5 sections in the same order. The styles are unchanged, and no fonts changed.
+- The manifest passes the Lens runner's parser.
+- Every new phrase is in `final.html`, and every replaced phrase is gone from it.
+
+**Next step:** run the writer `apply-change` sync on `core-pages/homepage.md`. It has 4 replacements to apply, all exact client wording. After that, run Lens resolve. I did not write the writer page, as the refine rules require.
+
+Files are in `<consumer>/.spec/workspaces/website/`:
+- `deliverables/design/mockups/hollow-brook/final.html`
+- `deliverables/design/mockups/hollow-brook/_applied-annotations.json`
+- `logs/design/design-create-mockup/2026-11-25-hollow-brook-refine.md`
+
+DONE
+Log: /.spec/workspaces/website/logs/design/design-create-mockup/2026-11-25-hollow-brook-refine.md

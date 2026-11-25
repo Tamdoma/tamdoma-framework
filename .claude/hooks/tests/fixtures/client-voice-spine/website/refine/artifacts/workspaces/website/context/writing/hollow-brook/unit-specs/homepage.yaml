@@ -1,0 +1,91 @@
+unit_id: homepage
+unit_type: core-homepage
+content_origin: authored
+prep_run: website-happy-prep-001
+output_relpath: core-pages/homepage.md
+route: /
+inputs:
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: Sports injury rehabilitation
+      section: services-overview
+    - to_route: /contact/
+      anchor_text: Book a one-on-one visit
+      section: cta
+  primary_service: null
+  primary_location: null
+  target_word_count: null
+  sections:
+    - hero
+    - what-makes-us-different
+    - services-overview
+    - testimonials
+    - cta
+  page_brief:
+    stem: home
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
+sections:
+  client-gallery:
+    headline: See what our team has completed nearby
+    subhead: Browse real project photos and examples from customers across the service area.
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Say who the clinic helps in Summit and what a one-on-one visit means, in the first sentence.
+      word_ceiling: 70
+  what-makes-us-different:
+    brief:
+      required_topics:
+        - topic: Same licensed therapist for the full hour
+          source:
+            kind: client_fact
+            ref: business/info.md
+      heading_directive: Say how a visit works here
+      resolution_brief: 'Explain how visits work: one therapist, the full hour, evaluation to discharge.'
+      word_ceiling: 160
+  services-overview:
+    brief:
+      required_topics:
+        - topic: Each service the clinic offers
+          source:
+            kind: client_fact
+            ref: services/categories.md
+      resolution_brief: One short paragraph per service page, each linking to it.
+      word_ceiling: 200
+  testimonials:
+    brief:
+      required_topics:
+        - topic: Sourced patient quotes
+          source:
+            kind: client_fact
+            ref: customers/testimonials.md
+      resolution_brief: Use one or two sourced patient quotes as written.
+      word_ceiling: 120
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Home'
+  notes: null
+batch:
+  batch_id: 1
+  sequence: 0
+status: pending
+reason: null

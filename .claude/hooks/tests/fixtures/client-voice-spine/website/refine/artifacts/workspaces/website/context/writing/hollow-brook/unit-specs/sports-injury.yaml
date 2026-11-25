@@ -1,0 +1,93 @@
+unit_id: sports-injury
+unit_type: service-page
+content_origin: authored
+prep_run: website-happy-prep-001
+output_relpath: service-pages/sports-injury.md
+route: /services/sports-injury/
+inputs:
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/sports-injury.md
+  internal_links:
+    - to_route: /locations/summit/
+      anchor_text: Our Summit clinic
+    - to_route: /contact/
+      anchor_text: Book a one-on-one visit
+      section: cta
+  primary_service: Sports Injury Rehabilitation
+  primary_location: Summit
+  target_word_count: null
+  sections:
+    - hero
+    - service-intro
+    - what-to-expect
+    - faq
+    - cta
+  page_brief:
+    stem: service
+    blocks:
+      - steps
+      - faq
+    prohibited_topics:
+      - topic: Dry needling
+        reason: operator
+        source: overrides.yaml#service.prohibited_topics
+    prohibited_sections: []
+  reviews: []
+sections:
+  client-gallery:
+    headline: Examples of Sports Injury Rehabilitation work we handle
+    subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service and who it helps in the first sentence.
+      word_ceiling: 70
+  service-intro:
+    brief:
+      required_topics:
+        - topic: Injuries the service treats
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+        - topic: Return-to-sport testing before discharge
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+      heading_directive: Say who the service helps
+      resolution_brief: Say who the service helps and what it covers, from the service record.
+      word_ceiling: 180
+  what-to-expect:
+    brief:
+      required_topics: []
+      heading_directive: Show the path from evaluation to discharge
+      resolution_brief: Walk through three to five steps from evaluation to discharge.
+      word_ceiling: 150
+  faq:
+    brief:
+      required_topics: []
+      resolution_brief: Answer two or three questions patients ask before booking.
+      word_ceiling: 180
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Sports Injury Rehabilitation'
+  notes: null
+batch:
+  batch_id: 1
+  sequence: 2
+status: pending
+reason: null

@@ -308,6 +308,14 @@ function seedEcommerce(consumer: string, options: EcomOptions): void {
   writeWorkspaceState(consumer, ECOM_TARGET, 'content-writing-prep');
 }
 
+// voc/research.md is never committed in the business fixture: the no-voc pair
+// must be able to run prep without it. Non-ecommerce cases that ship with the
+// research file seed it here — same source resetPrepCase uses.
+function seedVocResearch(consumer: string): void {
+  if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture research build first');
+  writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
+}
+
 function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): void {
   if (caseName === 'ecommerce') {
     if (options.pageVariant !== null && !fs.existsSync(path.join(ECOMMERCE_ROOT, 'pages', options.pageVariant))) {
@@ -326,6 +334,10 @@ function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions
   if (caseName === 'rewrite') seedRewriteInputs(consumer);
   if (caseName === 'spec-sections') seedSpecSectionsInputs(consumer);
   if (caseName === 'unique-pages') seedUniquePagesInputs(consumer);
+  // happy/spec-sections/unique-pages go through resetPrepCase first, which seeds
+  // research itself; refine/repair/rewrite restore happy recordings whose
+  // source_paths name it, so seed it here as well.
+  if (!isPrepCase(caseName)) seedVocResearch(consumer);
   writeWorkspaceState(consumer, TARGET, 'content-writing-prep');
 }
 
@@ -335,10 +347,7 @@ function resetPrepCase(consumer: string, caseName: PrepCaseName): void {
   fs.rmSync(path.join(consumer, BUSINESS_REL), { recursive: true, force: true });
   fs.cpSync(path.join(FIXTURE_ROOT, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
   if (caseName === 'stop' || caseName === 'neutral') fs.rmSync(path.join(consumer, VOICE_REL));
-  if (caseName === 'happy' || caseName === 'stop' || caseName === 'neutral') {
-    if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture research build first');
-    writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
-  }
+  seedVocResearch(consumer);
   for (const part of WORKSPACE_PARTS) fs.rmSync(path.join(consumer, WS_REL, part), { recursive: true, force: true });
   fs.mkdirSync(path.join(consumer, CONTENT_REL), { recursive: true });
   // Route-required forward input: extract-unit-specs overwrites the stub.

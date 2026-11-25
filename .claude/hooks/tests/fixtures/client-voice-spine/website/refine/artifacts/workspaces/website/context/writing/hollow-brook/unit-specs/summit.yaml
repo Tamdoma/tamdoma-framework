@@ -1,0 +1,79 @@
+unit_id: summit
+unit_type: location-page
+content_origin: authored
+prep_run: website-happy-prep-001
+output_relpath: location-pages/summit.md
+route: /locations/summit/
+inputs:
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: Sports injury rehabilitation
+    - to_route: /contact/
+      anchor_text: Book a one-on-one visit
+      section: cta
+  primary_service: null
+  primary_location: Summit
+  target_word_count: null
+  sections:
+    - hero
+    - location-details
+    - areas-served
+    - cta
+  page_brief:
+    stem: location
+    blocks: []
+    prohibited_topics: []
+    prohibited_sections: []
+  reviews: []
+sections:
+  client-gallery:
+    headline: Recent work around Summit
+    subhead: See examples from nearby homes and businesses before scheduling service.
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the clinic and its Summit location in the first sentence.
+      word_ceiling: 70
+  location-details:
+    brief:
+      required_topics:
+        - topic: Address, parking, transit and hours
+          source:
+            kind: client_fact
+            ref: locations/summit/info.md
+      resolution_brief: Give the address, parking, transit and hours from the location record.
+      word_ceiling: 120
+  areas-served:
+    brief:
+      required_topics:
+        - topic: Nearby towns patients come from
+          source:
+            kind: client_fact
+            ref: locations/summit/geo-areas.md
+      resolution_brief: Name the nearby towns patients come from.
+      word_ceiling: 90
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Summit'
+  notes: null
+batch:
+  batch_id: 1
+  sequence: 3
+status: pending
+reason: null
