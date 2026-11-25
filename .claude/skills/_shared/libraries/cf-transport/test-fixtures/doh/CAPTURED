@@ -1,1 +1,2 @@
 2026-11-12T17:04:39Z
+2026-11-25T02:12Z cloudflare-example.com-NS.json google-example.com-NS.json cloudflare-zz-no-such-name-4k7q2.com-NS.json — capture command: bun fetch of <resolver>?name=<name>&type=2 with header accept: application/dns-json exactly as queryOne sends it (script run then deleted, same shape repeated per file)

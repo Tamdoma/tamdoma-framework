@@ -1,6 +1,6 @@
 // domain-ready-command criterion tests (C1-C5) at the command boundary:
 // runDomainReady over fixture networks with the injected fetcher and
-// injected resolveNs, plus the managed CLI. The active zone reply is the
+// injected queryDns, plus the managed CLI. The active zone reply is the
 // recorded test/fixtures/recorded/zones-active.json; absent and pending
 // zones and nameserver mismatches are hand-written negatives.
 
@@ -11,6 +11,8 @@ import { expect, test } from 'bun:test';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import { SecretHalt } from '../../_shared/libraries/secret-env';
+import type { CloudflareTransport, DohOutcome } from '../../_shared/libraries/cf-transport';
+import { installOfflineCloudflare, readOfflineCalls, type OfflineWorld } from '../../dev-cf-pages-deploy/test/offline-cloudflare/index';
 import { DomainPurchaseHalt, validateTerminalPurchaseLog, type FetchLike, type FetchLikeResponse, type SiteOutcome, type TerminalPurchaseLog } from '../libraries/domain-purchase-core';
 import { runDomainReady } from '../scripts/domain-ready';
 import { writeSiteDomainAt, type NetworkLedger, type SatelliteNetworkConfig, type SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -160,10 +162,26 @@ function zonesStub(reply: (domain: string) => unknown = activeZonesFor): { fetch
   return { fetcher, calls };
 }
 
-const delegated = (overrides: Record<string, string[]> = {}): ((domain: string) => Promise<string[]>) =>
-  async (domain) => overrides[domain] ?? RECORDED_NS;
+const CF_DOH = 'https://cloudflare-dns.com/dns-query';
+const GOOGLE_DOH = 'https://dns.google/resolve';
 
-async function run(net: FixtureNet, stub: { fetcher: FetchLike }, resolveNs = delegated(), siteId?: string): Promise<{ ok: true; site_outcomes: SiteOutcome[] }> {
+const matchingOutcome: DohOutcome = { kind: 'addresses', addresses: RECORDED_NS.map((entry) => entry + '.') };
+
+// DoH injection shaped as CloudflareTransport['queryDns']: the adoption
+// makes one single-resolver call per resolver, so the double answers the
+// resolver of the input. Overrides pair a domain with a per-resolver outcome
+// map; absent entries answer the zone's nameservers.
+const delegatedDoh = (overrides: Record<string, Record<string, DohOutcome>> = {}): CloudflareTransport['queryDns'] =>
+  async (input) => {
+    const resolver = input.resolvers[0];
+    const outcome = overrides[input.hostname]?.[resolver] ?? matchingOutcome;
+    return {
+      positive: outcome.kind === 'addresses' ? new Map([[2, outcome.addresses]]) : new Map(),
+      outcomes: [{ resolver, type: 2, outcome }]
+    };
+  };
+
+async function run(net: FixtureNet, stub: { fetcher: FetchLike }, queryDns: CloudflareTransport['queryDns'] = delegatedDoh(), siteId?: string): Promise<{ ok: true; site_outcomes: SiteOutcome[] }> {
   return runDomainReady({
     configPath: net.configPath,
     ledgerPath: net.ledgerPath,
@@ -171,14 +189,14 @@ async function run(net: FixtureNet, stub: { fetcher: FetchLike }, resolveNs = de
     siteId,
     fetcher: stub.fetcher,
     resolveToken: async () => 'fixture-token',
-    resolveNs,
+    queryDns,
     now: () => NOW
   });
 }
 
-async function runIncomplete(net: FixtureNet, stub: { fetcher: FetchLike }, resolveNs = delegated()): Promise<DomainPurchaseHalt> {
+async function runIncomplete(net: FixtureNet, stub: { fetcher: FetchLike }, queryDns: CloudflareTransport['queryDns'] = delegatedDoh()): Promise<DomainPurchaseHalt> {
   try {
-    await run(net, stub, resolveNs);
+    await run(net, stub, queryDns);
   } catch (error) {
     expect(error).toBeInstanceOf(DomainPurchaseHalt);
     const halt = error as DomainPurchaseHalt;
@@ -275,10 +293,10 @@ test('C2: a domain_ready log with an unready state gets only the ledger write an
     const path = writeLog(net, 'site-1', 'site-1.fixture-2026.com', { status: 'domain_ready', zone: { branch: 'explicit', id: 'z-1', name_servers: RECORDED_NS } });
     const before = readFileSync(path, 'utf8');
     const stub = zonesStub();
-    let nsCalls = 0;
-    await run(net, stub, async () => { nsCalls += 1; return RECORDED_NS; });
+    let dohCalls = 0;
+    await run(net, stub, async (input) => { dohCalls += 1; return delegatedDoh()(input); });
     expect(stub.calls).toEqual([]);
-    expect(nsCalls).toBe(0);
+    expect(dohCalls).toBe(0);
     expect(readFileSync(path, 'utf8')).toBe(before);
     expect(ledgerSite(net, 'site-1').current_state).toBe('domain_ready');
     const index = readJson(indexPath(net)) as { sites: Array<{ site_id: string; status: string }> };
@@ -323,7 +341,7 @@ test('C4: absent, inactive and undelegated zones halt their site unchanged while
     const before = paths.map((path) => readFileSync(path, 'utf8'));
     const notReady = (domain: string): unknown => domain.startsWith('site-1.') ? noZones() : domain.startsWith('site-2.') ? pendingZonesFor(domain) : activeZonesFor(domain);
     const stub = zonesStub(notReady);
-    const halt = await runIncomplete(net, stub, delegated({ 'site-3.fixture-2026.com': ['ns1.registrar-parking.example', 'ns2.registrar-parking.example'] }));
+    const halt = await runIncomplete(net, stub, delegatedDoh({ 'site-3.fixture-2026.com': { [CF_DOH]: { kind: 'addresses', addresses: ['ns1.registrar-parking.example.', 'ns2.registrar-parking.example.'] }, [GOOGLE_DOH]: { kind: 'addresses', addresses: ['ns1.registrar-parking.example.', 'ns2.registrar-parking.example.'] } } }));
     onlyGets(stub.calls);
     expect(failedSites(halt)).toEqual({
       'site-1': 'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT',
@@ -385,7 +403,7 @@ test('F4: a missing account token halts only the affected site', async () => {
         if (account.account_id === 'acct-a') throw new SecretHalt('MISSING_ENV', account.api_token_env, '.env');
         return 'fixture-token';
       },
-      resolveNs: delegated()
+      queryDns: delegatedDoh()
     })).rejects.toMatchObject({
       code: 'NETWORK_INCOMPLETE',
       site_outcomes: [
@@ -464,6 +482,41 @@ globalThis.fetch = (async (url: string, init?: RequestInit) => {
   }
 });
 
+// delegation-reads-public-dns criterion 2 at the command boundary: no
+// resolver returned a set, so the site halts CF_ZONE_DELEGATION_UNVERIFIED
+// with its purchase log and ledger state unchanged and the run reports the
+// code in NETWORK_INCOMPLETE.
+test('delegation-unverified: the command leaves the log and ledger unchanged and reports the code in NETWORK_INCOMPLETE', async () => {
+  const cases: Array<{ name: string; outcome: DohOutcome }> = [
+    { name: 'nxdomain', outcome: { kind: 'nxdomain' } },
+    { name: 'no-answer', outcome: { kind: 'no-answer' } },
+    { name: 'failure', outcome: { kind: 'failure', error: 'ECONNREFUSED' } }
+  ];
+  for (const edge of cases) {
+    const net = makeNetwork([{ siteId: 'site-1', mode: 'new', state: 'approved', domainStatus: 'purchased' }]);
+    try {
+      const path = writeLog(net, 'site-1', 'site-1.fixture-2026.com', { status: 'registered' });
+      const logBefore = readFileSync(path, 'utf8');
+      const ledgerBefore = readFileSync(net.ledgerPath, 'utf8');
+      const stub = zonesStub();
+      const queryDns: CloudflareTransport['queryDns'] = async (input) => ({
+        positive: new Map(),
+        outcomes: [{ resolver: input.resolvers[0], type: 2, outcome: edge.outcome }]
+      });
+      const halt = await runIncomplete(net, stub, queryDns);
+      expect(failedSites(halt), edge.name).toEqual({ 'site-1': 'CF_ZONE_DELEGATION_UNVERIFIED' });
+      const site = halt.site_outcomes.find((outcome) => outcome.site_id === 'site-1');
+      expect(String(site?.context?.resolver_outcomes), edge.name).toContain(CF_DOH + ': ');
+      expect(String(site?.context?.resolver_outcomes), edge.name).toContain(GOOGLE_DOH + ': ');
+      expect(String(site?.context?.resolver_outcomes), edge.name).toContain(edge.outcome.kind === 'failure' ? 'ECONNREFUSED' : edge.outcome.kind);
+      expect(readFileSync(path, 'utf8'), edge.name).toBe(logBefore);
+      expect(readFileSync(net.ledgerPath, 'utf8'), edge.name).toBe(ledgerBefore);
+    } finally {
+      rmSync(net.root, { recursive: true, force: true });
+    }
+  }
+});
+
 // ---------- C5: lock, transition and GET-only ------------------------------
 
 test('C5: a held purchase lock refuses before any outside call and changes nothing', async () => {
@@ -474,17 +527,17 @@ test('C5: a held purchase lock refuses before any outside call and changes nothi
     const ledgerBefore = readFileSync(net.ledgerPath, 'utf8');
     writeFileSync(join(dirname(net.ledgerPath), 'purchase-domains.lock'), JSON.stringify({ pid: 1, host: 'other-host', started_at: NOW }));
     const stub = zonesStub();
-    let nsCalls = 0;
+    let dohCalls = 0;
     let caught: unknown = null;
     try {
-      await run(net, stub, async () => { nsCalls += 1; return RECORDED_NS; });
+      await run(net, stub, async (input) => { dohCalls += 1; return delegatedDoh()(input); });
     } catch (error) {
       caught = error;
     }
     expect(caught).toBeInstanceOf(DomainPurchaseHalt);
     expect((caught as DomainPurchaseHalt).code).toBe('PURCHASE_LOCK_HELD');
     expect(stub.calls).toEqual([]);
-    expect(nsCalls).toBe(0);
+    expect(dohCalls).toBe(0);
     expect(readFileSync(path, 'utf8')).toBe(before);
     expect(readFileSync(net.ledgerPath, 'utf8')).toBe(ledgerBefore);
     expect(existsSync(join(dirname(net.ledgerPath), 'purchase-domains.lock'))).toBe(true);
@@ -509,7 +562,7 @@ test('F1: a site completed by the preceding lock holder is skipped', async () =>
       networkRoot: net.networkRoot,
       fetcher: stub.fetcher,
       resolveToken: async () => 'fixture-token',
-      resolveNs: delegated(),
+      queryDns: delegatedDoh(),
       now: () => {
         // The preceding holder finishes just before this run creates the lock.
         writeFileSync(net.ledgerPath, ledgerAfter);
@@ -544,6 +597,126 @@ test('C5: a site whose state cannot reach domain_ready is refused before its loo
     expect(ledgerSite(net, 'site-1').current_state).toBe('building');
     expect(ledgerSite(net, 'site-3').current_state).toBe('built');
     expect(ledgerSite(net, 'site-2').current_state).toBe('domain_ready');
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+// ---------- delegation-reads-public-dns criterion 6: offline seam ---------
+// The managed CLI runs with no injected DoH dependency under
+// installOfflineCloudflare, so the production default wiring (the purchase
+// core's resolver list, type 2, cloudflareTransport().queryDns and its
+// offline fetch) answers the NS reads from the seam's zones.
+
+const SEAM_DOMAIN = 'site-1.fixture-2026.com';
+const SEAM_NS = ['margo.ns.cloudflare.com', 'trace.ns.cloudflare.com'];
+
+const seamWorld: OfflineWorld = {
+  account_id: 'acct-a',
+  zones: [{ name: SEAM_DOMAIN, name_servers: SEAM_NS }],
+  workers: []
+};
+
+// The child preload opens the declared-output window and records DoH inputs
+// before forwarding each query to the offline seam.
+const launchSeamCli = (net: FixtureNet, preloadPath: string): { exitCode: number; stdout: string; stderr: string; outputPath: string } => {
+  const specRoot = join(net.root, '.spec');
+  const handoffReference = '/.spec/orchestrator/handoffs/domain-ready.json';
+  const outputReference = '/.spec/domain-ready.md';
+  const handoffPath = join(specRoot, 'orchestrator', 'handoffs', 'domain-ready.json');
+  const outputPath = join(specRoot, 'domain-ready.md');
+  mkdirSync(dirname(handoffPath), { recursive: true });
+  writeFileSync(handoffPath, JSON.stringify({
+    $schema: 'handoff-v1', skill: 'dev-cf-domain-purchase', mode: 'direct', route: 'default',
+    inputs: { network_config_path: net.configPath, ledger_path: net.ledgerPath, network_root: net.networkRoot },
+    outputs: { log_path: outputReference }
+  }));
+  const wrapper = join(net.root, 'seam-dispatch.ts');
+  writeFileSync(wrapper, `
+import ${JSON.stringify(preloadPath)};
+import { openDeclaredOutputWindow } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/hook-state'))};
+import { normalizeRepoRelative } from ${JSON.stringify(join(REPO_ROOT, '.claude/hooks/infrastructure/paths'))};
+import { cloudflareTransport } from ${JSON.stringify(join(REPO_ROOT, '.claude/skills/_shared/libraries/cf-transport'))};
+openDeclaredOutputWindow(normalizeRepoRelative(${JSON.stringify(handoffReference)}), {
+  handoff_path: ${JSON.stringify(handoffReference)},
+  exact_paths: [normalizeRepoRelative(${JSON.stringify(outputReference)})], directory_roots: []
+});
+const transport = cloudflareTransport();
+const queryDns = transport.queryDns;
+// Give the registered fetch a different identity from the seam's global fetch.
+transport.fetch = transport.fetch.bind(transport);
+transport.queryDns = (input) => {
+  console.log(JSON.stringify({
+    perRequestCapMs: input.perRequestCapMs,
+    usesTransportFetch: input.fetcher === transport.fetch
+  }));
+  return queryDns(input);
+};
+`);
+  const child = Bun.spawnSync({
+    cmd: [process.execPath, '--preload', wrapper, join(REPO_ROOT, '.claude/skills/dev-cf-domain-purchase/scripts/domain-ready.ts'), handoffPath],
+    cwd: REPO_ROOT,
+    env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot, CF_A_TOKEN: 'fixture-token', CF_B_TOKEN: 'fixture-token' },
+    stdout: 'pipe', stderr: 'pipe'
+  });
+  return { exitCode: child.exitCode, stdout: child.stdout.toString(), stderr: child.stderr.toString(), outputPath };
+};
+
+const seamFacts = (outputPath: string): { outcome: string; outcomes: SiteOutcome[] } => {
+  const content = readFileSync(outputPath, 'utf8');
+  const parsed = parseLogFacts(content, { skill: 'dev-cf-domain-purchase', route: 'default', entries: ['phases/per-network'], unit_ids: [] });
+  return { outcome: parsed.outcome, outcomes: (JSON.parse(removeFrontmatter(content)) as { site_outcomes: SiteOutcome[] }).site_outcomes };
+};
+
+const dohQuestion = (detail: string): string | null => {
+  const match = /name=([^&]+)&type=(\d+)/.exec(detail);
+  return match === null ? null : `${match[1]} type ${match[2]}`;
+};
+
+test('delegation-reads-public-dns criterion 6: the offline seam answers production-wired NS reads and the site reaches domain_ready', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'existing', state: 'approved', domainStatus: 'planned', domain: SEAM_DOMAIN }]);
+  const seamRoot = join(net.root, 'seam');
+  try {
+    const seam = await installOfflineCloudflare(seamRoot, seamWorld, { liveness: {}, kill_parent_after: null });
+    const run = launchSeamCli(net, seam.preload_path);
+    expect(run.exitCode, run.stderr).toBe(0);
+    expect(run.stdout.trim().split('\n').map((line) => JSON.parse(line))).toEqual([
+      { perRequestCapMs: 5000, usesTransportFetch: true },
+      { perRequestCapMs: 5000, usesTransportFetch: true }
+    ]);
+    expect(seamFacts(run.outputPath).outcome).toBe('DONE');
+    expect(ledgerSite(net, 'site-1').current_state).toBe('domain_ready');
+    const log = readJson(logPath(net, 'site-1')) as unknown as TerminalPurchaseLog;
+    expect(log.status).toBe('domain_ready');
+    expect(log.zone?.branch).toBe('adopted');
+    expect(log.propagation_check?.all_resolved).toBe(true);
+    expect(log.propagation_check?.attempts).toHaveLength(2);
+    const dohCalls = (await readOfflineCalls(seam)).filter((call) => call.kind === 'fetch' && (call.detail.includes('cloudflare-dns.com/dns-query') || call.detail.includes('dns.google/resolve')));
+    expect(dohCalls).toHaveLength(2);
+    expect(dohCalls.every((call) => dohQuestion(call.detail) === `${SEAM_DOMAIN} type 2`)).toBe(true);
+    expect(dohCalls.some((call) => call.detail.includes('cloudflare-dns.com/dns-query'))).toBe(true);
+    expect(dohCalls.some((call) => call.detail.includes('dns.google/resolve'))).toBe(true);
+  } finally {
+    rmSync(net.root, { recursive: true, force: true });
+  }
+});
+
+test('delegation-reads-public-dns criterion 6: controls.doh halts the site unverified with log and state unchanged', async () => {
+  const net = makeNetwork([{ siteId: 'site-1', mode: 'existing', state: 'approved', domainStatus: 'planned', domain: SEAM_DOMAIN }]);
+  const seamRoot = join(net.root, 'seam');
+  try {
+    const seam = await installOfflineCloudflare(seamRoot, seamWorld, { liveness: {}, kill_parent_after: null, doh: { [SEAM_DOMAIN]: 'nxdomain' } });
+    const logBefore = existsSync(logPath(net, 'site-1')) ? readFileSync(logPath(net, 'site-1'), 'utf8') : null;
+    const ledgerBefore = readFileSync(net.ledgerPath, 'utf8');
+    const run = launchSeamCli(net, seam.preload_path);
+    expect(run.exitCode, run.stderr).toBe(1);
+    expect(seamFacts(run.outputPath).outcome).toBe('FAILED');
+    expect(seamFacts(run.outputPath).outcomes).toEqual([expect.objectContaining({ site_id: 'site-1', result: 'failed', code: 'CF_ZONE_DELEGATION_UNVERIFIED' })]);
+    expect(readFileSync(net.ledgerPath, 'utf8')).toBe(ledgerBefore);
+    expect(existsSync(logPath(net, 'site-1')) ? readFileSync(logPath(net, 'site-1'), 'utf8') : null).toBe(logBefore);
+    const dohCalls = (await readOfflineCalls(seam)).filter((call) => call.kind === 'fetch' && (call.detail.includes('cloudflare-dns.com/dns-query') || call.detail.includes('dns.google/resolve')));
+    expect(dohCalls).toHaveLength(2);
+    expect(dohCalls.every((call) => dohQuestion(call.detail) === `${SEAM_DOMAIN} type 2`)).toBe(true);
   } finally {
     rmSync(net.root, { recursive: true, force: true });
   }

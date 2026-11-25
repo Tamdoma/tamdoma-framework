@@ -3,7 +3,8 @@
 // takes the same handoff as purchase-domains.ts and never spends:
 //
 // - the only outside calls are one GET /zones lookup and one NS read per
-//   site per run (adoptExistingZone), with no poll and no zone creation;
+//   public resolver per site per run (adoptExistingZone), with no poll and
+//   no zone creation;
 // - a site already in a domain-ready state is skipped with no read;
 // - every per-site halt is site-scoped and the run ends NETWORK_INCOMPLETE
 //   naming each failed site and code;
@@ -38,14 +39,13 @@ import {
   readLivePurchaseLog,
   rebuildPurchaseIndex,
   releasePurchaseLock,
-  resolveNsDefault,
   validateTerminalPurchaseLog,
   writeLivePurchaseLog,
   type FetchLike,
-  type ResolveNs,
   type SiteOutcome,
   type TerminalPurchaseLog,
 } from "../libraries/domain-purchase-core";
+import type { CloudflareTransport } from "../../_shared/libraries/cf-transport";
 import { DOMAIN_READY_STATES, assignedHostingAccounts, sitesNeedingPurchase } from "../libraries/purchase-approval";
 
 const SKILL_NAME = "dev-cf-domain-purchase";
@@ -57,7 +57,7 @@ export interface RunDomainReadyOptions {
   siteId?: string;
   fetcher?: FetchLike;
   resolveToken?: (account: CfHostingPoolEntry) => Promise<string>;
-  resolveNs?: ResolveNs;
+  queryDns?: CloudflareTransport["queryDns"];
   now?: () => string;
 }
 
@@ -85,7 +85,7 @@ async function finishSites(options: RunDomainReadyOptions, config: SatelliteNetw
   const { ledgerPath, networkRoot } = options;
   const fetcher: FetchLike = options.fetcher ?? (cloudflareTransport().fetch as unknown as FetchLike);
   const resolveToken = options.resolveToken ?? (async (account: CfHostingPoolEntry) => resolveSecret(account.api_token_env));
-  const resolveNs = options.resolveNs ?? resolveNsDefault;
+  const queryDns = options.queryDns ?? cloudflareTransport().queryDns;
   const ledger = JSON.parse(await readFile(ledgerPath, "utf8")) as NetworkLedger;
 
   try {
@@ -116,7 +116,7 @@ async function finishSites(options: RunDomainReadyOptions, config: SatelliteNetw
     return entry;
   };
   const lookup = async (account: CfHostingPoolEntry, domain: string) => {
-    const adopted = await adoptExistingZone(fetcher, await resolveToken(account), account.account_id, domain, resolveNs);
+    const adopted = await adoptExistingZone(fetcher, await resolveToken(account), account.account_id, domain, queryDns);
     if (!adopted.ok) throw adopted.error;
     return adopted.value;
   };

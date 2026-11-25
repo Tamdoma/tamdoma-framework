@@ -14,7 +14,6 @@ mock.module("node:dns/promises", () => ({
     lookupCalls += 1;
     return lookupImpl(hostname, options);
   },
-  resolveNs: async () => ["a.ns.cloudflare.com", "b.ns.cloudflare.com"],
 }));
 
 const DOH_HOSTS = new Set(["cloudflare-dns.com", "dns.google"]);

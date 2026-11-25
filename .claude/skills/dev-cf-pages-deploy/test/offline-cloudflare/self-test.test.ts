@@ -175,7 +175,6 @@ describe("offline cloudflare seam", () => {
       "console.log('nx', nx.positive.get(1) === undefined, nx.outcomes[0].outcome.kind);",
       'const pinned = await transport.pinnedFetch("https://site-1.example.test/", "203.0.113.10", {});',
       "console.log('pinned', pinned.status);",
-      'console.log(JSON.stringify(await transport.resolveNs("example.test")));',
       'try { await transport.fetch("https://unmatched.example.com/"); } catch (e) { console.log("unmatched-threw"); }',
     ].join("\n"));
     expect(probe.stderr).toBe("");
@@ -185,16 +184,13 @@ describe("offline cloudflare seam", () => {
     expect(probe.stdout).toContain("203.0.113.10");
     expect(probe.stdout).toContain("nx true nxdomain");
     expect(probe.stdout).toContain("pinned 200");
-    expect(probe.stdout).toContain("a.ns.cloudflare.com");
     expect(probe.stdout).toContain("unmatched-threw");
 
     const calls = await readOfflineCalls(installed);
     const unmatched = calls.filter((call) => call.unmatched);
     expect(unmatched).toHaveLength(1);
     expect(unmatched.some((call) => call.kind === "fetch" && call.detail.includes("unmatched.example.com"))).toBe(true);
-    // DoH queries record as fetch calls against the resolver endpoints; the
-    // deleted lookup path never appears, resolveNs still records as dns.
-    expect(calls.some((call) => call.kind === "dns" && call.detail.startsWith("lookup"))).toBe(false);
+    // DoH queries record as fetch calls against the resolver endpoints.
     expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("cloudflare-dns.com/dns-query"))).toBe(true);
     expect(calls.some((call) => call.kind === "fetch" && call.detail.includes("dns.google/resolve"))).toBe(true);
   });
@@ -218,7 +214,6 @@ describe("offline cloudflare seam", () => {
       "console.log(JSON.stringify((await zones.json()).result.map((z) => z.name)));",
       'const doh = await transport.queryDns({ hostname: "site-1.example.test", resolvers: ["https://cloudflare-dns.com/dns-query"], types: [1], perRequestCapMs: 5000, fetcher: transport.fetch });',
       "console.log(JSON.stringify(doh.positive.get(1)));",
-      'console.log(JSON.stringify(await transport.resolveNs("example.test")));',
     ].join("\n"));
     expect(probe.stderr).toBe("");
     expect(probe.exitCode).toBe(0);
@@ -226,7 +221,6 @@ describe("offline cloudflare seam", () => {
     expect(probe.stdout).toContain("bun-options unset");
     expect(probe.stdout).toContain('"example.test"');
     expect(probe.stdout).toContain("203.0.113.10");
-    expect(probe.stdout).toContain("a.ns.cloudflare.com");
   });
 
   test("the probe child refuses when started without the preload", async () => {

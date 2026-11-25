@@ -28,7 +28,8 @@ import {
   writeTerminalPurchaseState
 } from '../libraries/domain-purchase-core';
 import type { PurchaseSelection } from '../src/generated/domain-purchase-types';
-import type { FetchLike, FetchLikeResponse, ResolveNs } from '../libraries/domain-purchase-core';
+import type { FetchLike, FetchLikeResponse } from '../libraries/domain-purchase-core';
+import type { CloudflareTransport, DohOutcome } from '../../_shared/libraries/cf-transport';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 interface CaseResult {
@@ -70,6 +71,25 @@ function response(status: number, body: unknown, headers: Record<string, string>
     headers: { get: (name: string) => headers[name.toLowerCase()] || headers[name] || null }
   };
 }
+
+const CF_DOH = 'https://cloudflare-dns.com/dns-query';
+const GOOGLE_DOH = 'https://dns.google/resolve';
+
+const dohFixture = (file: string): string => readFileSync(join('.claude', 'skills', '_shared', 'libraries', 'cf-transport', 'test-fixtures', 'doh', file), 'utf8');
+
+// DoH injection shaped as CloudflareTransport['queryDns']: one entry in
+// outcomes per resolver of the single-resolver call the adoption makes.
+const dohFake = (byResolver: Record<string, DohOutcome>, delaysMs: Record<string, number> = {}): CloudflareTransport['queryDns'] =>
+  async (input) => {
+    const resolver = input.resolvers[0];
+    const outcome = byResolver[resolver];
+    const delay = delaysMs[resolver] ?? 0;
+    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+    return {
+      positive: outcome.kind === 'addresses' ? new Map([[2, outcome.addresses]]) : new Map(),
+      outcomes: [{ resolver, type: 2, outcome }]
+    };
+  };
 
 function reset(): void {
   rmSync(tempRoot, { recursive: true, force: true });
@@ -322,19 +342,45 @@ async function run(): Promise<CaseResult[]> {
     assert(resolveZoneBranch('enabled', zones[0], zones[0]).branch === 'auto', 'enabled auto-zone uses registration zone');
   }));
 
-  results.push(await pass('adoption verifies an active delegated zone and persists a terminal purchase log', async () => {
-    const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
+  // delegation-reads-public-dns criterion 1: one resolver NXDOMAINs, the
+  // other answers exactly the zone's nameservers, and the recorded bodies
+  // replay through the real queryDns (trailing dots, case and order differ
+  // between wire data and zone entries).
+  results.push(await pass('adoption passes when one resolver NXDOMAINs and the other answers the zone nameservers', async () => {
+    const zonesPayload = {
+      success: true,
+      result: [{ id: 'zone-fixture-1', name: 'example.com', status: 'active', name_servers: ['HERA.NS.CLOUDFLARE.COM', 'ELLIOTT.NS.CLOUDFLARE.COM'], created_on: '2026-05-09T00:00:00Z', modified_on: '2026-05-09T00:00:00Z' }]
+    };
     const fetcher: FetchLike = async () => response(200, zonesPayload);
-    const resolveNs: ResolveNs = async () => ['a.ns.cloudflare.com', 'b.ns.cloudflare.com'];
-    const adopted = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', resolveNs);
-    assert(adopted.ok, 'active zone with matching delegation should adopt');
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = new URL(typeof input === 'string' || input instanceof URL ? String(input) : input.url);
+      if (url.hostname === 'cloudflare-dns.com') return new Response(dohFixture('cloudflare-zz-no-such-name-4k7q2.com-NS.json'), { status: 200, headers: { 'content-type': 'application/dns-json' } });
+      if (url.hostname === 'dns.google') return new Response(dohFixture('google-example.com-NS.json'), { status: 200, headers: { 'content-type': 'application/dns-json' } });
+      return originalFetch(input, init);
+    }) as typeof fetch;
+    let adopted: Awaited<ReturnType<typeof adoptExistingZone>>;
+    try {
+      adopted = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example.com');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+    assert(adopted.ok, 'one matching resolver should pass the adoption');
     if (!adopted.ok) return;
+    const attempts = adopted.value.propagation.attempts as Array<Record<string, unknown>>;
+    assert(attempts.length === 2, 'one attempt entry per resolver');
+    const cloudflare = attempts.find((attempt) => attempt.resolver === CF_DOH);
+    const google = attempts.find((attempt) => attempt.resolver === GOOGLE_DOH);
+    assert(cloudflare?.outcome === 'nxdomain', 'cloudflare attempt records nxdomain');
+    assert(google?.outcome === 'addresses', 'google attempt records addresses');
+    assert(Array.isArray(google?.nameservers) && (google.nameservers as string[]).length === 2, 'google attempt records its nameservers');
+    assert(typeof cloudflare?.timestamp === 'string' && typeof google?.timestamp === 'string', 'each attempt records a timestamp');
     assert(adopted.value.propagation.all_resolved === true, 'propagation should report all_resolved');
     const purchaseLog = buildAdoptionPurchaseLog({
       purchase_run_id: 'run-adopt-1',
       network_id: 'net-1',
       site_id: 'site-1',
-      domain: 'example-fixture.com',
+      domain: 'example.com',
       account_id: 'acct-1',
       zone: adopted.value.zone,
       propagation: adopted.value.propagation,
@@ -352,7 +398,7 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await pass('adoption halts when the zone is absent from the assigned account', async () => {
     const fetcher: FetchLike = async () => response(200, { success: true, result: [] });
-    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'missing-fixture.com', async () => ['a.ns.cloudflare.com']);
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'missing-fixture.com', dohFake({ [CF_DOH]: { kind: 'nxdomain' }, [GOOGLE_DOH]: { kind: 'nxdomain' } }));
     assert(!result.ok && result.error.code === 'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT', 'absent zone should halt not-found');
   }));
 
@@ -360,22 +406,63 @@ async function run(): Promise<CaseResult[]> {
     const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
     const pendingPayload = { ...zonesPayload, result: zonesPayload.result.map((zone) => ({ ...zone, status: 'pending' })) };
     const fetcher: FetchLike = async () => response(200, pendingPayload);
-    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', async () => ['a.ns.cloudflare.com', 'b.ns.cloudflare.com']);
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', dohFake({ [CF_DOH]: { kind: 'nxdomain' }, [GOOGLE_DOH]: { kind: 'nxdomain' } }));
     assert(!result.ok && result.error.code === 'CF_ZONE_NOT_ACTIVE', 'pending zone should halt not-active');
   }));
 
-  results.push(await pass('adoption halts when resolved nameservers do not match the zone', async () => {
+  // delegation-reads-public-dns criterion 2: no resolver returned a set, in
+  // every outcome combination, so the halt is CF_ZONE_DELEGATION_UNVERIFIED
+  // and its context names each resolver's outcome.
+  results.push(await pass('adoption halts unverified when no resolver returns a nameserver set', async () => {
     const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
     const fetcher: FetchLike = async () => response(200, zonesPayload);
-    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', async () => ['x.ns.other-dns.com', 'y.ns.other-dns.com']);
-    assert(!result.ok && result.error.code === 'CF_ZONE_DELEGATION_MISMATCH', 'mismatched delegation should halt');
+    const cases: Array<{ cloudflare: DohOutcome; google: DohOutcome; outcomes: string }> = [
+      { cloudflare: { kind: 'nxdomain' }, google: { kind: 'nxdomain' }, outcomes: CF_DOH + ': nxdomain; ' + GOOGLE_DOH + ': nxdomain' },
+      { cloudflare: { kind: 'nxdomain' }, google: { kind: 'no-answer' }, outcomes: CF_DOH + ': nxdomain; ' + GOOGLE_DOH + ': no-answer' },
+      { cloudflare: { kind: 'failure', error: 'ECONNREFUSED' }, google: { kind: 'nxdomain' }, outcomes: CF_DOH + ': failure ECONNREFUSED; ' + GOOGLE_DOH + ': nxdomain' }
+    ];
+    for (const edge of cases) {
+      const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', dohFake({ [CF_DOH]: edge.cloudflare, [GOOGLE_DOH]: edge.google }));
+      assert(!result.ok && result.error.code === 'CF_ZONE_DELEGATION_UNVERIFIED', 'no answered set should halt unverified, not mismatch');
+      if (result.ok) continue;
+      assert(result.error.context.resolver_outcomes === edge.outcomes, 'context names each resolver outcome: ' + String(result.error.context.resolver_outcomes));
+    }
   }));
 
-  results.push(await pass('adoption treats unresolvable nameservers as a delegation mismatch', async () => {
+  // delegation-reads-public-dns criterion 3: at least one resolver answered a
+  // set that differs from the zone's and none matches, so the halt is
+  // CF_ZONE_DELEGATION_MISMATCH, its message naming each resolver's returned
+  // set and saying a recent nameserver change needs a later rerun.
+  results.push(await pass('adoption halts mismatch when resolver nameservers differ from the zone', async () => {
     const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
     const fetcher: FetchLike = async () => response(200, zonesPayload);
-    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', async () => { throw new Error('ENOTFOUND'); });
-    assert(!result.ok && result.error.code === 'CF_ZONE_DELEGATION_MISMATCH', 'unresolvable NS should halt as mismatch');
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', dohFake({
+      [CF_DOH]: { kind: 'addresses', addresses: ['x.ns.other-dns.com.', 'y.ns.other-dns.com.'] },
+      [GOOGLE_DOH]: { kind: 'addresses', addresses: ['z.ns.parking.example.'] }
+    }));
+    assert(!result.ok && result.error.code === 'CF_ZONE_DELEGATION_MISMATCH', 'differing sets should halt mismatch');
+    if (result.ok) return;
+    assert(result.error.message.includes('x.ns.other-dns.com.,y.ns.other-dns.com.'), 'mismatch message names the cloudflare set');
+    assert(result.error.message.includes('z.ns.parking.example.'), 'mismatch message names the google set');
+    assert(result.error.message.includes('a recent nameserver change needs a later rerun'), 'mismatch message says a recent change needs a rerun');
+  }));
+
+  // delegation-reads-public-dns criterion 4: the faster resolver answers a
+  // different set and the slower one the matching set; both calls are
+  // awaited, so the verdict passes instead of halting on the first settle.
+  results.push(await pass('adoption passes when the slower resolver answers the matching set', async () => {
+    const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
+    const fetcher: FetchLike = async () => response(200, zonesPayload);
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', dohFake(
+      {
+        [CF_DOH]: { kind: 'addresses', addresses: ['x.ns.other-dns.com.', 'y.ns.other-dns.com.'] },
+        [GOOGLE_DOH]: { kind: 'addresses', addresses: ['a.ns.cloudflare.com.', 'b.ns.cloudflare.com.'] }
+      },
+      { [GOOGLE_DOH]: 50 }
+    ));
+    assert(result.ok, 'a slower matching resolver still passes the check');
+    if (!result.ok) return;
+    assert(result.value.propagation.attempts.length === 2, 'both resolver attempts are recorded');
   }));
 
   const satelliteConfig = (overrides: SatelliteNetworkConfig['per_site_overrides']): SatelliteNetworkConfig => ({

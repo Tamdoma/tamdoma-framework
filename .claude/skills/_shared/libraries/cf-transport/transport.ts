@@ -1,12 +1,10 @@
 // Cloudflare transport for the offline seam (design D5). Production code
 // calls cloudflareTransport() and uses the returned fetch/queryDns/
-// pinnedFetch/resolveNs; there is no env flag and no test branch. When the
+// pinnedFetch; there is no env flag and no test branch. When the
 // offline preload registered a transport under
 // Symbol.for('tamdoma.cloudflare.transport'), it is returned verbatim;
-// otherwise each member delegates to the current global fetch and node:dns
+// otherwise each member delegates to the current global fetch
 // at call time, so test harnesses that patch globalThis.fetch keep working.
-
-import { resolveNs as dnsResolveNs } from "node:dns/promises";
 
 export type DohOutcome =
   | { kind: "addresses"; addresses: string[] }
@@ -40,7 +38,6 @@ export interface CloudflareTransport {
   fetch: typeof fetch;
   queryDns: (input: DohQueryInput) => Promise<DohQueryResult>;
   pinnedFetch: (hostnameUrl: string | URL, address: string, init?: RequestInit) => Promise<Response>;
-  resolveNs: (domain: string) => Promise<string[]>;
 }
 
 type DohBody = {
@@ -132,7 +129,6 @@ const realTransport: CloudflareTransport = {
   fetch: ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => fetch(input, init)) as typeof fetch,
   queryDns: (input) => queryDns(input),
   pinnedFetch: (hostnameUrl, address, init) => pinnedFetch(hostnameUrl, address, init),
-  resolveNs: (domain) => dnsResolveNs(domain),
 };
 
 export function cloudflareTransport(): CloudflareTransport {

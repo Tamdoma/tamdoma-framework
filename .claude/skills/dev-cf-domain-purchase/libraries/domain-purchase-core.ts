@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { cloudflareTransport } from '../../_shared/libraries/cf-transport';
+import type { CloudflareTransport, DohResolverOutcome } from '../../_shared/libraries/cf-transport';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -107,6 +108,7 @@ export const HALT_CODES = [
   'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT',
   'CF_ZONE_NOT_ACTIVE',
   'CF_ZONE_DELEGATION_MISMATCH',
+  'CF_ZONE_DELEGATION_UNVERIFIED',
   'SATELLITE_SITE_NOT_FOUND',
   'LEDGER_DOMAIN_NAME_INVALID',
   'PLANNED_DOMAIN_UNAVAILABLE',
@@ -141,10 +143,6 @@ export interface PropagationRecord {
   max_ttl_seconds: number | null;
   attempts: Array<Record<string, unknown>>;
 }
-
-export type ResolveNs = (domain: string) => Promise<string[]>;
-
-export const resolveNsDefault: ResolveNs = (domain) => cloudflareTransport().resolveNs(domain);
 
 export interface TerminalPurchaseLog {
   _schema_version: '1.0.0';
@@ -467,7 +465,29 @@ function normalizeNameserver(value: string): string {
   return value.toLowerCase().replace(/\.+$/, '');
 }
 
-export async function adoptExistingZone(fetcher: FetchLike, token: string, account_id: string, domain: string, resolveNs: ResolveNs = resolveNsDefault): Promise<Result<{ zone: ZoneRecord; propagation: PropagationRecord }, DomainPurchaseHalt>> {
+// delegation-reads-public-dns Q1: the purchase lane's two public resolvers,
+// stated once here and passed by the caller. No OS fallback.
+export const DELEGATION_RESOLVERS = ['https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve'] as const;
+
+const DELEGATION_TYPE_NS = 2;
+const DELEGATION_CAP_MS = 5000;
+
+const renderDohOutcome = (outcome: DohResolverOutcome['outcome']): string => {
+  if (outcome.kind === 'addresses') return outcome.addresses.join(',');
+  if (outcome.kind === 'failure') return `failure ${outcome.error}`;
+  return outcome.kind;
+};
+
+const renderResolverOutcomes = (attempts: DohResolverOutcome[]): string =>
+  attempts.map((attempt) => `${attempt.resolver}: ${renderDohOutcome(attempt.outcome)}`).join('; ');
+
+// delegation-reads-public-dns Q2: one queryDns call per resolver, both
+// awaited (each capped at 5000 ms). Pass when any resolver returns exactly
+// the zone's set; mismatch when at least one resolver returned a set and
+// none equals it; otherwise unverified. Every resolver's attempt is
+// recorded on pass in propagation_check.attempts; on a halt the log stays
+// unchanged and each outcome lives in the halt's message and context.
+export async function adoptExistingZone(fetcher: FetchLike, token: string, account_id: string, domain: string, queryDns: CloudflareTransport['queryDns'] = cloudflareTransport().queryDns): Promise<Result<{ zone: ZoneRecord; propagation: PropagationRecord }, DomainPurchaseHalt>> {
   const endpoint = '/zones?account.id=' + account_id + '&name=' + encodeURIComponent(domain);
   const response = await cfApiRequestWithRetry<{ result: Array<Record<string, unknown>> }>(fetcher, token, account_id, endpoint, 'adopt-zone-resolve', { method: 'GET' }, { maxRetries: 2, initialBackoffSeconds: 2, sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)) });
   if (!response.ok) {
@@ -482,30 +502,39 @@ export async function adoptExistingZone(fetcher: FetchLike, token: string, accou
     return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_NOT_ACTIVE', 'Zone exists in the assigned account but is not active.', { account_id, domain, zone_id: zone.id, zone_status: zone.status }) };
   }
   const expected = new Set(zone.name_servers.map(normalizeNameserver));
-  let resolved: string[];
-  try {
-    resolved = await resolveNs(domain);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_DELEGATION_MISMATCH', 'Domain nameservers could not be resolved; delegation is not verifiable.', { account_id, domain, resolver: 'system', resolve_error: message }) };
-  }
-  const actual = new Set(resolved.map(normalizeNameserver));
-  const matches = expected.size === actual.size && [...expected].every((entry) => actual.has(entry));
-  if (!matches) {
-    return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_DELEGATION_MISMATCH', 'Resolved nameservers do not match the zone delegation.', { account_id, domain, expected_nameservers: [...expected].join(','), resolved_nameservers: [...actual].join(',') }) };
-  }
-  return {
-    ok: true,
-    value: {
-      zone,
-      propagation: {
-        all_resolved: true,
-        min_ttl_seconds: null,
-        max_ttl_seconds: null,
-        attempts: [{ resolver: 'system', nameservers: resolved, timestamp: new Date().toISOString() }]
+  const results = await Promise.all(DELEGATION_RESOLVERS.map((resolver) =>
+    queryDns({ hostname: domain, resolvers: [resolver], types: [DELEGATION_TYPE_NS], perRequestCapMs: DELEGATION_CAP_MS, fetcher: cloudflareTransport().fetch })
+  ));
+  const attempts = results.flatMap((result) => result.outcomes);
+  const summary = renderResolverOutcomes(attempts);
+  const answered = attempts.filter((attempt) => attempt.outcome.kind === 'addresses');
+  const matches = answered.some((attempt) => {
+    const actual = new Set((attempt.outcome.kind === 'addresses' ? attempt.outcome.addresses : []).map(normalizeNameserver));
+    return expected.size === actual.size && [...expected].every((entry) => actual.has(entry));
+  });
+  if (matches) {
+    return {
+      ok: true,
+      value: {
+        zone,
+        propagation: {
+          all_resolved: true,
+          min_ttl_seconds: null,
+          max_ttl_seconds: null,
+          attempts: attempts.map((attempt) => ({
+            resolver: attempt.resolver,
+            outcome: attempt.outcome.kind,
+            ...(attempt.outcome.kind === 'addresses' ? { nameservers: attempt.outcome.addresses } : {}),
+            timestamp: new Date().toISOString()
+          }))
+        }
       }
-    }
-  };
+    };
+  }
+  if (answered.length === 0) {
+    return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_DELEGATION_UNVERIFIED', `No public resolver returned a nameserver set for ${domain} (${summary}); rerun later.`, { account_id, domain, resolver_outcomes: summary }) };
+  }
+  return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_DELEGATION_MISMATCH', `Resolver nameserver answers for ${domain} differ from the zone delegation (${summary}); a recent nameserver change needs a later rerun.`, { account_id, domain, resolver_outcomes: summary }) };
 }
 
 export function buildAdoptionPurchaseLog(input: { purchase_run_id: string; network_id: string; site_id: string; domain: string; account_id: string; account_label?: string; zone: ZoneRecord; propagation: PropagationRecord; phase_log: TerminalPurchaseLog['phase_log'] }): TerminalPurchaseLog {
