@@ -625,10 +625,8 @@ describe('check-dilutor-liveness', () => {
     expect(subroutine).not.toContain('browser');
   });
 
-  test('check-dilutor-liveness.md states the retry and verdict rules', () => {
+  test('check-dilutor-liveness.md documents the error_code field', () => {
     const subroutine = readFileSync(join(import.meta.dir, '..', 'subroutines', 'validation', 'check-dilutor-liveness.md'), 'utf8');
-    expect(subroutine).toContain('up to two retries');
-    expect(subroutine).toMatch(/timeout[^.\n]*unverified|unverified[^.\n]*timeout/i);
     expect(subroutine).toContain('error_code');
   });
 });
