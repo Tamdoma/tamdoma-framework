@@ -234,7 +234,7 @@
                 "@type": "City",
                 "name": "Harrison"
               },
-              "description": "Scheduled drain cleaning from Spine Plumbing Co that clears clogged drains in Harrison homes and shops."
+              "description": "Scheduled drain cleaning from Spine Plumbing Co that clears blocked drains for Harrison homes and shops."
             }
           ],
           "token_values": {
@@ -262,7 +262,7 @@
             "service-name": "Drain Cleaning",
             "page-name": "Drain Cleaning",
             "service-description": "Scheduled drain cleaning that clears blockages and restores full pipe flow.",
-            "15-20-word-declarative-description": "Scheduled drain cleaning from Spine Plumbing Co that clears clogged drains in Harrison homes and shops.",
+            "15-20-word-declarative-description": "Scheduled drain cleaning from Spine Plumbing Co that clears blocked drains for Harrison homes and shops.",
             "current-url": "https://spine.example.com/services/drain-cleaning/",
             "page-url": "https://spine.example.com/services/drain-cleaning/"
           },
@@ -287,7 +287,7 @@
         ],
         "schema_facts": {
           "route": "/thank-you/",
-          "template": "CUSTOM-NO-GEO",
+          "template": "SECONDARY-OTHER-NO-GEO",
           "graph": [
             {
               "@type": "Plumber",

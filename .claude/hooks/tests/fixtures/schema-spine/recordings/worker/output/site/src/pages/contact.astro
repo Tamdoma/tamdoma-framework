@@ -1,37 +1,36 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ContentBlock from '../components/ContentBlock.astro';
-import { normalizePage, sectionParts } from '../utils/section-content';
+import { sectionParts } from '../utils/section-content';
 import data from '../data/pages/contact.json';
 
-const page = normalizePage(data);
-
-const schemaGraph = [
-  {
-    '@type': 'Plumber',
-    '@id': 'https://spine.example.com/#organization',
-    name: 'Spine Plumbing Co',
-    url: 'https://spine.example.com/',
-    telephone: '+1-555-013-4477',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '12 Foundry Row',
-      addressLocality: 'Harrison',
-      addressRegion: 'OH',
-      postalCode: '45030',
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Plumber',
+      '@id': 'https://spine.example.com/#organization',
+      name: 'Spine Plumbing Co',
+      url: 'https://spine.example.com/',
+      telephone: '+1-555-013-4477',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '12 Foundry Row',
+        addressLocality: 'Harrison',
+        addressRegion: 'OH',
+        postalCode: '45030',
+      },
     },
-  },
-  {
-    '@type': 'ContactPage',
-    '@id': 'https://spine.example.com/contact/#webpage',
-    url: 'https://spine.example.com/contact/',
-    mainEntity: { '@id': 'https://spine.example.com/#organization' },
-  },
-];
-
-const jsonLd: string = JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaGraph }).replace(/<\/script/gi, '<\\/script');
+    {
+      '@type': 'ContactPage',
+      '@id': 'https://spine.example.com/contact/#webpage',
+      url: 'https://spine.example.com/contact/',
+      mainEntity: { '@id': 'https://spine.example.com/#organization' },
+    },
+  ],
+}).replace(/<\/script/gi, '<\\/script');
 ---
-<BaseLayout title={page.meta.title} description={page.meta.description}>
-  <script type="application/ld+json" set:html={jsonLd} />
-  <ContentBlock {...page.sections.body} className="bg-surface-base text-role-body" />
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+  <script type="application/ld+json" is:inline set:html={jsonLd} />
+  <ContentBlock {...data.sections.body} className="bg-surface-base text-role-body" />
 </BaseLayout>
