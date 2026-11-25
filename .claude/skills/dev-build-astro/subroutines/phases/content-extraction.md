@@ -23,6 +23,9 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (JSON files from design-create-compositions)"
+    - key: component_library_path
+      type: path
+      description: "Path to the design component library directory (contains _component-map.json); the derivation runner's --component-map resolves inside it"
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
@@ -83,6 +86,7 @@ Meta mapping is also a pre-pass output: after canonical dataset generation and b
 | `mockup_path` | string | No | Path to HTML mockup (content source if no writer) |
 | `writer_content_path` | string | No | Path to writer deliverables folder |
 | `composition_maps_path` | string | No | Path to composition maps directory (JSON files from design-create-compositions) |
+| `component_library_path` | string | No | Path to the design component library directory containing `_component-map.json`; required for the derivation run on the website lane |
 | `meta_mapping_path` | string | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
 | `component_map` | object | Yes | Output from mockup-analysis subroutine |
 | `offer_slug` | string | No | Bound offer slug (join mode); scopes data output to `src/offers/<slug>/data/` and public assets to `public/offers/<slug>/` |
@@ -133,7 +137,7 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --project <output_path> \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
-  [--component-map <component_map>] \
+  --component-map <component_library_path>/_component-map.json \
   [--meta-lookup <output_path>/src/data/shared/meta-lookup.json]
 ```
 

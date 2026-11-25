@@ -1126,12 +1126,25 @@ page-data derivation → CSP policy compile → `npm run build`:
 ```bash
 bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   --project <output_path> \
-  --writer-content <writer_content_path> \
-  --compositions <composition_maps_path> \
+  [--writer-content <writer_content_path> \
+   --compositions <composition_maps_path>] \
+  [--component-map <component_library_path>/_component-map.json] \
+  [--bundle-root <bundle_path>] \
+  [--map-path <site_media_map_path>] \
   [--analytics <analytics_config_path>] \
   [--forms <forms_path>] \
+  [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```
+
+Pass the writer/composition pair only when both inputs are bound; when neither
+is bound, omit the pair (the legacy lane skips derivation) together with
+`--component-map`. Whenever the pair is passed, `--component-map` goes with it:
+composition-driven derivation halts without it. Exactly one of the pair bound
+is a malformed invocation — resolve the missing input upstream, never a
+command variant. Pass `--bundle-root`/`--map-path`/`--design-system` only when
+the matching input is bound, `--analytics`/`--forms` only for the files that
+exist, and one `--embed` per provider-embed note as in the setup contract.
 
 When `offer_slug` is bound, pass `--offer-slug <offer_slug>` and omit
 `--writer-content`/`--compositions`: the entry then skips media publish and

@@ -180,10 +180,17 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   --project <project-path> \
   --writer-content <writer-content-path> \
   --compositions <composition-maps-path> \
+  --component-map <component_library_path>/_component-map.json \
+  [--bundle-root <bundle_path>] \
+  [--map-path <site_media_map_path>] \
   [--analytics <analytics-config-path>] \
-  [--forms <forms-yaml-path>]
-# When offer_slug is bound, pass --offer-slug <offer-slug> and omit
-# --writer-content/--compositions: publish and derivation are the offer lane's.
+  [--forms <forms-yaml-path>] \
+  [--embed <note.json>]... \
+  [--design-system <design_system_path>]
+# Pass --bundle-root/--map-path/--design-system only when the matching input
+# is bound, and repeat --embed once per provider-embed note. When offer_slug
+# is bound, pass --offer-slug <offer-slug> and omit --writer-content/--compositions:
+# publish and derivation are the offer lane's.
 ```
 
 **CSP evidence pre-check:** Before running the gate registry, run freshness verification with the same contribution input flags the build entry's CSP compile step used. Omit inputs absent from that step and repeat `--embed` for every embed note; font delivery notes are discovered by name (`font-delivery.json`, `src/offers/<slug>/font-delivery.json`), so there is no font flag to pass. The check recomputes the fingerprint from the current inputs and renders the `_headers` region the writer would produce for them. A `CSP_STALE` result (record mismatch) or a `HEADERS_STALE` result (`dist/_headers` missing or its marked region absent, malformed or drifted, reason `missing`, `no_region`, `malformed_markers` or `drift`) blocks completion and returns the site to the build owner to rerun the build entry against the current inputs.

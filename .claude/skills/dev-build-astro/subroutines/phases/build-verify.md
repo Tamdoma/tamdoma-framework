@@ -79,6 +79,12 @@ inputs:
   - key: annotations_path
     type: path
     description: Durable Lens annotation snapshot for a built-site review fix round.
+  - key: bundle_path
+    type: path
+    description: Reviewed mockup bundle root (design-create-mockup deliverable); forwarded to the build entry as --bundle-root
+  - key: site_media_map_path
+    type: path
+    description: Explicit media map location, forwarded to the build entry as --map-path. Defaults to public/site-media-map.json, or public/offers/<slug>/site-media-map.json when offer-scoped.
   - key: site_url
     type: string
     description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env.production as SITE.
@@ -141,17 +147,23 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   --project <project_path> \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
+  --component-map <component_library_path>/_component-map.json \
+  [--bundle-root <bundle_path>] \
+  [--map-path <site_media_map_path>] \
   [--analytics <analytics_config_path>] \
   [--forms <forms_path>] \
+  [--embed <note.json>]... \
   [--design-system <design_system_path>]
 ```
 
-Pass `--analytics` and `--forms` only for the files that exist; on this route,
-omit `--embed` (the embed notes belong to `page-assembly-finalize`). The entry
-runs the CSP compiler itself with `--project <project_path>` immediately before
-the build, discovering any notes written by font setup (`font-delivery.json`
-and `src/offers/<slug>/font-delivery.json`); no separate compile step exists
-outside the entry any more.
+Pass `--analytics` and `--forms` only for the files that exist and one
+`--embed` per provider-embed note as in the setup contract, on both the
+`page-assembly-finalize` and `build-verify` routes. Pass `--bundle-root`/
+`--map-path`/`--design-system` only when the matching input is bound. The
+entry runs the CSP compiler itself with `--project <project_path>` immediately
+before the build, discovering any notes written by font setup
+(`font-delivery.json` and `src/offers/<slug>/font-delivery.json`); no separate
+compile step exists outside the entry any more.
 
 When `offer_slug` is bound, the entry skips media publish and derivation (the
 offer lane owns both): pass `--offer-slug <offer_slug>` and omit

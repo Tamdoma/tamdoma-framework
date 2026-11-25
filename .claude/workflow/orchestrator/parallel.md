@@ -116,6 +116,7 @@ Rewrites chosen pages of a finished site and carries the change through to page 
      --project <project-path> \
      --writer-content <writer-content-path> \
      --compositions <composition-maps-path> \
+     --component-map <component-library-path>/_component-map.json \
      [--analytics <analytics-config-path>] [--forms <forms-yaml-path>]
    ```
 

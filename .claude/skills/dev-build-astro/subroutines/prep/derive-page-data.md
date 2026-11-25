@@ -21,10 +21,10 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (custom/, templates/, _secondary-units.txt)"
-  optional:
     - key: component_map
       type: path
-      description: "Path to _component-map.json; passed as --component-map on the derivation"
+      description: "Path to _component-map.json (inside the component_library_path directory); passed as --component-map on the derivation, which halts composition runs without it"
+  optional:
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md. When bound, shared-data-prepass wrote src/data/shared/meta-lookup.json; required for status units"
@@ -68,7 +68,7 @@ offer lane keeps its batch-extraction flow.
 | `output_path` | path | Yes | Astro project root; the runner's `--project` |
 | `writer_content_path` | path | Yes | Writer deliverables folder; the runner's `--writer-content` (its `manifest.yaml` is the writer census) |
 | `composition_maps_path` | path | Yes | Composition maps dir; the runner's `--compositions` (`custom/` and `templates/` JSON, `_secondary-units.txt`, `assignment-manifest.json`) |
-| `component_map` | path | No | Passed as `--component-map`; when omitted the runner uses `<output_path>/component-library/_component-map.json` when it exists |
+| `component_map` | path | Yes | Path to `_component-map.json` inside the component library directory; passed as `--component-map`. Composition runs halt naming the absent component map without it |
 | `meta_mapping_path` | path | No | Binds the meta lookup: pass `--meta-lookup <output_path>/src/data/shared/meta-lookup.json` when that file exists; status units require a resolved meta lookup |
 
 ## Process
@@ -80,13 +80,15 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --project <output_path> \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
-  [--component-map <component_map>] \
+  --component-map <component_map> \
   [--meta-lookup <output_path>/src/data/shared/meta-lookup.json]
 ```
 
-Omit `--component-map` when the input is unbound and omit `--meta-lookup`
-when the meta lookup file does not exist; the runner applies the same
-defaults.
+`--component-map` is not optional in practice: every composition-driven run
+(template families and custom pages) halts naming the absent component map
+without it, and nothing writes a fallback inside the project. Omit
+`--meta-lookup` when the meta lookup file does not exist; the runner applies
+the same default.
 
 The runner's contract, stated here so the caller knows what it owns:
 
