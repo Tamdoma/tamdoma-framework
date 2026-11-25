@@ -79,9 +79,8 @@ const compRef = (relPath: string): string => '/' + path.relative(compScratch.roo
 const COMPLETE_LOG = '---\nskill: test-verify\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n';
 
 // run-dir resolves the handoff's effective phase against live orchestrator
-// state, so the comp lane walks in blueprint mode on the real
-// local-business-website blueprint that declares the split verify phases.
-const COMP_BP = 'website/local-business-website';
+// state. The advertising landing blueprint gives both verify phases repair owners.
+const COMP_BP = 'landing-pages/advertising-landing-page';
 function compBlueprintState(phase: string): void {
   const dir = path.join(compScratch.root, '.spec', 'orchestrator');
   fs.mkdirSync(dir, { recursive: true });
@@ -125,7 +124,7 @@ test('mixed failure dispatches the data finding to the batch lane and the compon
 
   const dataFindings = JSON.stringify({
     gate_handoff_id: 'gate-data-mix',
-    blueprint: 'website/local-business-website',
+    blueprint: COMP_BP,
     route: DATA,
     phase: DATA,
     scope: 'foundation',
@@ -139,7 +138,7 @@ test('mixed failure dispatches the data finding to the batch lane and the compon
   });
   const compFindings = JSON.stringify({
     gate_handoff_id: 'gate-comp-mix',
-    blueprint: 'website/local-business-website',
+    blueprint: COMP_BP,
     route: COMPONENT,
     phase: COMPONENT,
     scope: 'foundation',
@@ -220,7 +219,7 @@ test('a repair reading the other check receipt is refused', () => {
   fs.mkdirSync(dataRunDir, { recursive: true });
   const envFile = path.join(dataRunDir, 'repairs.json');
   fs.writeFileSync(envFile, JSON.stringify({
-    blueprint: 'website/local-business-website',
+    blueprint: COMP_BP,
     output_dir: compRef('data/out'),
     units_per_batch: 2,
     gate_handoff_id: 'gate-data-x',
