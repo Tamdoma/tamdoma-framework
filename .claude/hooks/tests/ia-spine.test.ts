@@ -2631,6 +2631,33 @@ describe('stage 3: reads', () => {
     }
     expect(readYaml<SavedRead>(readPath(area, fresh.id))).toMatchObject({ status: 'ok', titles: [...pageResults(fresh.id, 1), ...pageResults(fresh.id, 2)].map(([, title]) => title) });
   });
+
+  test('[rpf-c1] report-reads writes each report read\'s pages from its planned read, never the frozen pages of the saved read file (read-pages-from-plan criterion 1)', async () => {
+    const { inputs, alphaAnts, betaAnts } = driftedCompetition();
+    const plan = readYaml<ReadsPlan>(path.join(inputs.competition, 'reads-plan.yaml'));
+    const planPages = new Map(plan.reads.map((entry: PlannedRead) => [entry.id, entry.pages]));
+    expect(readYaml<SavedRead>(readPath(inputs.competition, alphaAnts)).pages, 'the fixture\'s alpha ants saved file holds the dropped page').toEqual(['city/alpha/ants', 'city/alpha/bees']);
+    expect(planPages.get(alphaAnts), 'the current plan drops city/alpha/bees').toEqual(['city/alpha/ants']);
+    expect(readYaml<SavedRead>(readPath(inputs.competition, betaAnts)).pages, 'the fixture\'s beta ants saved file lacks the added page').toEqual(['city/beta/ants']);
+    expect(planPages.get(betaAnts), 'the current plan adds city/beta/bees first').toEqual(['city/beta/bees', 'city/beta/ants']);
+
+    const reported = cr('report-reads.ts', ['--run', inputs.competition]);
+    expect(reported.status, reported.stderr).toBe(0);
+    const report = readYaml<ReadsReport>(path.join(inputs.competition, 'report.yaml'));
+    for (const entry of report.reads) {
+      expect(entry.pages, `${entry.id}: report pages are the plan entry's`).toEqual(planPages.get(entry.id)!);
+    }
+    expect(report.reads.map((entry) => entry.id).sort()).toEqual([...planPages.keys()].sort());
+  });
+
+  test('[rpf-c1-bytes] report-reads leaves every saved read file byte-identical (read-pages-from-plan criterion 1)', () => {
+    const { inputs } = driftedCompetition();
+    const before = readFiles(inputs.competition);
+    expect(before.size, 'the fixture saves reads').toBeGreaterThan(0);
+    const reported = cr('report-reads.ts', ['--run', inputs.competition]);
+    expect(reported.status, reported.stderr).toBe(0);
+    expect(readFiles(inputs.competition)).toEqual(before);
+  });
 });
 
 // ---------- stage 4: IA tree and plan (ia-skill-revamp) ----------
@@ -2819,6 +2846,41 @@ function handInputs(services: HandService[], reads: HandReadSpec[], geo: PlanGeo
   return { phrases: phrasesFile, competition, marks: marksFile, business };
 }
 
+// read-pages-from-plan fixture: the alpha ants read was saved when the ants and bees service pages had their own reads, so its
+// saved file still lists the dropped `city/alpha/bees`; the current reads-plan.yaml serves the merged pages — no read lists
+// `city/alpha/bees`, and the beta ants read serves the added `city/beta/bees`, which its saved file lacks. The report entry
+// written here holds the plan pages, as report-reads writes them; bees carries an unsure term, so a served bees read is due a
+// title suggestion.
+function driftedCompetition(): { inputs: IaInputs; alphaAnts: string; betaAnts: string } {
+  const inputs = handInputs(
+    [{ service: 'ants' }, { service: 'bees' }],
+    [
+      { office: 'alpha-ny', service: 'ants', competitors: SHARED3 },
+      { office: 'beta-ny', service: 'ants', competitors: SHARED3 }
+    ]
+  );
+  const idOf = (office: 'alpha-ny' | 'beta-ny', service: string): string => `${slug(HAND_OFFICES[office].place)}--${slug(`${service} exterminator`)}`;
+  const alphaAnts = idOf('alpha-ny', 'ants');
+  const betaAnts = idOf('beta-ny', 'ants');
+  const phrases = readYaml<Phrases>(inputs.phrases);
+  for (const office of phrases.offices) office.services.find((entry: ServicePhrase) => entry.service === 'bees')!.unsure = ['unknown_volume'];
+  fs.writeFileSync(inputs.phrases, dump(phrases));
+  const alphaSavedFile = readPath(inputs.competition, alphaAnts);
+  const alphaSaved = readYaml<SavedRead>(alphaSavedFile);
+  alphaSaved.pages = [...alphaSaved.pages, 'city/alpha/bees'];
+  fs.writeFileSync(alphaSavedFile, dump(alphaSaved));
+  // The added page sits first, so a sorted or reordered copy of the plan list fails the exact comparison.
+  const planFile = path.join(inputs.competition, 'reads-plan.yaml');
+  const plan = readYaml<ReadsPlan>(planFile);
+  plan.reads.find((entry: PlannedRead) => entry.id === betaAnts)!.pages.unshift('city/beta/bees');
+  fs.writeFileSync(planFile, dump(plan));
+  const reportFile = path.join(inputs.competition, 'report.yaml');
+  const report = readYaml<ReadsReport>(reportFile);
+  report.reads.find((entry) => entry.id === betaAnts)!.pages.unshift('city/beta/bees');
+  fs.writeFileSync(reportFile, dump(report));
+  return { inputs, alphaAnts, betaAnts };
+}
+
 const phrasesOfOffice = (office: string): OfficePhrases => readYaml<Phrases>(phrasesOf('buffalo')).offices.find((entry: OfficePhrases) => entry.office === office)!;
 const SHARED3 = ['rival-a.com/x', 'rival-b.com/x', 'rival-c.com/x'];
 const own = (tag: string): string[] => [`${tag}-1.com/`, `${tag}-2.com/`, `${tag}-3.com/`];
@@ -2902,6 +2964,20 @@ function withRow(name: IaCase, label: string, row: string, entry: PlanEntry): st
 const problemLines = (result: Run): string[] => result.stderr.split('\n').filter((line: string) => line !== '');
 
 describe('stage 4: IA tree and plan', () => {
+  test('[rpf-c2] plan-pages treats a dropped page as having no read and an added page as read, the pages the report entries carry (read-pages-from-plan criterion 2)', () => {
+    const { inputs, alphaAnts, betaAnts } = driftedCompetition();
+    const selection = selectionOf(planPages(inputs), 'drifted reads');
+    const pair = pairOf(selection, 'ants', 'bees');
+    const alpha = pair.cities.find((city: PairCity) => city.city === 'alpha')!;
+    const beta = pair.cities.find((city: PairCity) => city.city === 'beta')!;
+    expect(alpha, 'the dropped page is in no pair band evidence').toMatchObject({ band: 'unread', reads: [alphaAnts], shared: 0 });
+    expect(beta, 'the added page is read: bees joins the merge band on the beta ants read').toMatchObject({ band: 'merge', reads: [betaAnts, betaAnts], shared: 3 });
+    expect(selection.suggestions_due.some((row) => row.office === 'alpha-ny' && row.service === 'bees'), 'the dropped page is in no suggestions_due entry').toBe(false);
+    expect(selection.suggestions_due, 'the added page is read: beta bees is due a suggestion from the beta ants read').toContainEqual({ office: 'beta-ny', service: 'bees', read: betaAnts, why: ['unsure'] });
+    expect(selection.unread).toContainEqual({ page: 'city/alpha/bees', reason: 'missing' });
+    expect(selection.unread.some((row) => row.page === 'city/beta/bees'), 'the added page is not unread').toBe(false);
+  });
+
   test('[ia-c3] a refused city keeps the pair whatever the other city says; a city-phrase refusal needs both reads (criterion 3)', () => {
     const services: HandService[] = [{ service: 'ants' }, { service: 'bees' }];
     const unreadSecond = selectionOf(planPages(handInputs(services, [...mergeAt('alpha-ny', 'ants', 'bees'), { office: 'beta-ny', service: 'ants', competitors: SHARED3 }, { office: 'beta-ny', service: 'bees', competitors: [], state: 'service_limit' }])), 'unread second');
