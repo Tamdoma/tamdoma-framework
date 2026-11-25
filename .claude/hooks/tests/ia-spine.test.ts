@@ -3802,6 +3802,26 @@ describe('[gsp-c1] check-page-plan validates a geo_service entry against its off
     expect(codesAt(wrongResult, '/bed-bugs/buffalo-ny'), wrongResult.stderr).toEqual(['READS_MISMATCH']);
   });
 
+  test('geo-reads-leave-ia-plan F2: a blank reads: key on a geo entry is refused as READS_MISMATCH naming the route, while a non-geo blank reads: still fails shape validation', () => {
+    // A writer's plan can carry a bare `reads:` on a geo entry, which YAML parses as null; the refusal must name the
+    // route as READS_MISMATCH like any other geo reads key, not die in shape validation without the route.
+    const blank = withRow('buffalo', 'gsp-reads-blank', row(GEO_SERVICE), geoService());
+    const blankFile = path.join(blank, 'page-plan.yaml');
+    const blankPlan = readYaml<PagePlan>(blankFile);
+    fs.writeFileSync(blankFile, dump({ routes: blankPlan.routes.map((entry: PlanEntry) => (entry.route === GEO_SERVICE ? { ...entry, reads: null } as unknown as PlanEntry : entry)) }));
+    const blankResult = checked(blank);
+    expect(blankResult.status, blankResult.stderr).toBe(1);
+    expect(codesAt(blankResult, GEO_SERVICE), blankResult.stderr).toEqual(['READS_MISMATCH']);
+    expect(blankResult.stderr).not.toContain('PAGE_PLAN_INVALID');
+    const nonGeo = withRow('buffalo', 'gsp-reads-blank-nongeo', row(GEO_SERVICE), geoService());
+    const nonGeoFile = path.join(nonGeo, 'page-plan.yaml');
+    const nonGeoPlan = readYaml<PagePlan>(nonGeoFile);
+    fs.writeFileSync(nonGeoFile, dump({ routes: nonGeoPlan.routes.map((entry: PlanEntry) => (entry.route === '/bed-bugs/buffalo-ny' ? { ...entry, reads: null } as unknown as PlanEntry : entry)) }));
+    const nonGeoResult = checked(nonGeo);
+    expect(nonGeoResult.status, nonGeoResult.stderr).toBe(1);
+    expect(nonGeoResult.stderr).toContain('PAGE_PLAN_INVALID');
+  });
+
   test('fails a geo_service entry whose office and area match no planned geo_area entry', () => {
     const route = '/locations/buffalo-ny/nowhere/bed-bugs';
     const result = checked(withRow('buffalo', 'gsp-no-area', row(route), geoService({ route, area: 'Nowhere' })));
