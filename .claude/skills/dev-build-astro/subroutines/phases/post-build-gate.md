@@ -192,8 +192,8 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--map-path <site_media_map_path>] \
   [--analytics <analytics-config-path>] \
   [--forms <forms-yaml-path>] \
-  [--meta-mapping <meta_mapping_path> \
-   --page-plan <page_plan_path>] \
+  [--meta-mapping <meta_mapping_path>] \
+  [--page-plan <page_plan_path>] \
   [--embed <note.json>]... \
   [--design-system <design_system_path>]
 # Pass --bundle-root/--map-path/--design-system only when the matching input

@@ -95,8 +95,8 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
   --component-map <component_library_path>/_component-map.json \
-  [--meta-mapping <meta_mapping_path> \
-   --page-plan <page_plan_path>]
+  [--meta-mapping <meta_mapping_path>] \
+  [--page-plan <page_plan_path>]
 ```
 
 `--component-map` is not optional in practice: every composition-driven run

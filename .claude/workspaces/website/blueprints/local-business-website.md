@@ -1632,7 +1632,6 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 - IA deliverable (page list, template types)
 - Design system tokens
 - `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
-- `unit_specs_path` from Phase 3 writer-copy prep
 
 **Validation criteria:**
 - Component library files exist and the component audit passed

@@ -154,7 +154,7 @@ Mark these as `conditional: true` so the development phase knows to check for co
 
 One page-level rule applies to every composition, custom and template; the finalize validator's Composition Structure gate enforces it:
 
-1. **One geo surface per page.** At most one section may carry declared role `service-area-grid` or a `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
+1. **One geo surface per page.** At most one section may carry declared role `service-area-grid`, a `dataSource.projection` in `{county-grouped-cities, location-family-routes}`, or a `binding.props` projection to a geo prop projection such as `office-towns`.
 
 Shown actions follow the action-function rule (kit/contracts.md Candidate Binding) wherever the approved evidence puts them; never invent a closing CTA.
 

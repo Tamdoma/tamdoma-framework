@@ -40,7 +40,7 @@ describe('subroutine invocations pass --page-plan', () => {
         ? 'scripts/derive-page-data.ts'
         : 'scripts/build-entry.ts';
       const invocationLines = lines.filter((line) =>
-        line.includes(scriptName) || line.trimStart().startsWith('--'));
+        line.includes(scriptName) || line.trimStart().startsWith('--') || line.trimStart().startsWith('[--'));
       expect(
         invocationLines.some((line) => line.includes(scriptName)),
         `${label} has an invocation line`,

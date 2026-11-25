@@ -139,8 +139,8 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
   --component-map <component_library_path>/_component-map.json \
-  [--meta-mapping <meta_mapping_path> \
-   --page-plan <page_plan_path>]
+  [--meta-mapping <meta_mapping_path>] \
+  [--page-plan <page_plan_path>]
 ```
 
 Pass `--page-plan <page_plan_path>` verbatim when the input is bound; it is
