@@ -25,6 +25,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parse as parseHtml } from 'node-html-parser';
 import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 import { seedDrawnAboutTitles } from '../../arch-discover-providers/test/about-titles-helpers';
+import { sealSkippedReview } from '../../../workflow/scripts/lib/skipped-review-seal';
 
 const WORKTREE = resolve(process.argv[2] as string);
 const RUN_ROOT = realpathSync(process.argv[3] ?? mkdtempSync(join(tmpdir(), 'one-client-link-e2e-')));
@@ -547,8 +548,6 @@ async function main(): Promise<void> {
       + '\n\n## What ' + scope + ' readers read next\n\n[[DILUTOR_PLACEHOLDER_1]]\n';
   };
   let assembledPages = 0;
-  const bodyDir = join(RUN_ROOT, 'writer-bodies');
-  mkdirSync(bodyDir, { recursive: true });
   for (const site of SITES) {
     const briefsDir = join(ARTIFACT_ROOT, site.site_id, '04-content', 'briefs');
     const briefFiles = readdirSync(briefsDir).filter((name) => name.endsWith('.json')).sort();
@@ -602,7 +601,12 @@ async function main(): Promise<void> {
       } as never);
       if (linked.refusal !== null) fail('fixture body refused client link: ' + brief.slug);
       const finalBody = '\n' + linked.body.trimStart();
-      const bodyPath = join(bodyDir, site.site_id + '-' + brief.slug + '.md');
+      // The writer stand-in files its draft where the real batch worker
+      // does — the unit's own 04-content/bodies/ — so the review lane's
+      // record scan covers it.
+      const bodiesDir = join(ARTIFACT_ROOT, site.site_id, '04-content', 'bodies');
+      mkdirSync(bodiesDir, { recursive: true });
+      const bodyPath = join(bodiesDir, brief.slug + '.body.md');
       writeFileSync(bodyPath, session);
       writeJson(join(ARTIFACT_ROOT, site.site_id, '04-content', 'evidence', brief.slug + '.json'), {
         _schema_version: '1.0.0',
@@ -629,6 +633,10 @@ async function main(): Promise<void> {
 
   // Stage: finalize (weave-manifest) then verify-network (real gate CLI).
   runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'finalize-network.ts'), NETWORK_ID], RUN_ROOT, 'finalize-network');
+  // The lane dispatches no live copy review: the skipped review seals here,
+  // after finalize and before the verdict bootstrap, for verify's review
+  // floor (plan D14).
+  sealSkippedReview({ networkRoot: ARTIFACT_ROOT, label: 'one-client-link-e2e', cwd: RUN_ROOT });
   const rootStatePath = join(RUN_ROOT, '.spec', 'orchestrator', 'state.md');
   const workspaceStatePath = join(RUN_ROOT, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
   mkdirSync(dirname(rootStatePath), { recursive: true });

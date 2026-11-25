@@ -86,7 +86,8 @@ ${seams}
 // scanner sees no anchors. Emit one shared line per provider whose rating
 // or count prints on the page; keep `maps.example` text so fact-kind
 // bindings still credit by host name, drop bare Source lines, and restamp
-// the manifest body hashes so the copied tree stays self-consistent.
+// the manifest and evidence body hashes so the copied tree stays
+// self-consistent.
 function normalizeRecordedAttribution(contentDir: string, observationsPath: string): void {
   const sha256 = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
   const pagesDir: string = path.join(contentDir, 'pages');
@@ -135,6 +136,16 @@ function normalizeRecordedAttribution(contentDir: string, observationsPath: stri
     const bodyHash: string = sha256(parseMarkdownDocument(withShared).body);
     if (entry.generation?.body_sha256 !== undefined) entry.generation.body_sha256 = bodyHash;
     if (entry.anchor_judgments_body_sha256 !== undefined) entry.anchor_judgments_body_sha256 = bodyHash;
+    // The page's evidence file hashes the same body: restamp it too or the
+    // seal's evidence check reads the normalized page as a body the evidence
+    // never described.
+    const evidencePath: string = path.join(contentDir, 'evidence', entry.slug + '.json');
+    if (fs.existsSync(evidencePath)) {
+      const evidence: { generation?: { body_sha256?: string }; anchor_judgments_body_sha256?: string } = JSON.parse(fs.readFileSync(evidencePath, 'utf8'));
+      if (evidence.generation?.body_sha256 !== undefined) evidence.generation.body_sha256 = bodyHash;
+      if (evidence.anchor_judgments_body_sha256 !== undefined) evidence.anchor_judgments_body_sha256 = bodyHash;
+      fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
+    }
     touched = true;
   }
   if (touched) fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');

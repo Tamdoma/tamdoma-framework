@@ -35,6 +35,7 @@ import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-ne
 import { configHash, pagesHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { defaultDirection, writeDirection, writeDirectionForSite } from './direction-fixture';
 import { sealSkippedReview } from '../../../workflow/scripts/lib/skipped-review-seal';
+import { synthesizeEvidence } from '../../../workflow/scripts/record-fixture-weave';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -8672,6 +8673,32 @@ describe('provider-ranking chain', () => {
     copyTree(path.join(CHAIN_SITE_PACKAGES, 'site-2'), path.join(siteRoot, SITE_PACKAGE_DIR));
     fs.rmSync(path.join(siteRoot, '03-ia', 'chrome-plan.json'), { force: true });
     writeHomeDisplay(siteRoot);
+
+    // The grafted tree is the render lane's final content, so the copy-review
+    // floor over it needs sealed entries for every manifest page — but the
+    // seed predates the evidence era and carries evidence for only one page.
+    // Rebuild the missing files through the same synthesizeEvidence path the
+    // weave recorder uses for recorded pages (recorded anchor judgments ride
+    // verbatim out of the manifest entry), then reseal the lane. The seed's
+    // home entry stamps judgments against an older body while the judgment
+    // rows themselves match the committed bytes, so its copy carries the
+    // current stamp.
+    for (const page of seedManifest.pages as { slug: string }[]) {
+      const evidenceAbs = path.join(siteRoot, '04-content', 'evidence', page.slug + '.json');
+      if (fs.existsSync(evidenceAbs)) continue;
+      const bodyHash = sha256(
+        parseMarkdownDocument(fs.readFileSync(path.join(siteRoot, '04-content', 'pages', page.slug + '.md'), 'utf8')).body
+      );
+      const entry = { ...(page as object), anchor_judgments_body_sha256: bodyHash } as Parameters<typeof synthesizeEvidence>[0]['entry'];
+      writeJson(evidenceAbs, await synthesizeEvidence({
+        siteRootAbs: siteRoot,
+        slug: page.slug,
+        entry,
+        dossier: dossier as unknown as Parameters<typeof synthesizeEvidence>[0]['dossier'],
+        targetCity: 'Denver'
+      }));
+    }
+    sealSkippedReview({ networkRoot: repo.artifact, label: 'verify-network-provider-ranking-chain-graft', cwd: repo.root });
 
     // Render resolves a few repo-root-relative .claude paths; link the one
     // skill tree it reads plus shared/node_modules. The fixture .claude

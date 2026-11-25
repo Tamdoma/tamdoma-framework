@@ -76,18 +76,33 @@ export function sealSkippedReview(opts: { networkRoot: string; label: string; cw
     JSON.stringify({ id: 'skipped-review-' + opts.label, inputs: {} }, null, 2) + '\n',
   );
 
-  // Record then immediately check: nothing edits in between, so the check
-  // is trivially clean; a finding means the tree moved under the seal and
-  // the run must fail.
-  runCli([CHECK_REVIEW_EDIT, 'record', 'satellite', networkRoot, beforeFile], opts.cwd, 'record');
-  runCli([CHECK_REVIEW_EDIT, 'check', 'satellite', networkRoot, beforeFile], opts.cwd, 'check');
-
   // The review log in the log-facts format the seal parses: DONE with
   // complete coverage, nothing else read.
   fs.writeFileSync(
     logFile,
     '---\nskill: write-review-copy\nresult: DONE\ncoverage: complete\n---\n\nSkipped copy review: the harness dispatches no live review session for this pass.\n',
   );
+
+  // No copy-review record means the seal's own no-record route: it prints
+  // COPY_REVIEW_NO_RECORD and exits 0 writing nothing, so the before record
+  // and check prove nothing — and on an empty lane the record scan cannot
+  // even run. Skip straight to the seal CLI (lock 8a); the full chain below
+  // is unchanged whenever a record exists.
+  if (!fs.existsSync(path.join(networkRoot, '00-network', 'copy-review.json'))) {
+    const seal = runCli(
+      [SEAL_COPY_REVIEW, networkRoot, beforeFile, logFile, handoffFile],
+      opts.cwd,
+      'seal',
+    );
+    process.stdout.write(seal.stdout);
+    return;
+  }
+
+  // Record then immediately check: nothing edits in between, so the check
+  // is trivially clean; a finding means the tree moved under the seal and
+  // the run must fail.
+  runCli([CHECK_REVIEW_EDIT, 'record', 'satellite', networkRoot, beforeFile], opts.cwd, 'record');
+  runCli([CHECK_REVIEW_EDIT, 'check', 'satellite', networkRoot, beforeFile], opts.cwd, 'check');
 
   const seal = runCli(
     [SEAL_COPY_REVIEW, networkRoot, beforeFile, logFile, handoffFile],

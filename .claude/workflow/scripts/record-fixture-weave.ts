@@ -685,6 +685,16 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(path.join(FIXTURE_ROOT, 'sites', rel), dest);
   }
+  // execWeaveCopy's other half under a stubbed upstream: derive the writer
+  // bodies staging the weave never recorded. It is byte-stable on the
+  // committed manifests (no fixture page carries a body-position client
+  // link), so a real upstream leaves the same state either way — and the
+  // review lane's record scan needs the staging to exist at all.
+  const { rebuildSessionBodies } = await import(await runnerSibling('../lib/session-bodies.ts'));
+  for (const site of readJson<{ sites: { site_id: string }[] }>(paths.configPath).sites) {
+    const contentAbs = path.join(paths.artifactRoot, site.site_id, '04-content');
+    if (fs.existsSync(path.join(contentAbs, 'weave-manifest.json'))) rebuildSessionBodies(contentAbs);
+  }
   for (const siteId of namedSites) {
     copyIfExists(
       path.join(FIXTURE_ROOT, 'sites', siteId, '07-build', 'build-record.json'),
