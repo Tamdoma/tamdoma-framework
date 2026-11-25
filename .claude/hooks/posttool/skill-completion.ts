@@ -449,13 +449,19 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
       + '; run ' + gateConsume.unrun[0].detail
     : null;
-  const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused || haltOutranksResidue ? null : logFailureEvidence) ?? (signal !== null
-    ? signal.line
-    : ([
-        ...unitOutcomeEvidence,
-        ...(failedGateId !== null ? ['verification gate failed: ' + failedGateId] : []),
-        ...(unrunDetail !== null ? [unrunDetail] : []),
-      ].join('. ') || null));
+  // The unit evidence survives a primary or signal line: the failure classes
+  // keep their ordering ahead of UNIT_OUTCOMES, but the record still names
+  // the unit defect beside them. Behind a primary or a signal only the unit
+  // evidence appends — gate evidence never rode those legs and does not now.
+  const unitAndGateEvidence = [
+    ...unitOutcomeEvidence,
+    ...(failedGateId !== null ? ['verification gate failed: ' + failedGateId] : []),
+    ...(unrunDetail !== null ? [unrunDetail] : []),
+  ].join('. ');
+  const primaryEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused || haltOutranksResidue ? null : logFailureEvidence) ?? (signal !== null ? signal.line : null);
+  const failureEvidence = primaryEvidence !== null && unitOutcomeEvidence.length > 0
+    ? primaryEvidence + '. ' + unitOutcomeEvidence.join('. ')
+    : primaryEvidence ?? (unitAndGateEvidence || null);
   // Every finding this dispatch produced is already accepted-current: the
   // residue is operator-acknowledged, so the gate run does not block the
   // completion (the accepted findings stay live until a rerun retires or
