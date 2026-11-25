@@ -27,7 +27,8 @@ import {
 } from '../../../../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../../../../../hooks/infrastructure/frontmatter-utils';
 import { createAcceptanceConsumer, type AcceptanceConsumer } from '../../../../../workflow/scripts/lib/context-acceptance-consumer';
-import { load as loadYaml } from 'js-yaml';
+import { stampPlan } from '../../../../../skills/arch-create-ia/scripts/stamp-page-plan';
+import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // Private consumer for this lane: the brief's trusted consumer dir pattern at a
@@ -273,19 +274,44 @@ async function stageComposer(): Promise<void> {
         content_path: FAMILY_REL + '/content',
         ia_path: FAMILY_REL + '/ia/architecture.md',
         ia_pages: FAMILY_REL + '/ia/architecture.md',
+        page_plan_path: FAMILY_REL + '/ia/page-plan.yaml',
         design_system_path: FAMILY_REL + '/design-system',
+        business_data_path: '.spec/shared/business/',
       },
-      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'ia_pages', 'design_system_path'],
+      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'ia_pages', 'page_plan_path', 'design_system_path', 'business_data_path'],
       outputs: { deliverable_dir: outDirRel + '/', log_path: DS_TMP + '/logs/composer.log.md' },
       user_confirmation: { proceed: true },
     };
+    // The consumer archive excludes fixtures. Stage only this route's inputs.
+    const { inputs } = handoff;
+    for (const rel of [inputs.component_library_path, inputs.content_path, inputs.design_system_path]) {
+      fs.cpSync(path.join(ROOT, rel), path.join(consumer.root, rel), { recursive: true });
+    }
+    const iaAbs: string = path.join(consumer.root, inputs.ia_path);
+    copyFile(path.join(ROOT, inputs.ia_path), iaAbs);
+    const route: string = '/';
+    const ia: string = fs.readFileSync(iaAbs, 'utf8').replace(/^## Site Tree$/m, '## Page Hierarchy');
+    const pagePlanAbs: string = path.join(consumer.root, inputs.page_plan_path);
+    fs.writeFileSync(pagePlanAbs, dumpYaml(stampPlan(ia, { routes: [{ route }] })));
+
+    // The family-membership gate needs the fixture writer's slug and route in its manifest.
+    const contentAbs: string = path.join(consumer.root, inputs.content_path);
+    const manifestAbs: string = path.join(contentAbs, 'manifest.yaml');
+    const manifest = loadYaml(fs.readFileSync(manifestAbs, 'utf8')) as {
+      units: [{ path: string; unit_type: string; page_type: string }];
+    };
+    const [home] = manifest.units;
+    fs.writeFileSync(manifestAbs, dumpYaml({ ...manifest, units: [{ ...home, unit_id: 'home', route }] }));
+    fs.mkdirSync(path.join(consumer.root, inputs.business_data_path), { recursive: true });
+
     const handoffRel = DS_TMP + '/handoffs/composer.json';
     writeJson(path.join(CONSUMER, handoffRel), handoff);
     writeJson(path.join(recDir, 'handoff.json'), handoff);
     // Snapshot the exact input surfaces the run consumed.
     copyFile(path.join(ROOT, FAMILY_REL, 'component-library', '_component-map.json'), path.join(recDir, 'inputs', '_component-map.json'));
-    copyFile(path.join(ROOT, FAMILY_REL, 'ia', 'architecture.md'), path.join(recDir, 'inputs', 'architecture.md'));
-    copyDir(path.join(ROOT, FAMILY_REL, 'content'), path.join(recDir, 'inputs', 'content'));
+    copyFile(iaAbs, path.join(recDir, 'inputs', 'architecture.md'));
+    copyFile(pagePlanAbs, path.join(recDir, 'inputs', 'page-plan.yaml'));
+    copyDir(contentAbs, path.join(recDir, 'inputs', 'content'));
     copyFile(path.join(ROOT, FAMILY_REL, 'design-system', 'tokens.yaml'), path.join(recDir, 'inputs', 'tokens.yaml'));
 
     const prompt = 'Invoke the Skill tool with skill "design-create-compositions" and args "' + handoffRel + '". Then stop.';
