@@ -130,11 +130,9 @@ describe('gate-route-binding build-verify recording', () => {
     // hero-first-paint leaf (brief criterion 6), which enabled a sixth, and
     // predates the lighthouse-floor leaf (brief criterion 6), which enabled
     // a seventh, and predates the form-declarations gate, an eighth, and
-    // predates the one-gate-path leaf, which added a ninth;
-    // re-recording needs a live claude-sonnet-5-5 run. Exclude those nine
-    // here: the full current set launching in order is covered
-    // by gate-route-binding-live-list tests and the real-script pass by
-    // deferred-gates-enable tests.
+    // predates the one-gate-path and thin-states-declared leaves, which added gates.
+    // gate-route-binding-live-list covers the full current launch order.
+    // deferred-gates-enable and thin-composition-gates cover the real scripts.
     const deferred = new Set([
       'scripts/verify-astro-architecture.js',
       'scripts/verify-sitemap.js',
@@ -145,6 +143,7 @@ describe('gate-route-binding build-verify recording', () => {
       'scripts/verify-lighthouse-floor.js',
       'scripts/verify-form-declarations.js',
       'scripts/verify-metadata-boundary.js',
+      'scripts/verify-thin-state.js',
     ]);
     const expected = enabledOrder
       .filter((g) => !deferred.has(g.script))

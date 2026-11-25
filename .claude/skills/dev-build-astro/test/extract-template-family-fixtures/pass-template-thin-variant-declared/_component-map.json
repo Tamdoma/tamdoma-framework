@@ -1,0 +1,20 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-features": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "content",
+      "category": "layout",
+      "imageVariant": "comp-features-image"
+    },
+    "comp-features-image": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "content",
+      "category": "layout",
+      "imageVariantOf": "comp-features",
+      "thin_form": "comp-section-note"
+    }
+  }
+}

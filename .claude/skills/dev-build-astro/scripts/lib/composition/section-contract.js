@@ -92,6 +92,32 @@ function fieldRolesForEntry(contractPath, role, fields, fieldRoles) {
   return fieldRoles;
 }
 
+// Raw object-tree parse of a component_props literal: strings, numbers,
+// booleans, nulls, arrays and nested object literals survive verbatim;
+// anything else yields undefined at that leaf. An object-valued property is
+// a collection spec — collectionPropNames keys off that shape alone.
+function rawLiteralValue(node) {
+  const expression = unwrapExpression(node);
+  if (!expression) return undefined;
+  if (expression.type === 'StringLiteral') return expression.value;
+  if (expression.type === 'NumericLiteral') return expression.value;
+  if (expression.type === 'BooleanLiteral') return expression.value;
+  if (expression.type === 'NullLiteral') return null;
+  if (expression.type === 'ArrayExpression') {
+    return expression.elements.map((element) => rawLiteralValue(element));
+  }
+  if (expression.type === 'ObjectExpression') {
+    const record = {};
+    for (const property of expression.properties) {
+      const name = propertyName(property);
+      if (name === null) return undefined;
+      record[name] = rawLiteralValue(property.value);
+    }
+    return record;
+  }
+  return undefined;
+}
+
 function loadSectionShapeContract(root) {
   const contractPath = path.join(root, '.claude', 'skills', '_shared', 'schemas', 'section-shape-contract.ts');
   const source = fs.readFileSync(contractPath, 'utf8');
@@ -99,6 +125,7 @@ function loadSectionShapeContract(root) {
   const requiredFieldsByRole = new Map();
   const fieldsByRole = new Map();
   const fieldRolesByRole = new Map();
+  const componentPropsByRole = new Map();
 
   traverse(ast, {
     VariableDeclarator(variablePath) {
@@ -113,14 +140,19 @@ function loadSectionShapeContract(root) {
         const requiredFieldsProperty = objectProperty(entry, 'required_fields');
         const fieldsProperty = objectProperty(entry, 'fields');
         const fieldRolesProperty = objectProperty(entry, 'field_roles');
+        const componentPropsProperty = objectProperty(entry, 'component_props');
         const role = roleProperty ? stringValue(roleProperty.value) : null;
         const requiredFields = requiredFieldsProperty ? stringArrayValue(requiredFieldsProperty.value) : null;
         const fields = fieldsProperty ? stringArrayValue(fieldsProperty.value) : null;
         const fieldRoles = fieldRolesProperty ? stringRecordValue(fieldRolesProperty.value) : null;
+        const componentProps = componentPropsProperty ? rawLiteralValue(componentPropsProperty.value) : null;
         if (role && requiredFields) requiredFieldsByRole.set(role, requiredFields);
         if (role && fields) {
           fieldsByRole.set(role, fields);
           fieldRolesByRole.set(role, fieldRolesForEntry(contractPath, role, fields, fieldRoles));
+        }
+        if (role && componentProps && typeof componentProps === 'object' && !Array.isArray(componentProps)) {
+          componentPropsByRole.set(role, componentProps);
         }
       }
     }
@@ -130,14 +162,54 @@ function loadSectionShapeContract(root) {
     throw new Error(`No section-shape required_fields entries found in ${contractPath}`);
   }
 
-  return { requiredFieldsByRole, fieldsByRole, fieldRolesByRole };
+  return { requiredFieldsByRole, fieldsByRole, fieldRolesByRole, componentPropsByRole };
 }
 
 const {
   requiredFieldsByRole: SECTION_REQUIRED_FIELDS_BY_ROLE,
   fieldsByRole: SECTION_FIELDS_BY_ROLE,
-  fieldRolesByRole: FIELD_ROLES_BY_ROLE
+  fieldRolesByRole: FIELD_ROLES_BY_ROLE,
+  componentPropsByRole: COMPONENT_PROPS_BY_ROLE
 } = loadSectionShapeContract(repoRoot);
+
+// Object-valued component_props entries are collection specs; scalar string
+// entries are scalar kinds. Roles absent from the vocabulary carry no
+// collection props — every prop judges scalar.
+function collectionPropNames(role) {
+  const props = typeof role === 'string' ? COMPONENT_PROPS_BY_ROLE.get(role) : undefined;
+  if (!props) return new Set();
+  return new Set(Object.keys(props).filter((name) =>
+    props[name] !== null && typeof props[name] === 'object'));
+}
+
+// The section's vocabulary role: content_atoms[].role entries else shape,
+// first one present in the vocabulary.
+function collectionRoleOf(section) {
+  return declaredSectionRoles(section).find((role) => COMPONENT_PROPS_BY_ROLE.has(role));
+}
+
+// Effective component-map key for thin form resolution: the base entry's
+// imageVariant key when the section selects variant "image" and the base
+// entry carries a nonempty imageVariant string, else the section's own
+// component key. Mirrors composition-page-map-resolver.js sectionComponent
+// lines 144-161 without the status findings: a needs-creation entry
+// resolves the same way, so every gate and the derivation read the thin
+// declaration of the entry that actually renders.
+function thinFormKeyOf(section, components) {
+  const component = section && typeof section.component === 'string' ? section.component : undefined;
+  const entry = component !== undefined && components ? components[component] : undefined;
+  return section && section.variant === 'image' && entry && typeof entry.imageVariant === 'string' && entry.imageVariant !== ''
+    ? entry.imageVariant
+    : component;
+}
+
+// thin_form declares when it is exactly "comp-section-note" or exactly the
+// component's own map key; any other value counts as undeclared.
+function thinFormDeclares(mapEntry, componentKey) {
+  if (!mapEntry || typeof mapEntry !== 'object') return false;
+  return mapEntry.thin_form === 'comp-section-note'
+    || (typeof mapEntry.thin_form === 'string' && mapEntry.thin_form === componentKey);
+}
 
 // Framework-owned multi-word disclaimer markers (operator lock: no single-token entries;
 // the fixture runner asserts every entry contains whitespace).
@@ -301,7 +373,7 @@ function outsidePropsOf(binding) {
 // unless declared outside or blankShownCovered holds for it
 // (evidence null keeps the render-claim gate form; a populated evidence map
 // swaps in writer source text).
-function shownFieldErrors(section, entry, evidence) {
+function shownFieldErrors(section, entry, evidence, thinForm) {
   const binding = section && section.binding;
   const shown = binding && Array.isArray(binding.shown) ? binding.shown : [];
   if (shown.length === 0) return [];
@@ -309,12 +381,14 @@ function shownFieldErrors(section, entry, evidence) {
   const targeted = propTargetedProps(binding, inventory);
   const { values, units } = resolvePropValues(targeted, inventory, {});
   const outside = outsidePropsOf(binding);
+  const collectionProps = collectionPropNames(collectionRoleOf(section));
   return shown
     .filter((field) => !outside.has(field)
+      && !(collectionProps.has(field) && thinForm)
       && !(Object.prototype.hasOwnProperty.call(targeted.props, field)
         && Array.isArray(entry[field]) && entry[field].length > 0)
       && (!Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field]))
-      && !blankShownCovered(field, { props: targeted.props, render: units, units: inventory, evidence }))
+      && !blankShownCovered(field, { props: targeted.props, render: units, units: inventory, evidence, collectionProps }))
     .map((field) => ({ role: 'shown', field }));
 }
 
@@ -323,24 +397,24 @@ function sectionBound(section) {
   return binding !== null && typeof binding === 'object' && !Array.isArray(binding);
 }
 
-function requiredSectionFieldErrors(section, entry, evidence) {
-  if (sectionBound(section)) return shownFieldErrors(section, entry, evidence);
+function requiredSectionFieldErrors(section, entry, evidence, thinForm) {
+  if (sectionBound(section)) return shownFieldErrors(section, entry, evidence, thinForm);
   return declaredSectionRoles(section).flatMap((role) =>
     (SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [])
       .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
       .map((field) => ({ role, field }))
-  ).concat(shownFieldErrors(section, entry, evidence));
+  ).concat(shownFieldErrors(section, entry, evidence, thinForm));
 }
 
-function validateRequiredSectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
-  for (const { role, field } of requiredSectionFieldErrors(section, entry)) {
+function validateRequiredSectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings, thinForm }) {
+  for (const { role, field } of requiredSectionFieldErrors(section, entry, undefined, thinForm)) {
     recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
   }
 }
 
-function propsOnlyFieldErrors(section, entry, evidence) {
-  if (sectionBound(section)) return requiredSectionFieldErrors(section, entry, evidence);
-  const errors = requiredSectionFieldErrors(section, entry, evidence)
+function propsOnlyFieldErrors(section, entry, evidence, thinForm) {
+  if (sectionBound(section)) return requiredSectionFieldErrors(section, entry, evidence, thinForm);
+  const errors = requiredSectionFieldErrors(section, entry, evidence, thinForm)
     .map(({ role, field }) => ({ role, field: role !== 'shown' && field === 'stats' ? 'stats (count=0)' : field }));
   for (const role of declaredSectionRoles(section)) {
     if (role !== 'stats') continue;
@@ -358,8 +432,8 @@ function propsOnlyFieldErrors(section, entry, evidence) {
   return errors;
 }
 
-function validatePropsOnlySectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
-  for (const { role, field } of propsOnlyFieldErrors(section, entry)) {
+function validatePropsOnlySectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings, thinForm }) {
+  for (const { role, field } of propsOnlyFieldErrors(section, entry, undefined, thinForm)) {
     recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
   }
 }
@@ -423,5 +497,10 @@ module.exports = {
   validateSectionContentPurity,
   DISCLAIMER_PHRASES,
   NARRATIVE_FIELD_PATHS_BY_ROLE,
-  FIELD_ROLES_BY_ROLE
+  FIELD_ROLES_BY_ROLE,
+  COMPONENT_PROPS_BY_ROLE,
+  collectionPropNames,
+  collectionRoleOf,
+  thinFormKeyOf,
+  thinFormDeclares
 };

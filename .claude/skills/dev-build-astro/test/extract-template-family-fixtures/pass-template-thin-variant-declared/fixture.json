@@ -1,0 +1,9 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "pass"
+    }
+  ]
+}

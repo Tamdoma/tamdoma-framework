@@ -40,6 +40,7 @@ const { parseRef, resolveRefTargets, propBinding, bindingPropsOf, valueBlank, bl
       props: Record<string, unknown>;
       render: Record<string, unknown>;
       units: { units: WriterUnit[] };
+      collectionProps?: ReadonlySet<string> | readonly string[];
     }) => boolean;
   };
 
@@ -1094,8 +1095,11 @@ export function shownErrors(
   values: Record<string, unknown>,
   claims: Map<string, WriterUnit[]>,
   inventory: { units: WriterUnit[] },
-  ctx: DeriveContext
+  ctx: DeriveContext,
+  thin?: { collectionProps: ReadonlySet<string> | readonly string[]; thinValid: boolean }
 ): Misfit[] {
+  const collectionProps = new Set<string>(thin?.collectionProps ?? []);
+  const thinValid = thin?.thinValid ?? false;
   const binding = section.binding ?? {};
   const shown = Array.isArray(binding.shown) ? binding.shown : [];
   if (shown.length === 0) return [];
@@ -1126,13 +1130,17 @@ export function shownErrors(
     if (!valueBlank(values[field])) continue;
     if (field === 'items' && !valueBlank(values.groups)) continue;
     if (ctx.check === true && projectionNameOf(props[field]) !== undefined) continue;
+    // A blank collection prop is valid when the component declares the thin
+    // form (write mode) or unjudged (check mode, thinValid true throughout);
+    // undeclared it is a finding, never rescued by scalar coverage.
+    if (collectionProps.has(field) && thinValid) continue;
     if (propBinding(props[field]).kind !== 'ref') {
       if (valueBlank(values[field])) {
         errors.push({ code: 'SECTION_FIELD_EMPTY', file: ctx.file, line: bindingLine(field), section: ctx.cid, detail: `shown:${field}` });
       }
       continue;
     }
-    if (!blankShownCovered(field, { props, render, units: inventory })) {
+    if (!blankShownCovered(field, { props, render, units: inventory, collectionProps })) {
       errors.push({ code: 'SECTION_FIELD_EMPTY', file: ctx.file, line: bindingLine(field), section: ctx.cid, detail: `shown:${field}` });
     }
   }

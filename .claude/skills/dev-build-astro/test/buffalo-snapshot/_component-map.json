@@ -531,7 +531,8 @@
       ],
       "notes": "Head + trust cards + credential logos. Not image-eligible: the logo row already carries the visual weight.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionTrustSignals.astro"
+      "astroComponent": "layout/SectionTrustSignals.astro",
+      "thin_form": "comp-section-trust-signals"
     },
     "comp-section-services-grid": {
       "status": "matched",
@@ -548,7 +549,8 @@
       ],
       "notes": "Pest cards mode (homepage, office landing) or grouped link-tile mode (services hub groups, commercial facility list). Not image-eligible: 12+ items, icons already do the work.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionServicesGrid.astro"
+      "astroComponent": "layout/SectionServicesGrid.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-prevention-plans": {
       "status": "matched",
@@ -563,7 +565,8 @@
       "notes": "Base: one equal-height card (h-full) per H3 unit under a centered head; the card holds the H3 and its paragraphs or list. Never one prose box for all units. Copy with no H3 unit has zero units and renders as comp-section-note.",
       "imageEligible": true,
       "imageVariant": "comp-section-prevention-plans-image",
-      "astroComponent": "layout/SectionPreventionPlans.astro"
+      "astroComponent": "layout/SectionPreventionPlans.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-prevention-plans-image": {
       "status": "matched",
@@ -601,7 +604,8 @@
       ],
       "notes": "Scroll-snap carousel #quotes with data-car buttons (page.js). One per page.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionTestimonials.astro"
+      "astroComponent": "layout/SectionTestimonials.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-local-pests": {
       "status": "matched",
@@ -617,7 +621,8 @@
       "notes": "Base: centered head + three season cards in a row.",
       "imageEligible": true,
       "imageVariant": "comp-section-local-pests-image",
-      "astroComponent": "layout/SectionLocalPests.astro"
+      "astroComponent": "layout/SectionLocalPests.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-local-pests-image": {
       "status": "matched",
@@ -655,7 +660,8 @@
       ],
       "notes": "Not image-eligible: Q&A list.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionFaq.astro"
+      "astroComponent": "layout/SectionFaq.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-local-area": {
       "status": "matched",
@@ -695,7 +701,8 @@
       ],
       "notes": "Town tiles; optional office groups (locations hub) and per-link descriptions (service-page tables). Canonical service-area-grid not required: local-business coverage does not trigger for pest control.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionServiceAreaMap.astro"
+      "astroComponent": "layout/SectionServiceAreaMap.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-split-prose": {
       "status": "matched",
@@ -764,7 +771,8 @@
       ],
       "notes": "Container of comp-block-feature-card. H3 prose units render as cards. An H3 whose children are bold-lead lines renders as a group: sub-heading row (h3 + rule) over bold-lead cards. An H3 whose children are plain list lines renders as a group over comp-block-checklist, never as title-only cards. Not image-eligible: repeated text blocks.",
       "imageEligible": false,
-      "astroComponent": "layout/SectionFeatureBlocks.astro"
+      "astroComponent": "layout/SectionFeatureBlocks.astro",
+      "thin_form": "comp-section-note"
     },
     "comp-section-cta-contact-form": {
       "status": "matched",

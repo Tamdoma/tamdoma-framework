@@ -99,7 +99,7 @@ const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdow
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { blankShownCovered, bindingPropsOf, propBinding } = require('../../_shared/libraries/binding-resolution/index.js');
 const { componentIdOf, sectionComponent } = require('./lib/architecture/composition-page-map-resolver.js');
-const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription } = require('./lib/composition/section-contract.js');
+const { FIELD_ROLES_BY_ROLE, declaredSectionRoles, splitTitleDescription, collectionPropNames, collectionRoleOf, thinFormDeclares, thinFormKeyOf } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 const { loadCensus } = require('../../_shared/scripts/family-membership.ts');
 const { resolveRepoPathField } = require('../../_shared/libraries/repo-paths/index.ts');
@@ -1018,8 +1018,16 @@ function main() {
     const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
     const componentProps = loadedEntry.props || {};
     const unreadableComponent = loadedEntry.finding === 'unreadable' ? componentIdOf(mapEntry, components) : null;
+    const role = collectionRoleOf(section);
+    // One thin-resolution rule everywhere: the effective key follows the
+    // image-variant selection regardless of build status, so a needs-creation
+    // base entry with variant "image" reads the variant's declaration.
+    const thinKey = thinFormKeyOf(section, components);
     return {
       section, normalized, cons, componentProps, unreadableComponent,
+      role,
+      collectionProps: collectionPropNames(role),
+      thinForm: thinFormDeclares(components[thinKey], thinKey),
       authority: {
         consumerId: cons,
         component: typeof section.component === 'string' ? section.component : undefined,
@@ -1178,6 +1186,8 @@ function main() {
         authority: entry.authority,
         assetRoot: args['asset-root'],
         orderedStepUnits: current.orderedStepUnits,
+        role: entry.role,
+        thinForm: entry.thinForm,
       });
       const brokenTargets = new Set(sectionFindings
         .filter((finding) => finding.rule === 'broken-relation')
@@ -1196,6 +1206,7 @@ function main() {
               render: current.claimedByProp,
               units: inventory,
               evidence: { sourceHeadings: null, bodyTexts: null, entry: rawEntry },
+              collectionProps: entry.collectionProps,
             })) continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
       }
@@ -1246,6 +1257,8 @@ function main() {
         producer: PRODUCER,
         authority: entry.authority,
         assetRoot: args['asset-root'],
+        role: entry.role,
+        thinForm: entry.thinForm,
       })) {
         if (finding.rule === 'props-misfit') {
           // A shown prop the component's Props lack is a composition defect.

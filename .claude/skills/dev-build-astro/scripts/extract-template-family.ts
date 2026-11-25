@@ -72,9 +72,10 @@ const { parseMetaMapping } = metaSliceMapping as {
   parseMetaMapping: (markdown: string) => Map<string, { route: string; title: string; description: string; h1: string; primary_keyword: string }>;
 };
 
-const { propsOnlyFieldErrors, requiredSectionFieldErrors } = sectionContract as {
+const { propsOnlyFieldErrors, requiredSectionFieldErrors, thinFormKeyOf } = sectionContract as {
   propsOnlyFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
   requiredSectionFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
+  thinFormKeyOf: (section: CompositionSection, components: Record<string, Record<string, unknown>>) => string | undefined;
 };
 
 interface CliArgs {
@@ -644,6 +645,9 @@ function derivePage(
       component: section.component,
     };
 
+    let thinValid = false;
+    let thinDeclared = false;
+    let sectionCollectionProps: Set<string> | null = null;
     const bound = isRecord(sectionEffective.binding) && isRecord(sectionEffective.binding.props) && Object.keys(sectionEffective.binding.props).length > 0;
     if (bound && role !== undefined) {
       const deriveCtx = {
@@ -669,7 +673,21 @@ function derivePage(
         for (const unit of units) pageClaims.add(unit.id);
       }
       const inventory = { units: writerSources.flatMap((source) => sectionById.get(source)?.units ?? []) };
-      misfits.push(...shownErrors(sectionEffective, role, entry, claims, inventory, deriveCtx));
+      // Blank collection props are valid in write mode only when the
+      // rendering entry declares the thin form: exactly
+      // "comp-section-note" or exactly its own map key; any other value
+      // counts as undeclared. The effective key comes from thinFormKeyOf
+      // (section-contract.js — the canonical image-variant resolution one
+      // rule for every lane). Check mode loads no map and judges no
+      // collection prop (thinValid unconditionally true).
+      const thinKey = thinFormKeyOf(section, fold.components);
+      const thinForm = thinKey === undefined ? undefined : fold.components[thinKey]?.thin_form;
+      thinDeclared = thinForm === 'comp-section-note' || thinForm === thinKey;
+      thinValid = check === true || thinDeclared;
+      sectionCollectionProps = new Set(Object.entries(SECTION_SHAPE_BY_ROLE[role].component_props)
+        .filter(([, spec]) => typeof spec === 'object' && spec !== null)
+        .map(([name]) => name));
+      misfits.push(...shownErrors(sectionEffective, role, entry, claims, inventory, deriveCtx, { collectionProps: sectionCollectionProps, thinValid }));
     } else {
       for (const error of requiredSectionFieldErrors(sectionEffective, entry)) {
         fieldErrors.push({ cid, error });
@@ -680,7 +698,17 @@ function derivePage(
     for (const name of dualSource) {
       delete entry[name];
     }
-    foldSectionImages(section as unknown as Record<string, unknown>, entry, foldCtx);
+    // A member whose collection count is 0 or 1 on a thin-declaring
+    // component renders the thin form (the verify-thin-state count rule),
+    // and the thin form carries no image — the implicit slot a bare
+    // variant "image" would synthesize is moot. Explicitly declared
+    // images[] slots still fold.
+    const thinRendered = thinDeclared && sectionCollectionProps !== null &&
+      [...sectionCollectionProps].reduce((count, prop) =>
+        count + (Array.isArray(entry[prop]) ? (entry[prop] as unknown[]).length : 0), 0) <= 1;
+    foldSectionImages(
+      (thinRendered && section.variant === 'image' ? { ...section, variant: undefined } : section) as unknown as Record<string, unknown>,
+      entry, foldCtx);
     const declaredImages = Array.isArray(section.images) ? section.images.length : 0;
     mergeGalleryPhotos(entry, roles, declaredImages, (code, detail) => ctxReport(code, page.relFile, markerLine, cid, detail));
     entries[cid] = entry;

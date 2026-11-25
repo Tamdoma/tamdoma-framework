@@ -57,7 +57,7 @@ Extract all `comp-*` sections from the library HTML:
 
 Load `_component-map.json` if co-located with the library file:
 - Validate schema (`$schema: "component-map-v1"`)
-- Extract `astroComponent`, `status`, `category`, `notes`, and `contentArea` for each `comp-*` entry
+- Extract `astroComponent`, `status`, `category`, `notes`, `contentArea`, and `thin_form` for each `comp-*` entry
 - When `contentArea` is present, expose `proseClasses` and `overflow` (if any) for downstream consumption by component builders
 
 If `_component-map.json` is not present, proceed with library HTML only.

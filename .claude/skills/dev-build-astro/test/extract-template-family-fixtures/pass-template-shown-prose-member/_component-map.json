@@ -1,0 +1,12 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-features": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "content",
+      "category": "layout",
+      "thin_form": "comp-section-note"
+    }
+  }
+}

@@ -56,9 +56,9 @@ Both props bind from the same writer section by `ref`. The bound `section-intro`
 
 ## Verifiers
 
-- `heading` and `body` are writer refs; a member that leaves either unwritten renders the thin state per the `_component-notes.md` thin-state rule, never placeholder copy.
+- `heading` and `body` are writer refs; a member that leaves either unwritten renders nothing in their place, never placeholder copy. This component binds no collection prop, so it has no thin state — thin states of collection components are declared per the component-map `thin_form` contract in `kit/contracts.md`.
 - Paragraph census applies: rendered `<p>` count must cover every paragraph in the bound writer section.
 
 ## Migration Note
 
-For a hand-rolled heading-over-paragraphs section, or a member set that writes fewer than two items for a planned card section, bind `comp-section-note` instead of the collection component and declare `consumes_shape: ["section-intro"]`. Bind `heading` and `body` by ref to the one writer section.
+For a hand-rolled heading-over-paragraphs section, drop the bespoke markup: bind `comp-section-note` and declare `consumes_shape: ["section-intro"]`. Bind `heading` and `body` by ref to the one writer section.

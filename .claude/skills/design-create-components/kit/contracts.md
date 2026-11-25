@@ -198,6 +198,7 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 | `imageTreatment` | object | No | Photo treatment metadata: `{ objectFit, overlay, filter, aspectRatio, cropGravity }` |
 | `contentArea` | object | No | Content rendering specs for section-level components that render writer markdown (see below) |
 | `consumes_shape` | string[] | Conditional | Public section roles consumed by this component. Required for content-rendering `comp-section-*` and `comp-block-*` entries; optional for layout, atom, and navigation entries. A component that reads the members of an item collection declares the matching role: member-item roles (`testimonials`, `office-directory`, `tv-appearances`) cover components that read those collections' item sub-fields, and collection roles (`list-items`, `faq`, `stats`, `related-links`, `child-listing`, `client-gallery`) cover their own item sub-fields. Array-always: single shape uses `["body-prose"]`; multiple accepted roles use `["body-prose", "list-items"]`. Every component built for a hero section declares `["hero"]`. A collection component renders a text item as text and reads its role's item sub-fields for record items. |
+| `thin_form` | string | No | Optional thin form for a collection component: `"comp-section-note"` (the default note form) or the component's own ID (its own form). Absent `thin_form` means no thin state; the map stays valid without it. See the thin-form contract below. |
 | `markdownFields` | string[] | No | Props on this component interface that contain writer-authored markdown and must render through `md()` or `mdInline()`. Independent from `contentArea`: `markdownFields` declares markdown-typed props; `contentArea` declares long-form prose container styling and overflow behavior. |
 
 ### Layout Mount Contract
@@ -227,6 +228,10 @@ In strict mode (`--strict` flag on verification scripts):
 - `needs-creation` -> **FAIL** (all components must be built before proceeding)
 - `matched` with empty `astroComponent` -> **FAIL** (must reference the built component)
 - `inline` -> OK (embedded in parent, no separate file needed)
+
+### Thin-Form Contract
+
+A collection component declares at most one thin form in the optional `thin_form` field. Valid values are exactly `"comp-section-note"` (the default note form) or the component's own ID — its map key — for its own form. Absent `thin_form` means no thin state, and a map without `thin_form` stays valid. The thin form renders when the component's rendered member count across its collection props is 0 or 1, inside the component's own `data-section` root carrying `data-state="empty"` or `data-state="single"`. A blank collection prop of a declaring component is valid in the write-mode derivation and the composition gates; a blank heading is a finding everywhere, and check mode judges no blank collection prop because it loads no component map. `_component-library.html` shows one thin specimen per declaring component, built per the specimen rule in `subroutines/build/component-construction.md` Step 3.
 
 ## _variant-code/manifest.json Schema
 
@@ -332,7 +337,7 @@ When building components from source content, the rendered HTML must contain eve
 - Rendered count must equal or exceed source count (no drops -- splits may legitimately restructure content into more `<p>` elements)
 - HALT condition: any section with fewer rendered paragraphs than source paragraphs -- `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered`
 
-**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `mount`) are accepted when present or absent. `consumes_shape` is schema-optional but verifier-required for content-rendering `comp-section-*` and `comp-block-*` entries. Missing, non-array, empty, `unknown`, or unregistered values halt with `COMPONENT_SHAPE_UNDECLARED`.
+**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `mount`, `thin_form`) are accepted when present or absent. `consumes_shape` is schema-optional but verifier-required for content-rendering `comp-section-*` and `comp-block-*` entries. Missing, non-array, empty, `unknown`, or unregistered values halt with `COMPONENT_SHAPE_UNDECLARED`.
 
 ### Container + Block Component Pattern
 

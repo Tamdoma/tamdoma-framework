@@ -61,7 +61,7 @@ All three props bind from the same writer section by `ref`; `items` carries the 
 
 ## Verifiers
 
-- `heading`, `intro`, and `items` are writer refs; a member that leaves any of them unwritten renders the thin state per the `_component-notes.md` thin-state rule, never placeholder copy.
+- `heading`, `intro`, and `items` are writer refs; a member that leaves any of them unwritten renders nothing in their place, never placeholder copy. When zero or one items are written, the thin state renders only if the component's map entry declares `thin_form`, per the component-map `thin_form` contract in `kit/contracts.md`; without a declaration the blank collection is a finding.
 - Paragraph census applies: rendered `<p>` count must cover every paragraph in the bound writer section.
 
 ## Migration Note

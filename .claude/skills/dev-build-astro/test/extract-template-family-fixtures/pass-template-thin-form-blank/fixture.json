@@ -1,0 +1,16 @@
+{
+  "families": [
+    {
+      "family": "services",
+      "composition": "service.json",
+      "expectStatus": "pass"
+    },
+    {
+      "family": "services",
+      "composition": "service-blank-heading.json",
+      "expectStatus": "fail",
+      "expectIncludes": ["PAGE_DATA_MISFIT SECTION_FIELD_EMPTY service-a service-a.md:9 types shown:heading"],
+      "expectMisfitCounts": { "SECTION_FIELD_EMPTY": 1 }
+    }
+  ]
+}

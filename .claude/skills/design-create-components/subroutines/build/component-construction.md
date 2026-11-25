@@ -140,6 +140,8 @@ These components are required by the IA navigation specification (dropdown/mega-
 
 Isolated component definitions with `comp-*` IDs — same components as Tab 2 but without the tab wrapper. This is the authoritative reference for component internal structure.
 
+A collection component whose map entry declares `thin_form` renders a thin form (see the thin-form contract in `kit/contracts.md`) when the rendered member count across its collection props is 0 or 1. The library carries one thin specimen per declaring component inside the same comp-wrapper as its full form, built from the longest and shortest real thin member in `content_path`: two specimen instances when the longest and shortest differ, one when they coincide. Each specimen instance is the component's own `data-section` root carrying the matching `data-state` — `"empty"` for the zero-item specimen, `"single"` for the one-item specimen — so the dev build sees the thin rendering it must reproduce.
+
 ### Step 4: Generate _component-map.json
 
 For each component built:

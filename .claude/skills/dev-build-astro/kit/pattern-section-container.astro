@@ -8,6 +8,8 @@
 //   verify-mockup-fidelity.js identifies components by it, so it stays a literal string.
 // - id is the composition consumer id that page-assembly passes as sectionId.
 //   It replaces any literal mockup root id so lock fragments (/page/#<id>) land on this element.
+// A thin-form root additionally carries data-state="empty"|"single" and, for the note form,
+// data-thin-form="note" — conditional attributes in the copied component, not this static pattern.
 
 interface Props {
   sectionId: string;

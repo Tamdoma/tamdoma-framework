@@ -161,7 +161,7 @@ function scalarLeaves(node, out) {
   return out;
 }
 
-// blankShownCovered(prop, { props, render, units, evidence }) -> boolean:
+// blankShownCovered(prop, { props, render, units, evidence, collectionProps }) -> boolean:
 // true means a blank shown prop stays covered and its blank-shown finding
 // drops; false leaves the per-prop rule standing. props is the caller's
 // binding prop map; render maps prop -> claimed unit ids (or unit objects),
@@ -170,6 +170,11 @@ function scalarLeaves(node, out) {
 //
 // Coverage needs another ref-bound prop rendering non-heading body text of
 // the blank prop's own ref sources (heading-equal text does not count).
+// collectionProps is an optional Set or array of the role's collection prop
+// names: coverage is a scalar rule, so a judged prop in it returns false
+// immediately — blank collections are valid or not by the caller's declared
+// thin state, never by another prop's coverage. Callers passing no
+// collectionProps behave exactly as before.
 // evidence null selects the render-claim form: the claimed units themselves
 // carry that text. With evidence present ({sourceHeadings, bodyTexts,
 // entry}), a bodyTexts Map swaps the substrate to propTexts — rendered
@@ -180,6 +185,10 @@ function scalarLeaves(node, out) {
 // sourceHeadings null derives them from units (kind 'heading', level <= 2).
 function blankShownCovered(prop, options) {
   const opts = options || {};
+  const collectionProps = opts.collectionProps === undefined || opts.collectionProps === null
+    ? new Set()
+    : new Set(opts.collectionProps);
+  if (collectionProps.has(prop)) return false;
   const props = opts.props && typeof opts.props === 'object' && !Array.isArray(opts.props)
     ? opts.props
     : {};
