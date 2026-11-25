@@ -12,7 +12,7 @@ import path from "node:path";
 
 const NL: string = String.fromCharCode(10);
 
-export const RELEASE_DROPS: readonly string[] = ["issues", ".github/workflows/release-branch.yml"];
+export const RELEASE_DROPS: readonly string[] = ["issues", ".github/workflows/release-branch.yml", ".claude/skills/admin-factory-update/test/framework-history"];
 
 const BOT_NAME: string = "github-actions[bot]";
 const BOT_EMAIL: string = "41898282+github-actions[bot]@users.noreply.github.com";
