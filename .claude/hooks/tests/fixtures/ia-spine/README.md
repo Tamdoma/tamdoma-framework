@@ -118,7 +118,7 @@ Exception: `ia/national/` stays as recorded on 2026-11-17. The `arch-create-ia` 
 Inputs:
 
 - The recorded `reads/<case>/run/` from stage 3 and `ia/<case>/run/competitors.yaml` and `page-plan.yaml` from stage 4, plus the stage 1 business folders.
-- `evidence/<case>/scope.yaml`: the page plan cut by `scripts/cut-scope.ts`. Buffalo keeps every page holding a Buffalo-office read (home, office page, geo pages, service hubs, city service pages) and the read-less pages unread at the Buffalo place, 42 entries. National and e-commerce keep the pages of one read each (`united-states--payroll-services-for-small-business`, `united-states--sencha-green-tea`).
+- `evidence/<case>/scope.yaml`: the page plan cut by `scripts/cut-scope.ts`. Buffalo keeps every page holding a Buffalo-office read (home, office page, service hubs, city service pages), its geo pages (every entry whose `office` is the Buffalo office) and the read-less pages unread at the Buffalo place, 42 entries. National and e-commerce keep the pages of one read each (`united-states--payroll-services-for-small-business`, `united-states--sencha-green-tea`).
 - `arch-create-wireframe/data/wireframe-defaults.json`.
 
 Recordings in `evidence/<case>/`, one DataForSEO content-parsing batch per case under the wireframe-evidence grant:

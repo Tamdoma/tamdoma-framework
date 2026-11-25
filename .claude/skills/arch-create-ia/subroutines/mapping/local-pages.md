@@ -43,10 +43,9 @@ Each `geo_pages` row of the selection, in its order, becomes one geo page:
 
 - route per the Geo Pages rule in `kit/contracts.md` (the URL Rule's geo exception),
 - TYPE and pageType `SERVICE-AREA`, `page_role: geo_area`,
-- `office` and `area` set from the row, `parent.route` the office landing route,
-- `reads`: the parent office home read (the row's `read`).
+- `office` and `area` set from the row, `parent.route` the office landing route.
 
-Every geo page goes under Handoff Notes **Open** with its area, parent office and fact count. Geo pages have no search volume. Every `geo_refused` row goes under **Open** with its area, office and reason.
+Every geo page goes under Handoff Notes **Open** with its area, parent office and fact count. Geo pages have no search volume. Geo entries carry no `reads`; the stamp drops a `reads` key on them and the check refuses it. Every `geo_refused` row goes under **Open** with its area, office and reason.
 
 ### Geo Service Pages
 
@@ -54,10 +53,9 @@ Plan a geo service page only when a business record asks for that service in tha
 
 - a route following the [Local URL rule](../../kit/contracts.md#patterns-per-scope), with the row nested under its geo page in the IA tree,
 - TYPE and pageType `SERVICE-AREA-COMBO`, `page_role: geo_service`,
-- `office` and `area` of a planned geo page, `services: [<service>]`, `parent.route` the office landing route,
-- `reads`: the reads of the office's city service page for that service (`city/<office city>/<service>`).
+- `office` and `area` of a planned geo page, `services: [<service>]`, `parent.route` the office landing route.
 
-Name every geo service page under Handoff Notes **Decisions** with its route and the path of the record that asks for it. Geo service pages have no search volume.
+Name every geo service page under Handoff Notes **Decisions** with its route and the path of the record that asks for it. Geo service pages have no search volume. Geo entries carry no `reads`; the stamp drops a `reads` key on them and the check refuses it.
 
 ### Template Types
 

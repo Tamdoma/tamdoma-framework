@@ -1,6 +1,7 @@
 // Cuts the page plan to the pages one wireframe-evidence fixture case parses, in page-plan shape (routes: [...]).
-// buffalo: every page holding a Buffalo-office read, plus every read-less page whose page key a reads-plan unread
-// entry at the Buffalo place holds. national, ecommerce: the pages holding one read each.
+// buffalo: every page holding a Buffalo-office read, every entry whose office is the Buffalo office (geo entries
+// carry no reads), plus every read-less page whose page key a reads-plan unread entry at the Buffalo place holds.
+// national, ecommerce: the pages holding one read each.
 //
 // Usage: bun cut-scope.ts --case buffalo|national|ecommerce   (writes evidence/<case>/scope.yaml)
 import * as fs from 'fs';
@@ -23,11 +24,11 @@ const ONE_READ: Record<Exclude<ScopeCase, 'buffalo'>, string> = {
   ecommerce: 'united-states--sencha-green-tea'
 };
 
-export function cutScope(plan: ScopePlan, readsPlan: ReadsPlanFile, readIds: ReadonlySet<string>, unreadPlace: string | null): ScopePlan {
+export function cutScope(plan: ScopePlan, readsPlan: ReadsPlanFile, readIds: ReadonlySet<string>, unreadPlace: string | null, office: string | null): ScopePlan {
   const unreadPages = new Set(readsPlan.unread.filter((entry) => entry.place === unreadPlace).flatMap((entry) => entry.pages));
   return {
     routes: plan.routes.filter((entry: ScopeEntry) =>
-      entry.reads === undefined ? (entry.pages ?? []).some((page: string) => unreadPages.has(page)) : entry.reads.some((read: string) => readIds.has(read))
+      office !== null && entry.office === office ? true : entry.reads === undefined ? (entry.pages ?? []).some((page: string) => unreadPages.has(page)) : entry.reads.some((read: string) => readIds.has(read))
     )
   };
 }
@@ -37,9 +38,9 @@ const readYaml = <T>(file: string): T => load(fs.readFileSync(file, 'utf8')) as 
 export function scopeOf(name: ScopeCase): ScopePlan {
   const plan = readYaml<ScopePlan>(path.join(FIXTURES, 'ia', name, 'run', 'page-plan.yaml'));
   const readsPlan = readYaml<ReadsPlanFile>(path.join(FIXTURES, 'reads', name, 'run', 'reads-plan.yaml'));
-  if (name !== 'buffalo') return cutScope(plan, readsPlan, new Set([ONE_READ[name]]), null);
+  if (name !== 'buffalo') return cutScope(plan, readsPlan, new Set([ONE_READ[name]]), null, null);
   const office = readsPlan.reads.filter((read) => read.office === BUFFALO_OFFICE);
-  return cutScope(plan, readsPlan, new Set(office.map((read) => read.id)), office[0]!.place);
+  return cutScope(plan, readsPlan, new Set(office.map((read) => read.id)), office[0]!.place, BUFFALO_OFFICE);
 }
 
 export const scopeFile = (name: ScopeCase): string => path.join(FIXTURES, 'evidence', name, 'scope.yaml');

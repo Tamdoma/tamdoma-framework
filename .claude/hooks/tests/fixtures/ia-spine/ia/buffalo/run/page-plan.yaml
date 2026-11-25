@@ -38,8 +38,6 @@ routes:
     keyword: pest control alden
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Alden
     parent:
@@ -51,8 +49,6 @@ routes:
     keyword: pest control amherst
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Amherst
     parent:
@@ -64,8 +60,6 @@ routes:
     keyword: pest control cheektowaga
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Cheektowaga
     parent:
@@ -77,8 +71,6 @@ routes:
     keyword: pest control clarence
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Clarence
     parent:
@@ -90,8 +82,6 @@ routes:
     keyword: pest control depew
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Depew
     parent:
@@ -103,8 +93,6 @@ routes:
     keyword: pest control east aurora
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: East Aurora
     parent:
@@ -116,8 +104,6 @@ routes:
     keyword: pest control eden
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Eden
     parent:
@@ -129,8 +115,6 @@ routes:
     keyword: pest control hamburg
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Hamburg
     parent:
@@ -142,8 +126,6 @@ routes:
     keyword: pest control kaisertown
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Kaisertown
     parent:
@@ -155,8 +137,6 @@ routes:
     keyword: pest control kenmore
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Kenmore
     parent:
@@ -168,8 +148,6 @@ routes:
     keyword: pest control lackawanna
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Lackawanna
     parent:
@@ -181,8 +159,6 @@ routes:
     keyword: pest control lancaster
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Lancaster
     parent:
@@ -194,8 +170,6 @@ routes:
     keyword: pest control north buffalo
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: North Buffalo
     parent:
@@ -207,8 +181,6 @@ routes:
     keyword: pest control orchard park
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Orchard Park
     parent:
@@ -220,8 +192,6 @@ routes:
     keyword: pest control west seneca
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: West Seneca
     parent:
@@ -233,8 +203,6 @@ routes:
     keyword: pest control williamsville
     tree_parent: /locations/buffalo-ny
     page_role: geo_area
-    reads:
-      - buffalo-new-york-united-states--pest-control
     office: buffalo-ny
     area: Williamsville
     parent:
@@ -261,8 +229,6 @@ routes:
     keyword: pest control grand island
     tree_parent: /locations/niagara-falls-ny
     page_role: geo_area
-    reads:
-      - niagara-falls-new-york-united-states--pest-control
     office: niagara-falls-ny
     area: Grand Island
     parent:
@@ -274,8 +240,6 @@ routes:
     keyword: pest control lewiston
     tree_parent: /locations/niagara-falls-ny
     page_role: geo_area
-    reads:
-      - niagara-falls-new-york-united-states--pest-control
     office: niagara-falls-ny
     area: Lewiston
     parent:
@@ -287,8 +251,6 @@ routes:
     keyword: pest control tonawanda
     tree_parent: /locations/niagara-falls-ny
     page_role: geo_area
-    reads:
-      - niagara-falls-new-york-united-states--pest-control
     office: niagara-falls-ny
     area: Tonawanda
     parent:
@@ -300,8 +262,6 @@ routes:
     keyword: pest control youngstown
     tree_parent: /locations/niagara-falls-ny
     page_role: geo_area
-    reads:
-      - niagara-falls-new-york-united-states--pest-control
     office: niagara-falls-ny
     area: Youngstown
     parent:
@@ -329,8 +289,6 @@ routes:
     keyword: pest control east amherst
     tree_parent: /locations/sanborn-ny
     page_role: geo_area
-    reads:
-      - sanborn-new-york-united-states--pest-control
     office: sanborn-ny
     area: East Amherst
     parent:
@@ -342,8 +300,6 @@ routes:
     keyword: pest control gasport
     tree_parent: /locations/sanborn-ny
     page_role: geo_area
-    reads:
-      - sanborn-new-york-united-states--pest-control
     office: sanborn-ny
     area: Gasport
     parent:
@@ -355,8 +311,6 @@ routes:
     keyword: pest control getzville
     tree_parent: /locations/sanborn-ny
     page_role: geo_area
-    reads:
-      - sanborn-new-york-united-states--pest-control
     office: sanborn-ny
     area: Getzville
     parent:
@@ -368,8 +322,6 @@ routes:
     keyword: pest control lockport
     tree_parent: /locations/sanborn-ny
     page_role: geo_area
-    reads:
-      - sanborn-new-york-united-states--pest-control
     office: sanborn-ny
     area: Lockport
     parent:
@@ -381,8 +333,6 @@ routes:
     keyword: pest control wheatfield
     tree_parent: /locations/sanborn-ny
     page_role: geo_area
-    reads:
-      - sanborn-new-york-united-states--pest-control
     office: sanborn-ny
     area: Wheatfield
     parent:

@@ -292,7 +292,7 @@ Each service has one main keyword across all offices, `phrases.yaml` `main_keywo
 | `tree_parent` | The nearest ancestor row's route, as the tree writes it. Stamped by `scripts/stamp-page-plan.ts`, never written by the model | Every entry but root rows |
 `pages`, `services` and `reads` are always lists, written only where they apply. There is no `serp`, `geo_areas`, `borrows`, singular `service`, `read` or `page`, or version field.
 
-A `geo_area` entry's `reads` are the reads of the route whose `pages` hold its office key `city/<office city>`; a `geo_service` entry's `reads` are the reads of the route holding `city/<office city>/<its one service>`. The office city is the city of the office's `phrases.yaml` `read_place`. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the services of its office's `city_service` routes. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
+Write no `reads` on a geo entry: geo entries carry no `reads`; the stamp drops a `reads` key on them and the check refuses it. The office city is the city of the office's `phrases.yaml` `read_place`. A `geo_area` holds no `services`; a `geo_service` holds one service, one of the services of its office's `city_service` routes. A `geo_service` holds `office` and `area` of a planned `geo_area` entry and `parent` that office's landing page.
 
 | page_role | Allowed TYPE |
 |-----------|--------------|

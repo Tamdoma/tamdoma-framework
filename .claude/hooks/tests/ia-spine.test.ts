@@ -2654,7 +2654,7 @@ type Band = 'merge' | 'keep' | 'model' | 'unread' | 'city_phrase';
 type PairCity = { city: string; reads: string[]; band: Band; shared: number };
 type Pair = { services: [string, string]; decision: 'merge' | 'keep' | 'model'; reason: string; cities: PairCity[] };
 type UnreadPage = { page: string; reason: 'service_limit' | 'hub_term' | 'skipped' | 'failed' | 'missing' };
-type GeoPage = { office: string; area: string; read: string; facts: number };
+type GeoPage = { office: string; area: string; facts: number };
 type GeoRefused = { office: string; area: string; reason: 'no_place' | 'no_facts' };
 type Selection = {
   pairs: Pair[];
@@ -3057,7 +3057,7 @@ describe('stage 4: IA tree and plan', () => {
     const inputs = handInputs(services, reads, geo);
     writeLocalFacts(inputs, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }, { place: 'Amherst', location: 'alpha-ny', entries: 3 }, { place: 'Grand Island', location: 'beta-ny', entries: 0 }]);
     const selection = selectionOf(planPages(inputs), 'geo');
-    expect(selection.geo_pages).toEqual([{ office: 'alpha-ny', area: 'Kenmore', read: `${slug(HAND_OFFICES['alpha-ny'].place)}--${slug(MAIN_TERM)}`, facts: 2 }]);
+    expect(selection.geo_pages).toEqual([{ office: 'alpha-ny', area: 'Kenmore', facts: 2 }]);
     expect(selection.geo_refused).toEqual([{ office: 'beta-ny', area: 'Amherst', reason: 'no_place' }, { office: 'beta-ny', area: 'Grand Island', reason: 'no_facts' }]);
 
     const shared = handInputs(services, reads, [{ office: 'alpha-ny', area: 'Kenmore' }, { office: 'beta-ny', area: 'kenmore' }]);
@@ -3071,9 +3071,30 @@ describe('stage 4: IA tree and plan', () => {
     const noFacts = selectionOf(planPages(handInputs(services, reads, geo)), 'no facts/local.md');
     expect(noFacts.geo_pages).toEqual([]);
     expect(noFacts.geo_refused.map((row: GeoRefused) => row.reason)).toEqual(['no_place', 'no_place', 'no_place']);
+
+    // geo-reads-leave-ia-plan criterion 2: an office with no current ok home read still gets its geo pages, with no
+    // GEO_READ_MISSING stop. The office home read is present but failed, so the office has no ok home read at all.
+    const missing = handInputs(services, reads, geo);
+    writeLocalFacts(missing, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }, { place: 'Amherst', location: 'beta-ny', entries: 3 }, { place: 'Grand Island', location: 'beta-ny', entries: 0 }]);
+    const betaHome = `${slug(HAND_OFFICES['beta-ny'].place)}--${slug(MAIN_TERM)}`;
+    const homeFile = readPath(missing.competition, betaHome);
+    fs.writeFileSync(homeFile, dump({ ...readYaml<SavedRead>(homeFile), status: 'failed', failure: 'FOOTER_MISMATCH', results: [], titles: undefined }));
+    const reportFile = path.join(missing.competition, 'report.yaml');
+    const editedReport = readYaml<ReadsReport>(reportFile);
+    fs.writeFileSync(reportFile, dump({ ...editedReport, reads: editedReport.reads.map((entry) => entry.id === betaHome ? { ...entry, status: 'failed' as const, failure: 'FOOTER_MISMATCH' } : entry) }));
+    fs.writeFileSync(missing.marks, dump({ marks: (readYaml<Marks>(missing.marks)).marks.filter((mark: Mark) => mark.read !== betaHome) }));
+    const absent = planPages(missing);
+    expect(absent.status, absent.stderr).toBe(0);
+    expect(absent.stderr).not.toContain('GEO_READ_MISSING');
+    expect(absent.stdout).not.toContain('GEO_READ_MISSING');
+    const absentSelection = load(absent.stdout) as Selection;
+    expect(absentSelection.geo_pages).toEqual([
+      { office: 'alpha-ny', area: 'Kenmore', facts: 2 },
+      { office: 'beta-ny', area: 'Amherst', facts: 3 }
+    ]);
   });
 
-  test('[ia-c5] Buffalo: all 25 geo areas get a page in file order under their office landing page on the office home read (criterion 5)', () => {
+  test('[ia-c5] Buffalo: all 25 geo areas get a page in file order under their office landing page, and no geo entry carries reads (criterion 5)', () => {
     const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
     const selection = selectionOf(planPages(recordedInputs('buffalo')), 'buffalo');
     expect(selection.geo_pages.map((row: GeoPage) => [row.office, row.area])).toEqual(phrases.geo_areas.map((row: PlanGeo) => [row.office, row.area]));
@@ -3084,7 +3105,6 @@ describe('stage 4: IA tree and plan', () => {
     for (const row of selection.geo_pages) {
       const office = phrases.offices.find((entry: OfficePhrases) => entry.office === row.office)!;
       const homeRead = readYaml<SavedRead>(path.join(readRun('buffalo'), report.reads.find((entry) => entry.pages.includes(`city/${slug(OFFICE_CITY[row.office]!)}`))!.file));
-      expect(row.read, row.area).toBe(homeRead.id);
       expect(homeRead.query).toBe(phrases.homepage.term);
       expect(homeRead.place).toBe(office.read_place);
       expect(row.facts, row.area).toBeGreaterThan(0);
@@ -3092,7 +3112,7 @@ describe('stage 4: IA tree and plan', () => {
       expect(entry, `${row.area} geo entry`).toBeDefined();
       const parent = plan.routes.find((candidate: PlanEntry) => candidate.page_role === 'gbp_landing_page' && candidate.offices?.some((item) => item.office === row.office))!;
       expect(routeKey(entry!.route)).toBe(`${routeKey(parent.route)}/${slug(row.area)}`);
-      expect(entry!.reads).toEqual([homeRead.id]);
+      expect(entry!.reads, `${row.area} geo entry carries no reads`).toBeUndefined();
     }
     const checked = checkPlan(iaRun('buffalo'), recordedInputs('buffalo'));
     expect(checked.status, checked.stderr).toBe(0);
@@ -3236,7 +3256,7 @@ describe('stage 4: IA tree and plan', () => {
     expect(rows.find((row: TreeRow) => routeKey(row.route) === '/')!.keyword).toBe(region?.covers_all === true ? region.phrase : phrases.homepage.term);
   });
 
-  test('[ia-c13a] Buffalo plan and marks keep their keys: plural lists, one read per geo page, known services and page keys, marks cover every current read position once, and nested unknown keys are refused naming IA (criterion 13a)', () => {
+  test('[ia-c13a] Buffalo plan and marks keep their keys: plural lists, no reads on geo entries, known services and page keys, marks cover every current read position once, and nested unknown keys are refused naming IA (criterion 13a)', () => {
     const phrases = readYaml<Phrases>(phrasesOf('buffalo'));
     const serviceNames = new Set(phrases.offices.flatMap((office: OfficePhrases) => office.services.map((entry: ServicePhrase) => entry.service)));
     const pageKeys = new Set(phrases.pages.map((entry: Page) => entry.page));
@@ -3246,7 +3266,7 @@ describe('stage 4: IA tree and plan', () => {
       for (const service of entry.services ?? []) expect(serviceNames.has(service), `${entry.route}: ${service}`).toBe(true);
       for (const page of entry.pages ?? []) expect(pageKeys.has(page), `${entry.route}: ${page}`).toBe(true);
       if ((entry.services ?? []).length === 2) expect(entry.pages!.length, `${entry.route} merged`).toBeGreaterThanOrEqual(2);
-      if (entry.page_role === 'geo_area') expect(entry.reads!.length).toBe(1);
+      if (entry.page_role === 'geo_area') expect(entry.reads, `${entry.route} geo entry carries no reads`).toBeUndefined();
     }
     expect(plan.routes.find((entry: PlanEntry) => routeKey(entry.route) === '/')!.services ?? []).toEqual([]);
 
@@ -3483,7 +3503,8 @@ describe('stage 4: IA tree and plan', () => {
     const plan = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
     const geo = plan.routes.filter((entry: PlanEntry) => entry.page_role === 'geo_area');
     expect(selection.geo_pages.length, 'Buffalo selects geo pages').toBeGreaterThan(0);
-    expect(geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}|${(entry.reads ?? []).join(',')}`)).toEqual(selection.geo_pages.map((row: GeoPage) => `${row.office}|${row.area}|${row.read}`));
+    expect(geo.map((entry: PlanEntry) => `${entry.office}|${entry.area}`)).toEqual(selection.geo_pages.map((row: GeoPage) => `${row.office}|${row.area}`));
+    for (const entry of geo) expect(entry.reads, `${entry.route} geo entry carries no reads`).toBeUndefined();
     const suggestionsFile = path.join(iaRun('buffalo'), 'suggestions.yaml');
     expect(fs.existsSync(suggestionsFile), 'suggestions.yaml').toBe(true);
     const checked = planPages(inputs, ['--suggestions', suggestionsFile]);
@@ -3695,12 +3716,9 @@ describe('stage 4: IA tree and plan', () => {
 describe('[gsp-c1] check-page-plan validates a geo_service entry against its office and geo_area (geo-service-pages criterion 1)', () => {
   const LANDING = '/locations/buffalo-ny';
   const GEO_SERVICE = '/locations/buffalo-ny/alden/bed-bugs';
-  const LENDER = '/bed-bugs/buffalo-ny';
-  const recordedPlan = (): PlanEntry[] => readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes;
-  const readsOf = (route: string): string[] => recordedPlan().find((entry: PlanEntry) => entry.route === route)!.reads!;
   const row = (route: string): string => `│   │   └── 🔧 Bed Bug Exterminator in Alden | ${route} | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "bed bug exterminator alden"`;
   const geoService = (over: Partial<PlanEntry> = {}): PlanEntry => ({
-    route: GEO_SERVICE, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: LANDING }, reads: readsOf(LENDER), ...over
+    route: GEO_SERVICE, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: LANDING }, ...over
   });
   const planIn = (dir: string): PlanEntry[] => readYaml<PagePlan>(path.join(dir, 'page-plan.yaml')).routes;
   // The problem codes check-page-plan prints for one route.
@@ -3708,7 +3726,7 @@ describe('[gsp-c1] check-page-plan validates a geo_service entry against its off
     [...new Set(problemLines(result).filter((line: string) => line.split(' ')[1]?.replace(/:$/, '') === route).map((line: string) => line.split(' ')[0]!))].sort();
   const checked = (dir: string): Run => checkPlan(dir, recordedInputs('buffalo'));
 
-  test('passes a geo_service entry on its office city-service reads and service', () => {
+  test('passes a geo_service entry carrying no reads on its office and service', () => {
     const dir = withRow('buffalo', 'gsp-pass', row(GEO_SERVICE), geoService());
     const result = checked(dir);
     expect(result.status, result.stderr).toBe(0);
@@ -3728,8 +3746,8 @@ describe('[gsp-c1] check-page-plan validates a geo_service entry against its off
         { route: `/locations/${city}`, page_role: 'gbp_landing_page', pages: [`city/${city}`], reads: [readId(`city/${city}`)], offices: [{ office: `${city}-ny`, office_type: 'plb' }], locks: [] },
         { route: `/ants-bees/${city}-ny`, page_role: 'city_service', pages: [`city/${city}/ants`, `city/${city}/bees`], services: ['ants', 'bees'], reads: cityReads(city) }
       ]),
-      { route: '/locations/alpha/kenmore', page_role: 'geo_area', office: 'alpha-ny', area: 'Kenmore', parent: { route: '/locations/alpha' }, reads: [readId('city/alpha')] },
-      { route: '/locations/alpha/kenmore/bees', page_role: 'geo_service', office: 'alpha-ny', area: 'Kenmore', services: ['bees'], parent: { route: '/locations/alpha' }, reads: cityReads('alpha') },
+      { route: '/locations/alpha/kenmore', page_role: 'geo_area', office: 'alpha-ny', area: 'Kenmore', parent: { route: '/locations/alpha' } },
+      { route: '/locations/alpha/kenmore/bees', page_role: 'geo_service', office: 'alpha-ny', area: 'Kenmore', services: ['bees'], parent: { route: '/locations/alpha' } },
       { route: '/ants-bees', page_role: 'service', pages: ['service/ants', 'service/bees'], services: ['ants', 'bees'], reads: [] }
     ];
     const tree = [
@@ -3751,10 +3769,57 @@ describe('[gsp-c1] check-page-plan validates a geo_service entry against its off
     expect(result.status, result.stderr).toBe(0);
   });
 
-  test('fails a geo_service entry holding reads of another office\'s city-service route', () => {
-    const result = checked(withRow('buffalo', 'gsp-other-office', row(GEO_SERVICE), geoService({ reads: readsOf('/bed-bugs/sanborn-ny') })));
-    expect(result.status, result.stderr).toBe(1);
-    expect(codesAt(result, GEO_SERVICE), result.stderr).toEqual(['READS_MISMATCH']);
+  test('geo-reads-leave-ia-plan criterion 1: a geo_service entry carrying reads is refused as READS_MISMATCH naming the route, reads: [] included, and a non-geo entry with wrong reads is still refused as before', () => {
+    // The stamp drops reads on geo entries, so every reads key the check sees on one is unstamped: write them after stampPlanIn.
+    const withReads = (label: string, reads: string[]): Run => {
+      const dir = withRow('buffalo', label, row(GEO_SERVICE), geoService());
+      const planFile = path.join(dir, 'page-plan.yaml');
+      const plan = readYaml<PagePlan>(planFile);
+      fs.writeFileSync(planFile, dump({ routes: plan.routes.map((entry: PlanEntry) => (entry.route === GEO_SERVICE ? { ...entry, reads } : entry)) }));
+      return checked(dir);
+    };
+    const own = withReads('gsp-reads-own', ['/bed-bugs/buffalo-ny'].flatMap((route) => readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml')).routes.find((entry: PlanEntry) => entry.route === route)!.reads!));
+    expect(own.status, own.stderr).toBe(1);
+    expect(codesAt(own, GEO_SERVICE), own.stderr).toEqual(['READS_MISMATCH']);
+    const empty = withReads('gsp-reads-empty', []);
+    expect(empty.status, empty.stderr).toBe(1);
+    expect(codesAt(empty, GEO_SERVICE), empty.stderr).toEqual(['READS_MISMATCH']);
+    const geoArea = withRow('buffalo', 'grl-geo-area-reads', row(GEO_SERVICE), geoService());
+    const areaPlanFile = path.join(geoArea, 'page-plan.yaml');
+    const areaPlan = readYaml<PagePlan>(areaPlanFile);
+    const alden = '/locations/buffalo-ny/alden';
+    fs.writeFileSync(areaPlanFile, dump({ routes: areaPlan.routes.map((entry: PlanEntry) => (entry.route === alden ? { ...entry, reads: [] } : entry)) }));
+    const areaResult = checked(geoArea);
+    expect(areaResult.status, areaResult.stderr).toBe(1);
+    expect(codesAt(areaResult, alden), areaResult.stderr).toEqual(['READS_MISMATCH']);
+    // Non-geo READS_MISMATCH is unchanged: a city service entry with the wrong read is still refused, and the right reads pass.
+    const wrong = withRow('buffalo', 'grl-non-geo-reads', row(GEO_SERVICE), geoService());
+    const wrongFile = path.join(wrong, 'page-plan.yaml');
+    const wrongPlan = readYaml<PagePlan>(wrongFile);
+    fs.writeFileSync(wrongFile, dump({ routes: wrongPlan.routes.map((entry: PlanEntry) => (entry.route === '/bed-bugs/buffalo-ny' ? { ...entry, reads: ['buffalo-new-york-united-states--pest-control'] } : entry)) }));
+    const wrongResult = checked(wrong);
+    expect(wrongResult.status, wrongResult.stderr).toBe(1);
+    expect(codesAt(wrongResult, '/bed-bugs/buffalo-ny'), wrongResult.stderr).toEqual(['READS_MISMATCH']);
+  });
+
+  test('geo-reads-leave-ia-plan F2: a blank reads: key on a geo entry is refused as READS_MISMATCH naming the route, while a non-geo blank reads: still fails shape validation', () => {
+    // A writer's plan can carry a bare `reads:` on a geo entry, which YAML parses as null; the refusal must name the
+    // route as READS_MISMATCH like any other geo reads key, not die in shape validation without the route.
+    const blank = withRow('buffalo', 'gsp-reads-blank', row(GEO_SERVICE), geoService());
+    const blankFile = path.join(blank, 'page-plan.yaml');
+    const blankPlan = readYaml<PagePlan>(blankFile);
+    fs.writeFileSync(blankFile, dump({ routes: blankPlan.routes.map((entry: PlanEntry) => (entry.route === GEO_SERVICE ? { ...entry, reads: null } as unknown as PlanEntry : entry)) }));
+    const blankResult = checked(blank);
+    expect(blankResult.status, blankResult.stderr).toBe(1);
+    expect(codesAt(blankResult, GEO_SERVICE), blankResult.stderr).toEqual(['READS_MISMATCH']);
+    expect(blankResult.stderr).not.toContain('PAGE_PLAN_INVALID');
+    const nonGeo = withRow('buffalo', 'gsp-reads-blank-nongeo', row(GEO_SERVICE), geoService());
+    const nonGeoFile = path.join(nonGeo, 'page-plan.yaml');
+    const nonGeoPlan = readYaml<PagePlan>(nonGeoFile);
+    fs.writeFileSync(nonGeoFile, dump({ routes: nonGeoPlan.routes.map((entry: PlanEntry) => (entry.route === '/bed-bugs/buffalo-ny' ? { ...entry, reads: null } as unknown as PlanEntry : entry)) }));
+    const nonGeoResult = checked(nonGeo);
+    expect(nonGeoResult.status, nonGeoResult.stderr).toBe(1);
+    expect(nonGeoResult.stderr).toContain('PAGE_PLAN_INVALID');
   });
 
   test('fails a geo_service entry whose office and area match no planned geo_area entry', () => {
@@ -3782,7 +3847,7 @@ describe('[gsp-c1] check-page-plan validates a geo_service entry against its off
     expect(geoAreaHit.status, geoAreaHit.stderr).toBe(1);
     expect(codesAt(geoAreaHit, onGeoArea), geoAreaHit.stderr).toContain('ROUTE_TWICE');
     const dir = withRow('buffalo', 'gsp-collide-service', row(GEO_SERVICE), geoService());
-    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: [...planIn(dir), geoService({ services: ['ants'], reads: readsOf('/ants/buffalo-ny') })] }));
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: [...planIn(dir), geoService({ services: ['ants'] })] }));
     stampPlanIn(dir, recordedInputs('buffalo').phrases);
     const serviceHit = checked(dir);
     expect(serviceHit.status, serviceHit.stderr).toBe(1);
@@ -3800,6 +3865,25 @@ describe('[gsp-c1] check-page-plan validates a geo_service entry against its off
     const result = checked(dir);
     expect(result.status, result.stderr).toBe(1);
     expect(codesAt(result, route)).toContain('ROUTE_TWICE');
+  });
+});
+
+// ---------- geo-reads-leave-ia-plan: the IA prose asks for no reads on geo entries ----------
+
+describe('[grl-c3] contracts.md and local-pages.md ask for no reads on geo entries (geo-reads-leave-ia-plan criterion 3)', () => {
+  test('the Page Plan key table states geo entries carry no reads and asks for none, and the geo sections ask for none', () => {
+    const contracts = fs.readFileSync(path.join(ROOT, '.claude', 'skills', 'arch-create-ia', 'kit', 'contracts.md'), 'utf8');
+    const pagePlan = contracts.split(/^## Page Plan\s*$/m)[1]!.split(/^## /m)[0]!;
+    expect(pagePlan, 'geo entries carry no reads').toMatch(/geo entries carry no `reads`/);
+    expect(pagePlan, 'no geo reads derivation sentence').not.toMatch(/geo_area` entry's `reads`/);
+    expect(pagePlan, 'no geo_service reads derivation sentence').not.toMatch(/geo_service` entry's `reads`/);
+    const localPages = fs.readFileSync(path.join(ROOT, '.claude', 'skills', 'arch-create-ia', 'subroutines', 'mapping', 'local-pages.md'), 'utf8');
+    for (const heading of ['### Geo Pages', '### Geo Service Pages']) {
+      const section = localPages.split(heading)[1]!.split(/^###\s/m)[0]!;
+      expect(section, `${heading} asks for no reads`).not.toMatch(/^- `reads`/m);
+    }
+    expect(localPages, 'no office home read instruction').not.toContain('the parent office home read');
+    expect(localPages, 'no city service reads instruction').not.toContain("the reads of the office's city service page");
   });
 });
 
@@ -4035,6 +4119,22 @@ describe('stage 5: evidence', () => {
     expect(omittedOf(result.stdout), 'run log names the omitted ranks').toEqual(refs(expected.omitted));
     expect(list).toEqual(readYaml<ParseList>(path.join(evRec('buffalo'), 'parse-list.yaml')));
     expect(tasks).toEqual(JSON.parse(fs.readFileSync(path.join(evRec('buffalo'), 'content-parsing-tasks.json'), 'utf8')));
+  });
+
+  test('geo-reads-leave-ia-plan F3: build-parse-list refuses a blank reads: key on a geo entry as PAGE_PLAN_INVALID and writes nothing', () => {
+    // A writer's or editor's bare `reads:` (YAML null) on a geo row reaches build-parse-list.ts through its documented
+    // --plan input; the shared plan parser stays strict for every consumer but the IA checker, which names the route.
+    const dir = tempDir('ev-grl-f3');
+    const scope = readYaml<PagePlan>(scopeFile('buffalo'));
+    const alden = '/locations/buffalo-ny/alden';
+    const planFile = path.join(dir, 'scope.yaml');
+    writeYaml(planFile, { routes: scope.routes.map((entry: PlanEntry) => (entry.route === alden ? ({ ...entry, reads: null } as unknown as PlanEntry) : entry)) });
+    const deliverables = tempDir('ev-grl-f3-out');
+    const result = wf('build-parse-list.ts', ['--plan', planFile, '--competition', readRun('buffalo'), '--marks', marksOf('buffalo'), ...target(deliverables, 'buffalo')]);
+    expect(result.status, result.stderr).toBe(1);
+    expect(result.stderr).toContain('PAGE_PLAN_INVALID');
+    const out = evOut(deliverables, 'buffalo');
+    expect(fs.existsSync(out) ? fs.readdirSync(out) : [], 'no file written').toEqual([]);
   });
 
   test('[we-c2] a read with an unmarked saved position is refused naming the read, and nothing is written (criterion 2)', () => {
@@ -4299,7 +4399,8 @@ describe('stage 5: evidence', () => {
     expect(geo(scope.routes)).toHaveLength(16);
     expect(geo(scope.routes)).toEqual(geo(plan.routes));
     const home = readsPlan.reads.find((read: PlannedRead) => read.office === 'buffalo-ny' && read.pages.includes('city/buffalo'))!.id;
-    for (const entry of geo(scope.routes)) expect(entry.reads, entry.route).toEqual([home]);
+    for (const entry of geo(scope.routes)) expect(entry.reads, `${entry.route} geo entry carries no reads`).toBeUndefined();
+    expect(scope.routes.some((entry: PlanEntry) => (entry.reads ?? []).includes(home)), 'the office home read still comes through non-geo entries').toBe(true);
     expect(scope.routes.filter((entry: PlanEntry) => entry.reads === undefined).flatMap((entry: PlanEntry) => entry.pages ?? []).sort(), 'read-less pages').toEqual([
       'city/buffalo/flies',
       'city/buffalo/ticks',
@@ -5894,8 +5995,7 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
   const GEO_AREA = '/locations/buffalo-ny/alden';
   const GEO_SERVICE = `${GEO_AREA}/bed-bugs`;
   const geoService = (over: Partial<PlanEntry> = {}): PlanEntry => ({
-    route: GEO_SERVICE, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: '/locations/buffalo-ny' },
-    reads: readYaml<PagePlan>(scopeFile('buffalo')).routes.find((entry: PlanEntry) => entry.route === '/bed-bugs/buffalo-ny')!.reads!, ...over
+    route: GEO_SERVICE, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: '/locations/buffalo-ny' }, ...over
   });
   const gsoRow = (route: string): string => `│   │   └── 🔧 Bed Bug Exterminator in Alden | ${route} | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "bed bug exterminator alden"`;
   const gsoChecked = (dir: string): Run => checkPlan(dir, recordedInputs('buffalo'));
@@ -5905,7 +6005,7 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
   test('[gso-c1] on the committed Buffalo page plan every geo_area page takes stem service-area with facts_only no_read evidence, and no page carries borrowed_from', () => {
     const base = replaySet('buffalo');
     // The committed page plan's full geo set: the cut evidence scope (criterion 4's scope) plus the
-    // Sanborn and Niagara Falls geo entries, whose reads need no row in the buffalo-office reads.yaml.
+    // Sanborn and Niagara Falls geo entries, whose places need no row in the buffalo-office reads.yaml.
     const geoFull = path.join(base.root, 'gso-scope-geo.yaml');
     writeYaml(geoFull, {
       routes: [
@@ -5934,7 +6034,6 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
   test('[gso-c2] a geo_service entry takes stem service-area-combo with the same facts-only evidence and is in no unit', () => {
     const base = replaySet('buffalo');
     const scope = readYaml<PagePlan>(base.scope).routes;
-    const reads = scope.find((entry: PlanEntry) => entry.route === '/bed-bugs/buffalo-ny')!.reads!;
     const scopeFile = path.join(base.root, 'gso-scope.yaml');
     writeYaml(scopeFile, {
       routes: [
@@ -5942,8 +6041,7 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
         {
           route: GEO_SERVICE, name: 'Bed Bug Exterminator in Alden', type: 'SERVICE-AREA-COMBO', page_type: 'SERVICE-AREA-COMBO',
           keyword: 'bed bug exterminator alden', tree_parent: GEO_AREA,
-          page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: '/locations/buffalo-ny' },
-          reads
+          page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: '/locations/buffalo-ny' }
         }
       ]
     });
@@ -5983,7 +6081,7 @@ describe('[gso] geo-pages-own-stem: geo pages resolve to their own stems (criter
       path.join(dir, 'page-plan.yaml'),
       dump({
         routes: stamped.map(
-          (entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, services: ['unicorns'], reads: [] } : entry)
+          (entry: PlanEntry): PlanEntry => (entry.route === GEO_SERVICE ? { ...entry, services: ['unicorns'] } : entry)
         )
       })
     );
