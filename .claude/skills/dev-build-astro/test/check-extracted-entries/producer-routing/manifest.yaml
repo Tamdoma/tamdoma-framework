@@ -2,23 +2,18 @@ blueprint: fixture
 skill: dev-build-astro
 status: in_progress
 units:
-  - unit_id: plumbing
+  - unit_id: landing-page
     unit_type: page
     path: page.json
-    spec_path: writer/plumbing.md
+    spec_path: landing_copy/landing-page.md
     status: pending
-  - unit_id: privacy
-    unit_type: page
-    path: privacy.json
-    spec_path: writer/privacy.md
-    status: pending
-  - unit_id: privacy-content
+  - unit_id: disclaimer
     unit_type: page
     path: privacy-content.json
-    spec_path: writer/privacy-content.md
+    spec_path: landing_copy/disclaimer.md
     status: pending
-  - unit_id: privacy-title
+  - unit_id: privacy-policy
     unit_type: page
     path: privacy-title.json
-    spec_path: writer/privacy-title.md
+    spec_path: landing_copy/privacy-policy.md
     status: pending

@@ -1,12 +1,15 @@
 {
   "description": "#165 H2 kept: before drops the H2 when H3s follow directly (unbound-unit); after keeps it as the entry heading (pass).",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/before.json",
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "plumbing intro unbound-unit intro#service-overview"
+        "landing-page intro unbound-unit intro#service-overview"
       ]
     },
     {

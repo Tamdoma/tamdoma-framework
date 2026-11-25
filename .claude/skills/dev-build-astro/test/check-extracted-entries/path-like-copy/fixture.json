@@ -1,5 +1,8 @@
 {
   "description": "#749 item 5: prose starting with \"...\" is a literal in both checkLeafTargets branches. An asset-role leaf (images[].slot under shape client-gallery) and an undeclared array field (cards[].quote, empty role map) both take the narrowed path tests; a '#'-shaped slot keeps its previous no-finding verdict; a bad relative target still fails through each branch.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/pass.json",

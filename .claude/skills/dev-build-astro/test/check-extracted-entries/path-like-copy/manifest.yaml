@@ -2,8 +2,8 @@ blueprint: fixture
 skill: dev-build-astro
 status: in_progress
 units:
-  - unit_id: plumbing
+  - unit_id: landing-page
     unit_type: page
     path: data/pass.json
-    spec_path: writer/plumbing.md
+    spec_path: landing_copy/landing-page.md
     status: pending

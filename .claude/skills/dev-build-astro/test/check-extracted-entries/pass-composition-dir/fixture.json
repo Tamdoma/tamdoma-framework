@@ -1,7 +1,14 @@
 {
   "description": "Composition dir mode: per-unit <unit_id>.json compositions resolve for custom pages; both units pass.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "composition": "compositions",
   "runs": [
-    { "data": "data", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

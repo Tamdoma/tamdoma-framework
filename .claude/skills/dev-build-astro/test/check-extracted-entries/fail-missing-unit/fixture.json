@@ -1,12 +1,15 @@
 {
   "description": "Missing unit: drain-cleaning absent from log facts fails missing-unit even though its data file exists.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data",
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "drain-cleaning  missing-unit log:log.md dev-extract-batch"
+        "disclaimer  missing-unit log:log.md dev-extract-batch"
       ],
       "expectCount": 1
     }

@@ -1,12 +1,15 @@
 {
   "description": "#165 anchor comments: before carries comment text instead of the paragraph (prose literal, no scheme finding, plus unbound paragraph); after carries the paragraph and no comment (pass). Comments need no binding.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/before.json",
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "plumbing intro unbound-unit intro#paragraph-1"
+        "landing-page intro unbound-unit intro#paragraph-1"
       ]
     },
     {

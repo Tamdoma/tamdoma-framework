@@ -1,6 +1,17 @@
 {
   "description": "binding-form-rule criterion 1: a shown, blank submitLabel in the extracted entry fails blank-shown at the extraction boundary.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail", "expectIncludes": ["plumbing form blank-shown submitLabel dev-extract-batch"], "expectCount": 1 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "landing-page form blank-shown submitLabel dev-extract-batch"
+      ],
+      "expectCount": 1
+    }
   ]
 }

@@ -1,8 +1,10 @@
 {
   "description": "Synthetic reproduction of #288 on the real month-end-close-review writer copy (client-voice-spine landing/happy). All downstream artifacts (composition, map, data, secondaries set) are synthetic; writer markdown is a verbatim copy of the recorded deliverable plus section markers, a METADATA boundary and planted notes/bridge copy.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "composition": "composition",
   "component_map": "deliverables/design/components/landing/_component-map.json",
-  "secondary": "secondary.txt",
   "component_root": ".",
   "runs": [
     {

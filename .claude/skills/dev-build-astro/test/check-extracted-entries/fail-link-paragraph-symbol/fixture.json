@@ -1,12 +1,15 @@
 {
   "description": "A separator outside the link set (=) keeps the paragraph unbound on link records alone; it still passes when a value holds its rendered text.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/ok-links.json",
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "related related unbound-unit related#paragraph-1"
+        "landing-page related unbound-unit related#paragraph-1"
       ]
     },
     {

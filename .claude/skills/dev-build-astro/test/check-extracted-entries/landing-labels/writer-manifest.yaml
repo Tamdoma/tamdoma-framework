@@ -1,6 +1,0 @@
-blueprint: fixture
-units:
-  - unit_id: landing
-    path: landing.md
-    route: /
-    status: complete

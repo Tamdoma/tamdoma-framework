@@ -1,8 +1,23 @@
 {
-  "description": "Link-only writer paragraph ([A](/alpha/) · [B](/beta/)) covered by label/href records, joint coverage of its rendered text, or one value carrying both embedded pairs.",
+  "description": "Link-only writer paragraph ([A](/alpha/) \u00b7 [B](/beta/)) covered by label/href records, joint coverage of its rendered text, or one value carrying both embedded pairs.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/ok.json", "log": "log.md", "expectStatus": "pass" },
-    { "data": "data/joint.json", "log": "log.md", "expectStatus": "pass" },
-    { "data": "data/embedded.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/ok.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    },
+    {
+      "data": "data/joint.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    },
+    {
+      "data": "data/embedded.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

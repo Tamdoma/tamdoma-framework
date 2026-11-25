@@ -1,12 +1,15 @@
 {
   "description": "Lost link target: dropped ctaHref fails blank-shown and leaves the link unit unbound.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing cta blank-shown ctaHref"
+        "landing-page cta blank-shown ctaHref"
       ],
       "expectCount": 1,
       "expectEvidence": [

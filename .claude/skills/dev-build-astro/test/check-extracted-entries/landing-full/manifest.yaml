@@ -2,18 +2,18 @@ blueprint: fixture
 skill: dev-build-astro
 status: in_progress
 units:
-  - unit_id: landing
+  - unit_id: landing-page
     unit_type: page
     path: data/landing.json
-    spec_path: writer/landing.md
+    spec_path: landing_copy/landing-page.md
     status: pending
   - unit_id: privacy-policy
     unit_type: page
     path: data/privacy-policy.json
-    spec_path: writer/privacy-policy.md
+    spec_path: landing_copy/privacy-policy.md
     status: pending
   - unit_id: disclaimer
     unit_type: page
     path: data/disclaimer.json
-    spec_path: writer/disclaimer.md
+    spec_path: landing_copy/disclaimer.md
     status: pending

@@ -1,8 +1,22 @@
 {
   "description": "Object-shaped prop: a real object value passes; a string where the component declares an object still reports props-misfit at the literal pass.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" },
-    { "data": "data/page-bad.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing intro props-misfit season"], "expectCount": 1 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    },
+    {
+      "data": "data/page-bad.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "landing-page intro props-misfit season"
+      ],
+      "expectCount": 1
+    }
   ]
 }

@@ -1,12 +1,15 @@
 {
   "description": "Blank shown value: emptied shown body fails blank-shown and leaves the paragraph unbound.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing intro blank-shown body"
+        "landing-page intro blank-shown body"
       ],
       "expectCount": 1,
       "expectEvidence": [

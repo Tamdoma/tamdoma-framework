@@ -1,7 +1,18 @@
 {
   "description": "Preserved forms: a no-link paragraph and a one-link paragraph covered by plain values stay covered; a one-link paragraph also stays covered beside its link record.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/one-link.json", "log": "log.md", "expectStatus": "pass" },
-    { "data": "data/links-only.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/one-link.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    },
+    {
+      "data": "data/links-only.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

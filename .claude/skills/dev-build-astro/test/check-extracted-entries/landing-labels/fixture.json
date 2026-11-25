@@ -1,6 +1,13 @@
 {
   "description": "Landing copy: H2 section labels and H3 field labels are structure, not required units. Entries cover display heading and note bodies; label units (hero-section, sitter-form, page-title, ...) may not produce unbound-unit findings.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

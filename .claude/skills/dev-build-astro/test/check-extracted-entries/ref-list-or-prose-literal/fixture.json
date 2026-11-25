@@ -1,11 +1,16 @@
 {
   "description": "Literal shown props keep the per-prop rule: a blank literal items fails blank-shown even when the same section renders the source's prose.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page-prose.json",
       "log": "log.md",
       "expectStatus": "fail",
-      "expectIncludes": ["plumbing types blank-shown items dev-extract-batch"],
+      "expectIncludes": [
+        "landing-page types blank-shown items dev-extract-batch"
+      ],
       "expectCount": 1
     }
   ]
