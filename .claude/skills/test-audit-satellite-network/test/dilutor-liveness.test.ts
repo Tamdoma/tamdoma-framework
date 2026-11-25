@@ -5,6 +5,7 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AuditHalt, CheckResultHalt, runNamedCheck, type AuditHandoff, type CheckResult } from '../scripts/audit-core';
@@ -21,7 +22,10 @@ import type { Sitemap } from '../../arch-plan-satellite-network/scripts/schema-m
 const server = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
-  fetch(req: Request): Response {
+  // /hang must hold the socket past the probe bound each case injects so the
+  // timeout outcome is observable; Bun.serve defaults idleTimeout to 10 s.
+  idleTimeout: 60,
+  fetch(req: Request): Response | Promise<Response> {
     const path = new URL(req.url).pathname;
     if (path === '/live' || path === '/new-authority') return new Response('ok', { status: 200 });
     if (path === '/redirect') return Response.redirect(base + '/live', 302);
@@ -30,6 +34,7 @@ const server = Bun.serve({
     if (path === '/unauthorized') return new Response('auth', { status: 401 });
     if (path === '/forbidden') return new Response('no', { status: 403 });
     if (path === '/missing') return new Response('gone', { status: 404 });
+    if (path === '/hang') return new Promise<Response>(() => {});
     return new Response('boom', { status: 500 });
   }
 });
@@ -91,6 +96,7 @@ interface UrlRow {
   reason: string | null;
   cited_by: string[];
   attempts: number;
+  error_code?: string;
 }
 interface Details {
   urls: UrlRow[];
@@ -106,6 +112,82 @@ async function runCheck(root: string): Promise<CheckResult> {
   return runNamedCheck('check-dilutor-liveness', handoff(root));
 }
 
+// spaced-dilutor-retry criterion 1: a raw node:net server, because Bun.serve
+// cannot reset a TCP connection. It resets the first `resets` connections
+// with resetAndDestroy (an RST, the georgia.gov shape of #881) and answers
+// every later connection with a plain HTTP 200.
+interface ResetServer {
+  url: string;
+  connections: number;
+  close: () => void;
+}
+function resetThenAnswer(resets: number): ResetServer {
+  const sockets: Socket[] = [];
+  const state = { connections: 0 };
+  const netServer: Server = createServer((socket: Socket) => {
+    sockets.push(socket);
+    socket.on('error', () => {});
+    state.connections += 1;
+    if (state.connections <= resets) {
+      socket.resetAndDestroy();
+      return;
+    }
+    socket.end('HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok');
+  });
+  netServer.on('error', () => {});
+  netServer.listen(0, '127.0.0.1');
+  netServer.unref();
+  return {
+    get url(): string {
+      const address = netServer.address();
+      if (address === null || typeof address === 'string') throw new Error('reset server not listening');
+      return `http://127.0.0.1:${address.port}`;
+    },
+    get connections(): number {
+      return state.connections;
+    },
+    close: (): void => {
+      for (const socket of sockets) socket.destroy();
+      netServer.close();
+    }
+  };
+}
+
+// A manifest citing one url per line, the shape parseDilutors emits.
+function singleUrlManifest(urls: string[]): DilutorsFile {
+  return parseDilutors({
+    schema_version: '0.1.0',
+    site_id: 'site-1',
+    mode: 'production',
+    generated_at: NOW,
+    dilutor_count_range: { min: 1, max: 1 },
+    pages: urls.map((url, index) => ({
+      slug: index === 0 ? 'home' : `page-${index}`,
+      dilutors: [{ url, title: `T${index}`, source: 'fresh', verified_at: NOW }]
+    }))
+  }, 'dilutors.json');
+}
+
+// A thrown halt carries the evidence rows inside checkResult.details; a red
+// run must state them, so failure messages embed the halt code and the row
+// fields instead of printing only an assertion diff.
+async function haltText(halt: CheckResultHalt): Promise<string> {
+  const rows = (JSON.parse(halt.checkResult.details) as Details).urls.map(
+    (row) => `${row.url} outcome=${row.outcome} reason=${String(row.reason)} attempts=${row.attempts} error_code=${String(row.error_code)}`
+  );
+  return `halted ${halt.code}: ${rows.join('; ')}`;
+}
+
+async function haltsAsText(promise: Promise<unknown>): Promise<never> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof CheckResultHalt) throw new Error(await haltText(error));
+    throw error;
+  }
+  throw new Error('expected a halt, the check passed');
+}
+
 // satellite-test-waits criterion 2: the fixture runner's /hang case injects
 // a short probe bound; this check fails if the real default value changes.
 // Read through a lazy import so a missing export fails this test alone, not
@@ -113,6 +195,14 @@ async function runCheck(root: string): Promise<CheckResult> {
 test('check-dilutor-liveness keeps its real probe default bound', async () => {
   const auditCore = await import('../scripts/audit-core');
   expect(auditCore.DILUTOR_TIMEOUT_MS).toBe(20000);
+});
+
+// spaced-dilutor-retry criterion 4: the retry cases inject short waits; this
+// check fails if the exported default wait list changes. Same lazy-import
+// pattern as the probe default bound above.
+test('the default retry wait list is exported as [1000, 2000]', async () => {
+  const auditCore = await import('../scripts/audit-core');
+  expect(auditCore.DILUTOR_RETRY_WAITS_MS).toEqual([1000, 2000]);
 });
 
 const sitemap: Sitemap = {
@@ -387,19 +477,11 @@ describe('check-dilutor-liveness', () => {
     expect(rows[0].attempts).toBe(1);
   });
 
-  test('a host that always answers 500 reads dead after 2 attempts', async () => {
+  test('a host that always answers 500 reads dead after 3 attempts', async () => {
     const root: string = siteRoot();
-    const manifest: DilutorsFile = parseDilutors({
-      schema_version: '0.1.0',
-      site_id: 'site-1',
-      mode: 'production',
-      generated_at: NOW,
-      dilutor_count_range: { min: 1, max: 1 },
-      pages: [{ slug: 'home', dilutors: [{ url: `${base}/always-500`, title: 'D', source: 'fresh', verified_at: NOW }] }]
-    }, 'dilutors.json');
-    writeManifest(root, manifest);
+    writeManifest(root, singleUrlManifest([`${base}/always-500`]));
     try {
-      await runCheck(root);
+      await runNamedCheck('check-dilutor-liveness', handoff(root), { dilutorRetryWaitsMs: [1, 1] });
       expect.unreachable('no halt');
     } catch (error) {
       expect(error).toBeInstanceOf(CheckResultHalt);
@@ -413,7 +495,84 @@ describe('check-dilutor-liveness', () => {
         outcome: 'dead',
         reason: 'status-500',
         cited_by: ['home'],
-        attempts: 2
+        attempts: 3
+      }]);
+    }
+  });
+
+  test('a host resetting the first two connections and answering 200 on the third reads live after 3 attempts', async () => {
+    const resetting = resetThenAnswer(2);
+    const root: string = siteRoot();
+    writeManifest(root, singleUrlManifest([`${resetting.url}/flaky-host`]));
+    try {
+      let result: CheckResult;
+      try {
+        result = await runNamedCheck('check-dilutor-liveness', handoff(root), { dilutorRetryWaitsMs: [1, 1] });
+      } catch (error) {
+        if (error instanceof CheckResultHalt) await haltsAsText(Promise.reject(error));
+        throw error;
+      }
+      expect(result.status).toBe('pass');
+      const rows = detailsOf(result).urls;
+      expect(rows).toEqual([{
+        url: `${resetting.url}/flaky-host`,
+        final_url: `${resetting.url}/flaky-host`,
+        status: 200,
+        outcome: 'live',
+        reason: null,
+        cited_by: ['home'],
+        attempts: 3
+      }]);
+      expect(resetting.connections).toBe(3);
+    } finally {
+      resetting.close();
+    }
+  });
+
+  test('a closed port reads unverified after 3 attempts with error_code ECONNREFUSED', async () => {
+    const stopped = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('x') });
+    const deadPort = stopped.port;
+    stopped.stop(true);
+    const root: string = siteRoot();
+    writeManifest(root, singleUrlManifest([`http://127.0.0.1:${deadPort}/gone`]));
+    try {
+      await runNamedCheck('check-dilutor-liveness', handoff(root), { dilutorRetryWaitsMs: [1, 1] });
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CheckResultHalt);
+      const halt: CheckResultHalt = error as CheckResultHalt;
+      expect(halt.code, await haltText(halt)).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+      expect(detailsOf(halt.checkResult).urls).toEqual([{
+        url: `http://127.0.0.1:${deadPort}/gone`,
+        final_url: `http://127.0.0.1:${deadPort}/gone`,
+        status: null,
+        outcome: 'unverified',
+        reason: 'connection_failure',
+        cited_by: ['home'],
+        attempts: 3,
+        error_code: 'ECONNREFUSED'
+      }]);
+    }
+  });
+
+  test('a hanging url reads unverified after 3 attempts with reason timeout', async () => {
+    const root: string = siteRoot();
+    writeManifest(root, singleUrlManifest([`${base}/hang`]));
+    try {
+      await runNamedCheck('check-dilutor-liveness', handoff(root), { dilutorTimeoutMs: 250, dilutorRetryWaitsMs: [1, 1] });
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CheckResultHalt);
+      const halt: CheckResultHalt = error as CheckResultHalt;
+      expect(halt.code, await haltText(halt)).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+      expect(detailsOf(halt.checkResult).urls).toEqual([{
+        url: `${base}/hang`,
+        final_url: `${base}/hang`,
+        status: null,
+        outcome: 'unverified',
+        reason: 'timeout',
+        cited_by: ['home'],
+        attempts: 3
       }]);
     }
   });
@@ -464,6 +623,11 @@ describe('check-dilutor-liveness', () => {
     expect(subroutine).toContain('direct HTTP');
     expect(skill).not.toContain('browser');
     expect(subroutine).not.toContain('browser');
+  });
+
+  test('check-dilutor-liveness.md documents the error_code field', () => {
+    const subroutine = readFileSync(join(import.meta.dir, '..', 'subroutines', 'validation', 'check-dilutor-liveness.md'), 'utf8');
+    expect(subroutine).toContain('error_code');
   });
 });
 
@@ -564,6 +728,23 @@ describe('check-dilutor-liveness attestations', () => {
     expect(details.not_covered).toEqual([`${base}/challenge`]);
     expect(details.remedy ?? '').toContain('attest-dilutor.ts');
     expect(details.remedy ?? '').toContain('predeploy-dilutor-swap.ts');
+  });
+
+  test('an attested connection-failure url inside the TTL passes covered', async () => {
+    const stopped = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('x') });
+    const deadPort = stopped.port;
+    stopped.stop(true);
+    const deadUrl = `http://127.0.0.1:${deadPort}/gone`;
+    const at = isoBefore(ATTEST_FROZEN, DAY_MS);
+    const root = attestedRoot([{ url: deadUrl, attested_at: at, note: 'Opened it by hand; the article loads.' }]);
+    writeManifest(root, singleUrlManifest([deadUrl]));
+    const result = await runNamedCheck('check-dilutor-liveness', frozenHandoff(root, ATTEST_FROZEN), { dilutorRetryWaitsMs: [1, 1] });
+    expect(result.status).toBe('pass');
+    const details = attestedDetailsOf(result);
+    expect(details.not_covered).toEqual([]);
+    expect(details.urls[0].outcome).toBe('unverified');
+    expect(details.urls[0].reason).toBe('connection_failure');
+    expect(details.urls[0].attested_at).toBe(at);
   });
 
   test('an attested URL that now answers 404 halts FAILED', async () => {
