@@ -41,6 +41,7 @@ import sharp from 'sharp';
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const BUILD_ENTRY: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'build-entry.ts');
 const PUBLISHER: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'site-media-publisher.ts');
+const EXTRACTOR: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
 const REPO_NODE_MODULES: string = path.join(repoRoot, 'node_modules');
 
 const sha256 = (bytes: string | Buffer): string => createHash('sha256').update(bytes).digest('hex');
@@ -324,6 +325,9 @@ describe('criterion 1: one build entry run carries a writer edit into the build'
     };
     walk(mediaDir);
     expect(published.length).toBeGreaterThan(0);
+    const publishedAt = fs.statSync(path.join(s.project, 'public', 'site-media-map.json.published.json'), { bigint: true }).mtimeNs;
+    const derivedAt = fs.statSync(path.join(s.project, 'src', 'data', 'service', 'plumbing.json'), { bigint: true }).mtimeNs;
+    expect(publishedAt).toBeLessThan(derivedAt);
   });
 
   test('derived JSON carries the published URL form of the image, not the raw identity', async () => {
@@ -333,6 +337,19 @@ describe('criterion 1: one build entry run carries a writer edit into the build'
     expect(src, 'derived hero image missing').toBeDefined();
     expect(src!.startsWith('/media/'), `expected published URL form, got ${src}`).toBe(true);
     expect(src!).not.toContain('.spec/');
+  });
+
+  test('the extractor check is clean after the build entry publishes media', async () => {
+    const s: Scenario = await ready();
+    expect(fs.existsSync(path.join(s.project, 'public', 'site-media-map.json.published.json'))).toBe(true);
+    writeJson(s.root, 'service-members.json', MEMBERS.map((member) => member.unitId));
+    const result: RunResult = run([
+      EXTRACTOR, '--check', '--family', 'service',
+      '--composition', path.join(s.compositions, 'templates', 'service.json'),
+      '--members', path.join(s.root, 'service-members.json'),
+      '--writer-manifest', path.join(s.writer, 'manifest.yaml'), '--writer', s.writer,
+    ], repoRoot);
+    expect(result.code, result.stderr + result.stdout).toBe(0);
   });
 
   test('the CSP compile ran before the build: dist/_headers carries the marked region', async () => {
@@ -371,16 +388,23 @@ describe('criterion 1: one build entry run carries a writer edit into the build'
 // ---------------------------------------------------------------------------
 
 describe('criterion 2: derivation deletes removed units by file and spares decoys', () => {
+  const protectedFiles: Readonly<Record<string, string>> = {
+    'src/data/shared/site.json': '{"name":"Decoy Shared"}\n',
+    'src/data/analytics.public.json': '{"handSeeded":true}\n',
+    'src/data/pages/404.json': '{"hero":{"title":"Page not found"}}\n',
+    'src/data/pages/offers/spring/thanks.json': '{"receipt":true}\n',
+    'src/data/pages/contact.json': '{"handAuthored":true}\n',
+    'src/data/service/_section-map.ts': 'export const sections = ["hero"];\n',
+    'src/data/service/_types.ts': 'export type Section = "hero";\n',
+    'src/data/service/_registry.ts': 'export const members = ["plumbing"];\n',
+  };
   let scenario: Scenario | undefined;
   const ready = async (): Promise<Scenario> => {
     if (scenario === undefined) {
       scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
-      // Decoys planted before the first run: every file class criterion 2
-      // names as surviving.
-      writeJson(scenario.project, 'src/data/shared/site.json', { name: 'Decoy Shared' });
-      writeJson(scenario.project, 'src/data/pages/offers/spring/thanks.json', { receipt: true });
-      writeJson(scenario.project, 'src/data/pages/contact.json', { handAuthored: true });
-      writeFile(scenario.project, 'src/data/analytics.public.json', '{"handSeeded":true}\n');
+      for (const [relativePath, content] of Object.entries(protectedFiles)) {
+        writeFile(scenario.project, relativePath, content);
+      }
       const first: RunResult = run(entryArgs(scenario), repoRoot);
       if (first.code !== 0) throw new Error('initial entry run failed: ' + first.stderr);
     }
@@ -411,17 +435,11 @@ describe('criterion 2: derivation deletes removed units by file and spares decoy
 
   test('decoys survive the sweep byte-identically', async () => {
     const s: Scenario = await ready();
-    const decoys: readonly [string, string][] = [
-      ['src/data/shared/site.json', 'Decoy Shared'],
-      ['src/data/pages/offers/spring/thanks.json', 'receipt'],
-      ['src/data/pages/contact.json', 'handAuthored'],
-    ];
-    for (const [rel, token] of decoys) {
-      const abs: string = path.join(s.project, rel);
-      expect(fs.existsSync(abs), `${rel} deleted by sweep`).toBe(true);
-      expect(fs.readFileSync(abs, 'utf8')).toContain(token);
+    for (const [relativePath, content] of Object.entries(protectedFiles)) {
+      const file: string = path.join(s.project, relativePath);
+      expect(fs.existsSync(file), `${relativePath} deleted by sweep`).toBe(true);
+      expect(fs.readFileSync(file, 'utf8'), relativePath).toBe(content);
     }
-    expect(fs.readFileSync(path.join(s.project, 'src/data/analytics.public.json'), 'utf8')).toBe('{"handSeeded":true}\n');
   });
 
   test('deletion is by file, never by folder: sibling files in the same folder are untouched', async () => {
@@ -433,30 +451,39 @@ describe('criterion 2: derivation deletes removed units by file and spares decoy
     expect(readData(s, 'service/plumbing.json')).toBeDefined();
   });
 
-  test('a failed derivation never sweeps: the previous run output survives', async () => {
-    const s: Scenario = await ready();
-    // Break the surviving writer page so extraction fails (empty section
-    // body), then remove the drains unit would-have-been proof: the sweep
-    // must not run, so no file the last good run wrote may disappear.
+  const breakWriter = (s: Scenario): void => {
     writeFile(s.writer, 'plumbing.md', '---\npage_type: service\nslug: plumbing\nroute: /services/plumbing\n---\n\n<!-- section: hero -->\n\n<!-- METADATA -->\n');
-    const snapshot: string = fs.readFileSync(path.join(s.project, 'src', 'data', 'service', 'plumbing.json'), 'utf8');
+  };
+
+  test('a failed derivation never sweeps: the previous run output survives', async () => {
+    const s: Scenario = await makeScenario([...MEMBERS], 'Licensed plumber repairing a pipe');
+    const initial: RunResult = run(entryArgs(s), repoRoot);
+    expect(initial.code, initial.stderr).toBe(0);
+    const staleFile: string = path.join(s.project, 'src', 'data', 'service', 'drains.json');
+    const snapshot: Buffer = fs.readFileSync(staleFile);
+    dropUnit(s, 'drains');
+    breakWriter(s);
     const result: RunResult = run(entryArgs(s), repoRoot);
     expect(result.code, 'broken writer page must fail the entry').not.toBe(0);
-    expect(fs.readFileSync(path.join(s.project, 'src', 'data', 'service', 'plumbing.json'), 'utf8')).toBe(snapshot);
+    expect(fs.readFileSync(staleFile)).toEqual(snapshot);
   }, 300000);
 
   test('criterion 5: derivation failure prevents the build (dist unchanged)', async () => {
     const s: Scenario = await ready();
-    // The writer page is still broken from the previous test. Snapshot dist
-    // and rerun: the entry must fail before astro build.
+    breakWriter(s);
     const builtHtml: string = path.join(s.project, 'dist', 'services', 'plumbing.html');
-    const before: string = fs.existsSync(builtHtml) ? fs.readFileSync(builtHtml, 'utf8') : '<absent>';
-    const beforeMtime: number = fs.existsSync(builtHtml) ? fs.statSync(builtHtml).mtimeMs : 0;
+    const before: string = fs.readFileSync(builtHtml, 'utf8');
+    const beforeMtime: number = fs.statSync(builtHtml).mtimeMs;
     const result: RunResult = run(entryArgs(s), repoRoot);
     expect(result.code).not.toBe(0);
-    if (before !== '<absent>') {
-      expect(fs.readFileSync(builtHtml, 'utf8')).toBe(before);
-      expect(fs.statSync(builtHtml).mtimeMs).toBe(beforeMtime);
-    }
+    expect(fs.readFileSync(builtHtml, 'utf8')).toBe(before);
+    expect(fs.statSync(builtHtml).mtimeMs).toBe(beforeMtime);
+
+    const firstWalk: Scenario = await makeScenario([...MEMBERS], 'Licensed plumber repairing a pipe');
+    breakWriter(firstWalk);
+    const firstResult: RunResult = run(entryArgs(firstWalk), repoRoot);
+    expect(firstResult.code).not.toBe(0);
+    expect(firstResult.stderr).toMatch(/\bplumbing\.md:[1-9]\d*\b/);
+    expect(fs.existsSync(path.join(firstWalk.project, 'dist'))).toBe(false);
   }, 300000);
 });
