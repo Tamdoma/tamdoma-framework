@@ -277,12 +277,17 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   //   3. failed verification gate
   const resolvedLogPath = resolveSkillLogPath(handoff, isPositionalSkill ? evidence : toolOutput);
   const existingLogPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
-  const logPath = existingLogPath;
-  // halt-record (criterion 1): the log stays evidence for the failure
-  // classes below regardless of age — a run that wrote FAILED deserves its
-  // own block even when the write is stale — but freshness joins the
-  // evidence chain at the verdict below: only a log provably written in
-  // this run can pass the completion.
+  // halt-record (criterion 1): a log this completion cannot prove was
+  // written in the current run is evidence of nothing — never of success
+  // and never of failure. A retry over a read-only prior log would
+  // otherwise read the earlier attempt's DONE as its pass, the earlier
+  // attempt's halt as its block, and the earlier attempt's unit outcomes
+  // as current dispositions. The reference is the live dispatch's own
+  // opened_at or the admission time a recordless caller retained; without
+  // either, no file can be proven this run's product and the completion
+  // can never pass off one.
+  const unprovenLog = existingLogPath !== null && (openedAt === null || isStaleLog(existingLogPath, openedAt));
+  const logPath = unprovenLog ? null : existingLogPath;
   // Unit outcomes evaluate off the resolved log before the failure classes
   // below: a killed run (missing log) still records every dispatched unit
   // unresolved, and an evaluator error joins failure_evidence without
@@ -295,14 +300,25 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
   }
   const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  if (!logPath && (resolvedLogPath || declaredLogPath !== null)) {
+  // halt-record round 4: the terminal signal is read before the missing-log
+  // ruling because a run can halt and still lose its log — a retry over a
+  // read-only prior log is exactly that shape — and the halt is the
+  // operator-actionable truth of THIS run while a missing log is only the
+  // absence of evidence. A HALT in the output therefore never collapses
+  // into the returned-without-log evidence.
+  const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
+  if (!logPath && signal?.kind !== 'halt' && (resolvedLogPath || declaredLogPath !== null)) {
     // Terminal return with no log on disk: the worker was killed. Report both
     // candidate paths and skip gates and progression — there is nothing to
     // verify or advance.
     // halt-record (Q1.3): a returned-without-log run records NO_LOG; "killed
     // run" stays only for dead-session closes. The diagnostic paths keep
     // riding the record behind the fixed prefix.
-    const killedEvidence = `NO_LOG: returned without its log (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
+    const killedEvidence = unprovenLog
+      ? openedAt === null
+        ? `NO_LOG: log at ${existingLogPath} cannot be verified as this run's (no admission time)`
+        : `NO_LOG: log at ${existingLogPath} predates this run`
+      : `NO_LOG: returned without its log (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
     recordUnattributedFailureProblem(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, currentPhase);
     recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
@@ -374,7 +390,6 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     }
   }
   const logFailureEvidence = logFailure?.evidence ?? null;
-  const signal = typeof evidence === 'string' ? matchHaltSignal(evidence) : null;
   const haltOutranksResidue = logFailure?.code === 'LOG_RESIDUE' && signal?.kind === 'halt';
   const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
@@ -401,20 +416,11 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? 'verification gates unrun: ' + gateConsume.unrun.map((unrun) => unrun.gateId).join(', ')
       + '; run ' + gateConsume.unrun[0].detail
     : null;
-  // halt-record round 3: freshness gates only the pass. A log written
-  // before this run's admission time — or any log when the completion has
-  // no admission time to check against — cannot be this run's product, so
-  // the run never passes off it. The evidence chain still carries the
-  // file's own failure signals first: a stale FAILED log truthfully reports
-  // its failure, and only a clean stale log collapses to this leg.
-  const staleEvidence = logPath !== null && (openedAt === null || isStaleLog(logPath, openedAt))
-    ? 'NO_LOG: log at ' + logPath + ' predates this run' + (openedAt === null ? '; no admission time is known' : '')
-    : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused || haltOutranksResidue ? null : logFailureEvidence) ?? (signal !== null
     ? signal.line
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
-      : unrunDetail ?? staleEvidence);
+      : unrunDetail);
   // Every finding this dispatch produced is already accepted-current: the
   // residue is operator-acknowledged, so the gate run does not block the
   // completion (the accepted findings stay live until a rerun retires or
@@ -461,12 +467,6 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
     : unrunDetail !== null
       ? blockedResult(skillName, 'GATE_UNRUN', null, null, mismatchDetail === null ? unrunDetail : mismatchDetail + '; ' + unrunDetail, logPath)
-    // A clean log that predates this run's admission — or any log when no
-    // admission time is known — can never pass: the file may be a prior
-    // run's retained success. The block keeps the NO_LOG prefix so every
-    // reader routes it beside the returned-without-log evidence.
-    : staleEvidence !== null
-      ? blockedResult(skillName, 'NO_LOG', logPath, 'outputs.log_path', staleEvidence, logPath)
     // A positional skill can pass without naming a log after the failure
     // checks above and effort verification.
     : logPath === null && isPositionalSkill
