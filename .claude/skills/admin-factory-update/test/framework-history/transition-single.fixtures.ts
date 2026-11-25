@@ -24,7 +24,7 @@ import {
   publishFixtureRelease,
   requirePinned,
   snapshotInventory,
-} from "./fixture-harness";
+} from "../fixture-harness";
 
 const NL = String.fromCharCode(10);
 const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");

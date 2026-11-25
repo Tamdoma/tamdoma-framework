@@ -8,7 +8,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { WANTED, assert, baseModule, buildChain, newModule, newRepo, spawnProbe } from "./history-read-harness";
+import { WANTED, assert, baseModule, buildChain, newModule, newRepo, spawnProbe } from "../history-read-harness";
 
 const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-count-"));
 

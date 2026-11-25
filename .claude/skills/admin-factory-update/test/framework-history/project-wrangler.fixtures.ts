@@ -27,7 +27,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { CANONICAL_URL, DUMMY_ORIGIN, SPAWN_TIMEOUT_MS, WORKTREE_ROOT, cloneSharedFramework, git, publishFixtureRelease, requirePinned } from "./fixture-harness";
+import { CANONICAL_URL, DUMMY_ORIGIN, SPAWN_TIMEOUT_MS, WORKTREE_ROOT, cloneSharedFramework, git, publishFixtureRelease, requirePinned } from "../fixture-harness";
 
 const NL = String.fromCharCode(10);
 const GENESIS_RUNNER = path.join(WORKTREE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");

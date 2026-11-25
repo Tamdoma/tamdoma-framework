@@ -27,7 +27,7 @@ import {
   publishFixtureRelease,
   requirePinned,
   runRunnerWithGenesis,
-} from "./fixture-harness";
+} from "../fixture-harness";
 
 const NL: string = String.fromCharCode(10);
 // The recorded published release: the broken starting state the consumer

@@ -8,9 +8,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { HISTORY_CHUNK_BYTES } from "../scripts/run-factory-update";
-import { cloneSharedFramework, git, publishFixtureRelease } from "./fixture-harness";
-import { CHUNK_HEADER_BYTES, CHUNK_RECORD_BYTES, WANTED, assert, baseModule, buildChain, buildChunkedRepo, newModule, newRepo, spawnProbe } from "./history-read-harness";
+import { HISTORY_CHUNK_BYTES } from "../../scripts/run-factory-update";
+import { cloneSharedFramework, git, publishFixtureRelease } from "../fixture-harness";
+import { CHUNK_HEADER_BYTES, CHUNK_RECORD_BYTES, WANTED, assert, baseModule, buildChain, buildChunkedRepo, newModule, newRepo, spawnProbe } from "../history-read-harness";
 
 const tmpRoot = mkdtempSync(path.join(tmpdir(), "history-read-parity-"));
 
