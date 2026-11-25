@@ -18,68 +18,84 @@
   },
   "properties": {
     "_schema_version": {
-      "const": "1.0.0"
+      "const": "1.0.0",
+      "x-script-stamped": true
     },
     "slug": {
       "type": "string",
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "x-script-stamped": true
     },
     "meta_description": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Plain prose copied verbatim into page front matter."
     },
     "anchor_judgments_body_sha256": {
       "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the assembled final body the judgments cover. For a swap repair, hash the repaired published body without injecting links."
     },
     "anchor_judgments": {
       "type": "array",
-      "items": { "$ref": "#/$defs/anchor_judgment" }
+      "items": { "$ref": "#/$defs/anchor_judgment" },
+      "description": "One judgment per link in the final body, including any injected client link."
     },
     "claim_bindings": {
       "type": "array",
-      "items": { "$ref": "#/$defs/claim_binding" }
+      "items": { "$ref": "#/$defs/claim_binding" },
+      "description": "Bind each printed dossier number, date or named credential to its source."
     },
     "topic_bindings": {
       "type": "array",
-      "items": { "$ref": "#/$defs/topic_binding" }
+      "items": { "$ref": "#/$defs/topic_binding" },
+      "description": "One entry per topic fact from the brief stated in the body."
     },
     "applied_ideas": {
       "type": "array",
-      "items": { "$ref": "#/$defs/applied_idea" }
+      "items": { "$ref": "#/$defs/applied_idea" },
+      "description": "One entry per idea applied, including the dilutor_refresh idea on swap repairs."
     },
     "session_id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "x-script-stamped": true
     },
     "tool_use_id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "x-script-stamped": true
     },
     "client_anchor_text": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Replacement anchor text when rephrasing a partial_match client link."
     },
     "refusals": {
       "type": "array",
-      "items": { "$ref": "#/$defs/refusal" }
+      "items": { "$ref": "#/$defs/refusal" },
+      "description": "Record genuinely unfixable link findings. Refusing a client link omits it from assembly, but verify still flags it if required."
     },
     "disclaimer_sentences": {
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Every disclaimer sentence, verbatim from the session body."
     },
     "disclaimer_body_sha256": {
       "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the session body, not the assembled body. Required when marking disclaimer sentences."
     },
     "quotations": {
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Every sentence quoted verbatim from a verified source."
     },
     "generation": {
       "type": "object",
       "additionalProperties": false,
       "required": ["source", "body_sha256"],
+      "x-script-stamped": true,
       "properties": {
         "source": { "const": "session" },
         "session_id": { "type": "string", "minLength": 1 },
@@ -100,12 +116,12 @@
         "rationale"
       ],
       "properties": {
-        "anchor_text": { "type": "string", "minLength": 1 },
-        "target_url": { "type": "string", "minLength": 1 },
-        "verdict": { "anyOf": [{ "const": "YES" }, { "const": "NO" }] },
-        "rationale": { "type": "string", "minLength": 1 },
-        "session_id": { "type": "string", "minLength": 1 },
-        "tool_use_id": { "type": "string", "minLength": 1 }
+        "anchor_text": { "type": "string", "minLength": 1, "description": "The anchor words exactly as printed in the final body." },
+        "target_url": { "type": "string", "minLength": 1, "description": "The link target exactly as printed in the final body." },
+        "verdict": { "anyOf": [{ "const": "YES" }, { "const": "NO" }], "description": "An affirmative judgment means the anchor naturally fits its target in context. A negative judgment means it does not." },
+        "rationale": { "type": "string", "minLength": 1, "description": "One short sentence explaining the judgment." },
+        "session_id": { "type": "string", "minLength": 1, "x-script-stamped": true },
+        "tool_use_id": { "type": "string", "minLength": 1, "x-script-stamped": true }
       }
     },
     "claim_binding": {
@@ -119,19 +135,20 @@
         "observed_at"
       ],
       "properties": {
-        "claim": { "type": "string", "minLength": 1 },
-        "provider": { "type": "string", "minLength": 1 },
+        "claim": { "type": "string", "minLength": 1, "description": "The claim made in the page, backed by the referenced dossier entry." },
+        "provider": { "type": "string", "minLength": 1, "description": "The provider name exactly as the dossier records it." },
         "dossier_ref": {
           "type": "object",
           "additionalProperties": false,
           "required": ["kind", "key"],
+          "description": "Reference to the dossier entry backing the claim.",
           "properties": {
-            "kind": { "enum": ["fact", "google_rating", "google_review_count", "ranking_evidence"] },
-            "key": { "type": "string", "minLength": 1 }
+            "kind": { "enum": ["fact", "google_rating", "google_review_count", "ranking_evidence"], "description": "The source category in the dossier." },
+            "key": { "type": "string", "minLength": 1, "description": "Use the exact claim text for a fact, the literal kind for each Google measurement, or the ranking criterion name for ranking evidence." }
           }
         },
-        "source_url": { "type": "string", "minLength": 1 },
-        "observed_at": { "type": "string", "format": "date" }
+        "source_url": { "type": "string", "minLength": 1, "description": "The source URL copied verbatim from the dossier entry." },
+        "observed_at": { "type": "string", "format": "date", "description": "The observation date copied verbatim from the dossier entry." }
       }
     },
     "topic_binding": {
@@ -142,8 +159,8 @@
         "passage"
       ],
       "properties": {
-        "fact_id": { "type": "string", "minLength": 1 },
-        "passage": { "type": "string", "minLength": 1 }
+        "fact_id": { "type": "string", "minLength": 1, "description": "Fact ID from the brief's topic_facts list." },
+        "passage": { "type": "string", "minLength": 1, "description": "The passage stating the fact, copied verbatim from the printed page body." }
       }
     },
     "applied_idea": {
@@ -151,8 +168,8 @@
       "additionalProperties": false,
       "required": ["cycle_id", "idea_id"],
       "properties": {
-        "cycle_id": { "type": "string", "minLength": 1 },
-        "idea_id": { "type": "string", "minLength": 1 }
+        "cycle_id": { "type": "string", "minLength": 1, "description": "The cycle the idea belongs to, copied from the brief update block or dilutor brief." },
+        "idea_id": { "type": "string", "minLength": 1, "description": "The idea id, copied from the brief update block or dilutor brief." }
       }
     },
     "refusal": {
@@ -169,10 +186,10 @@
         "weaver_recommended_action"
       ],
       "properties": {
-        "page_slug": { "type": "string", "minLength": 1 },
-        "planned_anchor": { "type": "string", "minLength": 1 },
-        "planned_position": { "enum": ["body", "footer"] },
-        "planned_target_url": { "type": "string", "minLength": 1 },
+        "page_slug": { "type": "string", "minLength": 1, "description": "The slug of the page the refusal belongs to." },
+        "planned_anchor": { "type": "string", "minLength": 1, "description": "The anchor the plan or draft intended." },
+        "planned_position": { "enum": ["body", "footer"], "description": "Where the plan intended to place the link." },
+        "planned_target_url": { "type": "string", "minLength": 1, "description": "The URL the link would have targeted." },
         "reason": {
           "enum": [
             "no_natural_host",
@@ -180,11 +197,12 @@
             "anchor_text_mismatch",
             "planned_position_impossible",
             "deterministic_probe_rejected"
-          ]
+          ],
+          "description": "Why the planned link could not be used."
         },
-        "candidate_section_excerpt": { "type": "string" },
-        "probe_response": { "type": ["string", "null"] },
-        "weaver_recommended_action": { "type": "string", "minLength": 1 }
+        "candidate_section_excerpt": { "type": "string", "description": "The section text considered for hosting the link, or empty when none applied." },
+        "probe_response": { "type": ["string", "null"], "description": "The probe response, the rationale for a negative anchor judgment, or null when neither exists." },
+        "weaver_recommended_action": { "type": "string", "minLength": 1, "description": "What link planning should do instead, in one sentence." }
       }
     }
   }
