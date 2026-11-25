@@ -1,9 +1,9 @@
 {
   "case": "ecommerce",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --records missing-fact --prep-only",
-  "source_revision": "439b0360e37fc4f03858a8fb0351d56827ec0a45",
-  "recorded_at": "2026-10-18T09:50:26.225Z",
-  "claude_version": "2.1.302 (Claude Code)",
+  "source_revision": "95c086ec3ba2842682f5b51ac6a8eb962ea8092a",
+  "recorded_at": "2026-11-25T22:56:47.940Z",
+  "claude_version": "2.1.332 (Claude Code)",
   "parent": {
     "model": "claude-sonnet-5-5",
     "effort": "high"
@@ -11,26 +11,28 @@
   "workspace": "website",
   "project": "granite-run-supply",
   "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
-  "case_wall_ms": 144280,
+  "case_wall_ms": 131288,
   "sessions": [
     {
       "label": "prep",
       "skill": "write-content",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-prep-001.json",
-      "session_id": "c3f6e287-e077-41bf-af4a-3c836c0e8a4e",
-      "wall_ms": 144155,
-      "total_cost_usd": 0.7267376999999998,
+      "session_id": "112f2c81-64fd-4d10-a0e3-fc776cd8065a",
+      "wall_ms": 131138,
+      "total_cost_usd": 0.9284937000000001,
       "model_usage": {
         "claude-sonnet-5-5": {
-          "inputTokens": 38,
-          "outputTokens": 19754,
-          "cacheReadInputTokens": 1589592,
-          "cacheCreationInputTokens": 135243,
+          "inputTokens": 34,
+          "outputTokens": 19143,
+          "cacheReadInputTokens": 2227417,
+          "cacheCreationInputTokens": 192699,
           "webSearchRequests": 0,
-          "costUSD": 0.7267376999999998,
+          "costUSD": 0.9284937000000001,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 5948,
+          "thinkingTokens": 8560,
+          "cacheCreationEphemeral5mInputTokens": 171028,
+          "cacheCreationEphemeral1hInputTokens": 21671,
           "canonicalModel": "claude-sonnet-5-5",
           "provider": "firstParty",
           "costBasis": "list"
