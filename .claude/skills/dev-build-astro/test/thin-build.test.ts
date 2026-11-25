@@ -44,7 +44,7 @@ import http from 'node:http';
 import * as yaml from 'js-yaml';
 import { parse, type HTMLElement } from 'node-html-parser';
 
-const repoRoot: string = path.resolve(import.meta.dir, '../../..');
+const repoRoot: string = path.resolve(import.meta.dir, '../../../..');
 const BUILD_ENTRY: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'build-entry.ts');
 
 const tmpDirs: string[] = [];
@@ -678,7 +678,7 @@ describe('thin rendering: stacked notes share one surface', () => {
   test('adjacent note roots collapse padding and unify onto canvas; own-form trust keeps its surface', async () => {
     await ready();
     const { chromium } = await import('@playwright/test');
-    const { launchTestBrowser } = await import('../../skills/_shared/libraries/browser-owner/index.mjs');
+    const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
     const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
     try {
       const page = await browser.newPage();
