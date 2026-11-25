@@ -1,5 +1,5 @@
 ---
-created: 2026-10-18
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Granite Run Supply"
@@ -9,57 +9,53 @@ route: "/products/camp-kit/"
 ---
 
 <!-- section: product-title -->
-# Camp Kitchen Kit
 
-The whole camp kitchen in one order. The frame ships in a second parcel.
+Camp Kitchen Kit
 
-USD 329.00 for the bundle
-
-[Add to Cart](/products/camp-kit/)
+USD 329.00 for the bundle, sold as one kit per order. It ships from Bozeman, MT in two parcels: the table frame ships in a second parcel.
 
 <!-- section: product-description -->
-## About Camp Kitchen Kit
 
-One order gets you a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. It is the kit we cook on at camp.
+## The setup we cook on, in one order
 
-### What is in the box
+The Camp Kitchen Kit gives you a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. It is the setup we cook on.
 
-- Two-burner stove, 8,000 BTU per burner
-- Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups
-- Folding prep table, 60 x 40 cm
-- Steel utensil roll and collapsible dish tub
+The stove packs into the cook set. The utensils are steel, not coated, so nothing flakes into a pan.
 
-The utensils are steel, not coated, so nothing flakes into a pan.
+### Expect two parcels
 
-### How it ships
-
-One kit per order. The frame ships in a second parcel. The record notes that the table frame travels separately, and the kit ships from Bozeman, MT in two parcels.
-
-A customer who bought a bundle wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought." Expect two boxes.
-
-Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
+The frame ships in a second parcel because the table frame travels separately.
 
 <!-- section: specifications -->
-## Specifications
 
-| Attribute | Detail |
-|-----------|--------|
-| Stove weight | 4.2 kg |
-| Cook set material | Hard-anodised aluminium |
-| Table load | 15 kg |
-| Sale quantity | One kit per order |
-| Bundle | Frame ships in a second parcel |
-| Price | USD 329.00 for the bundle |
+## What is in the kit
+
+| Item | Details |
+|---|---|
+| Two-burner stove | 8,000 BTU per burner, 4.2 kg |
+| Nesting cook set | 2 pots, 1 pan, 4 bowls, 4 cups in hard-anodised aluminium |
+| Folding prep table | 60 x 40 cm, 15 kg load |
+| Utensil roll | Steel utensils |
+| Dish tub | Collapsible |
+
+- Sale quantity: one kit per order
+- Bundle shipping: frame ships in a second parcel
 
 <!-- section: cta -->
-Add one Camp Kitchen Kit to your cart for USD 329.00. Expect two parcels.
 
-[Add to Cart](/products/camp-kit/)
+## Cook on the same setup we do
+
+Add to cart
+
+The Camp Kitchen Kit is part of our [camp kitchen gear](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta.
-- Decisions: Sale quantity and bundle fulfilment (frame in a second parcel) stated from purchase_facts. Storage is not_applicable, so no storage claim. The brief's "sized to fit one plastic crate" and "cook on for a week" lines are left out because they are not supplier-sheet figures. Customer quote used as recorded (client review, 2026-09); it was left by a customer who had been surprised by a split shipment elsewhere, and is used for the two-box point only. Two-parcel shipping from the record Price section in the spec notes.
-- Open: spec carries one internal link (Camp Kitchen), below the three-link guideline. Cart link target is the page route because no cart route is in the spec. Reviews, FAQ, cross-sell and schema sections are not in the spec's section list and are not written.
+- Completed: product-title, product-description, specifications, cta. Sale quantity and bundle fulfilment are stated. Schema: product name "Camp Kitchen Kit", price USD 329.00.
+- Decisions: The angle is the full setup the business cooks on. The two-parcel fact appears in the first section so buyers see it before checkout. Storage handling is not_applicable, so no storage claim is made. The category link is the only cross-sell.
+- Open:
+  - The record's Description says "we cook on for a week" and "sized to fit one plastic crate in the truck", with the table folding to the length of the crate. These duration and size claims are not in the Specifications or purchase facts, and the crate size is not recorded. They are left out until confirmed.
+  - The records do not say when the second parcel arrives relative to the first.
+  - No page-assigned reviews. Variant details are not recorded.

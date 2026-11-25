@@ -1,5 +1,5 @@
 ---
-created: 2026-10-18
+created: 2026-11-26
 skill: write-content
 status: draft
 business: "Granite Run Supply"
@@ -9,54 +9,54 @@ route: "/products/cooler-tote/"
 ---
 
 <!-- section: product-title -->
-# Cooler Tote
 
-A 28-litre soft cooler that carries like a duffel and opens flat.
+Cooler Tote
 
-USD 148.00
-
-[Add to Cart](/products/cooler-tote/)
+USD 148.00 for one tote per order. Ships from Bozeman, MT in one parcel.
 
 <!-- section: product-description -->
-## About Cooler Tote
 
-The lid opens flat, so you can reach the bottom without unpacking the whole bag. The base is rigid, so the tote stands when loaded. The liner is welded and leak-proof, and it drains at one corner. Carry it by the shoulder strap or one of the two grab handles.
+## A soft cooler that carries like a duffel
 
-### What it keeps cold, and for how long
+Use the Cooler Tote for chilled food and prepped ingredients at camp.
 
-Ice keeps overnight in a car in summer. It is not a three-day cooler.
+- The liner is welded and leak-proof, and drains at one corner.
+- The rigid base lets the tote stand when loaded.
+- The lid opens flat, so you can reach the bottom without unpacking the whole bag.
+- You can carry it by the shoulder strap or the two grab handles.
 
-### Storage
+### How long does ice last?
 
-One customer asked before buying: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" The supplier spec sheet says to store the tote at 4-8 °C.
-
-### Ordering and shipping
-
-One tote per order. It ships from Bozeman, MT in one parcel.
-
-Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
+Ice keeps overnight in a car in summer. This is not a three-day cooler.
 
 <!-- section: specifications -->
-## Specifications
 
-| Attribute | Detail |
-|-----------|--------|
+## Size, material and storage
+
+| Detail | Cooler Tote |
+|---|---|
+| Sale quantity | One tote per order |
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
 | Storage | Store at 4-8 °C |
-| Sale quantity | One tote per order |
-| Price | USD 148.00 |
 
 <!-- section: cta -->
-Add the Cooler Tote to your cart for USD 148.00.
 
-[Add to Cart](/products/cooler-tote/)
+## Take your cold food with you
+
+Add to cart
+
+The Cooler Tote is part of our [camp kitchen gear](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta.
-- Decisions: Sale quantity and storage (4-8 °C) stated from purchase_facts. The brief's "two 2-litre bottles plus a box" and "full day for four people" capacity lines are left out because voice.md bars capacity claims the supplier spec sheet does not carry; only the 28-litre figure is used. The overnight-in-a-car limit and the "not a three-day cooler" limit are kept as the brief requires. Pre-purchase customer question quoted as recorded (client support email, 2026-09-18). The answer sticks to the two stated facts and does not claim the tote can sit in a car at 4-8 °C.
-- Open: spec carries one internal link (Camp Kitchen), below the three-link guideline. Cart link target is the page route because no cart route is in the spec. Reviews, FAQ, cross-sell and schema sections are not in the spec's section list and are not written.
+- Completed: product-title, product-description, specifications, cta. Sale quantity and storage handling are stated. Schema: product name "Cooler Tote", price USD 148.00.
+- Decisions: The angle is carrying and access, with the ice limit stated plainly because a customer asked about overnight storage. Bundle fulfilment is not_applicable, so no bundle claim is made. The category link is the only cross-sell.
+- Open:
+  - "Store at 4-8 °C" does not say whether it applies to the empty tote, the loaded tote or the food inside. For a soft cooler this reads oddly next to "ice keeps overnight in a car in summer". Priya should check it against the supplier spec sheet before publishing.
+  - The customer question "does the tote have to go straight in a fridge, or can it sit in the car overnight?" is not fully answered by the records.
+  - The record's Description says the tote holds "a day of chilled food", "two 2-litre bottles upright plus a small lidded box" and "a full day of prepped ingredients for four people". These are not in the Specifications or purchase facts, and voice.md bars capacity claims the supplier spec sheet does not carry. They are left out until confirmed.
+  - No page-assigned reviews. Variant details are not recorded.

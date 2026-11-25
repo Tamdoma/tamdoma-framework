@@ -12,3 +12,8 @@ batches:
       - cooler-tote
       - camp-kit
     unit_count: 4
+
+rounds:
+  - round_number: 1
+    batch_ids: [1]
+    units_in_round: 4
