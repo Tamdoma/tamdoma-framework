@@ -1,5 +1,5 @@
 ---
-created: 2026-10-18
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Granite Run Supply"
@@ -9,61 +9,58 @@ route: /products/camp-kit/
 ---
 
 <!-- section: product-title -->
-# Camp Kitchen Kit
 
-The whole camp kitchen in one order.
+Camp Kitchen Kit
 
-A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub.
-
-USD 329.00 for the bundle. One kit per order. Ships from Bozeman, MT in two parcels because the table frame travels separately.
-
-Add to Cart
+USD 329.00 for the bundle. You get one kit per order. It ships from Bozeman, MT in two parcels, because the table frame travels separately.
 
 <!-- section: product-description -->
-## About Camp Kitchen Kit
 
-The stove packs into the cook set and the table folds.
+## The camp kitchen we cook on for a week
 
-### Ships in two parcels
-The frame of the folding prep table ships in a second parcel. A customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
+You get the whole setup in one order:
 
-### Two-burner stove
-8,000 BTU per burner.
+- Two-burner stove
+- Nesting cook set for four
+- Folding prep table
+- Utensil roll
+- Dish tub
 
-### Nesting cook set
-2 pots, 1 pan, 4 bowls and 4 cups.
+It is sized to fit one plastic crate in the truck. The stove packs into the cook set, and the table folds to the length of the crate.
 
-### Folding prep table
-60 x 40 cm. It holds 15 kg.
-
-### Steel utensil roll and collapsible dish tub
-The utensils are steel, not coated. The dish tub collapses.
+The utensils are steel, not coated, so nothing flakes into a pan.
 
 <!-- section: specifications -->
-## Specifications
 
-| Attribute | Detail |
-|-----------|--------|
-| Stove | Two burners, 8,000 BTU per burner |
-| Stove weight | 4.2 kg |
-| Cook set | 2 pots, 1 pan, 4 bowls, 4 cups |
+## Specs and shipping
+
+| Item | Detail |
+|---|---|
+| Stove | Two burners, 8,000 BTU per burner, 4.2 kg |
+| Cook set | 2 pots, 1 pan, 4 bowls, 4 cups, nesting |
 | Cook set material | Hard-anodised aluminium |
-| Prep table | 60 x 40 cm |
-| Table load | 15 kg |
-| Utensils | Steel utensil roll |
+| Prep table | Folding, 60 x 40 cm, 15 kg load |
+| Utensil roll | Steel utensils |
 | Dish tub | Collapsible |
-| Sale unit | One kit per order |
-| Shipping | Frame ships in a second parcel |
+| Sale quantity | One kit per order |
+| Shipping | Two parcels from Bozeman, MT. The frame ships in a second parcel. |
 
 <!-- section: cta -->
-## Order the Camp Kitchen Kit
 
-The food and the cooler are in [Camp Kitchen](/categories/camp-kitchen/).
+## Get the whole kitchen in one order
+
+Add to cart
+
+Browse the rest of our [camp kitchen gear](/categories/camp-kitchen/) before your trip.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta.
-- Decisions: Split shipment is stated in the hero, description, specifications and cta, before checkout. The customer quote is used as recorded from the 2026-09 store review. The record's crate-fit and "set we cook on for a week" lines are left out (no supplier source). The storage_handling entry is not_applicable, so no storage claim is written.
-- Open: Reviews, cross-sell, FAQ and schema notes are not in the spec sections and are not written. Only one internal link is supplied for this page, so the three-link target is not met.
+- Completed: product-title, product-description, specifications, cta. The sale quantity and second-parcel fact are stated. Storage is not_applicable and is not written as a claim.
+- Decisions: The two-parcel shipment is stated at the top, since a customer named it as the reason they bought. No customer quote is reproduced.
+- Open:
+  - The record does not say whether the plastic crate is included. The page does not say it is.
+  - The record does not state the stove's fuel type or whether fuel is included.
+  - The record does not say when the second parcel arrives relative to the first.
+  - No reviews are assigned to this page.

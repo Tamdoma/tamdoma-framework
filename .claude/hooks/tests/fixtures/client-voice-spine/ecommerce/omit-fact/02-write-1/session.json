@@ -12,17 +12,17 @@
     "--dangerously-skip-permissions"
   ],
   "cwd": "<consumer>",
-  "session_id": "b68c79a4-d132-4b79-ae42-8f7de6389ed6",
+  "session_id": "5053fb40-fe85-4d24-a1cf-3c881efdf1a8",
   "dispatches": [
     {
-      "session_id": "b68c79a4-d132-4b79-ae42-8f7de6389ed6",
+      "session_id": "5053fb40-fe85-4d24-a1cf-3c881efdf1a8",
       "skill": "meta-batch-slot-6",
       "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json",
-      "tool_use_id": "toolu_01HZbSkHAtYHbAfGFRYJMGJF",
-      "agent_id": "ace7f9cfabbde8465",
+      "tool_use_id": "toolu_01CN7AS9HMjaAePAfeBZM88e",
+      "agent_id": "a1f84df656227f7b1",
       "child_transcript_path": "transcript-child.jsonl",
-      "dispatched_at": "2026-10-18T10:37:53.564Z",
-      "stopped_at": "2026-10-18T10:38:51.374Z"
+      "dispatched_at": "2026-11-25T22:58:50.969Z",
+      "stopped_at": "2026-11-25T23:00:19.967Z"
     }
   ]
 }

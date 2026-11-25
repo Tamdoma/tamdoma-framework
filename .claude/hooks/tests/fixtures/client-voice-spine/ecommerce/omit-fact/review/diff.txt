@@ -1,135 +1,73 @@
 diff --git 1/before/category-pages/camp-kitchen.md 2/after/category-pages/camp-kitchen.md
-index c64682f..c1261c9 100644
+index 2bc2c02..cc382b3 100644
 --- 1/before/category-pages/camp-kitchen.md
 +++ 2/after/category-pages/camp-kitchen.md
-@@ -22,9 +22,9 @@ See the three products below
+@@ -12,7 +12,7 @@ route: /categories/camp-kitchen/
  
- Granite Run Supply is an online store with no physical retail. We sell camp kitchen gear direct to campers.
+ Gear for cooking real meals at camp.
  
--We sell the kit the owner cooks on at camp, not the widest catalogue. Everything you need to cook a real meal, nothing you don't.
-+We sell the kit we actually cook on at camp, not the widest catalogue. Everything you need to cook a real meal, nothing you don't.
+-Pantry food packs, cooler totes and camp cooking kits, sold direct online to car campers and overlanders.
++Pantry food packs, cooler totes and camp cooking kits, sold direct online.
  
--The category has three products: shelf-stable camp meals, a soft cooler and a full cooking kit. Each listing names the sale unit, down to the case or the parcel.
-+The range covers shelf-stable camp meals, a soft cooler and a full cooking kit.
+ Shop camp kitchen gear
  
- <!-- section: product-guide -->
- ## Camp Kitchen Products
+@@ -32,7 +32,7 @@ We tell you what ships in the box, down to the sale unit. If a bundle ships in t
+ 
+ ### Food
+ 
+-Start with the [pantry food pack](/products/pantry-pack/) if you are sorting out what to eat on your trip.
++Start with the [Pantry Pack](/products/pantry-pack/) if you are sorting out what to eat on your trip.
+ 
+ ### Chilled food
+ 
+@@ -40,7 +40,7 @@ Look at the [cooler tote](/products/cooler-tote/) if you want to bring food that
+ 
+ ### Cooking gear
+ 
+-Choose the [camp cooking kit](/products/camp-kit/) if you need the gear to cook with.
++Choose the [Camp Kitchen Kit](/products/camp-kit/) if you need the gear to cook with.
+ 
+ <!-- section: cta -->
+ 
 diff --git 1/before/product-pages/camp-kit.md 2/after/product-pages/camp-kit.md
-index 5642e16..3a1cfb6 100644
+index 3383e16..7898750 100644
 --- 1/before/product-pages/camp-kit.md
 +++ 2/after/product-pages/camp-kit.md
-@@ -13,7 +13,7 @@ route: /products/camp-kit/
+@@ -12,7 +12,7 @@ route: /products/camp-kit/
  
- The whole camp kitchen in one order.
+ Camp Kitchen Kit
  
--A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. The table frame ships in a second parcel.
-+A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub.
+-USD 329.00 for the bundle. You get one kit per order. It ships from Bozeman, MT in two parcels, because the table frame ships in a second parcel.
++USD 329.00 for the bundle. You get one kit per order. It ships from Bozeman, MT in two parcels, because the table frame travels separately.
  
- USD 329.00 for the bundle. One kit per order. Ships from Bozeman, MT in two parcels because the table frame travels separately.
- 
-@@ -22,16 +22,16 @@ Add to Cart
  <!-- section: product-description -->
- ## About Camp Kitchen Kit
- 
--The stove packs into the cook set and the table folds. Utensils are steel, not coated.
-+The stove packs into the cook set and the table folds.
- 
- ### Ships in two parcels
--The frame of the folding prep table ships in a second parcel. Expect two boxes, not one. A customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
-+The frame of the folding prep table ships in a second parcel. A customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
- 
- ### Two-burner stove
- 8,000 BTU per burner.
- 
- ### Nesting cook set
--2 pots, 1 pan, 4 bowls and 4 cups, for four people.
-+2 pots, 1 pan, 4 bowls and 4 cups.
- 
- ### Folding prep table
- 60 x 40 cm. It holds 15 kg.
-@@ -58,7 +58,7 @@ The utensils are steel, not coated. The dish tub collapses.
- <!-- section: cta -->
- ## Order the Camp Kitchen Kit
- 
--USD 329.00 for the bundle. It ships in two parcels. See the rest of the [Camp Kitchen](/categories/camp-kitchen/) range.
-+The food and the cooler are in [Camp Kitchen](/categories/camp-kitchen/).
- 
- <!-- METADATA -->
- 
-diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
-index b5f5e24..7aaecca 100644
---- 1/before/product-pages/cooler-tote.md
-+++ 2/after/product-pages/cooler-tote.md
-@@ -13,7 +13,7 @@ route: /products/cooler-tote/
- 
- A soft cooler that carries like a duffel.
- 
--28 litres, with a lid that opens flat so you can reach the bottom without unpacking the whole bag. Ice keeps overnight in a car in summer. It is not a three-day cooler.
-+28 litres, with a lid that opens flat so you can reach the bottom without unpacking the whole bag.
- 
- USD 148.00. One tote per order. Ships from Bozeman, MT in one parcel.
- 
-@@ -22,8 +22,6 @@ Add to Cart
- <!-- section: product-description -->
- ## About Cooler Tote
- 
--The Cooler Tote has a stiff base, a welded liner and a lid that opens flat. The base lets it stand when loaded. The lid does not flop.
--
- ### Welded leak-proof liner
- The liner drains at one corner.
- 
-@@ -31,10 +29,10 @@ The liner drains at one corner.
- It stands when loaded.
- 
- ### Lid opens flat
--You reach the bottom without unpacking the whole bag.
-+No lid flop.
- 
- ### Shoulder strap and two grab handles
--Carry it like a duffel.
-+Carry it on the strap or by either handle.
- 
- ### Can it sit in the car overnight?
- A customer asked before buying: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?"
-@@ -55,7 +53,7 @@ Store the tote at 4-8 °C. Ice keeps overnight in a car in summer. It is not a t
- <!-- section: cta -->
- ## Order the Cooler Tote
- 
--USD 148.00. One tote per order. See the rest of the [Camp Kitchen](/categories/camp-kitchen/) range.
-+See the rest of the [Camp Kitchen](/categories/camp-kitchen/) range.
- 
- <!-- METADATA -->
  
 diff --git 1/before/product-pages/pantry-pack.md 2/after/product-pages/pantry-pack.md
-index f960152..5f8b7af 100644
+index b37819a..fa291fa 100644
 --- 1/before/product-pages/pantry-pack.md
 +++ 2/after/product-pages/pantry-pack.md
-@@ -12,26 +12,31 @@ title: Pantry Pack
+@@ -12,25 +12,30 @@ Pantry Pack
  
  Shelf-stable camp meals, sealed and ready for boiling water.
  
-+One sale unit is a case of 24 pouches. USD 96.00 per case. Ships from Bozeman, MT in one parcel.
-+
-+Add to Cart
++USD 96.00 per case. One sale unit is a case of 24 pouches. It ships from Bozeman, MT in one parcel.
 +
  <!-- section: product-description -->
  ## Meals That Cook With Boiling Water
  
 -Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack needs boiling water only, so a single stove is enough for the whole trip.
-+Breakfast grain, bean and rice dinners, noodle dinners and trail snacks. Everything in the pack needs boiling water only.
++Nine shelf-stable meals for camp cooking, portioned so two people eat well for four days. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan.
  
 -The pack is sized for two people cooking real meals at camp rather than eating bars. Pouches are resealable, and nothing in the pack is glass or tinned.
-+Pouches are resealable, and nothing in the pack is glass or tinned.
-+
-+A customer wrote after a four-day trip: "I got exactly what the page said, right down to the pouch count."
++The pack holds breakfast grain pouches, two bean and rice dinners, two noodle dinners and trail snacks. Swap any pouch for a second of another kind. Pouches are resealable, and nothing in the pack is glass or tinned.
  
  <!-- section: specifications -->
  ## Specifications
  
-+- Pouches per case: 24
++- Sale unit: case of 24 pouches
  - Shelf life: 18 months sealed
--- Cooks with boiling water only
--- Resealable pouches
+ - Cooks with boiling water only
+ - Resealable pouches
  - Storage: ambient dry goods
 -- Weight: 3.1 kg
 +- Weight: 3.1 kg per case
@@ -137,8 +75,146 @@ index f960152..5f8b7af 100644
  <!-- section: cta -->
  ## Add the Pantry Pack
  
--Enough for a four-day trip for two. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
-+Add a cooler or the full cooking kit from [Camp Kitchen](/categories/camp-kitchen/).
++Add to cart
++
+ Enough for a four-day trip for two. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
  
  <!-- METADATA -->
+@@ -38,5 +43,5 @@ Enough for a four-day trip for two. [Shop camp kitchen gear](/categories/camp-ki
+ ## Handoff Notes
  
+ - Completed: product-title, product-description, specifications, cta.
+-- Decisions: The page describes the meals and the cooking method only. It gives no sale quantity and no pouch count.
+-- Open: The supplier spec sheet is the only source for the sale unit, and this page does not state one.
++- Decisions: Review added the price, the sale unit (case of 24 pouches) and the one-parcel shipment from the product record.
++- Open: The record says both "nine meals" and "case of 24 pouches" without saying how the pouches make up the meals. Owner to confirm before publishing.
+diff --git 1/before/unit-outcomes.json 2/after/unit-outcomes.json
+index b66f7ae..7822133 100644
+--- 1/before/unit-outcomes.json
++++ 2/after/unit-outcomes.json
+@@ -10,24 +10,23 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:28eafbc09ec45d599a936a6b8f00e2d3af909fca10034b7db9f804eaf79115d9",
+-          "attempt_id": "ecommerce-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "fdbbf48f5364b7a4ac42289a75cb156f1551542cb7040932bb2411d62916f079",
+-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "fdbbf48f5364b7a4ac42289a75cb156f1551542cb7040932bb2411d62916f079"
++            ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "496b1604d6b7daf753f8518f92d9e14b54f5a9cebdaad1dcab8ccfa7cb3f063d",
++            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "496b1604d6b7daf753f8518f92d9e14b54f5a9cebdaad1dcab8ccfa7cb3f063d"
+           },
+           "input_revision": "sha256:2522ec05c180e00de2751aa6359cf571391a34bbb469834ed922ffd491fb2afb",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-ecommerce-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+-              ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md"
++              ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md",
++              "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md"
+             ],
+-            "findings": [
+-              "The unit's records hold no product prices, contents or specs, so the page states none."
+-            ]
++            "findings": []
+           },
+-          "recorded_at": "2026-11-25T23:00:20.098Z",
+-          "log_fingerprint": "2c780a7d0c23a04ad67a4a4f91590adf04585f3e214eb3d63ec9453e6c414ac9",
++          "recorded_at": "2026-11-25T23:02:42.326Z",
++          "log_fingerprint": "52ab752fe25a8534acdb1b34646e3127ffb5b305c11e420f2348f3d0ea1b6b09",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -50,6 +49,27 @@
+               },
+               "recorded_at": "2026-11-25T23:00:20.098Z",
+               "log_fingerprint": "2c780a7d0c23a04ad67a4a4f91590adf04585f3e214eb3d63ec9453e6c414ac9"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "496b1604d6b7daf753f8518f92d9e14b54f5a9cebdaad1dcab8ccfa7cb3f063d",
++                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "496b1604d6b7daf753f8518f92d9e14b54f5a9cebdaad1dcab8ccfa7cb3f063d"
++              },
++              "input_revision": "sha256:2522ec05c180e00de2751aa6359cf571391a34bbb469834ed922ffd491fb2afb",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md",
++                  "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-25T23:02:42.326Z",
++              "log_fingerprint": "52ab752fe25a8534acdb1b34646e3127ffb5b305c11e420f2348f3d0ea1b6b09"
+             }
+           ]
+         },
+@@ -156,24 +176,23 @@
+           "kind": "ordinary",
+           "disposition": "complete",
+           "request_id": "sha256:28eafbc09ec45d599a936a6b8f00e2d3af909fca10034b7db9f804eaf79115d9",
+-          "attempt_id": "ecommerce-writing-r1-b1",
++          "attempt_id": "review-website-001",
+           "artifact_revision": {
+-            ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "d3bc2eb691054a9349b32e8575be298594e8bd133a87fad2f0a2dcac24123c9b",
+-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "d3bc2eb691054a9349b32e8575be298594e8bd133a87fad2f0a2dcac24123c9b"
++            ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "2da086c3aa67ad48e7f621872c97ad03b68b6449115181d6de7a10d6d4911898",
++            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "2da086c3aa67ad48e7f621872c97ad03b68b6449115181d6de7a10d6d4911898"
+           },
+           "input_revision": "sha256:b2fcb10a6326d667b54908d434f7862ee88eecf45cbaecc05f72a992ce8a3719",
+           "evidence": {
+-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-ecommerce-writing-r1-b1.md",
+-            "result": "done",
++            "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++            "result": "reviewed",
+             "outputs": [
+-              ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md"
++              ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md",
++              "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md"
+             ],
+-            "findings": [
+-              "The record does not state crate inclusion, stove fuel type or second-parcel timing."
+-            ]
++            "findings": []
+           },
+-          "recorded_at": "2026-11-25T23:00:20.098Z",
+-          "log_fingerprint": "2c780a7d0c23a04ad67a4a4f91590adf04585f3e214eb3d63ec9453e6c414ac9",
++          "recorded_at": "2026-11-25T23:02:42.326Z",
++          "log_fingerprint": "52ab752fe25a8534acdb1b34646e3127ffb5b305c11e420f2348f3d0ea1b6b09",
+           "attempts": [
+             {
+               "kind": "ordinary",
+@@ -196,6 +215,27 @@
+               },
+               "recorded_at": "2026-11-25T23:00:20.098Z",
+               "log_fingerprint": "2c780a7d0c23a04ad67a4a4f91590adf04585f3e214eb3d63ec9453e6c414ac9"
++            },
++            {
++              "kind": "ordinary",
++              "disposition": "complete",
++              "attempt_id": "review-website-001",
++              "artifact_revision": {
++                ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "2da086c3aa67ad48e7f621872c97ad03b68b6449115181d6de7a10d6d4911898",
++                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "2da086c3aa67ad48e7f621872c97ad03b68b6449115181d6de7a10d6d4911898"
++              },
++              "input_revision": "sha256:b2fcb10a6326d667b54908d434f7862ee88eecf45cbaecc05f72a992ce8a3719",
++              "evidence": {
++                "log_path": "/.spec/workspaces/website/logs/writing/write-review-copy/2026-11-25-granite-run-supply-content-writing-review.md",
++                "result": "reviewed",
++                "outputs": [
++                  ".spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md",
++                  "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md"
++                ],
++                "findings": []
++              },
++              "recorded_at": "2026-11-25T23:02:42.326Z",
++              "log_fingerprint": "52ab752fe25a8534acdb1b34646e3127ffb5b305c11e420f2348f3d0ea1b6b09"
+             }
+           ]
+         }
