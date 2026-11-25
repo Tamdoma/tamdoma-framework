@@ -266,21 +266,7 @@ export function finalBodyFor(
   return { final_body: '\n' + linked.body.trimStart(), refusal: linked.refusal };
 }
 
-export function main(args: string[]): number {
-  const [briefPath, bodyPath] = args;
-  if (briefPath === undefined || bodyPath === undefined || args.length !== 2) {
-    process.stderr.write('usage: assemble-page.ts <brief_path> <body_path>\n');
-    return 2;
-  }
-  try {
-    return assemble(briefPath, bodyPath);
-  } catch (error) {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
-    return 1;
-  }
-}
-
-function assemble(briefPath: string, bodyPath: string): number {
+function readBriefForBody(briefPath: string, bodyPath: string): Brief {
   if (!existsSync(briefPath)) fail('INPUT_MISSING: brief ' + briefPath);
   if (!existsSync(bodyPath)) fail('INPUT_MISSING: body ' + bodyPath);
 
@@ -290,6 +276,54 @@ function assemble(briefPath: string, bodyPath: string): number {
   }
   const brief = rawBrief as unknown as Brief;
   assertCanonicalPageKind(brief.page_kind);
+  return brief;
+}
+
+function prepareBodyLink(
+  clientLink: ClientLink | undefined,
+  draft: Pick<EvidenceDraft, 'client_anchor_text' | 'refusals'>,
+): { effectiveLink: ClientLink | undefined; draftRefusals: Refusal[] } {
+  const draftRefusals: Refusal[] = Array.isArray(draft.refusals) ? draft.refusals : [];
+  const clientLinkRefused: boolean = clientLink !== undefined && draftRefusals.some(
+    (refusal) => refusal.planned_target_url === clientLink.url
+  );
+  const effectiveLink: ClientLink | undefined =
+    clientLink !== undefined && clientLink.position === 'body' && !clientLinkRefused
+      ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
+      : undefined;
+  return { effectiveLink, draftRefusals };
+}
+
+function printFinalBodyHash(briefPath: string, bodyPath: string, evidencePath: string): number {
+  const brief: Brief = readBriefForBody(briefPath, bodyPath);
+  const sessionBody: string = readFileSync(bodyPath, 'utf8');
+  const draft = readJson(evidencePath, 'evidence draft') as Pick<EvidenceDraft, 'client_anchor_text' | 'refusals'>;
+  const { effectiveLink } = prepareBodyLink(brief.client_link, draft);
+  const swapRepair: boolean = swapContexts(brief.update, brief.slug).length > 0;
+  const { final_body, refusal } = finalBodyFor(planPageFor(brief, effectiveLink), sessionBody, swapRepair);
+  if (refusal !== null) fail('NO_NATURAL_HOST: ' + brief.slug + ': ' + refusal.planned_target_url);
+  process.stdout.write(JSON.stringify({ final_body, hash: sha256(final_body) }));
+  return 0;
+}
+
+export function main(args: string[]): number {
+  try {
+    if (args[0] === 'hash-final-body' && args.length === 4) {
+      return printFinalBodyHash(args[1], args[2], args[3]);
+    }
+    if (args[0] !== 'hash-final-body' && args.length === 2) {
+      return assemble(args[0], args[1]);
+    }
+    process.stderr.write('usage: assemble-page.ts <brief_path> <body_path> | hash-final-body <brief_path> <body_path> <evidence_path>\n');
+    return 2;
+  } catch (error) {
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+    return 1;
+  }
+}
+
+function assemble(briefPath: string, bodyPath: string): number {
+  const brief: Brief = readBriefForBody(briefPath, bodyPath);
 
   // The brief lives under <site>/04-content/briefs/, repairs one level deeper
   // at briefs/repairs/; find the 04-content ancestor either way.
@@ -438,31 +472,18 @@ function assemble(briefPath: string, bodyPath: string): number {
   if (clientUrl === undefined) {
     fail('BRIEF_CLIENT_URL_MISSING: ' + slug + ': brief carries neither client_link.url nor client_url');
   }
-  const draftRefusals = Array.isArray(draft.refusals) ? draft.refusals : [];
   const clientLink = brief.client_link;
-  const clientLinkRefused = clientLink !== undefined && draftRefusals.some(
-    (refusal) => refusal.planned_target_url === clientLink.url
-  );
-  const effectiveLink: ClientLink | undefined =
-    clientLink !== undefined && clientLink.position === 'body' && !clientLinkRefused
-      ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
-      : undefined;
+  const { effectiveLink, draftRefusals } = prepareBodyLink(clientLink, draft);
   const swaps = swapContexts(update, slug);
   const swappedUrl = (url: string): string => swaps.reduce(
     (current: string, swap): string => current === swap.replaceUrl ? swap.dilutorUrl : current,
     url
   );
-  const planPage: LinkPlanPage = {
-    slug,
-    page_kind: brief.page_kind,
-    ...(effectiveLink === undefined ? {} : { client_link: effectiveLink }),
-    cross_links: [],
-  };
   let finalBody = '\n' + sessionBody.trimStart();
   let injectionRefusal: Refusal | null | undefined;
   let linkedBody = finalBody;
   try {
-    const result = finalBodyFor(planPage, sessionBody, swaps.length > 0);
+    const result = finalBodyFor(planPageFor(brief, effectiveLink), sessionBody, swaps.length > 0);
     injectionRefusal = result.refusal;
     linkedBody = result.final_body;
     if (result.refusal !== null) {
@@ -617,7 +638,7 @@ function assemble(briefPath: string, bodyPath: string): number {
       } else {
         const written = serializeMarkdownDocument({ slug }, finalBody);
         for (const failure of runReviewPageChecks(
-          planPageFor(brief),
+          planPageFor(brief, clientLink),
           written,
           {
             geography: brief.provider_context,
@@ -754,11 +775,11 @@ function assemble(briefPath: string, bodyPath: string): number {
   return 0;
 }
 
-function planPageFor(brief: Brief): LinkPlanPage {
+function planPageFor(brief: Brief, clientLink: ClientLink | undefined): LinkPlanPage {
   return {
     slug: brief.slug,
     page_kind: brief.page_kind,
-    ...(brief.client_link === undefined ? {} : { client_link: brief.client_link }),
+    ...(clientLink === undefined ? {} : { client_link: clientLink }),
     cross_links: [],
   };
 }

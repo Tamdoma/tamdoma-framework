@@ -2972,3 +2972,127 @@ describe('internal links must be sitemap routes exactly', () => {
     expect(res.stdout).toContain('link_target_not_route: /contact/ -> /contact');
   });
 });
+
+// render-evidence-contract criterion 3: the committed hash command prints the
+// hash assembly accepts in both modes — draft (client link re-injected,
+// client_anchor_text honored) and swap repair (published body hashed as is).
+// Acceptance is the real assembly run: the draft written with the command's
+// printed hash passes the hash gate assemble() enforces.
+describe('hash-final-body command prints the hash assembly accepts', () => {
+  function hashRun(fx: Fixture): { final_body: string; hash: string } {
+    const proc = Bun.spawnSync({
+      cmd: [process.execPath, ASSEMBLE, 'hash-final-body', fx.briefPath, fx.bodyPath, fx.evidencePath],
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const out = { exit: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+    expect(out.exit, 'hash command failed: ' + out.stderr).toBe(0);
+    return JSON.parse(out.stdout) as { final_body: string; hash: string };
+  }
+
+  function draftWithHash(fx: Fixture, finalBody: string, hash: string, overrides: Record<string, unknown> = {}): void {
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: hash,
+      anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+      ...overrides,
+    });
+  }
+
+  test('draft mode: a rephrased partial_match anchor honors client_anchor_text and assembly accepts', async () => {
+    const fx = makeSite();
+    const PHRASED = 'this Tucson plumbing crew';
+    const brief = baseBrief({ client_link: { ...CLIENT, anchor_type: 'partial_match', position: 'body' }, dilutors: [] });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
+    write(fx.bodyPath, body);
+    writeJson(fx.evidencePath, { client_anchor_text: PHRASED });
+    const printed = hashRun(fx);
+    expect(printed.final_body).toContain('[' + PHRASED + '](' + CLIENT.url + ')');
+    expect(printed.final_body).not.toContain(CLIENT.anchor_text);
+    draftWithHash(fx, printed.final_body, printed.hash, { client_anchor_text: PHRASED });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + printed.hash);
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).toContain('[' + PHRASED + '](' + CLIENT.url + ')');
+  });
+
+  test('draft mode: a refusal recorded before hashing omits the body link', async () => {
+    const fx = makeSite();
+    const body = 'Cold mornings strain old pipe joints.\n';
+    write(fx.bodyPath, body);
+    writeJson(fx.briefPath, baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] }));
+    const refusals = [{
+      page_slug: SLUG,
+      planned_anchor: CLIENT.anchor_text,
+      planned_position: 'body',
+      planned_target_url: CLIENT.url,
+      reason: 'no_natural_host',
+      candidate_section_excerpt: '',
+      probe_response: null,
+      weaver_recommended_action: 'Choose another page.',
+    }];
+    writeJson(fx.evidencePath, { refusals });
+    const printed = hashRun(fx);
+    expect(printed.final_body).toBe('\n' + body);
+    draftWithHash(fx, printed.final_body, printed.hash, { refusals });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + printed.hash);
+  });
+
+  test('swap repair mode: the published body is hashed as is and assembly accepts', async () => {
+    const OLD_URL = 'https://old.example/guide';
+    const NEW_URL = 'https://new.example/guide';
+    const published = [
+      'Hard water shortens heater life.',
+      '',
+      'See [Old Guide](' + OLD_URL + ') for the checklist, or ask [Client Home](' + CLIENT.url + ').',
+      '',
+      'Crews document each valve.',
+      '',
+    ].join('\n');
+    const repaired = published.replace('[Old Guide](' + OLD_URL + ')', '[Fresh Guide](' + NEW_URL + ')');
+    const fx = makeSite();
+    write(fx.pagePath, serializeMarkdownDocument({
+      slug: SLUG, kind: 'article', _schema_version: '2.0.0', title: 'Pipes',
+      meta_description: 'Notes.', schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + SLUG, _weaver_seed: 'seedabc', _weaver_skill_version: '0.1.0', _weave_run_id: 'run-9',
+    }, published));
+    const brief = baseBrief({
+      client_link: { ...CLIENT, position: 'body' },
+      dilutors: [{ url: OLD_URL, title: 'Old Guide' }],
+      update: {
+        cycle_id: 'cycle-1',
+        bound_body_sha256: null,
+        ideas: [
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'd1', replace_url: OLD_URL, candidate_urls: [NEW_URL] },
+            outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW_URL },
+            planned_slug: null,
+          },
+        ],
+      },
+    });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, repaired);
+    writeJson(fx.evidencePath, {});
+    const printed = hashRun(fx);
+    // Swap mode: nothing is injected — the published body is the final body
+    // verbatim apart from the canonical leading newline.
+    expect(printed.final_body).toBe('\n' + repaired);
+    expect(printed.final_body).toContain('[Client Home](' + CLIENT.url + ')');
+    expect(printed.final_body).toContain('[Fresh Guide](' + NEW_URL + ')');
+    draftWithHash(fx, printed.final_body, printed.hash, { applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }] });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + printed.hash);
+  });
+});

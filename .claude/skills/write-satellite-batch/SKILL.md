@@ -71,29 +71,31 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Then per unit**, until every unit is resolved:
 
-- Page unit (any `unit_type` that is not `dilutor_choice`): compose the body per its injected subroutine and the brief at `spec_path` — new prose for create, edit the existing page body at `path` applying every `update`-block idea for review, or resolve every string in `repair.items` for repair. When the brief's `client_link.position` is `body`, emit exactly one `[[BODY_LINK_HOST]]` sentinel where the writing brief's client-link rule allows. When the injected subroutine says the kind never hosts a body link, record a refusal in the evidence draft instead of omitting silently — then Write it to `<site>/04-content/bodies/<slug>.body.md`, where `<site>/04-content` is the ancestor directory of the brief's `briefs/` and `<slug>` is the brief basename without `.json`. Write the evidence draft to the unit's `evidence_path`: `meta_description`, `applied_ideas`, one anchor judgment for every link the final body will carry — an injected client link when the brief carries a body `client_link`, plus the writer's dilutor links — `claim_bindings` covering every printed dossier number (each `{claim, provider, dossier_ref: {kind, key}, source_url, observed_at}`; `dossier_ref.key` is the fact claim text for `kind: "fact"`, the literal kind string for `google_rating`, `google_review_count`, or the ranking criterion name for `ranking_evidence` — assembly fails `claim_binding_unknown_fact` on any other key), and `anchor_judgments_body_sha256`, the sha256 of that final body. The final body is the assembled form: run this with the unit's `evidence_path` as the third argument — the draft must exist at that point, carrying `client_anchor_text` when you rephrased a `partial_match` link:
+- Page unit (not `dilutor_choice`, `chrome`, or `display`): write new prose for create, start from the published body at `path` and apply every idea in the brief's `update` block for review, or resolve every item in `repair.items` for repair. Follow the injected page subroutine and the brief at `spec_path`.
 
-```bash
-ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const body=readFileSync(process.argv[2],"utf8");const d=JSON.parse(readFileSync(process.argv[3],"utf8"));const cl=b.client_link?{...b.client_link,anchor_text:m.effectiveClientAnchor(b.client_link,d.client_anchor_text)}:undefined;const p={slug:b.slug,page_kind:b.page_kind,cross_links:[],...(cl?{client_link:cl}:{})};const l=m.injectClientLink(body,p);const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},l.body)).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path> <evidence_path>
-```
+  In draft form, when the brief's `client_link.position` is `body`, place exactly one `[[BODY_LINK_HOST]]` sentinel where the writing brief's client-link rule allows it. If the injected subroutine says this kind never hosts a body link, record a refusal. Leave no sentinel for a refused link. For swap repairs, edit the already-published Markdown body without conversion or sentinels.
 
-  A brief without `client_link` injects nothing — no crash, no client link in `final_body`. Swap repair units — a `repair` whose items carry `dilutor_swap_pending` — work on the published body and inject nothing: hash that body as-is with this variant instead. The command above re-injects a brief's body client link and miscounts dilutor placeholders on an already-linked page, so it crashes on `DILUTOR_COUNT_MISMATCH`.
+  Write the working body to `<site>/04-content/bodies/<slug>.body.md`, using the brief's `slug` and its `04-content` ancestor. Use that file as `body_path` for both commands below, not the published page at `path`.
 
-```bash
-ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},readFileSync(process.argv[2],"utf8"))).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path>
-```
-
-  Then run assembly from the repo root:
-
-```bash
-bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <spec_path> <body_path>
-```
-
-  Assembly stamps `generation` (source, body_sha256, the spec path relative to `04-content` as `brief`, plus session_id/tool_use_id copied from a draft that already carries them) into the assembled `evidence/<slug>.json` and `finalize-network` halts `EVIDENCE_UNSTAMPED` before any write on any evidence without it. Never rewrite `evidence/` or `pages/` output after `ASSEMBLY_OK`: change the body or draft and rerun `assemble-page.ts`.
-
-  `ASSEMBLY_OK` writes the page and final evidence. `ASSEMBLY_FINDING` lines name the kind and paragraph: rewrite the flagged paragraph or evidence draft in-session and rerun until clean. A `body_h1` finding is resolved by deleting the named heading line — the hero prints the planned title — then rerunning assembly. A genuinely unfixable finding is recorded as a refusal entry in the evidence draft and rerun once; if it still fails, log the unit failed and continue. Assembly and this loop never touch `link-plan.json` or `dilutors.json`.
+  Write or update the draft at the unit's `evidence_path` per the injected `## Evidence draft fields` section. Include any revised `client_anchor_text` or refusal before hashing. The draft can omit the judgments and their hash until the command returns.
 
   A repair unit whose brief carries `topic_facts` and `topic_bindings` re-judges each fact the body states against its `topic_facts` excerpt record and writes the evidence draft's `topic_bindings` so it matches the repaired body.
+
+  From the repo root, run:
+
+  ```bash
+  bun .claude/skills/write-satellite-content/scripts/assemble-page.ts hash-final-body <spec_path> <body_path> <evidence_path>
+  ```
+
+  The command uses the brief to select draft or swap mode. It injects a body client link only for a draft that calls for one and has not refused it. Judge every link in the returned `final_body`. Write those judgments and the returned `hash` (as `anchor_judgments_body_sha256`) to complete the draft before running assembly:
+
+  ```bash
+  bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <spec_path> <body_path>
+  ```
+
+  `ASSEMBLY_OK` writes the page and stamps the final evidence. Never edit the final `evidence/` or `pages/` output directly after `ASSEMBLY_OK`. To make a change, revise the working body or evidence draft and rerun this loop.
+
+  `ASSEMBLY_FINDING` lines name the kind and paragraph. Rewrite the flagged paragraph or evidence draft in-session and rerun until clean. For `body_h1`, delete the named heading line because the hero prints the planned title. If a finding is genuinely unfixable, record a refusal in the draft and retry once. If it still fails, log the unit failed and continue. After any body edit or change to a link input, including a new refusal, rerun the hash command and refresh the judgments and hash before retrying assembly. Assembly and this loop never touch `link-plan.json` or `dilutors.json`.
 
 - `chrome` repair unit: rewrite only the named site's `chrome.json` per its injected subroutine; run no assembly and write no page body or evidence draft.
 - `display` repair unit: rewrite only the named `home-display.json` per its injected subroutine; run no assembly and write no page body or evidence draft.

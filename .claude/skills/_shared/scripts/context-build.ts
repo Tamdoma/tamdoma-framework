@@ -13,6 +13,7 @@ import { REPAIR_OWNERS, PAGE_REPAIR_KINDS } from './gate-repairs';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
 import { phaseRouteForSkill } from '../../../hooks/infrastructure/phase-actor';
 import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
+import { renderEvidenceDraftContract } from './evidence-draft-contract';
 import { SITE_PACKAGE_RULES } from '../libraries/site-design';
 import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
 
@@ -407,6 +408,16 @@ export const buildContext = (args: {
         }
       }
     }
+  }
+
+  // Stale dilutor choices are repaired as links, but never write page evidence.
+  if (batch && skillName === 'write-satellite-batch' && handoff.work!.items!.some((item): boolean =>
+    item.unit_type !== 'dilutor_choice' &&
+    (deriveUnitMode(item) !== 'repair' || PAGE_REPAIR_KINDS.has(item.repair!.kind!)),
+  )) {
+    const schemaFile: string = join(emitDir, 'data', 'page-evidence.schema.json');
+    if (!existsSync(schemaFile)) return fail(`evidence contract schema missing: ${schemaFile}`);
+    sections.push(`## Evidence draft fields\n\n${renderEvidenceDraftContract(schemaFile)}\n`);
   }
 
   // Chrome writers get the instruction file: prep's selected phase doc, or a
