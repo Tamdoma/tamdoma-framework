@@ -3,17 +3,15 @@
  *
  * Replays the committed selected-page rewrite recording under
  * fixtures/client-voice-spine/website/rewrite/ (scripts/capture-website.ts
- * --case rewrite): a create run of the writer and extraction lanes, the
- * saved-source edits, then a rewrite of sports-injury and summit through both
- * lanes, with sha256 snapshots before and after. Between the writer sync and
- * the extraction rewrite the driver takes a post-sync snapshot, plants one
- * sentence from untouched pelvic-floor into selected sports-injury
- * (plants.json), and runs the write-review-copy route website review on the
- * writer dispatch set. The create half's extracted JSON carries a FIXTURE
- * finalize write-back (image-prop-wiring Step 5), and the rewrite syncs use
- * --units. The real batch-lane runs on
- * the recorded state in a temp repo. Only tokens and hashes are checked; no
- * prose is judged. A missing recording file fails the case.
+ * --case rewrite): a create run of the writer lane, the saved-source edits,
+ * then a rewrite of sports-injury and summit through the writer lane with
+ * sync --units, with sha256 snapshots before and after. After the writer sync
+ * the driver takes a post-sync snapshot, plants one sentence from untouched
+ * pelvic-floor into selected sports-injury (plants.json), and runs the
+ * write-review-copy route website review on the writer dispatch set. The real
+ * batch-lane runs on the recorded state in a temp repo. Only tokens and
+ * hashes are checked; no prose is judged. A missing recording file fails the
+ * case.
  */
 
 import * as fs from 'fs';
@@ -36,10 +34,8 @@ const REVIEW_SKILL = 'write-review-copy';
 const VALIDATE_HANDOFF: string = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 const FIND_REPEATS: string = path.join(repoRoot, '.claude/skills/test-verify/scripts/find-repeated-passages.ts');
 const WS_REL = '.spec/workspaces/website';
-const SITE_REL = 'website/hollow-brook-site';
 const CONTENT_REL = WS_REL + '/deliverables/writing/pages/hollow-brook';
 const SPEC_DIR_REL = WS_REL + '/context/writing/hollow-brook/unit-specs';
-const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/hollow-brook/_content-batch-assignments.yaml';
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const SPORTS_INJURY_ROUTE = '/services/sports-injury/';
 const REWRITE_PREP_RUN = 'website-rewrite-prep-002';
@@ -48,9 +44,6 @@ const TOKENS: Record<string, string> = { [SPORTS_INJURY_ROUTE]: 'Maple Street Ru
 interface Item { unit_id: string; path: string; spec_path: string; source_paths?: string[] }
 interface BatchHandoff { work: { items: Item[] }; outputs: { log_path: string } }
 interface WriterUnit { unit_id: string; path: string; spec_path: string; route: string }
-interface ExtractUnit { unit_id: string; path: string; spec_path: string; status: string }
-interface FinalizedEntry { images?: unknown[]; image?: unknown }
-interface ExtractedPage { hero?: FinalizedEntry; sections?: Record<string, FinalizedEntry> }
 interface Meta { sessions: { label: string; skill: string; handoff_rel: string }[] }
 interface ReviewHandoff { route: string; inputs: Record<string, unknown>; outputs: { log_path: string } }
 interface Plant { unit: string; source_unit: string; section: string; sentence: string }
@@ -70,11 +63,10 @@ function recorded(...rel: string[]): string {
   return file;
 }
 
-// A consumer-relative path inside the recording: the workspace tree sits under
-// artifacts/workspaces/website, the extraction site under artifacts/site.
+// A consumer-relative path inside the recording: the workspace tree sits
+// under artifacts/workspaces/website.
 function recordedRel(rel: string): string {
   if (rel.startsWith(WS_REL + '/')) return recorded('artifacts/workspaces/website', rel.slice(WS_REL.length + 1));
-  if (rel.startsWith(SITE_REL + '/')) return recorded('artifacts/site', rel.slice(SITE_REL.length + 1));
   throw new Error('no recorded location for ' + rel);
 }
 
@@ -91,9 +83,6 @@ function handoffItems(pattern: RegExp): Item[] {
 const byUnit = (items: readonly Item[]): Item[] => [...items].sort((a, b) => a.unit_id.localeCompare(b.unit_id));
 const sha256 = (file: string): string => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
-// Astro escapes & < > " ' in rendered text.
-const unescapeHtml = (html: string): string =>
-  html.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const pageTypeOf = (text: string): string => {
   const match = /^page_type:\s*"?([^"\n]+)"?\s*$/m.exec(text);
   if (match === null) throw new Error('page has no page_type frontmatter');
@@ -115,7 +104,6 @@ const stepIndex = (label: string): number => {
 const plant = (): Plant => readJson<Plant>(recorded('plants.json'));
 const hashes = (name: string): Hashes => readJson<Hashes>(recorded('hashes-' + name + '.json'));
 const writerUnits = (): WriterUnit[] => loadYamlFile<{ units: WriterUnit[] }>(recordedRel(CONTENT_REL + '/manifest.yaml')).units;
-const extractUnits = (): ExtractUnit[] => loadYamlFile<{ units: ExtractUnit[] }>(recordedRel(SITE_REL + '/manifest.yaml')).units;
 // The writer unit id at a route: the recording's prep picked the ids, the IA fixes the routes.
 const idAt = (route: string): string => {
   const ids: string[] = writerUnits().filter((u) => u.route === route).map((u) => u.unit_id);
@@ -125,14 +113,6 @@ const idAt = (route: string): string => {
 const rewriteIds = (): string[] => Object.keys(TOKENS).map(idAt);
 const pageRel = (unit: WriterUnit): string => CONTENT_REL + '/' + unit.path;
 const specRel = (unit: WriterUnit): string => unit.spec_path.slice(1);
-const dataRel = (unit: ExtractUnit): string => SITE_REL + '/' + unit.path;
-// src/data/<family>/<slug>.json renders at dist/<family>/<slug>/index.html.
-const htmlRel = (unit: ExtractUnit): string => SITE_REL + '/dist/' + unit.path.replace(/^src\/data\//, '').replace(/\.json$/, '') + '/index.html';
-const extractFor = (writer: WriterUnit): ExtractUnit => {
-  const unit = extractUnits().find((u) => u.spec_path === '/' + pageRel(writer));
-  if (unit === undefined) throw new Error('no extraction row has spec_path /' + pageRel(writer));
-  return unit;
-};
 
 function expectSameHash(rel: string): void {
   const before: Hashes = hashes('before');
@@ -145,7 +125,7 @@ describe('rewrite recording: every session', () => {
     const meta: Meta = readJson<Meta>(recorded('meta.json'));
     const dirs: string[] = sessionDirs(REC);
     expect(dirs.length).toBe(meta.sessions.length);
-    expect(meta.sessions.map((s) => s.label)).toEqual(expect.arrayContaining(['prep', 'write-1', 'extract-1', 'rewrite-prep', 'rewrite-1', 'review', 'extract-rewrite-1']));
+    expect(meta.sessions.map((s) => s.label)).toEqual(expect.arrayContaining(['prep', 'write-1', 'rewrite-prep', 'rewrite-1', 'review']));
     for (const [index, dir] of dirs.entries()) {
       const rec = sessionAt(REC, dir);
       expect(rec.session.dispatches.length, dir).toBe(1);
@@ -281,7 +261,6 @@ describe('rewrite recording: specs, worker log and outputs', () => {
     for (const unit of others) expectSameHash(specRel(unit));
     expectSameHash(SPEC_DIR_REL + '/internal-links.yaml');
     expectSameHash(SPEC_DIR_REL + '/_batch-assignments.yaml');
-    expectSameHash(EXTRACT_ASSIGNMENTS_REL);
   });
 
   test('c4: rewrite items deep-equal the create items for the same units', () => {
@@ -290,59 +269,15 @@ describe('rewrite recording: specs, worker log and outputs', () => {
     expect(rewriteItems).toEqual(byUnit(create.filter((item) => rewriteIds().includes(item.unit_id))));
   });
 
-  test('c5: each saved token appears in its spec, page, extracted JSON and rendered HTML', () => {
+  test('c5: each saved token appears in its spec and page', () => {
     for (const unit of writerUnits().filter((u) => rewriteIds().includes(u.unit_id))) {
       const token: string = TOKENS[unit.route];
-      const extract: ExtractUnit = extractFor(unit);
-      for (const rel of [specRel(unit), pageRel(unit), dataRel(extract), htmlRel(extract)]) {
+      for (const rel of [specRel(unit), pageRel(unit)]) {
         expect(fs.readFileSync(recordedRel(rel), 'utf8'), rel).toContain(token);
       }
     }
   });
 
-  test('c5: the 2 rewritten JSON files differ from the create snapshot and the 4 untouched JSON and HTML files are identical', () => {
-    const rewrittenPages: string[] = writerUnits().filter((u) => rewriteIds().includes(u.unit_id)).map((u) => '/' + pageRel(u));
-    const rewritten: ExtractUnit[] = extractUnits().filter((u) => rewrittenPages.includes(u.spec_path));
-    const untouched: ExtractUnit[] = extractUnits().filter((u) => !rewrittenPages.includes(u.spec_path));
-    expect(rewritten.length).toBe(2);
-    expect(untouched.length).toBe(4);
-    for (const unit of rewritten) {
-      expect(hashes('before')[dataRel(unit)], dataRel(unit)).toBeString();
-      expect(hashes('after')[dataRel(unit)], dataRel(unit)).not.toBe(hashes('before')[dataRel(unit)]);
-    }
-    for (const unit of untouched) {
-      expectSameHash(dataRel(unit));
-      expectSameHash(htmlRel(unit));
-    }
-  });
-
-  test('c6: the rewrite extraction sync --units on finalized JSON leaves all 6 extraction rows complete', () => {
-    const rewrittenPages: string[] = writerUnits().filter((u) => rewriteIds().includes(u.unit_id)).map((u) => '/' + pageRel(u));
-    const selected: string[] = extractUnits().filter((u) => rewrittenPages.includes(u.spec_path)).map((u) => u.unit_id);
-    const steps: ScriptStep[] = readJson<ScriptStep[]>(recorded('scripts.json'));
-    const sync = steps.find((step) => step.label === 'batch-lane sync extract rewrite');
-    expect(sync, 'scripts.json has the rewrite extraction sync').toBeDefined();
-    const argv: string[] = sync?.argv ?? [];
-    expect(argv, 'extraction sync is scoped').toContain('--units');
-    expect((argv[argv.indexOf('--units') + 1] ?? '').split(',').sort()).toEqual([...selected].sort());
-    expect(sync?.stdout.trim()).toBe('6 complete');
-    const units: ExtractUnit[] = extractUnits();
-    expect(units.length).toBe(6);
-    for (const unit of units) expect(unit.status, unit.unit_id).toBe('complete');
-  });
-
-  test('c6: the 4 untouched JSON files carry the finalize images write-back in both snapshots', () => {
-    const rewrittenPages: string[] = writerUnits().filter((u) => rewriteIds().includes(u.unit_id)).map((u) => '/' + pageRel(u));
-    const untouched: ExtractUnit[] = extractUnits().filter((u) => !rewrittenPages.includes(u.spec_path));
-    expect(untouched.length).toBe(4);
-    for (const unit of untouched) {
-      const page: ExtractedPage = readJson<ExtractedPage>(recordedRel(dataRel(unit)));
-      const hero: FinalizedEntry | undefined = page.hero ?? page.sections?.hero;
-      expect(hero?.images, dataRel(unit)).toBeArrayOfSize(1);
-      expect(hero?.image, dataRel(unit)).toEqual(hero?.images?.[0]);
-      expectSameHash(dataRel(unit));
-    }
-  });
 });
 
 // The plant must be a sentence the --units evidence lists, or the review has no
@@ -425,18 +360,15 @@ describe('rewrite recording: copy review step', () => {
     return { code: proc.exitCode ?? -1, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
   }
 
-  test('r1: the review session runs after the writer sync --units and before the extraction rewrite', () => {
+  test('r1: the review session runs after the writer rewrite sessions and its record precedes its check', () => {
     const labels: string[] = readJson<Meta>(recorded('meta.json')).sessions.map((s) => s.label);
     const review: number = labels.indexOf('review');
     const lastWriter: number = labels.reduce((last, label, index) => (/^rewrite-\d+$/.test(label) ? index : last), -1);
-    const firstExtract: number = labels.findIndex((label) => /^extract-rewrite-\d+$/.test(label));
     expect(sessionByLabel('review').skill).toBe(REVIEW_SKILL);
     expect(lastWriter).toBeGreaterThan(-1);
     expect(review).toBeGreaterThan(lastWriter);
-    expect(review).toBeLessThan(firstExtract);
     expect(stepIndex('batch-lane sync rewrite')).toBeLessThan(stepIndex('check-review-edit record'));
     expect(stepIndex('check-review-edit record')).toBeLessThan(stepIndex('check-review-edit check'));
-    expect(stepIndex('check-review-edit check')).toBeLessThan(stepIndex('batch-lane rewrite extract'));
   });
 
   test('r2: the review handoff is route website, carries unit_ids equal to the writer dispatch set and no manifest_path, and validates', () => {
@@ -541,7 +473,7 @@ describe('rewrite recording: copy review step', () => {
     return holders >= 2 && squash(fs.readFileSync(recordedRel(pageRel(target)), 'utf8')).includes(sentence);
   }
 
-  test('r4: the planted sentence from untouched pelvic-floor is gone from sports-injury page, page JSON and rendered HTML', () => {
+  test('r4: the planted sentence from untouched pelvic-floor is gone from the sports-injury page', () => {
     const planted: Plant = plant();
     const target: WriterUnit = writerUnits().find((u) => u.unit_id === planted.unit) as WriterUnit;
     const source: WriterUnit = writerUnits().find((u) => u.unit_id === planted.source_unit) as WriterUnit;
@@ -554,10 +486,7 @@ describe('rewrite recording: copy review step', () => {
     const listed: Candidate[] = reviewEvidence().filter((c) => c.change.some((ch) => ch.unit_id === target.unit_id && squash(ch.text).includes(sentence)));
     expect(listed.length, 'the review ran find-repeated-passages.ts --units and its evidence lists the plant on ' + target.unit_id).toBeGreaterThan(0);
     if (keptSharedLine(planted)) return;
-    const extract: ExtractUnit = extractFor(target);
     expect(squash(fs.readFileSync(recordedRel(pageRel(target)), 'utf8')), 'sports-injury page').not.toContain(sentence);
-    expect(squash(fs.readFileSync(recordedRel(dataRel(extract)), 'utf8')), 'sports-injury page JSON').not.toContain(sentence);
-    expect(squash(unescapeHtml(fs.readFileSync(recordedRel(htmlRel(extract)), 'utf8'))), 'sports-injury HTML').not.toContain(sentence);
   });
 
   test('r5: the review log row removing the plant names an unselected page of the same page_type that holds the sentence', () => {

@@ -26,52 +26,6 @@
     "stdout": "6 complete\n"
   },
   {
-    "label": "batch-lane create extract",
-    "argv": [
-      ".claude/skills/_shared/scripts/batch-lane.ts",
-      "create",
-      "/website/hollow-brook-site/manifest.yaml",
-      "/.spec/workspaces/website/context/development/hollow-brook/_content-batch-assignments.yaml",
-      "/.spec/workspaces/website/orchestrator/handoffs",
-      "website-extract",
-      "1",
-      "/.temp/website-inputs/rewrite/extract-objective.md",
-      "/.spec/workspaces/website/logs/development/dev-extract-batch",
-      "development-data-extraction",
-      "dev-extract-batch"
-    ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-extract-r1-b1.json\n"
-  },
-  {
-    "label": "batch-lane sync extract",
-    "argv": [
-      ".claude/skills/_shared/scripts/batch-lane.ts",
-      "sync",
-      "/website/hollow-brook-site/manifest.yaml"
-    ],
-    "stdout": "6 complete\n"
-  },
-  {
-    "label": "create approved-page-data save",
-    "argv": [
-      ".claude/skills/dev-build-astro/scripts/approved-page-data.js",
-      "save",
-      "--root",
-      "website/hollow-brook-site/src/data"
-    ],
-    "stdout": "saved 6 file(s) to _approved/\n"
-  },
-  {
-    "label": "create render",
-    "argv": [
-      "node_modules/astro/bin/astro.mjs",
-      "build",
-      "--root",
-      "website/hollow-brook-site"
-    ],
-    "stdout": "14:44:01 [types] Generated 59ms\n14:44:01 [build] output: \"static\"\n14:44:01 [build] mode: \"static\"\n14:44:01 [build] directory: <consumer>/website/hollow-brook-site/dist/\n14:44:01 [build] Collecting build info...\n14:44:01 [build] ✓ Completed in 71ms.\n14:44:01 [build] Building static entrypoints...\n14:44:01 [vite] ✓ built in 68ms\n14:44:01 [vite] ✓ built in 23ms\n14:44:01 [build] Rearranging server assets...\n\n generating static routes \n14:44:01   ├─ /locations/summit/index.html (+7ms) \n14:44:01   ├─ /pages/contact/index.html (+1ms) \n14:44:01   ├─ /pages/homepage/index.html (+1ms) \n14:44:01   ├─ /services/pelvic-floor/index.html (+1ms) \n14:44:01   ├─ /services/post-surgical-rehab/index.html (+0ms) \n14:44:01   ├─ /services/sports-injury/index.html (+0ms) \n14:44:01 ✓ Completed in 24ms.\n\n14:44:01 [build] ✓ Completed in 139ms.\n14:44:01 [build] 6 page(s) built in 210ms\n14:44:01 [build] Complete!\n"
-  },
-  {
     "label": "batch-lane rewrite",
     "argv": [
       ".claude/skills/_shared/scripts/batch-lane.ts",
@@ -143,55 +97,5 @@
       "sports-injury,summit"
     ],
     "stdout": ""
-  },
-  {
-    "label": "batch-lane rewrite extract",
-    "argv": [
-      ".claude/skills/_shared/scripts/batch-lane.ts",
-      "rewrite",
-      "/website/hollow-brook-site/manifest.yaml",
-      "/.spec/workspaces/website/context/development/hollow-brook/_content-batch-assignments.yaml",
-      "/.spec/workspaces/website/orchestrator/handoffs",
-      "website-extract",
-      "2",
-      "/.temp/website-inputs/rewrite/extract-objective.md",
-      "/.spec/workspaces/website/logs/development/dev-extract-batch",
-      "development-data-extraction",
-      "dev-extract-batch",
-      "--units",
-      "services-sports-injury,locations-summit"
-    ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-extract-r2-b1.json\n"
-  },
-  {
-    "label": "batch-lane sync extract rewrite",
-    "argv": [
-      ".claude/skills/_shared/scripts/batch-lane.ts",
-      "sync",
-      "/website/hollow-brook-site/manifest.yaml",
-      "--units",
-      "services-sports-injury,locations-summit"
-    ],
-    "stdout": "6 complete\n"
-  },
-  {
-    "label": "rewrite approved-page-data save",
-    "argv": [
-      ".claude/skills/dev-build-astro/scripts/approved-page-data.js",
-      "save",
-      "--root",
-      "website/hollow-brook-site/src/data"
-    ],
-    "stdout": "saved 6 file(s) to _approved/\n"
-  },
-  {
-    "label": "rewrite render",
-    "argv": [
-      "node_modules/astro/bin/astro.mjs",
-      "build",
-      "--root",
-      "website/hollow-brook-site"
-    ],
-    "stdout": "14:50:25 [types] Generated 20ms\n14:50:25 [build] output: \"static\"\n14:50:25 [build] mode: \"static\"\n14:50:25 [build] directory: <consumer>/website/hollow-brook-site/dist/\n14:50:25 [build] Collecting build info...\n14:50:25 [build] ✓ Completed in 31ms.\n14:50:25 [build] Building static entrypoints...\n14:50:25 [vite] ✓ built in 71ms\n14:50:25 [vite] ✓ built in 15ms\n14:50:25 [build] Rearranging server assets...\n\n generating static routes \n14:50:25   ├─ /locations/summit/index.html (+5ms) \n14:50:25   ├─ /pages/contact/index.html (+1ms) \n14:50:25   ├─ /pages/homepage/index.html (+0ms) \n14:50:25   ├─ /services/pelvic-floor/index.html (+0ms) \n14:50:25   ├─ /services/post-surgical-rehab/index.html (+0ms) \n14:50:25   ├─ /services/sports-injury/index.html (+0ms) \n14:50:25 ✓ Completed in 20ms.\n\n14:50:25 [build] ✓ Completed in 125ms.\n14:50:25 [build] 6 page(s) built in 157ms\n14:50:25 [build] Complete!\n"
   }
 ]
