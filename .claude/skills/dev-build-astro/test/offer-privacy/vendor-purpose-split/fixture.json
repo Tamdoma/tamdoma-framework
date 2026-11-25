@@ -26,6 +26,7 @@
         { "name": "cloudflare", "purposes": ["hosting"] }
       ],
       "choice": "shared",
+      "reason": "both policies declare formspark for form delivery and lead notification and cloudflare for hosting, and nothing else",
       "reservedAt": "2026-09-01T09:00:00Z"
     },
     {
@@ -45,6 +46,7 @@
         { "name": "cloudflare", "purposes": ["hosting"] }
       ],
       "choice": "own",
+      "reason": "the offer declares formspark for ad analytics while the shared page declares it for lead notification, so purposes differ",
       "reservedAt": "2026-10-01T09:00:00Z"
     },
     {
@@ -64,13 +66,32 @@
         { "name": "cloudflare", "purposes": ["hosting"] }
       ],
       "choice": "shared",
+      "reason": "despite different wording and a later revision date, both policies declare the same vendors with the same purposes",
       "reservedAt": "2026-11-01T09:00:00Z"
+    },
+    {
+      "slug": "offer-d",
+      "variants": [
+        "a"
+      ],
+      "privacy": {
+        "content": "# Privacy Policy\n\nWe collect your name and address only to book the free inspection. We keep the record for one year."
+      },
+      "vendors": [],
+      "sharedVendors": [
+        { "name": "formspark", "purposes": ["form-delivery", "lead-notification"] },
+        { "name": "cloudflare", "purposes": ["hosting"] }
+      ],
+      "choice": "own",
+      "reason": "the offer policy names no vendor at all while the shared page declares formspark and cloudflare, so the declared processing differs",
+      "reservedAt": "2026-11-15T09:00:00Z"
     }
   ],
   "privacy": {
     "offer-a": "shared",
     "offer-b": "own",
-    "offer-c": "shared"
+    "offer-c": "shared",
+    "offer-d": "own"
   },
   "variantRedirect": {
     "slug": "offer-b",

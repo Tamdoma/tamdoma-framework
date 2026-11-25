@@ -64,6 +64,7 @@ interface OfferLeg {
   vendors: Vendor[];
   sharedVendors: Vendor[];
   choice: 'shared' | 'own';
+  reason: string;
   reservedAt: string;
 }
 
@@ -147,18 +148,22 @@ const formatVendors = (vendors: Vendor[]): string =>
   vendors.map((v) => `${v.name}:${v.purposes.join(',')}`).join(';');
 
 /** Parse one PRIVACY-SPLIT log line into its decision record. */
-function parsePrivacySplitLine(line: string): { slug: string; choice: 'shared' | 'own'; vendors: Vendor[]; sharedVendors: Vendor[] } {
-  const match = line.match(/^PRIVACY-SPLIT (\S+) choice=(\S+) vendors=(\S+) shared_vendors=(\S+)$/);
+function parsePrivacySplitLine(line: string): { slug: string; choice: 'shared' | 'own'; vendors: Vendor[]; sharedVendors: Vendor[]; reason: string } {
+  const match = line.match(/^PRIVACY-SPLIT (\S+) choice=(\S+) vendors=(\S+) shared_vendors=(\S+) reason=(.*)$/);
   assert(match !== null, `unparseable PRIVACY-SPLIT line: ${line}`);
-  const parseList = (raw: string): Vendor[] =>
-    raw.split(';').map((entry) => {
+  const parseList = (raw: string): Vendor[] => {
+    if (raw === 'none') return [];
+    return raw.split(';').map((entry) => {
       const parts = entry.split(':');
       assert(parts.length === 2 && parts[0] !== '' && parts[1] !== '', `unparseable vendor entry: ${entry}`);
       return { name: parts[0]!, purposes: parts[1]!.split(',') };
     });
+  };
   const choice = match[2]!;
   assert(choice === 'shared' || choice === 'own', `PRIVACY-SPLIT choice ${choice} is not shared or own`);
-  return { slug: match[1]!, choice, vendors: parseList(match[3]!), sharedVendors: parseList(match[4]!) };
+  const reason = match[5]!;
+  assert(reason.trim() !== '', 'PRIVACY-SPLIT reason is blank');
+  return { slug: match[1]!, choice, vendors: parseList(match[3]!), sharedVendors: parseList(match[4]!), reason };
 }
 
 /**
@@ -178,12 +183,14 @@ function applyPrivacySplit(projectRoot: string, logDir: string, leg: OfferLeg): 
   assert(typeof offerContent === 'string' && offerContent.trim() !== '', `${leg.slug}: offer privacy data carries no content string`);
   assert(typeof sharedContent === 'string' && sharedContent.trim() !== '', 'shared /privacy page data carries no content string');
 
-  const record = `PRIVACY-SPLIT ${leg.slug} choice=${leg.choice} vendors=${formatVendors(leg.vendors)} shared_vendors=${formatVendors(leg.sharedVendors)}`;
+  const vendorField = (vendors: Vendor[]): string => (vendors.length === 0 ? 'none' : formatVendors(vendors));
+  const record = `PRIVACY-SPLIT ${leg.slug} choice=${leg.choice} vendors=${vendorField(leg.vendors)} shared_vendors=${vendorField(leg.sharedVendors)} reason=${leg.reason}`;
   plant(logDir, 'assembly.log', record + '\n');
   const decision = parsePrivacySplitLine(readFileSync(join(logDir, 'assembly.log'), 'utf8').trimEnd());
   assert(decision.slug === leg.slug, `${leg.slug}: PRIVACY-SPLIT record names ${decision.slug}`);
-  assert(decision.vendors.length > 0, `${leg.slug}: PRIVACY-SPLIT vendors list empty`);
-  assert(decision.sharedVendors.length > 0, `${leg.slug}: PRIVACY-SPLIT shared_vendors list empty`);
+  assert(formatVendors(decision.vendors) === formatVendors(leg.vendors), `${leg.slug}: PRIVACY-SPLIT vendors list did not round-trip`);
+  assert(formatVendors(decision.sharedVendors) === formatVendors(leg.sharedVendors), `${leg.slug}: PRIVACY-SPLIT shared_vendors list did not round-trip`);
+  assert(decision.reason === leg.reason, `${leg.slug}: PRIVACY-SPLIT reason did not round-trip`);
 
   if (decision.choice === 'shared') return 'shared';
 

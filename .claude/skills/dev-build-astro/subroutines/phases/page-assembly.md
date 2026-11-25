@@ -132,12 +132,17 @@ config at `src/offers/<slug>/consent.json` instead of the shared config.
 Record the decision for every offer as one line in `log_path`:
 
 ```
-PRIVACY-SPLIT <slug> choice=<shared|own> vendors=<semicolon-separated name:comma-separated-purposes the offer declares> shared_vendors=<same shape the shared page declares>
+PRIVACY-SPLIT <slug> choice=<shared|own> vendors=<list|none> shared_vendors=<list|none> reason=<why the choice follows from the two declarations>
 ```
 
-Both vendor lists must be present and parse as `<name>:<comma-separated
-purposes>` entries, and the choice must be one of `shared` or `own`; the
-record is the decision evidence downstream verification reads.
+Each vendor list is either semicolon-separated `<name>:<comma-separated
+purposes>` entries or the literal `none` when that policy names no vendor at
+all — a policy without a named vendor is real input, and `none` is its
+honest record, never an invented declaration. `reason` is nonblank free
+text naming what the two policies declare and why the choice follows,
+including the absence of a declaration when that drives the decision. The
+choice must be one of `shared` or `own`. The record keeps the judgment
+auditable in `log_path`; this assembly's validation checklist requires it.
 
 When `offer_slug` is absent, every path and flow in this document applies
 unchanged.
@@ -454,4 +459,4 @@ The batch result also carries one binding per assembled page for `finalize/page-
 - [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
 - [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved provider fields from the unit's `form_keys` row and the rendered form component received one `formspark` object
 - [ ] When `offer_slug` is bound, every `forms/formspark` invocation carried the offer's own `form_key` and page-scope `owner`, `thank_you_path: /<slug>/thank-you`, and `variant` (`main` on the index page)
-- [ ] When `offer_slug` is bound, the privacy split was evaluated and its `PRIVACY-SPLIT` line recorded in `log_path` with parseable vendor declarations on both sides: shared `/privacy` and shared consent only when both policies declare the same vendor set and the same purposes for each vendor, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`
+- [ ] When `offer_slug` is bound, the privacy split was evaluated and its `PRIVACY-SPLIT` line recorded in `log_path` with vendor declarations or `none` on both sides and a nonblank reason: shared `/privacy` and shared consent only when both policies declare the same vendor set and the same purposes for each vendor, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`
