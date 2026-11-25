@@ -669,7 +669,18 @@ function derivePage(
         for (const unit of units) pageClaims.add(unit.id);
       }
       const inventory = { units: writerSources.flatMap((source) => sectionById.get(source)?.units ?? []) };
-      misfits.push(...shownErrors(sectionEffective, role, entry, claims, inventory, deriveCtx));
+      // Blank collection props are valid in write mode only when the
+      // component's map entry declares the thin form: exactly
+      // "comp-section-note" or exactly the component's own map key; any
+      // other value counts as undeclared. Check mode loads no map and
+      // judges no collection prop (thinValid unconditionally true).
+      const thinForm = fold.components[section.component]?.thin_form;
+      const thinValid = check === true ||
+        thinForm === 'comp-section-note' || thinForm === section.component;
+      const collectionProps = new Set(Object.entries(SECTION_SHAPE_BY_ROLE[role].component_props)
+        .filter(([, spec]) => typeof spec === 'object' && spec !== null)
+        .map(([name]) => name));
+      misfits.push(...shownErrors(sectionEffective, role, entry, claims, inventory, deriveCtx, { collectionProps, thinValid }));
     } else {
       for (const error of requiredSectionFieldErrors(sectionEffective, entry)) {
         fieldErrors.push({ cid, error });
