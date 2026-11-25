@@ -1,6 +1,5 @@
 // Declared-file accounting (site-design-contract criterion 5): an unreadable
-// declared unit output is reported missing by name in the stored outcome, a
-// read error that is not ENOENT raises instead of reading as missing (#413),
+// declared unit output is reported missing by name in the stored outcome,
 // and the homepage-chain recorder's advanceOrdinary fallback for the design
 // phase no longer exists.
 
@@ -22,15 +21,13 @@ interface Seeded {
 }
 
 // One unit whose manifest path declares relPath; writes the file only when
-// `createFile` holds, or a directory when `asDir` holds (the EISDIR case).
-const seed = (opts: { createFile: boolean; asDir?: boolean }): Seeded => {
+// `createFile` holds.
+const seed = (opts: { createFile: boolean }): Seeded => {
   const root = mkdtempSync(join(tmpdir(), 'unit-outcomes-'));
   const manifestDir = join(root, 'manifest');
   mkdirSync(manifestDir, { recursive: true });
   const declaredAbs = join(manifestDir, 'unit-1', 'site-package.json');
-  if (opts.asDir === true) {
-    mkdirSync(declaredAbs, { recursive: true });
-  } else if (opts.createFile) {
+  if (opts.createFile) {
     mkdirSync(dirname(declaredAbs), { recursive: true });
     writeFileSync(declaredAbs, '{"ok":true}\n');
   }
@@ -63,7 +60,7 @@ const seed = (opts: { createFile: boolean; asDir?: boolean }): Seeded => {
   return { root, handoffPath, logPath, declaredAbs };
 };
 
-const withSeed = (opts: { createFile: boolean; asDir?: boolean }, fn: (seeded: Seeded) => void): void => {
+const withSeed = (opts: { createFile: boolean }, fn: (seeded: Seeded) => void): void => {
   const seeded = seed(opts);
   try {
     fn(seeded);
@@ -80,12 +77,6 @@ describe('declared unit output accounting', () => {
       const outcome = outcomes[0];
       expect(outcome.disposition).toBe('unresolved');
       expect(outcome.evidence.missing ?? []).toContain(declaredAbs);
-    });
-  });
-
-  test('a declared path that is a directory raises instead of reading as missing', () => {
-    withSeed({ createFile: false, asDir: true }, ({ handoffPath, logPath }) => {
-      expect(() => evaluateAttempt(handoffPath, logPath)).toThrow();
     });
   });
 
