@@ -224,6 +224,31 @@ describe('completeDispatch outcome evaluator', () => {
     expect(recovery[0]?.evidence).toContain('recheck with bun .claude/hooks/scripts/recheck-completion.ts');
   });
 
+  test('a returned dispatch with no log and a terminal halt records NO_LOG evidence and surfaces the halt', () => {
+    // halt-record check.fix round 5 F7: rendered-review prep can halt after
+    // reading its handoff while unable to create its declared log. Both
+    // facts must survive completion: the notice surfaces the halt the
+    // operator must act on, and the record keeps the NO_LOG evidence with
+    // the executable recheck hint every reader keys on. Red today: the
+    // round 4 hoist skips the missing-log branch entirely, so the record
+    // stores only the halt text with no recheck recovery.
+    const dispatch = seedDispatch('haltnolog');
+
+    const line = completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      terminalEvidence: 'HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: config drifted'
+    });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
+    expect(line ?? '', 'halt surfaced on the completion line').toContain('SATELLITE_CONFIG_SCHEMA_MISMATCH');
+    const recovery = readTriageProblems().filter((problem) => problem.obligation === 'dispatch-failure');
+    expect(recovery.length).toBe(1);
+    expect(recovery[0]?.evidence).toContain('recheck with bun .claude/hooks/scripts/recheck-completion.ts');
+  });
+
   test('residue coverage records failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('residue');
     writeLog(dispatch.log_path, 'residue: header checks');
@@ -329,7 +354,11 @@ describe('completeDispatch outcome evaluator', () => {
     });
 
     const stored = dispatchOf(dispatch.window_key);
-    expect(stored?.failure_evidence).toMatch(/SATELLITE_CONFIG_SCHEMA_MISMATCH/);
+    // The record keeps the missing-log evidence: this run wrote no usable
+    // log, so every reader routes it as the no-log condition with its
+    // recheck recovery. The retained log's halt never leaks, and the
+    // current halt surfaces on the notice — both facts of round 5's F7.
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: log at .* predates this run/);
     expect(stored?.failure_evidence).not.toMatch(/SITEMAP_PAGE_MISSING/);
     expect(line ?? '', 'current halt surfaced on the completion line').toContain('SATELLITE_CONFIG_SCHEMA_MISMATCH');
   });
