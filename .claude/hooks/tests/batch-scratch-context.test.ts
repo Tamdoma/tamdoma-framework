@@ -45,14 +45,11 @@ function writeBatchHandoff(): string {
 test('the rendered batch worker context names the scratch folder as the only temp place and forbids outside deletion', () => {
   const r = buildSlotRender('meta-batch-slot-1', writeBatchHandoff());
   if (r.status !== 'ok') throw new Error('slot render failed: ' + r.reason);
-  expect(r.text, 'render names the verbatim scratch folder').toContain(SCRATCH_DIR);
   const scratchSection = r.text.split('\n').filter((line) => line.includes(SCRATCH_DIR) || /only place|never delete/i.test(line));
+  const hasTempRule = scratchSection.some((line) => /only/i.test(line) && line.includes(SCRATCH_DIR));
+  const hasDeleteRule = scratchSection.some((line) => /never delete anything outside/i.test(line) || /forbid\w* delet\w+ anything outside/i.test(line));
   expect(
-    scratchSection.some((line) => /only/i.test(line) && line.includes(SCRATCH_DIR)),
-    'render says temp files go only in the scratch folder: ' + scratchSection.join(' | '),
-  ).toBe(true);
-  expect(
-    scratchSection.some((line) => /never delete/i.test(line) || /delet\w+ anything outside/i.test(line)),
-    'render forbids deleting outside the scratch folder: ' + scratchSection.join(' | '),
-  ).toBe(true);
+    { tempFilesOnlyInScratch: hasTempRule, noDeletionOutsideScratch: hasDeleteRule },
+    'render includes both scratch rules: ' + scratchSection.join(' | '),
+  ).toEqual({ tempFilesOnlyInScratch: true, noDeletionOutsideScratch: true });
 });

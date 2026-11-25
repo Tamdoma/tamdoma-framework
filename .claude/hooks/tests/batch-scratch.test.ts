@@ -198,13 +198,17 @@ test('validator accepts a strict child of .temp/batch-scratch/', () => {
 });
 
 for (const [name, scratchDir] of [
+  ['empty', ''],
   ['root-exact', '.temp/batch-scratch/'],
+  ['root-alias', '.temp/batch-scratch/./'],
   ['temp-sibling', '.temp/other/x/'],
   ['repo-src', 'src/'],
+  ['repo-root', '/'],
 ] as const) {
   test('validator refuses scratch_dir ' + scratchDir + ' (' + name + ')', () => {
     const file = writeValidatorHandoff('refuse-' + name, scratchDir);
     const v = run(['bun', validator, SKILL, file]);
-    expect(v.code === 0 && v.stdout.trim() === 'VALID', 'scratch_dir ' + scratchDir + ' must not validate VALID: ' + v.stdout + ' ' + v.stderr).toBe(false);
+    expect(v.stdout, 'validator refusal must identify the scratch_dir field: ' + v.stdout + ' ' + v.stderr).toContain('outputs.scratch_dir');
+    expect(v.code).toBe(1);
   });
 }

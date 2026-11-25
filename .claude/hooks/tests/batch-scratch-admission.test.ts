@@ -120,6 +120,7 @@ test('admission creates outputs.scratch_dir for the dispatched batch handoff', (
   const result = runPretoolSkill();
   expect(result.status, 'admission exit: stderr=' + result.stderr).toBe(0);
   expect(fs.existsSync(scratchDir), 'scratch folder exists after admission').toBe(true);
+  expect(fs.statSync(scratchDir).isDirectory()).toBe(true);
 }, { timeout: 120000 });
 
 // Write/Edit hook: a forked caller (agent_id present, scratchpad elsewhere)
@@ -128,7 +129,7 @@ test('admission creates outputs.scratch_dir for the dispatched batch handoff', (
 // output lane, so neither fork-scratch nor orchestrator-work blocks it.
 test('a forked caller Write under the batch scratch folder passes the write hook', () => {
   resetFixture();
-  runPretoolSkill();
+  fs.mkdirSync(path.join(tempRoot, SCRATCH_REL), { recursive: true });
   const target = path.join(tempRoot, SCRATCH_REL, 'helper.sh');
   const result = spawnSync('bun', [writeHookPath], {
     cwd: tempRoot,
@@ -152,13 +153,14 @@ test('a forked caller Write under the batch scratch folder passes the write hook
 // batch scratch folder through Bash passes.
 test('a forked caller Bash write under the batch scratch folder passes the bash hook', () => {
   resetFixture();
-  runPretoolSkill();
+  fs.mkdirSync(path.join(tempRoot, SCRATCH_REL), { recursive: true });
   const target = path.join(tempRoot, SCRATCH_REL, 'notes.txt');
+  const command = 'printf x > ' + JSON.stringify(target);
   const result = spawnSync('bun', [bashHookPath], {
     cwd: tempRoot,
     input: JSON.stringify({
       tool_name: 'Bash',
-      tool_input: { command: 'printf x > ' + JSON.stringify(target) },
+      tool_input: { command },
       session_id: 'sess-pbs',
       agent_id: 'fork-pbs-worker',
     }),
@@ -167,4 +169,6 @@ test('a forked caller Bash write under the batch scratch folder passes the bash 
     env: hookEnv(),
   });
   expect(result.status, 'bash hook exit: stderr=' + result.stderr + ' stdout=' + result.stdout).toBe(0);
+  expect(spawnSync('bash', ['-c', command], { cwd: tempRoot, env: hookEnv() }).status).toBe(0);
+  expect(fs.readFileSync(target, 'utf8')).toBe('x');
 }, { timeout: 120000 });

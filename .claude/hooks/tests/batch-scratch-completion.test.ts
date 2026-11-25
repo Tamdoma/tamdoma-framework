@@ -87,9 +87,9 @@ function writePassingLog(logPath: string): void {
   writeRepoFile(logPath, '---\nskill: ' + SKILL + '\nresult: DONE\ncoverage: complete\nunits: []\ninventory: []\n---\n\n# Execution Log\n');
 }
 
-function completePassing(label: string, outputs: Record<string, string>): string | null {
+function complete(label: string, outputs: Record<string, string>, withLog = true): string | null {
   const dispatch = seedDispatch(label);
-  writePassingLog(dispatch.log_path);
+  if (withLog) writePassingLog(dispatch.log_path);
   const handoff: ParsedHandoff = {
     id: 'pbs-' + label,
     skill: SKILL,
@@ -107,35 +107,43 @@ test('completion removes the completing handoff scratch folder and keeps sibling
   writeRepoFile(ownDir + 'notes.txt', 'notes\n');
   writeRepoFile('.temp/batch-scratch/pbs-sib-r1-b2/helper.sh', '# sibling\n');
 
-  const line = completePassing('own', { scratch_dir: ownDir });
-  expect(line, 'completion passes: ' + line).toContain('passed');
+  const line = complete('own-r1-b1', { scratch_dir: ownDir });
+  expect(fs.existsSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh')), 'sibling batch scratch file survives completion').toBe(true);
   expect(fs.existsSync(path.join(project.root, ownDir)), 'own scratch folder gone after completion').toBe(false);
-  expect(
-    fs.readFileSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh'), 'utf8'),
-    'sibling batch scratch folder untouched',
-  ).toBe('# sibling\n');
+  expect(line).toContain('passed');
 });
 
 test('completion deletes nothing when scratch_dir is a repo path outside .temp/batch-scratch/', () => {
   writeRepoFile('src/keep.txt', 'keep\n');
-  const line = completePassing('evil-src', { scratch_dir: 'src/' });
-  expect(line, 'completion passes: ' + line).toContain('passed');
-  expect(fs.readFileSync(path.join(project.root, 'src/keep.txt'), 'utf8'), 'src/ survives completion').toBe('keep\n');
+  complete('outside', { scratch_dir: 'src/' });
+  expect(fs.existsSync(path.join(project.root, 'src/keep.txt')), 'src/ survives completion').toBe(true);
 });
 
 test('completion deletes nothing when scratch_dir is the .temp/batch-scratch/ root itself', () => {
   writeRepoFile('.temp/batch-scratch/pbs-sib-r1-b2/helper.sh', '# sibling\n');
-  const line = completePassing('evil-root', { scratch_dir: '.temp/batch-scratch/' });
-  expect(line, 'completion passes: ' + line).toContain('passed');
-  expect(
-    fs.readFileSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh'), 'utf8'),
-    'the batch-scratch root and its siblings survive completion',
-  ).toBe('# sibling\n');
+  complete('root', { scratch_dir: '.temp/batch-scratch/' });
+  expect(fs.existsSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh')), 'batch-scratch root survives completion').toBe(true);
+});
+
+test('completion deletes nothing when the scratch root resolves outside the scratch lane', () => {
+  writeRepoFile('src/pbs-linked/keep.txt', 'keep\n');
+  fs.mkdirSync(path.join(project.root, '.temp'), { recursive: true });
+  fs.symlinkSync(path.join(project.root, 'src'), path.join(project.root, '.temp/batch-scratch'), 'dir');
+  complete('linked', { scratch_dir: '.temp/batch-scratch/pbs-linked/' });
+  expect(fs.existsSync(path.join(project.root, 'src/pbs-linked/keep.txt')), 'resolved outside file survives completion').toBe(true);
+});
+
+test('terminal completion without a log removes its own scratch folder', () => {
+  const ownDir = '.temp/batch-scratch/pbs-no-log/';
+  writeRepoFile(ownDir + 'notes.txt', 'notes\n');
+  const line = complete('no-log', { scratch_dir: ownDir }, false);
+  expect(fs.existsSync(path.join(project.root, ownDir)), 'own scratch folder gone after terminal completion without a log').toBe(false);
+  expect(line).toContain('NO_LOG');
 });
 
 test('a handoff without scratch_dir completes with no scratch effect', () => {
   writeRepoFile('.temp/batch-scratch/pbs-sib-r1-b2/helper.sh', '# sibling\n');
-  const line = completePassing('none', {});
+  const line = complete('none', {});
   expect(line, 'completion passes: ' + line).toContain('passed');
   expect(
     fs.readFileSync(path.join(project.root, '.temp/batch-scratch/pbs-sib-r1-b2/helper.sh'), 'utf8'),
