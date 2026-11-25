@@ -17,6 +17,7 @@
  *     --compositions <composition-maps-dir>
  *     [--component-map <path>]
  *     [--meta-mapping <path>]
+ *     [--page-plan <path>]
  *     [--site-media-map <path>]
  *
  * The assignment manifest is
@@ -57,6 +58,7 @@ interface CliArgs {
   componentMap?: string;
   metaMapping?: string;
   siteMediaMap?: string;
+  pagePlan?: string;
 }
 
 function parseArgs(argv: string[]): CliArgs {
@@ -81,6 +83,7 @@ function parseArgs(argv: string[]): CliArgs {
     componentMap: args['component-map'],
     metaMapping: args['meta-mapping'],
     siteMediaMap: args['site-media-map'],
+    pagePlan: args['page-plan'],
   };
 }
 
@@ -107,6 +110,7 @@ function runExtract(invocation: Invocation, membersFile: string, shared: {
   componentMap?: string;
   assignmentManifest?: string;
   metaMapping?: string;
+  pagePlan?: string;
 }): { ok: boolean; output: string } {
   const args: string[] = [
     EXTRACT,
@@ -126,6 +130,7 @@ function runExtract(invocation: Invocation, membersFile: string, shared: {
     args.push('--assignment-manifest', shared.assignmentManifest);
   }
   if (shared.metaMapping !== undefined) args.push('--meta-mapping', shared.metaMapping);
+  if (shared.pagePlan !== undefined) args.push('--page-plan', shared.pagePlan);
   const proc = spawnSync('bun', args, { encoding: 'utf8', timeout: 120000 });
   const output: string = (proc.stdout ?? '') + (proc.stderr ?? '');
   return { ok: proc.status === 0, output };
@@ -244,6 +249,7 @@ function main(): void {
     componentMap,
     assignmentManifest: existsSync(assignmentManifest) ? assignmentManifest : undefined,
     metaMapping,
+    pagePlan: args.pagePlan,
   };
 
   try {
