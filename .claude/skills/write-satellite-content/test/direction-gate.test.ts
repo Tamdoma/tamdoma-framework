@@ -253,6 +253,25 @@ function refuseFact(output: string, siteId: string, index: number, noun: string)
 }
 
 describe('editorial-direction required facts', () => {
+  test('prep refuses an unlandable fact before publishing writer inputs', async () => {
+    const repo: RepoFixture = makeRepo(['site-2']);
+    writePools(repo);
+    writeLedger(repo, ['site-2'], null);
+    writeSitemap(repo, 'site-2', ['notes from North Fulton', 'About', 'Page One']);
+    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: ['The site covers North Fulton readers.'] });
+
+    const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
+      repoRoot: repo.root,
+      specRoot: path.join(repo.root, '.spec')
+    });
+    const output: string = prep.stdout + prep.stderr;
+    expect(prep.code, output).toBe(1);
+    refuseFact(output, 'site-2', 0, 'North Fulton');
+    expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+  });
+
   test('refuses a name sourced on only part of the sitemap', () => {
     const repo: RepoFixture = makeRepo(['site-2']);
     writeLedger(repo, ['site-2'], null);
