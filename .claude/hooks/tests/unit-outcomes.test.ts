@@ -62,7 +62,6 @@ interface UnitSpec {
   context_paths?: string[];
   evidence_path?: string;
   review_only?: boolean;
-  review_for?: string;
 }
 
 function writeFile(file: string, content: string): void {
@@ -83,7 +82,6 @@ function writeManifest(dir: string, units: UnitSpec[], extra = ''): string {
       ...(unit.context_paths === undefined ? [] : ['    context_paths: [' + unit.context_paths.join(', ') + ']']),
       ...(unit.evidence_path === undefined ? [] : ['    evidence_path: ' + unit.evidence_path]),
       ...(unit.review_only === true ? ['    review_only: true'] : []),
-      ...(unit.review_for === undefined ? [] : ['    review_for: ' + unit.review_for]),
       '    status: pending',
     ]),
     extra,
@@ -387,7 +385,7 @@ describe('unit-complete-by-own-content: page evidence decides the outcome', () =
   });
 });
 
-test.each(['dev-extract-batch', 'write-satellite-batch', 'test-rendered-satellite-batch'])('%s combines explicit mixed review results and retries only unfinished units', (skill: string) => {
+test.each(['write-satellite-batch', 'test-rendered-satellite-batch'])('%s combines explicit mixed review results and retries only unfinished units', (skill: string) => {
   const dir: string = scenarioDir('mixed-review');
   const output: string = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
   writeSiteReview(output, 'pass');
@@ -727,53 +725,6 @@ describe('criterion 7: request_id fingerprints blueprint+output_dir+units', () =
     expect(Object.keys(store.requests)).toEqual([rid]);
     expect(store.requests[rid].units.u1.current).toBe(false);
     expect(unitStatus(dir, { unit_id: 'u1' })).toBe('pending');
-  });
-});
-
-describe('criterion 7 wording: family review evidence for review_only units', () => {
-  test('review_for unit records family, representative and sampled_scope from assignments', () => {
-    const dir = scenarioDir('d8f');
-    const spec = path.join(dir, 'specs', 'rep.json');
-    writeFile(spec, '{"s":1}');
-    const repPath = path.join(dir, 'out', 'services-plumbing.json');
-    writeFile(repPath, '{}');
-    const manifest = writeManifest(dir, [
-      { unit_id: 'services-plumbing', path: 'services-plumbing.json', spec_path: spec, review_only: true, review_for: 'services' },
-    ]);
-    const assignments = path.join(dir, '_content-batch-assignments.yaml');
-    writeFile(assignments, 'script_families:\n  services: [services-plumbing, services-electrical]\nbatches: []\n');
-    const handoff = writeHandoff(dir, {
-      id: 'x-r1-b1', skill: 'dev-extract-batch', manifestPath: manifest, assignmentsPath: assignments,
-      unitIds: ['services-plumbing'], itemPaths: { 'services-plumbing': repPath },
-    });
-    const log = writeLog(dir, 'dev-extract-batch', [
-      { unit_id: 'services-plumbing', result: 'done', outputs: [repPath], findings: ['one field corrected'] },
-    ], 'run.md');
-    const outcome = byId(evaluateAttempt(handoff, log), 'services-plumbing');
-    expect(outcome.kind).toBe('extraction-review');
-    expect(outcome.disposition).toBe('complete');
-    expect(outcome.evidence.family).toBe('services');
-    expect(outcome.evidence.representative).toBe('services-plumbing');
-    expect(outcome.evidence.sampled_scope).toEqual(['services-plumbing', 'services-electrical']);
-  });
-
-  test('without an assignments file sampled_scope falls back to the unit path', () => {
-    const dir = scenarioDir('d8n');
-    const repPath = path.join(dir, 'out', 'rep.json');
-    writeFile(repPath, '{}');
-    const manifest = writeManifest(dir, [
-      { unit_id: 'rep', path: 'rep.json', review_only: true, review_for: 'families' },
-    ]);
-    const handoff = writeHandoff(dir, {
-      id: 'x-r1-b2', skill: 'dev-extract-batch', manifestPath: manifest,
-      unitIds: ['rep'], itemPaths: { rep: repPath },
-    });
-    const log = writeLog(dir, 'dev-extract-batch', [
-      { unit_id: 'rep', result: 'done', outputs: [repPath] },
-    ], 'run.md');
-    const outcome = byId(evaluateAttempt(handoff, log), 'rep');
-    expect(outcome.evidence.family).toBe('families');
-    expect(outcome.evidence.sampled_scope).toEqual([repPath]);
   });
 });
 

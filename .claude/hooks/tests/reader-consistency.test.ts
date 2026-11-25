@@ -1,7 +1,7 @@
 /**
  * reader-consistency proof (brief-8, check.fix F3 round 2)
  *
- * Brief criterion 8: extraction batching, extraction, composition validation,
+ * Brief criterion 8: derivation, composition validation,
  * coverage, page assembly and architecture checks must consume the same member
  * set for the same compositions. Every reader is driven at its real machine
  * boundary against ONE committed fixture; mutations run on mkdtemp copies, so
@@ -10,11 +10,11 @@
  * Boundaries proven on the same fixture:
  *   1. Resolver: family-membership.ts check resolves families.service = M
  *      (decoy custom 'about' and secondary 'privacy' stay out of the family).
- *   2. Extraction batching: the documented transform resolver families ->
- *      _content-batch-assignments.yaml script_families work list ->
- *      extract-template-family.ts --members is replayed as data: the test
- *      writes the assignments YAML, reads back script_families, and feeds that
- *      member list to the extractor, which writes exactly M data files.
+ *   2. Derivation: the resolver's member list feeds
+ *      extract-template-family.ts --members directly, the transform
+ *      prep/derive-page-data applies to the resolved families: the test
+ *      feeds that member list to the extractor, which writes exactly M
+ *      data files.
  *   3. Page assembly: project/src/data/service/_registry.ts is the MEMBERS-bound
  *      module whole-skill-default.md prescribes (listServiceSlugs bound to the
  *      resolved list, loadServiceBySlug on the import.meta.glob path). The test
@@ -46,7 +46,6 @@ import * as os from 'os';
 import * as path from 'path';
 import { createRequire } from 'module';
 import { afterEach, expect, test } from 'bun:test';
-import yaml from 'js-yaml';
 
 const require = createRequire(import.meta.url);
 
@@ -145,29 +144,17 @@ test('resolver boundary: check resolves families.service to the exact member set
   expect(out.secondary).toEqual(['privacy']);
 });
 
-test('batching boundary: resolver families -> _content-batch-assignments.yaml script_families -> extractor --members', () => {
+test('derivation boundary: resolver families -> extractor --members', () => {
   const tmp = fixtureCopy();
   const resolved = resolveMembers(path.join(tmp, 'compositions'));
 
-  // compute-content-batch-assignments.md: script_families maps each family
-  // name to its resolved member unit_ids — the work list
-  // extract-template-family.ts consumes, one run per family.
-  const assignments = {
-    config: { parallel_max: 5, units_per_agent_per_round: 8, total_pages: 7, total_agent_units: 3, total_batches: 1, phase: 'content-extraction' },
-    script_families: resolved.families,
-    batches: [{ batch_id: 1, unit_ids: ['about', 'privacy', 'drain-cleaning'], page_ids: ['about', 'privacy', 'drain-cleaning'], page_count: 3 }],
-    rounds: [{ round_number: 1, batch_ids: [1], units_in_round: 3 }],
-  };
-  const assignmentsFile = path.join(tmp, '_content-batch-assignments.yaml');
-  fs.writeFileSync(assignmentsFile, yaml.dump(assignments));
-
-  const published = yaml.load(fs.readFileSync(assignmentsFile, 'utf8')) as {
-    script_families: Record<string, string[]>;
-  };
-  expect(published.script_families.service).toEqual(MEMBERS);
+  // prep/derive-page-data.md: the member list extract-template-family.ts
+  // consumes, one run per family, is the family-membership.ts check output
+  // itself — derivation passes the resolved families straight through.
+  expect(resolved.families.service).toEqual(MEMBERS);
 
   const membersFile = path.join(tmp, 'members.json');
-  fs.writeFileSync(membersFile, JSON.stringify(published.script_families.service));
+  fs.writeFileSync(membersFile, JSON.stringify(resolved.families.service));
   const outDir = path.join(tmp, 'extracted');
   // extract-template-family requires the media/component maps; the fixture has
   // no media wiring, so an empty-map stub satisfies the required flag.

@@ -4,7 +4,7 @@
 // never deleted, only superseded — voiding (artifact/input/request drift) is
 // computed live, so a stale "complete" stops counting without losing evidence.
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { getSystemErrorName } from 'node:util';
 import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
@@ -18,7 +18,7 @@ import type { Unit } from './batch-size-fit';
 type PageEvidenceLibrary = typeof import('../libraries/page-evidence');
 
 export type UnitDisposition = 'pending' | 'failed' | 'complete' | 'unresolved';
-export type UnitKind = 'ordinary' | 'extraction-review' | 'satellite-update' | 'rendered-review' | 'rendered-variety';
+export type UnitKind = 'ordinary' | 'satellite-update' | 'rendered-review' | 'rendered-variety';
 
 export interface UnitEvidence {
   log_path: string | null;
@@ -26,9 +26,6 @@ export interface UnitEvidence {
   outputs: string[];
   findings: string[];
   missing?: string[];
-  family?: string;
-  representative?: string;
-  sampled_scope?: string[];
 }
 
 export interface UnitOutcome {
@@ -369,7 +366,6 @@ const inputRevisionFor = (
   }));
 
 const kindFor = (skill: string, unit: Record<string, unknown> | undefined): UnitKind => {
-  if (skill === 'dev-extract-batch' && unit?.review_only === true) return 'extraction-review';
   if (skill === 'write-satellite-batch' && unit?.review_only === true) return 'satellite-update';
   if (skill === 'test-rendered-satellite-batch') {
     return unit?.unit_type === 'network-variety' ? 'rendered-variety' : 'rendered-review';
@@ -412,7 +408,7 @@ const domainCheck = (
     });
     if (!check.ok) return { ok: false, missing: check.reasons, review: null };
   }
-  if ((kind === 'extraction-review' || kind === 'satellite-update' || kind === 'rendered-review' || kind === 'rendered-variety') && artifactPath === null) {
+  if ((kind === 'satellite-update' || kind === 'rendered-review' || kind === 'rendered-variety') && artifactPath === null) {
     return { ok: false, missing: ['<unit path>'], review: null };
   }
   if (kind === 'rendered-review') {
@@ -430,50 +426,6 @@ const domainCheck = (
       : { ok: false, missing: artifactPath === null ? [] : [artifactPath], review: rendered };
   }
   return { ok: true, missing: [], review: null };
-};
-
-const familyEvidence = (
-  manifestUnit: Record<string, unknown> | undefined,
-  assignments: Record<string, unknown> | null,
-  fallbackPath: string | null,
-): Pick<UnitEvidence, 'family' | 'representative' | 'sampled_scope'> | Record<string, never> => {
-  const reviewFor = manifestUnit?.review_for;
-  if (manifestUnit?.review_only !== true || typeof reviewFor !== 'string' || reviewFor === '') return {};
-  const families = assignments?.script_families;
-  const scope = isRecord(families) ? families[reviewFor] : undefined;
-  const sampledScope = Array.isArray(scope) && scope.every((entry) => typeof entry === 'string')
-    ? scope as string[]
-    : (fallbackPath !== null ? [fallbackPath] : []);
-  return { family: reviewFor, representative: manifestUnit.unit_id as string, sampled_scope: sampledScope };
-};
-
-const loadAssignments = (handoff: Record<string, unknown>, manifestDir: string): Record<string, unknown> | null => {
-  const inputs = isRecord(handoff.inputs) ? handoff.inputs : {};
-  const declared = inputs.batch_assignments_path;
-  const candidates = [
-    ...(typeof declared === 'string' && declared !== '' ? [resolveDeclaredPath(declared)] : []),
-    join(manifestDir, '_content-batch-assignments.yaml'),
-    join(manifestDir, '_batch-assignments.yaml'),
-  ];
-  try {
-    for (const entry of readdirSync(manifestDir)) {
-      if (/assignments.*\.(yaml|yml|json)$/.test(entry)) candidates.push(join(manifestDir, entry));
-    }
-  } catch {
-    // manifestDir unreadable: no assignments evidence to join.
-  }
-  for (const candidate of candidates) {
-    if (!existsSync(candidate)) continue;
-    try {
-      const parsed: unknown = candidate.endsWith('.json')
-        ? JSON.parse(readFileSync(candidate, 'utf8'))
-        : loadYaml(readFileSync(candidate, 'utf8'));
-      if (isRecord(parsed)) return parsed;
-    } catch {
-      continue;
-    }
-  }
-  return null;
 };
 
 const writeStoreAtomic = (manifestDir: string, store: OutcomeStore): void => {
@@ -544,7 +496,6 @@ const evaluateUnits = (
     factsError = 'log missing';
   }
 
-  const assignments = loadAssignments(handoff, manifestDir);
   const factsByUnit = new Map((units ?? []).map((unit) => [unit.unit_id, unit]));
   const recordedAt = new Date().toISOString();
 
@@ -619,7 +570,6 @@ const evaluateUnits = (
       outputs,
       findings: facts === null && factsError !== null ? [factsError] : (facts?.findings ?? []),
       ...(missing.length > 0 ? { missing } : {}),
-      ...familyEvidence(manifestUnit, assignments, unitPath),
     };
 
     return {
