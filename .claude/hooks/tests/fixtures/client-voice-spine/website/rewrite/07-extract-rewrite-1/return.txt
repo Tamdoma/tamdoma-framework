@@ -1,2 +1,0 @@
-DONE
-Log: /.spec/workspaces/website/logs/development/dev-extract-batch/2026-11-20-website-extract-r2-b1.md
