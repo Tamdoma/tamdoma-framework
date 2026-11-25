@@ -23,9 +23,11 @@
  *   equal the built _headers byte-equal or prep halts HEADERS_STALE. A second
  *   prep against a baseline-only dist (analytics off) with a matching
  *   public/_headers passes — the deploy-core.ts:1883 regression.
- * - stage 6 loads the real pattern-emdash-worker.ts in process against a stub
- *   @emdash-cms/cloudflare package and asserts a redirect response carries the
- *   compiled Content-Security-Policy.
+ * - stage 6 bundles the real pattern-emdash-worker.ts against a stub
+ *   @emdash-cms/cloudflare package and a constructor-only cloudflare:workers
+ *   shim (bun cannot resolve the runtime module in-process), instantiates the
+ *   default WorkerEntrypoint class, and asserts a redirect response carries
+ *   the compiled Content-Security-Policy.
  * - stage 7 runs the real check-effective-policy.ts CLI --built over the
  *   site dist produced by ensureBuiltSite(); a scratch dist whose _headers
  *   drops the youtube frame-src grant fails naming frame-src.
@@ -679,14 +681,36 @@ describe('stage 6: emdash worker responses carry the compiled CSP', () => {
       const policy = runWritePolicy(scratch, { analyticsOn: true });
       expect(policy.status, policy.stderr).toBe(0);
       expect(fs.existsSync(path.join(emdashDir, 'csp-policy.json'))).toBe(true);
-      const worker = (await import(path.join(srcDir, 'worker.ts'))).default as {
-        fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response>;
-      };
-      const response = await worker.fetch(new Request('http://x/old'), {}, {});
+      // The worker entry is a cloudflare:workers WorkerEntrypoint, which bun
+      // cannot resolve in-process; bundle it with a constructor shim that
+      // mirrors the runtime contract the class actually uses (constructor
+      // ctx/env assignment), then drive a real instance. Importing the
+      // typescript source directly must keep failing, because the import
+      // itself is the unbundlable proof this stage's harness encodes.
+      const bundle = await Bun.build({
+        entrypoints: [path.join(srcDir, 'worker.ts')],
+        target: 'browser',
+        format: 'esm',
+        plugins: [{
+          name: 'shim-cloudflare-workers',
+          setup(build): void {
+            build.onResolve({ filter: /^cloudflare:workers$/ }, () => ({ path: 'cf-workers', namespace: 'shim' }));
+            build.onLoad({ filter: /.*/, namespace: 'shim' }, () => ({
+              contents: 'export class WorkerEntrypoint { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }',
+            }));
+          },
+        }],
+      });
+      if (!bundle.success) throw new Error('stage-6 worker bundle failed: ' + bundle.logs.join('\n'));
+      const workerModule = await import(
+        'data:text/javascript;base64,' + Buffer.from(await bundle.outputs[0]!.text()).toString('base64')
+      ) as { default: new (ctx: unknown, env: unknown) => { fetch(request: Request): Promise<Response> } };
+      const worker = new workerModule.default({}, {});
+      const response = await worker.fetch(new Request('http://x/old'));
       expect(response.status).toBe(301);
       expect(response.headers.get('location')).toBe('https://new.example.test/');
       expect(response.headers.get('Content-Security-Policy')).toBe(policy.policy.header);
-      const passthrough = await worker.fetch(new Request('http://x/other'), {}, {});
+      const passthrough = await worker.fetch(new Request('http://x/other'));
       expect(passthrough.status).toBe(200);
       expect(passthrough.headers.get('Content-Security-Policy')).toBe(policy.policy.header);
     } finally {
