@@ -42,7 +42,7 @@ import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-r
 import { classify } from '../../write-content/scripts/unit-type-rules';
 import { type IaRow, IaTreeError, pageIdentities, parseIaRows } from './ia-tree';
 
-export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'GEO_READ_MISSING' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN';
+export type IaPlanCode = 'MARKS_INVALID' | 'SUGGESTIONS_INVALID' | 'GEO_AREA_SHARED' | 'PAGE_PLAN_INVALID' | 'PAGE_PLAN_UNSTAMPED' | 'STAMP_ROUTE_UNKNOWN';
 
 export class IaPlanError extends Error {
   constructor(
@@ -205,10 +205,6 @@ const servicesOfPage = (page: string): string[] => {
 const levelOf = (page: string): string => (servicesOfPage(page).length === 0 ? page : page.slice(0, page.lastIndexOf('/')));
 
 const readHolding = (inputs: Inputs, page: string): SavedRead | undefined => inputs.okReads.find((read: SavedRead) => read.pages.includes(page));
-const homeReads = (inputs: Inputs, office: string): string[] =>
-  inputs.phrases.offices
-    .filter((entry: OfficePhrases) => entry.office === office)
-    .flatMap((entry: OfficePhrases) => inputs.okReads.filter((read: SavedRead) => read.pages.includes(`city/${officeCity(entry)}`)).map((read: SavedRead) => read.id));
 
 const resultPage = (result: SavedResult): string => `${result.host.toLowerCase()}${result.path.replace(/\/+$/, '')}`;
 // Indexes into results of the page-1 results marked competitor.
@@ -222,7 +218,7 @@ type Band = 'merge' | 'keep' | 'model' | 'unread' | 'city_phrase';
 type PairCity = { city: string; reads: string[]; band: Band; shared: number };
 type Pair = { services: [string, string]; decision: 'merge' | 'keep' | 'model'; reason: string; cities: PairCity[] };
 type UnreadReason = 'service_limit' | 'hub_term' | 'skipped' | 'failed' | 'missing';
-type GeoPage = { office: string; area: string; read: string; facts: number };
+type GeoPage = { office: string; area: string; facts: number };
 type GeoRefused = { office: string; area: string; reason: 'no_place' | 'no_facts' };
 type Due = { office: string; service: string; read: string; why: ('unsure' | 'thin')[] };
 export type Selection = {
@@ -284,13 +280,7 @@ function geoPages(inputs: Inputs): { geo_pages: GeoPage[]; geo_refused: GeoRefus
     return { ...row, placed, facts };
   });
   return {
-    geo_pages: rows
-      .filter((row) => row.placed && row.facts > 0)
-      .map((row) => {
-        const read = homeReads(inputs, row.office)[0];
-        if (read === undefined) throw new IaPlanError('GEO_READ_MISSING', `${row.office} has no current ok home read for geo area ${row.area}; rerun competition reads`);
-        return { office: row.office, area: row.area, read, facts: row.facts };
-      }),
+    geo_pages: rows.filter((row) => row.placed && row.facts > 0).map((row) => ({ office: row.office, area: row.area, facts: row.facts })),
     geo_refused: rows.filter((row) => !row.placed || row.facts === 0).map((row) => ({ office: row.office, area: row.area, reason: row.placed ? 'no_facts' : 'no_place' }))
   };
 }
@@ -485,7 +475,8 @@ function entryProblems({ inputs, plan, rows }: Context): Problem[] {
       geoService && !servicesHold && cityKey !== undefined
         ? unique(cityServiceEntries.flatMap((item: PlanEntry) => (item.pages ?? []).filter((page: string) => page.startsWith(`${cityKey}/`)).flatMap(servicesOfPage)))
         : [];
-    const reads = readsOf((geoKey === undefined ? entry.pages : holder?.pages) ?? []);
+    const geoEntry = entry.page_role === 'geo_area' || geoService;
+    const expected = geoEntry ? [] : readsOf(entry.pages ?? []);
     const type = typeOf(entry.route);
     const parent = entry.parent === undefined ? undefined : byRoute(entry.parent.route);
     return [
@@ -499,7 +490,13 @@ function entryProblems({ inputs, plan, rows }: Context): Problem[] {
                 : `${entry.route}: services must be [${ownServices.join(', ')}]`
             )
           ]),
-      ...(sameSet(entry.reads ?? [], reads) ? [] : [problem('READS_MISMATCH', `${entry.route}: reads must be [${reads.join(', ')}]`)]),
+      ...(geoEntry
+        ? entry.reads === undefined
+          ? []
+          : [problem('READS_MISMATCH', `${entry.route}: geo entries carry no reads`)]
+        : sameSet(entry.reads ?? [], expected)
+          ? []
+          : [problem('READS_MISMATCH', `${entry.route}: reads must be [${expected.join(', ')}]`)]),
       ...(entry.page_role === undefined && local ? [problem('ROLE_MISSING', `${entry.route} has no page_role`)] : []),
       ...(entry.page_role !== undefined && type !== undefined && !(ROLE_TYPES[entry.page_role] as readonly string[]).includes(type)
         ? [problem('ROLE_TYPE_MISMATCH', `${entry.route}: page_role ${entry.page_role} allows ${ROLE_TYPES[entry.page_role].join('|')}, the tree says ${type}`)]

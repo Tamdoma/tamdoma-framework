@@ -1,6 +1,7 @@
 // Stamps each page-plan.yaml entry with its identity from the ia.md `## Page Hierarchy` tree: name, type, page_type,
 // keyword and tree_parent (non-root rows only), written right after route. Every other key keeps its order; stamped keys
-// already in the plan are replaced, and a stale `borrows` key is dropped from every entry.
+// already in the plan are replaced, a stale `borrows` key is dropped from every entry, and `reads` is dropped from
+// entries whose page_role is geo_area or geo_service.
 //
 // Usage: bun stamp-page-plan.ts --ia <ia.md> --plan <page-plan.yaml> --phrases <phrases.yaml>
 // Exit 0 printing `STAMPED <n> entries <plan>`. Exit 1 with `stamp-page-plan: <CODE>: <detail>` when the tree does not
@@ -32,7 +33,8 @@ export function stampPlan(iaText: string, plan: Yaml): { routes: Record<string, 
       const { route, ...fields } = entry;
       const identity = identities.get(routeKey(route));
       if (identity === undefined) throw new IaPlanError('STAMP_ROUTE_UNKNOWN', `${route} is in page-plan.yaml but not in the ia.md ## Page Hierarchy tree`);
-      const rest = Object.entries(fields).filter(([key]: [string, Yaml]) => !STAMPED_KEYS.includes(key));
+      const dropsReads = fields.page_role === 'geo_area' || fields.page_role === 'geo_service';
+      const rest = Object.entries(fields).filter(([key]: [string, Yaml]) => !STAMPED_KEYS.includes(key) && !(dropsReads && key === 'reads'));
       return { route, ...identity, ...Object.fromEntries(rest) };
     })
   };
