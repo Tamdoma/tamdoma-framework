@@ -68,11 +68,20 @@ function customSlug(composition) {
   return trimmed === '' ? 'home' : trimmed;
 }
 
+function geoPropProjection(section) {
+  const props = section.binding && section.binding.props;
+  if (!props || typeof props !== 'object' || Array.isArray(props)) return false;
+  return Object.values(props).some((value) =>
+    value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    value.projection === 'office-towns');
+}
+
 function validateGeoSurface(composition) {
   const geoSections = sectionsOf(composition).filter(
     (section) =>
       declaredRoles(section).includes('service-area-grid') ||
-      (section.dataSource && GEO_PROJECTIONS.has(section.dataSource.projection)),
+      (section.dataSource && GEO_PROJECTIONS.has(section.dataSource.projection)) ||
+      geoPropProjection(section),
   );
   if (geoSections.length > 1) {
     return `GEO_SURFACE_MULTIPLE: ${pageLabel(composition)}, ${geoSections
@@ -322,6 +331,8 @@ for (const name of [
   'hero-action-positive',
   'policy-positive',
   'geo-surface-multiple-negative',
+  'geo-surface-projection-negative',
+  'geo-surface-projection-positive',
   'orphan-section-negative',
   'background-parity-negative',
   'background-component-owned-positive',

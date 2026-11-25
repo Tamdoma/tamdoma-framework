@@ -16,13 +16,15 @@
       "content_source": "intro",
       "consumer": "hero",
       "shape": "hero",
-      "image": {
-        "slot": "image",
-        "suggestion": "studio team photo"
-      },
       "background": "",
       "decorations": [],
-      "wrapper": null
+      "wrapper": null,
+      "images": [
+        {
+          "slot": "image",
+          "media_path": "/.spec/shared/business/media/photos/team.jpg"
+        }
+      ]
     }
   ]
 }

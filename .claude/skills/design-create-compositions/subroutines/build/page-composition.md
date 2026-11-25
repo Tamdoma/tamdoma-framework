@@ -25,9 +25,6 @@ inputs:
   - key: mockup_path
     type: path
     description: Path to approved HTML mockup for extracting visual prop decisions (CUSTOM pages only)
-  - key: unit_specs_path
-    type: path
-    description: Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props.
   - key: wireframes_path
     type: path
     description: Path to wireframe deliverables directory.
@@ -153,24 +150,9 @@ Enrich each section payload with visual prop decisions from the approved mockup 
 
 **Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot. A literal the mockup shows but no real prop can carry is reported as missing-or-conflicting in the section rationale, never invented or dropped silently.
 
-**Binding emission:** Every section emits a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`) even when `mockup_path` is absent — the `sources`/`props` mapping is still required and `shown` may be minimal then. Every `binding.shown` prop resolves through the binding: bound in `binding.props` as a literal or a `ref` against declared `sources`, resolving non-blank (block-carried values count). A shown prop missing from `binding.props`, or resolving blank, fails `SECTION_FIELD_EMPTY:<page>/<sectionId>:shown:<field>` — unless the prop is declared outside-fed: when a step outside the writer file fills the prop (an API projection, a commerce backend, a later integration), write `binding.outside = { "<prop>": "<producer-name>" }` naming its producer; a declared prop may stay empty and is checked only to exist. `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. When a heading prop binds beside a steps or rows prop from the same section, ref the heading alone as `"<source-id>#<slug>@heading"` so its value carries the heading text, not the nested steps or rows. Literal values are judged by shape: write a path, scheme, anchor or asset name only for a real target — a component hook literal such as `shopify-cart-add` is a literal, not a link.
+**Binding emission:** Every section emits a `binding` object (`consumer_id`, `sources`, `component`, `props` refs, literals and projections, `shown`) even when `mockup_path` is absent — the `sources`/`props` mapping is still required and `shown` may be minimal then. Every `binding.shown` prop resolves through the binding: bound in `binding.props` as a non-blank literal or `ref` against declared `sources` (block-carried values count), or as a registered projection built from the stamped page plan (Rule 13). A shown prop missing from `binding.props`, or resolving blank, fails `SECTION_FIELD_EMPTY:<page>/<sectionId>:shown:<field>` — unless the prop is declared outside-fed: when a step outside the writer file fills the prop (an API projection, a commerce backend, a later integration), write `binding.outside = { "<prop>": "<producer-name>" }` naming its producer; a declared prop may stay empty and is checked only to exist. `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. When a heading prop binds beside a steps or rows prop from the same section, ref the heading alone as `"<source-id>#<slug>@heading"` so its value carries the heading text, not the nested steps or rows. Literal values are judged by shape: write a path, scheme, anchor or asset name only for a real target — a component hook literal such as `shopify-cart-add` is a literal, not a link.
 
-#### Step 6c: Canonical Section Framing Binding
-
-For each section using `component: "comp-section-service-area-grid"`, emit a `propsSource` binding instead of copying framing values into `props`:
-
-```json
-"propsSource": {
-  "kind": "canonical",
-  "source": "unit-spec-v1",
-  "projection": "service-area-framing",
-  "variant": "<page's unit-spec page-type key>"
-}
-```
-
-`variant` is the page's own unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or when `headline` or `subhead` is missing or empty; `eyebrow` is optional.
-
-The same Composition Structure rules that govern template compositions apply here: shown actions follow the action-function rule (kit/contracts.md Candidate Binding) wherever the approved design puts them — never invent a closing CTA — and each page declares at most one geo surface (role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`).
+The same Composition Structure rules that govern template compositions apply here: shown actions follow the action-function rule (kit/contracts.md Candidate Binding) wherever the approved design puts them — never invent a closing CTA — and each page declares at most one geo surface (role `service-area-grid`, `dataSource.projection` in `{county-grouped-cities, location-family-routes}`, or a `binding.props` projection to a geo prop projection such as `office-towns`).
 
 #### Step 6: Write Composition JSON
 
@@ -240,5 +222,4 @@ One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
 - [ ] When `mockup_path` is absent: enrichment is skipped cleanly and no `props` or `images` fields are added
 - [ ] Every section carries a `binding` object keyed by its consumer ID, with every `props` ref (or ref-list element) resolving to a source declared in `binding.sources`, and every props key a real prop the component renders
 - [ ] `binding.shown` lists the props the approved mockup renders (minimal when `mockup_path` is absent)
-- [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
 - [ ] Shown actions follow the action-function rule with no invented closing CTA, and at most one geo surface is declared

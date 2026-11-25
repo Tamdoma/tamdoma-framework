@@ -17,11 +17,11 @@ inputs:
     name: Spine Fixture Plumbing
     type: SAB
     usps:
-      - Licensed and insured plumbers quote a flat rate before work starts.
-      - Every repair carries a 90-day workmanship guarantee.
-      - Same-day response inside the service area.
+      - You get a flat-rate quote from licensed and insured plumbers before work starts
+      - Every repair carries a 90-day workmanship guarantee
+      - You get same-day response inside the service area
     phone: (440) 555-0164
-    email: hello@spinefixtureplumbing.example
+    contact_email: hello@spinefixtureplumbing.example
     hours: Mon-Fri 7:00-18:00, Sat 8:00-14:00, emergency line 24/7
     service_area: Fairbrook and the surrounding Lake County suburbs
   team:
@@ -41,17 +41,18 @@ inputs:
           - Certified in tankless systems
         affiliations: []
         role: Lead technician
-        notes: Handles water heater and sewer work.
+        notes: Handles water heater and sewer work
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
     neutral_draft_approval: null
   voc:
     research_path: null
-    no_customer_words_approval: operator, 2026-11-17, approved drafting without customer words for the composition-spine fixture run
+    no_customer_words_approval: operator, 2026-11-25, approved drafting without customer words for the composition-spine fixture run
+  content_research: null
   internal_links: []
-  business_address: 410 Maple Run, Suite 200, Fairbrook, OH 44077
-  page_title: About
+  primary_service: null
+  primary_location: Fairbrook
   sections:
     - hero
     - story
@@ -63,9 +64,10 @@ inputs:
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
+  reviews: []
 source:
-  path: /.temp/composition-spine-3255017/ia/ia.md
-  section: 'Page Inventory: About'
+  path: /.temp/composition-spine-2905450/ia/ia.md
+  section: Page Hierarchy
   notes: null
 status: pending
 reason: null
@@ -99,7 +101,6 @@ sections:
       required_topics: []
       resolution_brief: Close with how to reach the team.
       word_ceiling: 50
-
 batch:
   batch_id: 1
   sequence: 5

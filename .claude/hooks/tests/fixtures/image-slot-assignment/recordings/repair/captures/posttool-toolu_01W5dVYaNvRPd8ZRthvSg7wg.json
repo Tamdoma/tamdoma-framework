@@ -1,0 +1,26 @@
+{
+  "session_id": "bc82e0e0-7ffc-4c4f-b74c-9f78813e8037",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-image-slot/bc82e0e0-7ffc-4c4f-b74c-9f78813e8037.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-image-slot",
+  "prompt_id": "f5194bac-83fc-42ed-8a0a-e1d69ec2bb12",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-compose-batch",
+    "args": "/.spec/workspaces/isa/orchestrator/handoffs/isa-repair-b1.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "design-compose-batch",
+    "status": "forked",
+    "agentId": "a8bd82d4a91603d45",
+    "result": "DONE\nLog: /.spec/workspaces/isa/user/isa-repair-b1-log.md\nCoverage: complete",
+    "toolsUsedLine": "<tools-used-before-summary>Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01W5dVYaNvRPd8ZRthvSg7wg",
+  "duration_ms": 32398
+}

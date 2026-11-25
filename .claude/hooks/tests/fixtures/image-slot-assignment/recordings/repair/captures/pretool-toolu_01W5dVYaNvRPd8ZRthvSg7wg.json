@@ -1,0 +1,17 @@
+{
+  "session_id": "bc82e0e0-7ffc-4c4f-b74c-9f78813e8037",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-image-slot/bc82e0e0-7ffc-4c4f-b74c-9f78813e8037.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-image-slot",
+  "prompt_id": "f5194bac-83fc-42ed-8a0a-e1d69ec2bb12",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-compose-batch",
+    "args": "/.spec/workspaces/isa/orchestrator/handoffs/isa-repair-b1.json"
+  },
+  "tool_use_id": "toolu_01W5dVYaNvRPd8ZRthvSg7wg"
+}

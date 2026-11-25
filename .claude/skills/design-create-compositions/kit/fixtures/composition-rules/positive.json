@@ -28,12 +28,6 @@
               "projection": "county-grouped-cities",
               "variant": "default"
             },
-            "propsSource": {
-              "kind": "canonical",
-              "source": "unit-spec-v1",
-              "projection": "service-area-framing",
-              "variant": "service-detail"
-            },
             "background": "card",
             "conditional": false
           },

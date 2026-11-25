@@ -497,6 +497,7 @@ const repair = (args: string[]): number => {
     'site_media_map_path',
     'design_system_path',
     'meta_mapping_path',
+    'page_plan_path',
   ];
   const gateInputs: Record<string, unknown> = isRecord(gateHandoff.inputs) ? gateHandoff.inputs : {};
   const rawUnits: Unit[] = entries.filter((entry): boolean => entry.producer !== 'operator').map((e): Unit => {

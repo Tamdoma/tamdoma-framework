@@ -25,6 +25,9 @@ inputs:
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md; passed to the derivation runner as --meta-mapping verbatim. Required for status units"
+    - key: page_plan_path
+      type: path
+      description: "Path to the stamped page-plan.yaml; passed to the derivation runner as --page-plan verbatim when bound. The blueprint's marker-rooted /.spec/... form is not a native OS path and is never pre-resolved: extract-template-family.ts resolves it against the repository root at the plan read. Required wherever a composition binds a prop projection, since derivation builds projected props from the plan"
   variants:
     - when:
         blueprint:
@@ -80,6 +83,7 @@ offer lane keeps its batch-extraction flow.
 | `composition_maps_path` | path | Yes | Composition maps dir; the runner's `--compositions` (`custom/` and `templates/` JSON, `_secondary-units.txt`, `assignment-manifest.json`) |
 | `component_library_path` | path | Yes | Path to the component library directory; `_component-map.json` inside it passes as `--component-map`. Composition runs halt naming the absent component map without it |
 | `meta_mapping_path` | path | No | Binds the meta mapping: pass `--meta-mapping <meta_mapping_path>` verbatim when the input is bound; status units require it |
+| `page_plan_path` | path | No | Binds the page plan: pass `--page-plan <page_plan_path>` verbatim when the input is bound; required wherever a composition binds a prop projection, since derivation builds projected props from the plan |
 
 ## Process
 
@@ -91,13 +95,16 @@ bun .claude/skills/dev-build-astro/scripts/derive-page-data.ts \
   --writer-content <writer_content_path> \
   --compositions <composition_maps_path> \
   --component-map <component_library_path>/_component-map.json \
-  [--meta-mapping <meta_mapping_path>]
+  [--meta-mapping <meta_mapping_path>] \
+  [--page-plan <page_plan_path>]
 ```
 
 `--component-map` is not optional in practice: every composition-driven run
 (template families and custom pages) halts naming the absent component map
 without it, and nothing writes a fallback inside the project. Omit
-`--meta-mapping` when the `meta_mapping_path` input is not bound.
+`--meta-mapping` when the `meta_mapping_path` input is not bound, and omit
+`--page-plan` when the `page_plan_path` input is not bound; each passes
+independently of the other.
 
 The runner's contract, stated here so the caller knows what it owns:
 

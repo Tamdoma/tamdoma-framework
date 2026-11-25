@@ -1,6 +1,21 @@
 {
   "version": 2,
   "sections": {
+    "hero": {
+      "canonicalDataKey": "hero",
+      "pages": ["home"],
+      "source": "wireframe"
+    },
+    "services": {
+      "canonicalDataKey": "services",
+      "pages": ["home"],
+      "source": "wireframe"
+    },
+    "cta": {
+      "canonicalDataKey": "cta",
+      "pages": ["home", "plumbing", "drain-cleaning"],
+      "source": "wireframe"
+    },
     "service-body": {
       "canonicalDataKey": "service-body",
       "pages": ["plumbing", "drain-cleaning"],
@@ -14,24 +29,9 @@
     },
     "service-extras": {
       "canonicalDataKey": "service-extras",
-      "pages": ["plumbing", "drain-cleaning"],
+      "pages": ["plumbing"],
       "source": "wireframe",
       "sources": ["extras", "promise"]
-    },
-    "cta": {
-      "canonicalDataKey": "cta",
-      "pages": ["plumbing", "drain-cleaning", "home"],
-      "source": "wireframe"
-    },
-    "hero": {
-      "canonicalDataKey": "hero",
-      "pages": ["home"],
-      "source": "wireframe"
-    },
-    "services": {
-      "canonicalDataKey": "services",
-      "pages": ["home"],
-      "source": "wireframe"
     }
   }
 }

@@ -3054,7 +3054,7 @@ describe('landing chain proof (producer-walk-check)', () => {
 
     const planYaml = yaml.load(fs.readFileSync(path.join(COMP_RECORDING, 'prep', 'output', '_composition-plan.yaml'), 'utf8')) as {
       plan?: {
-        custom_pages?: { pages?: { slug: string; url: string; content_file?: string; content_sources?: string[] }[] };
+        custom_pages?: { pages?: { slug: string; url: string }[] };
         template_types?: { count?: number };
         secondary_pages?: { pages?: string[] };
       };
@@ -3063,7 +3063,11 @@ describe('landing chain proof (producer-walk-check)', () => {
     const custom = plan.custom_pages?.pages ?? [];
     const kebab = (name: string): string => name.toLowerCase().replace(/\(.*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     expect(custom.map((page) => [page.slug, page.url])).toEqual([['landing-page', '/offer-a']]);
-    expect(custom[0]?.content_sources ?? []).toEqual(census.sections.map(kebab));
+    const composition = JSON.parse(fs.readFileSync(path.join(finalizeOut, 'custom', 'landing-page.json'), 'utf8')) as {
+      sections: { content_source?: string | string[] }[];
+    };
+    const sources: string[] = composition.sections.flatMap((section) => section.content_source ?? []);
+    expect([...new Set(sources)].sort()).toEqual(census.sections.map(kebab).sort());
     expect((plan.secondary_pages?.pages ?? []).sort()).toEqual(census.legalPages.map((page) => page.file.replace(/\.md$/, '')).sort());
     expect(plan.template_types?.count ?? 0).toBe(0);
   });

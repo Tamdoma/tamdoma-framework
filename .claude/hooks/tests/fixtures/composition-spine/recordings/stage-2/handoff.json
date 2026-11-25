@@ -9,8 +9,11 @@
     "output_path": ".temp/proof-34b/spine/out-composer",
     "component_library_path": ".claude/hooks/tests/fixtures/composition-spine/family/component-library",
     "component_map": ".claude/hooks/tests/fixtures/composition-spine/family/component-library/_component-map.json",
+    "component_root": ".claude/hooks/tests/fixtures/composition-spine/family/component-library",
+    "business_data_path": ".spec/shared/business",
     "content_path": ".claude/hooks/tests/fixtures/composition-spine/family/content",
     "ia_path": ".claude/hooks/tests/fixtures/composition-spine/family/ia/architecture.md",
+    "page_plan_path": ".claude/hooks/tests/fixtures/composition-spine/family/ia/page-plan.yaml",
     "ia_pages": ".claude/hooks/tests/fixtures/composition-spine/family/ia/architecture.md",
     "design_system_path": ".claude/hooks/tests/fixtures/composition-spine/family/design-system"
   },
@@ -18,8 +21,11 @@
     "output_path",
     "component_library_path",
     "component_map",
+    "component_root",
+    "business_data_path",
     "content_path",
     "ia_path",
+    "page_plan_path",
     "ia_pages",
     "design_system_path"
   ],

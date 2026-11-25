@@ -11,7 +11,7 @@
       "order": 1,
       "component": "comp-hero",
       "variant": "base",
-      "rationale": "Wireframe section 1. The approved mockup mounts comp-hero with an eyebrow, the H1, a display line and supporting text. Base variant because the batch carries no photo. Conflict: the mockup button reads 'Book a plumber' linking to /plumbing-repair/, while the writer hero CTA is 'Call (440) 555-0164' (tel:). The CTA props are left unfilled and out of shown until the conflict is resolved.",
+      "rationale": "Wireframe section 1. The mockup hero (data-component comp-hero) shows an eyebrow, the H1 and supporting copy. No photo map is provided, so the base variant is used. The eyebrow 'Our story' is a visible mockup literal. The mockup display line 'Fixed right the first time, priced before we start.' has no writer or record backing and no known prop, so it is reported here and not carried. CTA missing-or-conflicting: the mockup button 'Book a plumber' -> /plumbing-repair/ disagrees with the writer CTA line 'Talk With Our Team', which has no target, so CTA props are left unfilled.",
       "content_source": "hero",
       "shape": "hero",
       "props": {
@@ -28,7 +28,7 @@
         },
         "shown": ["eyebrow", "heading", "body"]
       },
-      "background": "",
+      "background": "default",
       "decorations": [],
       "wrapper": null
     },
@@ -36,7 +36,7 @@
       "order": 2,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Wireframe section 2. Story is heading plus prose, matching the mockup's comp-section-content block. The mockup heading 'How Spine Fixture Plumbing Works in Fairbrook' differs from the writer heading 'How We Work'. The heading binds to the writer source and the difference is reported here.",
+      "rationale": "Wireframe section 2. The mockup renders the story as comp-section-content with an H2 and prose. Writer story copy is the content authority for heading and body.",
       "content_source": "story",
       "shape": "body-prose",
       "binding": {
@@ -57,20 +57,20 @@
       "order": 3,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Wireframe section 3. Team is a heading plus two H3 person entries, matching the mockup's comp-section-content block with two H3s. The mockup heading 'The Licensed Plumbers Behind Spine Fixture Plumbing' differs from the writer heading 'Our Team'. The heading binds to the writer source and the difference is reported here.",
+      "rationale": "Wireframe section 3. The mockup renders the team as comp-section-content with an H2 and one H3 per team member (Dana Whitaker, Marcus Bell). No team photos are available, so the base variant is used.",
       "content_source": "team",
-      "shape": "list-items",
+      "shape": "body-prose",
       "binding": {
         "consumer_id": "team",
         "sources": ["team"],
         "component": "comp-section-content",
         "props": {
           "heading": { "ref": "team" },
-          "items": { "ref": "team" }
+          "body": { "ref": "team" }
         },
-        "shown": ["heading", "items"]
+        "shown": ["heading", "body"]
       },
-      "background": "",
+      "background": "default",
       "decorations": [],
       "wrapper": null
     },
@@ -78,9 +78,13 @@
       "order": 4,
       "component": "comp-block-cta",
       "variant": "base",
-      "rationale": "Wireframe section 4. The mockup mounts comp-block-cta with a heading and a call line naming (440) 555-0164. The action binds the writer's tel: link, which matches the phone in the mockup. The mockup heading 'Book a Licensed Plumber in Fairbrook, OH' differs from the writer heading 'Talk to the Team'. The heading binds to the writer source and the difference is reported here.",
+      "rationale": "Wireframe section 4. The mockup renders comp-block-cta with a heading and the phone line (440) 555-0164. The action is the business phone from the writer cta source, bound as a tel target.",
       "content_source": "cta",
       "shape": "cta",
+      "props": {
+        "ctaText": "(440) 555-0164",
+        "ctaHref": "tel:+14405550164"
+      },
       "binding": {
         "consumer_id": "cta",
         "sources": ["cta"],
@@ -88,8 +92,8 @@
         "props": {
           "heading": { "ref": "cta" },
           "body": { "ref": "cta" },
-          "ctaText": { "ref": "cta" },
-          "ctaHref": { "ref": "cta" }
+          "ctaText": { "literal": "(440) 555-0164" },
+          "ctaHref": { "literal": "tel:+14405550164" }
         },
         "shown": ["heading", "body", "ctaText", "ctaHref"]
       },

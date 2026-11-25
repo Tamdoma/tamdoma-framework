@@ -1,0 +1,26 @@
+{
+  "session_id": "998331c6-df3e-46c4-9d5e-a5ea06678691",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-R9oVC8-composition-landing-SOEqkF-landing-compositions-sonnet-5-5-high-consumer/998331c6-df3e-46c4-9d5e-a5ea06678691.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d99eaa76-c886-4f79-a83d-7499404a0931",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-compositions",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-finalize.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "design-create-compositions",
+    "status": "forked",
+    "agentId": "a5d4a36be925662ce",
+    "result": "DONE\nLog: /.spec/workspaces/landing-pages/logs/design/design-create-compositions/2026-10-18-landing-compositions-finalize.md\n\nEvery validator gate passed on `custom/landing-page.json` (route `/offer-a`), with no HALT.\n\n1. **Family check (Gate 0):** passed. The base page `landing-page` resolves as custom, and the legal pages `disclaimer` and `privacy-policy` resolve as secondary.\n2. **Script checks:** the shape-membership check printed `PASS`. The binding check (Gate 12) and the action check (Gate 13) both exited 0 with no findings and no evidence lines. Rerunning Gate 12 with `--coverage-log` also exited 0.\n3. **Manual gates:** they found no problems. Section order runs 1 to 9 with no gaps, all three components are in the component map, there are no media paths, and every background name is declared in `tokens.yaml`. The 9 sections in the landing copy match the 9 composition sources one to one.\n4. **Skipped gates:** navigation, canonical data source and props-only checks did not apply. The landing page has no `navigation.md`, no `dataSource` sections and no props-only sections.\n\nGate 13 ran without phone and email checks because neither the landing copy nor `business/info.md` has a phone number or email, and `facts/gbp-profiles.yaml` does not exist. It ran without a forms config because no `forms.yaml` exists. Because of that, the form's delivery is unproven: it posts to `/offer-a` with no provider, and the check recorded it as `UNVERIFIED offer-a form delivery-unverified /offer-a`. That record does not block the run, but delivery still has to be wired and proven at the form-integration stage.\n\nFiles written:\n- `<consumer>/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/_composition-notes.md`\n- `<consumer>/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/_vocabulary-manifest.json` (version 2, 9 rows, all `source: wireframe`)\n- `<consumer>/.spec/workspaces/landing-pages/logs/design/design-create-compositions/2026-10-18-landing-compositions-finalize.md`",
+    "toolsUsedLine": "<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_01L54w56eNPHBCd5WCFo6qdg",
+  "duration_ms": 90970
+}

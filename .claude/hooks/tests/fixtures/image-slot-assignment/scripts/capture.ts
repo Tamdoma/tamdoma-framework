@@ -431,28 +431,27 @@ async function stageRepair(): Promise<void> {
     seedPack();
     setWorkspacePhase(AUDIT_PHASE);
 
-    // Assignment coverage story: between the recorded audit and this repair the
-    // pool gained photos, so assign (run real through the synced CLI) now covers
-    // the flagged plumbing hero slot. The audit's emitted repair unit is rebased
-    // onto the seeded tree exactly like batch-lane.ts repair joins
-    // output_dir + path.
+    // Derive the reviewed fixture assignment, then present the flagged hero
+    // without its fill. The repair must restore the member from the pool.
     const grownMap = readJson(path.join(CONSUMER, POOL_REL)) as {
       revision: string;
       entries: Record<string, unknown>[];
     };
     grownMap.revision = 'isa-pool-r2';
-    for (const name of ['team-b', 'team-c']) {
-      grownMap.entries.push({
-        source_path: '.spec/shared/business/media/photos/' + name + '.jpg',
-        source_hash: 'sh-' + name,
-        output_path: '.spec/shared/business/media/web/photos/' + name + '.webp',
-        output_hash: 'oh-' + name,
-        width: 1920,
-        height: 1280,
-        bytes: 100,
-        kind: 'photo',
-      });
-    }
+    const source: string = '.spec/shared/business/media/photos/plumbing-team.jpg';
+    const derivative: string = '.spec/shared/business/media/web/photos/plumbing-team.webp';
+    const seed: string = path.join(CONSUMER, COMP_REL, source);
+    copyFile(seed, path.join(CONSUMER, derivative));
+    grownMap.entries.push({
+      source_path: source,
+      source_hash: 'sh-plumbing-team',
+      output_path: derivative,
+      output_hash: 'oh-plumbing-team',
+      width: 1920,
+      height: 1280,
+      bytes: fs.statSync(seed).size,
+      kind: 'photo',
+    });
     writeJson(path.join(CONSUMER, POOL_REL), grownMap);
     const assign = spawnSync(
       'bun',
@@ -467,6 +466,12 @@ async function stageRepair(): Promise<void> {
     if (assign.status !== 0) fail('seeded assign failed: ' + assign.stderr);
     const assignmentManifest = path.join(CONSUMER, COMP_REL, 'assignment-manifest.json');
     if (!fs.existsSync(assignmentManifest)) fail('seeded assign wrote no manifest');
+    const servicePath: string = path.join(CONSUMER, COMP_REL, 'templates/service.json');
+    const service = readJson(servicePath) as {
+      contentArea: { sections: [{ images?: object[] }] };
+    };
+    delete service.contentArea.sections[0].images;
+    writeJson(servicePath, service);
 
     const recordedEnvelope = readJson(auditRepairs) as { output_dir?: unknown; repairs?: Record<string, unknown>[] };
     const recorded = (recordedEnvelope.repairs ?? []).find((u) => u.unit_id === 'service');
@@ -478,9 +483,13 @@ async function stageRepair(): Promise<void> {
     const outdirRel = '/' + COMP_REL + '/';
     const unitRel = typeof recorded.path === 'string' && recorded.path !== '' ? recorded.path : 'templates/service.json';
     const unitOut = outdirRel + unitRel;
+    const photoMapPath: string = '/' + POOL_REL;
     const repairUnit = {
       ...rest,
       repair: { kind, items },
+      photo_map_path: photoMapPath,
+      photo_notes_path: null,
+      source_paths: [photoMapPath],
       path: unitOut,
       output_path: unitOut,
     };
@@ -497,6 +506,7 @@ async function stageRepair(): Promise<void> {
         batch_id: 1,
         manifest_path: '/' + WORK_TMP + '/repairs.json',
         batch_assignments_path: outdirRel + '_batch-assignments.yaml',
+        business_data_path: '/.spec/shared/business/',
         output_path: outdirRel,
       },
       verified_inputs: ['output_path'],
@@ -514,6 +524,7 @@ async function stageRepair(): Promise<void> {
       user_confirmation: { proceed: true },
     };
     const handoffRel = WS_REL + '/orchestrator/handoffs/isa-repair-b1.json';
+    fs.mkdirSync(path.join(CONSUMER, WS_REL, 'user'), { recursive: true });
     writeJson(path.join(CONSUMER, handoffRel), handoff);
     writeJson(path.join(recDir, 'handoff.json'), handoff);
     copyFile(auditRepairs, path.join(CONSUMER, WORK_TMP, 'repairs.json'));
@@ -521,6 +532,7 @@ async function stageRepair(): Promise<void> {
     // Inputs snapshot = what the worker's turn-1 reads resolve to.
     copyDir(path.join(CONSUMER, COMP_REL), path.join(recDir, 'inputs', 'compositions'));
     copyFile(assignmentManifest, path.join(recDir, 'inputs', 'assignment-manifest.json'));
+    copyFile(path.join(CONSUMER, POOL_REL), path.join(recDir, 'inputs', 'photo-map.json'));
     copyFile(path.join(CONSUMER, WS_REL, 'context/writing/isa/unit-specs/service.yaml'), path.join(recDir, 'inputs', 'unit-specs', 'service.yaml'));
     copyFile(path.join(CONSUMER, WS_REL, 'deliverables/design/component-library/_component-map.json'), path.join(recDir, 'inputs', 'component-map.json'));
     copyFile(path.join(CONSUMER, WS_REL, 'deliverables/design/design-system/tokens.yaml'), path.join(recDir, 'inputs', 'tokens.yaml'));

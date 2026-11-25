@@ -20,9 +20,6 @@ inputs:
       type: path
       description: "Shared business data root whose facts/gbp-profiles.yaml supplies the allowed office phone set for Gate 13 contact checks"
   optional:
-    - key: unit_specs_path
-      type: path
-      description: "Path to writer-copy unit specs used to resolve propsSource bindings against canonical_section_props"
     - key: component_root
       type: path
       description: "Component root a matched component-map astroComponent resolves under: <project>/src/components, or <project>/src/offers/<slug>/components when offer_slug is bound"
@@ -85,7 +82,6 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `content_path` | string | Yes on the website blueprints | Writer deliverables root containing `manifest.yaml` and written page files |
 | `landing_copy_path` | path | Yes on `advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA page table and the writer manifest |
 | `offer_slug` | string | Yes on `advertising-landing-page` | Bound offer slug; known link routes are `/<offer_slug>` and its legal pages |
-| `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
 | `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
 | `component_library_path` | path | No | Component library directory carrying `_component-library.html`; template units pass it to Gates 12 and 13 |
 | `design_system_path` | string | Yes | Design system tokens; the declared background names that string `background`/`bodyBackground` values must resolve to |
@@ -319,7 +315,7 @@ Normalize each section with `dev-build-astro/scripts/lib/composition/content-aut
 3. **Variant validation:** `dataSource.variant` is optional. Absent or `"default"` uses the default dataset identity. A per-service-slug variant must match the production variant vocabulary in `.claude/docs/canonical-data-sources.md`. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`. Exception: `related-page-routes` has no default identity — its per-consuming-page `--<page-route-slug>` variant is mandatory, and an absent or `"default"` variant -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, default]`.
 4. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
 5. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
-6. **DataSource-owned props:** A section whose declared role is `related-links` must not supply its own link collection — `items` is a dataSource-owned defining prop fed only by the `related-page-routes` projection (see `.claude/skills/_shared/schemas/section-shape-contract.ts`). Reject it here so the row never reaches manifest emission; the `dev-build-astro` composition-coverage verifier blocks the same rule at build time.
+6. **Canonical link collections:** For a section with role `related-links`, `items` comes from the `related-page-routes` dataSource or a writer section's `binding.props.items: { "projection": "office-towns" }`. Reject a link collection supplied in composition `props`; the composition-coverage verifier makes the same check at build time.
 7. **Props-only sections:** A section declared with the `"props"` marker (`content_source: "props"` or `content_mapping: "props"`) must still emit a normal component entry — its `consumer` key, the component, and resolved props. The resolved props must satisfy the component's required item fields and count (a stats band needs a non-empty `stats[]` with `value` and `label` per item). Use the shared `propsOnlyFieldErrors` helper in `dev-build-astro/scripts/lib/composition/section-contract.js` for required fields, stats count, and each stats item’s `value` and `label`. An empty stats payload or missing item field HALTs `SECTION_FIELD_EMPTY` naming the missing field or count.
 
 Failures -> **HALT** with explicit projection, component, and source path details. Unknown projection names and empty source slices are blocking.
@@ -330,7 +326,6 @@ Run this read-only gate for canonical local-business sections after Gate 8:
 
 1. `comp-section-service-area-grid` sections with `dataSource` must resolve at least one canonical city link for the selected projection and variant. Zero links -> `HALT: CANONICAL_LINKS_EMPTY: [section_id]`.
 2. `dataSource.variant` must be known to the production variant vocabulary. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
-3. `comp-section-service-area-grid` sections require a well-formed `propsSource` binding: `kind` must be `"canonical"`, `source` must be `"unit-spec-v1"`, `projection` must be `"service-area-framing"`, and `variant` must be a non-empty kebab-case page-type key. Missing or malformed binding -> `HALT: CANONICAL_FRAMING_MISSING: [section_id, detail]`. Any literal `eyebrow`, `headline`, `subhead`, or `cta` key in `props` -> `HALT: CANONICAL_FRAMING_LITERAL: [section_id, field]`. When the binding is well-formed, resolve `variant` against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` in the unit specs at `unit_specs_path`; an absent block or missing non-empty `headline` or `subhead` -> `HALT: CANONICAL_FRAMING_MISSING` naming the spec path; `eyebrow` is optional. When `unit_specs_path` is absent while a `comp-section-service-area-grid` section exists -> `HALT: CANONICAL_FRAMING_MISSING` with `unit_specs_path absent` detail. `propsSource` on any other component validates shape only; an unknown projection -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
 
 The validator does not mutate composition files. It only inspects the composition-map state written by the build subroutines.
 
@@ -338,7 +333,7 @@ The validator does not mutate composition files. It only inspects the compositio
 
 Run this gate on every composition file, custom and template:
 
-1. **One geo surface:** At most one geo surface per page, where a geo surface is a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`. Otherwise -> `HALT: GEO_SURFACE_MULTIPLE: [page, section_ids]`.
+1. **One geo surface:** At most one geo surface per page, where a geo surface is a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}` or a `binding.props` value `{ "projection": "<name>" }` with `<name>` a geo prop projection (`office-towns`). Otherwise -> `HALT: GEO_SURFACE_MULTIPLE: [page, section_ids]`.
 
 Action position and presence follow the approved evidence — the composer never invents a closing CTA (see kit/contracts.md Candidate Binding, action-function rule).
 
@@ -375,7 +370,7 @@ Rules:
 
 1. For template compositions the check runs once per `pages[]` member — the same `binding` is applied against each member page's own writer source inventory, so a blank `shown` prop fails on that page only.
 2. A conditional section absent on a page is skipped for that page.
-3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, `id-collision`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, when a ref (or ref-list element) points at a source outside `binding.sources`, or when a `binding.outside` declaration is malformed (not an object map of prop -> non-blank producer name). `props-unavailable` fires when a `matched` component-map entry is unreadable — no bound component root, an empty `astroComponent`, a missing path, a directory, an unparseable file, or an `interface Props` yielding no props — as `<component>:unreadable`; a declared Props contract never silently disables. `id-collision` fires when an active section's consumer id equals an id in the page's bound markup (the `--mockup` file, or a template member's mounted component inner ids) on an element that is not a `data-section` root; the `data-section` root carrying that id is expected. In landing-copy files (the `write-draft-landing-copy` contract's `Landing Page Copy:` title) `##` and `###` headings are structural labels, not required copy units. Findings route to `design-create-compositions`. Writer units no binding claims print as `EVIDENCE <page> <consumerId> unbound-unit <target> <producer>` — a record for the report, never a finding.
+3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, `id-collision`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, when a ref (or ref-list element) points at a source outside `binding.sources`, when a `binding.outside` declaration is malformed (not an object map of prop -> non-blank producer name), or when a raw prop value carries `projection` together with `ref` or `literal` — one prop holds one source. `props-unavailable` fires when a `matched` component-map entry is unreadable — no bound component root, an empty `astroComponent`, a missing path, a directory, an unparseable file, or an `interface Props` yielding no props — as `<component>:unreadable`; a declared Props contract never silently disables. `id-collision` fires when an active section's consumer id equals an id in the page's bound markup (the `--mockup` file, or a template member's mounted component inner ids) on an element that is not a `data-section` root; the `data-section` root carrying that id is expected. In landing-copy files (the `write-draft-landing-copy` contract's `Landing Page Copy:` title) `##` and `###` headings are structural labels, not required copy units. Findings route to `design-create-compositions`. Writer units no binding claims print as `EVIDENCE <page> <consumerId> unbound-unit <target> <producer>` — a record for the report, never a finding.
 
 Any finding -> **HALT** listing every finding line. `EVIDENCE` lines never halt. Read them and decide per page whether required content is missing. Record each page's choice, reason and evidence targets in `_composition-notes.md`:
 
@@ -502,7 +497,6 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] Navigation spec validated (when present)
 - [ ] Canonical Source Coherence validated for all `dataSource` sections
 - [ ] Canonical Section Coherence validated for local-business canonical sections
-- [ ] `propsSource` bindings validated and resolved against `canonical_section_props`
 - [ ] Composition Structure validated (one geo surface per page)
 - [ ] Orphan Section Coverage validated against written section markers
 - [ ] Candidate Bindings check ran over every composition file and every member page, all findings halted

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`ServiceAreaGrid` is the canonical local-business geo-route grid section. It renders the IA-owned city inventory through `dataSource` and uses writer-owned framing copy hydrated into section `props` during composition-map creation.
+`ServiceAreaGrid` is the canonical local-business geo-route grid section. It renders the IA-owned city inventory through `dataSource`.
 
 ## Prop Interface
 
@@ -85,11 +85,14 @@ The default variant writes `src/data/shared/county-grouped-cities.json`. Per-ser
 }
 ```
 
+## Writer-Bound Geo Section
+
+A geo section may instead bind a writer source: writer `content_source`/`content_mapping` with `binding` refs for the framing props (`eyebrow`, `headline`, `subhead`, `cta`) and the town collection prop bound as `{ "projection": "office-towns" }` — the page's office's `geo_area` routes in plan order without the page's own town member, items `{ title, href }`. One page uses one form or the other: one geo surface per page either way, never both.
+
 ## Verifiers
 
 - Zero resolved links halt with `CANONICAL_LINKS_EMPTY`.
 - Unknown `dataSource.variant` values halt with `CANONICAL_VARIANT_UNKNOWN`.
-- Missing or malformed `headline` or `subhead` props halt with `CANONICAL_FRAMING_MISSING`. `eyebrow` is optional.
 
 ## Per-Project Adaptation
 

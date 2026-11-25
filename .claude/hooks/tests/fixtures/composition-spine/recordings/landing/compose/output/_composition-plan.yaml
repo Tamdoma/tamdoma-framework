@@ -5,7 +5,6 @@ plan:
       - slug: landing-page
         url: /offer-a
         content_file: landing-page.md
-        content_sources: [hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta]
     batches:
       - [landing-page]
   template_types:
@@ -17,4 +16,4 @@ plan:
   component_inventory:
     total: 8
     image_eligible: 1
-    categories: {content-blocks: 3, data-display: 1, heroes-banners: 2, navigation: 2}
+    categories: {content-blocks: 3, heroes-banners: 2, navigation: 2, data-display: 1}

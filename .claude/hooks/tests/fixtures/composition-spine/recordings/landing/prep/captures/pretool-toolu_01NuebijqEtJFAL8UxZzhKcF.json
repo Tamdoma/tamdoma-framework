@@ -1,0 +1,17 @@
+{
+  "session_id": "4b233711-f89b-4041-b007-e13c05b6f0bf",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-R9oVC8-composition-landing-SOEqkF-landing-compositions-sonnet-5-5-high-consumer/4b233711-f89b-4041-b007-e13c05b6f0bf.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "6e6fee9b-f248-4c99-8543-db0c1f12555f",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-compositions",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-prep.json"
+  },
+  "tool_use_id": "toolu_01NuebijqEtJFAL8UxZzhKcF"
+}

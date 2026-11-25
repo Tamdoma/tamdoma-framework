@@ -44,6 +44,8 @@ import { spawnSync } from 'child_process';
 import { test, expect, describe } from 'bun:test';
 import { checkChildTier, type SessionRecord, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
+import { parseLogFacts } from '../infrastructure/log-facts';
+import { loadWriterManifest } from '../../skills/_shared/scripts/family-membership';
 import contentAuthority from '../../skills/dev-build-astro/scripts/lib/composition/content-authority.js';
 import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
 import actionCheck from '../../skills/design-create-compositions/scripts/lib/action-check.js';
@@ -425,6 +427,11 @@ describe('stage 2: design-create-compositions recording', () => {
     expect(composition.$schema).toBe('template-composition-v1');
     expect(composition.templateType).toBe('service');
     expect(composition.pages).toEqual(['plumbing', 'drain-cleaning']);
+  });
+
+  test('the recorded Stage 2 composition finishes successfully', () => {
+    const log = fs.readFileSync(path.join(STAGE2, 'log.md'), 'utf8');
+    expect(parseLogFacts(log, null).outcome).toBe('DONE');
   });
 
   test('every recorded section carries a contract-shaped binding', () => {
@@ -1811,6 +1818,56 @@ describe('stage 10: dev-assemble-batch recording', () => {
 // recorded run to finish with the gates passing.
 describe('finalize recording: receiving-contract run', () => {
   const recDir = FINALIZE;
+  const content = path.join(FIXTURES, 'finalize-inputs', 'content');
+  const componentRoot = path.dirname(COMPONENT_MAP_PATH);
+
+  interface BashCall {
+    type: 'tool_use';
+    id: string;
+    name: string;
+    input: { command: string };
+  }
+
+  interface BashResult {
+    type: 'tool_result';
+    tool_use_id: string;
+    is_error: boolean;
+    content: string;
+  }
+
+  interface FinalizeEntry extends TranscriptEntry {
+    message?: { model?: string; content?: (BashCall | BashResult)[] | string };
+  }
+
+  function recordedIaRead(iaPath: string): string {
+    const relativeIaPath = iaPath.split('/deliverables/')[1];
+    const entries: FinalizeEntry[] = transcriptEntries(recDir);
+    const blocks: (BashCall | BashResult)[] = entries.flatMap((entry) =>
+      Array.isArray(entry.message?.content) ? entry.message.content : [],
+    );
+    const call = blocks.find((block): block is BashCall =>
+      block.type === 'tool_use' && block.name === 'Bash' &&
+      block.input.command.includes('cat ') && block.input.command.includes(relativeIaPath),
+    );
+    if (!call) throw new Error('finalize transcript is missing the bound IA read: ' + iaPath);
+    const result = blocks.find((block): block is BashResult =>
+      block.type === 'tool_result' && block.tool_use_id === call.id,
+    );
+    if (!result) throw new Error('finalize transcript is missing the result for ' + call.id);
+    expect(result.is_error, call.input.command).toBe(false);
+    return result.content;
+  }
+
+  function withCompositions(check: (out: string) => void): void {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-finalize-'));
+    try {
+      fs.cpSync(path.join(STAGE2, 'output', 'templates'), path.join(out, 'templates'), { recursive: true });
+      fs.cpSync(path.join(FIXTURES, 'finalize-inputs', 'custom'), path.join(out, 'custom'), { recursive: true });
+      check(out);
+    } finally {
+      fs.rmSync(out, { recursive: true, force: true });
+    }
+  }
 
   test('resolver draft resolved and wrote the dispatch handoff', () => {
     expect(fs.existsSync(path.join(recDir, 'draft-report.json'))).toBe(true);
@@ -1844,21 +1901,45 @@ describe('finalize recording: receiving-contract run', () => {
   });
 
   test('Gate 0 read the IA file bound as ia_path and passed its assignment check', () => {
-    const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
-    expect(notes).toMatch(/IA `[^`]*spine\.md`/);
-    expect(notes).toContain('Family Assignment');
-    expect(notes).toMatch(/Assignment check passed: YES/);
-    // The secondary exclusion comes only from ia_path's SECONDARY rows.
-    expect(notes).toContain('SECONDARY pages: 1 excluded (contact');
+    const iaPath: string = readJson(path.join(recDir, 'handoff.json')).inputs.ia_path;
+    expect(recordedIaRead(iaPath)).toMatch(/\| \/contact\/ \| CONTACT \| SECONDARY \|/);
+    const manifest = path.join(content, 'manifest.yaml');
+    expect(loadWriterManifest(manifest).units.map((unit) => unit.unit_id)).not.toContain('contact');
+    withCompositions((out) => {
+      const secondary = path.join(out, '_secondary-units.txt');
+      fs.writeFileSync(secondary, '');
+      const result = spawnSync('bun', [
+        path.join(ROOT, 'skills', '_shared', 'scripts', 'family-membership.ts'),
+        'check', '--compositions', out, '--writer-manifest', manifest, '--secondary', secondary,
+      ], { encoding: 'utf8' });
+      expect(result.status, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual({
+        families: { service: ['drain-cleaning', 'plumbing'] },
+        custom: ['home'],
+        secondary: [],
+        status: [],
+      });
+    });
   });
 
   test('the recorded run finishes with the gates passing', () => {
-    const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
-    expect(notes).toContain('Candidate Bindings');
-    expect(notes).not.toMatch(/Verdict: \*\*HALT/);
-    expect(notes).toMatch(/All candidate bindings pass: YES/);
-    expect(notes).toMatch(/All action checks pass: YES/);
-    // A halted run never reaches Gate 7's vocabulary manifest.
+    const log = fs.readFileSync(path.join(recDir, 'output', 'log.md'), 'utf8');
+    expect(parseLogFacts(log, null).outcome).toBe('DONE');
+    withCompositions((out) => {
+      for (const [file, flags] of [
+        ['custom/home.json', []],
+        ['templates/service.json', ['--component-library', path.join(componentRoot, '_component-library.html')]],
+      ] as const) {
+        const result = spawnSync('bun', [
+          path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
+          path.join(out, file), content, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+          '--component-root', componentRoot, '--compositions', out,
+          '--coverage-log', path.join(recDir, 'output', '_composition-notes.md'),
+          '--business', path.join(FIXTURES, 'live', 'business'), ...flags,
+        ], { encoding: 'utf8' });
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+      }
+    });
     expect(fs.existsSync(path.join(recDir, 'output', '_vocabulary-manifest.json'))).toBe(true);
   });
 });
@@ -1884,19 +1965,19 @@ describe('landing recording: composition walk on recorded copy', () => {
     const plan = fs.readFileSync(path.join(recDir, 'prep', 'output', '_composition-plan.yaml'), 'utf8');
     const parsed = yaml.load(plan) as {
       plan?: {
-        custom_pages?: { pages?: { slug: string; url: string; content_file?: string; content_sources?: string[] }[] };
+        custom_pages?: { pages?: { slug: string; url: string; content_file?: string }[] };
         template_types?: { count?: number };
         secondary_pages?: { pages?: string[] };
       };
     };
     const body = parsed.plan ?? {};
     const custom = body.custom_pages?.pages ?? [];
-    expect(custom).toEqual([{
+    expect(custom).toHaveLength(1);
+    expect(custom[0]).toMatchObject({
       slug: 'landing-page',
       url: '/offer-a',
       content_file: 'landing-page.md',
-      content_sources: ['hero', 'problem', 'solution', 'benefits', 'mechanism', 'proof', 'form', 'faq', 'final-cta'],
-    }]);
+    });
     expect(body.template_types?.count ?? 0).toBe(0);
     expect((body.secondary_pages?.pages ?? []).sort()).toEqual(['disclaimer', 'privacy-policy']);
   });
@@ -2273,6 +2354,13 @@ describe('stage 11: fixture site build', () => {
 });
 
 describe('stage 12: rendered typed-payload coverage', () => {
+  function statLabels(slug: string): string[] {
+    const data = readJsonFile<{ sections: { 'trust-stats': { stats: { label: string }[] } } }>(
+      path.join(STAGE10_DATA, slug + '.json'),
+    );
+    return data.sections['trust-stats'].stats.map(({ label }) => label).filter((label) => label.length >= 12);
+  }
+
   test('typed payloads verify from built HTML through inputs.dist_root', () => {
     const report = spineCoverage(spineBuild());
     expect(report.status).toBe('pass');
@@ -2282,7 +2370,9 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.skipped.every((s) => s.status === 'SKIPPED:BELOW_MIN_PROSE_CHARS' && s.text.length < 12)).toBe(true);
     const matched = report.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MATCHED').map((paragraph) => paragraph.text));
-    for (const text of ['Through roof', 'Replaced water heater New 50-gallon heater in a Harrison basement', 'Harrison plumbers']) {
+    const labels: string[] = statLabels('plumbing');
+    expect(labels.length).toBeGreaterThan(0);
+    for (const text of ['Through roof', 'Replaced water heater New 50-gallon heater in a Harrison basement', ...labels]) {
       expect(matched, 'typed value missing from built HTML: ' + text).toContain(text);
     }
   }, 300000);
@@ -2294,7 +2384,8 @@ describe('stage 12: rendered typed-payload coverage', () => {
     for (const route of ['/services/plumbing/', '/services/drain-cleaning/']) {
       const routeReport = report.reports.find((candidate) => candidate.route === route);
       const missing = (routeReport?.paragraphs ?? []).filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text);
-      expect(missing.some((text) => text.includes('Harrison plumbers')), 'missing Harrison plumbers on ' + route).toBe(true);
+      const labels: string[] = statLabels(route.split('/')[2]);
+      expect(labels.some((label) => missing.includes(label)), 'missing stat label on ' + route).toBe(true);
     }
   }, 300000);
 

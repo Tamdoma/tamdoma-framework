@@ -423,9 +423,7 @@ test('finalize drafts bind business_data_path from the shared-business contract'
   }
 });
 
-test('website finalize phase unit specs resolve to the staged writer directory', () => {
-  const unitSpecsPath: string = `/.spec/workspaces/${WS}/context/writing/${PROJECT}/unit-specs/`;
-  stage(unitSpecsPath, path.join(FIXTURES, 'composition-spine', 'recordings', 'write-content', 'artifacts', 'unit-specs'));
+test('website finalize phase drafts no unit_specs_path input', () => {
   for (const blueprint of WEBSITE_BLUEPRINTS) {
     seedBlueprintState(blueprint, 'composition-maps-finalize');
     stageDeliverables();
@@ -440,8 +438,7 @@ test('website finalize phase unit specs resolve to the staged writer directory',
       blueprintBindings: {},
       userOverlay: { ...OUTPUTS_OVERLAY, inputs: { output_path: `${DELIV}/design/compositions/${PROJECT}/` } },
     });
-    expect(report.draft_handoff.inputs?.unit_specs_path).toBe(unitSpecsPath);
-    expect(fs.statSync(path.join(tempRoot, report.draft_handoff.inputs?.unit_specs_path as string)).isDirectory()).toBe(true);
+    expect(report.draft_handoff.inputs?.unit_specs_path, 'unit_specs_path was deleted from the composition skill input surface').toBeUndefined();
   }
 });
 

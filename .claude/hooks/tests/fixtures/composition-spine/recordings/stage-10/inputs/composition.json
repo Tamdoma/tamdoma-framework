@@ -2,19 +2,12 @@
   "$schema": "template-composition-v1",
   "templateType": "service",
   "pageCount": 2,
-  "bodyBackground": "base",
   "svgSymbols": [],
   "globalDecorations": [],
   "pages": [
     "plumbing",
     "drain-cleaning"
   ],
-  "chrome": {
-    "header": "comp-header-main",
-    "footer": "comp-footer-main",
-    "sidebar": null,
-    "breadcrumbs": null
-  },
   "contentArea": {
     "sections": [
       {
@@ -27,7 +20,7 @@
         ],
         "consumer": "service-body",
         "shape": "body-prose",
-        "rationale": "Samples plumbing and drain-cleaning both carry intro then detail as prose plus a table. One content block renders both sources in list order as the service body.",
+        "rationale": "Both members carry intro then detail prose with tables (sampled plumbing, drain-cleaning). One content section renders them in writer order as ordered blocks, matching the approved library's first section.",
         "binding": {
           "consumer_id": "service-body",
           "sources": [
@@ -47,7 +40,6 @@
             "items"
           ]
         },
-        "background": "base",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -59,20 +51,20 @@
         "content_mapping": "props",
         "consumer": "trust-stats",
         "shape": "stats",
-        "rationale": "Props-only trust band after the service body, as the approved evidence orders it. Stat values restate writer facts: licensed plumbers, same-week visits, and a written parts list on every visit.",
+        "rationale": "The approved library places a stats band second. No writer section carries stats, so the band renders resolved props sourced from business records: the 90-day workmanship guarantee and 24/7 emergency line (business/info.md) and the owner's 19 years in residential service (team/overview.md). No heading is shown.",
         "props": {
           "stats": [
             {
-              "value": "Licensed",
-              "label": "Harrison plumbers"
+              "value": "90-day",
+              "label": "Workmanship guarantee"
             },
             {
-              "value": "Same-week",
-              "label": "Appointments"
+              "value": "19 years",
+              "label": "Residential service"
             },
             {
-              "value": "Written",
-              "label": "Parts list every visit"
+              "value": "24/7",
+              "label": "Emergency line"
             }
           ]
         },
@@ -84,16 +76,16 @@
             "stats": {
               "literal": [
                 {
-                  "value": "Licensed",
-                  "label": "Harrison plumbers"
+                  "value": "90-day",
+                  "label": "Workmanship guarantee"
                 },
                 {
-                  "value": "Same-week",
-                  "label": "Appointments"
+                  "value": "19 years",
+                  "label": "Residential service"
                 },
                 {
-                  "value": "Written",
-                  "label": "Parts list every visit"
+                  "value": "24/7",
+                  "label": "Emergency line"
                 }
               ]
             }
@@ -102,7 +94,6 @@
             "stats"
           ]
         },
-        "background": "card",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -117,7 +108,7 @@
         ],
         "consumer": "service-extras",
         "shape": "body-prose",
-        "rationale": "Extras and promise appear on plumbing and are absent on drain-cleaning. They join as one conditional prose block that renders only when present.",
+        "rationale": "Extras and promise appear on plumbing only (absent on drain-cleaning), so the section is conditional. Both render as ordered prose blocks in one content section placed third, per the approved evidence.",
         "binding": {
           "consumer_id": "service-extras",
           "sources": [
@@ -137,7 +128,6 @@
             "items"
           ]
         },
-        "background": "base",
         "decorations": [],
         "wrapper": null,
         "conditional": true,
@@ -149,7 +139,7 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "The approved evidence places the booking CTA after service-extras. Headline, body, link label and link target come from the writer cta section on every member page.",
+        "rationale": "Every member ends with a writer cta section (heading, line, link to /contact/). The approved library places the cta band last; it binds the writer's own CTA line, nothing invented.",
         "binding": {
           "consumer_id": "cta",
           "sources": [
@@ -177,7 +167,6 @@
             "ctaHref"
           ]
         },
-        "background": "elevated",
         "decorations": [],
         "wrapper": null,
         "conditional": false

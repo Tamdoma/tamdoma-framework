@@ -149,6 +149,13 @@ function stageSpec(): StageSpec {
         from: path.join(REC, 'write-content', 'artifacts', 'unit-specs'),
         to: WS_REL + '/context/writing/' + PROJECT + '/unit-specs',
       },
+      // Shared business data: composition-validator requires business_data_path
+      // (office-phone-set) and the resolver's exact shared-business binding
+      // resolves only when /.spec/shared/business/ exists in the consumer.
+      {
+        from: path.join(FIXTURES, 'live', 'business'),
+        to: '.spec/shared/business',
+      },
     ],
   };
 }

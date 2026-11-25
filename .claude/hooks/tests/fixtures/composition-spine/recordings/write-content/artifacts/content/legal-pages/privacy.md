@@ -1,47 +1,55 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
-page_type: legal
-slug: privacy
-route: /privacy/
+page_type: "legal"
+slug: "privacy"
+route: "/privacy/"
 ---
 
 <!-- section: hero -->
+
 # Privacy Policy
 
-Effective date: January 1, 2026
+This Spine Fixture Plumbing privacy policy is effective January 1, 2026.
+
+It addresses information shared with us, its use and how to ask about it.
+
+Ask a Privacy Question
 
 <!-- section: body -->
-## Who We Are
 
-This policy explains how Spine Fixture Plumbing, 410 Maple Run, Suite 200, Fairbrook, OH 44077, handles your information.
+## Your Information and Your Questions
 
-## Information We Collect
+Effective date: January 1, 2026.
 
-We collect the information you give us when you contact us or book a service. This can include your name, phone number, email address, service address, and a description of the plumbing problem.
+This policy is from Spine Fixture Plumbing, 410 Maple Run, Suite 200, Fairbrook, OH 44077.
 
-## How We Use Your Information
+### Information you share
 
-We use your information to respond to your request, schedule and carry out service, provide quotes, and follow up on completed work.
+When you call or email us, the information you share can include your name, phone number, email address, service address and the details of your plumbing problem. A phone call or email can also carry technical details, such as the number or address it came from and the time it was sent.
 
-## Sharing Your Information
+### How information is used
 
-We do not sell your personal information. We share it only where needed to provide the service you asked for or where the law requires it.
+This policy concerns the use of that information in connection with your inquiry, such as replying to you, preparing a quote and arranging requested work.
 
-## Your Choices and Questions
+### Questions about your information
 
-To ask what information we hold about you, to correct it, or to ask us to delete it, contact us at [hello@spinefixtureplumbing.example](mailto:hello@spinefixtureplumbing.example) or write to the address above.
+You can ask what information we have about you, how it is used or whether it has been shared. You can also raise a request to correct or delete it.
 
-## Changes to This Policy
-
-We may update this policy. The effective date at the top shows when the current version took effect.
+- Email: [hello@spinefixtureplumbing.example](mailto:hello@spinefixtureplumbing.example)
+- Phone: [(440) 555-0164](tel:+14405550164)
+- Mail: Spine Fixture Plumbing, 410 Maple Run, Suite 200, Fairbrook, OH 44077
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, body.
-- Decisions: No inputs.legal_source is present, so this is standard privacy content in a neutral, precise voice. Contact details, business name, address, and effective date come from the spec. Governing law is not stated because this is a privacy page and no privacy_context record was supplied.
-- Open: The business records do not describe actual data practices. The collection, use, and sharing statements are standard wording and need owner or counsel confirmation before publishing.
+- Decisions: Neutral, precise legal voice from voice.md. No legal source was supplied, so this is standard draft content limited to contact-based information and ways to ask about it. Drafted without customer words under the operator approval dated 2026-11-25.
+- Open:
+  - Needs operator or legal review before publication. No privacy record exists.
+  - Actual data collection, including website forms, cookies and analytics, is not recorded.
+  - The stated uses (replying, quoting, arranging work) are standard wording that the operator must confirm.
+  - Third-party sharing, retention, security measures and user rights are not recorded, so the copy makes no promise about them.

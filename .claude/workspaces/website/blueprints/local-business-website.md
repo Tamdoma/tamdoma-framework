@@ -142,8 +142,6 @@ phases:
     skill: design-create-compositions
     checkpoint: false
     route: finalize
-    inputs:
-      unit_specs_path: /.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -166,6 +164,7 @@ phases:
     scope: data-extraction-prep
     inputs:
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      page_plan_path: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
     route: data-extraction-prep
   - name: development-data-extraction
     skill: dev-build-astro
@@ -224,6 +223,7 @@ phases:
     scope: page-assembly-finalize
     inputs:
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      page_plan_path: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
     route: page-assembly-finalize
   - name: development-forms-declaration
     skill: dev-build-astro
@@ -243,6 +243,7 @@ phases:
       design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
       bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      page_plan_path: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
     route: build-verify
   - name: development-render-verify
     skill: test-verify
@@ -300,6 +301,7 @@ phases:
       design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
       bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+      page_plan_path: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
     route: site-review
     repairs_with: dev-assemble-batch
   - name: deployment-go-live
@@ -1631,7 +1633,6 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 - IA deliverable (page list, template types)
 - Design system tokens
 - `media_path` (when `/.spec/shared/business/media/web/photos/` contains files)
-- `unit_specs_path` from Phase 3 writer-copy prep
 
 **Validation criteria:**
 - Component library files exist and the component audit passed

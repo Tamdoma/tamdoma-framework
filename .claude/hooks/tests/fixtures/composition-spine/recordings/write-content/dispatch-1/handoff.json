@@ -8,9 +8,9 @@
   "phase": "content-writing",
   "inputs": {
     "batch_id": 1,
-    "manifest_path": "/.temp/composition-spine-3255017/content/manifest.yaml",
+    "manifest_path": "/.temp/composition-spine-2905450/content/manifest.yaml",
     "batch_assignments_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/_batch-assignments.yaml",
-    "output_path": "/.temp/composition-spine-3255017/content/"
+    "output_path": "/.temp/composition-spine-2905450/content/"
   },
   "verified_inputs": [
     "manifest_path",
@@ -18,8 +18,8 @@
     "output_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.temp/composition-spine-3255017/content/",
-    "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md"
+    "deliverable_dir": "/.temp/composition-spine-2905450/content/",
+    "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -28,7 +28,7 @@
       {
         "unit_id": "plumbing-repair",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md",
+        "path": "/.temp/composition-spine-2905450/content/service-pages/plumbing-repair.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/plumbing-repair.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md"
@@ -37,12 +37,12 @@
         "title": "Plumbing Repair",
         "batch_id": 1,
         "batch_sequence": 0,
-        "output_path": "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md"
+        "output_path": "/.temp/composition-spine-2905450/content/service-pages/plumbing-repair.md"
       },
       {
         "unit_id": "drain-cleaning",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md",
+        "path": "/.temp/composition-spine-2905450/content/service-pages/drain-cleaning.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/drain-cleaning.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md"
@@ -51,12 +51,12 @@
         "title": "Drain Cleaning",
         "batch_id": 1,
         "batch_sequence": 1,
-        "output_path": "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md"
+        "output_path": "/.temp/composition-spine-2905450/content/service-pages/drain-cleaning.md"
       },
       {
         "unit_id": "water-heaters",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md",
+        "path": "/.temp/composition-spine-2905450/content/service-pages/water-heaters.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/water-heaters.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md"
@@ -65,12 +65,12 @@
         "title": "Water Heater Service",
         "batch_id": 1,
         "batch_sequence": 2,
-        "output_path": "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md"
+        "output_path": "/.temp/composition-spine-2905450/content/service-pages/water-heaters.md"
       },
       {
         "unit_id": "leak-detection",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-3255017/content/service-pages/leak-detection.md",
+        "path": "/.temp/composition-spine-2905450/content/service-pages/leak-detection.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/leak-detection.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md"
@@ -79,12 +79,12 @@
         "title": "Leak Detection",
         "batch_id": 1,
         "batch_sequence": 3,
-        "output_path": "/.temp/composition-spine-3255017/content/service-pages/leak-detection.md"
+        "output_path": "/.temp/composition-spine-2905450/content/service-pages/leak-detection.md"
       },
       {
         "unit_id": "sewer-repair",
         "unit_type": "service-page",
-        "path": "/.temp/composition-spine-3255017/content/service-pages/sewer-repair.md",
+        "path": "/.temp/composition-spine-2905450/content/service-pages/sewer-repair.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/sewer-repair.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md"
@@ -93,12 +93,12 @@
         "title": "Sewer Repair",
         "batch_id": 1,
         "batch_sequence": 4,
-        "output_path": "/.temp/composition-spine-3255017/content/service-pages/sewer-repair.md"
+        "output_path": "/.temp/composition-spine-2905450/content/service-pages/sewer-repair.md"
       },
       {
         "unit_id": "about",
         "unit_type": "core-about",
-        "path": "/.temp/composition-spine-3255017/content/core-pages/about.md",
+        "path": "/.temp/composition-spine-2905450/content/core-pages/about.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/about.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md"
@@ -107,12 +107,12 @@
         "title": "About Us",
         "batch_id": 1,
         "batch_sequence": 5,
-        "output_path": "/.temp/composition-spine-3255017/content/core-pages/about.md"
+        "output_path": "/.temp/composition-spine-2905450/content/core-pages/about.md"
       },
       {
         "unit_id": "privacy",
         "unit_type": "legal-page",
-        "path": "/.temp/composition-spine-3255017/content/legal-pages/privacy.md",
+        "path": "/.temp/composition-spine-2905450/content/legal-pages/privacy.md",
         "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/privacy.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md"
@@ -121,7 +121,7 @@
         "title": "Privacy Policy",
         "batch_id": 1,
         "batch_sequence": 6,
-        "output_path": "/.temp/composition-spine-3255017/content/legal-pages/privacy.md"
+        "output_path": "/.temp/composition-spine-2905450/content/legal-pages/privacy.md"
       }
     ]
   }

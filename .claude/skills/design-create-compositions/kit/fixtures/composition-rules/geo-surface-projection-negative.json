@@ -1,0 +1,56 @@
+{
+  "name": "geo-surface-projection-negative",
+  "expectedHalt": "GEO_SURFACE_MULTIPLE",
+  "compositions": {
+    "custom/alden.json": {
+      "$schema": "composition-v1",
+      "page": "/locations/alden/",
+      "pageType": "CUSTOM",
+      "title": "Alden",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero",
+          "variant": "base",
+          "shape": "hero",
+          "content_source": "hero",
+          "background": "base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-service-area-grid",
+          "variant": "base",
+          "shape": "service-area-grid",
+          "dataSource": {
+            "kind": "canonical",
+            "source": "navigation-spec-v1",
+            "projection": "county-grouped-cities",
+            "variant": "default"
+          },
+          "background": "card"
+        },
+        {
+          "order": 3,
+          "component": "comp-section-related-links",
+          "variant": "base",
+          "shape": "related-links",
+          "content_source": "nearby",
+          "binding": {
+            "consumer_id": "nearby",
+            "sources": ["nearby"],
+            "component": "comp-section-related-links",
+            "props": {
+              "heading": { "ref": "nearby" },
+              "items": { "projection": "office-towns" }
+            },
+            "shown": ["heading", "items"]
+          },
+          "background": "base"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "alden": ["hero", "nearby"]
+  }
+}

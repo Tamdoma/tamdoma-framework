@@ -1,0 +1,6 @@
+routes:
+  - route: /
+    name: Home
+    type: CORE
+    page_type: CUSTOM
+    keyword: painting company duluth

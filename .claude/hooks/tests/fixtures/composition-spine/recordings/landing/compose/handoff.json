@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
-    "log_path": "/.spec/workspaces/landing-pages/logs/design/design-compose-batch/2026-10-18-landing-compositions-r1-b1.md"
+    "log_path": "/.spec/workspaces/landing-pages/logs/design/design-compose-batch/2026-11-25-landing-compositions-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -50,7 +50,9 @@
         "wireframe_path": null,
         "mockup_path": null,
         "design_evidence_path": null,
-        "assignment_manifest_path": null,
+        "photo_map_path": null,
+        "photo_notes_path": null,
+        "source_paths": [],
         "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json"
       }
     ]

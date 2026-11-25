@@ -1,5 +1,4 @@
 ---
-// src/pages/[...service].astro — family key `service`
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionContent from '../components/sections/SectionContent.astro';
 import SectionStats from '../components/sections/SectionStats.astro';
@@ -9,7 +8,6 @@ import plumbing from '../data/services/plumbing.json';
 import drainCleaning from '../data/services/drain-cleaning.json';
 
 export function getStaticPaths() {
-  // Resolved members from the template composition's pages[], each at its writer-manifest route.
   const members = [
     { unit_id: 'plumbing', route: '/services/plumbing', data: plumbing },
     { unit_id: 'drain-cleaning', route: '/services/drain-cleaning', data: drainCleaning },
@@ -28,8 +26,8 @@ const serviceExtras = page.sections['service-extras'];
 const cta = page.sections['cta'];
 ---
 <BaseLayout>
-  <SectionContent {...serviceBody} className="bg-surface-base text-role-body" />
-  <SectionStats {...trustStats} className="bg-surface-card text-role-body" />
-  {serviceExtras && <SectionContent {...serviceExtras} className="bg-surface-base text-role-body" />}
-  <SectionCta {...cta} className="bg-surface-elevated text-role-body" />
+  <SectionContent {...serviceBody} />
+  <SectionStats {...trustStats} />
+  {serviceExtras && <SectionContent {...serviceExtras} />}
+  <SectionCta {...cta} />
 </BaseLayout>

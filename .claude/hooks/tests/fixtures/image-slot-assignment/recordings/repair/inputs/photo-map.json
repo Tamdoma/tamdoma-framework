@@ -1,0 +1,27 @@
+{
+  "revision": "isa-pool-r2",
+  "recipe_version": "1",
+  "entries": [
+    {
+      "source_path": ".spec/shared/business/media/photos/team.jpg",
+      "source_hash": "sh-team",
+      "output_path": ".spec/shared/business/media/web/photos/team.webp",
+      "output_hash": "oh-team",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 100,
+      "kind": "photo"
+    },
+    {
+      "source_path": ".spec/shared/business/media/photos/plumbing-team.jpg",
+      "source_hash": "sh-plumbing-team",
+      "output_path": ".spec/shared/business/media/web/photos/plumbing-team.webp",
+      "output_hash": "oh-plumbing-team",
+      "width": 1920,
+      "height": 1280,
+      "bytes": 19,
+      "kind": "photo"
+    }
+  ],
+  "excluded": []
+}

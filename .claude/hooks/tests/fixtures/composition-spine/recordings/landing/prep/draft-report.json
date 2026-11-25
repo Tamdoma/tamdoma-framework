@@ -2,10 +2,11 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "7d4976d0-914b-415f-b607-54392e7de21b",
+    "id": "f716970c-c0c3-47cf-9174-bffc349dcbee",
     "mode": "blueprint",
     "skill": "design-create-compositions",
     "inputs": {
+      "workspace": "landing-pages",
       "component_map": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
       "landing_copy_path": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/",
       "offer_slug": "offer-a",
@@ -13,7 +14,7 @@
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
-      "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-prep.md"
+      "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/2026-10-18-landing-compositions-prep.md"
     },
     "blueprint": "advertising-landing-page",
     "phase": "composition-maps-prep",
@@ -21,6 +22,13 @@
     "route": "prep"
   },
   "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "landing-pages"
+    },
     {
       "key": "component_map",
       "status": "RESOLVED",

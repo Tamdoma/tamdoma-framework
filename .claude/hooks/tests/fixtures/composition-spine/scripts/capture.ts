@@ -208,6 +208,9 @@ async function stage2(): Promise<void> {
   const consumer = await buildConsumer();
   try {
     seedFamilyConsumer(ROOT, CONSUMER);
+    const componentRoot = FAMILY_REL + '/component-library';
+    const businessRoot = '.spec/shared/business';
+    copyDir(path.join(ROOT, FAMILY_REL, '..', 'live', 'business'), path.join(CONSUMER, businessRoot));
     const recDir = path.join(ROOT, REC_REL, 'stage-2');
     fs.rmSync(recDir, { recursive: true, force: true });
     const outDirRel = SPINE_TMP + '/out-composer';
@@ -233,15 +236,17 @@ async function stage2(): Promise<void> {
       ].join(' '),
       inputs: {
         output_path: outDirRel,
-        component_library_path: FAMILY_REL + '/component-library',
-        component_map: FAMILY_REL + '/component-library/_component-map.json',
+        component_library_path: componentRoot,
+        component_map: componentRoot + '/_component-map.json',
+        component_root: componentRoot,
+        business_data_path: businessRoot,
         content_path: FAMILY_REL + '/content',
         ia_path: FAMILY_REL + '/ia/architecture.md',
         page_plan_path: FAMILY_REL + '/ia/page-plan.yaml',
         ia_pages: FAMILY_REL + '/ia/architecture.md',
         design_system_path: FAMILY_REL + '/design-system',
       },
-      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'content_path', 'ia_path', 'page_plan_path', 'ia_pages', 'design_system_path'],
+      verified_inputs: ['output_path', 'component_library_path', 'component_map', 'component_root', 'business_data_path', 'content_path', 'ia_path', 'page_plan_path', 'ia_pages', 'design_system_path'],
       outputs: { deliverable_dir: outDirRel + '/', log_path: SPINE_TMP + '/logs/composer.log.md' },
       user_confirmation: { proceed: true },
     };

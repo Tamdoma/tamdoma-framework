@@ -16,6 +16,9 @@
  * (PAGE_DATA_MISFIT <code> <page> <file>:<line> <section> <detail>) and
  * exit non-zero; a member carrying any misfit writes no file. --page-plan
  * binds the stamped page plan projection-bound props build items from.
+ * A value rooted at /.spec/ (the blueprint's stamped marker form)
+ * resolves through _shared/libraries/repo-paths at the plan read; native
+ * absolute and relative values keep their existing meaning.
  *
  * Non-template kinds:
  *   --composition <custom/*.json> with $schema "composition-v1" derives a
@@ -41,6 +44,7 @@ import { deriveBoundEntry, shownErrors, valueBlank, type Misfit } from './lib/pa
 import { foldSectionImages, type FoldReport } from './lib/page-data/images.ts';
 import { deriveSecondaryPage, deriveStatusPage } from './lib/page-data/status.ts';
 import metaSliceMapping from '../../_shared/libraries/meta-slice/meta-mapping.js';
+import { resolveRepoPathField } from '../../_shared/libraries/repo-paths';
 import { normalizeRoute, type PlanRouteEntry } from './lib/page-data/projections.ts';
 
 const { valueBlank: isBlank, parseRef, propBinding } = bindingResolution as {
@@ -843,10 +847,15 @@ function main(): void {
   const args = parseArgs(process.argv.slice(2));
   let pagePlan: PlanRouteEntry[] | undefined;
   if (args.pagePlan !== undefined) {
-    if (!existsSync(args.pagePlan)) halt('INVALID_INPUT', '--page-plan file not found: ' + args.pagePlan);
+    // A bound /.spec/ plan path is the blueprint's stamped repository
+    // marker, never a native root path: resolve it once here through the
+    // shared resolver. Native absolute and relative inputs pass through
+    // untouched and keep their existing meaning.
+    const pagePlanPath: string = args.pagePlan.startsWith('/.spec/') ? resolveRepoPathField(args.pagePlan) : args.pagePlan;
+    if (!existsSync(pagePlanPath)) halt('INVALID_INPUT', '--page-plan file not found: ' + args.pagePlan);
     let parsedPlan: unknown;
     try {
-      parsedPlan = yaml.load(readFileSync(args.pagePlan, 'utf8'));
+      parsedPlan = yaml.load(readFileSync(pagePlanPath, 'utf8'));
     } catch (e) {
       halt('INVALID_INPUT', args.pagePlan + ': page plan failed to parse: ' + (e instanceof Error ? e.message : String(e)));
     }

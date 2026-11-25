@@ -36,16 +36,16 @@
       "component": "comp-section-stats",
       "stats": [
         {
-          "value": "Licensed",
-          "label": "Harrison plumbers"
+          "value": "90-day",
+          "label": "Workmanship guarantee"
         },
         {
-          "value": "Same-week",
-          "label": "Appointments"
+          "value": "19 years",
+          "label": "Residential service"
         },
         {
-          "value": "Written",
-          "label": "Parts list every visit"
+          "value": "24/7",
+          "label": "Emergency line"
         }
       ]
     },

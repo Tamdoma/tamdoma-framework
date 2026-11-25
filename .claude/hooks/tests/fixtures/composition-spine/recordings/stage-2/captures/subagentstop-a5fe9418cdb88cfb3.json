@@ -1,0 +1,18 @@
+{
+  "session_id": "6eaf0fb4-bac6-4941-8b1b-398e9a096b99",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/6eaf0fb4-bac6-4941-8b1b-398e9a096b99.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "prompt_id": "e71fd17c-8bb1-4b49-abfb-ef31e5197a12",
+  "permission_mode": "auto",
+  "agent_id": "a5fe9418cdb88cfb3",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/6eaf0fb4-bac6-4941-8b1b-398e9a096b99/subagents/agent-a5fe9418cdb88cfb3.jsonl",
+  "last_assistant_message": "I wrote the SERVICE template for plumbing and drain-cleaning, and it passes every validator I ran with no findings. File: `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action/.temp/proof-34b/spine/out-composer/templates/service.json`\n\nThe sections are in the order you asked for:\n1. **service-body** (`comp-section-content`): `content_mapping [\"intro\",\"detail\"]`, `blocks: { ref: [\"intro\",\"detail\"] }`.\n2. **trust-stats** (`comp-section-stats`): `content_mapping \"props\"`, `sources []`, three stats as literals, `shown [\"stats\"]`.\n3. **service-extras** (`comp-section-content`): `content_mapping [\"extras\",\"promise\"]`, `conditional: true`. Only plumbing has this content.\n4. **cta** (`comp-section-cta`): single source `cta`. Headline, body, ctaText and ctaHref all come from the writer's cta section. Nothing was invented.\n\nEvery binding uses only props the component actually renders, and every listed source is claimed by a ref.\n\n**Checks that passed:** family membership (Gate 0), shape membership (Gate 4.7), candidate bindings (Gate 12) and action function (Gate 13, run with the business phone and email). None printed findings or EVIDENCE lines.\n\n**Other files written:**\n- `_composition-notes.md`\n- `_vocabulary-manifest.json`\n- `_secondary-units.txt`\n- the log at `.temp/proof-34b/spine/logs/composer.log.md`\n\nThings to know:\n1. **Stats values:** no writer section has stats, so I took them from business records. \"90-day workmanship guarantee\" and \"24/7 emergency line\" come from `business/info.md`. \"19 years residential service\" is the owner's record in `team/overview.md`. Swap them if you want different stats.\n2. **Order source:** no wireframe input was given. The order comes from the handoff, which also matches the order in `_component-library.html`.\n3. **Home page:** the IA marks Home as CUSTOM, but the fixture has no writer page for it. I did not compose it because it was out of scope.\n4. **Possible gap in the empty-stats check:** I called `propsOnlyFieldErrors` in `section-contract.js` directly with `stats: []` on the bound stats section. It returned no errors, so the empty-stats check may never fire for a props-only section that has a binding.",
+  "background_tasks": [],
+  "session_crons": []
+}

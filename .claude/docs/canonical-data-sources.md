@@ -43,16 +43,6 @@ Sections must declare exactly one content authority:
 
 The generated output must be assignable to the consuming component's typed Props interface. Component Props are the source of truth; do not add a parallel `acceptedProjections` field.
 
-## Unit-spec Prop Projections
-
-Unit-spec prop projections bind component framing props to writer-owned unit-spec blocks through a section's `propsSource` field. They are prop authorities, not content authorities — they do not enter the `content_source`/`content_mapping`/`dataSource` mutual-exclusion rule, and they emit no data file. The finalize composition validator resolves the binding against `unit_spec.canonical_section_props`.
-
-| Projection | Variant | Canonical source | Input slice | Output shape |
-|---|---|---|---|---|
-| `service-area-framing` | `<unit-spec page-type key>` (`homepage`, `service-detail`, `industry-detail`, `geo-page`) | `unit-spec-v1` | `unit_spec.canonical_section_props.service-area-grid.<variant>.props` | Component framing props: `headline`, `subhead`, optional `eyebrow`, optional `cta` |
-
-Template compositions set `variant` to the family's page-type key; CUSTOM compositions set it to the page's own. On `comp-section-service-area-grid` the binding is required and literal framing keys in `props` are forbidden.
-
 ## Route Projections
 
 Route projections are render-eligible URL inventories. They let page assembly pass sibling-family route links as data instead of letting components derive hrefs from slugs.

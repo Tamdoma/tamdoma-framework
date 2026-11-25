@@ -3,7 +3,7 @@
   "requests": {
     "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4": {
       "phase": "content-writing",
-      "manifest_path": "/.temp/composition-spine-3255017/content/manifest.yaml",
+      "manifest_path": "/.temp/composition-spine-2905450/content/manifest.yaml",
       "units": {
         "plumbing-repair": {
           "unit_id": "plumbing-repair",
@@ -12,38 +12,38 @@
           "request_id": "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4",
           "attempt_id": "spine-writing-r1-b1",
           "artifact_revision": {
-            "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md": "5a967c9acf1bdf0af99cff41f8dfb7937f27024bfbc11215a6488c6a2ebc8b3b"
+            "/.temp/composition-spine-2905450/content/service-pages/plumbing-repair.md": "0026f9e4c6f680018a0c96a0eb0405208fbc24e64803cdc48cbdb07620f4fd19"
           },
-          "input_revision": "sha256:612cc8ff7742bae93d99c3a519263e95bcd6085e704818a05eac56b31b9834fc",
+          "input_revision": "sha256:737ba322583a96f21b2552fdd0aa7de5f9228fa45ae17e9afb37267ef4beb59a",
           "evidence": {
-            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
             "result": "done",
             "outputs": [
-              "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md"
+              "/.temp/composition-spine-2905450/content/service-pages/plumbing-repair.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-17T18:16:50.495Z",
-          "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141",
+          "recorded_at": "2026-11-25T18:23:05.915Z",
+          "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "spine-writing-r1-b1",
               "artifact_revision": {
-                "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md": "5a967c9acf1bdf0af99cff41f8dfb7937f27024bfbc11215a6488c6a2ebc8b3b"
+                "/.temp/composition-spine-2905450/content/service-pages/plumbing-repair.md": "0026f9e4c6f680018a0c96a0eb0405208fbc24e64803cdc48cbdb07620f4fd19"
               },
-              "input_revision": "sha256:612cc8ff7742bae93d99c3a519263e95bcd6085e704818a05eac56b31b9834fc",
+              "input_revision": "sha256:737ba322583a96f21b2552fdd0aa7de5f9228fa45ae17e9afb37267ef4beb59a",
               "evidence": {
-                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
-                  "/.temp/composition-spine-3255017/content/service-pages/plumbing-repair.md"
+                  "/.temp/composition-spine-2905450/content/service-pages/plumbing-repair.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-17T18:16:50.495Z",
-              "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141"
+              "recorded_at": "2026-11-25T18:23:05.915Z",
+              "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b"
             }
           ]
         },
@@ -54,38 +54,38 @@
           "request_id": "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4",
           "attempt_id": "spine-writing-r1-b1",
           "artifact_revision": {
-            "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md": "cd914fa46159638aba10e0d96b7d3a5caf3d691639ebd28f544ceb978b6479a0"
+            "/.temp/composition-spine-2905450/content/service-pages/drain-cleaning.md": "0a1c3e6035737b752aacac43c4454d6fe8bb5c3f1c32c4a0594e5682418ab2b5"
           },
-          "input_revision": "sha256:ef367c1c5db9a88f6cc5bbe9b5ef63cb944e13ccdc82dd8b34949c0a9429011c",
+          "input_revision": "sha256:0274627598770f65c2906a19a3f3d299625ef132ac68241e845fc6b4a0212b5a",
           "evidence": {
-            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
             "result": "done",
             "outputs": [
-              "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md"
+              "/.temp/composition-spine-2905450/content/service-pages/drain-cleaning.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-17T18:16:50.495Z",
-          "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141",
+          "recorded_at": "2026-11-25T18:23:05.915Z",
+          "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "spine-writing-r1-b1",
               "artifact_revision": {
-                "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md": "cd914fa46159638aba10e0d96b7d3a5caf3d691639ebd28f544ceb978b6479a0"
+                "/.temp/composition-spine-2905450/content/service-pages/drain-cleaning.md": "0a1c3e6035737b752aacac43c4454d6fe8bb5c3f1c32c4a0594e5682418ab2b5"
               },
-              "input_revision": "sha256:ef367c1c5db9a88f6cc5bbe9b5ef63cb944e13ccdc82dd8b34949c0a9429011c",
+              "input_revision": "sha256:0274627598770f65c2906a19a3f3d299625ef132ac68241e845fc6b4a0212b5a",
               "evidence": {
-                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
-                  "/.temp/composition-spine-3255017/content/service-pages/drain-cleaning.md"
+                  "/.temp/composition-spine-2905450/content/service-pages/drain-cleaning.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-17T18:16:50.495Z",
-              "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141"
+              "recorded_at": "2026-11-25T18:23:05.915Z",
+              "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b"
             }
           ]
         },
@@ -96,38 +96,38 @@
           "request_id": "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4",
           "attempt_id": "spine-writing-r1-b1",
           "artifact_revision": {
-            "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md": "74ae09dfdf2a6b11e4a680995f7c120debdd3b22119ef0d53759194e78c16a2c"
+            "/.temp/composition-spine-2905450/content/service-pages/water-heaters.md": "a5544c828a1920b0e9d6b5d6857999fcdd4ba41fc7d120d20a8f520e7dc9acf0"
           },
-          "input_revision": "sha256:a5f9b5fe738d9e3a9a69c6caeddf1fc04eec9c7316cb95a4eb421a872c99f811",
+          "input_revision": "sha256:f8451450e8e086dcd30f1512a392d809ce27f44d125313e17afbf675dc052917",
           "evidence": {
-            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
             "result": "done",
             "outputs": [
-              "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md"
+              "/.temp/composition-spine-2905450/content/service-pages/water-heaters.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-17T18:16:50.495Z",
-          "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141",
+          "recorded_at": "2026-11-25T18:23:05.915Z",
+          "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "spine-writing-r1-b1",
               "artifact_revision": {
-                "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md": "74ae09dfdf2a6b11e4a680995f7c120debdd3b22119ef0d53759194e78c16a2c"
+                "/.temp/composition-spine-2905450/content/service-pages/water-heaters.md": "a5544c828a1920b0e9d6b5d6857999fcdd4ba41fc7d120d20a8f520e7dc9acf0"
               },
-              "input_revision": "sha256:a5f9b5fe738d9e3a9a69c6caeddf1fc04eec9c7316cb95a4eb421a872c99f811",
+              "input_revision": "sha256:f8451450e8e086dcd30f1512a392d809ce27f44d125313e17afbf675dc052917",
               "evidence": {
-                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
-                  "/.temp/composition-spine-3255017/content/service-pages/water-heaters.md"
+                  "/.temp/composition-spine-2905450/content/service-pages/water-heaters.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-17T18:16:50.495Z",
-              "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141"
+              "recorded_at": "2026-11-25T18:23:05.915Z",
+              "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b"
             }
           ]
         },
@@ -138,38 +138,42 @@
           "request_id": "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4",
           "attempt_id": "spine-writing-r1-b1",
           "artifact_revision": {
-            "/.temp/composition-spine-3255017/content/service-pages/leak-detection.md": "e7f64cd0ec738d9ed40085e5bf1564baff1029d4f6f114ee7d4bf16070121d7d"
+            "/.temp/composition-spine-2905450/content/service-pages/leak-detection.md": "dc21dce46960cd2f5657525e85b7509c4490d33a9d4a7f0a269f6cabef55e69d"
           },
-          "input_revision": "sha256:a64741b9479c2c2cca0fd8147036c8a44a4789b133c5b70e02c920206ff54686",
+          "input_revision": "sha256:903011f46c87ec4005207643e030665bbd564b3212d72a664afee612b722eba0",
           "evidence": {
-            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
             "result": "done",
             "outputs": [
-              "/.temp/composition-spine-3255017/content/service-pages/leak-detection.md"
+              "/.temp/composition-spine-2905450/content/service-pages/leak-detection.md"
             ],
-            "findings": []
+            "findings": [
+              "The H1 \"Leak Detection Without Opening Walls\" claims more than the non-invasive service record states."
+            ]
           },
-          "recorded_at": "2026-11-17T18:16:50.495Z",
-          "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141",
+          "recorded_at": "2026-11-25T18:23:05.915Z",
+          "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "spine-writing-r1-b1",
               "artifact_revision": {
-                "/.temp/composition-spine-3255017/content/service-pages/leak-detection.md": "e7f64cd0ec738d9ed40085e5bf1564baff1029d4f6f114ee7d4bf16070121d7d"
+                "/.temp/composition-spine-2905450/content/service-pages/leak-detection.md": "dc21dce46960cd2f5657525e85b7509c4490d33a9d4a7f0a269f6cabef55e69d"
               },
-              "input_revision": "sha256:a64741b9479c2c2cca0fd8147036c8a44a4789b133c5b70e02c920206ff54686",
+              "input_revision": "sha256:903011f46c87ec4005207643e030665bbd564b3212d72a664afee612b722eba0",
               "evidence": {
-                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
-                  "/.temp/composition-spine-3255017/content/service-pages/leak-detection.md"
+                  "/.temp/composition-spine-2905450/content/service-pages/leak-detection.md"
                 ],
-                "findings": []
+                "findings": [
+                  "The H1 \"Leak Detection Without Opening Walls\" claims more than the non-invasive service record states."
+                ]
               },
-              "recorded_at": "2026-11-17T18:16:50.495Z",
-              "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141"
+              "recorded_at": "2026-11-25T18:23:05.915Z",
+              "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b"
             }
           ]
         },
@@ -180,38 +184,38 @@
           "request_id": "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4",
           "attempt_id": "spine-writing-r1-b1",
           "artifact_revision": {
-            "/.temp/composition-spine-3255017/content/service-pages/sewer-repair.md": "8a175189eb65d3cf477920fce7dfa8a2238a413051a759c959dc2c23c7ea4b5d"
+            "/.temp/composition-spine-2905450/content/service-pages/sewer-repair.md": "06c98d7d4ded80e8972ac5ca25cda0e2fecd4305cc624331420ad37260e041ad"
           },
-          "input_revision": "sha256:001730d5af4f3f5e58ff570760edfb9884e99693967194c2e3add291964085a7",
+          "input_revision": "sha256:836e1cc2c386b63efcd7fb4dbf65e746fedf17cc1b5ec5e95de883c5fbaea931",
           "evidence": {
-            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
             "result": "done",
             "outputs": [
-              "/.temp/composition-spine-3255017/content/service-pages/sewer-repair.md"
+              "/.temp/composition-spine-2905450/content/service-pages/sewer-repair.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-17T18:16:50.495Z",
-          "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141",
+          "recorded_at": "2026-11-25T18:23:05.915Z",
+          "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "spine-writing-r1-b1",
               "artifact_revision": {
-                "/.temp/composition-spine-3255017/content/service-pages/sewer-repair.md": "8a175189eb65d3cf477920fce7dfa8a2238a413051a759c959dc2c23c7ea4b5d"
+                "/.temp/composition-spine-2905450/content/service-pages/sewer-repair.md": "06c98d7d4ded80e8972ac5ca25cda0e2fecd4305cc624331420ad37260e041ad"
               },
-              "input_revision": "sha256:001730d5af4f3f5e58ff570760edfb9884e99693967194c2e3add291964085a7",
+              "input_revision": "sha256:836e1cc2c386b63efcd7fb4dbf65e746fedf17cc1b5ec5e95de883c5fbaea931",
               "evidence": {
-                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
-                  "/.temp/composition-spine-3255017/content/service-pages/sewer-repair.md"
+                  "/.temp/composition-spine-2905450/content/service-pages/sewer-repair.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-17T18:16:50.495Z",
-              "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141"
+              "recorded_at": "2026-11-25T18:23:05.915Z",
+              "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b"
             }
           ]
         },
@@ -222,38 +226,38 @@
           "request_id": "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4",
           "attempt_id": "spine-writing-r1-b1",
           "artifact_revision": {
-            "/.temp/composition-spine-3255017/content/core-pages/about.md": "b3567c1bea62651d4f2e0f2547e0f9125119db99d684cc31f5084528cc9dc9b6"
+            "/.temp/composition-spine-2905450/content/core-pages/about.md": "caf21c55c602f2672bf663f0b11a186c34df6dbebe9d6f59e32e0d6af3535262"
           },
-          "input_revision": "sha256:c6727e8041e8e5e25f2a18d49c4802e91b642ae0368d37b10a8b26528daf93d0",
+          "input_revision": "sha256:57d696b07a59a737b119060ca860cd52d1f7ea842e38bd5cdf8c8399c5ea47b5",
           "evidence": {
-            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
             "result": "done",
             "outputs": [
-              "/.temp/composition-spine-3255017/content/core-pages/about.md"
+              "/.temp/composition-spine-2905450/content/core-pages/about.md"
             ],
             "findings": []
           },
-          "recorded_at": "2026-11-17T18:16:50.495Z",
-          "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141",
+          "recorded_at": "2026-11-25T18:23:05.915Z",
+          "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "spine-writing-r1-b1",
               "artifact_revision": {
-                "/.temp/composition-spine-3255017/content/core-pages/about.md": "b3567c1bea62651d4f2e0f2547e0f9125119db99d684cc31f5084528cc9dc9b6"
+                "/.temp/composition-spine-2905450/content/core-pages/about.md": "caf21c55c602f2672bf663f0b11a186c34df6dbebe9d6f59e32e0d6af3535262"
               },
-              "input_revision": "sha256:c6727e8041e8e5e25f2a18d49c4802e91b642ae0368d37b10a8b26528daf93d0",
+              "input_revision": "sha256:57d696b07a59a737b119060ca860cd52d1f7ea842e38bd5cdf8c8399c5ea47b5",
               "evidence": {
-                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
-                  "/.temp/composition-spine-3255017/content/core-pages/about.md"
+                  "/.temp/composition-spine-2905450/content/core-pages/about.md"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-11-17T18:16:50.495Z",
-              "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141"
+              "recorded_at": "2026-11-25T18:23:05.915Z",
+              "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b"
             }
           ]
         },
@@ -264,38 +268,42 @@
           "request_id": "sha256:b7df487d4cd48b55dd8a076824dbd421e07069caf81ba24bc8f71f385c6df3a4",
           "attempt_id": "spine-writing-r1-b1",
           "artifact_revision": {
-            "/.temp/composition-spine-3255017/content/legal-pages/privacy.md": "3fd87035eb23640641b69f7a4760912653386e663486f2bac14bae0aed5debdb"
+            "/.temp/composition-spine-2905450/content/legal-pages/privacy.md": "d2a8d07f37abd9d4d256035e4483fc795f7b93d76055efa068fa06ae5df2a049"
           },
-          "input_revision": "sha256:3ee87d0fa25f513bfbd38b1b45303958c99eace2a024443369269302ad0c2847",
+          "input_revision": "sha256:29325f7fc131dd102ef8a43acc4ad6aeb5e7bcd65a8339c76795f32e20eb4879",
           "evidence": {
-            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+            "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
             "result": "done",
             "outputs": [
-              "/.temp/composition-spine-3255017/content/legal-pages/privacy.md"
+              "/.temp/composition-spine-2905450/content/legal-pages/privacy.md"
             ],
-            "findings": []
+            "findings": [
+              "No privacy record exists, so the policy needs operator or legal review before publication."
+            ]
           },
-          "recorded_at": "2026-11-17T18:16:50.495Z",
-          "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141",
+          "recorded_at": "2026-11-25T18:23:05.915Z",
+          "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "spine-writing-r1-b1",
               "artifact_revision": {
-                "/.temp/composition-spine-3255017/content/legal-pages/privacy.md": "3fd87035eb23640641b69f7a4760912653386e663486f2bac14bae0aed5debdb"
+                "/.temp/composition-spine-2905450/content/legal-pages/privacy.md": "d2a8d07f37abd9d4d256035e4483fc795f7b93d76055efa068fa06ae5df2a049"
               },
-              "input_revision": "sha256:3ee87d0fa25f513bfbd38b1b45303958c99eace2a024443369269302ad0c2847",
+              "input_revision": "sha256:29325f7fc131dd102ef8a43acc4ad6aeb5e7bcd65a8339c76795f32e20eb4879",
               "evidence": {
-                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-17-spine-writing-r1-b1.md",
+                "log_path": "/.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md",
                 "result": "done",
                 "outputs": [
-                  "/.temp/composition-spine-3255017/content/legal-pages/privacy.md"
+                  "/.temp/composition-spine-2905450/content/legal-pages/privacy.md"
                 ],
-                "findings": []
+                "findings": [
+                  "No privacy record exists, so the policy needs operator or legal review before publication."
+                ]
               },
-              "recorded_at": "2026-11-17T18:16:50.495Z",
-              "log_fingerprint": "59322cefc97721e085fa9e5a7d08c57e10bd94e8cbfc4c3fa5354e65339a8141"
+              "recorded_at": "2026-11-25T18:23:05.915Z",
+              "log_fingerprint": "c057ba0fb0f5f75f45a0af13194496dcf39c6927260b2f822cb1fd0e7f8fae9b"
             }
           ]
         }

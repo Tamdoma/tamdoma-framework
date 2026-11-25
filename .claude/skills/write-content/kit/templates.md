@@ -77,34 +77,6 @@ client-gallery:
     subhead: "See examples from nearby homes and businesses before scheduling service."
 ```
 
-### Canonical Service Area Grid Framing
-
-Use this named-prop block when the Local-Business Coverage Contract requires `comp-section-service-area-grid`. The section is `dataSource`-bound; composition sections bind to this block through `propsSource`, and the finalize composition validator resolves the binding against `canonical_section_props`.
-
-```yaml
-canonical_section_props:
-  service-area-grid:
-    homepage:
-      props:
-        headline: "Serving customers across the region"
-        subhead: "Our team works in towns and cities across the region every week."
-        cta:
-          label: "Request service"
-          href: "/contact"
-    service-detail:
-      props:
-        headline: "[Service] help across nearby counties"
-        subhead: "We bring [service] to homes and businesses in each city and county we serve."
-    industry-detail:
-      props:
-        headline: "Coverage for [industry] properties nearby"
-        subhead: "We serve [industry] properties in cities across each county we cover."
-    geo-page:
-      props:
-        headline: "More places we serve around [location]"
-        subhead: "Our team also brings the same service to the towns around [location]."
-```
-
 ### FAQ Block
 
 ```markdown

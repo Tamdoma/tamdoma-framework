@@ -2,19 +2,21 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "c6ad2957-3a0d-43d4-a459-41a0fec2d426",
+    "id": "8f1ae09a-9a68-479a-ab0d-fdcdfaf63793",
     "mode": "blueprint",
     "skill": "design-create-compositions",
     "inputs": {
       "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+      "workspace": "landing-pages",
       "component_map": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
       "design_system_path": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml",
+      "business_data_path": "/.spec/shared/business/",
       "landing_copy_path": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/",
       "offer_slug": "offer-a"
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
-      "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-finalize.md"
+      "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/2026-10-18-landing-compositions-finalize.md"
     },
     "blueprint": "advertising-landing-page",
     "phase": "composition-maps-finalize",
@@ -22,6 +24,13 @@
     "route": "finalize"
   },
   "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "landing-pages"
+    },
     {
       "key": "output_path",
       "status": "RESOLVED",
@@ -42,6 +51,13 @@
       "source": "canonical_path",
       "verification_required": true,
       "value": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml"
+    },
+    {
+      "key": "business_data_path",
+      "status": "RESOLVED",
+      "source": "shared_business",
+      "verification_required": true,
+      "value": "/.spec/shared/business/"
     },
     {
       "key": "landing_copy_path",
@@ -77,6 +93,12 @@
       "key": "design_system_path",
       "action": "glob",
       "target": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "business_data_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/",
       "reason": "canonical path-backed input must be verified before spawn"
     },
     {

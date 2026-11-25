@@ -25,9 +25,6 @@ inputs:
   - key: mockup_path
     type: path
     description: Path to approved HTML mockup for extracting visual prop decisions (CUSTOM pages only)
-  - key: unit_specs_path
-    type: path
-    description: Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props.
   - key: design_evidence_path
     type: path
     description: Path to the family's approved component and design evidence consumed for shown props and visual literals.
@@ -102,7 +99,7 @@ Map the common content sections to components (batch: from `work.items[].compone
 For each section:
 - `content_mapping` describes how written content maps to the component (generic, not page-specific). Accepted forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`.
 - Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
-- Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs and literals, `shown`). `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. When a heading prop binds beside a steps or rows prop from the same section, ref the heading alone as `"<source-id>#<slug>@heading"` so its value carries the heading text, not the nested steps or rows. `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Every `binding.shown` prop resolves through the binding: bound in `binding.props` as a literal or a `ref` against declared `sources`, resolving non-blank (block-carried values count). A shown prop missing from `binding.props`, or resolving blank, fails `SECTION_FIELD_EMPTY:<page>/<sectionId>:shown:<field>`. Sample-page reading still informs shape detection. Read the approved component entry (component map plus `_component-library.html`) and `work.items[].design_evidence_path` when non-null for shown props and visual literals before emitting bindings.
+- Every content-area section carries a `binding` object (`consumer_id`, `sources`, `component`, `props` refs, literals and projections, `shown`). `binding.props` carries exactly one key per real prop the component renders — never invent prop keys just to claim a source. When one prop consumes several sources, express it as an ordered ref list: `{ "ref": ["intro", "detail"] }`. When a heading prop binds beside a steps or rows prop from the same section, ref the heading alone as `"<source-id>#<slug>@heading"` so its value carries the heading text, not the nested steps or rows. `shown` is learned from the approved component evidence in the component map and the family's approved design, and the list applies to every `pages[]` member — it is the required-prop set for the family, replacing any sample-page inference of required fields. Every `binding.shown` prop resolves through the binding: bound in `binding.props` as a non-blank literal or `ref` against declared `sources` (block-carried values count), or as a registered projection built from the stamped page plan (Rule 13). A shown prop missing from `binding.props`, or resolving blank, fails `SECTION_FIELD_EMPTY:<page>/<sectionId>:shown:<field>`. Sample-page reading still informs shape detection. Read the approved component entry (component map plus `_component-library.html`) and `work.items[].design_evidence_path` when non-null for shown props and visual literals before emitting bindings.
 - A hero CTA button shown in the approved design binds the writer CTA line (`ctaText`/`ctaHref` refs to the hero source) or carries the approved literal label and target by the component's real CTA prop names. The first markdown link is never automatically the CTA; a missing CTA line is reported, never invented.
 - `variant` defaults based on whether the template type typically has images.
 - For each batch image slot, pick pool entries from `photo_map_path` that fit each member. Use the entry's `width` and `height` to judge fit and `photo_notes_path`, when present, to judge what the photo shows.
@@ -153,26 +150,11 @@ Some sections may be present on some pages but not others:
 
 Mark these as `conditional: true` so the development phase knows to check for content presence.
 
-#### Step 4.5: Canonical Section Framing Binding
-
-For each `comp-section-service-area-grid` content-area section, emit a `propsSource` binding instead of copying framing values into `props`:
-
-```json
-"propsSource": {
-  "kind": "canonical",
-  "source": "unit-spec-v1",
-  "projection": "service-area-framing",
-  "variant": "<family page-type key>"
-}
-```
-
-`variant` is the family's unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or when `headline` or `subhead` is missing or empty; `eyebrow` is optional.
-
 #### Step 4.6: Composition Structure Rules
 
 One page-level rule applies to every composition, custom and template; the finalize validator's Composition Structure gate enforces it:
 
-1. **One geo surface per page.** At most one section may carry declared role `service-area-grid` or a `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
+1. **One geo surface per page.** At most one section may carry declared role `service-area-grid`, a `dataSource.projection` in `{county-grouped-cities, location-family-routes}`, or a `binding.props` projection to a geo prop projection such as `office-towns`.
 
 Shown actions follow the action-function rule (kit/contracts.md Candidate Binding) wherever the approved evidence puts them; never invent a closing CTA.
 
@@ -252,7 +234,6 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] Content atoms reference valid components from `_component-map.json`
 - [ ] Content atom roles use canonical vocabulary or are registered in the vocabulary manifest
 - [ ] Sections already mapped to specific components (hero, faq, cta) do not get redundant `content_atoms`
-- [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
 - [ ] Shown actions follow the action-function rule with no invented closing CTA
 - [ ] At most one geo surface per page
 

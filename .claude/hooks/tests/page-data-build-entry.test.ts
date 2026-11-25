@@ -40,6 +40,7 @@ import sharp from 'sharp';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const BUILD_ENTRY: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'build-entry.ts');
+const DERIVE: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'derive-page-data.ts');
 const PUBLISHER: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'site-media-publisher.ts');
 const EXTRACTOR: string = path.join(repoRoot, '.claude', 'skills', 'dev-build-astro', 'scripts', 'extract-template-family.ts');
 const REPO_NODE_MODULES: string = path.join(repoRoot, 'node_modules');
@@ -51,8 +52,8 @@ afterAll(() => {
 });
 
 interface RunResult { code: number; stdout: string; stderr: string }
-const run = (args: string[], cwd: string): RunResult => {
-  const proc: SpawnSyncReturns<string> = spawnSync('bun', args, { cwd, encoding: 'utf8', timeout: 280000 });
+const run = (args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): RunResult => {
+  const proc: SpawnSyncReturns<string> = spawnSync('bun', args, { cwd, env, encoding: 'utf8', timeout: 280000 });
   return { code: proc.status ?? 1, stdout: proc.stdout ?? '', stderr: proc.stderr ?? '' };
 };
 
@@ -986,7 +987,7 @@ describe('h1-from-seo-plan: the SEO plan is the derivation one H1 input', () => 
 // ---------------------------------------------------------------------------
 
 describe('criterion 4: a forwarded page plan writes projection items into page data', () => {
-  test('the website lane over a composition binding the projection writes the built items', async () => {
+  test.each(['relative', 'blueprint marker'] as const)('the website lane writes projection items with a %s plan', async (pathKind) => {
     const s: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
     writeJson(s.compositions, 'templates/service.json', compositionWithProjection(MEMBERS, 'Licensed plumber repairing a pipe'));
     for (const m of MEMBERS) {
@@ -1001,19 +1002,32 @@ describe('criterion 4: a forwarded page plan writes projection items into page d
         { route: '/service-areas/far-away', name: 'Far Away', page_role: 'geo_area', office: 'other-office', area: 'Far Away' },
       ],
     };
-    writeFile(s.root, 'page-plan.yaml', yaml.dump(plan));
-    // F2 regression: the entry forwards the plan resolved against the entry's invocation directory, not the
-    // child derivation cwd — run from the workspace root with the plan as a relative path.
-    const result: RunResult = run([...entryArgs(s), '--page-plan', 'page-plan.yaml'], s.root);
-    expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
+    const planPath: string = pathKind === 'relative' ? 'page-plan.yaml' : (() => {
+      const text: string = fs.readFileSync(path.join(repoRoot, '.claude/workspaces/website/blueprints/local-business-website.md'), 'utf8');
+      const blueprint = yaml.load(text.split('---', 3)[1]) as {
+        phases: { name: string; inputs?: { page_plan_path?: string } }[];
+      };
+      const bound: string | undefined = blueprint.phases
+        .find(({ name }) => name === 'development-data-extraction-prep')?.inputs?.page_plan_path;
+      if (bound === undefined) throw new Error('development-data-extraction-prep did not bind page_plan_path');
+      return bound.replace('[workspace]', 'website');
+    })();
+    writeFile(s.root, planPath.replace(/^\//, ''), yaml.dump(plan));
+    const env: NodeJS.ProcessEnv = {
+      ...process.env, CLAUDE_PROJECT_DIR: s.root, TAMDOMA_TEST_SPEC_ROOT: path.join(s.root, '.spec'),
+    };
     const expectedItems = [
       { title: 'Rye', href: '/service-areas/rye' },
     ];
-    const data = readData(s, 'service/plumbing.json') as { sections: { related: { items?: unknown; heading?: unknown; intro?: unknown } } };
-    expect(data.sections.related.heading).toBe('Nearby Towns');
-    expect(data.sections.related.intro).toBe('We also serve these nearby towns.');
-    expect(data.sections.related.items).toEqual(expectedItems);
-    const drains = readData(s, 'service/drains.json') as { sections: { related: { items?: unknown } } };
-    expect(drains.sections.related.items).toEqual(expectedItems);
+    for (const cli of pathKind === 'relative' ? [BUILD_ENTRY] : [DERIVE, BUILD_ENTRY]) {
+      const result: RunResult = run([cli, ...entryArgs(s).slice(1), '--page-plan', planPath], s.root, env);
+      expect(result.code, result.stderr + result.stdout).toBe(0);
+      const data = readData(s, 'service/plumbing.json') as { sections: { related: { items?: unknown; heading?: unknown; intro?: unknown } } };
+      expect(data.sections.related.heading).toBe('Nearby Towns');
+      expect(data.sections.related.intro).toBe('We also serve these nearby towns.');
+      expect(data.sections.related.items).toEqual(expectedItems);
+      const drains = readData(s, 'service/drains.json') as { sections: { related: { items?: unknown } } };
+      expect(drains.sections.related.items).toEqual(expectedItems);
+    }
   }, 300000);
 });

@@ -113,6 +113,7 @@ const COMPOSITIONS_REL = '.spec/workspaces/website/deliverables/design/compositi
 const COMPONENT_LIBRARY_REL = '.spec/workspaces/website/deliverables/design/components/ann-proj';
 
 const META_MAPPING_REL = '.spec/workspaces/website/deliverables/testing/seo-planning/ann-proj/meta-mapping.md';
+const PAGE_PLAN_REL = '.spec/workspaces/website/deliverables/architecture/ia/page-plan.yaml';
 const PLAN_H1 = 'Same-Day Drain Clearing, Guaranteed in Harrison';
 
 const OLD_COPY = 'Drain lines cleared the old way.';
@@ -133,6 +134,11 @@ const writerPage = (content: string): string => [
   `# ${MEMBER.heading}`,
   '',
   content,
+  '',
+  '<!-- section: related -->',
+  '## Nearby Towns',
+  '',
+  'We also serve our neighbors.',
   '',
   '<!-- METADATA -->',
   '',
@@ -188,6 +194,13 @@ async function seedWorkspaceFixture(): Promise<void> {
     '',
   ].join('\n'));
   writeFile(SCRATCH, `${COMPOSITIONS_REL}/_secondary-units.txt`, `${secondaryUnit}\n`);
+  writeFile(SCRATCH, PAGE_PLAN_REL, yaml.dump({
+    routes: [
+      { route: MEMBER.route, name: MEMBER.heading, page_role: 'geo_service', office: 'harrison', area: 'Harrison' },
+      { route: '/locations/harrison/', name: 'Harrison', page_role: 'geo_area', office: 'harrison', area: 'Harrison' },
+      { route: '/locations/rye/', name: 'Rye', page_role: 'geo_area', office: 'harrison', area: 'Rye' },
+    ],
+  }));
 
   writeJson(SCRATCH, `${COMPOSITIONS_REL}/templates/service.json`, {
     $schema: 'template-composition-v1',
@@ -216,6 +229,19 @@ async function seedWorkspaceFixture(): Promise<void> {
               },
             },
           ],
+        },
+        {
+          order: 2,
+          component: 'comp-section-links',
+          shape: 'related-links',
+          content_mapping: 'related',
+          binding: {
+            consumer_id: 'related',
+            sources: ['related'],
+            component: 'comp-section-links',
+            props: { heading: { ref: 'related' }, items: { projection: 'office-towns' } },
+            shown: ['heading', 'items'],
+          },
         },
       ],
     },
@@ -260,6 +286,7 @@ async function seedWorkspaceFixture(): Promise<void> {
     '<h1>{hero.heading}</h1>',
     '<p>{hero.content}</p>',
     '{hero.image && <img src={hero.image.src} alt={hero.image.alt} />}',
+    '{data.sections.related.items.map(({ title, href }) => <a href={href}>{title}</a>)}',
     '</body></html>',
     '',
   ].join('\n'));
@@ -283,6 +310,7 @@ async function seedWorkspaceFixture(): Promise<void> {
     $schema: 'component-map-v1',
     components: {
       'comp-hero-service': { status: 'matched', astroComponent: 'HeroService.astro', source: 'variant', category: 'content' },
+      'comp-section-links': { status: 'matched', astroComponent: 'SectionLinks.astro', source: 'variant', category: 'content' },
     },
   });
 
@@ -334,6 +362,7 @@ function writeGateFixture(gateId: string): { handoffRel: string; logDirRel: stri
       composition_maps_path: anchored(COMPOSITIONS_REL),
       component_library_path: anchored(COMPONENT_LIBRARY_REL),
       meta_mapping_path: anchored(META_MAPPING_REL),
+      page_plan_path: anchored(PAGE_PLAN_REL),
       deliverable_dir: anchored(PROJECT_REL),
     },
     outputs: { log_path: `/${logDirRel}/2026-10-21-gate-run.md` },
@@ -440,6 +469,7 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
   // The SEO plan must reach the repair unit: on a write-content census the
   // rebuild halts META_MAPPING_REQUIRED without it (leaf h1-from-seo-plan B F1).
   expect(item.meta_mapping_path).toBe(anchored(META_MAPPING_REL));
+  expect(item.page_plan_path).toBe(anchored(PAGE_PLAN_REL));
   // The repair payload itself passes through untouched: kind plus the
   // envelope-authored findings.
   expect(item.repair?.kind).toBe('site_annotations');
@@ -503,6 +533,7 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
     '--compositions', compositionsAbs,
     '--component-map', path.join(componentLibraryAbs, '_component-map.json'),
     '--meta-mapping', resolveInput(item.meta_mapping_path),
+    '--page-plan', resolveInput(item.page_plan_path),
   ], LANE_ROOT);
   expect(entryRun.stderr + entryRun.stdout).not.toContain('DERIVE_FAILED');
   expect(entryRun.code).toBe(0);
@@ -513,9 +544,11 @@ test.serial('the site_annotations repair unit carries the inputs and executes th
   expect(derived.sections.hero.content).toBe(NEW_COPY);
   expect(derived.sections.hero.heading).toBe(PLAN_H1);
   expect(derived.sections.hero.heading).not.toBe(MEMBER.heading);
+  expect(derived.sections.related.items).toEqual([{ title: 'Rye', href: '/locations/rye/' }]);
   const builtHtml: string = fs.readFileSync(path.join(projectAbs, 'dist', 'services', 'plumbing.html'), 'utf8');
   expect(builtHtml).toContain(NEW_COPY);
   expect(builtHtml).not.toContain(OLD_COPY);
+  expect(builtHtml).toContain('<a href="/locations/rye/">Rye</a>');
 
   // 4. The applied-annotations round the contract requires, in the durable
   //    applied-annotations-v1 shape the closure parser enforces: schema id,
@@ -604,4 +637,9 @@ test('local-business-website binds the producer inputs on site-client-review (B 
   for (const key of ['component_library_path', 'bundle_path', 'design_system_path', 'meta_mapping_path']) {
     expect(phaseBlock).toContain(key);
   }
+  const config = yaml.load(blueprint.split('---', 3)[1]) as {
+    phases: { name: string; inputs?: { page_plan_path?: string } }[];
+  };
+  const plan = config.phases.find(({ name }) => name === 'site-client-review')?.inputs?.page_plan_path;
+  expect(plan?.replace('[workspace]', 'website')).toBe(anchored(PAGE_PLAN_REL));
 });

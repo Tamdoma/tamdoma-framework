@@ -16,6 +16,9 @@ inputs:
   - key: meta_mapping_path
     type: path
     description: "Path to seo-planning meta-mapping.md; forwarded to the build entry as --meta-mapping"
+  - key: page_plan_path
+    type: path
+    description: "Path to the stamped page-plan.yaml; forwarded to the build entry as --page-plan verbatim when bound. The blueprint's marker-rooted /.spec/... form is not a native OS path and is never pre-resolved: extract-template-family.ts resolves it against the repository root at the plan read"
   - key: output_path
     type: path
     path_class: workspace-artifact-root
@@ -190,6 +193,7 @@ bun .claude/skills/dev-build-astro/scripts/build-entry.ts \
   [--analytics <analytics-config-path>] \
   [--forms <forms-yaml-path>] \
   [--meta-mapping <meta_mapping_path>] \
+  [--page-plan <page_plan_path>] \
   [--embed <note.json>]... \
   [--design-system <design_system_path>]
 # Pass --bundle-root/--map-path/--design-system only when the matching input

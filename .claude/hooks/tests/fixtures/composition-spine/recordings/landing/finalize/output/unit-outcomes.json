@@ -1,47 +1,59 @@
 {
   "schema_version": 1,
   "requests": {
-    "sha256:4b1948cf2278af593b54d01dc5e8b1842f5a07dc1c15c220616634a25fe4d914": {
+    "sha256:713643aaebd7631d64a539728fbe91e9a7233c543b4d8c74f1a5cd17a96f9ee9": {
       "phase": "composition-maps",
       "manifest_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/manifest.yaml",
       "units": {
         "landing-page": {
           "unit_id": "landing-page",
           "kind": "ordinary",
-          "disposition": "unresolved",
-          "request_id": "sha256:4b1948cf2278af593b54d01dc5e8b1842f5a07dc1c15c220616634a25fe4d914",
+          "disposition": "complete",
+          "request_id": "sha256:713643aaebd7631d64a539728fbe91e9a7233c543b4d8c74f1a5cd17a96f9ee9",
           "attempt_id": "landing-compositions-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "b0d7a1521092db6f799702b9d485429740cbd86ae00c48ee284898ed33b767d6"
+            "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "2355b0b3779d6064d176f04652c4cb7c97e18ca2dd97ac43b11350f04a594559"
           },
           "input_revision": "sha256:7dffd830d2af7e14839a0ccb28014a59257ce5018bf6fb0690401f770a745196",
           "evidence": {
-            "log_path": null,
-            "result": null,
-            "outputs": [],
+            "log_path": "/.spec/workspaces/landing-pages/logs/design/design-compose-batch/2026-11-25-landing-compositions-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json"
+            ],
             "findings": [
-              "log missing"
+              "Component map has no FAQ, steps, feature-grid, testimonial or form component. benefits, mechanism, proof and faq use comp-section-content (body-prose). form uses comp-section-cta with composition-defined form props.",
+              "Form action is a self-post literal /offer-a. Delivery UNVERIFIED.",
+              "Hero and final-cta buttons target #form-section (writer heading slug of the Form Section).",
+              "No mockup, wireframe, or photo map. Hero uses base variant. Section order follows content_sources."
             ]
           },
-          "recorded_at": "2026-10-18T04:49:00.830Z",
+          "recorded_at": "2026-11-25T18:49:04.374Z",
+          "log_fingerprint": "6158f60b7b0cea839ae8fd687cb03ae65444f229293e944fd494669a9807c42a",
           "attempts": [
             {
               "kind": "ordinary",
-              "disposition": "unresolved",
+              "disposition": "complete",
               "attempt_id": "landing-compositions-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "b0d7a1521092db6f799702b9d485429740cbd86ae00c48ee284898ed33b767d6"
+                "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "2355b0b3779d6064d176f04652c4cb7c97e18ca2dd97ac43b11350f04a594559"
               },
               "input_revision": "sha256:7dffd830d2af7e14839a0ccb28014a59257ce5018bf6fb0690401f770a745196",
               "evidence": {
-                "log_path": null,
-                "result": null,
-                "outputs": [],
+                "log_path": "/.spec/workspaces/landing-pages/logs/design/design-compose-batch/2026-11-25-landing-compositions-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json"
+                ],
                 "findings": [
-                  "log missing"
+                  "Component map has no FAQ, steps, feature-grid, testimonial or form component. benefits, mechanism, proof and faq use comp-section-content (body-prose). form uses comp-section-cta with composition-defined form props.",
+                  "Form action is a self-post literal /offer-a. Delivery UNVERIFIED.",
+                  "Hero and final-cta buttons target #form-section (writer heading slug of the Form Section).",
+                  "No mockup, wireframe, or photo map. Hero uses base variant. Section order follows content_sources."
                 ]
               },
-              "recorded_at": "2026-10-18T04:49:00.830Z"
+              "recorded_at": "2026-11-25T18:49:04.374Z",
+              "log_fingerprint": "6158f60b7b0cea839ae8fd687cb03ae65444f229293e944fd494669a9807c42a"
             }
           ]
         }

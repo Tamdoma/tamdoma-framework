@@ -1,0 +1,26 @@
+{
+  "session_id": "dca20b75-4ac4-4ba5-b5f5-a721d0fdeb32",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/dca20b75-4ac4-4ba5-b5f5-a721d0fdeb32.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "prompt_id": "f4dd648e-0ba6-4a7d-80d6-83511481e025",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-batch",
+    "args": "/.spec/workspaces/spine/orchestrator/handoffs/spine-writing-r1-b1.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-batch",
+    "status": "forked",
+    "agentId": "a1b1f30214b5104c0",
+    "result": "DONE\nLog: /.spec/workspaces/spine/logs/writing/write-batch/2026-11-25-spine-writing-r1-b1.md\nCoverage: complete",
+    "toolsUsedLine": "<tools-used-before-summary>Read, Write</tools-used-before-summary>"
+  },
+  "tool_use_id": "toolu_013K3re3ZLkNtZk8boDX1E7D",
+  "duration_ms": 101476
+}

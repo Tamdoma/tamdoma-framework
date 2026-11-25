@@ -1,63 +1,68 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Spine Fixture Plumbing"
-page_type: service
-slug: drain-cleaning
-route: /drain-cleaning/
+page_type: "service"
+slug: "drain-cleaning"
+route: "/drain-cleaning/"
 target_location: "Fairbrook"
 ---
 
 <!-- section: hero -->
+
 # Drain Cleaning in Fairbrook
 
-Backed-up drain? We clear it and tell you the price before we start.
+Drain cleaning for Fairbrook and the surrounding Lake County suburbs when water backs up or barely moves.
 
-Licensed and insured plumbers clear clogs across Fairbrook with same-day response and flat-rate pricing.
+You get a flat-rate quote from licensed and insured plumbers before work starts.
 
-[Call (440) 555-0164](tel:+14405550164)
+Get My Drain Quote
 
 <!-- section: service-intro -->
-## What Drain Cleaning Fixes
 
-Drain cleaning clears the blockages that keep water from flowing: clogs, slow drains, and main-line blockages.
+## Clogs, Slow Drains and Main-Line Blockages We Clear
 
-A slow drain is often the first sign. A main-line blockage can back water up through the whole house. Our licensed and insured plumbers clear both for homes in Fairbrook and the surrounding Lake County suburbs.
+Our drain cleaning covers three kinds of trouble:
+
+- **Clogs** that stop water from draining.
+- **Slow drains** that leave water standing in a sink, tub or shower.
+- **Main-line blockages** in the line that the home's drains feed into.
+
+Where the problem shows up is a useful clue. One slow fixture often means the blockage is close to that fixture. Several drains backing up at once can point to the main line. If water is rising in a drain, stop running water into it until the blockage is cleared.
 
 <!-- section: process-steps -->
-## How a Drain Cleaning Visit Runs
 
-**1. You call**
-Tell us which drain is slow or blocked. We respond the same day inside our service area.
+## How a Drain Visit Runs
 
-**2. We find the blockage**
-A licensed plumber checks the drain and locates where the line is clogged.
-
-**3. You get a flat-rate quote**
-We quote the price before work starts. You approve it, then we begin.
-
-**4. We clear the line**
-The plumber clears the blockage so water flows again, and the work is covered by our 90-day workmanship guarantee.
+1. **Call us.** Our number is [(440) 555-0164](tel:+14405550164).
+2. **Tell us what is backing up.** Name the drains affected and say whether they are slow or fully stopped.
+3. **Get your quote.** A flat-rate quote comes before work starts.
+4. **Clear the drain.** We go to work on the clog, slow drain or main-line blockage.
 
 <!-- section: benefits -->
-## Benefits of Drain Cleaning
 
-### You know the price first
-Every job is flat-rate and quoted before work starts. No surprise added to the bill after the drain runs.
+## Why the Price and the People Are Clear
 
-### The work is guaranteed
-Every repair carries a 90-day workmanship guarantee, so you are covered if the work does not hold.
+- **The price comes first.** Your flat-rate quote arrives before work starts, so you can see the cost of the job ahead of time.
+- **Licensed and insured plumbers.** They are the people who give you the quote.
+- **Guaranteed repairs.** Every repair carries a 90-day workmanship guarantee.
 
 <!-- section: cta -->
-## Book Drain Cleaning in Fairbrook
 
-Call [(440) 555-0164](tel:+14405550164) or email [hello@spinefixtureplumbing.example](mailto:hello@spinefixtureplumbing.example) to book. We offer same-day response inside the service area.
+## Book Drain Cleaning
+
+To book, call [(440) 555-0164](tel:+14405550164) or email [hello@spinefixtureplumbing.example](mailto:hello@spinefixtureplumbing.example). We keep regular hours Monday through Friday from 7 a.m. to 6 p.m. and Saturday from 8 a.m. to 2 p.m., with a 24/7 emergency line.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, process-steps, benefits, cta.
-- Decisions: Led with the problem per service voice guidance. H1 taken verbatim from inputs.seo.h1. Process steps use only recorded facts (same-day response, flat-rate quote first, 90-day guarantee) with no equipment or method claims.
-- Open: inputs.internal_links is empty, so the page carries only tel: and mailto: contact links.
+- Decisions: Plain, reassuring service voice from voice.md. Drafted without customer words under the operator approval dated 2026-11-25. The clues about where a blockage sits are general knowledge.
+- Open:
+  - Same-day response (requested by the cta brief) is left out. The record does not say same day as what.
+  - The record guarantees every repair but does not say whether drain cleaning counts as a repair.
+  - The 90-day guarantee has no recorded start point or terms.
+  - Clearing methods and other visit details are not recorded.
+  - The emergency line has no separate number on record.

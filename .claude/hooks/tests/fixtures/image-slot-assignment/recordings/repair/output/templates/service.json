@@ -20,13 +20,42 @@
         "order": 1,
         "component": "comp-hero-service",
         "variant": "image",
-        "rationale": "Every service page opens on a service-specific photo hero.",
+        "rationale": "Every service page opens on a service-specific photo hero. The plumbing member's image slot uses the assignment manifest's pick (plumbing-team.jpg, reviewed pool), served as its 1920x1280 landscape web derivative, which fits a wide hero and matches the wireframe's service-team-on-a-job brief.",
         "content_mapping": "hero",
         "consumer": "hero",
         "shape": "hero",
         "background": "",
         "decorations": [],
-        "wrapper": null
+        "wrapper": null,
+        "images": [
+          {
+            "slot": "image",
+            "by_page": {
+              "plumbing": {
+                "media_path": "/.spec/shared/business/media/web/photos/plumbing-team.webp",
+                "alt": "Plumbing team at work on a job"
+              }
+            }
+          }
+        ],
+        "binding": {
+          "consumer_id": "hero",
+          "sources": [
+            "hero"
+          ],
+          "component": "comp-hero-service",
+          "props": {
+            "heading": {
+              "ref": "hero"
+            },
+            "content": {
+              "ref": "hero"
+            }
+          },
+          "shown": [
+            "content"
+          ]
+        }
       }
     ]
   }

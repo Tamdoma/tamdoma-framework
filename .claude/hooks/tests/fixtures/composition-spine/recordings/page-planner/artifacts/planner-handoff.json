@@ -10,16 +10,17 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium"
   },
-  "objective": "Classify every IA page by pageType and write the composition plan, manifest.yaml and _batch-assignments.yaml under output_path. Template units must carry the complete members list and pass batch-lane.ts fit. The approved custom mockup at mockup_path covers the about page; set mockup_path on its custom unit. Set design_evidence_path on every unit.",
+  "objective": "Classify every page-plan entry by page_type and write the composition plan, manifest.yaml and _batch-assignments.yaml under output_path. Template units must carry the complete members list and pass batch-lane.ts fit. The approved custom mockup at mockup_path covers the about page; set mockup_path on its custom unit. Set design_evidence_path on every unit.",
   "inputs": {
-    "output_path": "/.temp/composition-spine-3255017/compositions-out/",
-    "component_library_path": "/.temp/composition-spine-3255017/component-library",
-    "component_map": "/.temp/composition-spine-3255017/component-library/_component-map.json",
-    "content_path": "/.temp/composition-spine-3255017/content",
-    "ia_path": "/.temp/composition-spine-3255017/ia/ia.md",
-    "wireframes_path": "/.temp/composition-spine-3255017/wireframes",
-    "design_system_path": "/.temp/composition-spine-3255017/design-system",
-    "mockup_path": "/.temp/composition-spine-3255017/mockups/about.html"
+    "output_path": "/.temp/composition-spine-2905450/compositions-out/",
+    "component_library_path": "/.temp/composition-spine-2905450/component-library",
+    "component_map": "/.temp/composition-spine-2905450/component-library/_component-map.json",
+    "content_path": "/.temp/composition-spine-2905450/content",
+    "ia_path": "/.temp/composition-spine-2905450/ia/ia.md",
+    "page_plan_path": "/.temp/composition-spine-2905450/page-plan.yaml",
+    "wireframes_path": "/.temp/composition-spine-2905450/wireframes",
+    "design_system_path": "/.temp/composition-spine-2905450/design-system",
+    "mockup_path": "/.temp/composition-spine-2905450/mockups/about.html"
   },
   "verified_inputs": [
     "output_path",
@@ -27,12 +28,13 @@
     "component_map",
     "content_path",
     "ia_path",
+    "page_plan_path",
     "wireframes_path",
     "design_system_path",
     "mockup_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.temp/composition-spine-3255017/compositions-out/",
-    "log_path": "/.spec/workspaces/spine/logs/design/design-create-compositions/2026-11-17-spine-planner.md"
+    "deliverable_dir": "/.temp/composition-spine-2905450/compositions-out/",
+    "log_path": "/.spec/workspaces/spine/logs/design/design-create-compositions/2026-11-25-spine-planner.md"
   }
 }

@@ -22,6 +22,8 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: targeted
+    inputs:
+      page_plan_path: /.spec/workspaces/[workspace]/deliverables/architecture/ia/page-plan.yaml
     route: apply-change
   - name: verify-applied-fixes
     skill: test-verify

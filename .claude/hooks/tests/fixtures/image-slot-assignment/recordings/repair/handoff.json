@@ -10,6 +10,7 @@
     "batch_id": 1,
     "manifest_path": "/.temp/proof-34b/isa/repairs.json",
     "batch_assignments_path": "/.spec/workspaces/isa/deliverables/design/compositions/_batch-assignments.yaml",
+    "business_data_path": "/.spec/shared/business/",
     "output_path": "/.spec/workspaces/isa/deliverables/design/compositions/"
   },
   "verified_inputs": [
@@ -41,6 +42,11 @@
             "page plumbing section hero slot image: missing"
           ]
         },
+        "photo_map_path": "/.spec/shared/business/media/web/photo-map.json",
+        "photo_notes_path": null,
+        "source_paths": [
+          "/.spec/shared/business/media/web/photo-map.json"
+        ],
         "output_path": "/.spec/workspaces/isa/deliverables/design/compositions/templates/service.json"
       }
     ]

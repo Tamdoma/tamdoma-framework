@@ -53,41 +53,6 @@ function validateVariant(fixture, section) {
     : `CANONICAL_VARIANT_UNKNOWN: ${section.component}, ${variant}`;
 }
 
-const FRAMING_LITERAL_FIELDS = ['eyebrow', 'headline', 'subhead', 'cta'];
-const FRAMING_REQUIRED_FIELDS = ['headline', 'subhead'];
-
-function validateFraming(fixture, section) {
-  const binding = section.propsSource;
-  const wellFormed =
-    binding &&
-    binding.kind === 'canonical' &&
-    binding.source === 'unit-spec-v1' &&
-    binding.projection === 'service-area-framing' &&
-    typeof binding.variant === 'string' &&
-    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(binding.variant);
-  if (!wellFormed) {
-    return `CANONICAL_FRAMING_MISSING: ${section.component}, propsSource binding missing or malformed`;
-  }
-
-  const literal = FRAMING_LITERAL_FIELDS.find((field) => section.props && field in section.props);
-  if (literal) {
-    return `CANONICAL_FRAMING_LITERAL: ${section.component}, ${literal}`;
-  }
-
-  const blocks = fixture.unitSpecBlocks && fixture.unitSpecBlocks['service-area-framing'];
-  const specProps = blocks && blocks[binding.variant];
-  const missing = !specProps
-    ? FRAMING_REQUIRED_FIELDS
-    : FRAMING_REQUIRED_FIELDS.filter(
-        (field) => typeof specProps[field] !== 'string' || specProps[field].trim() === '',
-      );
-  if (missing.length > 0) {
-    return `CANONICAL_FRAMING_MISSING: ${section.component}, canonical_section_props.service-area-grid.${binding.variant}`;
-  }
-
-  return null;
-}
-
 function unsafeMediaPath(mediaPath) {
   const normalized = mediaPath.toLowerCase();
   if (
@@ -172,9 +137,6 @@ function validateCanonicalCoherence(fixture) {
           return `CANONICAL_LINKS_EMPTY: ${section.component}`;
         }
       }
-
-      const framingHalt = validateFraming(fixture, section);
-      if (framingHalt) return framingHalt;
     }
   }
 
@@ -216,7 +178,6 @@ if (collectCase('docs: related-page-routes documented', () =>
   ))) failures += 1;
 
 for (const code of [
-  'CANONICAL_FRAMING_LITERAL',
   'GEO_SURFACE_MULTIPLE',
   'ORPHAN_SECTION',
 ]) {
@@ -229,14 +190,10 @@ for (const code of [
 
 for (const name of [
   'positive-local-business',
-  'positive-framing-no-eyebrow',
   'positive-related-page-routes',
   'positive-videos',
   'related-page-routes-default-variant-negative',
   'links-empty-negative',
-  'framing-missing-negative',
-  'framing-literal-negative',
-  'framing-unresolved-negative',
   'images-malformed-negative',
   'images-unsafe-path-negative',
   'images-duplicate-slot-negative',

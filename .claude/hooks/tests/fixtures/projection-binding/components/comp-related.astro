@@ -1,0 +1,8 @@
+---
+type Town = { title: string; href: string };
+type Props = {
+  heading: string;
+  items: Town[];
+};
+---
+<section><h2>{Astro.props.heading}</h2>{Astro.props.items.map((item) => item.title)}</section>

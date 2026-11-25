@@ -13,11 +13,11 @@
   "objective": "Run the prep route only: extract-unit-specs, then init-manifest. Publish _batch-assignments.yaml after batch-lane.ts fit passes.",
   "blueprint": "local-business-website",
   "inputs": {
-    "output_path": "/.temp/composition-spine-3255017/content/",
-    "ia_path": "/.temp/composition-spine-3255017/ia/ia.md",
-    "wireframes_path": "/.temp/composition-spine-3255017/wireframes",
-    "meta_mapping_path": "/.temp/composition-spine-3255017/meta-mapping.md",
-    "page_plan_path": "/.temp/composition-spine-3255017/page-plan.yaml",
+    "output_path": "/.temp/composition-spine-2905450/content/",
+    "ia_path": "/.temp/composition-spine-2905450/ia/ia.md",
+    "wireframes_path": "/.temp/composition-spine-2905450/wireframes",
+    "meta_mapping_path": "/.temp/composition-spine-2905450/meta-mapping.md",
+    "page_plan_path": "/.temp/composition-spine-2905450/page-plan.yaml",
     "spec_output_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/",
     "spec_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/",
     "batch_assignments_path": "/.spec/workspaces/spine/context/writing/spine/unit-specs/_batch-assignments.candidate.yaml",
@@ -27,7 +27,7 @@
     "business_scope": "LOCAL",
     "has_ecommerce": false,
     "project": "spine",
-    "no_customer_words_approval": "operator, 2026-11-17, approved drafting without customer words for the composition-spine fixture run"
+    "no_customer_words_approval": "operator, 2026-11-25, approved drafting without customer words for the composition-spine fixture run"
   },
   "verified_inputs": [
     "output_path",
@@ -42,7 +42,7 @@
     "brand_voice_path"
   ],
   "outputs": {
-    "deliverable_dir": "/.temp/composition-spine-3255017/content/",
-    "log_path": "/.spec/workspaces/spine/logs/writing/write-content/2026-11-17-spine-writer.md"
+    "deliverable_dir": "/.temp/composition-spine-2905450/content/",
+    "log_path": "/.spec/workspaces/spine/logs/writing/write-content/2026-11-25-spine-writer.md"
   }
 }

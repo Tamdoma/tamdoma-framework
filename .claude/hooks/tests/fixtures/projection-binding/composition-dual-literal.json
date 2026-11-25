@@ -1,0 +1,24 @@
+{
+  "$schema": "composition-v1",
+  "page": "/locations/alden/",
+  "pageType": "CUSTOM",
+  "title": "Alden",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-related",
+      "shape": "related-links",
+      "content_source": "area",
+      "binding": {
+        "consumer_id": "area",
+        "sources": ["area"],
+        "component": "comp-related",
+        "props": {
+          "heading": { "ref": "area" },
+          "items": { "projection": "office-towns", "literal": [] }
+        },
+        "shown": ["heading", "items"]
+      }
+    }
+  ]
+}
