@@ -4785,6 +4785,25 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
+  results.push(await captureCase('rendered-review prep isolates scratch across networks', () => withCaptureStub(async () => {
+    try {
+      const scratchPaths: string[] = [];
+      for (const label of ['scratch-one-2026-q2', 'scratch-two-2026-q2']) {
+        const { networkId, controlRoot } = reviewNet(label);
+        await writeReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }]);
+        const { handoffs } = await prepareRenderedReview(networkId);
+        if (handoffs.length !== 1) fail('expected one rendered-review handoff for ' + networkId);
+        const handoff = readJsonFile<ParsedHandoff>(resolveRepoPathField(handoffs[0]));
+        const scratchDir = handoff.outputs?.scratch_dir;
+        if (scratchDir !== `.temp/batch-scratch/${handoff.id}/`) fail('scratch does not match the emitted id: ' + handoff.id);
+        scratchPaths.push(scratchDir);
+      }
+      if (new Set(scratchPaths).size !== scratchPaths.length) fail('distinct networks share scratch: ' + scratchPaths.join(', '));
+    } finally {
+      cleanupReviewNets();
+    }
+  })));
+
   results.push(await captureCase('rendered-review prep captures / when another page precedes it', () => withCaptureStub(async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('home-order-2026-q2');

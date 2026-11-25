@@ -123,6 +123,20 @@ test('admission creates outputs.scratch_dir for the dispatched batch handoff', (
   expect(fs.statSync(scratchDir).isDirectory()).toBe(true);
 }, { timeout: 120000 });
 
+test('admission refuses a scratch ancestor redirected outside the repository', () => {
+  resetFixture();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'batch-scratch-outside-'));
+  try {
+    fs.mkdirSync(path.join(tempRoot, '.temp'), { recursive: true });
+    fs.symlinkSync(outside, path.join(tempRoot, '.temp/batch-scratch'), 'dir');
+    const result = runPretoolSkill();
+    expect(fs.existsSync(path.join(outside, SCRATCH_ID)), 'admission must not create scratch outside the repo').toBe(false);
+    expect(result.status, 'admission must refuse the redirected path').toBe(2);
+  } finally {
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
 // Write/Edit hook: a forked caller (agent_id present, scratchpad elsewhere)
 // writing inside the batch scratch folder must pass every write hook. The
 // folder lives outside the session scratchpad and outside every .spec skill
