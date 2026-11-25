@@ -848,9 +848,10 @@ describe('stage 2: research', () => {
   });
 
   test('local s1-s3: every business file other than the two declared ones equals website/business/ plus the seed edits', () => {
+    const { 'voc/research.md': _seedVoc, 'facts/local.md': _seedFacts, ...seed } = readTree(WEB_BUSINESS_FIXTURE);
     for (const step of ['s1', 's2', 's3'] as const) {
       const { 'voc/research.md': _voc, 'facts/local.md': _facts, ...rest } = readTree(localBusiness(step));
-      expect(rest, step).toEqual({ ...readTree(WEB_BUSINESS_FIXTURE), [LOCAL_GEO_AREAS]: seededGeoAreas(step) });
+      expect(rest, step).toEqual({ ...seed, [LOCAL_GEO_AREAS]: seededGeoAreas(step) });
     }
   });
 
@@ -3467,22 +3468,16 @@ describe('stage 4 write (pitch-writing-brief): missing-prospect-noun recording',
   });
 });
 
-// wireframe-readers-move criterion 6: the re-recorded website/happy prep carried the website input wireframe briefs
-// and meta-mapping H1 into every unit spec the writers and the website review read.
 describe('website wireframe briefs', () => {
-  test('website/happy prep specs carry the input briefs, section lists and meta-mapping H1', () => {
+  test('website/happy prep specs carry the input briefs and section lists without SEO copies', () => {
     const wireframes = readWireframes(path.join(websiteRoot, 'inputs', 'wireframes'));
-    const metaMapping = require('../../skills/_shared/libraries/meta-slice/meta-mapping.js') as {
-      parseMetaMapping: (markdown: string) => Map<string, { h1: string }>;
-      normalizeRouteKey: (route: string) => string;
-    };
-    const rows = metaMapping.parseMetaMapping(fs.readFileSync(path.join(websiteRoot, 'inputs', 'meta-mapping.md'), 'utf8'));
     const specDir: string = path.join(WEB_WS, WEB_SPEC_DIR);
     const specs: string[] = fs.readdirSync(specDir).filter((file: string) => file.endsWith('.yaml') && !file.startsWith('_') && file !== 'internal-links.yaml');
     expect(specs.length).toBeGreaterThan(0);
     for (const file of specs) {
       const spec: CarriedSpec = yaml.load(fs.readFileSync(path.join(specDir, file), 'utf8')) as CarriedSpec;
       expectCarriedSpec(spec, joinRoute(wireframes, spec.route));
+      expect(spec.inputs, spec.route).not.toHaveProperty('seo');
     }
   });
 });

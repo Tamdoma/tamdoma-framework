@@ -638,8 +638,9 @@ test('wireframe briefs: recorded prep specs carry the live briefs and H1, and pl
   const specs = fs.readdirSync(specDir).filter((file: string) => file.endsWith('.yaml') && !file.startsWith('_') && file !== 'internal-links.yaml');
   expect(specs.length).toBeGreaterThan(0);
   for (const file of specs) {
-    const spec = readYaml<CarriedSpec>(path.join(specDir, file));
+    const spec = readYaml<CarriedSpec & { inputs: { seo: { h1: string } } }>(path.join(specDir, file));
     expectCarriedSpec(spec, joinRoute(wireframes, spec.route));
+    expect(spec.inputs.seo.h1, spec.route).toBe(rows.get(metaMapping.normalizeRouteKey(spec.route))!.h1);
   }
 
   const routeOf = new Map(writerCensus().map((unit: ManifestUnit) => [unit.unit_id, unit.route]));
