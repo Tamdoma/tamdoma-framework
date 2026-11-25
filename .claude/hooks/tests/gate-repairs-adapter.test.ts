@@ -1667,3 +1667,113 @@ test('a malformed register fails the rendered-review emit with no envelope; othe
     clearSanctions();
   }
 });
+
+// script-outcome-sidecar: the repair lane reads the gate outcome through the
+// sidecar when one exists. Helpers mirror the writeLogFacts output shape: a
+// free-body log plus <log>.facts.yaml stamped with the gate handoff id.
+function writeSidecarLog(relPath: string, body: string, facts: Record<string, unknown>): void {
+  writeFixture(relPath, body);
+  const yamlLines = Object.entries(facts).map(([key, value]) => key + ': ' + String(value));
+  writeFixture(relPath + '.facts.yaml', yamlLines.join('\n') + '\n');
+}
+
+test('sidecar: a DONE sidecar lets repair dispatch although the log body carries residue text and a HALT line', () => {
+  const sideLog = rootRef('logs/script-done.md');
+  writeFixture('repair-out-sidecar/u.md', '# unit on disk\n');
+  writeFixture('specs/sidecar1.md', '# spec\n');
+  writeSidecarLog('logs/script-done.md',
+    '# content-verify\n\n## Summary\n\nverdict: fail\n\ncoverage:\n  residue: [agent residue note]\nHALT: AGENT_PROSE_LINE\n',
+    { skill: 'test-verify', result: 'DONE', coverage: 'complete', handoff_id: 'gate-sidecar' });
+  const handoff = gateHandoff('gate-sidecar', sideLog);
+  const env = boundRepairs(handoff, {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out-sidecar'),
+    units_per_batch: 2,
+    gate_handoff_id: 'gate-sidecar',
+    repairs: [{ unit_id: 'sidecar1', path: 'u.md', spec_path: rootRef('specs/sidecar1.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-sidecar');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 0, 'sidecar DONE must dispatch despite body residue/HALT text, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 1, 'one repair handoff should be emitted, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('sidecar: deleting the sidecar re-blocks the same edit with GATE_LOG_HALTED', () => {
+  const sideLog = rootRef('logs/script-done-nosidecar.md');
+  writeFixture('repair-out-sidecar2/u.md', '# unit on disk\n');
+  writeFixture('specs/sidecar2.md', '# spec\n');
+  writeSidecarLog('logs/script-done-nosidecar.md',
+    '# content-verify\n\nHALT: AGENT_PROSE_LINE\n',
+    { skill: 'test-verify', result: 'DONE', coverage: 'complete', handoff_id: 'gate-nosidecar' });
+  fs.rmSync(path.join(fixtureRoot, 'logs/script-done-nosidecar.md.facts.yaml'), { force: true });
+  const handoff = gateHandoff('gate-nosidecar', sideLog);
+  const env = boundRepairs(handoff, {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out-sidecar2'),
+    units_per_batch: 2,
+    gate_handoff_id: 'gate-nosidecar',
+    repairs: [{ unit_id: 'sidecar2', path: 'u.md', spec_path: rootRef('specs/sidecar2.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-nosidecar');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 1, 'without the sidecar the HALT body line must refuse, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('GATE_LOG_HALTED:' + sideLog), 'stderr names the log: ' + r.stderr).toBe(true);
+});
+
+test('sidecar: a FAILED sidecar refuses repair with GATE_LOG_HALTED even though the body is clean prose', () => {
+  const sideLog = rootRef('logs/script-failed.md');
+  writeSidecarLog('logs/script-failed.md',
+    '# content-verify\n\n## Summary\n\nhalt_detail: VERIFY_INPUT_FAILURE: site-1\n',
+    { skill: 'test-verify', result: 'FAILED', coverage: 'complete', handoff_id: 'gate-sfailed' });
+  const handoff = gateHandoff('gate-sfailed', sideLog);
+  const env = boundRepairs(handoff, {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out'),
+    gate_handoff_id: 'gate-sfailed',
+    repairs: [],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-sfailed');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('GATE_LOG_HALTED:' + sideLog), 'stderr must name the log path: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('sidecar: a residue sidecar refuses repair with GATE_LOG_HALTED', () => {
+  const sideLog = rootRef('logs/script-residue.md');
+  writeSidecarLog('logs/script-residue.md',
+    '# content-verify\n',
+    { skill: 'test-verify', result: 'PARTIAL', coverage: '{ residue: [uncovered obligation] }', handoff_id: 'gate-sresidue' });
+  const handoff = gateHandoff('gate-sresidue', sideLog);
+  const env = boundRepairs(handoff, {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out'),
+    gate_handoff_id: 'gate-sresidue',
+    repairs: [],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-sresidue');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('GATE_LOG_HALTED:' + sideLog), 'stderr must name the log path: ' + r.stderr).toBe(true);
+});
+
+test('sidecar: a handoff-id-mismatched sidecar refuses the read naming both ids', () => {
+  const sideLog = rootRef('logs/script-mismatched.md');
+  writeSidecarLog('logs/script-mismatched.md',
+    '# content-verify\n',
+    { skill: 'test-verify', result: 'DONE', coverage: 'complete', handoff_id: 'gate-OLD-attempt' });
+  const handoff = gateHandoff('gate-mismatched', sideLog);
+  const env = boundRepairs(handoff, {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out'),
+    gate_handoff_id: 'gate-mismatched',
+    repairs: [],
+  });
+  const dir = path.join(fixtureRoot, 'handoffs-mismatched');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code !== 0, 'mismatched sidecar must not dispatch, got exit 0').toBe(true);
+  const out = r.stderr + r.stdout;
+  expect(out.includes('gate-OLD-attempt'), 'output names the sidecar id: ' + out).toBe(true);
+  expect(out.includes('gate-mismatched'), 'output names the dispatch id: ' + out).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});

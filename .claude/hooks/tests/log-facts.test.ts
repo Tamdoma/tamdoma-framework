@@ -15,6 +15,7 @@ const {
   parseLogFacts,
   readLogFacts,
   renderLogFactsContract,
+  sidecarPathFor,
   writeLogFacts
 } = require('../infrastructure/log-facts') as typeof import('../infrastructure/log-facts');
 const {
@@ -561,6 +562,146 @@ describe('writer: writeLogFacts', () => {
       local_plans: []
     } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(UnresolvedLogFacts);
     expect(fs.existsSync(donePath)).toBe(false);
+  });
+});
+
+describe('script-outcome-sidecar: the sidecar is the script outcome home', () => {
+  const HANDOFF_ID = '2026-11-25T22-00-00Z__sidecar-dispatch';
+  const SIDECAR_HANDOFF_PATH = '/.spec/orchestrator/handoffs/sidecar-writer.json';
+
+  // Same seeding shape as the writer describe above, with the handoff id
+  // real dispatches always carry.
+  const seedSidecarDispatch = (logPath: string, handoffId: string = HANDOFF_ID): void => {
+    const handoff = {
+      id: handoffId,
+      skill: 'dev-cf-pages-deploy',
+      mode: 'direct',
+      inputs: {},
+      outputs: { log_path: logPath }
+    };
+    const handoffDisk = rootSpecPath('orchestrator', 'handoffs', 'sidecar-writer.json');
+    fs.mkdirSync(path.dirname(handoffDisk), { recursive: true });
+    fs.writeFileSync(handoffDisk, JSON.stringify(handoff), 'utf8');
+    openDeclaredOutputWindow(normalizePath(SIDECAR_HANDOFF_PATH), {
+      handoff_path: SIDECAR_HANDOFF_PATH,
+      exact_paths: [normalizePath(logPath)],
+      directory_roots: []
+    }, Date.now(), {
+      session_id: 'sess-sidecar',
+      skill: 'dev-cf-pages-deploy',
+      log_path: logPath
+    });
+  };
+
+  const SIDECAR_FACTS = {
+    skill: 'dev-cf-pages-deploy',
+    outcome: 'DONE',
+    coverage: { kind: 'complete' },
+    units: [],
+    inventory: [],
+    local_plans: []
+  } satisfies LogFactsWrite;
+
+  test('writeLogFacts stamps the sidecar with the handoff id and writes the log without facts frontmatter', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-roundtrip.log');
+    seedSidecarDispatch(logPath);
+    await writeLogFacts(logPath, SIDECAR_FACTS, '# free body\n', HANDOFF_ID);
+    const written = fs.readFileSync(logPath, 'utf8');
+    expect(written.includes('coverage:'), 'the log body carries no facts frontmatter').toBe(false);
+    expect(written.startsWith('---'), 'no frontmatter block opens the log').toBe(false);
+    const sidecar = sidecarPathFor(logPath);
+    expect(fs.existsSync(sidecar), 'sidecar written beside the log').toBe(true);
+    const sidecarText = fs.readFileSync(sidecar, 'utf8');
+    expect(sidecarText).toContain('handoff_id: ' + HANDOFF_ID);
+    expect(sidecarText).toContain('result: DONE');
+    expect(sidecarText).toContain('coverage: complete');
+  });
+
+  test('readLogFacts reads the sidecar even when the log body carries contradicting prose', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-read.log');
+    seedSidecarDispatch(logPath);
+    await writeLogFacts(logPath, SIDECAR_FACTS, '# notes\n', HANDOFF_ID);
+    // An agent rewrite of the whole file, carrying residue-shaped text and a
+    // HALT line: with no facts frontmatter anywhere, the facts can only come
+    // from the sidecar.
+    fs.writeFileSync(logPath, '# session notes\n\ncoverage:\n  residue: [agent note]\nHALT: FAKE_AGENT_LINE\n');
+    const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+    expect(facts.outcome).toBe('DONE');
+    expect(facts.coverage).toEqual({ kind: 'complete' });
+  });
+
+  test('readLogFacts refuses a sidecar whose handoff id differs from the dispatch naming both ids', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-mismatch.log');
+    seedSidecarDispatch(logPath, HANDOFF_ID);
+    await writeLogFacts(logPath, SIDECAR_FACTS, '# notes\n', HANDOFF_ID);
+    fs.writeFileSync(logPath, '# session notes\n');
+    const mismatched = { skill: 'dev-cf-pages-deploy', route: null, entries: [], unit_ids: [], handoff_id: 'other-dispatch-99' };
+    try {
+      readLogFacts(logPath, mismatched);
+      throw new Error('expected UnresolvedLogFacts, read succeeded');
+    } catch (error) {
+      expect(error instanceof UnresolvedLogFacts, 'expected UnresolvedLogFacts, got ' + error).toBe(true);
+      const message = (error as InstanceType<typeof UnresolvedLogFacts>).message;
+      expect(message.includes(HANDOFF_ID), 'message names the sidecar id: ' + message).toBe(true);
+      expect(message.includes('other-dispatch-99'), 'message names the dispatch id: ' + message).toBe(true);
+    }
+  });
+
+  test('a matching handoff id parses; a null context reads without comparison', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-match.log');
+    seedSidecarDispatch(logPath, HANDOFF_ID);
+    await writeLogFacts(logPath, SIDECAR_FACTS, '# notes\n', HANDOFF_ID);
+    fs.writeFileSync(logPath, '# session notes\n');
+    const matched = { skill: 'dev-cf-pages-deploy', route: null, entries: [], unit_ids: [], handoff_id: HANDOFF_ID };
+    expect(readLogFacts(logPath, matched).outcome).toBe('DONE');
+    expect(readLogFacts(logPath, null).outcome).toBe('DONE');
+  });
+
+  test('a malformed sidecar is unresolved and never falls through to the log body', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-malformed.log');
+    seedSidecarDispatch(logPath);
+    await writeLogFacts(logPath, SIDECAR_FACTS, '# notes\n', HANDOFF_ID);
+    fs.writeFileSync(sidecarPathFor(logPath), 'skill: dev-cf-pages-deploy\nresult: BOGUS\ncoverage: complete\nhandoff_id: ' + HANDOFF_ID + '\n');
+    try {
+      readLogFacts(logPath, null);
+      throw new Error('expected UnresolvedLogFacts, read succeeded');
+    } catch (error) {
+      expect(error instanceof UnresolvedLogFacts, 'expected UnresolvedLogFacts, got ' + error).toBe(true);
+    }
+  });
+
+  test('a sidecar missing handoff_id is unresolved naming the fact', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-noid.log');
+    seedSidecarDispatch(logPath);
+    await writeLogFacts(logPath, SIDECAR_FACTS, '# notes\n', HANDOFF_ID);
+    fs.writeFileSync(sidecarPathFor(logPath), 'skill: dev-cf-pages-deploy\nresult: DONE\ncoverage: complete\n');
+    try {
+      readLogFacts(logPath, null);
+      throw new Error('expected UnresolvedLogFacts, read succeeded');
+    } catch (error) {
+      expect(error instanceof UnresolvedLogFacts, 'expected UnresolvedLogFacts, got ' + error).toBe(true);
+      expect((error as InstanceType<typeof UnresolvedLogFacts>).fact).toBe('handoff_id');
+    }
+  });
+
+  test('a halt fact round-trips through the sidecar', async () => {
+    const logPath = path.join(TEMP_ROOT, 'sidecar-halt.log');
+    seedSidecarDispatch(logPath);
+    await writeLogFacts(logPath, {
+      ...SIDECAR_FACTS,
+      outcome: 'FAILED',
+      halt: 'VERIFY_DILUTOR_SITE_OVERLAP'
+    }, 'halt_detail: VERIFY_DILUTOR_SITE_OVERLAP: detail\n', HANDOFF_ID);
+    fs.writeFileSync(logPath, 'halt_detail: VERIFY_DILUTOR_SITE_OVERLAP: detail\n');
+    const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
+    expect(facts.outcome).toBe('FAILED');
+    expect(facts.halt).toBe('VERIFY_DILUTOR_SITE_OVERLAP');
+  });
+
+  test('a log without a sidecar parses exactly as before (agent logs unchanged)', () => {
+    const facts = parseLogFacts(FACTS_LOG, null);
+    expect(facts.skill).toBe('test-batch-worker');
+    expect(facts.outcome).toBe('DONE');
   });
 });
 

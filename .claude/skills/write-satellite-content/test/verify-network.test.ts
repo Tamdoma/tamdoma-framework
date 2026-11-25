@@ -9777,3 +9777,101 @@ describe('internal body links resolve against the sitemap routes', () => {
     expect(validateBriefSchema(repairBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
   });
 });
+
+// script-outcome-sidecar: the script's outcome lives only in the sidecar; an
+// agent-style edit of the log body cannot touch it. The chain is the real
+// one: verify-network writes sidecar + frontmatter-less log, the agent edit
+// appends residue-shaped text and a HALT line, and batch-lane repair still
+// dispatches. Deleting the sidecar re-blocks the same edit, proving the lane
+// keys on the sidecar and not on a dropped guard.
+describe('script-outcome-sidecar', () => {
+  test('sidecar chain: verify writes the sidecar; an agent body edit cannot stop repair dispatch', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nThe Acme Consortium matters.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const run = await runVerify(repo, handoff);
+    expect(run.code, 'exit ' + run.code + ': ' + run.stderr + run.stdout).toBe(0);
+
+    const logAbs = path.join(repo.control, 'verify', 'verify.log');
+    const sidecarAbs = logAbs + '.facts.yaml';
+    expect(fs.existsSync(logAbs), 'log written').toBe(true);
+    expect(fs.existsSync(sidecarAbs), 'sidecar written beside the log').toBe(true);
+    const logBytes = fs.readFileSync(logAbs, 'utf8');
+    expect(logBytes.startsWith('---'), 'the log carries no facts frontmatter').toBe(false);
+    const sidecarText = fs.readFileSync(sidecarAbs, 'utf8');
+    expect(sidecarText).toContain('handoff_id: gate-1');
+    expect(sidecarText).toContain('result: DONE');
+    expect(sidecarText).toContain('coverage: complete');
+
+    // The agent-style edit (#877): residue-shaped text plus a HALT line land
+    // in the body the agent may write.
+    fs.appendFileSync(logAbs, '\ncoverage:\n  residue: [verify did not recheck page-02]\nHALT: AGENT_REWRITE\n');
+    expect(readRepairs(repo).repairs.length).toBe(1);
+
+    const objective = path.join(repo.control, 'verify', 'objective.txt');
+    writeFile(objective, 'Repair each unit per its spec_path brief.\n');
+    const handoffDir = path.join(repo.control, 'repair-handoffs');
+    const repairRun = await runScript(repo, BATCH_LANE, [
+      'repair', repairsPath(repo), handoffDir, 'content-' + NETWORK_ID, '1',
+      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+    ]);
+    expect(repairRun.code, 'batch-lane repair dispatches despite the body edit: ' + repairRun.stderr + repairRun.stdout).toBe(0);
+    expect(fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json')).length).toBeGreaterThan(0);
+
+    // Negative control: with the sidecar deleted the same edited log is the
+    // #877 failure shape again — the lane must refuse.
+    fs.rmSync(sidecarAbs);
+    const handoffDir2 = path.join(repo.control, 'repair-handoffs-negative');
+    const refuseRun = await runScript(repo, BATCH_LANE, [
+      'repair', repairsPath(repo), handoffDir2, 'content-' + NETWORK_ID, '1',
+      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+    ]);
+    expect(refuseRun.code, 'without the sidecar the HALT body line must refuse: ' + refuseRun.stderr).toBe(1);
+    expect(refuseRun.stderr).toContain('GATE_LOG_HALTED');
+  });
+
+  test('a halt verdict stamps facts.halt in the sidecar and the log carries no frontmatter', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    // No providers file: loadInputs halts VERIFY_PROVIDERS before any output.
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const run = await runVerify(repo, handoff);
+    expect(run.code, 'halt exits 1: ' + run.stdout).toBe(1);
+
+    const logAbs = path.join(repo.control, 'verify', 'verify.log');
+    const sidecarAbs = logAbs + '.facts.yaml';
+    expect(fs.existsSync(sidecarAbs), 'sidecar written on a halt verdict').toBe(true);
+    const sidecarText = fs.readFileSync(sidecarAbs, 'utf8');
+    expect(sidecarText).toContain('result: FAILED');
+    expect(sidecarText).toMatch(/^halt: VERIFY_PROVIDERS/m);
+    const logBytes = fs.readFileSync(logAbs, 'utf8');
+    expect(logBytes.startsWith('---'), 'the log carries no facts frontmatter').toBe(false);
+    expect(logBytes).toContain('halt_detail: VERIFY_PROVIDERS');
+  });
+
+  test('sidecar: verify-network.ts holds no hand-written log frontmatter assembly', () => {
+    const source = fs.readFileSync(VERIFY, 'utf8');
+    expect(source.includes('writeFileSync(logAbs'), 'the script no longer assembles the log by hand').toBe(false);
+  });
+});
