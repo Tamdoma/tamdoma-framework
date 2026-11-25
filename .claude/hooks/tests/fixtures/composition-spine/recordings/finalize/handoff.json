@@ -1,15 +1,16 @@
 {
   "$schema": "handoff-v1",
-  "id": "a16158bd-1017-40f1-8f33-9e40a55af4ca",
+  "id": "6e6757db-df20-4b6e-afed-1fdb88700dc3",
   "mode": "blueprint",
   "skill": "design-create-compositions",
   "inputs": {
-    "unit_specs_path": "/.spec/workspaces/website/context/writing/spine/unit-specs/",
+    "workspace": "website",
     "output_path": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
     "component_map": "/.spec/workspaces/website/deliverables/design/components/spine/_component-map.json",
+    "design_system_path": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml",
+    "business_data_path": "/.spec/shared/business/",
     "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/spine.md",
     "content_path": "/.spec/workspaces/website/deliverables/writing/pages/spine/",
-    "design_system_path": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml",
     "component_root": "/.spec/workspaces/website/deliverables/design/components/spine/component-library/"
   },
   "outputs": {

@@ -1,91 +1,92 @@
 # Composition Validation Report
 
-Inputs: `templates/service.json`, `custom/home.json`, `_component-map.json`, IA `architecture/ia/spine.md`, writer manifest `writing/pages/spine/manifest.yaml`, tokens `systems/spine/tokens.yaml`, component root `components/spine/component-library/`.
+Result: HALT at Gate 4.7 — `COMPONENT_SHAPE_UNDECLARED`. Every other gate passes. The fix belongs to the component map producer (`design-create-components`), not to the compositions.
 
 ## Family Assignment
-- Assignment check passed: YES (`family-membership.ts check` exit 0, `--secondary _secondary-units.txt`)
-- Resolver output: families `service` = [drain-cleaning, plumbing], custom = [home], secondary = []
+- Assignment check passed: YES
 - Errors: none
+- Resolver output: families `service: [drain-cleaning, plumbing]`, custom `[home]`, secondary `[]`, status `[]`
+- `_secondary-units.txt` lists no unit IDs. The IA's only SECONDARY row (`/contact/`) has no writer unit in `manifest.yaml`.
 
 ## Coverage
-- CUSTOM pages: 1/1 covered (home -> `custom/home.json`)
-- Template types: 1/1 covered (SERVICE -> `templates/service.json`)
-- SECONDARY pages: 1 excluded (contact, prose wrapper, no composition file, no writer unit)
+- CUSTOM pages: 1/1 covered (`/` -> `custom/home.json`)
+- Template types: 1/1 covered (`SERVICE` -> `templates/service.json`, pages `plumbing`, `drain-cleaning`)
+- SECONDARY pages: 1 excluded (prose wrapper): `/contact/`
 
 ## Component References
 - All references valid: YES
-- Checked: comp-section-content, comp-section-stats, comp-section-cta, comp-header-main, comp-footer-main (all in map, all match the `comp-*` kebab pattern)
-- Image-variant sections: none
-- Invalid references: none
+- Invalid references: none (`comp-section-content`, `comp-section-stats`, `comp-section-cta`; no image variants)
 
 ## Path Safety
 - All paths safe: YES
-- No `media_path`, `image`, `images[]` or `mediaSource` values in either composition
-- Unsafe paths: none
+- Unsafe paths: none (no `media_path`, `image` or `images` values in either composition)
 
 ## Structural Validation
 - All compositions well-formed: YES
-- `$schema` present on both files, sections non-empty, `order` sequential (service 1-4, home 1-3)
-- Content authority: one branch per section. Writer lists service-body [intro, detail], service-extras [extras, promise]; props-only trust-stats; single sources cta, hero, services
-- Backgrounds: `base`, `card`, `elevated` and `bodyBackground: base` all resolve to declared surfaces in tokens.yaml. Home sections inherit (no `background`)
-- `props` on trust-stats is a plain object. No `images`, `videos` or `mediaSource`
-- Issues: none
+- Issues: none. Orders are sequential, every section has exactly one content authority, the props-only `trust-stats` props object is a plain object, and `bodyBackground: base` resolves to the declared surface `base` in `tokens.yaml`. There are no `videos` entries.
 
 ## Atom Validation
-- Templates with atom decomposition: 0/1 (SERVICE uses legacy mode with top-level `shape`)
-- All-content-body anti-pattern: none (SERVICE uses content, stats and cta components)
+- Templates with atom decomposition: 0/1
+- All-content-body anti-pattern: none. The map has no block-level components that would be a better fit.
 - Invalid atom references: none
 - Unregistered roles: none
 
-## Section Shape Declaration
-- Declared roles: body-prose, stats, body-prose, cta (service). body-prose, list-items, cta (home)
-- All roles resolve to `section-shape-contract.ts`: YES
+## Section Shape Declaration (Gate 4.6)
+- All legacy sections declare a registered `shape`: YES (`body-prose`, `list-items`, `cta`, `stats`)
+
+## Component Shape Membership (Gate 4.7)
+- Passed: NO — HALT
+- `check-section-shape-membership.js` output: `COMPONENT_SHAPE_UNDECLARED: //hero shape=body-prose component=comp-section-content`
+- Cause: no entry in `_component-map.json` declares `consumes_shape`. The script prints only the first halt, but the same gap blocks every bound section:
+  - `comp-section-content`: roles `body-prose` (home/hero, service/service-body, service/service-extras) and `list-items` (home/services)
+  - `comp-section-stats`: role `stats` (service/trust-stats)
+  - `comp-section-cta`: role `cta` (home/cta, service/cta)
+  - The map sweep would also flag `comp-hero-service` (`source: content`, shape-required).
+- Repair route: `design-create-components` adds `consumes_shape` to these map entries. The validator does not edit the map. Rerun finalize after the repair.
 
 ## Navigation Spec
-- Navigation spec present: NO. `navigation.md` is absent beside the IA, so Gate 5 was skipped
+- Navigation spec present: NO (`navigation.md` is absent beside the IA, so Gate 5 is skipped)
 - All hrefs valid: n/a
 - All dropdown/mega-menu groups non-empty: n/a
 
 ## Canonical Source Coherence
 - dataSource sections checked: 0
-- Props-only sections checked: 1 (service/trust-stats). `propsOnlyFieldErrors` returned no errors: 3 stats, each with `value` and `label`
 - All canonical projections valid: YES (none declared)
 - Invalid canonical sources: none
+- Props-only check: `propsOnlyFieldErrors` returns no errors for `service/trust-stats` (2 stats, each has `value` and `label`)
 
 ## Canonical Section Coherence
-- canonical local-business sections checked: 0 (no client-gallery or service-area-grid sections, no `propsSource`)
+- canonical local-business sections checked: 0
 - All canonical section data valid: YES
 - Invalid canonical sections: none
 
 ## Composition Structure
 - Compositions checked: 2
-- All pages declare at most one geo surface: YES (zero geo surfaces)
+- All pages declare at most one geo surface: YES (no geo surfaces)
 - Violations: none
 
 ## Orphan Section Coverage
 - Written pages checked: 3 (home, plumbing, drain-cleaning)
 - All written sections referenced by a composition: YES
-- plumbing: intro, detail, extras, promise, cta all referenced
-- drain-cleaning: intro, detail, cta referenced. Conditional service-extras skipped because extras and promise are both absent
-- home: hero, services, cta referenced
-- Orphan sections: none
+- Orphan sections: none. `drain-cleaning` has neither `extras` nor `promise`, so the conditional `service-extras` section is skipped there.
 
 ## Candidate Bindings
-- Pages checked: 3 (plumbing, drain-cleaning, home)
-- All candidate bindings pass: YES (`check-candidate-bindings.js` exit 0 on both files, asset root = repo root, `--component-root` bound, no `--mockup` because no compositions `manifest.yaml` binds a mockup)
+- Pages checked: 3 (home, plumbing, drain-cleaning)
+- All candidate bindings pass: YES (both runs exit 0)
 - Findings: none
+- Evidence: none
+- Coverage choices: none needed because no page has EVIDENCE lines
 
 ## Action Function
 - Pages checked: 3 (same as Gate 12)
-- All action checks pass: YES (exit 0 on both files)
-- Contact checks skipped: no business profile exists under `/.spec/shared/business/`, so `--phone` and `--email` were not passed
-- Form provenance: no `forms.yaml` exists and no wired form actions were found
+- Flags: `--business /.spec/shared/business/`, `--phone "(440) 555-0164"`, `--email hello@spinefixtureplumbing.example`. There is no `forms.yaml` and no wired form.
+- All action checks pass: YES
 - Findings: none
 - Delivery unverified: none
 
 ## Vocabulary Manifest
-- Written: `_vocabulary-manifest.json` (version 2, 6 consumer rows: service-body, trust-stats, service-extras, cta, hero, services)
-- Shadow rows: none (no writer source feeds more than one consumer on a page)
+- `_vocabulary-manifest.json` written with 6 consumer rows: `hero`, `services`, `cta`, `service-body`, `trust-stats` (props) and `service-extras` (plumbing only, because the section is conditional)
 
 ## Consistency Warnings
-- None. One template type, so chrome is consistent. No image assignments to check
+- `/.spec/shared/business/facts/gbp-profiles.yaml` is absent, so the allowed phone set is only the main number from `business/info.md`.
+- Writer copy names the business "Spine Plumbing Co" in Harrison. `business/info.md` names it "Spine Fixture Plumbing" in Fairbrook. The copy has no phone or email, so Gate 13 found no mismatch, but this name and place conflict should go back to the writer.

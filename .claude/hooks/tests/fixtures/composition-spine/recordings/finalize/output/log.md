@@ -1,41 +1,35 @@
 ---
 skill: design-create-compositions
-result: DONE
-status: success
+result: FAILED
 coverage: complete
+halt: COMPONENT_SHAPE_UNDECLARED
 local_plans:
   - finalize/composition-validator
 inventory:
+  - /.spec/workspaces/website/deliverables/design/compositions/spine/_secondary-units.txt
   - /.spec/workspaces/website/deliverables/design/compositions/spine/_composition-notes.md
   - /.spec/workspaces/website/deliverables/design/compositions/spine/_vocabulary-manifest.json
 ---
 
-# Spine Compositions Finalize
+# design-create-compositions: spine finalize
 
 ## Summary
 
-All composition-validator gates ran in order over `templates/service.json` and `custom/home.json`. Every gate passed with no findings.
-
-- Gate 0: `family-membership.ts check` exited 0 (service = plumbing, drain-cleaning. custom = home)
-- Gates 1-4.6: coverage, component references, path safety, structure, atoms and shapes all valid
-- Gate 5: skipped because `navigation.md` is absent
-- Gates 6-11: no consistency warnings, props-only trust-stats passes `propsOnlyFieldErrors`, no canonical sections, no geo surfaces, no orphan sections
-- Gates 12-13: `check-candidate-bindings.js` exited 0 on both files with no findings and no UNVERIFIED lines
+Every composition-validator gate ran over `custom/home.json` and `templates/service.json`. The run halts at Gate 4.7 with `COMPONENT_SHAPE_UNDECLARED: //hero shape=body-prose component=comp-section-content`. No entry in `_component-map.json` declares `consumes_shape`, so every bound section fails membership: `comp-section-content`, `comp-section-stats` and `comp-section-cta`, plus `comp-hero-service` in the map sweep. All other gates pass: 0, 1, 2, 3, 4, 4.5, 4.6, 8, 9, 10, 11, 12 and 13. Gates 5 and 6 have nothing to check.
 
 ## Deliverables Created
 
-- `/.spec/workspaces/website/deliverables/design/compositions/spine/_composition-notes.md`
-- `/.spec/workspaces/website/deliverables/design/compositions/spine/_vocabulary-manifest.json`
+- `_secondary-units.txt`: rewritten with comments only. The IA SECONDARY row `/contact/` has no writer unit.
+- `_composition-notes.md`: the full validation report.
+- `_vocabulary-manifest.json`: 6 consumer rows. The compositions are valid apart from the map gap, so these rows will not change after the map repair.
 
 ## Decisions
 
-- Route `finalize` carried no entries, so the local plan is `finalize/composition-validator` because the objective asks only for validation.
-- Asset root for Gates 12-13 is the repo root, so `/public/` and `/.spec/` paths resolve on disk.
-- `--mockup` was omitted because no compositions `manifest.yaml` exists to bind one.
-- `--phone`, `--email`, `--forms-config` were omitted because `/.spec/shared/business/` and `forms.yaml` do not exist. Contact and form-provenance checks did not run.
-- `service-extras` lists both service pages in the manifest because the template declares it for every member. Its content exists only on plumbing.
+- The validator did not edit the component map. The fix belongs to its producer.
+- `service-extras` lists only `plumbing` in the manifest because the conditional section is absent on `drain-cleaning`.
+- Gate 13 used the main phone and email from `business/info.md`. `facts/gbp-profiles.yaml` is absent.
 
 ## Handoff Notes
 
-- Compositions are not modified. They are ready for the dev build.
-- Once a business profile exists, rerun Gate 13 with `--phone` and `--email`.
+- Route the repair to `design-create-components`: add `consumes_shape` to `comp-section-content` (`body-prose`, `list-items`), `comp-section-stats` (`stats`), `comp-section-cta` (`cta`) and `comp-hero-service`. Then rerun this finalize.
+- Send to the writer: the copy says "Spine Plumbing Co" in Harrison, but `business/info.md` says "Spine Fixture Plumbing" in Fairbrook.

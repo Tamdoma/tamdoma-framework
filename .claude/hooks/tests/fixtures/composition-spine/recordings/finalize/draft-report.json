@@ -2,16 +2,17 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "a16158bd-1017-40f1-8f33-9e40a55af4ca",
+    "id": "6e6757db-df20-4b6e-afed-1fdb88700dc3",
     "mode": "blueprint",
     "skill": "design-create-compositions",
     "inputs": {
-      "unit_specs_path": "/.spec/workspaces/website/context/writing/spine/unit-specs/",
+      "workspace": "website",
       "output_path": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
       "component_map": "/.spec/workspaces/website/deliverables/design/components/spine/_component-map.json",
+      "design_system_path": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml",
+      "business_data_path": "/.spec/shared/business/",
       "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/spine.md",
       "content_path": "/.spec/workspaces/website/deliverables/writing/pages/spine/",
-      "design_system_path": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml",
       "component_root": "/.spec/workspaces/website/deliverables/design/components/spine/component-library/"
     },
     "outputs": {
@@ -24,6 +25,13 @@
     "route": "finalize"
   },
   "resolved_fields": [
+    {
+      "key": "workspace",
+      "status": "RESOLVED",
+      "source": "cli_arg",
+      "verification_required": false,
+      "value": "website"
+    },
     {
       "key": "output_path",
       "status": "RESOLVED",
@@ -39,6 +47,20 @@
       "value": "/.spec/workspaces/website/deliverables/design/components/spine/_component-map.json"
     },
     {
+      "key": "design_system_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml"
+    },
+    {
+      "key": "business_data_path",
+      "status": "RESOLVED",
+      "source": "shared_business",
+      "verification_required": true,
+      "value": "/.spec/shared/business/"
+    },
+    {
       "key": "ia_path",
       "status": "RESOLVED",
       "source": "canonical_path",
@@ -51,13 +73,6 @@
       "source": "canonical_path",
       "verification_required": true,
       "value": "/.spec/workspaces/website/deliverables/writing/pages/spine/"
-    },
-    {
-      "key": "design_system_path",
-      "status": "RESOLVED",
-      "source": "canonical_path",
-      "verification_required": true,
-      "value": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml"
     }
   ],
   "ambiguous_fields": [],
@@ -76,6 +91,18 @@
       "reason": "canonical path-backed input must be verified before spawn"
     },
     {
+      "key": "design_system_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "business_data_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
       "key": "ia_path",
       "action": "glob",
       "target": "/.spec/workspaces/website/deliverables/architecture/ia/spine.md",
@@ -85,12 +112,6 @@
       "key": "content_path",
       "action": "glob",
       "target": "/.spec/workspaces/website/deliverables/writing/pages/spine/",
-      "reason": "canonical path-backed input must be verified before spawn"
-    },
-    {
-      "key": "design_system_path",
-      "action": "glob",
-      "target": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml",
       "reason": "canonical path-backed input must be verified before spawn"
     },
     {
