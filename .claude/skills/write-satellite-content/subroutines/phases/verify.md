@@ -46,7 +46,7 @@ Run from the repo root:
 bun .claude/skills/write-satellite-content/scripts/verify-network.ts <network_id> <gate_handoff_path> [decisions_json_path]
 ```
 
-The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `body_sha256`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. A required text source on a compared peer that is missing or unreadable exits 1 naming `VERIFY_INPUT_FAILURE` with each site and file before the evidence file is written; that exit is a phase halt, not a judgment opening. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `body_sha256`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. On `VERIFY_COPY_REVIEW_DUE`, go to [Review-due](#5-review-due). When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. A required text source on a compared peer that is missing or unreadable exits 1 naming `VERIFY_INPUT_FAILURE` with each site and file before the evidence file is written; that exit is a phase halt, not a judgment opening. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 ### 2. Judge
 
@@ -85,7 +85,7 @@ The run persists the disposition into the cycle state as a judge decision bound 
 
 ### 4. Rerun
 
-Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. A required text source on a compared peer that is missing or unreadable exits 1 naming `VERIFY_INPUT_FAILURE` with each site and file before the evidence file is written; that exit is a phase halt, not a judgment opening. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+Run the same command again. On `VERIFY_COPY_REVIEW_DUE`, go to [Review-due](#5-review-due). A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`; a verdict that leaves a routed page's `direction` absent or empty is invalid and the halt names the page. A required text source on a compared peer that is missing or unreadable exits 1 naming `VERIFY_INPUT_FAILURE` with each site and file before the evidence file is written; that exit is a phase halt, not a judgment opening. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 A `00-network/copy-judgment-state.json` that cannot be parsed or validated halts `VERIFY_COPY_STATE_INVALID` naming `discard state` as the recovery decision; a `discard_state` decision renames the file to `copy-judgment-state.json.invalid` and the cycle restarts at a full judgment with the count at 0. The same decision against a valid state file is refused.
 
@@ -97,7 +97,7 @@ When collect or a rerun exits 1 naming `VERIFY_COPY_REVIEW_DUE`, the sealed copy
 
 Dispatch `write-review-copy` through the canonical Skill lane. The handoff names phase `content-verify` and carries NO `route` key; per `handoff-drafting.md` the overlay's `inputs.unit_ids` is exactly the printed `unit_ids` list, and `writer_brief_path`/`writer_brief_section` match the `content-review` phase inputs — `/.claude/skills/write-satellite-content/kit/quickref.md`, section `Writing brief`. The review edits each due page's body source, reassembles and refinalizes it, and seals the copy-review record as its lane Exit.
 
-After the review's completion, rerun the same gate command as the next step; the review's pass advances nothing on its own — only the rerun's clean verdict closes the gate. A review that fails or stays unfinished leaves the record stale and the next rerun halts `VERIFY_COPY_REVIEW_DUE` again.
+After the review passes, rerun the same gate command. A missing or stale verdict sends the walk back to Judge for the current evidence. A failed or unfinished review blocks the phase close even if its seal was written. Close the phase after the rerun produces an empty repairs envelope and the phase-close checks pass.
 
 ### 6. Decisions
 
