@@ -1,13 +1,16 @@
 {
   "description": "The link paragraph stays unbound when a link is missing, an href differs, or the records cross the label/href pairs (one array or different parent records).",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/missing-link.json",
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "related related unbound-unit related#link-2",
-        "related related unbound-unit related#paragraph-1"
+        "landing-page related unbound-unit related#link-2",
+        "landing-page related unbound-unit related#paragraph-1"
       ]
     },
     {
@@ -15,8 +18,8 @@
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "related related unbound-unit related#link-2",
-        "related related unbound-unit related#paragraph-1"
+        "landing-page related unbound-unit related#link-2",
+        "landing-page related unbound-unit related#paragraph-1"
       ]
     },
     {
@@ -24,7 +27,7 @@
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "related related unbound-unit related#paragraph-1"
+        "landing-page related unbound-unit related#paragraph-1"
       ]
     },
     {
@@ -32,7 +35,7 @@
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "related related unbound-unit related#paragraph-1"
+        "landing-page related unbound-unit related#paragraph-1"
       ]
     }
   ]

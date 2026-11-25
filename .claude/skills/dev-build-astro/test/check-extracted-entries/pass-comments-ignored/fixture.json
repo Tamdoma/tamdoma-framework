@@ -1,6 +1,13 @@
 {
   "description": "Comments and authoring metadata (HTML comments, METADATA tail) produce no units and need no binding: full pass.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

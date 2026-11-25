@@ -1,13 +1,16 @@
 {
   "description": "Ambiguous N:1: one consumer spans two H3 slices without a unique slice ref, failing n1-unresolved per unit ref.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing faq-a n1-unresolved faq#paragraph-1 design-create-compositions",
-        "plumbing faq-a n1-unresolved faq#paragraph-2 design-create-compositions"
+        "landing-page faq-a n1-unresolved faq#paragraph-1 design-create-compositions",
+        "landing-page faq-a n1-unresolved faq#paragraph-2 design-create-compositions"
       ],
       "expectCount": 2
     }

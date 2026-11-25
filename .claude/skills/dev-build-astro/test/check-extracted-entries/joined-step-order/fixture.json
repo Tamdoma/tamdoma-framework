@@ -1,5 +1,8 @@
 {
   "description": "Steps stored as {title, body} certify jointly inside one array item: writer order passes, reversed items fail broken-relation, and a title and body joined across items never certify.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page-ok.json",
@@ -12,8 +15,8 @@
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing steps broken-relation steps#ordered-step-1",
-        "plumbing steps broken-relation steps#ordered-step-2"
+        "landing-page steps broken-relation steps#ordered-step-1",
+        "landing-page steps broken-relation steps#ordered-step-2"
       ],
       "expectCount": 2,
       "expectEvidence": []
@@ -23,7 +26,7 @@
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing steps broken-relation steps#ordered-step-2"
+        "landing-page steps broken-relation steps#ordered-step-2"
       ],
       "expectCount": 1,
       "expectEvidence": [

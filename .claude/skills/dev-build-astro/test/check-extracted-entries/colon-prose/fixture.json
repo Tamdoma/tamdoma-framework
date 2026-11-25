@@ -1,6 +1,13 @@
 {
   "description": "Colon prose: 'Dvojnica: muhara' heading and 'Essential: $9/mo' body are literal prose with a colon after a word, never scheme tokens, so finalize coverage reports nothing.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

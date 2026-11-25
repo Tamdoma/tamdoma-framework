@@ -1,7 +1,18 @@
 {
   "description": "Reordered steps: reversed step refs fail broken-relation on the out-of-order steps.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing steps broken-relation steps#ordered-step-1", "plumbing steps broken-relation steps#ordered-step-2"], "expectCount": 2 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "landing-page steps broken-relation steps#ordered-step-1",
+        "landing-page steps broken-relation steps#ordered-step-2"
+      ],
+      "expectCount": 2
+    }
   ]
 }

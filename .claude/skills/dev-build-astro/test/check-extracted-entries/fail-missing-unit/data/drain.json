@@ -1,46 +1,6 @@
 {
-  "sections": {
-  "intro": {
-    "sectionId": "intro",
-    "parseStatus": "structured",
-    "component": "comp-section-content",
-    "heading": "Residential Plumbing",
-    "body": "Spine Plumbing Co handles repairs and installs for Harrison homes."
+  "meta": {
+    "title": "Disclaimer"
   },
-  "prices": {
-    "sectionId": "prices",
-    "parseStatus": "structured",
-    "component": "comp-section-prices",
-    "heading": "Upfront Pricing",
-    "items": [
-      { "service": "Leak tracing", "price": "$50" },
-      { "service": "Pipe replacement", "price": "$120" }
-    ]
-  },
-  "steps": {
-    "sectionId": "steps",
-    "parseStatus": "structured",
-    "component": "comp-section-steps",
-    "heading": "How It Works",
-    "steps": ["Isolate the water supply", "Replace the failed section", "Pressure-test the line"]
-  },
-  "gallery": {
-    "sectionId": "gallery",
-    "parseStatus": "structured",
-    "component": "comp-section-gallery",
-    "heading": "Recent Work",
-    "images": [
-      { "src": "/public/heater.png", "alt": "Replaced water heater", "caption": "New 50-gallon heater in a Harrison basement" }
-    ]
-  },
-  "cta": {
-    "sectionId": "cta",
-    "parseStatus": "structured",
-    "component": "comp-section-cta",
-    "headline": "Ready When You Are",
-    "body": "Call today for same-week appointments.",
-    "ctaText": "Book a plumber",
-    "ctaHref": "/contact/"
-  }
-}
+  "content": "# Plumbing Services in Harrison\n\n<!-- section: intro -->\n\n## Residential Plumbing\n\nSpine Plumbing Co handles repairs and installs for Harrison homes.\n\n<!-- section: prices -->\n\n## Upfront Pricing\n\n| Service | Price |\n| --- | --- |\n| Leak tracing | $50 |\n| Pipe replacement | $120 |\n\n<!-- section: steps -->\n\n## How It Works\n\n1. Isolate the water supply\n2. Replace the failed section\n3. Pressure-test the line\n\n<!-- section: gallery -->\n\n## Recent Work\n\n![Replaced water heater](/public/heater.png)\n*New 50-gallon heater in a Harrison basement*\n\n<!-- section: cta -->\n\n## Ready When You Are\n\nCall today for same-week appointments.\n\n[Book a plumber](/contact/)\n\n<!-- METADATA -->\n\n## Handoff Notes\n\n- Completed: all sections"
 }

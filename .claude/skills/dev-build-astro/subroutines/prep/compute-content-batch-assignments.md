@@ -65,7 +65,7 @@ outputs:
 
 ## Purpose
 
-Partitions all page routes needing data extraction into agent units — one `page` unit per page (CUSTOM pages, every family member, SECONDARY pages) — grouped into batches sized for parallel execution. Every page is extracted by a `dev-extract-batch` worker; there is no script lane and no review lane. This is the prep step for content extraction batching.
+Offer lane (`offer_slug` bound): create one `page` unit per offer page and group the units into batches for `dev-extract-batch`.
 
 Website lane (`offer_slug` absent): derived pages get no `page` unit. `prep/derive-page-data` writes their data files at the end of this route, so the assignments file and the manifest collapse to the zero-unit form (`batches: []`, `units: []`); the membership check in Step 1 still runs so its errors halt before the derivation.
 

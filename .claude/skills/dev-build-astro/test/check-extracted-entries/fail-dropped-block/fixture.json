@@ -1,12 +1,15 @@
 {
   "description": "Dropped source block: second price row missing from the entry fails unbound-unit naming the row.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "plumbing prices unbound-unit prices#table-row-3"
+        "landing-page prices unbound-unit prices#table-row-3"
       ]
     }
   ]

@@ -1,13 +1,16 @@
 {
   "description": "Missing N:1 slice: the second H3 slice is bound by nobody, so both sharing consumers report it unbound (mirrors design-time behavior).",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "plumbing faq-a unbound-unit faq#leak-repair",
-        "plumbing faq-b unbound-unit faq#leak-repair"
+        "landing-page faq-a unbound-unit faq#leak-repair",
+        "landing-page faq-b unbound-unit faq#leak-repair"
       ]
     }
   ]

@@ -1,7 +1,18 @@
 {
   "description": "A variant:image section whose imageVariant file is missing yields props-unavailable with no fall-through to the base component's Props.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "fail",
-      "expectIncludes": ["plumbing hero props-unavailable", ":unreadable dev-build-astro"], "expectCount": 1 }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "landing-page hero props-unavailable",
+        ":unreadable dev-build-astro"
+      ],
+      "expectCount": 1
+    }
   ]
 }

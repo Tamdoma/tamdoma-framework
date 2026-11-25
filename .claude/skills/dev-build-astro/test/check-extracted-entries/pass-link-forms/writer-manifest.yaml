@@ -1,6 +1,0 @@
-blueprint: fixture
-units:
-  - unit_id: related
-    path: related.md
-    route: /related/
-    status: complete

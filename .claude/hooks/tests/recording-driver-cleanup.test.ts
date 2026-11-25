@@ -14,7 +14,6 @@ const fixtureDrivers: readonly string[] = [
   'motion-probe-judgment/scripts/record.ts',
   'schema-spine/scripts/capture.ts',
   'video-intake/scripts/record.ts',
-  'writer-proof/scripts/capture-writer-proof.ts',
 ];
 const drivers: readonly string[] = [
   ...fixtureDrivers.map((driver: string): string => '.claude/hooks/tests/fixtures/' + driver),

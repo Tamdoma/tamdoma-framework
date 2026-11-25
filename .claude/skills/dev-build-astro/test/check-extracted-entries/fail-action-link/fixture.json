@@ -1,5 +1,8 @@
 {
   "description": "Criterion 1: a link-shaped literal on the same action prop is a declared link target and still fails unresolved-ref.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",

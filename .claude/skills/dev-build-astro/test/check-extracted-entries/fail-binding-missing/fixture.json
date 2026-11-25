@@ -1,12 +1,15 @@
 {
   "description": "A composition section without a binding object fails binding-missing at the extraction finalize CLI (criterion 5).",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing body binding-missing comp-section-body"
+        "landing-page body binding-missing comp-section-body"
       ],
       "expectCount": 1,
       "expectEvidence": []

@@ -1,8 +1,0 @@
-{
-  "description": "save mirrors every extraction output preserving paths; diff afterwards is clean.",
-  "commands": [
-    { "args": ["save", "--root", "project/src/data"], "expectStatus": 0, "expectIncludes": ["saved 2 file(s)"] },
-    { "args": ["diff", "--root", "project/src/data"], "expectStatus": 0, "expectIncludes": ["clean: no drift"] }
-  ],
-  "expectFiles": ["project/src/data/_approved/services/plumbing.json", "project/src/data/_approved/services/drain.json"]
-}

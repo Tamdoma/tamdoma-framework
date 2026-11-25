@@ -28,8 +28,8 @@ function checkSteps(root: string, data: string, ...args: string[]): SpawnSyncRet
   return spawnSync('bun', [
     join(scripts, 'check-extracted-entries.js'),
     '--data', data,
-    '--writer', join(root, 'writer'),
-    '--writer-manifest', join(root, 'writer-manifest.yaml'),
+    '--writer', join(root, 'landing_copy'),
+    '--landing-census', join(root, 'landing_copy'), '--offer-slug', 'offer-a',
     '--composition', join(root, 'composition.json'),
     '--component-map', join(root, 'component-map.json'),
     '--manifest', join(root, 'manifest.yaml'),
@@ -59,7 +59,7 @@ test('joint coverage cannot certify reversed steps from partial values', () => {
     const result: SpawnSyncReturns<string> = checkSteps(root, file);
     expect(result.stderr).toBe('');
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('EVIDENCE plumbing steps unbound-unit steps#ordered-step-1');
+    expect(result.stdout).toContain('EVIDENCE landing-page steps unbound-unit steps#ordered-step-1');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -94,7 +94,7 @@ test('shared H3 slices reject split steps rendered in reverse order', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'split-step-shared-source-'));
   try {
     cpSync(splitStepFixture, root, { recursive: true });
-    const writer: string = join(root, 'writer/plumbing.md');
+    const writer: string = join(root, 'landing_copy/landing-page.md');
     writeFileSync(writer, readFileSync(writer, 'utf8')
       .replace('## How It Works', '### How It Works')
       .replace('<!-- /section -->', '### Aftercare\n\nKeep the area clear.\n\n<!-- /section -->'));
@@ -141,7 +141,7 @@ test('crossing both bodies of a split step list is a blocking relation failure',
   const root: string = mkdtempSync(join(tmpdir(), 'split-step-crossed-bodies-'));
   try {
     cpSync(splitStepFixture, root, { recursive: true });
-    const writer: string = join(root, 'writer/plumbing.md');
+    const writer: string = join(root, 'landing_copy/landing-page.md');
     writeFileSync(writer, readFileSync(writer, 'utf8').replace('3. Pressure-test the line.\n', ''));
     const file: string = join(root, 'data/page-ok.json');
     const page: SplitStepPage = JSON.parse(readFileSync(file, 'utf8')) as SplitStepPage;

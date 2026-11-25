@@ -163,10 +163,11 @@ phases:
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
     route: data-extraction-prep
   - name: development-data-extraction
-    skill: dev-extract-batch
+    skill: dev-build-astro
     checkpoint: false
     scope: data-extraction
     parallelizable: true
+    route: data-extraction-finalize
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
@@ -190,7 +191,6 @@ phases:
     checkpoint: false
     scope: foundation
     route: foundation
-    repairs_with: dev-extract-batch
   - name: development-page-assembly-prep
     skill: dev-build-astro
     checkpoint: false
@@ -493,10 +493,10 @@ New projects enter at `project-init` (index 0). A returning operator may re-ente
 │                                                                  │
 │  ┌──────────────────────────┐  ┌──────────────────────────────┐  │
 │  │ 5a: DATA EXTRACTION      │  │ 5b: COMPONENT BUILD          │  │
-│  │ • dev-extract-batch       │  │ • dev-build-astro            │  │
+│  │ • dev-build-astro         │  │ • dev-build-astro            │  │
 │  │   (scope: data-extraction)│  │   (scope: component-build)   │  │
 │  │ • Content extraction      │  │ • Astro component build      │  │
-│  │   prep/batch/finalize     │  │ • parallel-with: 5a          │  │
+│  │   prep/close/finalize     │  │ • parallel-with: 5a          │  │
 │  │   via dev-build-astro     │  │ • Verification follows            │  │
 │  │ • Verification follows         │  │                              │  │
 │  └────────────┬─────────────┘  └──────────────┬───────────────┘  │
@@ -600,7 +600,7 @@ content-writing (no checkpoint)
 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | `analytics-config` | arch-create-analytics-config | plan | No |
 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
-| `development-data-extraction` | dev-extract-batch | data-extraction | No |
+| `development-data-extraction` | dev-build-astro | data-extraction | No |
 | `development-component-build` | dev-build-astro | component-build | No |
 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
 | `development-foundation-verify` | test-verify | verification | No |
@@ -1132,12 +1132,12 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ---
 
 ### Phase 5a: Development — Data Extraction
-- **Skill:** dev-build-astro (routes `data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch
+- **Skill:** dev-build-astro (routes `data-extraction-prep` and `data-extraction-finalize`)
 - **Scope:** data-extraction-prep / data-extraction / data-extraction-finalize
 - **Type:** log
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Purpose:** Content extraction prep/batch/finalize. Phase gates: environment check, schema definition, `prep/shared-data-prepass` (single-writer navigation pre-pass). The finalize step runs `phases/site-media-publish` (the media publisher, `site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`
+- **Purpose:** Prep runs environment checks, schema definition, and `prep/shared-data-prepass` before `prep/derive-page-data`. Follow the [website cohort close](../../../workflow/orchestrator/parallel.md#forkjoin-with-parallel-with) after component build. The finalize step runs `phases/site-media-publish` (the media publisher, `site-media-publisher.ts publish`) after `phases/media-asset-integration` and before `phases/image-prop-wiring`
 
 **Input:**
 - Written content from Phase 3bb
@@ -1349,7 +1349,7 @@ The phase binds `inputs.analytics_election: apply`, so the Google API path is th
 | 4d | design-create-compositions (prep/finalize) + design-compose-batch | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
 | 4d-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
-| 5a | dev-build-astro (data-extraction-prep/finalize) + dev-extract-batch | log | Data directory, navigation artifacts |
+| 5a | dev-build-astro (data-extraction prep/execution/finalize) | log | Data directory, navigation artifacts |
 | 5b | dev-build-astro (component-build) | log | Astro component directory |
 | 5c | dev-build-astro (page-assembly-prep/finalize) + dev-assemble-batch | log | Built website |
 | 5d | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
@@ -1759,7 +1759,7 @@ This blueprint covers the national brand website workflow through deployment and
 8. **Simplified wireframes define section structure; composition maps assign components to those sections** - Per-page JSON files map written content to design components with section order, rationale, and image assignments
 9. **Mockups use real content** - No lorem ipsum; writer delivers before mockups
 10. **Client preview via Lens** - Client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens); variants are not deployed separately for preview. The `mockups-refine` phase turns annotations into the `final.html` canon; the loop repeats until the operator approves
-11. **Development is split into 7 sub-phases** - Data extraction (prep/batch/finalize) and component build run in parallel (`parallel-with`), then page assembly (prep/batch/finalize) runs after both complete (barrier). Lightweight QA on the first two; deliverable verification with automatic continuation on page assembly
+11. **Development is split into 7 sub-phases** - Data prep derives page JSON. Component build completes before the zero-unit manifest close and finalization. Page assembly follows the cohort. Lightweight QA on the first two; deliverable verification with automatic continuation on page assembly
 12. **SEO validation includes cluster links** - Verifies bidirectional pillar ↔ spoke internal linking
 13. **Analytics tracks funnel stages** — MQL/SQL/demo/trial oriented, not just pageviews
 14. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, and optional go-live

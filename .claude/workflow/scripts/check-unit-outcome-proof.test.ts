@@ -42,14 +42,12 @@ import { renderedReviewCaseDirs } from './lib/rendered-review-case';
 const FIXTURE_ROOT = process.env.UNIT_OUTCOME_PROOF_DIR
   ?? path.resolve(__dirname, '../../hooks/tests/fixtures/unit-outcome');
 
-const EXPECTED_KINDS: string[] = ['extraction-review', 'satellite-update', 'rendered-review'];
+const EXPECTED_KINDS: string[] = ['satellite-update', 'rendered-review'];
 const EXPECTED_PINS: Record<string, { model: string; effort: string }> = {
-  'extraction-review': { model: 'claude-sonnet-5-5', effort: 'high' },
   'satellite-update': { model: 'claude-sonnet-5-5', effort: 'high' },
   'rendered-review': { model: 'claude-opus-5-5', effort: 'medium' },
 };
 const EXPECTED_WORKERS: Record<string, string> = {
-  'extraction-review': 'dev-extract-batch',
   'satellite-update': 'write-satellite-batch',
   'rendered-review': 'test-rendered-satellite-batch',
 };
@@ -527,7 +525,7 @@ describe('rendered-review case machinery', () => {
   // before the launcher runs — and writes it even when the launch fails.
   // The injected launcher rewrites the consumer rubric before throwing, so a
   // late or repo-rooted read would record a different id; the
-  // extraction-review call proves the field is written only for
+  // satellite-update call proves the field is written only for
   // rendered-review.
   test('runKind writes rubric_blob from the consumer rubric before the session launches', async () => {
     const driver = await import('./run-unit-outcome-proof');
@@ -547,8 +545,8 @@ describe('rendered-review case machinery', () => {
 
       const spec = driver.KINDS.find((k) => k.kind === 'rendered-review');
       if (spec === undefined) throw new Error('no rendered-review spec');
-      const otherSpec = driver.KINDS.find((k) => k.kind === 'extraction-review');
-      if (otherSpec === undefined) throw new Error('no extraction-review spec');
+      const otherSpec = driver.KINDS.find((k) => k.kind === 'satellite-update');
+      if (otherSpec === undefined) throw new Error('no satellite-update spec');
       const seed: import('./run-unit-outcome-proof').KindSeed = {
         snapshotRoots: [],
         manifestRel: '.temp/unit-outcome-proof/manifest.yaml',
@@ -570,7 +568,7 @@ describe('rendered-review case machinery', () => {
 
       const other = await driver.runKind(consumer, 'test-revision', otherSpec, seed, '2026-11-14', launcher);
       const evidence2 = JSON.parse(
-        fs.readFileSync(path.join(consumer, '.temp/unit-outcome-proof/evidence/extraction-review/evidence.json'), 'utf8'),
+        fs.readFileSync(path.join(consumer, '.temp/unit-outcome-proof/evidence/satellite-update/evidence.json'), 'utf8'),
       ) as Record<string, unknown>;
       expect('rubric_blob' in evidence2).toBe(false);
       expect(other.failures.join('\n')).toContain('launchSkillSession threw: pin launcher stop');

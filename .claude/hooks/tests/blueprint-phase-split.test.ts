@@ -1,9 +1,8 @@
 /**
  * Blueprint Phase Split Tests
  *
- * Structural assertions for the batch-backed prep/exec/finalize phase split:
- * - Each batch-backed phase is the prep/exec/finalize triple with exec
- *   parallelizable: true and the correct batch skill
+ * Structural assertions for prep/exec/finalize phase splits:
+ * - Each triple has a parallelizable exec phase with its configured skill
  * - No blueprint phase carries a subroutines: key (routes replaced them)
  * - Every phase route: resolves through the skill's routes: map
  * - Every repairs_with names an existing batch skill (batch: block)
@@ -40,7 +39,7 @@ const WEBSITE_TRIPLES: TripleSpec[] = [
   { base: 'wireframing', prep: 'wireframing-prep', finalize: 'wireframing-finalize', execSkill: 'arch-template-build-batch', parentSkill: 'arch-create-wireframe' },
   { base: 'content-writing', prep: 'content-writing-prep', finalize: 'content-writing-finalize', execSkill: 'write-batch', parentSkill: 'write-content' },
   { base: 'composition-maps', prep: 'composition-maps-prep', finalize: 'composition-maps-finalize', execSkill: 'design-compose-batch', parentSkill: 'design-create-compositions' },
-  { base: 'development-data-extraction', prep: 'development-data-extraction-prep', finalize: 'development-data-extraction-finalize', execSkill: 'dev-extract-batch', parentSkill: 'dev-build-astro' },
+  { base: 'development-data-extraction', prep: 'development-data-extraction-prep', finalize: 'development-data-extraction-finalize', execSkill: 'dev-build-astro', parentSkill: 'dev-build-astro' },
   { base: 'development-page-assembly', prep: 'development-page-assembly-prep', finalize: 'development-page-assembly-finalize', execSkill: 'dev-assemble-batch', parentSkill: 'dev-build-astro' }
 ];
 
@@ -86,7 +85,7 @@ function allBlueprintFiles(): string[] {
 console.log('\nBlueprint Phase Split Tests');
 console.log('==================================================\n');
 
-test('(a) each batch-backed phase is the prep/exec/finalize triple with exec parallelizable and the batch skill', () => {
+test('(a) each split phase has an ordered prep/exec/finalize triple with a parallelizable exec and its configured skill', () => {
   for (const [blueprint, triples] of Object.entries(TRIPLES_BY_BLUEPRINT)) {
     const phases = parseBlueprintPhases(blueprint);
     if (!phases) throw new Error(`Expected ${blueprint} to resolve`);
@@ -189,7 +188,10 @@ test('(e) no phase skill is batch-writer and no route entry starts with batch/',
 });
 
 test('(f) split blueprints run data then component foundation checks before page assembly', () => {
-  for (const blueprint of ['website/local-business-website', 'landing-pages/advertising-landing-page']) {
+  for (const [blueprint, dataRepairOwner] of [
+    ['website/local-business-website', undefined],
+    ['landing-pages/advertising-landing-page', 'dev-extract-batch'],
+  ] as const) {
     const phases = parseBlueprintPhases(blueprint);
     if (!phases) throw new Error(`Expected ${blueprint} to resolve`);
     const byName = new Map(phases.map((phase) => [phase.name, phase]));
@@ -201,7 +203,7 @@ test('(f) split blueprints run data then component foundation checks before page
     expect(prep, `${blueprint} missing page-assembly-prep`).toBeDefined();
     expect(data!.skill).toBe('test-verify');
     expect(data!.route).toBe('foundation-data');
-    expect(data!.repairs_with).toBe('dev-extract-batch');
+    expect(data!.repairs_with).toBe(dataRepairOwner);
     expect(component!.skill).toBe('test-verify');
     expect(component!.route).toBe('foundation-component');
     expect(component!.repairs_with).toBe('dev-build-astro');
@@ -220,7 +222,7 @@ test('(f) split blueprints run data then component foundation checks before page
   const prepAt = template.indexOf('name: development-page-assembly-prep');
   expect(dataAt !== -1 && componentAt !== -1 && prepAt !== -1, 'template must name both split phases and prep').toBe(true);
   expect(dataAt < componentAt && componentAt < prepAt, 'template must order data < component < prep').toBe(true);
-  expect(template.includes('repairs_with: dev-extract-batch'), 'template data check must name its owner').toBe(true);
+  expect(template.slice(dataAt, componentAt).includes('repairs_with:'), 'template website data check has no repair owner').toBe(false);
   expect(template.includes('repairs_with: dev-build-astro'), 'template component check must name its owner').toBe(true);
 });
 

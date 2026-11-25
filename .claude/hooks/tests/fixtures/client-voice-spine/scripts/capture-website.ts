@@ -19,15 +19,14 @@
  *            then the blueprint's refine coverage run on final.html
  *   repair   gate-repairs emit + batch-lane repair from a FIXTURE finding inside
  *            the refine approved block, then a write-batch slot dispatch
- *   rewrite  create run of the writer and extraction lanes (prep, write-batch,
- *            dev-extract-batch, FIXTURE finalize write-back, approved save,
- *            render), then the saved-source edits and a selected-page rewrite of
- *            sports-injury and summit through the writer lane with sync --units,
- *            a post-sync snapshot, a planted cross-page repeat from pelvic-floor
- *            into sports-injury, a write-review-copy route website review of the
- *            writer dispatch set (check-review-edit record/check --units), then
- *            the extraction rewrite, with sha256 snapshots before and after. Runs alone,
- *            under its own evidence root.
+ *   rewrite  create run of the writer lane (prep, write-batch), then the
+ *            saved-source edits and a selected-page rewrite of sports-injury
+ *            and summit through the writer lane with sync --units, a post-sync
+ *            snapshot, a planted cross-page repeat from pelvic-floor into
+ *            sports-injury, and a write-review-copy route website review of the
+ *            writer dispatch set (check-review-edit record/check --units), with
+ *            sha256 snapshots before and after. Runs alone, under its own
+ *            evidence root.
  *   spec-sections
  *            happy's lane (prep, batch-lane create, write-batch slot dispatch,
  *            batch-lane sync, test-verify route writing) on the inputs under
@@ -173,10 +172,6 @@ const NO_CUSTOMER_WORDS_APPROVAL = (): string => 'operator, ' + today() + ', app
 const VARIANT_FILE = 'variant-01-plain.html';
 const REFINE_ROUND = 'round-001';
 const REPAIR_GATE_ID = 'website-repair-gate-001';
-const SITE_REL = 'website/' + PROJECT + '-site';
-const EXTRACT_MANIFEST_REL = WS_REL + '/context/development/' + PROJECT + '/manifest.yaml';
-const EXTRACT_ASSIGNMENTS_REL = WS_REL + '/context/development/' + PROJECT + '/_content-batch-assignments.yaml';
-const EXTRACT_LOG_DIR_REL = WS_REL + '/logs/development/dev-extract-batch';
 const REWRITE_INPUTS_REL = INPUTS_REL + '/rewrite';
 const SPEC_SECTIONS_INPUTS_REL = INPUTS_REL + '/spec-sections';
 const UNIQUE_PAGES_INPUTS_REL = INPUTS_REL + '/unique-pages';
@@ -364,10 +359,6 @@ export function seedRewriteInputs(consumer: string): void {
   writeText(path.join(consumer, RESEARCH_REL), fs.readFileSync(RESEARCH_SOURCE, 'utf8'));
   fs.mkdirSync(path.join(consumer, SPEC_DIR_REL), { recursive: true });
   fs.rmSync(path.join(consumer, REWRITE_INPUTS_REL, 'saved-source'), { recursive: true });
-  fs.cpSync(path.join(INPUTS, 'rewrite', 'site'), path.join(consumer, SITE_REL), { recursive: true });
-  const extractionInputs: string = path.join(INPUTS, 'rewrite', 'extraction');
-  writeText(path.join(consumer, EXTRACT_MANIFEST_REL), fs.readFileSync(path.join(extractionInputs, 'manifest.yaml'), 'utf8'));
-  writeText(path.join(consumer, EXTRACT_ASSIGNMENTS_REL), fs.readFileSync(path.join(extractionInputs, '_content-batch-assignments.yaml'), 'utf8'));
 }
 
 // The business info.md overlay adds the legal effective date; voc research and the
@@ -609,7 +600,7 @@ export function handoffFilesFrom(step: ScriptStep, root: string): string[] {
   return files;
 }
 
-// The write-batch and dev-extract-batch pins are sonnet/high, whose pool group starts at slot 6.
+// The write-batch pin is sonnet/high, whose pool group starts at slot 6.
 function slotSkill(index: number): string {
   return 'meta-batch-slot-' + String(6 + index);
 }
@@ -721,15 +712,11 @@ async function runRepair(run: CaseRun): Promise<void> {
 }
 
 // Consumer-relative path -> sha256 of every spec (with internal-links.yaml and
-// the writer assignments), writer page, extraction assignments, extracted JSON
-// and rendered HTML.
+// the writer assignments) and writer page.
 function snapshot(consumer: string): Record<string, string> {
   const sets: Array<[string, RegExp]> = [
     [SPEC_DIR_REL, /./],
     [CONTENT_REL, /\.md$/],
-    [EXTRACT_ASSIGNMENTS_REL, /./],
-    [SITE_REL + '/src/data', /\.json$/],
-    [SITE_REL + '/dist', /\.html$/],
   ];
   const rels = sets.flatMap(([rel, keep]): string[] => {
     const full = path.join(consumer, rel);
@@ -741,20 +728,6 @@ function snapshot(consumer: string): Record<string, string> {
   return Object.fromEntries(
     rels.sort().map((rel): [string, string] => [rel, createHash('sha256').update(fs.readFileSync(path.join(consumer, rel))).digest('hex')]),
   );
-}
-
-function extractArgs(round: string): string[] {
-  return [
-    abs(EXTRACT_MANIFEST_REL),
-    abs(EXTRACT_ASSIGNMENTS_REL),
-    abs(HANDOFF_DIR_REL),
-    'website-extract',
-    round,
-    abs(REWRITE_INPUTS_REL) + '/extract-objective.md',
-    abs(EXTRACT_LOG_DIR_REL),
-    'development-data-extraction',
-    'dev-extract-batch',
-  ];
 }
 
 function writerArgs(round: string, objectiveRel: string): string[] {
@@ -771,11 +744,6 @@ function writerArgs(round: string, objectiveRel: string): string[] {
   ];
 }
 
-function saveAndRender(run: CaseRun, label: string): void {
-  run.scripts.push(runBun(run.consumer, label + ' approved-page-data save', ['.claude/skills/dev-build-astro/scripts/approved-page-data.js', 'save', '--root', SITE_REL + '/src/data']));
-  run.scripts.push(runBun(run.consumer, label + ' render', ['node_modules/astro/bin/astro.mjs', 'build', '--root', SITE_REL]));
-}
-
 // The writer unit ids at REWRITE_ROUTES: prep picks the ids, the IA fixes the routes.
 function rewriteUnitIds(consumer: string): string[] {
   const writer = yaml.load(fs.readFileSync(path.join(consumer, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: ManifestUnit[] };
@@ -784,16 +752,6 @@ function rewriteUnitIds(consumer: string): string[] {
     if (ids.length !== 1) fail('expected 1 writer manifest row at route ' + route + ', got ' + JSON.stringify(ids));
     return ids[0];
   });
-}
-
-// Extraction rows whose spec_path is a rewritten writer page.
-function extractRewriteIds(consumer: string, rewriteIds: readonly string[]): string[] {
-  const writer = yaml.load(fs.readFileSync(path.join(consumer, CONTENT_REL, 'manifest.yaml'), 'utf8')) as { units: ManifestUnit[] };
-  const pages = writer.units.filter((u) => rewriteIds.includes(u.unit_id)).map((u) => abs(CONTENT_REL) + '/' + u.path);
-  const extract = yaml.load(fs.readFileSync(path.join(consumer, EXTRACT_MANIFEST_REL), 'utf8')) as { units: Array<{ unit_id: string; spec_path: string }> };
-  const ids = extract.units.filter((u) => pages.includes(u.spec_path)).map((u) => u.unit_id);
-  if (ids.length !== rewriteIds.length) fail('expected ' + rewriteIds.length + ' extraction rows on ' + JSON.stringify(pages) + ', got ' + JSON.stringify(ids));
-  return ids;
 }
 
 const SECTION_END = /^<!-- (section: \S+|\/section|METADATA) -->$/;
@@ -853,30 +811,6 @@ export function plantRepeat(source: string, target: string, others: readonly str
   return { section: pick.section, sentence: pick.sentence, target: planted.join('\n') };
 }
 
-// FIXTURE finalize write-back (plan I6): the image-prop-wiring Step 5 shape
-// (images[] plus the single-image alias) on each extracted page's hero entry,
-// so the rewrite runs on finalized JSON whose extraction records are voided.
-// The render scaffold prints strings only, so src needs no public/ asset.
-function applyFinalizeWriteBack(consumer: string): void {
-  const extract = yaml.load(fs.readFileSync(path.join(consumer, EXTRACT_MANIFEST_REL), 'utf8')) as { units: Array<{ unit_id: string; path: string }> };
-  for (const unit of extract.units) {
-    const file = path.join(consumer, SITE_REL, unit.path);
-    const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { hero?: JsonObject; sections?: Record<string, JsonObject> };
-    const hero: JsonObject | undefined = data.hero ?? data.sections?.hero;
-    if (hero === undefined) fail('finalize write-back: no hero entry in ' + unit.path);
-    const image: JsonObject = {
-      slot: 'hero',
-      src: '/images/' + unit.path.replace(/^src\/data\//, '').replace(/\.json$/, '') + '/hero.webp',
-      alt: 'Hollow Brook ' + unit.unit_id + ' hero',
-      source: 'composition',
-      treatment: {},
-    };
-    hero.images = [image];
-    hero.image = image;
-    writeJson(file, data);
-  }
-}
-
 async function runRewrite(run: CaseRun): Promise<void> {
   const root = run.consumer.root;
   const prepRel = HANDOFF_DIR_REL + '/website-rewrite-prep-001.json';
@@ -891,12 +825,6 @@ async function runRewrite(run: CaseRun): Promise<void> {
   await runSlots(run, 'write', handoffFilesFrom(create, root), 'write-batch', 'content-writing');
   run.scripts.push(runBun(run.consumer, 'batch-lane sync', [BATCH_LANE, 'sync', abs(CONTENT_REL) + '/manifest.yaml']));
 
-  const extract = runBun(run.consumer, 'batch-lane create extract', [BATCH_LANE, 'create', ...extractArgs('1')]);
-  run.scripts.push(extract);
-  await runSlots(run, 'extract', handoffFilesFrom(extract, root), 'dev-extract-batch', 'development-data-extraction');
-  run.scripts.push(runBun(run.consumer, 'batch-lane sync extract', [BATCH_LANE, 'sync', abs(EXTRACT_MANIFEST_REL)]));
-  applyFinalizeWriteBack(root);
-  saveAndRender(run, 'create');
   run.snapshots['before'] = snapshot(root);
 
   fs.cpSync(path.join(INPUTS, 'rewrite', 'saved-source'), path.join(root, BUSINESS_REL), { recursive: true });
@@ -947,15 +875,6 @@ async function runRewrite(run: CaseRun): Promise<void> {
   }
   run.scripts.push(runBun(run.consumer, 'check-review-edit check', checkArgv('check')));
   run.snapshots['post-review'] = snapshot(root);
-
-  const extractIds: string[] = extractRewriteIds(root, rewriteIds);
-  const extractRewrite = runBun(run.consumer, 'batch-lane rewrite extract', [
-    BATCH_LANE, 'rewrite', ...extractArgs('2'), '--units', extractIds.join(','),
-  ]);
-  run.scripts.push(extractRewrite);
-  await runSlots(run, 'extract-rewrite', handoffFilesFrom(extractRewrite, root), 'dev-extract-batch', 'development-data-extraction');
-  run.scripts.push(runBun(run.consumer, 'batch-lane sync extract rewrite', [BATCH_LANE, 'sync', abs(EXTRACT_MANIFEST_REL), '--units', extractIds.join(',')]));
-  saveAndRender(run, 'rewrite');
   run.snapshots['after'] = snapshot(root);
 }
 
@@ -1120,15 +1039,6 @@ function recordArtifacts(consumer: string, caseDir: string): void {
   }
 }
 
-// The extraction site sits outside .spec: its manifest, outcomes, data and
-// rendered HTML go under artifacts/site.
-function recordSite(consumer: string, caseDir: string): void {
-  for (const part of ['manifest.yaml', 'unit-outcomes.json', 'src/data', 'dist']) {
-    const src = path.join(consumer, SITE_REL, part);
-    if (fs.existsSync(src)) record(consumer, src, path.join(caseDir, 'artifacts', 'site', part));
-  }
-}
-
 function recordScripts(consumer: string, caseDir: string, scripts: ScriptStep[]): void {
   writeJson(
     path.join(caseDir, 'scripts.json'),
@@ -1186,7 +1096,6 @@ export function writeRecording(dir: string, run: CaseRun, recordBusiness = false
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [index, outcome] of run.outcomes.entries()) recordSession(run.consumer.root, dir, index, outcome);
   recordArtifacts(run.consumer.root, dir);
-  recordSite(run.consumer.root, dir);
   // .spec is ignored by git, so the product records are recorded here too.
   if (recordBusiness) record(run.consumer.root, path.join(run.consumer.root, BUSINESS_REL), path.join(dir, 'artifacts', 'business'));
   recordScripts(run.consumer.root, dir, run.scripts);

@@ -5,17 +5,14 @@
  * Usage:
  *   check-extracted-entries.js --data <page-data.json|dir> --writer <dir>
  *     --component-map <json> --manifest <yaml>
- *     (--writer-manifest <yaml> [--secondary <file>]
- *      | --landing-census <dir> --offer-slug <slug>)
+ *     --landing-census <dir> --offer-slug <slug>
  *     [--composition <composition.json|dir>] [--log <md>]
  *     [--asset-root <dir>] [--ia <md>] [--component-root <dir>]
  *
  * --landing-census names the landing copy deliverable folder (landing-page.md,
  * disclaimer.md, privacy-policy.md, prep/section-sequence.md) and pairs with
  * --offer-slug: the shared family-membership census reader supplies the writer
- * units, their offer routes and the secondary list, replacing
- * --writer-manifest and --secondary on offer runs (landing prep writes no
- * writer manifest).
+ * units, their offer routes and the secondary list.
  *
  * Each manifest unit's composition resolves from the unit's own
  * context_paths row (prep names custom/<unit_id>.json or
@@ -30,8 +27,7 @@
  * resolved the same repo-rooted way the outcome writer declares paths.
  * With --log, only the supplied batch log is checked.
  *
- * --secondary names a file of unit IDs, one per line (the planner
- * secondary_pages.pages list). A listed unit never reads a composition: its
+ * A census secondary unit (the legal pages) never reads a composition: its
  * extraction contract is the page-assembly prose wrapper — the data file
  * carries `meta` and `content` (writer markdown for `md()`). Missing data
  * yields missing-unit, a missing `content` key props-misfit, blank content
@@ -897,15 +893,8 @@ function main() {
   for (const key of ['data', 'writer', 'component-map', 'manifest']) {
     if (!args[key]) halt('INVALID_INPUT', 'missing --' + key);
   }
-  const censusMode = typeof args['landing-census'] === 'string';
-  if (censusMode) {
-    if (!args['offer-slug']) halt('INVALID_INPUT', '--landing-census requires --offer-slug');
-    if (args['writer-manifest']) {
-      halt('INVALID_INPUT', '--landing-census replaces --writer-manifest; pass one');
-    }
-  } else if (!args['writer-manifest']) {
-    halt('INVALID_INPUT', 'missing --writer-manifest');
-  }
+  if (!args['landing-census']) halt('INVALID_INPUT', 'missing --landing-census');
+  if (!args['offer-slug']) halt('INVALID_INPUT', '--landing-census requires --offer-slug');
   const dataStat = fs.existsSync(args.data) ? fs.statSync(args.data) : null;
   if (!dataStat) halt('INVALID_INPUT', '--data not found: ' + args.data);
   const dataDir = dataStat.isDirectory() ? args.data : path.dirname(args.data);
@@ -919,30 +908,17 @@ function main() {
   const componentMap = readJson(args['component-map'], 'component-map');
   const dispatchManifest = readYaml(args.manifest, 'manifest');
   const secondaryUnits = new Set();
-  let writerUnits;
-  if (censusMode) {
-    // The shared census reader supplies writer units, their offer routes and
-    // the secondary list; landing prep writes no writer manifest.
-    let census;
-    try {
-      census = loadCensus(args['landing-census'], args['offer-slug']);
-    } catch (error) {
-      halt('INVALID_INPUT', args['landing-census'] + ': ' +
-        (error instanceof Error ? error.message : String(error)));
-    }
-    writerUnits = census.manifest.units;
-    for (const id of census.secondaryUnitIds) secondaryUnits.add(id);
-  } else {
-    const writerManifest = readYaml(args['writer-manifest'], 'writer-manifest');
-    writerUnits = Array.isArray(writerManifest.units) ? writerManifest.units : [];
-    if (typeof args.secondary === 'string') {
-      if (!fs.existsSync(args.secondary)) halt('INVALID_INPUT', '--secondary not found: ' + args.secondary);
-      for (const line of fs.readFileSync(args.secondary, 'utf8').split('\n')) {
-        const id = line.trim();
-        if (id.length > 0 && !id.startsWith('#')) secondaryUnits.add(id);
-      }
-    }
+  // The shared census reader supplies writer units, their offer routes and
+  // the secondary list.
+  let census;
+  try {
+    census = loadCensus(args['landing-census'], args['offer-slug']);
+  } catch (error) {
+    halt('INVALID_INPUT', args['landing-census'] + ': ' +
+      (error instanceof Error ? error.message : String(error)));
   }
+  const writerUnits = census.manifest.units;
+  for (const id of census.secondaryUnitIds) secondaryUnits.add(id);
   // --component-root binds the root astroComponent resolves under (the
   // project's src/components, or src/offers/<slug>/components for an offer
   // build). The map's own folder is never a component root; a matched entry
@@ -1052,7 +1028,7 @@ function main() {
     };
   });
 
-  const writerSource = censusMode ? args['landing-census'] : args['writer-manifest'];
+  const writerSource = args['landing-census'];
   for (const unit of manifestUnits) {
     const writerUnit = writerById.get(unit.unit_id);
     if (!writerUnit || typeof writerUnit.path !== 'string') {

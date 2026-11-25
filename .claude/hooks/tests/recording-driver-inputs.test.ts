@@ -9,7 +9,7 @@ import { parseIaRows } from '../../skills/arch-create-ia/scripts/ia-tree';
 import { stampPlan } from '../../skills/arch-create-ia/scripts/stamp-page-plan';
 import { toYaml } from '../../skills/arch-research-keywords/scripts/keyword-research';
 import { type MappedPage } from '../../skills/write-content/scripts/map-unit-types';
-import { CONTENT_REL, INPUTS_REL, PREP_HANDOFF_CASES, PROJECT, REWRITE_ROUTES, WS_REL, prepHandoff, seedRewriteInputs } from './fixtures/client-voice-spine/scripts/capture-website';
+import { BUSINESS_REL, CONTENT_REL, INPUTS_REL, PREP_HANDOFF_CASES, PROJECT, REWRITE_ROUTES, WS_REL, prepHandoff, seedRewriteInputs } from './fixtures/client-voice-spine/scripts/capture-website';
 import { localPrepHandoff, localRewritePrepHandoff } from './fixtures/client-voice-spine/scripts/capture-local';
 
 const REC_REL = '.claude/hooks/tests/fixtures/composition-spine/recordings';
@@ -126,16 +126,14 @@ test('composition capture inputs supply stamped plans for the live and family se
   expect(results.map((result) => result.exitCode), results.map((result) => result.stderr.toString()).join('')).toEqual([0, 0]);
 });
 
-test('website rewrite seeds the extraction manifest beside its assignments with the project output directory', (): void => {
+test('website rewrite seeds the voc research, makes the spec directory and clears the saved-source overlay', (): void => {
   const consumer: string = path.join(scratch, 'website-rewrite');
-  fs.mkdirSync(path.join(consumer, INPUTS_REL, 'rewrite', 'saved-source'), { recursive: true });
+  fs.mkdirSync(path.join(consumer, INPUTS_REL, 'rewrite', 'saved-source', 'services'), { recursive: true });
+  fs.writeFileSync(path.join(consumer, INPUTS_REL, 'rewrite', 'saved-source', 'services', 'stale.md'), 'stale\n');
   seedRewriteInputs(consumer);
-  const context: string = path.join(consumer, WS_REL, 'context', 'development', PROJECT);
-  const project: string = 'website/' + PROJECT + '-site';
-  const manifest = yaml.load(fs.readFileSync(path.join(context, 'manifest.yaml'), 'utf8')) as { output_dir: string };
-  expect(manifest.output_dir).toBe('/' + project);
-  expect(fs.existsSync(path.join(context, '_content-batch-assignments.yaml'))).toBe(true);
-  expect(fs.existsSync(path.join(consumer, project, 'manifest.yaml'))).toBe(false);
+  expect(fs.existsSync(path.join(consumer, BUSINESS_REL, 'voc', 'research.md'))).toBe(true);
+  expect(fs.readdirSync(path.join(consumer, WS_REL, 'context', 'writing', PROJECT, 'unit-specs'))).toEqual([]);
+  expect(fs.existsSync(path.join(consumer, INPUTS_REL, 'rewrite', 'saved-source'))).toBe(false);
 });
 
 // capture-inputs-stamped criteria 1-5: the scripted prep steps (Step 4 map-unit-types.ts, Step 5c
@@ -193,10 +191,10 @@ test('website capture inputs pass the scripted prep steps for every capture-webs
   );
   expect(cases.map((entry) => entry.caseName)).toContain('rewrite');
 
-  // Criterion 2: the rewrite plan's pages are the extraction manifest's writer pages.
+  // Criterion 2: the rewrite plan's pages are the recorded writer manifest's rows.
   const rewrite = cases.find((entry) => entry.caseName === 'rewrite')!;
-  const extraction = yaml.load(fs.readFileSync(path.join(inputsDir, 'rewrite/extraction/manifest.yaml'), 'utf8')) as { units: { spec_path: string }[] };
-  expect(rewrite.pages.map((page: MappedPage) => '/' + CONTENT_REL + '/' + page.output_relpath).sort()).toEqual(extraction.units.map((unit) => unit.spec_path).sort());
+  const writerManifest = yaml.load(fs.readFileSync(path.join(spine, 'rewrite/artifacts/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml'), 'utf8')) as { units: { path: string }[] };
+  expect(rewrite.pages.map((page: MappedPage) => page.output_relpath).sort()).toEqual(writerManifest.units.map((unit) => unit.path).sort());
 
   // Criterion 3: each committed plan is what stampPlan writes from its IA tree.
   for (const { paths, pages } of new Map(cases.map((entry) => [entry.paths.plan, entry])).values()) {

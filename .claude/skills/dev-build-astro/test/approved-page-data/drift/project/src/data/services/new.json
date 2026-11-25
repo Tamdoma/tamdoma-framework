@@ -1,9 +1,0 @@
-{
-  "intro": {
-    "sectionId": "intro",
-    "parseStatus": "structured",
-    "component": "comp-section-content",
-    "heading": "New Service",
-    "body": "A brand-new page with no approved revision yet."
-  }
-}

@@ -8,7 +8,6 @@
  * consumer, and dispatches each through the pooled slot matching the worker's
  * frontmatter pin via launchSkillSession with skipPermissions: false:
  *
- *   extraction-review  dev-extract-batch               meta-batch-slot-6 (sonnet/high)
  *   satellite-update   write-satellite-batch           meta-batch-slot-6 (sonnet/high)
  *   rendered-review    test-rendered-satellite-batch   meta-batch-slot-1 (opus/medium)
  *
@@ -80,7 +79,6 @@ const FIXTURE_NETWORK_REL = '.claude/workspaces/seo/satellite-network/test/fixtu
 const POOL_CAPACITY = 5; // batch-slot-pool.json group capacity (both groups)
 const STATE_MD = ['---', 'workspace: seo', '---', ''].join('\n');
 const SEO_STATE_MD = ['---', 'workflow_state: ready', '---', ''].join('\n');
-const SEED_DATE = '2026-10-07';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -137,160 +135,6 @@ export interface KindSpec {
   // consumer === null describes without writing (the dry-run path); the
   // returned KindSeed values are identical either way.
   seed: (consumer: string | null) => KindSeed;
-}
-
-// ---------------------------------------------------------------------------
-// extraction-review: dev-extract-batch reviews a script-extracted data file.
-// The unit's path already exists (the point of the kind); spec_path is the
-// writer markdown the family script consumed, context_paths the composition
-// template and meta-lookup.
-// ---------------------------------------------------------------------------
-
-const EXTRACT_BASE = PROOF_REL + '/extraction';
-const EXTRACT_SITE = EXTRACT_BASE + '/site';
-// The extraction lane's contract location: manifest.yaml beside
-// _content-batch-assignments.yaml under context/development, with output_dir
-// on the manifest naming the project dir.
-const EXTRACT_CTX_REL = '.spec/workspaces/proof/context/development/proof';
-
-function extractWriterPage(slug: string): string {
-  const noun = slug === 'services-plumbing' ? 'Plumbing' : 'Electrical';
-  return [
-    '---',
-    'created: ' + SEED_DATE,
-    'skill: write-content',
-    'status: approved',
-    'business: Proofline Services',
-    'page_type: services',
-    'slug: ' + slug,
-    'route: /services/' + slug.replace(/^services-/, '') + '/',
-    '---',
-    '',
-    '# ' + noun + ' | Proofline Services in Riverton',
-    '',
-    '<!-- section: hero -->',
-    '',
-    'Proofline Services keeps Riverton ' + noun.toLowerCase() + ' moving with same-week service.',
-    '',
-    '<!-- section: service-intro -->',
-    '',
-    '## What We Cover',
-    '',
-    '### Leak Repair',
-    'Tracked-down leaks fixed on the first visit.',
-    '',
-    '### Drain Clearing',
-    'Slow drains cleared with same-week scheduling.',
-    '',
-    '<!-- METADATA -->',
-    '',
-    '## Handoff Notes',
-    '',
-    '- Completed: all sections',
-    '',
-  ].join('\n');
-}
-
-function seedExtraction(consumer: string | null): KindSeed {
-  const siteRel = EXTRACT_SITE;
-  const targetRel = siteRel + '/src/data/services/services-plumbing.json';
-  const siblingRel = siteRel + '/src/data/services/services-electrical.json';
-  const specRel = EXTRACT_BASE + '/writer-content/service-pages/services-plumbing.md';
-  const templateRel = EXTRACT_BASE + '/composition_maps/templates/services.json';
-  const metaRel = siteRel + '/src/data/shared/meta-lookup.json';
-  const manifestRel = EXTRACT_CTX_REL + '/manifest.yaml';
-  const assignmentsRel = EXTRACT_CTX_REL + '/_content-batch-assignments.yaml';
-
-  if (consumer !== null) {
-    writeText(path.join(consumer, specRel), extractWriterPage('services-plumbing'));
-    writeText(
-      path.join(consumer, EXTRACT_BASE + '/writer-content/service-pages/services-electrical.md'),
-      extractWriterPage('services-electrical'),
-    );
-    writeJson(path.join(consumer, templateRel), {
-      '$schema': 'template-composition-v1',
-      templateType: 'services',
-      contentArea: {
-        sections: [
-          { order: 1, component: 'comp-hero-service', shape: 'hero', content_mapping: 'hero' },
-          { order: 2, component: 'comp-section-intro', content_mapping: 'service-intro' },
-        ],
-      },
-    });
-    writeJson(path.join(consumer, metaRel), {
-      '/services/plumbing/': { title: 'Plumbing | Proofline Services', description: 'Proofline Services plumbing page meta description.' },
-      '/services/electrical/': { title: 'Electrical | Proofline Services', description: 'Proofline Services electrical page meta description.' },
-    });
-
-    const pageData = (slug: string): JsonRecord => ({
-      meta: {
-        title: slug === 'services-plumbing' ? 'Plumbing | Proofline Services' : 'Electrical | Proofline Services',
-      },
-      sections: {
-        hero: { component: 'comp-hero-service' },
-        'service-intro': { component: 'comp-section-intro' },
-      },
-    });
-    writeJson(path.join(consumer, targetRel), pageData('services-plumbing'));
-    writeJson(path.join(consumer, siblingRel), pageData('services-electrical'));
-
-    // The extraction manifest lives beside the assignments file in the
-    // context dir and carries output_dir naming the project; unit paths are
-    // project-relative, spec/context paths stay repo-rooted.
-    writeText(path.join(consumer, manifestRel), [
-      'blueprint: website/local-business-website',
-      'skill: dev-build-astro',
-      'status: in_progress',
-      'output_dir: /' + EXTRACT_BASE,
-      'units:',
-      '  - unit_id: services-plumbing',
-      '    unit_type: page',
-      '    page_type: services',
-      '    path: site/src/data/services/services-plumbing.json',
-      '    spec_path: ' + specRel,
-      '    context_paths:',
-      '      - ' + templateRel,
-      '      - ' + metaRel,
-      '    review_only: true',
-      '    review_for: services',
-      '    status: pending',
-      '',
-    ].join('\n'));
-
-    writeText(path.join(consumer, assignmentsRel), [
-      'config:',
-      '  parallel_max: 5',
-      '  units_per_agent_per_round: 8',
-      '  total_batches: 1',
-      'script_families:',
-      '  services: [services-plumbing, services-electrical]',
-      'batches:',
-      '  - batch_id: 1',
-      '    unit_ids: [services-plumbing]',
-      '    page_ids: [services-plumbing]',
-      '    page_count: 1',
-      '',
-    ].join('\n'));
-  }
-
-  const itemPath = '/' + EXTRACT_BASE + '/site/src/data/services/services-plumbing.json';
-  return {
-    snapshotRoots: [EXTRACT_BASE, EXTRACT_CTX_REL, '.spec/development/logs', '.spec/orchestrator/state.md'],
-    manifestRel,
-    assignmentsRel,
-    outdirRel: '/' + EXTRACT_BASE,
-    unit: {
-      unit_id: 'services-plumbing',
-      unit_type: 'page',
-      page_type: 'services',
-      path: itemPath,
-      output_path: itemPath,
-      spec_path: specRel,
-      context_paths: [templateRel, metaRel],
-      review_only: true,
-      review_for: 'services',
-    },
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -521,17 +365,6 @@ const seedRendered = (consumer: string | null): KindSeed => renderedCaseSeed(con
 // ---------------------------------------------------------------------------
 
 export const KINDS: KindSpec[] = [
-  {
-    kind: 'extraction-review',
-    worker: 'dev-extract-batch',
-    slot: 'meta-batch-slot-6',
-    pin: { model: 'claude-sonnet-5-5', effort: 'high' },
-    phase: 'development-data-extraction',
-    logDirRel: '/.spec/development/logs/dev-extract-batch',
-    blueprint: 'website/local-business-website',
-    objective: 'Review the script-extracted data file for the unit the batch handoff carries.\n',
-    seed: seedExtraction,
-  },
   {
     kind: 'satellite-update',
     worker: 'write-satellite-batch',
@@ -883,9 +716,9 @@ async function main(): Promise<void> {
     throw error;
   }
 
-  // Scrub launcher-affecting vars so every spawned child inherits a clean env
-  // (same as run-extract-worker-reads-proof); repo-root pinning for the
-  // in-process evaluator happens after the consumer exists.
+  // Scrub launcher-affecting vars so every spawned child inherits a clean
+  // env; repo-root pinning for the in-process evaluator happens after the
+  // consumer exists.
   delete process.env.CLAUDE_PROJECT_DIR;
   delete process.env.TAMDOMA_TEST_SPEC_ROOT;
   delete process.env.CLAUDE_CODE_EFFORT_LEVEL;

@@ -2,8 +2,8 @@ blueprint: fixture
 skill: dev-build-astro
 status: in_progress
 units:
-  - unit_id: related
+  - unit_id: landing-page
     unit_type: page
     path: data/page.json
-    spec_path: writer/related.md
+    spec_path: landing_copy/landing-page.md
     status: pending

@@ -88,15 +88,15 @@ test('a mapped data_file whose route has no built page halts PAIRING_UNMATCHED_F
   }
 });
 
-test('claims resolve verbatim: an approved-mirror page and a finalize status page pair side by side', () => {
+test('claims resolve verbatim: a custom page and a finalize status page pair side by side', () => {
   const statusData: string = '{"meta":{"title":"Page Not Found"},"hero":{"title":"Page Not Found"},"block":{"body":"Try the home page."},"home":"Return Home"}';
   const { root, compositionMaps } = makeProject(
-    { '_approved/pages/home.json': HOME_DATA, 'pages/home.json': HOME_DATA, 'pages/404.json': statusData },
-    [entry('/', 'src/data/_approved/pages/home.json'), entry('/404', 'src/data/pages/404.json', null)],
+    { 'pages/home.json': HOME_DATA, 'pages/404.json': statusData },
+    [entry('/', 'src/data/pages/home.json'), entry('/404', 'src/data/pages/404.json', null)],
   );
   try {
     const data: DataExtraction = extractDataFiles(root, compositionMaps);
-    expect(data.dataFiles.map((file) => repoRelative(root, file.file))).toEqual(['src/data/_approved/pages/home.json', 'src/data/pages/404.json']);
+    expect(data.dataFiles.map((file) => repoRelative(root, file.file))).toEqual(['src/data/pages/404.json', 'src/data/pages/home.json']);
     expect(data.dataFiles.flatMap((file) => file.unclassified)).toEqual([]);
     expect(pairingError(data, root, ['/', '/404'])).toBeNull();
   } finally {
@@ -106,8 +106,8 @@ test('claims resolve verbatim: an approved-mirror page and a finalize status pag
 
 test('one data file claimed by two routes halts PAIRING_AMBIGUOUS_ROUTE', () => {
   const { root, compositionMaps } = makeProject(
-    { '_approved/pages/home.json': HOME_DATA },
-    [entry('/', 'src/data/_approved/pages/home.json'), entry('/alt', 'src/data/_approved/pages/home.json', 'alt')],
+    { 'pages/home.json': HOME_DATA },
+    [entry('/', 'src/data/pages/home.json'), entry('/alt', 'src/data/pages/home.json', 'alt')],
   );
   try {
     const error: RenderCoverageHalt | null = extractError(root, compositionMaps);

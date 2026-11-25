@@ -1,6 +1,13 @@
 {
   "description": "Criterion 5: prose content against a structured faq role completes extraction with no halt (the retired script halted SECTION_SHAPE_MISMATCH here); the form question is recorded as an agent finding in the log.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

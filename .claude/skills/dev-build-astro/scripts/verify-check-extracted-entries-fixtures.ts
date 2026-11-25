@@ -4,21 +4,17 @@
  *
  * Each case dir under test/check-extracted-entries/ holds literal inputs:
  *   fixture.json       — description + runs[] ({data, log, expectStatus, expectIncludes, expectCount, expectEvidence})
+ *                        + required fixture fields:
+ *                          "landing_census"  — landing copy dir; the run passes
+ *                                              --landing-census + --offer-slug
+ *                          "offer_slug"      — offer slug bound with landing_census
  *                        + optional fixture fields, each defaulting to the layout above:
  *                          "composition"     — file or dir under the fixture root; passed only
  *                                              when declared or composition.json exists
  *                          "component_map"   — component map file under the fixture root, default component-map.json
  *                          "component_root"  — component root under the fixture root, default the fixture root
- *                          "secondary"       — secondary-unit list file under the fixture root; when it
- *                                              exists it is passed as --secondary
  *                          "writer"          — writer dir; when declared, resolved against the fixture dir
  *                                              when that path exists there, else against the copied root
- *                          "writer_manifest" — same resolution rule as "writer"; passed only when
- *                                              it resolves to a real file (never under landing_census)
- *                          "landing_census"  — landing copy dir; when declared the run passes
- *                                              --landing-census + --offer-slug instead of
- *                                              --writer-manifest/--secondary
- *                          "offer_slug"      — offer slug bound with landing_census
  *   run fields beyond the legacy set:
  *     "outcomes"       — unit-outcomes file under the fixture root; copied next to
  *                        manifest.yaml as unit-outcomes.json before the run (@root
@@ -28,8 +24,8 @@
  *     "component_root" — per-run --component-root override under the copied root
  *     "log"            — batch log under the copied root; optional — when absent no
  *                        --log flag is passed and the checker reads the outcome record
- *   writer/            — writer deliverable markdown
- *   writer-manifest.yaml, manifest.yaml, log.md (+ per-run log overrides)
+ *   landing_copy/      — landing copy deliverable markdown (writer census)
+ *   manifest.yaml, log.md (+ per-run log overrides)
  *   composition.json   — sections with binding {consumer_id, sources, component, shown};
  *                        candidate props are intentionally omitted: the extraction
  *                        check derives props from entries, never from the candidate.
@@ -64,11 +60,9 @@ interface Fixture {
   composition?: string;
   component_map?: string;
   component_root?: string;
-  secondary?: string;
   writer?: string;
-  writer_manifest?: string;
-  landing_census?: string;
-  offer_slug?: string;
+  landing_census: string;
+  offer_slug: string;
 }
 
 function assert(condition: boolean, message: string): asserts condition {
@@ -112,12 +106,13 @@ for (const name of cases) {
           writeFileSync(join(root, 'unit-outcomes.json'),
             readFileSync(outcomesSource, 'utf8').replaceAll('@root', root));
         }
-        const writerManifest = fixture.writer_manifest
-          ? resolvedInput(fixture.writer_manifest)
-          : join(root, 'writer-manifest.yaml');
         const composition = fixture.composition !== undefined
           ? join(root, fixture.composition)
           : join(root, 'composition.json');
+        assert(typeof fixture.landing_census === 'string' && fixture.landing_census.length > 0,
+          name + ': landing_census required');
+        assert(typeof fixture.offer_slug === 'string' && fixture.offer_slug.length > 0,
+          name + ': landing_census needs offer_slug');
         const cliArgs = [
           script,
           '--data', join(root, run.data),
@@ -128,23 +123,12 @@ for (const name of cases) {
           '--component-root', run.component_root !== undefined
             ? join(root, run.component_root)
             : (fixture.component_root ? join(root, fixture.component_root) : root),
+          '--landing-census', resolvedInput(fixture.landing_census),
+          '--offer-slug', fixture.offer_slug,
         ];
-        if (fixture.landing_census !== undefined) {
-          const offerSlug = fixture.offer_slug;
-          assert(typeof offerSlug === 'string' && offerSlug.length > 0,
-            name + ': landing_census needs offer_slug');
-          cliArgs.push('--landing-census', resolvedInput(fixture.landing_census));
-          cliArgs.push('--offer-slug', offerSlug);
-        } else if (existsSync(writerManifest)) {
-          cliArgs.push('--writer-manifest', writerManifest);
-        }
         if (existsSync(composition)) cliArgs.push('--composition', composition);
         if (run.log !== undefined) cliArgs.push('--log', join(root, run.log));
         if (existsSync(join(root, 'ia.md'))) cliArgs.push('--ia', join(root, 'ia.md'));
-        if (fixture.landing_census === undefined && fixture.secondary &&
-            existsSync(join(root, fixture.secondary))) {
-          cliArgs.push('--secondary', join(root, fixture.secondary));
-        }
         const result = spawnSync('bun', cliArgs, { cwd: repoRoot, encoding: 'utf8' });
         const status = result.status ?? -1;
         const stdout = (result.stdout ?? '').trim();

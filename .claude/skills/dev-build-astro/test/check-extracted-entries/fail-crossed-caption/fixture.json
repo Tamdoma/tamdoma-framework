@@ -1,13 +1,16 @@
 {
   "description": "A caption bound to the wrong image fails broken-relation through the caption-of relation (single-image-prop arm kept; V11 P18 removed only numeric-suffix pairing).",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing gallery broken-relation gallery#paragraph-1",
-        "plumbing gallery broken-relation gallery#paragraph-2"
+        "landing-page gallery broken-relation gallery#paragraph-1",
+        "landing-page gallery broken-relation gallery#paragraph-2"
       ],
       "expectCount": 2,
       "expectEvidence": []

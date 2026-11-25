@@ -7,12 +7,12 @@
  * untouched emitted set, item parity with create on siblings that open with a
  * section other than hero, item size independent of sibling count, and a
  * top-level rewrite key leaving the request id unchanged. Also covers
- * sync --units on the recorded website rewrite extraction state after an
- * image-prop-wiring Step 5 write-back on an untouched page.
+ * sync --units selection filtering and refusal validation on synthetic
+ * writer state whose untouched pages carry a finalize write-back after
+ * recording.
  */
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
@@ -280,33 +280,10 @@ test('6: a top-level rewrite key leaves requestIdFor unchanged and create emits 
   expect(emitted(f, 'h')).toEqual([]);
 });
 
-// The committed website rewrite recording's extraction state in a temp git
-// repo: site manifest, outcome store, extracted JSON, extraction context
-// inputs and writer pages (the extraction spec_paths).
-const RECORDING = path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website');
-const SITE_REL = 'website/hollow-brook-site';
-const EXTRACT_MANIFEST = '/' + SITE_REL + '/manifest.yaml';
-const EXTRACT_SELECTED: readonly string[] = ['services-sports-injury', 'locations-summit'];
-
-interface Recorded { root: string; manifestAbs: string; sync: (extra: string[]) => RunResult }
-
-function recordedExtraction(): Recorded {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'batch-lane-scoped-sync-'));
-  Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
-  const copy = (src: string, rel: string): void => fs.cpSync(src, path.join(root, rel), { recursive: true });
-  copy(path.join(RECORDING, 'rewrite/artifacts/site'), SITE_REL);
-  copy(path.join(RECORDING, 'rewrite/artifacts/workspaces/website'), '.spec/workspaces/website');
-  copy(path.join(RECORDING, 'inputs'), '.temp/website-inputs');
-  const sync = (extra: string[]): RunResult => {
-    const proc = Bun.spawnSync(['bun', batchLane, 'sync', EXTRACT_MANIFEST, ...extra], {
-      cwd: root,
-      stdout: 'pipe',
-      stderr: 'pipe',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: root, TAMDOMA_TEST_SPEC_ROOT: path.join(root, '.spec') },
-    });
-    return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
-  };
-  return { root, manifestAbs: path.join(root, SITE_REL, 'manifest.yaml'), sync };
+// sync runs the real CLI in-process-free over the fixture: same subcommand
+// the write lane's finalize runs after a rewrite round.
+function sync(f: Fixture, extra: string[]): RunResult {
+  return run(['bun', batchLane, 'sync', f.manifestRel, ...extra]);
 }
 
 const statusOf = (manifestText: string, unitId: string): string => {
@@ -315,55 +292,49 @@ const statusOf = (manifestText: string, unitId: string): string => {
 };
 
 const setStatus = (manifestText: string, unitId: string, status: string): string =>
-  manifestText.replace(new RegExp('(- unit_id: ' + unitId + '\\n(?:    .*\\n)*?    status: )\\S+'), '$1' + status);
+  manifestText.replace(new RegExp('(- unit_id: ' + unitId + '\\n(?:[^\\n]*\\n)*?[ \\t]*status: )\\S+'), '$1' + status);
 
-// The recording carries the finalize images write-back on the 4 untouched
-// pages, so a whole sync voids their extraction records.
-test('7: sync --units on the finalized recorded state re-evaluates only the selected rows', () => {
-  const r = recordedExtraction();
-  try {
-    const original = fs.readFileSync(r.manifestAbs, 'utf8');
-    const stale = EXTRACT_SELECTED.reduce((text, id) => setStatus(text, id, 'pending'), original);
-    for (const id of EXTRACT_SELECTED) expect(statusOf(stale, id), id).toBe('pending');
-    fs.writeFileSync(r.manifestAbs, stale);
+// The finalize write-back lands on the 4 untouched pages after recording,
+// so a whole sync voids their outcome records while the selected rows' records
+// still match their bytes.
+test('7: sync --units on the finalized writer state re-evaluates only the selected rows', () => {
+  const f = buildFixture('sync-scoped');
+  const SELECTED: readonly string[] = ['sports-injury', 'summit'];
+  const untouched = UNITS.map((u) => u.unit_id).filter((id) => !SELECTED.includes(id));
+  expect(untouched.length).toBe(4);
+  for (const id of untouched) fs.appendFileSync(f.pageAbs(id), '<!-- finalize write-back: media wiring -->\n');
 
-    const scoped = r.sync(['--units', EXTRACT_SELECTED.join(',')]);
-    expect(scoped.code, scoped.stderr).toBe(0);
-    expect(scoped.stdout).toBe('6 complete\n');
-    expect(fs.readFileSync(r.manifestAbs, 'utf8')).toBe(original);
+  const original = fs.readFileSync(f.manifestAbs, 'utf8');
+  const stale = SELECTED.reduce((text, id) => setStatus(text, id, 'pending'), original);
+  for (const id of SELECTED) expect(statusOf(stale, id), id).toBe('pending');
+  fs.writeFileSync(f.manifestAbs, stale);
 
-    const whole = r.sync([]);
-    expect(whole.code, whole.stderr).toBe(0);
-    expect(whole.stdout).toBe('2 complete\n4 pending\n');
-    const synced = fs.readFileSync(r.manifestAbs, 'utf8');
-    const untouched = (yaml.load(original) as { units: { unit_id: string }[] }).units
-      .map((u) => u.unit_id)
-      .filter((id) => !EXTRACT_SELECTED.includes(id));
-    expect(untouched.length).toBe(4);
-    for (const id of untouched) expect(statusOf(synced, id), id).toBe('pending');
-  } finally {
-    fs.rmSync(r.root, { recursive: true, force: true });
-  }
+  const scoped = sync(f, ['--units', SELECTED.join(',')]);
+  expect(scoped.code, scoped.stderr).toBe(0);
+  expect(scoped.stdout).toBe('6 complete\n');
+  expect(fs.readFileSync(f.manifestAbs, 'utf8')).toBe(original);
+
+  const whole = sync(f, []);
+  expect(whole.code, whole.stderr).toBe(0);
+  expect(whole.stdout).toBe('2 complete\n4 pending\n');
+  const synced = fs.readFileSync(f.manifestAbs, 'utf8');
+  for (const id of untouched) expect(statusOf(synced, id), id).toBe('pending');
 });
 
 test('8: sync --units refuses dangling, duplicate and empty ids without writing the manifest', () => {
-  const r = recordedExtraction();
-  try {
-    const stale = setStatus(fs.readFileSync(r.manifestAbs, 'utf8'), 'services-sports-injury', 'pending');
-    fs.writeFileSync(r.manifestAbs, stale);
-    const cases: [string, string, string][] = [
-      ['dangling', 'services-sports-injury,nope', 'unmatched rewrite unit_ids: nope'],
-      ['duplicate', 'services-sports-injury,services-sports-injury', 'duplicate rewrite unit_ids: services-sports-injury'],
-      ['empty', '', 'empty rewrite unit_ids'],
-    ];
-    for (const [name, ids, message] of cases) {
-      const res = r.sync(['--units', ids]);
-      expect(res.code, name).toBe(1);
-      expect(res.stderr, name).toContain(message);
-      expect(fs.readFileSync(r.manifestAbs, 'utf8'), name).toBe(stale);
-    }
-  } finally {
-    fs.rmSync(r.root, { recursive: true, force: true });
+  const f = buildFixture('sync-refuse');
+  const stale = setStatus(fs.readFileSync(f.manifestAbs, 'utf8'), 'sports-injury', 'pending');
+  fs.writeFileSync(f.manifestAbs, stale);
+  const cases: [string, string, string][] = [
+    ['dangling', 'sports-injury,nope', 'unmatched rewrite unit_ids: nope'],
+    ['duplicate', 'sports-injury,sports-injury', 'duplicate rewrite unit_ids: sports-injury'],
+    ['empty', '', 'empty rewrite unit_ids'],
+  ];
+  for (const [name, ids, message] of cases) {
+    const res = sync(f, ['--units', ids]);
+    expect(res.code, name).toBe(1);
+    expect(res.stderr, name).toContain(message);
+    expect(fs.readFileSync(f.manifestAbs, 'utf8'), name).toBe(stale);
   }
 });
 afterAll(() => scratch.cleanup());

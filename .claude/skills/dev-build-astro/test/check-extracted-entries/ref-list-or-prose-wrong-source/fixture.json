@@ -1,13 +1,21 @@
 {
   "description": "Body from another source never exempts a blank shown prop: intro text taken from the cta source does not cover the types source's blank items.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page-wrong-source.json",
       "log": "log.md",
       "expectStatus": "fail",
-      "expectIncludes": ["plumbing types blank-shown items dev-extract-batch"],
+      "expectIncludes": [
+        "landing-page types blank-shown items dev-extract-batch"
+      ],
       "expectCount": 1,
-      "expectEvidence": ["unbound-unit types#paragraph-1", "unbound-unit cta#call-us"]
+      "expectEvidence": [
+        "unbound-unit types#paragraph-1",
+        "unbound-unit cta#call-us"
+      ]
     }
   ]
 }

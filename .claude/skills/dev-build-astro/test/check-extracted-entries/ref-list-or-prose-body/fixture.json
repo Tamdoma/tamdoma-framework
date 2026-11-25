@@ -1,5 +1,8 @@
 {
   "description": "One shared binding over prose and split-list members of one writer source: the prose member's blank shown items is exempted by the rendered body, the list member's blank shown body is exempted by items claiming the source's list units; an all-blank entry reports each blank shown prop.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page-prose.json",
@@ -21,9 +24,9 @@
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing types blank-shown heading dev-extract-batch",
-        "plumbing types blank-shown body dev-extract-batch",
-        "plumbing types blank-shown items dev-extract-batch"
+        "landing-page types blank-shown heading dev-extract-batch",
+        "landing-page types blank-shown body dev-extract-batch",
+        "landing-page types blank-shown items dev-extract-batch"
       ],
       "expectCount": 3,
       "expectEvidence": [

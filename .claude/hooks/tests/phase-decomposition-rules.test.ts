@@ -138,7 +138,7 @@ test('1. SPLIT-01: dev-build-astro split into development prep/exec/finalize tri
   );
 
   expect(findPhase(lbwPhases!, 'development-data-extraction-prep')!.skill, 'development-data-extraction-prep skill').toBe('dev-build-astro');
-  expect(findPhase(lbwPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-extract-batch');
+  expect(findPhase(lbwPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-build-astro');
   expect(findPhase(lbwPhases!, 'development-data-extraction-finalize')!.skill, 'development-data-extraction-finalize skill').toBe('dev-build-astro');
   expect(findPhase(lbwPhases!, 'development-component-build')!.skill, 'development-component-build skill').toBe('dev-build-astro');
   expect(findPhase(lbwPhases!, 'development-page-assembly-prep')!.skill, 'development-page-assembly-prep skill').toBe('dev-build-astro');

@@ -1,5 +1,8 @@
 {
   "description": "#645 N1: a bracketed CTA writing note stored without brackets in submitLabel leaves the writer line as evidence, never a finding.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",

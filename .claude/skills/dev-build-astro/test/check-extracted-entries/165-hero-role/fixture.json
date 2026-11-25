@@ -1,12 +1,15 @@
 {
   "description": "#165 hero by declared role: before guesses the hero from the page H1 and misplaces intro content under it (hero source unbound); after binds the declared hero source (pass).",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/before.json",
       "log": "log.md",
       "expectStatus": "pass",
       "expectEvidence": [
-        "plumbing hero unbound-unit hero#same-week-service"
+        "landing-page hero unbound-unit hero#same-week-service"
       ]
     },
     {

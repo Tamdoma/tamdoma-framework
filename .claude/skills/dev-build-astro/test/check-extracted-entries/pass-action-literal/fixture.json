@@ -1,6 +1,14 @@
 {
   "description": "Criterion 1 (#643): a non-link action literal (component hook, not a route) produces no unresolved-ref; values judge by shape, not by prop name.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass", "expectEvidence": [] }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass",
+      "expectEvidence": []
+    }
   ]
 }

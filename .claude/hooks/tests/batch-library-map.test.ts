@@ -93,10 +93,13 @@ const ASSEMBLE_HANDOFF = path.join(
   repoRoot,
   '.claude/hooks/tests/fixtures/schema-spine/recordings/worker/handoff.json'
 );
-const EXTRACT_HANDOFF = path.join(
-  repoRoot,
-  '.claude/hooks/tests/fixtures/writer-proof/recordings/extract/handoff.json'
-);
+// The extract handoff is synthetic: the writer-proof recording it was read
+// from is deleted with the website extraction lane (remove-agent-extraction
+// criterion 7). The library print depends on the skill and item keys only.
+const EXTRACT_HANDOFF = writeHandoff('extract-recorded', 'dev-extract-batch', [
+  { unit_id: 'water-heater-repair', unit_type: 'page', spec_path: 'spec.md', path: 'out.json', output_path: 'out.json', context_paths: ['composition.json'] },
+  { unit_id: 'water-heater-plans', unit_type: 'page', spec_path: 'spec.md', path: 'out.json', output_path: 'out.json', context_paths: ['composition.json'] },
+]);
 
 // Criteria 1 and 3: a create batch prints always first, then the selected
 // subroutine libraries in first-met order; the recorded handoffs keep

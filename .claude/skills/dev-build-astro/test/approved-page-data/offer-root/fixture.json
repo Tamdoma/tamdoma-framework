@@ -1,7 +1,0 @@
-{
-  "description": "Offer runs mirror under the offer data root, never the shared tree.",
-  "commands": [
-    { "args": ["save", "--root", "project/src/offers/winter/data"], "expectStatus": 0, "expectIncludes": ["saved 1 file(s)"] }
-  ],
-  "expectFiles": ["project/src/offers/winter/data/_approved/pages/offer.json"]
-}

@@ -1,11 +1,16 @@
 {
   "description": "A shown prop declared on binding.outside stays exempt per prop: blank items passes, and the source paragraph left unbound stays evidence.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
       "log": "log.md",
       "expectStatus": "pass",
-      "expectEvidence": ["unbound-unit types#paragraph-1"]
+      "expectEvidence": [
+        "unbound-unit types#paragraph-1"
+      ]
     }
   ]
 }

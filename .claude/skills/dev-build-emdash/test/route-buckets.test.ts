@@ -198,16 +198,16 @@ test("route-buckets a-b versus a/b bucket names clash in seed validation", async
       {
         route: "/a-b/m1",
         unit_id: "ab-m1",
-        data_file: "src/data/_approved/service_locations/bed-bugs-town.json",
+        data_file: "src/data/service_locations/bed-bugs-town.json",
         template: "src/layouts/BaseLayout.astro",
-        sources: ["src/data/_approved/service_locations/bed-bugs-town.json", "src/layouts/BaseLayout.astro", "src/pages/[...service_location].astro"],
+        sources: ["src/data/service_locations/bed-bugs-town.json", "src/layouts/BaseLayout.astro", "src/pages/[...service_location].astro"],
       },
       {
         route: "/a/b/m2",
         unit_id: "a-b-m2",
-        data_file: "src/data/_approved/service_locations/termites-town.json",
+        data_file: "src/data/service_locations/termites-town.json",
         template: "src/layouts/BaseLayout.astro",
-        sources: ["src/data/_approved/service_locations/termites-town.json", "src/layouts/BaseLayout.astro", "src/pages/[...service_location].astro"],
+        sources: ["src/data/service_locations/termites-town.json", "src/layouts/BaseLayout.astro", "src/pages/[...service_location].astro"],
       },
     );
     await Bun.write(mapPath, JSON.stringify(pageMap, null, 2) + "\n");

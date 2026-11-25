@@ -3,7 +3,8 @@
  * composition binds `heading` as `<source>#<slug>@heading` beside its own
  * `steps` slice ref extracts the heading alone and the ordered steps in
  * their own fields — through the real extract-template-family.ts →
- * verify-composition-coverage.js → check-extracted-entries.js chain.
+ * verify-composition-coverage.js chain. The website lane never runs
+ * check-extracted-entries.js on derived data, so no checker leg exists here.
  * Section-contract cases exercise the entry-inventory boundary directly:
  * heading fields resolve the form, non-heading fields never satisfy it.
  */
@@ -114,7 +115,7 @@ function buildFixture(root: string): ExtractionRoot {
 }
 
 describe('process-steps extraction with a heading-only heading prop', () => {
-  test('extracts the heading alone and ordered steps, then coverage and the extracted-entry check pass', () => {
+  test('extracts the heading alone and ordered steps, then coverage passes', () => {
     const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'heading-only-extract-'));
     try {
       const fixture: ExtractionRoot = buildFixture(root);
@@ -155,19 +156,6 @@ describe('process-steps extraction with a heading-only heading prop', () => {
         '--composition-maps-path', path.join(path.dirname(fixture.composition), '..'),
       ], { cwd: ROOT, encoding: 'utf8' });
       expect(coverage.status, coverage.stderr + coverage.stdout).toBe(0);
-
-      const check = spawnSync('bun', [
-        path.join(ROOT, '.claude', 'skills', 'dev-build-astro', 'scripts', 'check-extracted-entries.js'),
-        '--data', path.join(fixture.project, 'src', 'data', 'services'),
-        '--writer', fixture.writer,
-        '--writer-manifest', path.join(fixture.writer, 'manifest.yaml'),
-        '--composition', fixture.composition,
-        '--component-map', path.join(fixture.componentRoot, '_component-map.json'),
-        '--component-root', fixture.componentRoot,
-        '--manifest', fixture.manifest,
-        '--log', fixture.log,
-      ], { cwd: ROOT, encoding: 'utf8' });
-      expect(check.status, check.stderr + check.stdout).toBe(0);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

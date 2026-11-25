@@ -107,7 +107,7 @@ Rewrites chosen pages of a finished site and carries the change through to page 
    Then review the rewritten pages with write-review-copy route `website`. Skip writer rewrite, writer sync and this review together when the writer dispatch set is empty.
    - Draft the review per `handoff-drafting.md`. Write an overlay JSON file holding `inputs.unit_ids` (the writer dispatch set), `inputs.previous_phase_handoff_path` (the lowest-batch write-batch handoff of this round), `inputs.business_data_path` (`/.spec/shared/business/`) and `outputs.deliverable_dir` (the writer pages dir from that write-batch handoff). Then run `bun .claude/hooks/infrastructure/handoff-resolver.ts draft write-review-copy --mode blueprint --phase content-writing-review --overlay <that file>`. The blueprint phase supplies `writer_brief_path`, the resolver fills `outputs.log_path`, and `phase_handoff_path` is supplied per invoke-contract Step 5 as for any phase dispatch.
    - Dispatch the review. Its `check-review-edit.ts check website … --units` exit is the structure check. A non-zero exit stops the rewrite run.
-3. When the website extraction manifest has `units: []`, go directly to step 5. For an agent-extracted offer, run `batch-lane.ts rewrite` on the extraction manifest at `/.spec/workspaces/[workspace]/context/development/[project]/manifest.yaml` (never `<output_path>/manifest.yaml`, the page-assembly manifest), with `--units` set to the extraction rows whose `spec_path` is a changed writer page, dispatch dev-extract-batch, then `batch-lane.ts sync <manifest> --units <same ids>`. Before step 4, every selected unit must be `complete` in both manifests.
+3. The website lane extracts nothing: after the writer review, go to step 5. For an agent-extracted offer, run `batch-lane.ts rewrite` on the extraction manifest at `/.spec/workspaces/[workspace]/context/development/[project]/manifest.yaml` (never `<output_path>/manifest.yaml`, the page-assembly manifest), with `--units` set to the extraction rows whose `spec_path` is a changed writer page, dispatch dev-extract-batch, then `batch-lane.ts sync <manifest> --units <same ids>`. Before step 4, every selected unit must be `complete` in both manifests.
 4. For the agent-extracted offer, rerun `data-extraction-finalize`.
 5. Build through the one build entry command, which republishes media, rederives page data from the rewritten writer pages, compiles the CSP policy and runs the build:
 
@@ -121,7 +121,7 @@ Rewrites chosen pages of a finished site and carries the change through to page 
      [--analytics <analytics-config-path>] [--forms <forms-yaml-path>]
    ```
 
-Use the same bound bundle, map destination, and design system as the site's media map and publish phases. Leave a media flag out only when its producer input was unbound. For an agent-extracted offer, pass `--offer-slug <offer-slug>` and omit the website derivation inputs.
+Use the same bound bundle, map destination, and design system as the site's media map and publish phases. Leave a media flag out only when its producer input was unbound. For an agent-extracted offer, pass `--offer-slug <offer-slug>` and omit the derivation inputs.
 
 For agent-extracted data, plain `create` is not used after finalize, because finalize rewrites page JSON and voids those extraction records, so `create` would re-extract untouched pages. `create` still skips units with complete, current outcome records. For the same reason both syncs take `--units`: a whole-manifest `sync` would mark finalized or refined untouched pages `pending`, and `finalize/completion-check` would halt with `BATCH_INCOMPLETE`. Untouched rows keep the status from their last full sync. After a passing website review, the writer outcome record stays current for each page the review edited. The review completion supersedes it with the reviewed hash and the review log as source. A page edited before the review records or after it completes, a page whose recorded hash did not match its pre-review hash, or a unit whose spec input changed still reads `pending`. A review that does not pass supersedes nothing. An edit by something else between the review's `record` and its completion is credited to the review.
 
@@ -412,21 +412,26 @@ Sub-phases that can execute concurrently use `parallel-with: [sibling-name]` to 
 - name: development-data-extraction
   skill: dev-build-astro
   scope: data-extraction
+  parallelizable: true
+  route: data-extraction-finalize
 - name: development-component-build
   skill: dev-build-astro
   scope: component-build
+  route: component-build
   parallel-with: development-data-extraction
-- name: development-foundation-verify
-  skill: test-verify
-  scope: foundation
-  route: foundation-verify
-- name: development-page-assembly
+- name: development-data-extraction-finalize
   skill: dev-build-astro
-  scope: page-assembly
-  checkpoint: true
+  scope: data-extraction-finalize
+  route: data-extraction-finalize
 ```
 
-The orchestrator invokes `development-data-extraction` and `development-component-build` simultaneously — one message, two `Skill` calls. Both must complete before the explicit verification phase and `development-page-assembly` begin.
+On website blueprints, prep has already derived page data and written the extraction manifest with `units: []`. Dispatch `development-component-build` and wait for its completion. Then close the extraction member with that manifest so its `output_dir` is included in the cohort's commit sweep:
+
+```bash
+bun .claude/workflow/scripts/advance-phase.ts --from development-data-extraction --manifest <extraction-manifest-path>
+```
+
+The extraction member closes through this command alone. Dispatch `development-data-extraction-finalize` after the cohort advances. For offer manifests with units, dispatch extraction batches alongside component build and wait for both cohort members before finalization.
 
 ### Verification Between Sub-Phases
 

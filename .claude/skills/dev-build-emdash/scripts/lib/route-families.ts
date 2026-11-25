@@ -25,9 +25,9 @@
  * segments joined by "_", through toSchemaSlug once. Bound files of
  * converted families are removed by the conversion; dedicated custom
  * page files follow the kept-route flow. Bound storefront rest files (all
- * templateless members' data_file under products/categories dirs, an
- * _approved/ segment included) stay beside the SSR handler and are made
- * prerendered; every other root rest file is a finding.
+ * templateless members' data_file under products/categories dirs) stay
+ * beside the SSR handler and are made prerendered; every other root rest
+ * file is a finding.
  *
  * SSR is read first from route frontmatter: `prerender = false`, an
  * unreadable route, or a `prerender` value the reader cannot evaluate
@@ -594,12 +594,11 @@ function routeParam(rel: string): string {
   return match === null || match[1] === undefined ? "slug" : match[1];
 }
 
-/** A data_file inside a storefront folder, an _approved/ segment included. */
+/** A data_file inside a storefront folder. */
 function isStorefrontDataFile(dataFile: string): boolean {
   const parts = dataFile.split("/");
   if (parts[0] !== "src" || parts[1] !== "data" || parts.length < 3) return false;
-  const dir = parts[2] === "_approved" ? parts[3] : parts[2];
-  return STATIC_FAMILIES.has(dir as string);
+  return STATIC_FAMILIES.has(parts[2] as string);
 }
 
 /** Route url -> parent path (outer slashes stripped once) and last-segment slug. */

@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "Home" },
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [
+        { "heading": "Claimed heading", "content": "The claimed paragraph visitors actually see.", "shape": "paragraphs" }
+      ]
+    }
+  }
+}

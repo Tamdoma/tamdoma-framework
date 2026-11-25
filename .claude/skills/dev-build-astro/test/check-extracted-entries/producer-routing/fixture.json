@@ -1,26 +1,28 @@
 {
   "description": "Findings name their producer: a shown prop the Props lack is a composition defect (design-create-compositions); an extracted value that misfits Props, missing secondary content or meta.title, blank shown values and unbound-unit evidence are extraction defects (dev-extract-batch); unreadable or missing component files are component defects (dev-build-astro).",
-  "secondary": "secondary.txt",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data",
       "log": "log.md",
       "expectStatus": "fail",
       "expectIncludes": [
-        "plumbing intro props-misfit badge design-create-compositions",
-        "plumbing intro props-misfit count dev-extract-batch",
-        "plumbing intro blank-shown badge dev-extract-batch",
-        "plumbing promo props-unavailable comp-unreadable:unreadable dev-build-astro",
-        "plumbing promo-b props-unavailable comp-variant:unreadable dev-build-astro",
-        "plumbing promo-d props-unavailable comp-extends:unreadable dev-build-astro",
-        "plumbing promo-c binding-invalid outside={\"photo\":\"\"} design-create-compositions",
-        "plumbing orphan binding-missing comp-ghost design-create-compositions",
-        "privacy-content  props-misfit content dev-extract-batch",
-        "privacy-title  props-misfit meta.title dev-extract-batch"
+        "landing-page intro props-misfit badge design-create-compositions",
+        "landing-page intro props-misfit count dev-extract-batch",
+        "landing-page intro blank-shown badge dev-extract-batch",
+        "landing-page promo props-unavailable comp-unreadable:unreadable dev-build-astro",
+        "landing-page promo-b props-unavailable comp-variant:unreadable dev-build-astro",
+        "landing-page promo-d props-unavailable comp-extends:unreadable dev-build-astro",
+        "landing-page promo-c binding-invalid outside={\"photo\":\"\"} design-create-compositions",
+        "landing-page orphan binding-missing comp-ghost design-create-compositions",
+        "disclaimer  props-misfit content dev-extract-batch",
+        "privacy-policy  props-misfit meta.title dev-extract-batch"
       ],
       "expectCount": 10,
       "expectEvidence": [
-        "plumbing ghost unbound-unit ghost#paragraph-1 dev-extract-batch"
+        "landing-page ghost unbound-unit ghost#paragraph-1 dev-extract-batch"
       ]
     }
   ]

@@ -29,7 +29,7 @@ test('offer-privacy runner reports every failing case', () => {
     expect(run(scratch).status).toBe(0);
 
     // Flip the expected split outcome: -own expects offer-b shared (it owns),
-    // -shared expects offer-a own (its vendors match the shared page).
+    // -shared expects offer-a own (its vendor declarations match the shared page).
     mutate(join(scratch, 'vendor-purpose-split-own'), (f) => {
       (f.privacy as Record<string, string>)['offer-b'] = 'shared';
     });

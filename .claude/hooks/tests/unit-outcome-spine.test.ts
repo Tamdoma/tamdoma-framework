@@ -53,7 +53,6 @@ import { renderedReviewCaseDirs } from '../../workflow/scripts/lib/rendered-revi
 const FIXTURE_ROOT = path.resolve(import.meta.dir, 'fixtures', 'unit-outcome');
 
 const RECORDED_RUNS: string[] = [
-  'extraction-review',
   'satellite-update',
   ...renderedReviewCaseDirs(path.join(FIXTURE_ROOT, 'rendered-review'))
     .map((kase) => 'rendered-review/' + kase.name),

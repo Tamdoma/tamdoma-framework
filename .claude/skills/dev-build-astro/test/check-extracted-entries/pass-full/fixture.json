@@ -1,6 +1,13 @@
 {
   "description": "Full pass: price table, ordered steps, gallery with caption, CTA link, props fit, nothing blank. Candidate props omitted by design (check derives props from entries).",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
-    { "data": "data/page.json", "log": "log.md", "expectStatus": "pass" }
+    {
+      "data": "data/page.json",
+      "log": "log.md",
+      "expectStatus": "pass"
+    }
   ]
 }

@@ -1,5 +1,8 @@
 {
   "description": "#645 N2: the composition binds heading to a literal; the writer H2 is not stored and reports as evidence, never a finding.",
+  "landing_census": "landing_copy",
+  "offer_slug": "offer-a",
+  "writer": "landing_copy",
   "runs": [
     {
       "data": "data/page.json",
