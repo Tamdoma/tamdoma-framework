@@ -10,19 +10,6 @@
       }
     ]
   },
-  "unitSpecBlocks": {
-    "service-area-framing": {
-      "homepage": {
-        "eyebrow": "Service areas",
-        "headline": "Serving customers across the region",
-        "subhead": "Find the nearest city page and see where our team is already working.",
-        "cta": {
-          "label": "See all service areas",
-          "href": "/service-area/"
-        }
-      }
-    }
-  },
   "composition": {
     "$schema": "composition-v1",
     "page": "/",
@@ -55,12 +42,6 @@
           "kind": "canonical",
           "source": "navigation-spec-v1",
           "projection": "county-grouped-cities"
-        },
-        "propsSource": {
-          "kind": "canonical",
-          "source": "unit-spec-v1",
-          "projection": "service-area-framing",
-          "variant": "homepage"
         }
       }
     ]

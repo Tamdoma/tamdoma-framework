@@ -20,9 +20,6 @@ inputs:
       type: path
       description: "Shared business data root whose facts/gbp-profiles.yaml supplies the allowed office phone set for Gate 13 contact checks"
   optional:
-    - key: unit_specs_path
-      type: path
-      description: "Path to writer-copy unit specs used to resolve propsSource bindings against canonical_section_props"
     - key: component_root
       type: path
       description: "Component root a matched component-map astroComponent resolves under: <project>/src/components, or <project>/src/offers/<slug>/components when offer_slug is bound"
@@ -85,7 +82,6 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `content_path` | string | Yes on the website blueprints | Writer deliverables root containing `manifest.yaml` and written page files |
 | `landing_copy_path` | path | Yes on `advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA page table and the writer manifest |
 | `offer_slug` | string | Yes on `advertising-landing-page` | Bound offer slug; known link routes are `/<offer_slug>` and its legal pages |
-| `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
 | `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
 | `component_library_path` | path | No | Component library directory carrying `_component-library.html`; template units pass it to Gates 12 and 13 |
 | `design_system_path` | string | Yes | Design system tokens; the declared background names that string `background`/`bodyBackground` values must resolve to |
@@ -330,7 +326,6 @@ Run this read-only gate for canonical local-business sections after Gate 8:
 
 1. `comp-section-service-area-grid` sections with `dataSource` must resolve at least one canonical city link for the selected projection and variant. Zero links -> `HALT: CANONICAL_LINKS_EMPTY: [section_id]`.
 2. `dataSource.variant` must be known to the production variant vocabulary. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
-3. `comp-section-service-area-grid` sections require a well-formed `propsSource` binding: `kind` must be `"canonical"`, `source` must be `"unit-spec-v1"`, `projection` must be `"service-area-framing"`, and `variant` must be a non-empty kebab-case page-type key. Missing or malformed binding -> `HALT: CANONICAL_FRAMING_MISSING: [section_id, detail]`. Any literal `eyebrow`, `headline`, `subhead`, or `cta` key in `props` -> `HALT: CANONICAL_FRAMING_LITERAL: [section_id, field]`. When the binding is well-formed, resolve `variant` against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` in the unit specs at `unit_specs_path`; an absent block or missing non-empty `headline` or `subhead` -> `HALT: CANONICAL_FRAMING_MISSING` naming the spec path; `eyebrow` is optional. When `unit_specs_path` is absent while a `comp-section-service-area-grid` section exists -> `HALT: CANONICAL_FRAMING_MISSING` with `unit_specs_path absent` detail. `propsSource` on any other component validates shape only; an unknown projection -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
 
 The validator does not mutate composition files. It only inspects the composition-map state written by the build subroutines.
 
@@ -338,7 +333,7 @@ The validator does not mutate composition files. It only inspects the compositio
 
 Run this gate on every composition file, custom and template:
 
-1. **One geo surface:** At most one geo surface per page, where a geo surface is a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`. Otherwise -> `HALT: GEO_SURFACE_MULTIPLE: [page, section_ids]`.
+1. **One geo surface:** At most one geo surface per page, where a geo surface is a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}` or a `binding.props` value `{ "projection": "<name>" }` with `<name>` a geo prop projection (`office-towns`). Otherwise -> `HALT: GEO_SURFACE_MULTIPLE: [page, section_ids]`.
 
 Action position and presence follow the approved evidence — the composer never invents a closing CTA (see kit/contracts.md Candidate Binding, action-function rule).
 
@@ -502,7 +497,6 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] Navigation spec validated (when present)
 - [ ] Canonical Source Coherence validated for all `dataSource` sections
 - [ ] Canonical Section Coherence validated for local-business canonical sections
-- [ ] `propsSource` bindings validated and resolved against `canonical_section_props`
 - [ ] Composition Structure validated (one geo surface per page)
 - [ ] Orphan Section Coverage validated against written section markers
 - [ ] Candidate Bindings check ran over every composition file and every member page, all findings halted

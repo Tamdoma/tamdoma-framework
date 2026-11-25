@@ -25,9 +25,6 @@ inputs:
   - key: mockup_path
     type: path
     description: Path to approved HTML mockup for extracting visual prop decisions (CUSTOM pages only)
-  - key: unit_specs_path
-    type: path
-    description: Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props.
   - key: design_evidence_path
     type: path
     description: Path to the family's approved component and design evidence consumed for shown props and visual literals.
@@ -153,21 +150,6 @@ Some sections may be present on some pages but not others:
 
 Mark these as `conditional: true` so the development phase knows to check for content presence.
 
-#### Step 4.5: Canonical Section Framing Binding
-
-For each `comp-section-service-area-grid` content-area section, emit a `propsSource` binding instead of copying framing values into `props`:
-
-```json
-"propsSource": {
-  "kind": "canonical",
-  "source": "unit-spec-v1",
-  "projection": "service-area-framing",
-  "variant": "<family page-type key>"
-}
-```
-
-`variant` is the family's unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or when `headline` or `subhead` is missing or empty; `eyebrow` is optional.
-
 #### Step 4.6: Composition Structure Rules
 
 One page-level rule applies to every composition, custom and template; the finalize validator's Composition Structure gate enforces it:
@@ -252,7 +234,6 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] Content atoms reference valid components from `_component-map.json`
 - [ ] Content atom roles use canonical vocabulary or are registered in the vocabulary manifest
 - [ ] Sections already mapped to specific components (hero, faq, cta) do not get redundant `content_atoms`
-- [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
 - [ ] Shown actions follow the action-function rule with no invented closing CTA
 - [ ] At most one geo surface per page
 

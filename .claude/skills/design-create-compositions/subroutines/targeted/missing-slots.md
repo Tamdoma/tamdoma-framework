@@ -31,9 +31,6 @@ inputs:
   - key: mockup_path
     type: path
     description: Path to approved HTML mockup for extracting visual prop decisions (CUSTOM pages only)
-  - key: unit_specs_path
-    type: path
-    description: Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props.
 ---
 
 # Targeted Repair: Missing Slots

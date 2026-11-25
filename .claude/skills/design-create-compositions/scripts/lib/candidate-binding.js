@@ -621,6 +621,15 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   const propBound = {};
   const danglingRefs = [];
   for (const [prop, raw] of Object.entries(bindingProps)) {
+    // One prop holds one source: a raw value carrying projection beside ref
+    // or literal is refused before propBinding's ref branch shadows it —
+    // the same refusal derive.ts's deriveBoundEntry runs at extraction.
+    if (raw !== null && typeof raw === 'object' && !Array.isArray(raw) &&
+        typeof raw.projection === 'string' &&
+        (Object.prototype.hasOwnProperty.call(raw, 'ref') ||
+         Object.prototype.hasOwnProperty.call(raw, 'literal'))) {
+      emitOnce(invalidSeen, 'binding-invalid', prop);
+    }
     const bound = propBinding(raw);
     propBound[prop] = bound;
     const resolved = resolvePropValue(props[prop], bound, inventory);
@@ -858,6 +867,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   for (const prop of shown) {
     if (outside.has(prop)) continue;
     if (collectionProps.has(prop) && thinForm) continue;
+    if (propBound[prop] && propBound[prop].kind === 'projection') continue;
     if (!Object.prototype.hasOwnProperty.call(bindingProps, prop) || valueBlank(propValues[prop])) {
       emitOnce(blankSeen, 'blank-shown', prop);
     }
@@ -940,6 +950,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
         (stem.length === 0 || name.toLowerCase().startsWith(stem)));
       const labelUsed = labels.some((name) => propBound[name] || shown.includes(name));
       if (!bound && !required && !labelUsed) continue;
+      if (bound && bound.kind === 'projection') continue;
       if (!bound || valueBlank(propValues[hrefProp])) {
         emitOnce(blankSeen, 'blank-shown', hrefProp);
       } else {
