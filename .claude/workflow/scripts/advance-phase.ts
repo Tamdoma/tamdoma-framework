@@ -346,7 +346,7 @@ function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, 
 // opened after the failed record closed. A different worker's success never
 // supersedes. The scan covers the live dispatch records plus preserved
 // attempt history.
-function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
+function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }, reviewsWith?: string): boolean {
   const view = viewOf(entry);
   if (view === null || typeof view.blueprint !== 'string') return false;
   const blueprint = view.blueprint;
@@ -363,7 +363,7 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
       && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh);
   });
   if (liveHit) return true;
-  if (repairAcceptedByGateRerun(entry, records, state, fresh)) return true;
+  if (repairAcceptedByGateRerun(entry, records, state, fresh, reviewsWith)) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
     if (attempt.opened_at <= closedAt) return false;
     if (!candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh)) return false;
@@ -419,7 +419,8 @@ function repairAcceptedByGateRerun(
   entry: PhaseRecord,
   records: PhaseRecord[],
   state: HookStateData,
-  fresh?: { phaseEnteredAt: number }
+  fresh?: { phaseEnteredAt: number },
+  reviewsWith?: string
 ): boolean {
   const view = viewOf(entry);
   if (!isRepairRecord(view)) return false;
@@ -445,12 +446,11 @@ function repairAcceptedByGateRerun(
     boundGateRepairs(handoff).found?.envelope.repairs.length === 0;
   // The live window must resolve to the issuing gate's identity. One clear
   // rerun supplies acceptance even when earlier reruns reported findings.
-  // Records of any other skill (the phase's reviews_with reviewer included)
-  // sit outside the lane and cannot break the window.
+  // The phase's declared reviewer sits outside the gate lane.
   const postClose = records.filter((other) =>
     other.record.opened_at > closedAt
     && !isRepairRecord(viewOf(other))
-    && viewOf(other)?.skill === originSkill);
+    && (reviewsWith === undefined || viewOf(other)?.skill.toLowerCase() !== reviewsWith));
   if (postClose.every((other): other is PhaseRecord & { handoff: ParsedHandoff } => matchesOrigin(other.handoff, viewOf(other)))
     && postClose.some((other) => hasEmptyReceipt(other.handoff)
       && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh))) {
@@ -835,7 +835,7 @@ function checkGateRule(
   }
   for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
     if (viewOf(entry) === null) continue;
-    if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
+    if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt }, reviewsWith)
       && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
       return `gate record ${entry.record.handoff_path} carries failure_evidence and is neither superseded nor accepted${recordReplayHint(entry.record)}`;
     }
@@ -999,7 +999,7 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
 export function triageRefusals(
   state: HookStateData,
   from: string,
-  entry: { enteredAt: number; skill: string },
+  entry: { enteredAt: number; skill: string; reviewsWith?: string },
   records: PhaseRecord[]
 ): string[] {
   const names: string[] = [];
@@ -1008,8 +1008,8 @@ export function triageRefusals(
   // A later same-skill clean completion makes a failed window's leftovers
   // history; its hard breaks still need unit proof.
   const replaced = new Set([...superseded, ...records
-    .filter((entry) => entry.record.failure_evidence !== undefined && recordSuperseded(entry, records, state, fresh))
-    .map((entry) => entry.key)]);
+    .filter((record) => record.record.failure_evidence !== undefined && recordSuperseded(record, records, state, fresh, entry.reviewsWith))
+    .map((record) => record.key)]);
   const liveFindings = new Set(
     Object.values(state.pending_verification_gates ?? {})
       .filter((finding) => finding.phase === from)
@@ -1202,7 +1202,7 @@ export function decide(
     }
   }
 
-  const triage = triageRefusals(state, args.from, { enteredAt, skill: fromPhase.skill }, records);
+  const triage = triageRefusals(state, args.from, { enteredAt, skill: fromPhase.skill, reviewsWith: fromPhase.reviews_with }, records);
   if (triage.length > 0) {
     return refuse(`phase ${args.from} close refused: ${triage.join('; ')}`);
   }
