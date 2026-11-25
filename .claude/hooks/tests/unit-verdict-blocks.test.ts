@@ -208,11 +208,13 @@ interface LogUnit {
   findings?: string[];
 }
 
-function writeFactsLog(logRel: string, skill: string, units: LogUnit[]): void {
+function writeFactsLog(logRel: string, skill: string, units: LogUnit[], residue: string[] = []): void {
   const fm = [
     'skill: ' + skill,
     'result: ' + (units.some((u) => u.result !== 'done') ? 'PARTIAL' : 'DONE'),
-    'coverage: complete',
+    ...(residue.length > 0
+      ? ['coverage:', '  residue:', ...residue.map((r) => '    - ' + JSON.stringify(r))]
+      : ['coverage: complete']),
     'units:',
     ...units.flatMap((u) => [
       '  - unit_id: ' + u.unit_id,
@@ -458,6 +460,13 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     const fixture = makeUnitDispatch('ti1');
     admit(fixture);
     write(fixture.out2, 'u2 body\n');
+    // u1 is the #875 package shape: the unit's work item declares one file
+    // while the run also wrote a package file beside it — the design repair's
+    // font next to its manifest.json. Neither sits under a directory root the
+    // admission baseline scans, because work-item paths are files.
+    const font1 = fixture.laneRel + '/out/u1-assets/font1.woff2';
+    write(fixture.out1, 'u1 body\n');
+    write(font1, 'font bytes\n');
     // The first log lists no output for u1: the defect is the log's own
     // accounting, so the correction is the log listing the delivered files.
     writeFactsLog(fixture.logRel, SKILL, [
@@ -468,10 +477,10 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     expect(recordOf(fixture).completion_outcome).toBe('blocked');
     expect(dispatchFailureProblems().length, 'the unattributed failure problem is recorded for the operator').toBeGreaterThan(0);
 
-    // The worker delivers u1 and corrects the log to list the files.
-    write(fixture.out1, 'u1 body\n');
+    // The log is corrected to list every file the unit wrote, package file
+    // included; the bytes themselves never move.
     writeFactsLog(fixture.logRel, SKILL, [
-      { unit_id: 'u1', result: 'done', outputs: [fixture.out1] },
+      { unit_id: 'u1', result: 'done', outputs: [fixture.out1, font1] },
       { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
     ]);
     const recheck = runRecheck(recordOf(fixture));
@@ -481,15 +490,71 @@ describe('criterion 2: the corrected same-attempt recheck commits every unit out
     expect(storeRequest(fixture).u1.disposition).toBe('complete');
     expect(dispatchFailureProblems(), 'the passing completion clears the leftover failure evidence').toEqual([]);
 
-    // The step commit already holds every dispatched unit's outputs: the
-    // lane is clean in git before the phase close runs.
+    // The step commit already holds every dispatched unit's outputs — the
+    // package file as well as the declared work items: the lane is clean in
+    // git before the phase close runs.
     expect(git(['status', '--porcelain', '-uall', '--', fixture.laneRel]), 'step commit holds the unit outputs').toBe('');
     expect(git(['show', 'HEAD:' + fixture.out1]), 'u1 bytes committed').toBe('u1 body');
+    expect(git(['show', 'HEAD:' + font1]), 'package file committed').toBe('font bytes');
     expect(git(['show', 'HEAD:' + fixture.out2]), 'u2 bytes committed').toBe('u2 body');
 
     const advance = runAdvance(fixture.manifestRel);
     expect(advance.status, 'advance-phase closes: ' + advance.stderr + advance.stdout).toBe(0);
     expect(readStatePhase(), 'the phase closes').toBe('after');
+  });
+
+  test('T-J1: an edited sibling output under an unchanged log blocks the recheck instead of committing the drifted bytes', () => {
+    // review-B F1: the missing output is delivered and an already proven
+    // sibling's bytes are edited afterwards, the log untouched. The store
+    // keeps the sibling's completing proof, so the unit is not complete and
+    // the drifted bytes must never reach the step commit.
+    writeBlueprintState(PHASE, 0);
+    const fixture = makeUnitDispatch('tj1');
+    admit(fixture);
+    write(fixture.out2, 'u2 body\n');
+    writeFactsLog(fixture.logRel, SKILL, [
+      { unit_id: 'u1', result: 'done', outputs: [fixture.out1] },
+      { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
+    ]);
+    completeDispatch(recordOf(fixture), { skillName: SKILL, argsPath: fixture.rel, handoff: fixture.handoff });
+    expect(recordOf(fixture).completion_outcome).toBe('blocked');
+
+    // u1's output lands; u2's bytes are edited afterwards. The log never moves.
+    write(fixture.out1, 'u1 body\n');
+    write(fixture.out2, 'u2 edited body\n');
+    const recheck = runRecheck(recordOf(fixture));
+    expect(recheck.status, 'recheck exits clean: ' + recheck.stderr + recheck.stdout).toBe(0);
+    expect(recordOf(fixture).completion_outcome, 'the drifted sibling blocks the recheck').toBe('blocked');
+    const evidence = recordOf(fixture).failure_evidence ?? '';
+    expect(evidence, 'the evidence names the drifted unit').toContain('unit u2');
+    expect(evidence, 'the evidence names the drifted path').toContain('out/u2.md');
+    const stored = storeRequest(fixture);
+    expect(stored.u2.disposition, 'the completing proof stays recorded').toBe('complete');
+    expect(stored.u2.current, 'the drifted proof reads not current').not.toBe(true);
+    expect(git(['status', '--porcelain', '-uall', '--', fixture.laneRel]), 'nothing commits while the verdict disagrees with the store').not.toBe('');
+  });
+
+  test('T-J2: a primary failure keeps the unit evidence in the dispatch record', () => {
+    // review-B F3: a PARTIAL batch log with residue coverage and a done unit
+    // whose output is a directory blocks on the residue class, and the record
+    // still names the unit defect the operator must repair.
+    writeBlueprintState(PHASE, 0);
+    const fixture = makeUnitDispatch('tj2');
+    admit(fixture);
+    const dirOut = fixture.laneRel + '/out/u1.md';
+    fs.mkdirSync(path.join(project.root, dirOut), { recursive: true });
+    write(fixture.out2, 'u2 partial body\n');
+    writeFactsLog(fixture.logRel, SKILL, [
+      { unit_id: 'u1', result: 'done', outputs: [dirOut] },
+      { unit_id: 'u2', result: 'failed', findings: ['assemble exited non-zero'], outputs: [] },
+    ], ['u2 failed: assemble exited non-zero']);
+    completeDispatch(recordOf(fixture), { skillName: SKILL, argsPath: fixture.rel, handoff: fixture.handoff });
+    const record = recordOf(fixture);
+    expect(record.completion_outcome).toBe('blocked');
+    const evidence = record.failure_evidence ?? '';
+    expect(evidence, 'the primary failure stays in the record').toContain('residue coverage in log');
+    expect(evidence, 'the unit defect is kept beside the primary failure').toContain('unit u1 not complete (unresolved)');
+    expect(evidence, 'the directory entry survives').toContain('is a directory, list its files');
   });
 
   test('T-I0: a blocked record over its DONE log admits re-dispatch', () => {
