@@ -39,7 +39,10 @@ const SPEC_DIR_REL = WS_REL + '/context/writing/hollow-brook/unit-specs';
 const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const SPORTS_INJURY_ROUTE = '/services/sports-injury/';
 const REWRITE_PREP_RUN = 'website-rewrite-prep-002';
-const TOKENS: Record<string, string> = { [SPORTS_INJURY_ROUTE]: 'Maple Street Run Lab', '/locations/summit/': 'Saturday Walk-in Screening' };
+const SAVED_RECORDS: Readonly<Record<string, { rel: string; token: string }>> = {
+  [SPORTS_INJURY_ROUTE]: { rel: 'services/sports-injury.md', token: 'Maple Street Run Lab' },
+  '/locations/summit/': { rel: 'locations/summit/info.md', token: 'Saturday Walk-in Screening' },
+};
 
 interface Item { unit_id: string; path: string; spec_path: string; source_paths?: string[] }
 interface BatchHandoff { work: { items: Item[] }; outputs: { log_path: string } }
@@ -110,7 +113,7 @@ const idAt = (route: string): string => {
   if (ids.length !== 1) throw new Error('expected 1 recorded writer row at route ' + route + ', got ' + JSON.stringify(ids));
   return ids[0];
 };
-const rewriteIds = (): string[] => Object.keys(TOKENS).map(idAt);
+const rewriteIds = (): string[] => Object.keys(SAVED_RECORDS).map(idAt);
 const pageRel = (unit: WriterUnit): string => CONTENT_REL + '/' + unit.path;
 const specRel = (unit: WriterUnit): string => unit.spec_path.slice(1);
 
@@ -269,12 +272,14 @@ describe('rewrite recording: specs, worker log and outputs', () => {
     expect(rewriteItems).toEqual(byUnit(create.filter((item) => rewriteIds().includes(item.unit_id))));
   });
 
-  test('c5: each saved token appears in its spec and page', () => {
+  test('c5: the saved token appears in the declared record and the page, not in the spec', () => {
+    const rewriteItems: Item[] = handoffItems(/^website-writing-r2-b\d+\.json$/);
     for (const unit of writerUnits().filter((u) => rewriteIds().includes(u.unit_id))) {
-      const token: string = TOKENS[unit.route];
-      for (const rel of [specRel(unit), pageRel(unit)]) {
-        expect(fs.readFileSync(recordedRel(rel), 'utf8'), rel).toContain(token);
-      }
+      const { rel, token } = SAVED_RECORDS[unit.route];
+      expect(fs.readFileSync(path.join(INPUTS, 'rewrite', 'saved-source', rel), 'utf8')).toContain(token);
+      expect(fs.readFileSync(recordedRel(specRel(unit)), 'utf8'), unit.unit_id).not.toContain(token);
+      expect(rewriteItems.find((item) => item.unit_id === unit.unit_id)?.source_paths).toContain('/.spec/shared/business/' + rel);
+      expect(fs.readFileSync(recordedRel(pageRel(unit)), 'utf8'), unit.unit_id).toContain(token);
     }
   });
 

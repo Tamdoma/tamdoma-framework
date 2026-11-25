@@ -1304,6 +1304,7 @@ describe('stage 3: prep', () => {
     const REC_WS: string = path.join(REC, 'artifacts', 'workspaces', 'website');
     const ROUTE = '/services/sports-injury/';
     const TOKEN = 'Maple Street Run Lab';
+    const SERVICE_RECORD: string = '/.spec/shared/business/services/sports-injury.md';
     const SAVED_SOURCE: string = path.join(websiteRoot, 'inputs', 'rewrite', 'saved-source');
     interface RewriteItem { unit_id: string; spec_path: string; source_paths: string[] }
     interface RewriteHandoff { work: { items: RewriteItem[] }; outputs: { log_path: string } }
@@ -1374,15 +1375,17 @@ describe('stage 3: prep', () => {
       project.cleanup();
     });
 
-    test('the saved token reaches the rewritten spec, which carries the rewrite prep_run, and a real batch-lane rewrite emits the recorded item', () => {
+    test('the saved token stays in its record, and a real batch-lane rewrite emits the unit with that record declared', () => {
       expect(fs.readFileSync(path.join(SAVED_SOURCE, 'services', 'sports-injury.md'), 'utf8')).toContain(TOKEN);
       const specFile: string = recAbs(unit().spec_path);
-      expect(fs.readFileSync(specFile, 'utf8')).toContain(TOKEN);
+      expect(fs.readFileSync(specFile, 'utf8')).not.toContain(TOKEN);
+      expect(loadYamlFile<WebSpec>(specFile).inputs.record_paths).toContain(SERVICE_RECORD);
       expect(loadYamlFile<{ prep_run: string }>(specFile).prep_run).toBe('website-rewrite-prep-002');
       expectOk(rewritten, 'batch-lane rewrite');
       const emitted: RewriteItem[] = fs.readdirSync(path.join(project.root, '.temp/spine-rewrite'))
         .flatMap((name) => readJson<RewriteHandoff>(path.join(project.root, '.temp/spine-rewrite', name)).work.items);
       expect(emitted).toEqual([recordedItem()]);
+      expect(recordedItem().source_paths).toContain(SERVICE_RECORD);
     });
 
   });
