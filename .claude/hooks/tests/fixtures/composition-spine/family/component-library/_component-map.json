@@ -5,26 +5,30 @@
       "astroComponent": "heroes/HeroService.astro",
       "status": "matched",
       "source": "content",
-      "category": "heroes-banners"
+      "category": "heroes-banners",
+      "consumes_shape": ["hero"]
     },
     "comp-section-content": {
       "astroComponent": "sections/SectionContent.astro",
       "status": "matched",
       "source": "content",
       "category": "content-blocks",
+      "consumes_shape": ["body-prose", "list-items"],
       "markdownFields": ["content"]
     },
     "comp-section-stats": {
       "astroComponent": "sections/SectionStats.astro",
       "status": "matched",
       "source": "content",
-      "category": "content-blocks"
+      "category": "content-blocks",
+      "consumes_shape": ["stats"]
     },
     "comp-section-cta": {
       "astroComponent": "sections/SectionCta.astro",
       "status": "matched",
       "source": "content",
-      "category": "content-blocks"
+      "category": "content-blocks",
+      "consumes_shape": ["cta"]
     },
     "comp-header-main": {
       "astroComponent": "chrome/HeaderMain.astro",
