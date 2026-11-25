@@ -9,8 +9,7 @@ units:
     outputs:
       - .temp/proof-34b/spine/site/src/pages/[...service].astro
     findings:
-      - "cta entries carry no ctaText key; binding.shown lists ctaText, link label lives inside cta.body markdown"
-      - "page data carries no meta; BaseLayout rendered without title/description props"
+      - "cta entry carries no ctaText on either member although binding.shown lists it; nothing stored to render"
 inventory:
   - .temp/proof-34b/spine/site/src/pages/[...service].astro
 local_plans:
@@ -21,24 +20,24 @@ local_plans:
 
 Turns: 2 (no lookup rounds)
 
-## Unit service-template
+Unit `service-template` (TEMPLATE family `service`, param `service`): wrote one root rest route file. `getStaticPaths` inlines both members with their writer-manifest routes and static JSON imports from `../data/services/<slug>.json`. No content collections. Each file passes once through `normalizePage`. Sections render in composition order:
 
-Root rest route `src/pages/[...service].astro` for family key `service` (param `service`).
+1. `service-body` -> SectionContent (spread typed props: sectionId, items)
+2. `trust-stats` -> SectionStats (spread: sectionId, stats)
+3. `service-extras` -> SectionContent, gated on presence (absent on drain-cleaning)
+4. `cta` -> SectionCta (spread: sectionId, heading, body, ctaHref)
 
-- Members inlined in `getStaticPaths`: plumbing at `/services/plumbing`, drain-cleaning at `/services/drain-cleaning`. Page data imported directly from `../data/services/<slug>.json` and passed as a prop, so no module-level constants are shared across code-split chunks.
-- Each data file passes once through `normalizePage`, then sections read by consumer ID.
-- Composition order: service-body (SectionContent, bg base), trust-stats (SectionStats, bg card), service-extras (SectionContent, bg base, gated on presence because drain-cleaning has no entry), cta (SectionCta, bg elevated).
-- Entries are spread whole into their components, so every stored field (items heading/title/content and string items, stats value/label, cta heading/body/ctaHref, sectionId) reaches the component unchanged. No derived helpers.
+Entries are spread whole so every stored field reaches its component. No derived helper replaces a stored field.
 
 ## Bindings
 
-- {route: /services/plumbing, data_file: src/data/services/plumbing.json, template: src/layouts/BaseLayout.astro, sources: [src/data/services/plumbing.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: plumbing}
-- {route: /services/drain-cleaning, data_file: src/data/services/drain-cleaning.json, template: src/layouts/BaseLayout.astro, sources: [src/data/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro], unit_id: drain-cleaning}
+- route=/services/plumbing data_file=src/data/services/plumbing.json template=src/layouts/BaseLayout.astro sources=[src/data/services/plumbing.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro] unit_id=plumbing
+- route=/services/drain-cleaning data_file=src/data/services/drain-cleaning.json template=src/layouts/BaseLayout.astro sources=[src/data/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/[...service].astro] unit_id=drain-cleaning
 
 ## Unrendered keys
 
-- cta.ctaText (prop `ctaText` on SectionCta): absent from both member data files; nothing to render at page level.
+- `cta.ctaText` (SectionCta prop `ctaText`): listed in binding.shown but absent from both data files. The link label exists only inside `cta.body` markdown (`[Book a plumber](/contact/)`, `[Clear my drain](/contact/)`), which renders through `body`.
 
-## Orphan keys
+## Notes
 
-None. Every `sections.*` key in both data files maps to a composition section.
+- `service-extras.items` holds two bare markdown image strings alongside heading/content objects. They pass through to SectionContent unchanged. The component must render string items through `md()`.

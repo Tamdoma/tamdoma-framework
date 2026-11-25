@@ -1,9 +1,9 @@
 {
   "stage": 10,
   "skill": "dev-assemble-batch",
-  "captured_at": "2026-11-24T22:17:25.889Z",
-  "claude_version": "2.1.331 (Claude Code)",
-  "revision_hint": "d979bc8eaf8244c8fd253acbe130a023fad8d3d9",
+  "captured_at": "2026-11-25T18:31:15.990Z",
+  "claude_version": "2.1.332 (Claude Code)",
+  "revision_hint": "50189e1193c2640a4d6aa1bb7f895ec9ae8ed7e0",
   "launch": {
     "model": "claude-sonnet-5-5",
     "effort": "medium",
