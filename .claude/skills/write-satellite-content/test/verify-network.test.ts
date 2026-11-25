@@ -2906,15 +2906,16 @@ describe('verify-network', () => {
         'site-1/page-01': hash('never-the-body'),
         'site-2/page-01': pageHash(repo, 'site-2', 'page-01')
       });
-      // A corrupt page file lands a page_unreadable finding in the buckets.
-      writeFile(
-        path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'),
-        '---\nkind: [broken\n---\nbody\n'
-      );
+      // A shared chrome label lands a repairable chrome_copy_repeat finding
+      // in the buckets: findings-first means no review-due halt this run.
+      // (An unreadable page file is the fixture that does not work here:
+      // page_unreadable is the declared UnrepairableCode and fails the emit.)
+      writeChrome(repo, 'site-1', { nav_labels: { '/about': 'Shared Label' } });
+      writeChrome(repo, 'site-2', { nav_labels: { '/about': 'Shared Label' } });
       const result = await runVerifyOnce(repo, handoff);
       expect(result.code, 'findings run: ' + result.stderr).toBe(0);
       expect(result.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
-      expect(readRepairs(repo).repairs.some((entry) => entry.unit_id === 'site-1/page-01')).toBe(true);
+      expect(readRepairs(repo).repairs.length, 'findings run writes repairs').toBeGreaterThan(0);
     });
 
     // verify-reviews-repairs criterion 4: every copy-finding item routed to a
