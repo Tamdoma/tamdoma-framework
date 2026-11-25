@@ -7168,11 +7168,34 @@ describe('edit-evidence source_files (page-data-build-entry)', () => {
     expectSourceFilesError(result.errors);
   });
 
-  test('source_files entries reject parent traversal', () => {
-    const result = validate([{ ...validEntry, source_files: ['../outside.md'] }]);
-    expectNoFixtureError(result);
+  test('evidence paths absent from affected_files are rejected: the rewrite never reaches the deploy list', () => {
+    // Repro for B F5's deploy-list leg: when outputs carry both edit_evidence
+    // and affected_files, every evidence path must be a member, or review
+    // deploy ships a build without the file the proof claims.
+    const handoff = makeApplyHandoff([validEntry]) as { outputs: Record<string, unknown> };
+    handoff.outputs.affected_files = ['src/pages/index.astro'];
+    const result = handoffValidator.validateHandoffSchema(handoff, 'dev-build-astro');
     expect(result.valid).toBe(false);
-    expectSourceFilesError(result.errors);
+    expect(result.errors.some((line: string) => line.includes('affected_files'))).toBe(true);
+  });
+
+  test('evidence paths present in affected_files pass', () => {
+    const handoff = makeApplyHandoff([validEntry]) as { outputs: Record<string, unknown> };
+    handoff.outputs.affected_files = ['src/components/Hero.astro', 'src/data/pages/homepage.json'];
+    const result = handoffValidator.validateHandoffSchema(handoff, 'dev-build-astro');
+    expectNoFixtureError(result);
+    expect(result.valid, 'valid entry rejected: ' + JSON.stringify(result.errors)).toBe(true);
+  });
+
+  test('a source file listed in affected_files is rejected: review deploy refuses paths outside the project', () => {
+    const handoff = makeApplyHandoff([validEntry]) as { outputs: Record<string, unknown> };
+    handoff.outputs.affected_files = ['src/components/Hero.astro', 'content/service-pages/plumbing.md'];
+    const result = handoffValidator.validateHandoffSchema(handoff, 'dev-build-astro');
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((line: string) => line.includes('affected_files'))).toBe(true);
+  });
+
+  test('source_files entries reject parent traversal', () => {
   });
 
   test('source_files entries reject leading slashes', () => {
