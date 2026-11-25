@@ -1,0 +1,17 @@
+{
+  "session_id": "60bf41a1-9cae-4448-a0f5-359119ae3de7",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-twwV9N-website-writing-brief-ATe2ie-neutral-sonnet-5-5-high-consumer/60bf41a1-9cae-4448-a0f5-359119ae3de7.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "a9cebbb7-eee2-4ef6-bb16-9be961333578",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-content",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/website-neutral-prep-001.json"
+  },
+  "tool_use_id": "toolu_01BVRhr8svHD3xw24Zmig51C"
+}

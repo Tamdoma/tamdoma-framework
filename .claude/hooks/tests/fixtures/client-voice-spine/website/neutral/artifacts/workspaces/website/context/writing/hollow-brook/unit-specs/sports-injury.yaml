@@ -1,86 +1,86 @@
-unit_id: "sports-injury"
-unit_type: "service-page"
+unit_id: sports-injury
+unit_type: service-page
 content_origin: authored
-output_relpath: "service-pages/sports-injury.md"
-route: "/services/sports-injury/"
-
+prep_run: website-neutral-prep-001
+output_relpath: service-pages/sports-injury.md
+route: /services/sports-injury/
 inputs:
-  seo:
-    title: "Sports Injury Rehabilitation"
-    description: "Rehab for running injuries, ankle sprains, hamstring strains and tennis or golf elbow, with return-to-sport testing before discharge."
-    keywords: ["sports injury physical therapy summit", "running injury rehab", "ankle sprain therapy"]
-
-  business:
-    name: "Hollow Brook Physical Therapy"
-    type: "PLB"
-    phone: "(908) 555-0142"
-    email: "hello@hollowbrookpt.example"
-    usps:
-      - "Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking."
-      - "You see the same therapist from evaluation to discharge."
-      - "Most commercial plans are accepted, and self-pay is $145 per visit."
-
-  team:
-    people:
-      - display_name: "Dana Kessler"
-        aliases: ["Dana"]
-        credentials: ["PT", "DPT", "OCS"]
-        affiliations: []
-        role: "Owner. Orthopaedics and sports."
-        notes: "OCS is a board-certified orthopaedic clinical specialist."
-      - display_name: "Maya Ortiz"
-        aliases: ["Maya"]
-        credentials: ["PT", "DPT"]
-        affiliations: []
-        role: "Pelvic floor and vestibular."
-        notes: null
-      - display_name: "Sam Whitfield"
-        aliases: []
-        credentials: []
-        affiliations: []
-        role: "Front desk and insurance."
-        notes: null
-
   voice:
     sources: []
-    neutral_draft_approval: "operator, 2026-10-09, approved a plain neutral draft for the website fixture run"
-
+    neutral_draft_approval: operator, 2026-10-09, approved a plain neutral draft for the website fixture run
   voc:
-    research_path: "/.spec/shared/business/voc/research.md"
+    research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
-
-  sections:
-    - "hero"
-    - "service-intro"
-    - "what-to-expect"
-    - "faq"
-    - "cta"
-
-  content_research: null
-
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+    - /.spec/shared/business/services/sports-injury.md
   internal_links:
-    - to_route: "/locations/summit/"
-      anchor_text: "Visit our Summit clinic"
-    - to_route: "/contact/"
-      anchor_text: "Contact the clinic"
-
-  primary_service: "Sports Injury Rehabilitation"
-  primary_location: "Summit"
+    - to_route: /locations/summit/
+      anchor_text: Summit
+  primary_service: Sports Injury Rehabilitation
+  primary_location: Summit
+  sections:
+    - hero
+    - service-intro
+    - what-to-expect
+    - faq
+    - cta
   target_word_count: null
-
-  service_details:
-    covers: ["running injuries", "tennis and golf elbow", "ankle sprains", "hamstring strains"]
-    includes: "Return-to-sport testing before discharge."
-    who_it_helps: "Summit High School athletes and adult recreational runners."
-
+  page_brief:
+    stem: service
+    blocks:
+      - steps
+      - faq
+    prohibited_topics:
+      - topic: Dry needling
+        reason: operator
+        source: overrides.yaml#service.prohibited_topics
+    prohibited_sections: []
+  reviews: []
 source:
-  path: "/.temp/website-inputs/ia/ia.md"
-  section: "Page Inventory: Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE"
-  notes: "Wireframe SERVICE section contracts. hero: H1 is the primary service label; hook line; one value paragraph; primary CTA link. service-intro: two paragraphs on who the service helps and what it covers. what-to-expect: ordered list of 3-5 steps from evaluation to discharge. faq: 2-3 questions with short answers. cta: one closing paragraph with a contact call to action."
-
-batch:
-  batch_id: 1
-  sequence: 1
-
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Sports Injury Rehabilitation (/services/sports-injury/)'
+  notes: null
 status: pending
 reason: null
+batch:
+  batch_id: 1
+  sequence: 2
+sections:
+  hero:
+    brief:
+      required_topics: []
+      resolution_brief: Name the service and who it helps in the first sentence.
+      word_ceiling: 70
+  service-intro:
+    brief:
+      required_topics:
+        - topic: Injuries the service treats
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+        - topic: Return-to-sport testing before discharge
+          source:
+            kind: client_fact
+            ref: services/sports-injury.md
+      heading_directive: Say who the service helps
+      resolution_brief: Say who the service helps and what it covers, from the service record.
+      word_ceiling: 180
+  what-to-expect:
+    brief:
+      required_topics: []
+      heading_directive: Show the path from evaluation to discharge
+      resolution_brief: Walk through three to five steps from evaluation to discharge.
+      word_ceiling: 150
+  faq:
+    brief:
+      required_topics: []
+      resolution_brief: Answer two or three questions patients ask before booking.
+      word_ceiling: 180
+  cta:
+    brief:
+      required_topics: []
+      resolution_brief: Close with how to book a one-on-one visit.
+      word_ceiling: 60
