@@ -16,7 +16,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
-import { buildOfficeTownList, type PlanRouteEntry } from '../../.claude/skills/dev-build-astro/scripts/lib/page-data/projections.ts';
+import { buildOfficeTownList, type PlanRouteEntry } from '../../skills/dev-build-astro/scripts/lib/page-data/projections.ts';
 
 const PLAN: string = join(
   resolve(import.meta.dir, '../../..'),
