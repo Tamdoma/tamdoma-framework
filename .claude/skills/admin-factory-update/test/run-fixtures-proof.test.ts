@@ -46,6 +46,7 @@ const buildScratch = (fixtures: Record<string, string>): { dir: string; sentinel
       " + String.fromCharCode(10));" +
       NL +
       fixtures[name];
+    mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     writeFileSync(path.join(dir, name), body);
   }
   return { dir, sentinel };
@@ -153,6 +154,33 @@ describe("run-fixtures one-process runner", () => {
     expect(logs.length).toBe(1);
     expect(readFileSync(path.join(host, "factory-update-tests", logs[0] as string), "utf8")).toContain("1 passed, 0 skipped, 0 failed");
     expect(run.output).toContain("log: " + path.join(host, "factory-update-tests"));
+  });
+
+  test("an absent framework-history folder prints one SKIP line not counted in the summary", () => {
+    const { dir } = buildScratch({
+      "a-ok.fixtures.ts": 'process.stdout.write("a-ok-body\\n");' + NL,
+    });
+    const run = runCopied(dir);
+    expect(run.status).toBe(0);
+    const folderLines = run.output.split(NL).filter((line) => line.startsWith("SKIP framework-history"));
+    expect(folderLines).toEqual(["SKIP framework-history: folder absent"]);
+    expect(run.output).toContain("1 passed, 0 skipped, 0 failed");
+  });
+
+  test("a present framework-history folder's fixtures run after the top-level files, named folder-relative", () => {
+    const { dir, sentinel } = buildScratch({
+      "a-ok.fixtures.ts": 'process.stdout.write("a-ok-body\\n");' + NL,
+      "framework-history/b-ok.fixtures.ts": 'process.stdout.write("b-ok-body\\n");' + NL,
+    });
+    const run = runCopied(dir);
+    expect(run.status).toBe(0);
+    expect(run.output).toContain("PASS framework-history/b-ok.fixtures.ts");
+    expect(run.output).not.toContain("SKIP framework-history");
+    expect(run.output).toContain("2 passed, 0 skipped, 0 failed");
+    const seen: string[] = readFileSync(sentinel, "utf8")
+      .split(NL)
+      .filter((line) => line.length > 0);
+    expect(seen.map((line) => line.split(" ")[1])).toEqual(["a-ok.fixtures.ts", "framework-history/b-ok.fixtures.ts"]);
   });
 
   test("a failing fixture's run root is removed too", () => {
