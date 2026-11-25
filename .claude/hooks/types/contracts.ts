@@ -128,6 +128,7 @@ export interface HandoffObject {
     log_path?: string;
     deliverable_dir?: string;
     business_paths?: string[];
+    edit_evidence?: unknown;
   };
   operator_invariant_refs?: string[];
   fidelity_sources?: unknown;

@@ -15,6 +15,13 @@ inputs:
     - key: annotations_path
       type: path
       description: "Durable byte-identical Lens annotation snapshot."
+  optional:
+    - key: writer_content_path
+      type: path
+      description: "Path to the writer deliverables directory. Required when the round targets a derived page-data file; the round edits the writer page, never the derived file."
+    - key: composition_maps_path
+      type: path
+      description: "Path to the composition maps directory. Required when the round targets a derived page-data file; the round edits the composition, never the derived file."
 outputs:
   - key: applied_annotations_path
     type: path
@@ -22,6 +29,9 @@ outputs:
   - key: affected_files
     type: array
     description: "Exact modified paths relative to output_path for review_deploy."
+  - key: edit_evidence
+    type: array
+    description: "One evidence entry per applied annotation: paths, present and absent literals, and source_files naming the input source files (writer pages, composition files) the edits derive from as repo-relative forward-slash paths."
 ---
 
 # Subroutine: targeted/apply-site-annotations
@@ -38,7 +48,7 @@ Read `annotations_path` once, require an object with an `annotations` array, and
 
 ### Step 2: Map Route And Source Owner
 
-Map each annotation target to one rendered route and the smallest authoritative source owner under `output_path`: route data, Astro component/page, or Svelte island. `base_file`, `page_scope`, and `touched_files` are round-scoped fields, not per-entry ones: the round records one route as `page_scope`, one project-relative owner as `base_file`, and every changed project-relative file of the round in `touched_files`. Ambiguous ownership is `needs_operator`; never guess across routes or edit `dist/`.
+Map each annotation target to one rendered route and the smallest authoritative source owner under `output_path`: route data, Astro component/page, or Svelte island. `base_file`, `page_scope`, and `touched_files` are round-scoped fields, not per-entry ones: the round records one route as `page_scope`, one project-relative owner as `base_file`, and every changed project-relative file of the round in `touched_files`. Ambiguous ownership is `needs_operator`; never guess across routes or edit `dist/`. Derived page-data files under `src/data/` are never owners: the derivation rewrites them at the build entry from writer pages and compositions, so an annotation whose change lives in a derived file requires `writer_content_path` and `composition_maps_path`, edits the writer page or composition, and the round verifies through `bun .claude/skills/dev-build-astro/scripts/build-entry.ts --project <output_path> --writer-content <writer_content_path> --compositions <composition_maps_path>`. The rewritten derived files join `affected_files` and `touched_files`.
 
 ### Step 3: Apply And Classify
 
@@ -67,12 +77,13 @@ Only after Step 4 succeeds, atomically append one round to the existing `applied
   "edit_evidence": {
     "paths": ["src/pages/index.astro"],
     "present": ["[the literal the edit introduced, in raw source form]"],
-    "absent": ["[the literal the edit replaced, captured in Step 3]"]
+    "absent": ["[the literal the edit replaced, captured in Step 3]"],
+    "source_files": ["[writer page or composition the edit derives from, or empty]"]
   }
 }
 ```
 
-`edit_evidence.paths` name Astro source owners only, never `dist/`, and every one must be a member of this round's `touched_files`. Write the literals in the raw form they take in the source you edited; never escape them per surface. The checker matches every literal against both the raw and the entity-decoded view of every listed file. For `applied_content`, one member of `present` must equal `applied_text` verbatim, and `absent` must be non-empty for both applied dispositions; both are refused at parse rather than trusted.
+`edit_evidence.paths` name Astro source owners only, never `dist/`, and every one must be a member of this round's `touched_files`. Every entry also carries `source_files`: the input source files (writer pages, composition files) the entry's edits derive from, as repo-relative forward-slash paths without a leading slash, parent traversal or backslashes. An entry whose edit touched no input source file — a pure `.astro`/`.svelte` source change — carries `source_files: []`; an entry that edited a writer page or composition names those files, and the handoff validator refuses every other shape. Write the literals in the raw form they take in the source you edited; never escape them per surface. The checker matches every literal against both the raw and the entity-decoded view of every listed file. For `applied_content`, one member of `present` must equal `applied_text` verbatim, and `absent` must be non-empty for both applied dispositions; both are refused at parse rather than trusted.
 
 No `absent` literal may be a substring of any `present` literal of the same entry, and no member of `paths`, `present`, or `absent` may be empty or whitespace-only. Both are refused at parse. The substring rule matters when the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — because the bare replaced text survives inside the correct edit and would refuse it on every re-run. Widen the `absent` literal with enough surrounding source that it cannot survive the edit, or route the entry to `needs_operator` under the no-derivable-anchor rule in Step 3.
 

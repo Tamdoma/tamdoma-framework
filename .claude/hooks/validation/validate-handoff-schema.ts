@@ -1148,7 +1148,45 @@ function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   }
   validateBatchOutputs(h, errors);
   validateBusinessPaths(h, errors);
+  validateEditEvidence(h, errors);
   validateAmendDecisions(h, errors);
+}
+
+// edit_evidence.source_files (page-data-build-entry): a targeted apply round
+// names the input source files its edits derive from (writer pages,
+// composition files) so a derived page-data round cannot close with
+// untraceable provenance. When outputs.edit_evidence is present, every entry
+// carries source_files as an array of non-empty repo-relative forward-slash
+// paths: no leading slash, no parent traversal, no backslashes. Shape
+// validation only; path existence is not checked here.
+function validateEditEvidence(h: HandoffObject, errors: string[]): void {
+  const evidence: unknown = h.outputs?.edit_evidence;
+  if (evidence === undefined) {
+    return;
+  }
+  const entries: unknown[] = Array.isArray(evidence) ? evidence : [evidence];
+  entries.forEach((entry: unknown, index: number): void => {
+    const label = `outputs.edit_evidence[${index}]`;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      errors.push(`handoff-edit-evidence-invalid: ${label} must be an object carrying source_files`);
+      return;
+    }
+    const sourceFiles: unknown = (entry as Record<string, unknown>).source_files;
+    if (!Array.isArray(sourceFiles)) {
+      errors.push(`handoff-edit-evidence-invalid: ${label}.source_files must be an array of repo-relative forward-slash source paths`);
+      return;
+    }
+    sourceFiles.forEach((file: unknown, fileIndex: number): void => {
+      const fileLabel = `${label}.source_files[${fileIndex}]`;
+      if (typeof file !== 'string' || file.trim() === '') {
+        errors.push(`handoff-edit-evidence-invalid: ${fileLabel} must be a non-empty string`);
+        return;
+      }
+      if (file.startsWith('/') || file.includes('\\') || file.split('/').includes('..')) {
+        errors.push(`handoff-edit-evidence-invalid: ${fileLabel} must be a repo-relative forward-slash path without parent traversal: ${file}`);
+      }
+    });
+  });
 }
 
 // Amend items carry the operator's quoted decision; a blank words or date
