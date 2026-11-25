@@ -1956,7 +1956,8 @@ const STATE_CONTRAST_KEY = "Symbol.for('tamdoma.pageMeasure.stateContrast')";
 // D6: closed (every details closed) is index -1; index i opens the i-th
 // details.site-menu or details.site-nav-group in document order with its
 // ancestor details. Targets are the visible a[href], button and summary in
-// scope: the whole page when closed, the opened details otherwise.
+// scope: the whole page when closed, the opened details otherwise. Targets
+// inside a closed details fail checkVisibility and wait for their open state.
 const EXPR_STATE_CONTRAST_MENUS = `JSON.stringify(document.querySelectorAll('details.site-menu, details.site-nav-group').length)`;
 const EXPR_STATE_CONTRAST_OPEN = (index) => `(async () => {
   ${JS_TEXT_STYLE_HELPERS}
@@ -1965,7 +1966,7 @@ const EXPR_STATE_CONTRAST_OPEN = (index) => `(async () => {
   for (let d = menu; d !== null; d = d.parentElement === null ? null : d.parentElement.closest('details')) d.open = true;
   ${JS_SETTLE_BODY}
   const scope = menu === null ? document.documentElement : menu;
-  const targets = [...scope.querySelectorAll('a[href], button, summary')].filter((e) => visible(e, getComputedStyle(e)));
+  const targets = [...scope.querySelectorAll('a[href], button, summary')].filter((e) => e.checkVisibility({ checkVisibilityCSS: true }) && visible(e, getComputedStyle(e)));
   window[${STATE_CONTRAST_KEY}] = { scope, targets, seen: new WeakSet() };
   return JSON.stringify({ menu: menu === null ? 'closed' : selectorFor(menu), targets: targets.length });
 })()`;
