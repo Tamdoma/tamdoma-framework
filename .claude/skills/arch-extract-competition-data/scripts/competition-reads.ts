@@ -408,26 +408,26 @@ export const savedReads = (run: string, plan: ReadsPlan): SavedRead[] =>
 export function buildReport(plan: ReadsPlan, saved: readonly SavedRead[], stop: Stop | null, built: string): ReadsReport {
   const byId = new Map(saved.map((read: SavedRead) => [read.id, read]));
   const done = plan.reads.flatMap((read: PlannedRead) => {
-    const entry = byId.get(read.id);
-    return entry === undefined ? [] : [entry];
+    const savedRead = byId.get(read.id);
+    return savedRead === undefined ? [] : [{ read, savedRead }];
   });
   const skipped = plan.reads.filter((read: PlannedRead) => !byId.has(read.id));
   return {
     kind: plan.kind,
     built,
     planned: plan.reads.length,
-    ok: done.filter((read: SavedRead) => read.status === 'ok').length,
-    failed: done.filter((read: SavedRead) => read.status === 'failed').length,
+    ok: done.filter(({ savedRead }) => savedRead.status === 'ok').length,
+    failed: done.filter(({ savedRead }) => savedRead.status === 'failed').length,
     skipped: skipped.length,
     unread: plan.unread.length,
     stop,
     skipped_pages: pageCounts(skipped),
     unread_pages: pageCounts(plan.unread),
-    reads: done.map((read: SavedRead) => ({
-      id: read.id,
-      file: `reads/${read.id}.yaml`,
-      status: read.status,
-      ...(read.failure === undefined ? {} : { failure: read.failure }),
+    reads: done.map(({ read, savedRead }) => ({
+      id: savedRead.id,
+      file: `reads/${savedRead.id}.yaml`,
+      status: savedRead.status,
+      ...(savedRead.failure === undefined ? {} : { failure: savedRead.failure }),
       pages: read.pages
     }))
   };
