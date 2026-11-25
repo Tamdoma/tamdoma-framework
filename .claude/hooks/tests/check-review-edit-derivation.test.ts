@@ -441,7 +441,7 @@ describe('fail-mixed-outcomes: one member\'s failure never masks the selected me
     expect(res.status).toBe(1);
     const out = res.stdout + '\n' + res.stderr;
     // the scalar blank intro stays a finding carrying the member's file:line
-    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY \S*beta\.md:\d+ /m);
+    expect(out).toMatch(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY \S*beta\.md:\d+ types shown:intro$/m);
     // exactly one SECTION_FIELD_EMPTY for beta — the blank collection items
     // produces no finding because check mode loads no component map
     const betaEmptyFindings = out.match(/^REVIEW_EDIT_FINDING binding_drift beta SECTION_FIELD_EMPTY /gm) ?? [];

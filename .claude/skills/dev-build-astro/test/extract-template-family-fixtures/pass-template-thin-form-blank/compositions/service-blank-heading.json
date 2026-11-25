@@ -1,0 +1,26 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "service",
+  "pages": ["service-a"],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-features",
+        "shape": "list-items",
+        "content_mapping": "types",
+        "binding": {
+          "consumer_id": "types",
+          "sources": ["types"],
+          "component": "comp-features",
+          "props": {
+            "heading": { "literal": "" },
+            "intro": { "literal": "Pest types we treat across Harrison homes." },
+            "items": { "ref": "types" }
+          },
+          "shown": ["heading", "intro", "items"]
+        }
+      }
+    ]
+  }
+}

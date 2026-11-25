@@ -352,15 +352,12 @@ function checkLanding(root: string): SpawnSyncReturns<string> {
   ], { cwd: root, encoding: 'utf8' });
 }
 
-// Blanks the benefits collection in the landing corpus data. The blank
-// passes today only through collection coverage over the entry's body copy,
-// so this pair is the razor for the thin rule: after the coverage deletion
-// it passes only through the declared thin form.
-function blankBenefitsItems(root: string): void {
+function blankBenefitsProp(root: string, prop: 'heading' | 'items'): void {
   const file = join(root, 'data/landing.json');
-  const page = JSON.parse(readFileSync(file, 'utf8'));
-  const benefits = page.sections.benefits;
-  delete benefits.items;
+  const page = JSON.parse(readFileSync(file, 'utf8')) as {
+    sections: { benefits: { heading?: string; items?: { title: string; description: string }[] } };
+  };
+  delete page.sections.benefits[prop];
   writeFileSync(file, JSON.stringify(page, null, 2));
 }
 
@@ -376,7 +373,7 @@ describe('check-extracted-entries: blank collection props follow the declared th
     const root = scratch();
     try {
       cpSync(LANDING_FULL, root, { recursive: true });
-      blankBenefitsItems(root);
+      blankBenefitsProp(root, 'items');
       declareThinForm(root, 'comp-section-benefits');
       const res = checkLanding(root);
       expect(res.stdout).not.toMatch(/blank-shown items/);
@@ -390,10 +387,26 @@ describe('check-extracted-entries: blank collection props follow the declared th
     const root = scratch();
     try {
       cpSync(LANDING_FULL, root, { recursive: true });
-      blankBenefitsItems(root);
+      blankBenefitsProp(root, 'items');
       const res = checkLanding(root);
       expect(res.status).toBe(1);
       expect(res.stdout).toMatch(/blank-shown items/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('a blank heading fails when the component declares thin_form', () => {
+    const root: string = scratch();
+    try {
+      cpSync(LANDING_FULL, root, { recursive: true });
+      blankBenefitsProp(root, 'heading');
+      blankBenefitsProp(root, 'items');
+      declareThinForm(root, 'comp-section-benefits');
+      const res: SpawnSyncReturns<string> = checkLanding(root);
+      expect(res.status, res.stdout + res.stderr).toBe(1);
+      expect(res.stdout).toMatch(/^landing-page benefits blank-shown heading dev-extract-batch$/m);
+      expect(res.stdout).not.toMatch(/^landing-page benefits blank-shown items /m);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
