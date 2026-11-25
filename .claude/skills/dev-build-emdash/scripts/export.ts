@@ -125,6 +125,7 @@ export function computeWrittenPaths(projectPath: string): string[] {
     path.join("src", "components", "MobileNav.astro"),
     path.join("src", "components", "Footer.astro"),
     path.join("src", "emdash", "adapters.ts"),
+    path.join("src", "emdash", "cache-provider.ts"),
     path.join("src", "emdash", "local-dev.ts"),
     path.join("src", "emdash", "schema-slug.ts"),
     path.join("src", "emdash", "sitemap-builder.ts"),
