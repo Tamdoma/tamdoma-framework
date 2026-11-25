@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Plan one Google read per page head term of a local business, each at its office place. The plan takes the main office's home read first. Then, office by office, it takes each office's city page and its first `read_services_per_office` services. The rest are listed as unread with reason `service_limit` (a service past the cap) or `hub_term` (a service hub page with no planned read).
+Plan one Google read per page head term of a local business, each at its office place. The plan takes the main office's home read first. Then, office by office, it takes each office's city page and the first `read_services_per_office` services with a `city/<city>/<service>` page in `phrases.yaml`. Only office service pages past that cap are listed as `service_limit`. A service hub page with no matching planned read is listed as `hub_term`.
 
 ## Procedure
 

@@ -22,6 +22,7 @@ import {
   isRoute,
   pinHeadTerms,
   planMainKeywordPins,
+  planOfficePages,
   planPins,
   readOverrides,
   readPhrases,
@@ -58,10 +59,16 @@ if (import.meta.main) {
         ? null
         : { file: overridesFile, overrides: headTerms === undefined ? readOverrides(overridesFile) : pinHeadTerms(readOverrides(overridesFile), args.office!, headTerms, built) };
     const mainPins = pinned === null ? [] : planMainKeywordPins(pinned.overrides, pinned.file, built, business);
+    const officePages = pinned === null ? undefined : planOfficePages(pinned.overrides, pinned.file, built, business);
     const plan =
       pinned === null
         ? built
-        : { ...built, pins: planPins(pinned.overrides, pinned.file, built, business), ...(mainPins.length === 0 ? {} : { main_keyword_pins: mainPins }) };
+        : {
+            ...built,
+            pins: planPins(pinned.overrides, pinned.file, built, business),
+            ...(mainPins.length === 0 ? {} : { main_keyword_pins: mainPins }),
+            ...(officePages === undefined ? {} : { office_pages: officePages })
+          };
     const tasks = ideasTasks(plan, settings);
     if (pinned !== null && headTerms !== undefined) {
       mkdirSync(path.dirname(pinned.file), { recursive: true });

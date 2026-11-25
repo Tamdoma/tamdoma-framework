@@ -501,8 +501,9 @@ type Plan = {
   geo_areas: PlanGeo[];
   pins: Pin[];
   main_keyword_pins?: ServiceTerm[];
+  office_pages?: string[];
 };
-type Overrides = { pins: Record<string, Record<string, string>>; main_keyword?: Record<string, string> };
+type Overrides = { pins: Record<string, Record<string, string>>; main_keyword?: Record<string, string>; office_pages?: string[] };
 type IdeasTask = { keywords: string[]; location_code: number; language_code: string };
 type Candidates = { terms: string[] };
 type Groups = { assignments: Record<string, string[]>; unfit: { term: string; reason: string }[]; provider?: Record<string, string[]> };
@@ -1068,6 +1069,51 @@ const writeJson = (file: string, value: object): string => {
   fs.writeFileSync(file, JSON.stringify(value), 'utf8');
   return file;
 };
+
+// ---------- office-pages-list: Buffalo replays whose overrides.yaml lists the services that get office pages ----------
+
+// Two replays over one deliverable folder: no-key ({pins: {}}) then listed ({pins: {}, office_pages: picks}).
+// picks is [pastCap, withinCap]: the first service ranked past read_services_per_office at the first office that has one,
+// then the first-ranked service of that office. Offices drop no service (office_pages filters pages only), so the
+// cap slice is always full: exactly one pair of ranks works, but the picks stay derived so a fixture change fails the
+// guards instead of hard-coding slugs.
+type OfficePagesCase = { deliverable: string; noKey: Built; listed: Built; picks: string[]; pastCap: string; withinCap: string; cities: string[] };
+const officePagesCase: { run: Promise<OfficePagesCase> | null } = { run: null };
+
+function officePagesDeliverable(): Promise<OfficePagesCase> {
+  officePagesCase.run = officePagesCase.run ?? officePagesCaseOnce();
+  return officePagesCase.run;
+}
+
+async function officePagesCaseOnce(): Promise<OfficePagesCase> {
+  const deliverable = tempDir('office-pages');
+  writeJson(overridesOf(deliverable), { pins: {} });
+  const noKey = await fullRun(deliverable);
+  const cap = kwSettings().read_services_per_office.value;
+  const office = noKey.phrases.offices.find((entry: OfficePhrases) => entry.services.length > cap)!;
+  expect(office, 'some office ranks a service past the read cap').toBeDefined();
+  const pastCap = office.services[cap]!.service;
+  const withinCap = office.services[0]!.service;
+  const picks = [pastCap, withinCap];
+  expect(office.services.slice(0, cap).map((service: ServicePhrase) => service.service), `${pastCap} ranked past the cap`).not.toContain(pastCap);
+  writeJson(overridesOf(deliverable), { pins: {}, office_pages: picks });
+  const listed = await fullRun(deliverable);
+  const cities = unique(noKey.phrases.offices.map((entry: OfficePhrases) => slug(entry.read_place.split(',')[0]!)));
+  return { deliverable, noKey, listed, picks, pastCap, withinCap, cities };
+}
+
+// `plan.yaml` or `phrases.yaml` minus the key under comparison.
+function stripPlanKey(plan: Plan): Omit<Plan, 'office_pages'> {
+  const { office_pages, ...rest } = plan;
+  void office_pages;
+  return rest;
+}
+
+function stripPhrasesPages(phrases: Phrases): Omit<Phrases, 'pages'> {
+  const { pages, ...rest } = phrases;
+  void pages;
+  return rest;
+}
 
 describe('stage 2: phrases', () => {
   test('stages.json lists the phrases stage as real (criterion 9)', () => {
@@ -2064,6 +2110,105 @@ describe('stage 2: phrases', () => {
     }
   });
 
+  test('[opl-c1] office_pages lists the services that get office pages: plan.yaml carries the list, city/<city>/<service> pages exist for exactly the two picks in all three cities, and hubs, landings, offices[] and main_keywords equal the no-key replay (office-pages-list criterion 1)', async () => {
+    const { noKey, listed, picks, pastCap, withinCap, cities } = await officePagesDeliverable();
+    expect(listed.plan.office_pages, 'plan.yaml carries the list in overrides order').toEqual(picks);
+    expect(picks).toEqual([pastCap, withinCap]);
+    expect(stripPlanKey(listed.plan), 'plan.yaml is otherwise the no-key plan').toEqual(stripPlanKey(noKey.plan));
+    expect(stripPhrasesPages(listed.phrases), 'hubs, landings, offices[].services and main_keywords equal the no-key replay').toEqual(stripPhrasesPages(noKey.phrases));
+    const expected = noKey.phrases.pages.filter((page: Page) => !/^city\/[^/]+\/[^/]+$/.test(page.page) || picks.includes(page.page.split('/')[2]!));
+    expect(listed.phrases.pages, 'pages are the no-key pages minus the unlisted office pages').toEqual(expected);
+    expect(listed.phrases.pages.filter((page: Page) => page.page.startsWith('service/')).length, 'every service keeps its hub').toBe(12);
+    expect(listed.phrases.pages.filter((page: Page) => /^city\/[^/]+$/.test(page.page)).length, 'every office city keeps its landing').toBe(cities.length);
+    const mine = (service: string): string[] => cities.map((city: string) => `city/${city}/${service}`).sort();
+    const officeServiceKeys = listed.phrases.pages.map((page: Page) => page.page).filter((key: string) => /^city\/[^/]+\/[^/]+$/.test(key));
+    expect(officeServiceKeys.sort(), 'exactly the two picks in every city').toEqual([...mine(picks[0]!), ...mine(picks[1]!)].sort());
+  });
+
+  test('[opl-c3] office_pages: [] writes no office service page and keeps every hub and landing, and plan.yaml holds the empty list (office-pages-list criterion 3)', async () => {
+    const deliverable = tempDir('office-pages-empty');
+    writeJson(overridesOf(deliverable), { pins: {}, office_pages: [] });
+    const built = await fullRun(deliverable);
+    expect(built.plan.office_pages, 'the empty list is present in plan.yaml, never omitted').toEqual([]);
+    expect(built.phrases.pages.filter((page: Page) => /^city\/[^/]+\/[^/]+$/.test(page.page)), 'no office service page').toEqual([]);
+    expect(built.phrases.pages.filter((page: Page) => page.page.startsWith('service/')).length, 'every hub survives').toBe(12);
+    expect(built.phrases.pages.filter((page: Page) => /^city\/[^/]+$/.test(page.page)).length, 'every landing survives').toBe(3);
+  });
+
+  test('[opl-c5] a targeted office run merged without --head-terms leaves the office pages the listed subset (office-pages-list criterion 5)', async () => {
+    const { deliverable, noKey, picks } = await officePagesDeliverable();
+    const base = readYaml<Phrases>(path.join(deliverable, 'phrases.yaml'));
+    expect(base.pages.some((page: Page) => /^city\/[^/]+\/[^/]+$/.test(page.page)), 'the full run already filtered office pages').toBe(true);
+    const office = 'niagara-falls-ny';
+    const city = slug(OFFICE_CITY[office]!);
+    const owned = (page: string): boolean => page === `city/${city}` || page.startsWith(`city/${city}/`);
+    expect(base.pages.filter((page: Page) => owned(page.page)), 'the base subset the merge must reproduce').toEqual(
+      noKey.phrases.pages.filter((page: Page) => owned(page.page) && (!/^city\/[^/]+\/[^/]+$/.test(page.page) || picks.includes(page.page.split('/')[2]!)))
+    );
+
+    const targeted = await targetedRun(deliverable, office, null);
+    const merged = kw('merge-office.ts', ['--phrases', path.join(deliverable, 'phrases.yaml'), '--office', office, '--entries', path.join(targeted.built.out, 'phrases.yaml')]);
+    expect(merged.status, merged.stderr).toBe(0);
+    const after = readYaml<Phrases>(path.join(deliverable, 'phrases.yaml'));
+    expect(after.pages.filter((page: Page) => owned(page.page)), 'the merged office pages are the listed subset, in base order').toEqual(base.pages.filter((page: Page) => owned(page.page)));
+  });
+
+  test('[opl-c7] office_pages refusals: a non-offering entry, a repeated entry, and any present list on a one-city business exit 1 naming the entry or key and write nothing (office-pages-list criterion 7)', async () => {
+    const lists = await saveLists();
+    const out = tempDir('opl-refusal');
+
+    // (a) an entry that is not a plan offering, on a full run and on a targeted --head-terms run.
+    const staleOverrides = writeJson(path.join(tempDir('opl-stale'), 'overrides.yaml'), { pins: {}, office_pages: ['termites'] });
+    const staleBytes = fs.readFileSync(staleOverrides, 'utf8');
+    const stale = plan(CASES.buffalo.business, 'local', lists, ['--overrides', staleOverrides]);
+    expect(fs.existsSync(path.join(stale.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
+    expect(fs.readFileSync(staleOverrides, 'utf8'), 'overrides.yaml unchanged').toBe(staleBytes);
+    expect(stale.run.status, stale.run.stderr).toBe(1);
+    expect(stale.run.stderr).toContain('OVERRIDE_STALE');
+    expect(stale.run.stderr).toContain('termites');
+
+    const office = 'sanborn-ny';
+    const headTerms = writeJson(path.join(tempDir('opl-pins'), 'head-terms.yaml'), { wasps: 'wasp removal pin' });
+    const targeted = kw('plan-keywords.ts', [
+      '--business', CASES.buffalo.business, '--route', 'local', '--serp-list', lists.serp, '--ads-list', lists.ads, '--out', out, '--office', office,
+      '--overrides', staleOverrides, '--head-terms', headTerms
+    ]);
+    expect(fs.existsSync(path.join(out, 'plan.yaml')), 'no plan.yaml written on the targeted refusal').toBe(false);
+    expect(fs.readFileSync(staleOverrides, 'utf8'), 'the --head-terms merge never reaches overrides.yaml').toBe(staleBytes);
+    expect(targeted.status, targeted.stderr).toBe(1);
+    expect(targeted.stderr).toContain('OVERRIDE_STALE');
+    expect(targeted.stderr).toContain('termites');
+
+    // (b) a repeated entry.
+    const repeated = writeJson(path.join(tempDir('opl-repeat'), 'overrides.yaml'), { pins: {}, office_pages: ['ants', 'mice', 'ants'] });
+    const dup = plan(CASES.buffalo.business, 'local', lists, ['--overrides', repeated]);
+    expect(fs.existsSync(path.join(dup.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
+    expect(dup.run.status, dup.run.stderr).toBe(1);
+    expect(dup.run.stderr).toContain('OFFICE_PAGES_REFUSED');
+    expect(dup.run.stderr).toContain('ants');
+
+    // (c) one office, one city: any present list refuses.
+    const oneOverrides = writeJson(path.join(tempDir('opl-one'), 'overrides.yaml'), { pins: {}, office_pages: ['ants'] });
+    const oneCity = plan(oneOfficeBusiness('buffalo-ny'), 'local', lists, ['--overrides', oneOverrides]);
+    expect(fs.existsSync(path.join(oneCity.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
+    expect(oneCity.run.status, oneCity.run.stderr).toBe(1);
+    expect(oneCity.run.stderr).toContain('OFFICE_PAGES_REFUSED');
+    expect(oneCity.run.stderr).toContain('office_pages');
+    expect(oneCity.run.stderr).toContain('one office city');
+
+    // (d) two offices in one city, empty list included.
+    const sameCityBusiness = oneOfficeBusiness('buffalo-ny');
+    const profilesFile = path.join(sameCityBusiness, 'facts', 'gbp-profiles.yaml');
+    const profiles = readYaml<GbpProfiles>(profilesFile);
+    fs.writeFileSync(profilesFile, dump({ ...profiles, offices: [...profiles.offices, { ...profiles.offices[0]!, name: 'buffalo-second' }] }), 'utf8');
+    const emptyOverrides = writeJson(path.join(tempDir('opl-empty'), 'overrides.yaml'), { pins: {}, office_pages: [] });
+    const twoOneCity = plan(sameCityBusiness, 'local', lists, ['--overrides', emptyOverrides]);
+    expect(fs.existsSync(path.join(twoOneCity.out, 'plan.yaml')), 'no plan.yaml written').toBe(false);
+    expect(twoOneCity.run.status, twoOneCity.run.stderr).toBe(1);
+    expect(twoOneCity.run.stderr).toContain('OFFICE_PAGES_REFUSED');
+    expect(twoOneCity.run.stderr).toContain('one office city');
+  });
+
   test('[omk-c3] the committed Buffalo phrases.yaml is the current build of the recorded run and carries main_keywords', async () => {
     const committed = readYaml<Phrases>(recorded('buffalo', 'phrases.yaml'));
     expect(committed.main_keywords, 'regenerated with main_keywords').toBeDefined();
@@ -2269,6 +2414,23 @@ describe('stage 3: reads', () => {
     expect(pagesBy('hub_term')).toEqual(hubs.filter((hub: Page) => !shared.includes(hub)).map((hub: Page) => hub.page).sort());
     expect(pagesBy('hub_term'), 'service/ticks reads "tick exterminator", not the Buffalo ticks term').toContain('service/ticks');
     expect(plan.unread.length, 'every unread entry has a reason').toBe(plan.unread.filter((entry: UnreadRead) => ['service_limit', 'hub_term'].includes(entry.reason)).length);
+  });
+
+  test('[opl-c4] plan-reads plans a read for each listed office page, the past-cap pick included, and nothing for an unlisted office page in reads, unread or report unread_pages (office-pages-list criterion 4)', async () => {
+    const { listed, picks, cities } = await officePagesDeliverable();
+    const phrasesFile = writeJson(path.join(tempDir('opl-phrases'), 'phrases.yaml'), listed.phrases);
+    const { run: runDir, plan } = planRun(phrasesFile, 'city');
+    const officeService = (key: string): boolean => /^city\/[^/]+\/[^/]+$/.test(key);
+    const readPages = unique(plan.reads.flatMap((read: PlannedRead) => read.pages).filter(officeService));
+    const expected = picks.flatMap((service: string) => cities.map((city: string) => `city/${city}/${service}`));
+    for (const page of expected) expect(readPages, `${page} is read`).toContain(page);
+    expect(plan.unread.flatMap((entry: UnreadRead) => entry.pages).filter(officeService), 'no listed office page is unread; unlisted services plan no unread entry at all').toEqual([]);
+    expect(unique([...readPages, ...plan.unread.flatMap((entry: UnreadRead) => entry.pages).filter(officeService)]).sort(), 'the only office service keys anywhere are the listed subset').toEqual(expected.sort());
+
+    const reported = cr('report-reads.ts', ['--run', runDir]);
+    expect(reported.status, reported.stderr).toBe(0);
+    const report = readYaml<ReadsReport>(path.join(runDir, 'report.yaml'));
+    expect(Object.keys(report.unread_pages).filter(officeService), 'report unread_pages holds no office service key').toEqual([]);
   });
 
   test('Buffalo recorded run: every planned read saved ok with pages 1 and 2, one title per result and paths under the 200-character cut with one over 80; office boundary gaps 240-300 s inside a sitting; one search per batch (criterion 3)', async () => {
@@ -2976,6 +3138,48 @@ describe('stage 4: IA tree and plan', () => {
     expect(selection.suggestions_due, 'the added page is read: beta bees is due a suggestion from the beta ants read').toContainEqual({ office: 'beta-ny', service: 'bees', read: betaAnts, why: ['unsure'] });
     expect(selection.unread).toContainEqual({ page: 'city/alpha/bees', reason: 'missing' });
     expect(selection.unread.some((row) => row.page === 'city/beta/bees'), 'the added page is not unread').toBe(false);
+  });
+
+  test('[opl-c6] check-page-plan accepts the derived IA covering exactly the filtered pages and refuses a route holding an unlisted office page key with PAGE_KEY_UNKNOWN (office-pages-list criterion 6)', async () => {
+    const { listed, picks, cities } = await officePagesDeliverable();
+    const phrasesFile = writeJson(path.join(tempDir('opl-ia-phrases'), 'phrases.yaml'), listed.phrases);
+    const inputs: IaInputs = { phrases: phrasesFile, competition: readRun('buffalo'), marks: path.join(iaRun('buffalo'), 'competitors.yaml'), business: CASES.buffalo.business };
+    const isOfficeService = (key: string): boolean => /^city\/[^/]+\/[^/]+$/.test(key);
+    const unlisted = [...new Set(cities.flatMap((city: string) =>
+      readYaml<Phrases>(phrasesOf('buffalo')).pages.map((page: Page) => page.page).filter((key: string) => isOfficeService(key) && key.startsWith(`city/${city}/`) && !picks.includes(key.split('/')[2]!))
+    ))];
+    expect(unlisted.length, 'the fixture drops office pages').toBeGreaterThan(0);
+
+    // The derived IA: the recorded Buffalo run minus every city_service route whose page is unlisted. Every recorded
+    // city_service entry is single-service (verified in the fixture census), so dropped entries own only dropped pages.
+    const base = readYaml<PagePlan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const dropped = base.routes.filter((entry: PlanEntry) => (entry.pages ?? []).some((page: string) => unlisted.includes(page))).map((entry: PlanEntry) => entry.route);
+    for (const route of dropped) {
+      const entry = base.routes.find((candidate: PlanEntry) => candidate.route === route)!;
+      expect(entry.page_role, `${route} drops only city_service entries`).toBe('city_service');
+      expect(entry.services?.length, `${route} is single-service`).toBe(1);
+    }
+    const writeDerived = (label: string, keep: string[]): string => {
+      const dir = tempDir(`opl-ia-${label}`);
+      fs.copyFileSync(path.join(iaRun('buffalo'), 'navigation.md'), path.join(dir, 'navigation.md'));
+      const dropNow = dropped.filter((route: string) => !keep.includes(route));
+      fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump({ routes: base.routes.filter((entry: PlanEntry) => !dropNow.includes(entry.route)) }));
+      const tree = fs.readFileSync(path.join(iaRun('buffalo'), 'ia.md'), 'utf8').split('\n');
+      fs.writeFileSync(path.join(dir, 'ia.md'), tree.filter((line: string) => !dropNow.some((route: string) => line.includes(`| ${route} |`))).join('\n'));
+      stampPlanIn(dir, inputs.phrases);
+      return dir;
+    };
+
+    const accepted = writeDerived('accept', []);
+    const passing = checkPlan(accepted, inputs);
+    expect(passing.status, `an IA covering exactly the filtered pages passes:\n${passing.stderr}`).toBe(0);
+
+    const kept = dropped[0]!;
+    const refusedDir = writeDerived('refuse', [kept]);
+    const refused = checkPlan(refusedDir, inputs);
+    expect(refused.status, refused.stderr).toBe(1);
+    expect(refused.stderr).toContain('PAGE_KEY_UNKNOWN');
+    expect(refused.stderr).toContain(kept);
   });
 
   test('[ia-c3] a refused city keeps the pair whatever the other city says; a city-phrase refusal needs both reads (criterion 3)', () => {
