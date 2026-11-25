@@ -704,7 +704,21 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
 // and stays current while the check that granted complete passes on disk:
 // every recorded artifact exists non-empty and checkPageEvidence reads the
 // live page and evidence bytes clean. input_revision still matches, so a
-// brief edit voids the record either way.
+// brief edit voids the record either way. The derived rule applies only to
+// records the evidence check actually granted: the recording worker proves
+// that by hashing the evidence file into artifact_revision, which only the
+// write-satellite-batch evaluator pins — a non-satellite completion of the
+// same manifest unit keeps byte equality for every key.
+const readBytesSoft = (declared: string): Buffer | null => {
+  try {
+    return fileBytes(declared);
+  } catch {
+    // Unreadable for any reason (a directory in the file's place, a dead
+    // symlink) is unreadable, never an abort of the whole status read.
+    return null;
+  }
+};
+
 const revisionsMatch = (
   record: StoredUnitOutcome,
   manifestUnit: Record<string, unknown> | undefined,
@@ -712,21 +726,24 @@ const revisionsMatch = (
   manifestDir: string,
   bytesFor?: (declared: string) => Buffer | null,
 ): boolean => {
+  const evidenceKey = manifestUnit !== undefined && hasPageUnitFields(manifestUnit)
+    ? String(manifestUnit.evidence_path) : null;
+  const artifactKeys = Object.keys(record.artifact_revision);
   const derivedPageCurrency = record.disposition === 'complete'
-    && record.kind === 'ordinary'
-    && manifestUnit !== undefined
-    && hasPageUnitFields(manifestUnit);
+    && (record.kind === 'ordinary' || record.kind === 'satellite-update')
+    && evidenceKey !== null
+    && artifactKeys.includes(evidenceKey);
   if (!derivedPageCurrency) {
     for (const [declared, hash] of Object.entries(record.artifact_revision)) {
       const bytes = fileBytes(declared);
       if (bytes === null || sha256Hex(bytes) !== hash) return false;
     }
   } else {
-    const evidencePath = String(manifestUnit.evidence_path);
+    const evidencePath = evidenceKey as string;
     const { unitSlug } = require('../libraries/page-evidence') as PageEvidenceLibrary;
-    const slug = unitSlug(manifestUnit);
+    const slug = unitSlug(manifestUnit as Record<string, unknown>);
     const unitPath = unitPathOf(manifestUnit, manifest ?? {}, manifestDir);
-    const pageBytes = unitPath === null ? null : fileBytes(unitPath);
+    const pageBytes = unitPath === null ? null : readBytesSoft(unitPath);
     const bodySha256 = ((): string | null => {
       if (pageBytes === null) return null;
       const { parseMarkdownDocument } = require('../../write-satellite-content/scripts/content-weaver-contract') as typeof import('../../write-satellite-content/scripts/content-weaver-contract');
@@ -742,10 +759,23 @@ const revisionsMatch = (
     const pageEvidence = {
       slug: slug as string,
       evidencePath,
-      evidenceBytes: fileBytes(evidencePath),
+      evidenceBytes: readBytesSoft(evidencePath),
       bodySha256,
     };
-    const check = domainCheck(record.kind, Object.keys(record.artifact_revision), null, pageEvidence);
+    // domainCheck requires a non-null artifactPath for satellite-update,
+    // mirroring evaluateUnits' unitPath ?? outputs[0] ?? null.
+    const artifactPath = record.kind === 'satellite-update'
+      ? unitPath ?? artifactKeys[0] ?? null
+      : null;
+    // Artifact reads are soft here too: a directory standing where a file
+    // was recorded reads as missing inside the check instead of throwing.
+    const check = domainCheck(
+      record.kind,
+      artifactKeys,
+      artifactPath,
+      pageEvidence,
+      new Map(artifactKeys.map((declared) => [declared, readBytesSoft(declared)])),
+    );
     if (!check.ok) return false;
   }
   let rendered: ParsedReview | null = null;
