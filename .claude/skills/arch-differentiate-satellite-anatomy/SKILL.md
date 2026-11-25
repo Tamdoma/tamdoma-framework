@@ -45,7 +45,7 @@ inputs:
       description: "Recorded slug for the contact page that the update path feeds; fresh plans leave it unset and the contact page uses slug 'contact'."
     - key: contact_pair
       type: object
-      description: "Field-profile/layout pair stamped on the contact page; defaults to the first vocabulary pair."
+      description: "Field-profile/layout pair stamped on the contact page. Defaults to the first drawable pair, whose profile has a message field."
 kit:
   quickref: kit/quickref.md
 libraries:
