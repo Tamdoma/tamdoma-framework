@@ -7,14 +7,13 @@ import {
 	readFileSync,
 	rmSync,
 	statSync,
-	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { dump } from "js-yaml";
 import { declaredFiles, parseSitePackage } from "../../_shared/libraries/site-design";
-import { repoRoot } from "../../_shared/libraries/repo-paths";
+import { resetRepoRootCache, setRepoRootOverride } from "../../_shared/libraries/repo-paths";
 import { evaluateAttempt, outcomesPath } from "../../_shared/scripts/unit-outcomes";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "log-outputs.ts");
@@ -111,23 +110,16 @@ test("a missing or unparseable manifest refuses non-zero and names the manifest 
 });
 
 test("a DONE log whose outputs are the script lines records the unit complete in the outcome store", () => {
-	const { tmp, networkRoot, siteRoot } = stageNetwork();
-	// The production path form (design-prep's spec emitter): site_root is the
-	// bare repo-relative network path. The fixture network is symlinked into
-	// the repo root so the written form resolves exactly as a live dispatch's.
-	const netRel = "seo-test-log-outputs-" + String(process.pid);
-	const link = join(repoRoot(), netRel);
-	symlinkSync(networkRoot, link);
+	const { tmp, networkRoot } = stageNetwork();
+	const netRel: string = relative(tmp, networkRoot);
 	try {
 		const specRel = netRel + "/00-network/homepage-design-specs/site-1.yaml";
 		mkdirSync(join(networkRoot, "00-network", "homepage-design-specs"), { recursive: true });
 		writeFileSync(join(networkRoot, "00-network", "homepage-design-specs", "site-1.yaml"), "unit: site\nsite_id: site-1\n");
-		const result = run([netRel + "/site-1"], repoRoot());
+		// Run from the fixture root with a bare repo-relative site_root.
+		const result = run([netRel + "/site-1"], tmp);
 		expect(result.status, result.stdout + result.stderr).toBe(0);
 		const lines = result.stdout.trim().split("\n");
-		// The written form is the bare repo-relative path resolveDeclaredPath
-		// joins to the repo root; the manifest output line and the manifest
-		// unit's resolved path are the same string, as in production.
 		expect(lines[0]).toBe(netRel + "/site-1/" + DESIGN_DIR + "/manifest.json");
 		const manifestPath = join(networkRoot, "00-network", "homepage-design-manifest.yaml");
 		writeFileSync(
@@ -182,6 +174,7 @@ test("a DONE log whose outputs are the script lines records the unit complete in
 				}) +
 				"---\n",
 		);
+		setRepoRootOverride(tmp);
 		const outcomes = evaluateAttempt(handoffPath, logPath);
 		expect(outcomes.length).toBe(1);
 		expect(outcomes[0]?.disposition).toBe("complete");
@@ -201,9 +194,7 @@ test("a DONE log whose outputs are the script lines records the unit complete in
 		expect(requests.length).toBe(1);
 		expect(requests[0]?.units["site-1"]?.disposition).toBe("complete");
 	} finally {
-		// force without recursive: removes the symlink when present, never
-		// follows it, and refuses a directory.
-		rmSync(link, { force: true });
+		resetRepoRootCache();
 		rmSync(tmp, { recursive: true, force: true });
 	}
 });
