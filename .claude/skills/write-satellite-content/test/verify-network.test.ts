@@ -34,6 +34,7 @@ import type { Payload } from '../../test-audit-satellite-network/scripts/audit-c
 import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { configHash, pagesHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { defaultDirection, writeDirection, writeDirectionForSite } from './direction-fixture';
+import { sealSkippedReview } from '../../../workflow/scripts/lib/skipped-review-seal';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -8630,6 +8631,7 @@ describe('provider-ranking chain', () => {
     const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
     expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
 
+    sealSkippedReview({ networkRoot: repo.artifact, label: 'verify-network-provider-ranking-chain', cwd: repo.root });
     const handoff = writeGateHandoff(repo);
     const verified = await runVerify(repo, handoff);
     expect(verified.code, 'verify: ' + verified.stderr + verified.stdout).toBe(0);

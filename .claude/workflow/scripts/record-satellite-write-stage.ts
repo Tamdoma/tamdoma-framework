@@ -44,6 +44,7 @@ import {
   type ConsumerPaths,
 } from './run-satellite-live-replay';
 import { parseChromeJson, sectionRoots } from '../../skills/_shared/libraries/chrome-copy';
+import { sealSkippedReview } from './lib/skipped-review-seal';
 
 const ROOT: string = path.resolve(__dirname, '../../..');
 export const FIXTURE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write');
@@ -345,6 +346,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
   runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'finalize-network');
   advanceOrdinary(consumer.root, 'content-finalize', 'content-review');
+  sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'write-stage-verify', cwd: consumer.root });
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
   const reviewDir: string = path.join(paths.controlRoot, 'content-verify');

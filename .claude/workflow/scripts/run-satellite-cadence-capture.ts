@@ -70,6 +70,7 @@ import type { UpdateCycle } from '../../workspaces/seo/satellite-network/lib/upd
 import { buildRecordFileHash, currentBuildInputHashes, writeBuildRecord } from '../../skills/_shared/libraries/build-record';
 import { treeHash } from '../../skills/_shared/libraries/tree-hash';
 import { sha256, stableJsonForHash } from '../../hooks/infrastructure/hash-canonical';
+import { sealSkippedReview } from './lib/skipped-review-seal';
 
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..');
 const BLUEPRINT = 'satellite-network-v2';
@@ -970,6 +971,9 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     advanceOrdinary(ctx.consumer.root, 'content-finalize', 'content-review');
   }
   if (atIndex <= 6) {
+    // The capture skips the live review for cost, so the seal stands in once
+    // per entry into the skip block (D11).
+    sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'cadence-capture-update', cwd: ctx.consumer.root });
     advanceOrdinary(ctx.consumer.root, 'content-review', 'content-verify');
   }
 

@@ -65,6 +65,7 @@ import {
   type BatchChunkSeams,
   type ConsumerPaths,
 } from './run-satellite-live-replay';
+import { sealSkippedReview } from './lib/skipped-review-seal';
 // Workspace and skill modules load lazily through ROOT: the test copies this
 // script into a scratch checkout where only workflow paths exist, so these
 // cannot be static imports.
@@ -826,6 +827,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
     '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
   ], consumer.root, 'enter baseline content-review');
+  await sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'weave-baseline', cwd: consumer.root });
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
   const baselineRound: VerifyRound = runVerifyRound(
     consumer, paths, 'content-verify-baseline', path.join(paths.artifactRoot, '08-review', 'baseline', 'repairs.json'),
@@ -871,6 +873,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
       '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
     ], consumer.root, 'enter chrome-only content-review');
   }
+  await sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'weave-verify', cwd: consumer.root });
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
   // Chrome units: deterministic defect the real verify must flag into the

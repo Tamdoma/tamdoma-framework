@@ -72,6 +72,7 @@ import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-
 import { reviewEnvelopePath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
 import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
+import { sealSkippedReview } from './lib/skipped-review-seal';
 
 // ---------------------------------------------------------------------------
 // Binding shapes
@@ -1442,6 +1443,7 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
 
   runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
   advanceOrdinary(ctx, 'content-finalize', 'content-review');
+  sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'update-replay-first-build', cwd: ctx.consumer.root });
   advanceOrdinary(ctx, 'content-review', 'content-verify');
 
   // Chromium is needed by the contrast measurement and review-prep
@@ -1776,6 +1778,7 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
     );
     runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
     advanceOrdinary(ctx, 'content-finalize', 'content-review');
+    sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'update-replay-update-' + tag, cwd: ctx.consumer.root });
     advanceOrdinary(ctx, 'content-review', 'content-verify');
     const install = runNpm(ctx, ['exec', '--', 'playwright', 'install', 'chromium'], {});
     if (install.code !== 0) {
