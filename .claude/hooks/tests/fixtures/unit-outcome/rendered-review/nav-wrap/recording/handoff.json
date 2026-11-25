@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/seo/satellite-network/u7-navwrap-net/",
-    "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md"
+    "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -31,6 +31,7 @@
         "path": "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json",
         "output_path": "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json",
         "spec_path": "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/capture/manifest.json",
+        "carry_path": null,
         "review_only": true
       }
     ]

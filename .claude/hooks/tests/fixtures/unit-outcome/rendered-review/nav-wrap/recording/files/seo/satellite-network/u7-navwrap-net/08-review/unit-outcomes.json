@@ -12,44 +12,44 @@
           "request_id": "sha256:1175df2d82c146d2c6d4a8bd4a1694c80433ad545c936dfb88662cb7745c2cca",
           "attempt_id": "unit-outcome-rendered-review-r1-b1",
           "artifact_revision": {
-            "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed",
-            "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed"
+            "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "1e64f284c3b2d5c86ed69700e9b4e61ee1aaf92927a36fb830cd2d13442f7415",
+            "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "1e64f284c3b2d5c86ed69700e9b4e61ee1aaf92927a36fb830cd2d13442f7415"
           },
-          "input_revision": "sha256:4ed713bda655e1ac88dfb257e7df516b4c7561e5cb29f74b5cab8b1927f686e5",
+          "input_revision": "sha256:32e8d335b921a752a55c9296b50c365c29418b6a44409b4086584b081d9bc4d6",
           "evidence": {
-            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md",
+            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
             "result": "done",
             "outputs": [
               "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
             ],
             "findings": [
-              "design: home header at 1024 — '.site-nav a, .cta' max-width:6rem (@media max-width:1100px) wraps all inline-bar labels and the CTA word-per-line"
+              "design: home / header at 1024 fails; .site-nav a, .cta under @media (max-width:1100px) max-width:6rem breaks inline-bar labels Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and CTA Book a Same Day Visit (3 lines)"
             ]
           },
-          "recorded_at": "2026-11-12T23:12:56.434Z",
-          "log_fingerprint": "e80885ad831dbbb58f8bdd873cdbe10c08348ab7230a2746adc815c8174d7ddf",
+          "recorded_at": "2026-11-25T01:38:20.007Z",
+          "log_fingerprint": "c026be5640e369b86ae61441112bd26b6350297badc83768f6d8ade9c6d32c60",
           "attempts": [
             {
               "kind": "rendered-review",
               "disposition": "complete",
               "attempt_id": "unit-outcome-rendered-review-r1-b1",
               "artifact_revision": {
-                "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed",
-                "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "d3bf171c03fdd0ea00efa19601fa43d559ecdc22a66a1fc1fd2071225e83a3ed"
+                "/seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "1e64f284c3b2d5c86ed69700e9b4e61ee1aaf92927a36fb830cd2d13442f7415",
+                "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json": "1e64f284c3b2d5c86ed69700e9b4e61ee1aaf92927a36fb830cd2d13442f7415"
               },
-              "input_revision": "sha256:4ed713bda655e1ac88dfb257e7df516b4c7561e5cb29f74b5cab8b1927f686e5",
+              "input_revision": "sha256:32e8d335b921a752a55c9296b50c365c29418b6a44409b4086584b081d9bc4d6",
               "evidence": {
-                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-13-unit-outcome-rendered-review-r1-b1.md",
+                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-11-25-unit-outcome-rendered-review-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "seo/satellite-network/u7-navwrap-net/u7-judge/08-review/site-review.json"
                 ],
                 "findings": [
-                  "design: home header at 1024 — '.site-nav a, .cta' max-width:6rem (@media max-width:1100px) wraps all inline-bar labels and the CTA word-per-line"
+                  "design: home / header at 1024 fails; .site-nav a, .cta under @media (max-width:1100px) max-width:6rem breaks inline-bar labels Emergency Drain Repairs (3 lines), Water Heater Installs (3 lines), Service Area Map (2 lines) and CTA Book a Same Day Visit (3 lines)"
                 ]
               },
-              "recorded_at": "2026-11-12T23:12:56.434Z",
-              "log_fingerprint": "e80885ad831dbbb58f8bdd873cdbe10c08348ab7230a2746adc815c8174d7ddf"
+              "recorded_at": "2026-11-25T01:38:20.007Z",
+              "log_fingerprint": "c026be5640e369b86ae61441112bd26b6350297badc83768f6d8ade9c6d32c60"
             }
           ]
         }

@@ -2,7 +2,7 @@
   "_schema_version": "1.0.0",
   "site_id": "u7-judge",
   "renderer_version": "0.4.0",
-  "site_url": "https://u7-judge.example/",
+  "site_url": "https://u7-judge.example",
   "dist_tree_hash": "92c46c535a319c8876c16541274dd560f6b894d353aa97d3f383cdfbbe32931b",
   "input_hashes": {
     "persona": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -16,7 +16,8 @@
     "images": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "variant_assignment": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "chrome": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "chrome_plan": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "chrome_plan": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "design": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "built_at": "2026-10-07T00:00:00.000Z"
 }
