@@ -130,7 +130,9 @@ afterAll((): void => {
 for (const route of ['default', 'build-verify', 'page-assembly-finalize']) {
   test('real gate list runs the full enabled set on direct ' + route, (): void => {
     runCompletion('direct-' + route, 'direct', route);
-    expect(runOrder()).toEqual(enabledScripts(route));
+    const launched: string[] = runOrder();
+    expect(launched).toEqual(enabledScripts(route));
+    expect(launched.filter((script: string): boolean => script === 'scripts/verify-thin-state.js')).toHaveLength(1);
   });
 }
 
