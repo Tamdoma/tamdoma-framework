@@ -74,11 +74,11 @@ const PHOTO_MAP = '.spec/shared/business/media/web/photo-map.json';
 // ---------------------------------------------------------------------------
 
 interface Scenario {
-  root: string;
-  spec: string;       // <root>/spec — passed as --spec-root
+  root: string;       // the repository root; `.spec` lives directly under it
   writer: string;     // <root>/writer
   compositions: string;
   project: string;    // <root>/project — the astro project
+  componentMap: string; // <root>/design/components/_component-map.json — outside the project, as component-build leaves it
 }
 
 interface ServiceMember { unitId: string; heading: string; content: string; route: string }
@@ -139,7 +139,7 @@ const compositionFor = (members: readonly ServiceMember[], alt: string): Record<
 async function makeScenario(members: ServiceMember[], alt: string): Promise<Scenario> {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'build-entry-'));
   tmpDirs.push(root);
-  const spec: string = path.join(root, 'spec');
+  const spec: string = root; // publisher contract: --spec-root is the repository root, .spec/shared/... beneath it
   const writer: string = path.join(root, 'writer');
   const compositions: string = path.join(root, 'compositions');
   const project: string = path.join(root, 'project');
@@ -248,7 +248,11 @@ async function makeScenario(members: ServiceMember[], alt: string): Promise<Scen
   writeFile(project, 'src/pages/index.astro', '<html><body><h1>home</h1></body></html>\n');
 
   // Component library map: extraction reads it for component resolution.
-  writeJson(project, 'component-library/_component-map.json', {
+  // It lives under the design deliverables dir, never inside the project —
+  // nothing in the real pipeline copies it there (component-build consumes
+  // it in place).
+  const componentMap: string = path.join(root, 'design', 'components', '_component-map.json');
+  writeJson(root, 'design/components/_component-map.json', {
     $schema: 'component-map-v1',
     components: {
       'comp-hero-service': { status: 'matched', astroComponent: 'HeroService.astro', source: 'variant', category: 'content' },
@@ -266,7 +270,7 @@ async function makeScenario(members: ServiceMember[], alt: string): Promise<Scen
   ], repoRoot);
   if (mapRun.code !== 0) throw new Error('fixture map command failed: ' + mapRun.stderr + mapRun.stdout);
 
-  return { root, spec, writer, compositions, project };
+  return { root, writer, compositions, project, componentMap };
 }
 
 const entryArgs = (s: Scenario): string[] => [
@@ -274,7 +278,7 @@ const entryArgs = (s: Scenario): string[] => [
   '--project', s.project,
   '--writer-content', s.writer,
   '--compositions', s.compositions,
-  '--spec-root', s.spec,
+  '--component-map', s.componentMap,
 ];
 
 const readData = (s: Scenario, rel: string): Record<string, unknown> | undefined => {
