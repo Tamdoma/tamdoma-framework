@@ -81,7 +81,9 @@ function makeRepo(siteIds: string[]): RepoFixture {
     })),
     per_site_overrides: []
   });
-  return { root, control, artifact, configPath };
+  const repo: RepoFixture = { root, control, artifact, configPath };
+  for (const siteId of siteIds) writePrepInputs(repo, siteId);
+  return repo;
 }
 
 function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
@@ -131,7 +133,7 @@ function updateCycle(sites: Record<string, { state: 'open' | 'deployed' | 'disca
   }];
 }
 
-function writeSitemap(repo: RepoFixture, siteId: string): void {
+function writeSitemap(repo: RepoFixture, siteId: string, titles: readonly [string, string, string] = ['Home', 'About', 'Page One']): void {
   writeJson(path.join(repo.artifact, siteId, '03-ia/sitemap.json'), {
     _schema_version: '0.1.0',
     site_id: siteId,
@@ -140,9 +142,9 @@ function writeSitemap(repo: RepoFixture, siteId: string): void {
     geography: { city: 'Tucson', region: 'AZ', country: 'US' },
     seed: 'seed',
     pages: [
-      { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 },
-      { url_path: '/about', slug: 'about', page_kind: 'about', parent_url_path: '/', display_title: 'About', depth: 1 },
-      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', parent_url_path: '/', display_title: 'Page One', depth: 1 }
+      { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: titles[0], depth: 0 },
+      { url_path: '/about', slug: 'about', page_kind: 'about', parent_url_path: '/', display_title: titles[1], depth: 1 },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', parent_url_path: '/', display_title: titles[2], depth: 1 }
     ]
   });
 }
@@ -241,6 +243,196 @@ function runGate(repo: RepoFixture): { code: number; output: string } {
   return { code: proc.exitCode ?? -1, output: proc.stdout.toString() + proc.stderr.toString() };
 }
 
+function refuseFact(output: string, siteId: string, index: number, noun: string): void {
+  const lines: string[] = output.split('\n').filter((line) =>
+    line.includes('site=' + siteId) && line.includes('required_facts/' + index) && line.includes(noun)
+  );
+  expect(lines, output).toHaveLength(1);
+  expect(lines[0]).toContain('DIRECTION_UNLANDABLE_FACT');
+  expect(lines[0]).toMatch(/operator.*geography\.service_area/i);
+}
+
+describe('editorial-direction required facts', () => {
+  test('prep refuses an unlandable fact before publishing writer inputs', async () => {
+    const repo: RepoFixture = makeRepo(['site-2']);
+    writePools(repo);
+    writeLedger(repo, ['site-2'], null);
+    writeSitemap(repo, 'site-2', ['notes from North Fulton', 'About', 'Page One']);
+    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: ['The site covers North Fulton readers.'] });
+
+    const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
+      repoRoot: repo.root,
+      specRoot: path.join(repo.root, '.spec')
+    });
+    const output: string = prep.stdout + prep.stderr;
+    expect(prep.code, output).toBe(1);
+    refuseFact(output, 'site-2', 0, 'North Fulton');
+    expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+  });
+
+  test('refuses a name sourced on only part of the sitemap', () => {
+    const repo: RepoFixture = makeRepo(['site-2']);
+    writeLedger(repo, ['site-2'], null);
+    writeSitemap(repo, 'site-2', ['notes from North Fulton', 'About', 'Page One']);
+    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: ['The site covers North Fulton readers.'] });
+    const refused = runGate(repo);
+    expect(refused.code, refused.output).toBe(1);
+    refuseFact(refused.output, 'site-2', 0, 'North Fulton');
+    expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
+
+    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: [] });
+    const cleared = runGate(repo);
+    expect(cleared.code, cleared.output).toBe(0);
+  });
+
+  test('refuses a name every sitemap page allows when a pending article lacks it', () => {
+    const repo: RepoFixture = makeRepo(['site-2']);
+    writeSitemap(repo, 'site-2', ['notes from North Fulton', 'coverage of North Fulton', 'guides for North Fulton']);
+    const fact = 'The site covers North Fulton readers.';
+    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: [fact] });
+    writeLedger(repo, ['site-2'], null);
+    const sitemapOnly = runGate(repo);
+    expect(sitemapOnly.code, sitemapOnly.output).toBe(0);
+
+    writeLedger(repo, ['site-2'], updateCycle({
+      'site-2': {
+        state: 'open',
+        ideas: [{
+          idea: {
+            kind: 'new_article', idea_id: 'fresh', slug: 'fresh-article', page_kind: 'article',
+            subject: 'drain repair', title: 'a guide to drain repair', group: 'Pipes', rationale: 'fresh'
+          },
+          outcome: { status: 'pending' },
+          planned_slug: null
+        }]
+      }
+    }));
+    const refused = runGate(repo);
+    expect(refused.code, refused.output).toBe(1);
+    refuseFact(refused.output, 'site-2', 0, 'North Fulton');
+
+    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: [] });
+    const cleared = runGate(repo);
+    expect(cleared.code, cleared.output).toBe(0);
+  });
+
+  test('reports each missing noun for each fact without borrowing another site list', () => {
+    const repo: RepoFixture = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const siteId of ['site-1', 'site-2']) writeSitemap(repo, siteId);
+    const config = JSON.parse(fs.readFileSync(repo.configPath, 'utf8')) as Record<string, unknown>;
+    writeJson(repo.configPath, {
+      ...config,
+      per_site_overrides: [{ site_id: 'site-1', overrides: { target_city: 'Mountain Park' } }]
+    });
+    writeDirectionForSite(repo.artifact, 'site-1', { required_facts: ['Coverage includes Mountain Park readers.'] });
+    writeDirectionForSite(repo.artifact, 'site-2', {
+      required_facts: ['Coverage includes Mountain Park and Pine Ridge readers.', 'The desk serves Mountain Park residents.']
+    });
+    const refused = runGate(repo);
+    expect(refused.code, refused.output).toBe(1);
+    refuseFact(refused.output, 'site-2', 0, 'Mountain Park');
+    refuseFact(refused.output, 'site-2', 0, 'Pine Ridge');
+    refuseFact(refused.output, 'site-2', 1, 'Mountain Park');
+    expect(refused.output).not.toContain('site=site-1');
+
+    writeDirectionForSite(repo.artifact, 'site-2', { required_facts: [] });
+    const cleared = runGate(repo);
+    expect(cleared.code, cleared.output).toBe(0);
+  });
+
+  test('allows the client, effective target city and an operator-added service-area region', () => {
+    const repo: RepoFixture = makeRepo(['site-2']);
+    writeLedger(repo, ['site-2'], null);
+    writeSitemap(repo, 'site-2');
+    const config = JSON.parse(fs.readFileSync(repo.configPath, 'utf8')) as { geography: { service_area: string[] } };
+    const effectiveConfig = {
+      ...config,
+      per_site_overrides: [{ site_id: 'site-2', overrides: { target_city: 'Mesa Verde' } }]
+    };
+    writeJson(repo.configPath, effectiveConfig);
+    writeDirectionForSite(repo.artifact, 'site-2', {
+      required_facts: ['The partner is Client Co for repairs', 'The guide serves Mesa Verde readers', 'The guide includes North Fulton readers']
+    });
+    const missingRegion = runGate(repo);
+    expect(missingRegion.code, missingRegion.output).toBe(1);
+    refuseFact(missingRegion.output, 'site-2', 2, 'North Fulton');
+
+    writeJson(repo.configPath, {
+      ...effectiveConfig,
+      geography: { ...config.geography, service_area: [...config.geography.service_area, 'North Fulton'] }
+    });
+    const allowed = runGate(repo);
+    expect(allowed.code, allowed.output).toBe(0);
+  });
+
+  test('allows a noun backed by each planned page and uses the effective pending slug', () => {
+    const siteId = 'site-2';
+    const repo: RepoFixture = makeRepo([siteId]);
+    writeSitemap(repo, siteId, ['notes from North Fulton', 'About', 'Page One']);
+    writeDirectionForSite(repo.artifact, siteId, { required_facts: ['The site covers North Fulton readers.'] });
+    writeLedger(repo, [siteId], updateCycle({
+      [siteId]: {
+        state: 'open',
+        ideas: [
+          {
+            idea: {
+              kind: 'new_article', idea_id: 'fresh', slug: 'suggested-article', page_kind: 'article',
+              subject: 'drain repair', title: 'a guide to drain repair', group: 'Pipes', rationale: 'fresh'
+            },
+            outcome: { status: 'pending' }, planned_slug: 'planned-article'
+          },
+          {
+            idea: {
+              kind: 'new_article', idea_id: 'removed', slug: 'removed', page_kind: 'article',
+              subject: 'drain repair', title: 'an unused title', group: 'Pipes', rationale: 'duplicate'
+            },
+            outcome: { status: 'rejected', reason: 'TITLE_COLLISION', detail: 'duplicate' }, planned_slug: null
+          },
+          {
+            idea: {
+              kind: 'dilutor_refresh', idea_id: 'choice', replace_url: 'https://old.example/',
+              candidate_urls: ['https://new.example/']
+            },
+            outcome: { status: 'pending' }, planned_slug: null
+          }
+        ]
+      }
+    }));
+    const dilutorsPath = path.join(repo.artifact, siteId, '04-content/dilutors.json');
+    const dilutors = JSON.parse(fs.readFileSync(dilutorsPath, 'utf8')) as {
+      pages: { slug: string; dilutors: { title: string }[] }[];
+    };
+    writeJson(dilutorsPath, {
+      ...dilutors,
+      pages: dilutors.pages.map((page) => page.slug === 'about'
+        ? { ...page, dilutors: page.dilutors.map((dilutor) => ({ ...dilutor, title: 'guide to North Fulton' })) }
+        : page)
+    });
+    writeJson(path.join(repo.artifact, '00-network/citations.json'), [
+      { url: 'https://dilutor.example/page-01', title: 'drain repair', publisher: 'North Fulton' }
+    ]);
+    const stamp = '2026-09-01T00:00:00Z';
+    const digest: string = hash('facts');
+    writeJson(path.join(repo.artifact, '00-network/topic-facts.json'), {
+      _schema_version: '1.0.0', network_id: NETWORK_ID, generated_at: stamp,
+      binding: { config_sha256: digest, pages_sha256: digest, citations_sha256: digest, captures_sha256: digest },
+      pages: [{
+        site_id: siteId, slug: 'planned-article', page_kind: 'article', display_title: 'a guide to drain repair',
+        facts: [{
+          id: digest.slice(0, 16), excerpt: 'a local repair note', source_url: 'https://topic.example/',
+          publisher: 'North Fulton', observed_at: stamp, capture_sha256: digest
+        }]
+      }]
+    });
+    const allowed = runGate(repo);
+    expect(allowed.code, allowed.output).toBe(0);
+  });
+});
+
 describe('editorial-direction-complete gate', () => {
   test('a direction covering every used kind per affected site exits 0', () => {
     const repo = makeRepo(['site-1', 'site-2']);
@@ -321,7 +513,6 @@ describe('editorial-direction-complete gate', () => {
     writePools(repo);
     for (const siteId of ['site-1', 'site-2']) {
       writeSitemap(repo, siteId);
-      writePrepInputs(repo, siteId);
     }
     // site-1 is built: stored briefs on disk and no direction file.
     const briefDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');

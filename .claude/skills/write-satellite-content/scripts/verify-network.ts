@@ -113,7 +113,7 @@ import {
   assertTopicBindings,
   bodyLinks,
   buildPageProperNounAllowlist,
-  buildReviewProperNounAllowlist,
+  buildSiteProperNounAllowlist,
   isReviewPageKind,
   linkRouteFindings,
   loadProvidersDossier,
@@ -401,10 +401,7 @@ async function loadSite(
   const city = siteCity(config, siteId) ?? '';
   const geography = inputs.dossier.geographies.find((g) => g.target_city === city) ?? null;
   const suppliedFacts = normalizeSuppliedFacts((config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts);
-  const authorName = suppliedFacts?.author_name?.trim();
-  const allowlist = geography === null
-    ? [inputs.dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
-    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
+  const allowlist: string[] = buildSiteProperNounAllowlist(inputs.dossier.client.name, city, geography, persona, suppliedFacts);
   const titles = new Map(sitemap.pages.map((page) => [page.url_path, page.display_title]));
   const chromeRoots: SiteCtx['chromeRoots'] = sectionRoots(sitemap.pages, sitemap.site_type)
     .map((root) => ({ ...root, display_title: titles.get(root.route) ?? root.route }));

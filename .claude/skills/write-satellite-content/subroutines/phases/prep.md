@@ -35,9 +35,11 @@ Write every page brief for the network, the cumulative `_content-manifest.yaml`,
 
 ### Editorial direction
 
-Before running the script, write one `<site>/04-content/editorial-direction.json` per affected site: `_schema_version` `1.0.0`, the `site_id`, a `reader_purpose` line naming who the site serves in this publication's own words, never a sentence pattern shared with sibling sites; the `required_facts` the site must carry; and `section_intents` mapping every page kind the site's sitemap or pending `new_article` ideas use to an ordered list of reader-facing intents. The `section_intents` entries are this site's own editorial moves chosen from its purpose and evidence, never a restatement of the page kind's duties. The `required_facts` entries are facts the site must carry, stated where relevant — never stock wording and never an instruction to repeat a disclosure on every page. An operator-required scope fact stays a required fact. Unaffected sites' existing `editorial-direction.json` files and stored briefs are read-only context — they shape how this site's direction differs and are never rewritten.
+Before running the script, write one `<site>/04-content/editorial-direction.json` per affected site: `_schema_version` `1.0.0`, the `site_id`, a `reader_purpose` line naming who the site serves in this publication's own words, never a sentence pattern shared with sibling sites; the `required_facts` the site must carry; and `section_intents` mapping every page kind the site's sitemap or pending `new_article` ideas use to an ordered list of reader-facing intents. The `section_intents` entries are this site's own editorial moves chosen from its purpose and evidence, never a restatement of the page kind's duties. The `required_facts` entries are facts the site must carry, stated where relevant — never stock wording and never an instruction to repeat a disclosure on every page. Unaffected sites' existing `editorial-direction.json` files and stored briefs are read-only context — they shape how this site's direction differs and are never rewritten.
 
-Then run `bun .claude/skills/write-satellite-content/scripts/check-editorial-direction.ts <network_config_path> <network_root> <network_id>`, the same command the `editorial-direction-complete` gate runs. Each `DIRECTION_MISSING` or `DIRECTION_INVALID` line names a site, file and field; fix that site's direction file and rerun until the command exits 0.
+A required fact may name only proper nouns that every planned page for that site can carry. If a real service-area region is missing from `geography.service_area` in the network config, the operator adds it. Prep does not edit network config. Narrow or rephrase facts that fail this rule, but keep operator-required scope facts in `required_facts`.
+
+Then run `bun .claude/skills/write-satellite-content/scripts/check-editorial-direction.ts <network_config_path> <network_root> <network_id>`, the same command the `editorial-direction-complete` gate runs. A `DIRECTION_INVALID` line with code `DIRECTION_UNLANDABLE_FACT` names the site, direction file, fact index and noun. Other `DIRECTION_MISSING` or `DIRECTION_INVALID` lines name a site, file and field. Fix that site's direction file and rerun until the command exits 0.
 
 ### Briefs
 
@@ -47,7 +49,7 @@ Run from the repo root:
 bun .claude/skills/write-satellite-content/scripts/prepare-briefs.ts <network_id>
 ```
 
-The script resolves network roots from `network_id`, runs the pool smell gate first, resolves pending update-cycle ideas, writes briefs under `<site>/04-content/briefs/`, and shells to batch-lane `create`. `prepare-briefs.ts` owns batch sizing: it runs the `batch-lane.ts fit` check and regroups oversize batches before `create`. An empty pending set prints `NO_UNITS` and skips create. Any non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+The script resolves network roots from `network_id`, runs the pool smell gate first, and resolves pending update-cycle ideas. It checks required facts with the same rule as the preflight and exits 1 with `DIRECTION_UNLANDABLE_FACT` before writing anything if a fact fails. On success it writes briefs under `<site>/04-content/briefs/` and shells to batch-lane `create`. `prepare-briefs.ts` owns batch sizing: it runs the `batch-lane.ts fit` check and regroups oversize batches before `create`. An empty pending set prints `NO_UNITS` and skips create. Any non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 ## Chrome copy
 

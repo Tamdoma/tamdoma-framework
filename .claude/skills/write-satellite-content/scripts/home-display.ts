@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import {
   assertFieldClaimCoverage,
   buildPageProperNounAllowlist,
-  buildReviewProperNounAllowlist,
+  buildSiteProperNounAllowlist,
   normalizeSuppliedFacts,
   scanPageLinks,
   unknownProperNoun,
@@ -54,12 +54,9 @@ export function loadDisplayCheckCtx(
   const city = override?.target_city ?? site?.target_city ?? '';
   const geography = dossier.geographies.find((candidate) => candidate.target_city === city) ?? null;
   const suppliedFacts = normalizeSuppliedFacts((site as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts);
-  const authorName = suppliedFacts?.author_name?.trim();
   const persona = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
   const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
-  const siteAllowlist = geography === null
-    ? [dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
-    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
+  const siteAllowlist: string[] = buildSiteProperNounAllowlist(dossier.client.name, city, geography, persona, suppliedFacts);
   const homePage = sitemap.pages.find((page) => page.page_kind === 'home');
   // Page-noun-builder named inputs for the home page: its recorded dilutors,
   // the network's recorded citation publishers, and the site/network region

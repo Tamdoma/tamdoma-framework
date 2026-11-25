@@ -14,6 +14,7 @@ import { requireIntentsFor, type DirectionDoc } from './editorial-direction';
 import {
   projectWriterClientLink,
   buildPageProperNounAllowlist,
+  unknownProperNouns,
   type ClientLink,
 } from './content-weaver-contract';
 import type { FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
@@ -55,6 +56,46 @@ export function dilutorChoiceFields(slug: string, ideaId: string): BriefFields {
   return { slug, page_kind: 'dilutor_choice', url_path: '/', title: 'Dilutor choice ' + ideaId };
 }
 
+export type PageAllowlistInputs = Pick<PageBriefInputs, 'sitemap' | 'allowlist' | 'dilutorsBySlug' | 'citations' | 'regions'>;
+
+export function pageBriefAllowlist(
+  siteId: string,
+  inputs: PageAllowlistInputs,
+  fields: Pick<BriefFields, 'slug' | 'title'>,
+  topicFacts: ReadonlyMap<string, TopicFactsPage>,
+): string[] {
+  const sitemapPage: Sitemap['pages'][number] | undefined = inputs.sitemap.pages.find((page) => page.slug === fields.slug);
+  const factsEntry: TopicFactsPage | undefined = topicFacts.get(siteId + '/' + fields.slug);
+  return buildPageProperNounAllowlist(
+    inputs.allowlist,
+    fields.title,
+    sitemapPage ?? {},
+    (factsEntry?.facts ?? []).map((fact) => fact.publisher),
+    { dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [], citations: inputs.citations, regions: inputs.regions },
+  );
+}
+
+export function unlandableFactDiagnostics(
+  siteId: string,
+  facts: readonly string[],
+  inputs: PageAllowlistInputs,
+  pages: readonly Pick<BriefFields, 'slug' | 'title'>[],
+  topicFacts: ReadonlyMap<string, TopicFactsPage>,
+): string[] {
+  const allowlists: string[][] = pages.map((page) => pageBriefAllowlist(siteId, inputs, page, topicFacts));
+  return facts.flatMap((fact, index): string[] => {
+    const missing: Set<string> = new Set();
+    for (const allowlist of allowlists) {
+      for (const noun of unknownProperNouns(fact, allowlist)) missing.add(noun);
+    }
+    return [...missing].map((noun) =>
+      'DIRECTION_INVALID: site=' + siteId + ' file=' + siteId + '/04-content/editorial-direction.json'
+      + ' field=required_facts/' + index + ' code=DIRECTION_UNLANDABLE_FACT noun=' + JSON.stringify(noun)
+      + ' operator: for a real service-area region, edit geography.service_area in the network config'
+    );
+  });
+}
+
 export function pageBrief(
   siteId: string,
   inputs: PageBriefInputs,
@@ -93,13 +134,7 @@ export function pageBrief(
           })),
         }
       : {}),
-    proper_noun_allowlist: buildPageProperNounAllowlist(
-      inputs.allowlist,
-      fields.title,
-      sitemapPage ?? {},
-      (factsEntry?.facts ?? []).map((fact) => fact.publisher),
-      { dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [], citations: inputs.citations, regions: inputs.regions },
-    ),
+    proper_noun_allowlist: pageBriefAllowlist(siteId, inputs, fields, topicFacts),
     ...(factsEntry === undefined ? {} : { topic_facts: factsEntry.facts }),
     provider_context: inputs.geography,
     ...(inputs.geography === null ? {} : { client_name: inputs.clientName }),

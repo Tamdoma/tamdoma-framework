@@ -1401,6 +1401,19 @@ export function buildReviewProperNounAllowlist(geography: DossierGeography, pers
   return [...entries].sort((left, right) => right.length - left.length);
 }
 
+export function buildSiteProperNounAllowlist(
+  clientName: string,
+  city: string,
+  geography: DossierGeography | null,
+  persona: unknown,
+  suppliedFacts?: SuppliedFacts
+): string[] {
+  const authorName: string | undefined = suppliedFacts?.author_name?.trim();
+  return geography === null
+    ? [clientName, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
+    : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
+}
+
 export function extractPageSubjectEntities(title: string, page: { city?: string; geo_scope?: string }): string[] {
   const entries = new Set<string>();
   for (const match of title.matchAll(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/g)) {
@@ -1451,10 +1464,10 @@ export function buildPageProperNounAllowlist(
 
 // The one noun scan (page-noun-builder): strip links, drop heading lines
 // unless told to judge them, erase every allowlist entry longest-first, then
-// return the first remaining capitalized run or null. findBodyHeadings runs
+// yield the remaining capitalized runs. findBodyHeadings runs
 // on the link-stripped text because stripping is in-place and preserves line
 // numbers.
-export function unknownProperNoun(text: string, allowlist: string[], opts?: { skipHeadings?: boolean }): string | null {
+export function* unknownProperNouns(text: string, allowlist: string[], opts?: { skipHeadings?: boolean }): Generator<string, void, undefined> {
   let body = stripMarkdownLinks(text);
   if (opts?.skipHeadings !== false) {
     const headingLines = new Set(findBodyHeadings(body).flatMap((heading) =>
@@ -1468,8 +1481,13 @@ export function unknownProperNoun(text: string, allowlist: string[], opts?: { sk
   for (const entry of allowlist.slice().sort((left, right) => right.length - left.length)) {
     body = body.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(entry)}(?![A-Za-z0-9])`, "g"), " ");
   }
-  const run = body.match(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/);
-  return run === null ? null : run[0].trim();
+  for (const run of body.matchAll(PROPER_NOUN_RUN)) {
+    yield run[0].trim();
+  }
+}
+
+export function unknownProperNoun(text: string, allowlist: string[], opts?: { skipHeadings?: boolean }): string | null {
+  return unknownProperNouns(text, allowlist, opts).next().value ?? null;
 }
 
 export function assertKnownProperNouns(content: string, allowlist: string[]): void {
