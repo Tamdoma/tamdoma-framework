@@ -50,7 +50,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { assertValidPageRecord, PageRecordError, type PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { frozenStockBinding, loadBoundOwnership, type TopicOwnership, type TopicOwnershipRow } from '../../../workspaces/seo/satellite-network/lib/topic-ownership';
-import { CONTACT_FIELD_PROFILES, contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { drawableContactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkLiveStatus } from '../../../workspaces/seo/satellite-network/lib/deployed-set';
 import { resolveAboutTitles, type HeldAboutTitle } from '../../../workspaces/seo/satellite-network/lib/about-titles';
@@ -317,7 +317,7 @@ interface PeerDrawState {
   businessName: string;
   // 1.0.0 peers have no editorial_identity.
   editorial_identity?: EditorialIdentity;
-  contactProfiles: string[];
+  contactPairs: ContactPair[];
   recordIds: string[];
   recordDraws: RecordDraw[];
   qaIdentities: { questionSlugs: string[]; topicSlugs: string[]; geoScopeSlugs: string[] };
@@ -350,10 +350,9 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
     },
     businessName: persona.business_name,
     ...(persona.editorial_identity === undefined ? {} : { editorial_identity: persona.editorial_identity }),
-    contactProfiles: contactPages
+    contactPairs: contactPages
       .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
-      .filter((pair): pair is ContactPair => pair !== undefined)
-      .map((pair) => pair.field_profile),
+      .filter((pair): pair is ContactPair => pair !== undefined),
     recordIds: sitemap.pages.map((page) => page.record_id).filter((id): id is string => id !== undefined),
     recordDraws: sitemap.pages
       .filter((page) => page.record_id !== undefined)
@@ -386,16 +385,25 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
 // minus the exclusions that preceded it in config order; a first pick landing
 // on a trailing peer's recorded value retries once with the full reservation
 // set folded in.
-export function drawContactPair(reserved: Set<string>, excluded: Set<string>, seed: string): ContactPair {
-  const pairs = contactPairs();
-  const available = pairs.filter((pair) => !excluded.has(pair.field_profile));
-  let pair = available[hashIndex(available.length, seed, 'contact-pair')];
-  if (reserved.has(pair.field_profile)) {
-    const widened = new Set([...excluded, ...reserved]);
-    const retryPool = pairs.filter((entry) => !widened.has(entry.field_profile));
-    pair = retryPool[hashIndex(retryPool.length, seed, 'contact-pair:retry')];
-  }
-  return pair;
+// The drawable pairs a site may take: those whose profile no used pair
+// holds while any such profile remains, then those whose exact pair no used
+// pair holds.
+function openContactPairs(used: readonly ContactPair[]): ContactPair[] {
+  const pairs = drawableContactPairs();
+  const usedProfiles = new Set(used.map((pair) => pair.field_profile));
+  const freshProfiles = pairs.filter((pair) => !usedProfiles.has(pair.field_profile));
+  if (freshProfiles.length > 0) return freshProfiles;
+  const usedKeys = new Set(used.map((pair) => pair.field_profile + ':' + pair.layout));
+  return pairs.filter((pair) => !usedKeys.has(pair.field_profile + ':' + pair.layout));
+}
+
+export function drawContactPair(reserved: readonly ContactPair[], excluded: readonly ContactPair[], seed: string): ContactPair {
+  const available = openContactPairs(excluded);
+  const pick = available[hashIndex(available.length, seed, 'contact-pair')];
+  const widened = openContactPairs([...excluded, ...reserved]);
+  return widened.some((pair) => pair.field_profile === pick.field_profile && pair.layout === pick.layout)
+    ? pick
+    : widened[hashIndex(widened.length, seed, 'contact-pair:retry')];
 }
 
 // Verbatim from network-plan.ts: new_article pages append after the drawn
@@ -727,7 +735,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     run_failures.push(previewFailure(error, code, detail, false));
   };
 
-  // Pre-run checks, verbatim order from network-plan's planSites.
+  // Record identity and contact capacity failures before drawing any sites.
   let identityPoolRecords: EditorialIdentity[] = [];
   try {
     identityPoolRecords = (JSON.parse(readFileSync(identityPoolPath, 'utf8')) as { records: EditorialIdentity[] }).records;
@@ -736,8 +744,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     runFailure(error as Error, 'identity_pool_exhausted', (error as Error).message);
   }
   const identityPoolIds = new Set(identityPoolRecords.map((record) => record.identity_id));
-  if (config.sites.length > CONTACT_FIELD_PROFILES.length) {
-    runFailure(new Error('CONTACT_PAIRS_EXHAUSTED'), 'CONTACT_PAIRS_EXHAUSTED', config.network_id + ': ' + config.sites.length + ' sites > ' + CONTACT_FIELD_PROFILES.length + ' contact field profiles');
+  if (config.sites.length > drawableContactPairs().length) {
+    runFailure(new Error('CONTACT_PAIRS_EXHAUSTED'), 'CONTACT_PAIRS_EXHAUSTED', config.network_id + ': ' + config.sites.length + ' sites > ' + drawableContactPairs().length + ' drawable contact pairs');
   }
 
   const scope = await drawScope(args);
@@ -922,7 +930,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   // or recorded ids accumulate in config order so each site's identity pick
   // replays under the blacklist state the planner's draw saw.
   const previewIdentityBlacklist: string[] = [];
-  const contactPairBlacklist = new Set<string>();
+  const contactPairBlacklist: ContactPair[] = [];
   // sibling-name-distinct: every name a site may not render clashing —
   // recorded peer names, kept persona names and configured overrides, in that
   // order — plus each name drawn earlier in config order.
@@ -950,7 +958,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     if (refusal === null) reservedNames.push({ name: site.working_title, site_id: siteId });
     else titleRefusals.set(siteId, refusal);
   }
-  const reservedContactPairs = new Set([...peers.values()].flatMap((peer) => peer.contactProfiles));
+  const reservedContactPairs: ContactPair[] = [...peers.values()].flatMap((peer) => peer.contactPairs);
   const excludedRecordIds = new Set<string>();
   for (const peer of peers.values()) {
     for (const id of peer.recordIds) excludedRecordIds.add(id);
@@ -1030,7 +1038,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       };
       if (peer !== undefined) {
         blacklist.push({ brand_archetype: peer.cell.brand_archetype, temperament: peer.cell.temperament });
-        for (const key of peer.contactProfiles) contactPairBlacklist.add(key);
+        contactPairBlacklist.push(...peer.contactPairs);
         if (peer.editorial_identity !== undefined) previewIdentityBlacklist.push(peer.editorial_identity.identity_id);
       }
       continue;
@@ -1056,10 +1064,10 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     try {
       recordedSitemap = recordedSitemapPath === null ? null : loadSitemap(recordedSitemapPath);
       // A recorded pair replays verbatim (update cycles); only a site with
-      // no recorded pair draws, its profile then joining the blacklist.
+      // no recorded pair draws, its pair then joining the blacklist.
       const recordedContactPair = (recordedSitemap?.pages.find((page) => page.page_kind === 'contact') as (SitemapPage & { contact_pair?: ContactPair }) | undefined)?.contact_pair;
       contactPair = recordedContactPair ?? drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
-      contactPairBlacklist.add(contactPair.field_profile);
+      contactPairBlacklist.push(contactPair);
     } catch (error) {
       const err = error as Error;
       const details = (error as Partial<SitemapGenerationError>).details as Record<string, unknown> | undefined;

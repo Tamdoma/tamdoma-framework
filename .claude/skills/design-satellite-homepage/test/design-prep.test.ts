@@ -10,6 +10,7 @@ import { parseChromeJson, sectionRoots } from "../../_shared/libraries/chrome-co
 import { RENDERER_VERSION, resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
 import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
 import { mergeBlockedVarietyRows } from "../../test-audit-satellite-network/scripts/verify-rendered-review";
+import { CONTACT_FIELD_PROFILES, type ContactPair } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "design-prep.ts");
 const GATE = join(import.meta.dir, "..", "scripts", "check-homepage-directions.ts");
@@ -436,6 +437,22 @@ describe("design-prep classification", () => {
 		expect(emitted.layout).toBe("two-column");
 		expect(emitted.fields.map((field) => field.id)).toEqual(["name", "email", "phone", "message"]);
 		expect(emitted.fields.find((field) => field.id === "phone")?.required).toBe(false);
+	});
+
+	test("contact-forms-take-a-message criterion 4: the spec resolves a recorded no-message contact pair", () => {
+		const recorded: ContactPair = { field_profile: "callback", layout: "stacked" };
+		const profile = CONTACT_FIELD_PROFILES.find((entry) => entry.id === recorded.field_profile);
+		expect(profile?.fields.some((field) => field.id === "message")).toBe(false);
+		const sitemapPages = SITEMAP_PAGES.map((page) =>
+			page.page_kind === "contact" ? { ...page, contact_pair: recorded } : page);
+		const root = fixtureNetwork({ "site-1": { sitemapPages } });
+		try {
+			const result = run("test-network", root);
+			expect(result.status, result.out).toBe(0);
+			expect(spec(root, "site-1").contact_profile).toEqual({ ...recorded, fields: profile!.fields });
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });
 

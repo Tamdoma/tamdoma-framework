@@ -15,7 +15,7 @@ import { geoKey, slugify } from '../../../workspaces/seo/satellite-network/lib/p
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { RESERVED_SLUGS } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { ContactPair, PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { PAGE_KINDS, contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { PAGE_KINDS, drawableContactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 type Route = 'default' | 'by_archetype';
 
@@ -752,7 +752,7 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
         ...(entry.page_kind === 'question_detail' ? { question_text: questionRecord!.question } : {}),
         ...(entry.page_kind === 'topic_cluster' ? { topic_slug: slugify(topicName), group: topicName } : {}),
         ...(entry.page_kind === 'geo_cluster' ? { geo_scope: geoScopes[index] } : {}),
-        ...(entry.page_kind === 'contact' ? { contact_pair: input.contact_pair ?? contactPairs()[0] } : {}),
+        ...(entry.page_kind === 'contact' ? { contact_pair: input.contact_pair ?? drawableContactPairs()[0] } : {}),
         ...(pickedRecord !== undefined ? { record_id: pickedRecord.record_id, subject: pickedRecord.subject, group: pickedRecord.group } : {})
       });
     }

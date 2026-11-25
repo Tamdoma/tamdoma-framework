@@ -183,6 +183,12 @@ export function contactPairs(): ContactPair[] {
   );
 }
 
+export function drawableContactPairs(): ContactPair[] {
+  return contactPairs().filter((pair) =>
+    CONTACT_FIELD_PROFILES.some((profile) => profile.id === pair.field_profile && profile.fields.some((field) => field.id === 'message'))
+  );
+}
+
 export function pageRoute(page: { url_path: string }): string {
   if (page.url_path.length === 0 || !page.url_path.startsWith('/')) {
     throw new Error(`INVALID_URL_PATH: ${page.url_path}`);
