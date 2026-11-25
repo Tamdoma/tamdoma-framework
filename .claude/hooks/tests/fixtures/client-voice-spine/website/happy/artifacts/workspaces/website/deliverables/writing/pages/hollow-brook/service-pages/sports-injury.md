@@ -1,68 +1,73 @@
 ---
-created: 2026-11-17
+created: 2026-11-25
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
 page_type: service
-slug: sports-injury
+slug: "sports-injury"
 route: "/services/sports-injury/"
-target_location: "Summit, NJ"
+target_location: "Summit"
 ---
 
 <!-- section: hero -->
-# Sports Injury Rehabilitation in Summit
 
-Sports injury rehabilitation for adult recreational runners, Summit High School athletes and anyone else sidelined by an injury.
+Sports Injury Rehabilitation in Summit helps athletes and runners work their way back to their sport.
 
-Every visit is one-on-one with a licensed physical therapist for the full hour, from evaluation to return-to-sport testing.
+You get a full hour, one-on-one with a licensed physical therapist, at every visit.
 
-[Book a one-on-one visit](/contact/)
+Book your one-on-one visit
 
 <!-- section: service-intro -->
-## Who sports injury rehabilitation helps
 
-We treat running injuries, tennis and golf elbow, ankle sprains and hamstring strains. The clinic works with Summit High School athletes and adult recreational runners.
+## For high school athletes and adult runners
 
-Before you are discharged, you go through return-to-sport testing. Getting back to the thing you love is the point.
+Hollow Brook Physical Therapy works with Summit High School athletes and adult recreational runners. Care covers:
 
-Dana Kessler, PT, DPT, OCS, is our owner and a board-certified orthopaedic clinical specialist (OCS) whose focus is orthopaedics and sports. You can see more about [our Summit clinic](/locations/summit/) or [all of our physical therapy services](/services/).
+- running injuries
+- tennis elbow and golf elbow (pain on the outer or inner side of the elbow)
+- ankle sprains
+- hamstring strains (a pulled muscle in the back of the thigh)
+
+It also includes return-to-sport testing before discharge, the end of your course of therapy. In general, this kind of testing checks whether the injured area is ready for what your sport asks of it.
+
+Visits are at the [clinic on Maple Street in Summit](/locations/summit/).
 
 <!-- section: what-to-expect -->
+
 ## From evaluation to discharge
 
-**1. Evaluation**
-A licensed physical therapist looks at your injury and tells you what is going on and what it will take.
-
-**2. One-on-one visits**
-Every visit is one-on-one for the full hour. You see the same therapist each time, and no aides run your exercises.
-
-**3. Return-to-sport testing**
-Before discharge, you go through return-to-sport testing.
-
-**4. Discharge**
-You finish with the same therapist you started with. Read [what to expect at your first visit](/new-patients/).
+1. **Evaluation.** An injury assessment generally looks at how you got hurt, how you move and what you want to get back to.
+2. **Your plan.** A rehab plan generally sets goals for the injured area and the steps toward them.
+3. **One-on-one visits.** You spend the full hour with the same therapist who evaluated you. No aides run your exercises.
+4. **Return-to-sport testing.** This happens before you're discharged.
+5. **Discharge.** Your course of therapy wraps up with that same therapist.
 
 <!-- section: faq -->
-## Common questions about sports injury rehabilitation
 
-### What injuries do you treat?
-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
+## Questions to settle before you book
 
-### Will I see the same therapist every visit?
-Yes. You see the same licensed physical therapist from evaluation to discharge, one-on-one for the full hour.
+### Will I be handed off to an aide?
 
-### Do you take my insurance?
-Most commercial plans are accepted. Self-pay is $145 per visit. Call (908) 555-0142 and the front desk can answer questions about your plan.
+No. Every visit is one-on-one with a licensed physical therapist for the full hour, with no double-booking. You keep the same therapist from evaluation to discharge.
+
+### What will it cost?
+
+Most commercial insurance plans are accepted. If you pay for yourself, it's $145 per visit. To check on your plan, call [(908) 555-0142](tel:+19085550142). Sam Whitfield handles the front desk and insurance.
 
 <!-- section: cta -->
-## Book a one-on-one visit
 
-Ready to get back to your sport? [Book a one-on-one visit](/contact/) or call [(908) 555-0142](tel:+19085550142).
+## Get your injury looked at
+
+Call the clinic or email [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example) to [schedule your one-on-one hour](/contact/). Say what you hurt and which sport you want to return to.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: Four steps drawn only from the records (evaluation, one-on-one visits, return-to-sport testing, discharge). No timelines or visit counts, since the records give none for sports injury. Dry needling is not mentioned (prohibited topic). Dana's credential is explained in plain words next to OCS.
-- Open: Records give no detail on what return-to-sport testing includes, so the page does not describe it.
+- Completed: hero, service-intro, what-to-expect, faq, cta
+- Decisions: Five steps from evaluation to discharge. Evaluation, plan and testing purpose are written as general knowledge. The two questions answer the aide and cost objections found in customer research. Plain wording added beside clinical terms.
+- Open:
+  - service-intro: the record does not say what return-to-sport testing involves.
+  - what-to-expect: no record describes the clinic's evaluation or plan steps, visit frequency or recovery timelines.
+  - faq: the accepted insurance plans are not named in any record.
+  - The spec has a `client-gallery` entry that is not in inputs.sections and was not written. Its project wording does not fit a physical therapy clinic.

@@ -5,70 +5,6 @@ prep_run: website-happy-prep-001
 output_relpath: custom-pages/services.md
 route: /services/
 inputs:
-  seo:
-    title: Physical Therapy Services
-    description: The one-on-one physical therapy services we provide in Summit, NJ, from evaluation through discharge.
-    keywords:
-      - physical therapy services summit
-      - one-on-one physical therapy services
-      - pt services summit nj
-    h1: Physical Therapy Services
-  business:
-    name: Hollow Brook Physical Therapy
-    type: PLB
-    phone: (908) 555-0142
-    email: hello@hollowbrookpt.example
-    usps:
-      - Every visit is one-on-one with a licensed physical therapist for the full hour, with no aides running exercises and no double-booking.
-      - You see the same therapist from evaluation to discharge.
-      - Most commercial plans are accepted, and self-pay is $145 per visit.
-    services:
-      - name: Post-surgical rehabilitation
-        facts:
-          - Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery.
-          - Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation.
-          - 'Typical plan: 2 visits per week for 8 to 12 weeks.'
-      - name: Sports injury rehabilitation
-        facts:
-          - Running injuries, tennis and golf elbow, ankle sprains, hamstring strains.
-          - Includes return-to-sport testing before discharge.
-          - The clinic works with Summit High School athletes and adult recreational runners.
-      - name: Pelvic floor therapy
-        facts:
-          - For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery.
-          - Seen by Maya Ortiz, PT, DPT, in a private treatment room.
-      - name: Vestibular and balance therapy
-        facts:
-          - For dizziness, vertigo (including BPPV), and fall risk in older adults.
-          - Includes a balance assessment at the first visit.
-  team:
-    people:
-      - display_name: Dana Kessler
-        aliases:
-          - Dana
-        credentials:
-          - PT
-          - DPT
-          - OCS
-        affiliations: []
-        role: Owner
-        source_note: 'Board-certified orthopaedic clinical specialist. Orthopaedics and sports. Source: team/overview.md and business/info.md.'
-      - display_name: Maya Ortiz
-        aliases:
-          - Maya
-        credentials:
-          - PT
-          - DPT
-        affiliations: []
-        role: Pelvic floor and vestibular
-        source_note: 'Source: team/overview.md.'
-      - display_name: Sam Whitfield
-        aliases:
-          - Sam
-        credentials: []
-        affiliations: []
-        role: Front desk and insurance
-        source_note: 'Source: team/overview.md.'
   voice:
     sources:
       - /.spec/shared/business/brand/voice.md
@@ -76,16 +12,18 @@ inputs:
   voc:
     research_path: /.spec/shared/business/voc/research.md
     no_customer_words_approval: null
+  record_paths:
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/team/overview.md
+    - /.spec/shared/business/locations/summit/info.md
+  internal_links:
+    - to_route: /contact/
+      anchor_text: Book a one-on-one visit
+      section: cta
+  primary_service: null
+  primary_location: null
   page_title: Services
   has_child_pages: true
-  internal_links:
-    - to_route: /new-patients/
-      anchor_text: what to expect at your first visit
-    - to_route: /locations/summit/
-      anchor_text: our Summit clinic
-    - to_route: /contact/
-      anchor_text: book a one-on-one visit
-  content_research: null
   target_word_count: null
   sections:
     - hero
@@ -98,13 +36,14 @@ inputs:
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
+  reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Inventory: Services'
+  section: 'Page Hierarchy: Services'
   notes: null
 batch:
   batch_id: 1
-  sequence: 3
+  sequence: 1
 status: pending
 reason: null
 sections:

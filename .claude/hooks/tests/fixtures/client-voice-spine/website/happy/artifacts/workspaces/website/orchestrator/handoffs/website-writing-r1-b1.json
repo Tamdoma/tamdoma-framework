@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-17-website-writing-r1-b1.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-website-writing-r1-b1.md"
   },
   "work": {
     "batchId": "b1",
@@ -32,13 +32,34 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/homepage.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/",
-        "title": "Physical Therapy in Summit, NJ",
+        "title": "Home",
         "batch_id": 1,
         "batch_sequence": 0,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
+      },
+      {
+        "unit_id": "services",
+        "unit_type": "custom-page",
+        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md",
+        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/services.yaml",
+        "source_paths": [
+          "/.spec/shared/business/brand/voice.md",
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
+        ],
+        "route": "/services/",
+        "title": "Services",
+        "batch_id": 1,
+        "batch_sequence": 1,
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md"
       },
       {
         "unit_id": "sports-injury",
@@ -47,12 +68,16 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/sports-injury.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md",
+          "/.spec/shared/business/services/sports-injury.md"
         ],
         "route": "/services/sports-injury/",
         "title": "Sports Injury Rehabilitation",
         "batch_id": 1,
-        "batch_sequence": 1,
+        "batch_sequence": 2,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md"
       },
       {
@@ -62,28 +87,16 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/summit.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/locations/summit/",
-        "title": "Physical Therapist in Summit, NJ",
-        "batch_id": 1,
-        "batch_sequence": 2,
-        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
-      },
-      {
-        "unit_id": "services",
-        "unit_type": "custom-page",
-        "path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md",
-        "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/services.yaml",
-        "source_paths": [
-          "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
-        ],
-        "route": "/services/",
-        "title": "Physical Therapy Services",
+        "title": "Summit",
         "batch_id": 1,
         "batch_sequence": 3,
-        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md"
+        "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md"
       },
       {
         "unit_id": "new-patients",
@@ -92,10 +105,13 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-patients.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/new-patients/",
-        "title": "New Patient Information",
+        "title": "Patient Resources",
         "batch_id": 1,
         "batch_sequence": 4,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md"
@@ -107,10 +123,13 @@
         "spec_path": "/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/contact.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/team/overview.md",
+          "/.spec/shared/business/locations/summit/info.md"
         ],
         "route": "/contact/",
-        "title": "Contact Hollow Brook Physical Therapy",
+        "title": "Contact",
         "batch_id": 1,
         "batch_sequence": 5,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md"

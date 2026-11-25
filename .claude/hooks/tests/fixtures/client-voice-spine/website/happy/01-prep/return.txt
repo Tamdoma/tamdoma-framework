@@ -1,21 +1,2 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-17-hollow-brook-happy-prep.md
-
-I wrote six unit specs, the link map and the manifest. I published `_batch-assignments.yaml` after `batch-lane.ts fit` exited 0. I could not check the log against the log-facts parser, because the parser needs context arguments I didn't have.
-
-- **Units:** homepage, sports-injury, summit, services, new-patients and contact. All six are `pending` in one batch.
-- **Voice:** the only voice source is `brand/voice.md`, because `approved-copy.md` does not exist.
-- **Customer words:** `voc/research.md` was `usable`, so every spec points to it.
-- **Wireframe briefs:** `carry-wireframe-briefs.ts` carried the section briefs into all six specs. The "Dry needling" prohibition is on sports-injury.
-- **Link map:** 22 links, each to a route in the IA.
-
-Data gaps:
-- `facts/local.md` is missing, so I skipped area-fact allocation. To keep the summit areas-served section sourced, I put the owner's `geo-areas.md` towns in `location_details.areas_served` instead.
-- No record says what to bring to a first visit. The new-patients spec flags this, so the writer leaves that claim out.
-- Only sports-injury has a service page in the IA. The other three services have `route: null`, so the writer will not link them.
-
-I added spec fields beyond the contract (phone, email, service facts, testimonials, parking, transit, areas served). The briefs need those facts, and writers can't read the business folder outside `source_paths`.
-
-I replaced the existing `_batch-assignments.candidate.yaml`, which held only `batches: []`.
-
-Files are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/` and `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-hollow-brook-happy-prep.md
