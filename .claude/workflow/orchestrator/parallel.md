@@ -117,8 +117,11 @@ Rewrites chosen pages of a finished site and carries the change through to page 
      --writer-content <writer-content-path> \
      --compositions <composition-maps-path> \
      --component-map <component-library-path>/_component-map.json \
+     [--bundle-root <bundle-path>] [--map-path <site-media-map-path>] [--design-system <design-system-path>] \
      [--analytics <analytics-config-path>] [--forms <forms-yaml-path>]
    ```
+
+Use the same bound bundle, map destination, and design system as the site's media map and publish phases. Leave a media flag out only when its producer input was unbound. For an agent-extracted offer, pass `--offer-slug <offer-slug>` and omit the website derivation inputs.
 
 For agent-extracted data, plain `create` is not used after finalize, because finalize rewrites page JSON and voids those extraction records, so `create` would re-extract untouched pages. `create` still skips units with complete, current outcome records. For the same reason both syncs take `--units`: a whole-manifest `sync` would mark finalized or refined untouched pages `pending`, and `finalize/completion-check` would halt with `BATCH_INCOMPLETE`. Untouched rows keep the status from their last full sync. After a passing website review, the writer outcome record stays current for each page the review edited. The review completion supersedes it with the reviewed hash and the review log as source. A page edited before the review records or after it completes, a page whose recorded hash did not match its pre-review hash, or a unit whose spec input changed still reads `pending`. A review that does not pass supersedes nothing. An edit by something else between the review's `record` and its completion is credited to the review.
 
