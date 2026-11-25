@@ -478,9 +478,13 @@ async function stageRepair(): Promise<void> {
     const outdirRel = '/' + COMP_REL + '/';
     const unitRel = typeof recorded.path === 'string' && recorded.path !== '' ? recorded.path : 'templates/service.json';
     const unitOut = outdirRel + unitRel;
+    const photoMapPath: string = '/' + POOL_REL;
     const repairUnit = {
       ...rest,
       repair: { kind, items },
+      photo_map_path: photoMapPath,
+      photo_notes_path: null,
+      source_paths: [photoMapPath],
       path: unitOut,
       output_path: unitOut,
     };
@@ -497,6 +501,7 @@ async function stageRepair(): Promise<void> {
         batch_id: 1,
         manifest_path: '/' + WORK_TMP + '/repairs.json',
         batch_assignments_path: outdirRel + '_batch-assignments.yaml',
+        business_data_path: '/.spec/shared/business/',
         output_path: outdirRel,
       },
       verified_inputs: ['output_path'],
@@ -514,6 +519,7 @@ async function stageRepair(): Promise<void> {
       user_confirmation: { proceed: true },
     };
     const handoffRel = WS_REL + '/orchestrator/handoffs/isa-repair-b1.json';
+    fs.mkdirSync(path.join(CONSUMER, WS_REL, 'user'), { recursive: true });
     writeJson(path.join(CONSUMER, handoffRel), handoff);
     writeJson(path.join(recDir, 'handoff.json'), handoff);
     copyFile(auditRepairs, path.join(CONSUMER, WORK_TMP, 'repairs.json'));

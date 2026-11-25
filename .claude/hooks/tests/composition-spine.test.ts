@@ -1854,7 +1854,7 @@ describe('finalize recording: receiving-contract run', () => {
   test('the recorded run finishes with the gates passing', () => {
     const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
     expect(notes).toContain('Candidate Bindings');
-    expect(notes).not.toMatch(/Verdict: \*\*HALT/);
+    expect(notes).not.toMatch(/^\s*(?:-\s*)?(?:Result|Verdict):\s*\**HALT\b/im);
     expect(notes).toMatch(/All candidate bindings pass: YES/);
     expect(notes).toMatch(/All action checks pass: YES/);
     // A halted run never reaches Gate 7's vocabulary manifest.

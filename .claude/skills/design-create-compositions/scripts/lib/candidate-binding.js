@@ -622,10 +622,9 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   const danglingRefs = [];
   for (const [prop, raw] of Object.entries(bindingProps)) {
     // One prop holds one source: a raw value carrying projection beside ref
-    // or literal is refused before propBinding's ref branch shadows it —
-    // the same refusal derive.ts's deriveBoundEntry runs at extraction.
+    // or literal is refused before propBinding can shadow the extra key.
     if (raw !== null && typeof raw === 'object' && !Array.isArray(raw) &&
-        typeof raw.projection === 'string' &&
+        Object.prototype.hasOwnProperty.call(raw, 'projection') &&
         (Object.prototype.hasOwnProperty.call(raw, 'ref') ||
          Object.prototype.hasOwnProperty.call(raw, 'literal'))) {
       emitOnce(invalidSeen, 'binding-invalid', prop);
