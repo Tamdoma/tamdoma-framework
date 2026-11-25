@@ -150,7 +150,7 @@ phase: development-page-assembly
 `);
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-extract-batch',
+      skillName: 'dev-build-astro',
       phaseName: 'development-data-extraction'
     });
     expect(result.allowed, 'Returning to a prior phase should be allowed').toBe(true);
