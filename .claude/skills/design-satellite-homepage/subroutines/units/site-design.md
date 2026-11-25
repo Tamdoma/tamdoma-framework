@@ -31,6 +31,8 @@ Read `.claude/skills/_shared/libraries/frontend-design/SKILL.md` before designin
 
 The steering inputs are `industry`, `direction`, the per-kind `kinds` ideas, and any `redesign` reasons. Never hand the designer a wireframe, a house style, a fixed set of sections, or a reference catalog (style_hints, section_list, layout_catalog).
 
+Package artwork (hero art, inline SVG, icons, dividers, marks) relates to the site's subject and pages, and the subject wins over an off-subject motif a direction or kind idea names; a variety reason is met through composition, typography, nav, lockup and arrangement, never through off-subject art.
+
 ## Reading inputs
 
 Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`. In the home template `{{page.title}}` is the visible cover headline and `{{{display.lines}}}` renders the sidecar's lines beside it; never write the display copy as literal text.

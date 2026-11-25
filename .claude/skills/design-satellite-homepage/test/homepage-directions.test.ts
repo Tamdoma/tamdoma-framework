@@ -678,4 +678,79 @@ describe("check-homepage-directions", () => {
 			}
 		});
 	});
+
+	// homepage-art-fits-subject criterion 2: subject words (client industry,
+	// every site's persona_angle and target_keywords, and every override's
+	// target_keywords) stay allowed even when a site name or domain shares
+	// them; any other name or domain token stays refused.
+	describe("subject-word exemption", () => {
+		interface ConfigSiteRow { site_id: string; [field: string]: unknown }
+
+		function subjectSetup(
+			directions: unknown,
+			siteExtras: Record<string, Record<string, unknown>>,
+			overrides: unknown[] = [],
+		): Setup {
+			const created: Setup = setup(directions);
+			const config = JSON.parse(readFileSync(created.configPath, "utf8")) as { client: unknown; sites: ConfigSiteRow[] };
+			writeFileSync(created.configPath, JSON.stringify({
+				...config,
+				sites: config.sites.map((site: ConfigSiteRow): ConfigSiteRow => ({ ...site, ...(siteExtras[site.site_id] ?? {}) })),
+				per_site_overrides: overrides,
+			}));
+			return created;
+		}
+
+		function statusOf(created: Setup): { status: number; out: string } {
+			try {
+				return run([created.directionsPath, created.configPath, created.networkRoot]);
+			} finally {
+				rmSync(created.dir, { recursive: true });
+			}
+		}
+
+		test("accepts a word from another site's persona_angle that site-1's business name and domain carry", () => {
+			const result = statusOf(subjectSetup(
+				[entry("site-1", "family album warmth"), entry("site-2", "swiss grid minimalism")],
+				{ "site-2": { persona_angle: "Family-first care for nervous patients" } },
+			));
+			expect(result.out).not.toContain("denied token");
+			expect(result.status).toBe(0);
+		});
+
+		test("accepts an idea naming a target_keywords word that the site's business name carries", () => {
+			const result = statusOf(subjectSetup(
+				[
+					entry("site-1", "mid-century editorial restraint", { ...DEFAULT_IDEAS["site-1"], home: "sunset horizon hero band" }),
+					entry("site-2", "swiss grid minimalism"),
+				],
+				{ "site-1": { target_keywords: ["Sunset hours dentist"] } },
+			));
+			expect(result.out).not.toContain("denied token");
+			expect(result.status).toBe(0);
+		});
+
+		test("accepts a word from per_site_overrides target_keywords that the site's domain carries", () => {
+			const result = statusOf(subjectSetup(
+				[entry("site-1", "mid-century editorial restraint"), entry("site-2", "peer circle portraits")],
+				{},
+				[{ site_id: "site-2", overrides: { target_keywords: ["peer support dentist"] } }],
+			));
+			expect(result.out).not.toContain("denied token");
+			expect(result.status).toBe(0);
+		});
+
+		test("still refuses client and site name tokens no subject source carries", () => {
+			const result = statusOf(subjectSetup(
+				[entry("site-1", "sunset family warmth"), entry("site-2", "bright smile poster")],
+				{ "site-2": { persona_angle: "Family-first care for nervous patients", target_keywords: ["nervous patient dentist"] } },
+				[{ site_id: "site-1", overrides: { target_keywords: ["calm dental visits"] } }],
+			));
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('site-1 direction carries denied token "sunset"');
+			expect(result.out).toContain('site-2 direction carries denied token "bright"');
+			expect(result.out).toContain('site-2 direction carries denied token "smile"');
+			expect(result.out).not.toContain('denied token "family"');
+		});
+	});
 });
