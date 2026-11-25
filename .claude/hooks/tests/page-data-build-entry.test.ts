@@ -273,72 +273,94 @@ async function makeScenario(members: ServiceMember[], alt: string): Promise<Scen
   return { root, writer, compositions, project, componentMap };
 }
 
-const entryArgs = (s: Scenario): string[] => [
-  BUILD_ENTRY,
-  '--project', s.project,
-  '--writer-content', s.writer,
-  '--compositions', s.compositions,
-  '--component-map', s.componentMap,
-];
-
-const readData = (s: Scenario, rel: string): Record<string, unknown> | undefined => {
-  const abs: string = path.join(s.project, 'src', 'data', rel);
-  return fs.existsSync(abs) ? JSON.parse(fs.readFileSync(abs, 'utf8')) as Record<string, unknown> : undefined;
+/**
+ * Reviewed-bundle fixture mirroring site-media-publisher.test.ts's makeBundle:
+ * files under assets/ plus provenance.json whose hashes are computed from the
+ * committed bytes. `unreferenced` rels stay staged but unnamed by any bundle
+ * text file, so they enter the map only when an assignment declares them —
+ * the rebind case relies on that.
+ */
+const makeReviewedBundle = (
+  root: string,
+  files: { rel: string; bytes: Buffer; kind?: string }[],
+  unreferenced: string[] = [],
+): string => {
+  const dir: string = path.join(root, 'bundle');
+  for (const file of files) writeFile(dir, 'assets/' + file.rel, file.bytes);
+  const referenced: string[] = files
+    .filter((f) => !unreferenced.includes(f.rel))
+    .map((f) => 'assets/' + f.rel);
+  if (referenced.length > 0) {
+    writeFile(dir, 'pages/index.html', '<html><body>'
+      + referenced.map((rel) => `<img src="${rel}" />`).join('')
+      + '</body></html>');
+  }
+  writeJson(dir, 'assets/provenance.json', {
+    files: files.map((f) => ({
+      delivered_path: 'assets/' + f.rel,
+      source_path: 'assets/' + f.rel,
+      derivative_hash: sha256(f.bytes),
+      kind: f.kind ?? 'asset',
+    })),
+    video_groups: [],
+  });
+  return dir;
 };
 
-const MEMBERS: readonly ServiceMember[] = [
-  { unitId: 'plumbing', heading: 'Plumbing Services in Harrison', content: 'Fast, licensed plumbing for Harrison homes.', route: '/services/plumbing' },
-  { unitId: 'drains', heading: 'Drain Cleaning in Harrison', content: 'Same-day drain clearing.', route: '/services/drains' },
+interface ProducerScenario extends Scenario {
+  bundle: string;
+  heroOneBytes: Buffer;
+  heroTwoBytes: Buffer;
+}
+
+/**
+ * Production media shape (Buffalo lane): assignments bind reviewed bundle
+ * assets, the committed map is generated with the producer's own inputs
+ * (repo-root --spec-root plus --bundle-root), and the component map lives in
+ * the design deliverables dir.
+ */
+async function makeProducerScenario(): Promise<ProducerScenario> {
+  const heroOneBytes: Buffer = await sharp({ create: { width: 800, height: 500, channels: 3, background: { r: 30, g: 90, b: 160 } } }).webp().toBuffer();
+  const heroTwoBytes: Buffer = await sharp({ create: { width: 800, height: 500, channels: 3, background: { r: 160, g: 120, b: 30 } } }).webp().toBuffer();
+  const scenario: Scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Reviewed hero photograph');
+  const bundle: string = makeReviewedBundle(scenario.root, [
+    { rel: 'photos/hero/buffalo-hero.webp', bytes: heroOneBytes, kind: 'photo' },
+    { rel: 'photos/hero/buffalo-hero-alt.webp', bytes: heroTwoBytes, kind: 'photo' },
+  ], ['photos/hero/buffalo-hero-alt.webp']);
+  writeJson(scenario.compositions, 'assignment-manifest.json', {
+    revision: 'rev-1',
+    pool_revision: 'reviewed',
+    slots: MEMBERS.map((m) => ({
+      page: m.unitId,
+      section: 'hero',
+      slot: 'image',
+      assigned: {
+        source_identity: 'assets/photos/hero/buffalo-hero.webp',
+        derivative_hash: sha256(heroOneBytes),
+        pool_revision: 'reviewed',
+      },
+    })),
+  });
+  // The committed map exactly as the producer generated it: repository root
+  // as --spec-root, with the bundle bound.
+  fs.rmSync(path.join(scenario.project, 'public', 'site-media-map.json'), { force: true });
+  const mapRun: RunResult = run([
+    PUBLISHER, 'map',
+    '--project-path', scenario.project,
+    '--spec-root', scenario.root,
+    '--bundle-root', bundle,
+    '--compositions', scenario.compositions,
+  ], repoRoot);
+  if (mapRun.code !== 0) throw new Error('producer map command failed: ' + mapRun.stderr + mapRun.stdout);
+  return { ...scenario, bundle, heroOneBytes, heroTwoBytes };
+}
+
+const producerEntryArgs = (s: ProducerScenario): string[] => [
+  ...entryArgs(s),
+  '--bundle-root', s.bundle,
 ];
 
-// ---------------------------------------------------------------------------
-// Criterion 1 + ordering + criterion 3a
-// ---------------------------------------------------------------------------
-
-describe('criterion 1: one build entry run carries a writer edit into the build', () => {
-  let scenario: Scenario | undefined;
-  const ready = async (): Promise<Scenario> => {
-    if (scenario === undefined) scenario = await makeScenario(MEMBERS.map((m) => ({ ...m })), 'Licensed plumber repairing a pipe');
-    return scenario;
-  };
-
-  test('initial entry run exits zero and derives every census unit', async () => {
-    const s: Scenario = await ready();
-    const result: RunResult = run(entryArgs(s), repoRoot);
-    expect(result.stderr + result.stdout).not.toContain('INVALID_INPUT');
-    expect(result.code, 'entry stderr: ' + result.stderr).toBe(0);
-    expect(readData(s, 'service/plumbing.json')).toBeDefined();
-    expect(readData(s, 'service/drains.json')).toBeDefined();
-    expect(fs.existsSync(path.join(s.project, 'dist', 'services', 'plumbing.html'))).toBe(true);
-  }, 300000);
-
-  test('published media bytes exist before derivation consumed the map (publish precedes derivation)', async () => {
-    const s: Scenario = await ready();
-    // The initial run already happened in the first test of this describe.
-    // Publish copies the derivative into public/media; its presence with the
-    // recorded derivative bytes is only possible when the publish step ran.
-    const mediaDir: string = path.join(s.project, 'public', 'media');
-    expect(fs.existsSync(mediaDir), 'public/media missing - publish step did not run').toBe(true);
-    const published: string[] = [];
-    const walk = (dir: string): void => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const abs: string = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(abs);
-        else published.push(abs);
-      }
-    };
-    walk(mediaDir);
-    expect(published.length).toBeGreaterThan(0);
-    const publishedAt = fs.statSync(path.join(s.project, 'public', 'site-media-map.json.published.json'), { bigint: true }).mtimeNs;
-    const derivedAt = fs.statSync(path.join(s.project, 'src', 'data', 'service', 'plumbing.json'), { bigint: true }).mtimeNs;
-    expect(publishedAt).toBeLessThan(derivedAt);
-  });
-
-  test('derived JSON carries the published URL form of the image, not the raw identity', async () => {
-    const s: Scenario = await ready();
-    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
-    const src: string | undefined = data.sections.hero.image?.src;
-    expect(src, 'derived hero image missing').toBeDefined();
+issing').toBeDefined();
     expect(src!.startsWith('/media/'), `expected published URL form, got ${src}`).toBe(true);
     expect(src!).not.toContain('.spec/');
   });
@@ -489,5 +511,24 @@ describe('criterion 2: derivation deletes removed units by file and spares decoy
     expect(firstResult.code).not.toBe(0);
     expect(firstResult.stderr).toMatch(/\bplumbing\.md:[1-9]\d*\b/);
     expect(fs.existsSync(path.join(firstWalk.project, 'dist'))).toBe(false);
+  }, 300000);
+});
+
+// ---------------------------------------------------------------------------
+// Review repro: media producer inputs must reach the build entry (B F1/A F2)
+// ---------------------------------------------------------------------------
+
+describe('media producer inputs reach the entry (bundle lane)', () => {
+  test('an entry run with the producer inputs publishes and derives the reviewed asset', async () => {
+    const s: ProducerScenario = await makeProducerScenario();
+    const result: RunResult = run(producerEntryArgs(s), repoRoot);
+    expect(result.code, 'entry stderr: ' + result.stderr + result.stdout).toBe(0);
+    const data = readData(s, 'service/plumbing.json') as { sections: { hero: { image?: { src?: string } } } };
+    const src: string | undefined = data.sections.hero.image?.src;
+    expect(src, 'derived hero image missing').toBeDefined();
+    expect(src!.startsWith('/media/photos/'), `expected published bundle URL form, got ${src}`).toBe(true);
+    const published: string = path.join(s.project, 'public', src!.replace(/^\//, ''));
+    expect(fs.existsSync(published), `published bytes missing at ${src}`).toBe(true);
+    expect(fs.readFileSync(published).equals(s.heroOneBytes)).toBe(true);
   }, 300000);
 });
