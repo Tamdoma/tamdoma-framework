@@ -11,9 +11,11 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { execFileSync } from 'child_process';
+import { posix } from 'node:path';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact } from './paths';
 import type { ParsedHandoff } from '../types';
 import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry, TerminalOutputSnapshot } from './hook-state-core';
+import { load as loadYaml } from 'js-yaml';
 import { resolveHandoffRouteEntries, type HandoffRouteCarrier } from './handoff-route';
 import { loadSubroutineOutputsWrittenResult, substituteTemplateSegments } from './subroutine-registry';
 
@@ -56,12 +58,65 @@ export function normalizeDeclared(paths: string[]): string[] {
   return out;
 }
 
+type UnitLaneShape = {
+  outputRoot: string;
+  manifestDir: string;
+  // Every manifest unit's identity and its work-item parent's absolute
+  // repo-relative form, so a handoff item can ask whether any unit outside
+  // its own dispatch shares the directory it writes in.
+  units: Array<{ unitId: string; parent: string }>;
+};
+
+// The lane's shape read from the unit manifest: the output root as a
+// repo-relative path plus every unit's identity and parent directory.
+// Unreadable or absent manifests yield null and no widening happens —
+// ownership coverage never guesses.
+function unitLaneShape(manifestPath: string): UnitLaneShape | null {
+  try {
+    const abs = resolveDeclaredArtifact(manifestPath);
+    if (abs === '' || !fs.existsSync(abs)) return null;
+    const parsed = loadYaml(fs.readFileSync(abs, 'utf8')) as {
+      output_dir?: unknown;
+      units?: unknown;
+    } | null;
+    if (parsed === null || typeof parsed !== 'object') return null;
+    const manifestDir = posix.dirname(normalizeRepoRelative(manifestPath));
+    const raw = parsed.output_dir;
+    const key = typeof raw === 'string' ? raw : '';
+    const outputRoot = key === ''
+      ? manifestDir
+      : key.startsWith('/')
+        ? normalizeRepoRelative(key)
+        : posix.normalize(posix.join(manifestDir, key));
+    const flat = outputRoot === manifestDir;
+    const units = (Array.isArray(parsed.units) ? parsed.units as Array<{ unit_id?: unknown; path?: unknown }> : [])
+      .filter((unit) => typeof unit === 'object' && unit !== null && typeof unit.path === 'string' && unit.path !== '')
+      .map((unit) => {
+        const unitPath = posix.normalize(String(unit.path));
+        const joined = flat
+          ? posix.normalize(posix.join(manifestDir, unitPath))
+          : posix.normalize(posix.join(outputRoot, unitPath));
+        return {
+          unitId: typeof unit.unit_id === 'string' ? unit.unit_id : '',
+          parent: posix.dirname(joined),
+        };
+      });
+    return { outputRoot, manifestDir, units };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Declared outputs of a handoff: work.items[].output_path || path when the
- * array is non-empty, else outputs.deliverable_dir, plus the route's
- * outputs_written declarations. log_path is never included. Returned paths
- * are normalized and blocklist-filtered, so a handoff rooted under .spec/
- * or .temp/ resolves to []. Never throws on malformed handoff shapes.
+ * array is non-empty — a unit dispatch's item widens to its parent
+ * directory wherever that directory is the unit's own rather than the
+ * lane's shared output_dir root, so package files written beside the work
+ * item carry admission-provable ownership — else outputs.deliverable_dir,
+ * plus the route's outputs_written declarations. log_path is never
+ * included. Returned paths are normalized and blocklist-filtered, so a
+ * handoff rooted under .spec/ or .temp/ resolves to []. Never throws on
+ * malformed handoff shapes.
  */
 export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
   if (handoff === null || typeof handoff !== 'object') {
@@ -72,16 +127,54 @@ export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
   if (typeof work === 'object' && work !== null) {
     const items = (work as { items?: unknown }).items;
     if (Array.isArray(items) && items.length > 0) {
+      // A unit dispatch declares its work items as files while the unit
+      // writes package files beside them (the design package's fonts next
+      // to its manifest.json). Ownership can only ever be proven at
+      // admission, so the scan roots widen to the item's parent directory —
+      // but only where that directory is the unit's own: a unit whose path
+      // sits directly in the lane's shared output_dir root keeps its file
+      // root, because parallel handoffs splitting one lane share that root
+      // and file-level ownership is what keeps their commits isolated.
+      const inputs = handoff.inputs;
+      const manifestPath = typeof inputs === 'object' && inputs !== null
+        ? (inputs as { manifest_path?: unknown }).manifest_path
+        : undefined;
+      const lane = typeof manifestPath === 'string'
+        ? unitLaneShape(manifestPath)
+        : null;
+      const ownUnitIds = new Set(
+        items
+          .filter((item) => typeof item === 'object' && item !== null)
+          .map((item) => (item as { unit_id?: unknown }).unit_id)
+          .filter((unitId): unitId is string => typeof unitId === 'string' && unitId !== ''),
+      );
       for (const item of items) {
         if (typeof item !== 'object' || item === null) {
           continue;
         }
-        const entry = item as { output_path?: unknown; path?: unknown };
+        const entry = item as { output_path?: unknown; path?: unknown; unit_id?: unknown };
         const value = typeof entry.output_path === 'string' && entry.output_path !== ''
           ? entry.output_path
           : entry.path;
         if (typeof value === 'string' && value !== '') {
-          declared.push(value);
+          if (lane === null || typeof entry.unit_id !== 'string' || entry.unit_id === '') {
+            declared.push(value);
+            continue;
+          }
+          // The item widens to its parent directory only where that
+          // directory is exclusively this dispatch's: no unit outside the
+          // handoff's own items shares it. The design package's per-site
+          // trees are exclusive, so the fonts beside manifest.json carry
+          // admission-provable ownership; parallel page batches share their
+          // nested parent across handoffs, so they keep file roots and the
+          // overlap machinery never sees an intersection.
+          const parent = posix.dirname(normalizeRepoRelative(value));
+          const shared = lane.units.some(
+            (unit) => unit.parent === parent && !ownUnitIds.has(unit.unitId),
+          );
+          declared.push(
+            !shared && parent !== lane.outputRoot && parent !== '.' ? parent : value,
+          );
         }
       }
     }

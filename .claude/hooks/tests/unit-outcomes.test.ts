@@ -1005,3 +1005,227 @@ test('parallel batch completions preserve every unit and attempt', async () => {
     await Promise.all(children.map((child: Bun.Subprocess): Promise<number> => child.exited));
   }
 });
+
+// ============================================================================
+// unit-verdict-blocks: a directory standing where a declared output belongs
+// is not delivery. Every read of a declared output treats it as missing and
+// names it in missing[] as a directory with the fix instruction; fileBytes
+// keeps raising every other error. The store re-records a same-key
+// re-evaluation only when the disposition changed and no attempt of that key
+// completed (Tamdoma/tamdoma-framework#875).
+// ============================================================================
+
+describe('unit-verdict-blocks criterion 1: directory outputs are not delivery', () => {
+  test('T-F1: a failed unit listing a directory among outputs records failed and nothing throws', () => {
+    const dir = scenarioDir('uvb-f1');
+    const dirOut = path.join(dir, 'out', 'u1.md');
+    fs.mkdirSync(dirOut, { recursive: true });
+    const out2 = path.join(dir, 'out', 'u2.md');
+    writeFile(out2, 'u2 body');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }, { unit_id: 'u2', path: 'u2.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-f1-r1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1', 'u2'], itemPaths: { u1: dirOut, u2: out2 },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'failed', outputs: [dirOut], findings: ['broke'] },
+      { unit_id: 'u2', result: 'done', outputs: [out2] },
+    ], 'uvb-f1.md');
+    let outcomes: UnitOutcome[] = [];
+    expect(() => { outcomes = evaluateAttempt(handoff, log); }).not.toThrow();
+    expect(byId(outcomes, 'u1').disposition).toBe('failed');
+    expect(byId(outcomes, 'u2').disposition).toBe('complete');
+
+    const { units } = Object.values(readOutcomes(dir).requests)[0];
+    expect(units).toMatchObject({
+      u1: { disposition: 'failed' },
+      u2: { disposition: 'complete' },
+    });
+  });
+
+  test('T-F2: a done unit whose output is a directory is unresolved and missing names the directory with the fix instruction', () => {
+    const dir = scenarioDir('uvb-f2');
+    const dirOut = path.join(dir, 'out', 'u1.md');
+    fs.mkdirSync(dirOut, { recursive: true });
+    const out2 = path.join(dir, 'out', 'u2.md');
+    writeFile(out2, 'u2 body');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }, { unit_id: 'u2', path: 'u2.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-f2-r1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1', 'u2'], itemPaths: { u1: dirOut, u2: out2 },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [dirOut] },
+      { unit_id: 'u2', result: 'done', outputs: [out2] },
+    ], 'uvb-f2.md');
+    let outcomes: UnitOutcome[] = [];
+    expect(() => { outcomes = evaluateAttempt(handoff, log); }).not.toThrow();
+    expect(byId(outcomes, 'u1').disposition).toBe('unresolved');
+    expect(byId(outcomes, 'u1').evidence.missing).toEqual([dirOut + ' is a directory, list its files']);
+    expect(byId(outcomes, 'u1').evidence.missing?.some((entry) => entry === dirOut)).toBe(false);
+    expect(byId(outcomes, 'u2').disposition).toBe('complete');
+  });
+
+  test('T-F3: pinned page-unit reads treat directories as missing without throwing', () => {
+    const dir = scenarioDir('uvb-f3');
+    const page = writeSatellitePage(dir, 'site-p/page-01', 'Body paragraph.\n');
+    // Evidence path becomes a directory: the pinned evidence read must not throw.
+    fs.rmSync(page.evidence_path);
+    fs.mkdirSync(page.evidence_path, { recursive: true });
+    const manifest = writeManifest(dir, [
+      { unit_id: page.unit_id, unit_type: 'article', path: page.path, spec_path: page.spec_path, evidence_path: page.evidence_path },
+    ]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-f3-r1', skill: 'write-satellite-batch', manifestPath: manifest,
+      unitIds: [page.unit_id],
+    });
+    const log = writeLog(dir, 'write-satellite-batch', [
+      { unit_id: page.unit_id, result: 'done', outputs: [page.path] },
+    ], 'uvb-f3.md');
+    let outcomes: UnitOutcome[] = [];
+    expect(() => { outcomes = evaluateAttempt(handoff, log); }).not.toThrow();
+    expect(byId(outcomes, page.unit_id).disposition).toBe('unresolved');
+    expect(byId(outcomes, page.unit_id).evidence.missing).toContain(page.evidence_path + ' is a directory, list its files');
+
+    // The unit page itself becomes a directory: the pinned page read must not throw either.
+    const dir2 = scenarioDir('uvb-f3p');
+    const page2 = writeSatellitePage(dir2, 'site-p/page-01', 'Body paragraph.\n');
+    const pageAbs = path.join(dir2, 'out', page2.path);
+    fs.rmSync(pageAbs);
+    fs.mkdirSync(pageAbs, { recursive: true });
+    const manifest2 = writeManifest(dir2, [
+      { unit_id: page2.unit_id, unit_type: 'article', path: page2.path, spec_path: page2.spec_path, evidence_path: page2.evidence_path },
+    ]);
+    const handoff2 = writeHandoff(dir2, {
+      id: 'uvb-f3p-r1', skill: 'write-satellite-batch', manifestPath: manifest2,
+      unitIds: [page2.unit_id],
+    });
+    const log2 = writeLog(dir2, 'write-satellite-batch', [
+      { unit_id: page2.unit_id, result: 'done', outputs: [page2.path] },
+    ], 'uvb-f3p.md');
+    let outcomes2: UnitOutcome[] = [];
+    expect(() => { outcomes2 = evaluateAttempt(handoff2, log2); }).not.toThrow();
+    expect(byId(outcomes2, page2.unit_id).disposition).toBe('unresolved');
+    // The label rides the same form a plain-missing entry carries for that
+    // path in this fixture: output_dir is absolute, so the unit path reads
+    // and records absolute.
+    expect(byId(outcomes2, page2.unit_id).evidence.missing).toContain(pageAbs + ' is a directory, list its files');
+  });
+
+  test('T-F4: fileBytes keeps raising every other error: a path through a regular file aborts and records nothing', () => {
+    const dir = scenarioDir('uvb-f4');
+    const blocker = path.join(dir, 'out', 'blocker');
+    writeFile(blocker, 'plain file');
+    // The output names the blocker as a directory: resolution must traverse
+    // the regular file and readFileSync raises ENOTDIR. Repo-relative because
+    // resolveDeclaredPath keeps only existing absolute paths absolute; the
+    // traversal has to reach the blocker on disk.
+    const throughFile = path.relative(TEMP_ROOT, blocker) + '/u1.md';
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-f4-r1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: throughFile },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [throughFile] },
+    ], 'uvb-f4.md');
+    expect(() => evaluateAttempt(handoff, log)).toThrow();
+    expect(fs.existsSync(path.join(dir, 'unit-outcomes.json'))).toBe(false);
+  });
+});
+
+describe('unit-verdict-blocks criterion 1 tail: the currency read treats a directory as drift', () => {
+  test('T-F5: an output replaced by a directory after completion voids the record instead of throwing', () => {
+    const dir = scenarioDir('uvb-f5');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    writeFile(out1, 'good bytes');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-f5-r1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out1 },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1] },
+    ], 'uvb-f5.md');
+    expect(byId(evaluateAttempt(handoff, log), 'u1').disposition).toBe('complete');
+    // Drift: the file becomes a directory. Currency must read it as not
+    // delivered — the record voids — not as a read error that aborts the
+    // whole store read.
+    fs.rmSync(out1);
+    fs.mkdirSync(out1, { recursive: true });
+    expect(unitStatus(dir, { unit_id: 'u1' })).toBe('pending');
+    const store = readOutcomes(dir);
+    expect(Object.values(store.requests)[0].units.u1.current).toBe(false);
+  });
+});
+
+describe('unit-verdict-blocks criterion 3: same-key re-evaluation records only a changed disposition', () => {
+  test('T-G1: a changed disposition under an unchanged log records a new attempt', () => {
+    const dir = scenarioDir('uvb-g1');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-g1-r1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out1 },
+    });
+    // First pass: the output is missing, the log already names it — unresolved.
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1] },
+    ], 'uvb-g1.md');
+    expect(byId(evaluateAttempt(handoff, log), 'u1').disposition).toBe('unresolved');
+    // The worker delivers the file without touching the log; the recheck
+    // re-evaluates the identical log bytes under the same handoff id.
+    writeFile(out1, 'delivered after the block\n');
+    const second = evaluateAttempt(handoff, log);
+    expect(byId(second, 'u1').disposition).toBe('complete');
+    const request = Object.values(readOutcomes(dir).requests)[0];
+    expect(request.units.u1.disposition).toBe('complete');
+    expect(request.units.u1.attempts).toHaveLength(2);
+    expect(request.units.u1.attempts[0].disposition).toBe('unresolved');
+    expect(request.units.u1.attempts[1].disposition).toBe('complete');
+    expect(request.units.u1.attempts[1].attempt_id).toBe('uvb-g1-r1');
+  });
+
+  test('T-G2: an unchanged disposition under an unchanged log records no new attempt', () => {
+    const dir = scenarioDir('uvb-g2');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-g2-r1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out1 },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1] },
+    ], 'uvb-g2.md');
+    expect(byId(evaluateAttempt(handoff, log), 'u1').disposition).toBe('unresolved');
+    // Nothing is delivered; the recheck re-evaluates the identical log bytes.
+    evaluateAttempt(handoff, log);
+    const request = Object.values(readOutcomes(dir).requests)[0];
+    expect(request.units.u1.attempts).toHaveLength(1);
+    expect(request.units.u1.disposition).toBe('unresolved');
+  });
+
+  test('T-G3: a unit completed under that key is never re-recorded; post-completion drift still voids through revisionsMatch', () => {
+    const dir = scenarioDir('uvb-g3');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    writeFile(out1, 'good bytes');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1', path: 'u1.md' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'uvb-g3-r1', skill: 'test-batch-worker', manifestPath: manifest,
+      unitIds: ['u1'], itemPaths: { u1: out1 },
+    });
+    const log = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1] },
+    ], 'uvb-g3.md');
+    expect(byId(evaluateAttempt(handoff, log), 'u1').disposition).toBe('complete');
+    // The artifact drifts after completion; the identical log is re-evaluated.
+    writeFile(out1, 'tampered after completion');
+    evaluateAttempt(handoff, log);
+    const store = readOutcomes(dir);
+    const request = Object.values(store.requests)[0];
+    expect(request.units.u1.attempts, 'the completed unit is never re-recorded under that key').toHaveLength(1);
+    expect(request.units.u1.current, 'the drifted bytes void the record through revisionsMatch').toBe(false);
+    expect(request.units.u1.disposition).toBe('complete');
+    expect(request.units.u1.artifact_revision[out1]).toBe(sha('good bytes'));
+  });
+});

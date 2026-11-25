@@ -4,7 +4,7 @@
 // never deleted, only superseded — voiding (artifact/input/request drift) is
 // computed live, so a stale "complete" stops counting without losing evidence.
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { getSystemErrorName } from 'node:util';
 import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
@@ -231,11 +231,36 @@ const fileBytes = (path: string): Buffer | null => {
   }
 };
 
+// artifactBytesAt is the read every declared output flows through: absence
+// and a directory standing where the file should be both mean not delivered,
+// so both read as null and the unit's missing list names the path instead of
+// raising. Every other failure — a path through a regular file, a permission
+// refusal — keeps throwing, because the output may be delivered and
+// unreadable, which blocks rather than reads as absent.
+const artifactBytesAt = (declared: string): Buffer | null => {
+  try {
+    return fileBytes(declared);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EISDIR') return null;
+    throw error;
+  }
+};
+
+// isDirectoryAt answers whether a path that read as undelivered is a
+// directory, so the missing entry can say what sits there.
+const isDirectoryAt = (declared: string): boolean => {
+  try {
+    return statSync(resolveDeclaredPath(declared)).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
 // One read path for every artifact byte: a pinned byte wins so the
 // recorded revision and the content check cover the same file content
 // (#800's record race).
 const readArtifactBytes = (declared: string, pinned?: ReadonlyMap<string, Buffer | null>): Buffer | null =>
-  pinned !== undefined && pinned.has(declared) ? pinned.get(declared) ?? null : fileBytes(declared);
+  pinned !== undefined && pinned.has(declared) ? pinned.get(declared) ?? null : artifactBytesAt(declared);
 
 // artifact_revision: declared path -> raw sha256 over every declared artifact
 // (outputs[] union the unit's path), sorted by key. Missing files are skipped
@@ -246,7 +271,7 @@ const artifactRevisionFor = (paths: string[], pinned?: ReadonlyMap<string, Buffe
   for (const declared of [...new Set(paths)].sort()) {
     const bytes = readArtifactBytes(declared, pinned);
     if (bytes === null) {
-      missing.push(declared);
+      missing.push(isDirectoryAt(declared) ? `${declared} is a directory, list its files` : declared);
     } else {
       revision[declared] = sha256Hex(bytes);
     }
@@ -552,8 +577,8 @@ const evaluateUnits = (
     const declaredEvidence = isPageUnit ? String(manifestUnit.evidence_path) : null;
     if (declaredEvidence !== null) artifactPaths.push(declaredEvidence);
     const pinned = new Map<string, Buffer | null>();
-    if (declaredEvidence !== null) pinned.set(declaredEvidence, fileBytes(declaredEvidence));
-    if (isPageUnit && unitPath !== null) pinned.set(unitPath, fileBytes(unitPath));
+    if (declaredEvidence !== null) pinned.set(declaredEvidence, artifactBytesAt(declaredEvidence));
+    if (isPageUnit && unitPath !== null) pinned.set(unitPath, artifactBytesAt(unitPath));
     const pageEvidence = isPageUnit
       ? {
         slug: pageEvidenceLibrary.unitSlug(manifestUnit) as string,
@@ -654,10 +679,17 @@ const recordOutcomes = (
       request.units[outcome.unit_id] = { ...outcome, attempts: [attempt] };
       continue;
     }
-    // Idempotent per (request_id, attempt_id, unit_id, log_fingerprint):
-    // re-reading the same log records no second attempt and leaves the
-    // disposition untouched, while a retry's new log lands as an attempt.
-    if (record.attempts.some((entry) => entry.attempt_id === outcome.attempt_id && entry.log_fingerprint === outcome.log_fingerprint)) continue;
+    // Same-key rule: re-evaluating one attempt over an unchanged log records
+    // a new attempt only when no stored attempt of that key completed the
+    // unit and the disposition moved — an output delivered after a blocked
+    // verdict with the log untouched therefore records, while a plain re-read
+    // never duplicates. A unit a key attempt completed is never re-recorded:
+    // post-completion drift voids it through revisionsMatch instead.
+    const keyAttempts = record.attempts.filter((entry) => entry.attempt_id === outcome.attempt_id && entry.log_fingerprint === outcome.log_fingerprint);
+    if (keyAttempts.length > 0) {
+      const latestDisposition = keyAttempts[keyAttempts.length - 1].disposition;
+      if (keyAttempts.some((entry) => entry.disposition === 'complete') || latestDisposition === outcome.disposition) continue;
+    }
     record.attempts.push(attempt);
     const disposition = combineDisposition(record.attempts);
     // Top-level fields mirror the most recent attempt carrying the winning
@@ -667,6 +699,44 @@ const recordOutcomes = (
     Object.assign(record, winner, { unit_id: outcome.unit_id, request_id: requestId, disposition });
   }
   writeStoreAtomic(manifestDir, store);
+};
+
+// The verdict must agree with the store (#design 1a): a unit the store
+// holds complete-but-not-current — its completing proof drifted after the
+// fact, the same-key rule kept the original record — can never read back as
+// complete from a re-evaluation of fresh bytes, or a recheck would commit
+// the drifted bytes against the store's own ruling.
+const storeAdjustedOutcome = (
+  outcome: UnitOutcome,
+  store: OutcomeStore,
+  requestId: string,
+  unitIndex: Map<string, Record<string, unknown>>,
+  requestManifest: Record<string, unknown>,
+  manifestDir: string,
+): UnitOutcome => {
+  const record = store.requests[requestId]?.units[outcome.unit_id];
+  if (outcome.disposition !== 'complete' || record === undefined || record.disposition !== 'complete') return outcome;
+  if (revisionsMatch(record, unitIndex.get(outcome.unit_id), requestManifest, manifestDir)) return outcome;
+  // One entry per file: the revision keys spell one artifact twice when the
+  // log output and the manifest unit path differ by a leading slash.
+  const drifted: string[] = [];
+  const seen = new Set<string>();
+  for (const [declared, hash] of Object.entries(record.artifact_revision)) {
+    const bytes = artifactBytesAt(declared);
+    if (bytes !== null && sha256Hex(bytes) === hash) continue;
+    const spelling = declared.replace(/^\/+/, '');
+    if (seen.has(spelling)) continue;
+    seen.add(spelling);
+    drifted.push(declared + ' changed since the completing attempt');
+  }
+  // Artifact bytes can all match while the void lives in the input or
+  // satellite leg; the downgrade still owes evidence.
+  if (drifted.length === 0) drifted.push('inputs or satellite content changed since the completing attempt');
+  return {
+    ...outcome,
+    disposition: 'unresolved',
+    evidence: { ...outcome.evidence, missing: [...outcome.evidence.missing ?? [], ...drifted] },
+  };
 };
 
 export function evaluateAttempt(handoffPath: string, logPath: string | null): UnitOutcome[] {
@@ -692,7 +762,8 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
     const outcomes: UnitOutcome[] = evaluateUnits(handoff, requestManifest, manifestDir, requestId, logPath);
     recordOutcomes(store, manifestDir, requestManifest, requestId,
       { ...handoff, inputs: { ...inputs, manifest_path: requestManifestPath } }, outcomes);
-    return outcomes;
+    const unitIndex = manifestUnitIndex(requestManifest);
+    return outcomes.map((outcome) => storeAdjustedOutcome(outcome, store, requestId, unitIndex, requestManifest, manifestDir));
   });
 }
 
@@ -732,7 +803,7 @@ const revisionsMatch = (
   if (record.disposition !== 'complete' || manifestUnit === undefined
     || !hasPageUnitFields(manifestUnit) || !wasSatelliteWriter(record)) {
     for (const [declared, hash] of Object.entries(record.artifact_revision)) {
-      const bytes = fileBytes(declared);
+      const bytes = artifactBytesAt(declared);
       if (bytes === null || sha256Hex(bytes) !== hash) return false;
     }
   } else {
