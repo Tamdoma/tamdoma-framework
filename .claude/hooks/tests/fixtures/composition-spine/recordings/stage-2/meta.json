@@ -1,9 +1,9 @@
 {
   "stage": 2,
   "skill": "design-create-compositions",
-  "captured_at": "2026-10-18T05:53:45.342Z",
-  "claude_version": "2.1.302 (Claude Code)",
-  "revision_hint": "a6af759a1c00f47127ba986fefcdfabfc0affb9f",
+  "captured_at": "2026-11-25T18:27:21.641Z",
+  "claude_version": "2.1.332 (Claude Code)",
+  "revision_hint": "a7d5ac4cb328ca63a1da17ae66320e62e3c010af",
   "launch": {
     "model": "claude-sonnet-5-5",
     "effort": "medium",

@@ -1,0 +1,18 @@
+{
+  "session_id": "fb338495-3857-499d-8471-df58efb5f7ff",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/fb338495-3857-499d-8471-df58efb5f7ff.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "prompt_id": "2216e632-f977-4b33-b88e-3f3f05cd16f3",
+  "permission_mode": "auto",
+  "agent_id": "a83b1720ffd2106f3",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/fb338495-3857-499d-8471-df58efb5f7ff/subagents/agent-a83b1720ffd2106f3.jsonl",
+  "last_assistant_message": "I wrote `templates/service.json`, but the run ended FAILED. One validator check (Gate 4.7) halts with `COMPONENT_SHAPE_UNDECLARED` because the fixture's component map is incomplete, and I can't fix that from the composition.\n\n**Composition.** It uses `templateType: service`, pages `[plumbing, drain-cleaning]` and `pageCount: 2`. Sections are in the order you gave:\n1. **service-body** (`comp-section-content`) maps `[\"intro\", \"detail\"]`, with `blocks` bound to the ordered ref list.\n2. **trust-stats** (`comp-section-stats`) maps `\"props\"`. Only `stats` is shown, as a literal of 2 items. The optional heading is left out.\n3. **service-extras** (`comp-section-content`) maps `[\"extras\", \"promise\"]`, is `conditional: true`, and binds `blocks` the same way. It is skipped on drain-cleaning, which has neither source.\n4. **cta** (`comp-section-cta`) maps `\"cta\"`, with `headline`, `body`, `ctaText` and `ctaHref` all bound to `cta`. The link goes to `/contact/`.\n\nNo section uses a prop name the stub components don't render.\n\n**Check results.**\n- **Passed:** the family assignment check, coverage of every writer section marker, and the binding and action checks on both pages (exit 0, no findings).\n- **Not run:** the phone and email checks, because the handoff has no `business_data_path`.\n- **Failed:** Gate 4.7. The fixture `_component-map.json` has no `consumes_shape` on any entry. The contract requires every section to declare a `shape`, so removing it would just fail an earlier check. The fix belongs to whoever owns the fixture (design-create-components): add `consumes_shape` with `body-prose` to `comp-section-content`, `stats` to `comp-section-stats` and `cta` to `comp-section-cta`.\n\n**Decision for you:** neither the writer content nor the design evidence has any stat values. The objective requires real `stats[]`, so I used two that restate writer facts: \"Licensed / Plumber on every visit\" and \"Same-week / Appointments in Harrison\". Swap them if the fixture expects specific values.\n\nI also wrote the validator's report, vocabulary manifest and an empty secondary-units file. I skipped the planner's manifest and batch files because the objective asked for one template in direct mode.\n\nFiles are in `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action/.temp/proof-34b/spine/`:\n- `out-composer/templates/service.json`\n- `out-composer/_composition-notes.md`\n- `out-composer/_vocabulary-manifest.json`\n- `out-composer/_secondary-units.txt`\n- `logs/composer.log.md`",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -1,7 +1,9 @@
 ---
 skill: design-create-compositions
-result: DONE
+result: FAILED
 coverage: complete
+units: []
+halt: COMPONENT_SHAPE_UNDECLARED
 inventory:
   - .temp/proof-34b/spine/out-composer/templates/service.json
   - .temp/proof-34b/spine/out-composer/_composition-notes.md
@@ -16,30 +18,28 @@ local_plans:
 
 ## Summary
 
-Wrote the SERVICE template composition for plumbing and drain-cleaning and validated it.
+Wrote the SERVICE template composition for plumbing and drain-cleaning. Sections in evidence order: service-body (intro + detail), trust-stats (props-only), service-extras (extras + promise, conditional), cta. Family check, orphan coverage and candidate bindings pass. Gate 4.7 halts because the fixture component map has no `consumes_shape` entries.
+
+## Deliverables Created
+
+- templates/service.json
+- _composition-notes.md
+- _vocabulary-manifest.json
+- _secondary-units.txt (empty)
+
+## Decisions
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["build/template-composition", "finalize/composition-validator"]
-  rationale: "Objective names one template unit with fixed sections. Direct mode needs no planner batch."
+  rationale: "Objective names one template unit in direct mode; planner manifest and batch files are not needed."
 ```
 
-## Deliverables Created
-
-- templates/service.json (service-body, trust-stats, service-extras, cta)
-- _composition-notes.md
-- _vocabulary-manifest.json
-- _secondary-units.txt (Gate 0 input: contact)
-
-## Decisions
-
-- Order follows the approved evidence named in the objective: service-body, trust-stats, service-extras, cta.
-- trust-stats carries literal stats that restate writer facts (licensed plumbers, same-week visits, written parts list).
-- binding.props uses only real component props: blocks, stats, headline/body/ctaText/ctaHref.
-- Backgrounds use declared names base, card, elevated.
+- Each multi-source section binds one prop, `blocks`, as an ordered ref list. No invented prop keys.
+- trust-stats binds `stats` as a literal. The optional `heading` is not shown.
+- The cta binds headline, body, ctaText and ctaHref to the whole `cta` source. The per-page H3 slugs differ, so slice refs would not hold across members.
 
 ## Handoff Notes
 
-- Gate 0 family-membership check: exit 0.
-- Gate 12/13 check-candidate-bindings: exit 0, no findings on either page.
-- Props-only stats check (propsOnlyFieldErrors): no errors.
+- HALT COMPONENT_SHAPE_UNDECLARED routes to design-create-components: add `consumes_shape` (body-prose, stats, cta) to the fixture `_component-map.json`.
+- No business_data_path in the handoff, so Gate 13 contact checks did not run.

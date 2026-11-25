@@ -2,16 +2,7 @@
   "$schema": "template-composition-v1",
   "templateType": "service",
   "pageCount": 2,
-  "bodyBackground": "base",
-  "svgSymbols": [],
-  "globalDecorations": [],
   "pages": ["plumbing", "drain-cleaning"],
-  "chrome": {
-    "header": "comp-header-main",
-    "footer": "comp-footer-main",
-    "sidebar": null,
-    "breadcrumbs": null
-  },
   "contentArea": {
     "sections": [
       {
@@ -21,7 +12,7 @@
         "content_mapping": ["intro", "detail"],
         "consumer": "service-body",
         "shape": "body-prose",
-        "rationale": "Samples plumbing and drain-cleaning both carry intro then detail as prose plus a table. One content block renders both sources in list order as the service body.",
+        "rationale": "The approved design evidence opens with comp-section-content. Both members carry intro then detail as consecutive prose with tables, so one content section renders them as ordered blocks.",
         "binding": {
           "consumer_id": "service-body",
           "sources": ["intro", "detail"],
@@ -31,7 +22,6 @@
           },
           "shown": ["blocks"]
         },
-        "background": "base",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -43,12 +33,11 @@
         "content_mapping": "props",
         "consumer": "trust-stats",
         "shape": "stats",
-        "rationale": "Props-only trust band after the service body, as the approved evidence orders it. Stat values restate writer facts: licensed plumbers, same-week visits, and a written parts list on every visit.",
+        "rationale": "The approved design evidence places comp-section-stats second. No writer section carries stats, so the band renders resolved props. Values restate writer facts (licensed plumber on every visit, same-week visits) rather than new numbers. The optional heading is not shown in the evidence.",
         "props": {
           "stats": [
-            { "value": "Licensed", "label": "Harrison plumbers" },
-            { "value": "Same-week", "label": "Appointments" },
-            { "value": "Written", "label": "Parts list every visit" }
+            { "value": "Licensed", "label": "Plumber on every visit" },
+            { "value": "Same-week", "label": "Appointments in Harrison" }
           ]
         },
         "binding": {
@@ -58,15 +47,13 @@
           "props": {
             "stats": {
               "literal": [
-                { "value": "Licensed", "label": "Harrison plumbers" },
-                { "value": "Same-week", "label": "Appointments" },
-                { "value": "Written", "label": "Parts list every visit" }
+                { "value": "Licensed", "label": "Plumber on every visit" },
+                { "value": "Same-week", "label": "Appointments in Harrison" }
               ]
             }
           },
           "shown": ["stats"]
         },
-        "background": "card",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -78,7 +65,7 @@
         "content_mapping": ["extras", "promise"],
         "consumer": "service-extras",
         "shape": "body-prose",
-        "rationale": "Extras and promise appear on plumbing and are absent on drain-cleaning. They join as one conditional prose block that renders only when present.",
+        "rationale": "Extras and promise appear only on plumbing (drain-cleaning carries neither), so this combined prose section is conditional and is skipped where both sources are absent.",
         "binding": {
           "consumer_id": "service-extras",
           "sources": ["extras", "promise"],
@@ -88,7 +75,6 @@
           },
           "shown": ["blocks"]
         },
-        "background": "base",
         "decorations": [],
         "wrapper": null,
         "conditional": true,
@@ -100,7 +86,7 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "The approved evidence places the booking CTA after service-extras. Headline, body, link label and link target come from the writer cta section on every member page.",
+        "rationale": "The approved design evidence places comp-section-cta last. Each member's writer cta section supplies the headline, body, link label and /contact/ target, so no action is invented.",
         "binding": {
           "consumer_id": "cta",
           "sources": ["cta"],
@@ -113,7 +99,6 @@
           },
           "shown": ["headline", "body", "ctaText", "ctaHref"]
         },
-        "background": "elevated",
         "decorations": [],
         "wrapper": null,
         "conditional": false
