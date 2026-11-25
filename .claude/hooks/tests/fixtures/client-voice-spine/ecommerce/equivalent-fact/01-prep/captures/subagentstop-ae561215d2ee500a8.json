@@ -1,0 +1,18 @@
+{
+  "session_id": "0829ee32-1f92-4fe0-bb52-a5657083d5ca",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-Xi8iEj-website-writing-brief-0226ir-ecommerce-sonnet-5-5-high-consumer/0829ee32-1f92-4fe0-bb52-a5657083d5ca.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "db988438-d6cb-4562-92d2-0f8c21be4306",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ae561215d2ee500a8",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-run-run-Xi8iEj-website-writing-brief-0226ir-ecommerce-sonnet-5-5-high-consumer/0829ee32-1f92-4fe0-bb52-a5657083d5ca/subagents/agent-ae561215d2ee500a8.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-content/2026-11-25-granite-run-supply-prep.md",
+  "background_tasks": [],
+  "session_crons": []
+}

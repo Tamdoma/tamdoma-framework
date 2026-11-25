@@ -19,7 +19,8 @@
   ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/",
-    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md"
+    "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-11-25-ecommerce-writing-r1-b1.md",
+    "scratch_dir": ".temp/batch-scratch/ecommerce-writing-r1-b1/"
   },
   "work": {
     "batchId": "b1",
@@ -32,10 +33,12 @@
         "spec_path": "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kitchen.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/products/catalog-overview.md"
         ],
         "route": "/categories/camp-kitchen/",
-        "title": "Camp Kitchen Gear",
+        "title": "Camp Kitchen",
         "batch_id": 1,
         "batch_sequence": 0,
         "output_path": "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md"
@@ -47,7 +50,9 @@
         "spec_path": "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/products/sample-products/pantry-pack.md"
         ],
         "route": "/products/pantry-pack/",
         "title": "Pantry Pack",
@@ -62,7 +67,9 @@
         "spec_path": "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/cooler-tote.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/products/sample-products/cooler-tote.md"
         ],
         "route": "/products/cooler-tote/",
         "title": "Cooler Tote",
@@ -77,7 +84,9 @@
         "spec_path": "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kit.yaml",
         "source_paths": [
           "/.spec/shared/business/brand/voice.md",
-          "/.spec/shared/business/voc/research.md"
+          "/.spec/shared/business/voc/research.md",
+          "/.spec/shared/business/business/info.md",
+          "/.spec/shared/business/products/sample-products/camp-kit.md"
         ],
         "route": "/products/camp-kit/",
         "title": "Camp Kitchen Kit",

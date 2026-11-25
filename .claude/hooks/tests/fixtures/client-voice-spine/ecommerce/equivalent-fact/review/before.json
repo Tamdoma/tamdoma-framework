@@ -3,42 +3,67 @@
   "pages": {
     "category-pages/camp-kitchen.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: category\nslug: \"camp-kitchen\"\nroute: \"/categories/camp-kitchen/\"\n---\n",
+      "sha256": "64c128ad22f730eecf2dcbe12d71dfcfc34aa21864f6d7afa09e57afe938eade",
+      "frontmatter": "---\ncreated: 2026-11-26\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: category\nslug: camp-kitchen\nroute: /categories/camp-kitchen/\n---\n",
       "section_ids": [
         "hero",
         "category-intro",
         "product-guide",
         "cta"
       ],
+      "section_marker_lines": [
+        11,
+        19,
+        27,
+        43
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     },
     "product-pages/camp-kit.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: product\nslug: \"camp-kit\"\nroute: \"/products/camp-kit/\"\n---\n",
+      "sha256": "b9f47ac467f49396f0f07a5f493b8565480e5a4f05f4e9cb053500de89568a1a",
+      "frontmatter": "---\ncreated: 2026-11-26\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: product\nslug: camp-kit\nroute: /products/camp-kit/\n---\n",
       "section_ids": [
         "product-title",
         "product-description",
         "specifications",
         "cta"
       ],
+      "section_marker_lines": [
+        11,
+        17,
+        31,
+        47
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     },
     "product-pages/cooler-tote.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: product\nslug: \"cooler-tote\"\nroute: \"/products/cooler-tote/\"\n---\n",
+      "sha256": "0f062448fa37ceb7239d0cb2e884fa0660e80935cd0e8b0a857d22087d6b337d",
+      "frontmatter": "---\ncreated: 2026-11-26\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: product\nslug: cooler-tote\nroute: /products/cooler-tote/\n---\n",
       "section_ids": [
         "product-title",
         "product-description",
         "specifications",
         "cta"
       ],
+      "section_marker_lines": [
+        11,
+        17,
+        29,
+        45
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     },
     "product-pages/pantry-pack.md": {
       "kind": "website",
+      "sha256": "c15f1b05773b2e3b903fe44636a0f40a72582681ecd6c9c32c0d0e52cc9c2b5c",
       "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: \"product\"\nslug: \"pantry-pack\"\nroute: \"/products/pantry-pack/\"\n---\n",
       "section_ids": [
         "product-title",
@@ -46,8 +71,28 @@
         "specifications",
         "cta"
       ],
+      "section_marker_lines": [
+        13,
+        24,
+        37,
+        49
+      ],
+      "blank_sections": [],
       "metadata_delimiters": 1,
       "approved_spans": []
     }
+  },
+  "input_hashes": {
+    ".spec/shared/business/brand/voice.md": "6536b8d2f37649f4c3b9b887d38d3e7c61d8b5980abe7eb3c4163bee000df385",
+    ".spec/shared/business/business/info.md": "e5fe33c3180153163ab9b3501da0a6fd66358a7ed25eb31bff179fa313c22fb6",
+    ".spec/shared/business/products/catalog-overview.md": "7c103bbfe9db74f8a4fdbcfb9570415141ed457756e58015d6122971c3bd58af",
+    ".spec/shared/business/products/sample-products/camp-kit.md": "12f0b1a2399a397416bc9f20c2a8ca56cc1d8739a8314e7c77fefe1c193aa1d3",
+    ".spec/shared/business/products/sample-products/cooler-tote.md": "8eed7ced2acf4345adc670676e92fbea930cac348892d0b2f50f812e5a466373",
+    ".spec/shared/business/products/sample-products/pantry-pack.md": "7845542f38b261371b56b74c8bf580ba927a9fdbdd03263e9b51283f8dd256ac",
+    ".spec/shared/business/voc/research.md": "58e9928c56b8854ef7a9b5f2e4eb15d4a9ce320f516fcfb494390dab81f1a4dc",
+    ".spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kit.yaml": "80ece94d1d4541348e1a28e6882962db1f6af756dfa1a2543e26b0b442bda243",
+    ".spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kitchen.yaml": "aad09dcb6837d8e82154fa9754807a99cac35d1e19a1c7dde9b2a7f7799ce510",
+    ".spec/workspaces/website/context/writing/granite-run-supply/unit-specs/cooler-tote.yaml": "0672bab88827140614da6b95b9161f469adf3b18be12f614c160c15ecd8981a4",
+    ".spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml": "cdc070b9f8a2926f7c3ffe16e3c6477ca074b7c606118185356aa162428f4e46"
   }
 }
