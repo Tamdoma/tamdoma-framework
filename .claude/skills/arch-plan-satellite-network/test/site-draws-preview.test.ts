@@ -599,8 +599,8 @@ test('contact-forms-take-a-message criteria 1-2: CONTACT_PAIRS_EXHAUSTED fires e
 	).toBe(true);
 });
 
-// network-plan.ts halts identity_pool_exhausted before its contact guard, so
-// the largest network it can plan is the smaller of the identity pool and the
+// network-plan.ts halts identity_pool_exhausted above the identity pool size,
+// so the largest network it can plan is the smaller of the identity pool and the
 // drawable pair count; planning that size proves the plan guard counts
 // drawable pairs, not catalog profiles.
 const IDENTITY_POOL_SIZE: number = (JSON.parse(readFileSync(resolve(import.meta.dir, '../../arch-define-entity/data/editorial-identities.json'), 'utf8')) as { records: unknown[] }).records.length;
@@ -625,6 +625,19 @@ test('contact-forms-take-a-message criteria 1-2: a ' + String(size) + '-site net
 	})), size);
 });
 }
+
+test('contact-forms-take-a-message criterion 2: a network one site over the drawable pairs halts the plan with CONTACT_PAIRS_EXHAUSTED', async () => {
+	stage();
+	cloneDistinctSites(MESSAGE_PAIRS.length + 1);
+	await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, config_hash: configHash() }));
+	await own();
+	const thrown = await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW }).then(
+		() => null,
+		(error: unknown) => error
+	);
+	expect(thrown, (MESSAGE_PAIRS.length + 1) + ' sites should halt the plan').not.toBeNull();
+	expect(String((thrown as Error).message)).toContain('CONTACT_PAIRS_EXHAUSTED');
+});
 
 test('contact-forms-take-a-message criterion 3: a trailing peer holding (p, layout) blocks profile p through the reservation path while unused profiles remain', async () => {
 	// site-1 draws before its peers, so a trailing peer holding site-1's
