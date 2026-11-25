@@ -992,6 +992,12 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     const repairRound = 3 + mechanicalRepairs + copyRepairs;
     if (copyRouted) copyRepairs += 1; else mechanicalRepairs += 1;
     await runRepairWave(namedPending, round.gateId, repairRound, copyRouted);
+    // A body-changing repair leaves the initial weave-verify seal stale:
+    // verify's review-due halt keys entries on the page-file body hash, so
+    // re-seal before the rerun exactly as the harness skipped the initial
+    // review. The whole-lane seal is already cheap and idempotent — it
+    // rewrites entries with the current hashes through the same proof chain.
+    await sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'weave-repair-' + repairRound, cwd: consumer.root });
     round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   }
   log('verify accepted after ' + gateSeq + ' gate round(s), ' + sessions.length + ' session(s)');
