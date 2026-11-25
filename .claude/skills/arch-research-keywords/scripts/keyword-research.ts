@@ -28,7 +28,8 @@ export type KeywordResearchCode =
   | 'OFFICE_UNKNOWN'
   | 'OVERRIDE_STALE'
   | 'MAIN_KEYWORD_REFUSED'
-  | 'MAIN_KEYWORD_MISSING';
+  | 'MAIN_KEYWORD_MISSING'
+  | 'OFFICE_PAGES_REFUSED';
 
 export class KeywordResearchError extends Error {
   constructor(readonly code: KeywordResearchCode, readonly detail: string) {
@@ -163,7 +164,8 @@ const PLAN_SHAPE = object({
   regions: list(object({ region: text, phrase: text, offices: list(text) })),
   geo_areas: list(GEO_SHAPE),
   pins: list(PIN_SHAPE),
-  main_keyword_pins: optional(list(SERVICE_TERM_SHAPE))
+  main_keyword_pins: optional(list(SERVICE_TERM_SHAPE)),
+  office_pages: optional(list(text))
 });
 export type Area = Out<typeof AREA_SHAPE>;
 export type Offering = Out<typeof OFFERING_SHAPE>;
@@ -446,7 +448,7 @@ export const buildPlan = (input: PlanInput): Plan => (input.route === 'local' ? 
 
 // ---------- overrides.yaml pins (E4) ----------
 
-const OVERRIDES_SHAPE = object({ pins: mapOf(mapOf(text)), main_keyword: optional(mapOf(text)) });
+const OVERRIDES_SHAPE = object({ pins: mapOf(mapOf(text)), main_keyword: optional(mapOf(text)), office_pages: optional(list(text)) });
 export type Overrides = Out<typeof OVERRIDES_SHAPE>;
 
 export const readOverrides = (file: string): Overrides => (existsSync(file) ? OVERRIDES_SHAPE(readYamlFile(file), '', fieldInvalid(file)) : { pins: {} });
@@ -502,6 +504,23 @@ export function planMainKeywordPins(overrides: Overrides, file: string, plan: Pl
     if (word !== undefined) throw new KeywordResearchError('MAIN_KEYWORD_REFUSED', `${file}: main_keyword.${service}: "${term}" holds "${word}"; a main keyword never holds "near me" or an office city`);
     return { service, term };
   });
+}
+
+// Every office_pages entry checked against the plan offerings and repeats; a present list, [] included, refuses on a
+// business whose GBP offices sit in one distinct office city (the slugify key buildPhrases dedupes on), over every GBP office.
+export function planOfficePages(overrides: Overrides, file: string, plan: Plan, business: string): string[] | undefined {
+  const pages = overrides.office_pages;
+  if (pages === undefined) return undefined;
+  const services = plan.offerings.map((offering: Offering) => offering.service);
+  pages.forEach((entry: string, index: number) => {
+    if (!services.includes(entry)) throw new KeywordResearchError('OVERRIDE_STALE', `${file}: office_pages[${index}]: "${entry}" is not a plan offering`);
+    if (pages.indexOf(entry) !== index) throw new KeywordResearchError('OFFICE_PAGES_REFUSED', `${file}: office_pages[${index}]: "${entry}" appears more than once`);
+  });
+  const cities = unique(readGbpProfiles(business).offices.map((office: GbpOffice) => slugify(cityOf(office.read_place))));
+  if (cities.length === 1) {
+    throw new KeywordResearchError('OFFICE_PAGES_REFUSED', `${file}: office_pages: the GBP offices sit in one office city (${cities[0]!}); office_pages needs more than one office city`);
+  }
+  return pages;
 }
 
 const MAX_SEEDS_PER_TASK = 20;
@@ -836,7 +855,9 @@ export function buildPhrases(plan: Plan, groups: Groups, volumes: Volumes, setti
       ? [
           ...cityOffices.flatMap((entry): Page[] => [
             { page: `city/${entry.city}`, queries: [homepage.term] },
-            ...entry.phrases.services.map((service: ServicePhrase): Page => ({ page: `city/${entry.city}/${service.service}`, queries: [service.head_term] }))
+            ...entry.phrases.services
+              .filter((service: ServicePhrase) => plan.office_pages === undefined || plan.office_pages.includes(service.service))
+              .map((service: ServicePhrase): Page => ({ page: `city/${entry.city}/${service.service}`, queries: [service.head_term] }))
           ]),
           ...(cityOffices.length > 1 ? plan.offerings.map((offering: Offering): Page => ({ page: `service/${offering.service}`, queries: [hubHead(offering)] })) : [])
         ]
