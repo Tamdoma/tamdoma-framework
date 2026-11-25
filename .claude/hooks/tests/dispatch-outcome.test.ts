@@ -329,6 +329,38 @@ describe('completeDispatch outcome evaluator', () => {
     expect(stepCommits()).toEqual([]);
   });
 
+  test('a log written before the dispatch opened reads as returned without its log', () => {
+    // halt-record check.fix F4: a prep rerun that cannot overwrite a
+    // read-only prior DONE log still halts with its own message, yet the
+    // file on disk keeps reporting the earlier success. The log's write time
+    // predating the dispatch's opened_at is the only evidence the file is not
+    // this run's product, so completion must read it as no log — never as a
+    // pass. Red today: the stale DONE passes the completion.
+    const dispatch = seedDispatch('stalelog');
+    writeLog(dispatch.log_path, 'complete');
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    const before = (dispatch.opened_at - 5000) / 1000;
+    fs.utimesSync(absolute, before, before);
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/^NO_LOG: returned without its log/);
+    expect(stepCommits()).toEqual([]);
+  });
+
+  test('a log written after the dispatch opened stays the run evidence', () => {
+    const dispatch = seedDispatch('freshlog');
+    writeLog(dispatch.log_path, 'complete');
+    const absolute = path.join(project.root, dispatch.log_path.replace(/^\/+/, ''));
+    const after = (dispatch.opened_at + 5000) / 1000;
+    fs.utimesSync(absolute, after, after);
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
+  });
+
   test('clean run records no failure_evidence and progresses', () => {
     const dispatch = seedDispatch('clean', { expected_pin: undefined });
     delete dispatch.expected_pin;

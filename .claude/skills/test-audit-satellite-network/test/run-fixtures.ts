@@ -5308,6 +5308,44 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
+  // halt-record check.fix round 2 F4: the read-only sibling of the retry
+  // case. When the log directory and the prior DONE file are both read-only
+  // to the runner, cleanup and the halt write both fail — the rerun must
+  // still halt with its own code and message, and completion must never take
+  // the retained DONE as this run's outcome (that half lives in
+  // dispatch-outcome.test.ts: a log older than the dispatch reads as no log).
+  results.push(await captureCase('halt-record: a halted prep rerun over a read-only prior DONE log keeps its own code and message', () => withCaptureStub(async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('preplog-readonly-2026-q2');
+      try {
+        await writeReviewNetwork(networkId, controlRoot, [{
+          siteId: 'site-1',
+          pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
+        }]);
+        const handoffPath: string = reviewPrepHandoff(networkId, controlRoot);
+        await prepareRenderedReview(networkId, handoffPath);
+        const logAbs: string = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
+        if (parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
+        rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        rebindRecordDist(join(networkRoot, 'site-1'));
+        const logDir = dirname(logAbs);
+        chmodSync(logAbs, 0o444);
+        chmodSync(logDir, 0o555);
+        try {
+          await prepareRenderedReview(networkId, handoffPath);
+          fail('rerun did not halt');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (!message.includes('HALT: SITEMAP_PAGE_MISSING')) fail('rerun masks the halt: ' + message);
+        } finally {
+          chmodSync(logDir, 0o755);
+          chmodSync(logAbs, 0o644);
+        }
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  })));
+
   // Criterion 4: the inventory contract names literal repo paths in the
   // renderer and in both committed copies.
   results.push(await captureCase('log-facts inventory contract requires literal repo paths in every copy', () => {
