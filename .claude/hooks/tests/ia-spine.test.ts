@@ -3075,7 +3075,7 @@ describe('stage 4: IA tree and plan', () => {
     // geo-reads-leave-ia-plan criterion 2: an office with no current ok home read still gets its geo pages, with no
     // GEO_READ_MISSING stop. The office home read is present but failed, so the office has no ok home read at all.
     const missing = handInputs(services, reads, geo);
-    writeLocalFacts(missing, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }, { place: 'Amherst', location: 'alpha-ny', entries: 3 }, { place: 'Grand Island', location: 'beta-ny', entries: 0 }]);
+    writeLocalFacts(missing, [{ place: 'Kenmore', location: 'alpha-ny', entries: 2 }, { place: 'Amherst', location: 'beta-ny', entries: 3 }, { place: 'Grand Island', location: 'beta-ny', entries: 0 }]);
     const betaHome = `${slug(HAND_OFFICES['beta-ny'].place)}--${slug(MAIN_TERM)}`;
     const homeFile = readPath(missing.competition, betaHome);
     fs.writeFileSync(homeFile, dump({ ...readYaml<SavedRead>(homeFile), status: 'failed', failure: 'FOOTER_MISMATCH', results: [], titles: undefined }));
@@ -3088,7 +3088,10 @@ describe('stage 4: IA tree and plan', () => {
     expect(absent.stderr).not.toContain('GEO_READ_MISSING');
     expect(absent.stdout).not.toContain('GEO_READ_MISSING');
     const absentSelection = load(absent.stdout) as Selection;
-    expect(absentSelection.geo_pages).toEqual([{ office: 'alpha-ny', area: 'Kenmore', facts: 2 }]);
+    expect(absentSelection.geo_pages).toEqual([
+      { office: 'alpha-ny', area: 'Kenmore', facts: 2 },
+      { office: 'beta-ny', area: 'Amherst', facts: 3 }
+    ]);
   });
 
   test('[ia-c5] Buffalo: all 25 geo areas get a page in file order under their office landing page, and no geo entry carries reads (criterion 5)', () => {
