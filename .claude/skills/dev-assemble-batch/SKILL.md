@@ -52,7 +52,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 Use the handoff's `subject_identity` facts for lookups. Facts listed in `unavailable` remain unavailable; never invent a version or API revision. If a missing fact leaves a boundary question unresolved, return the subject, missing fact, and question to the owning parent in the log and reply's `Coverage: residue` obligations. Continue work that does not depend on that answer; missing documentation alone does not block the batch.
 
-**Write stage (one turn).** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
+**Write stage (one turn).** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. A repair unit's write set is its injected subroutine's contract: `output_path` names the artifact the unit outcome hashes, not a bound on what the round writes. No verification re-read.
 
 When a unit carries `fidelity_source`, apply it as that page's `fidelity_sources` entry and follow `html-artifact-fidelity.md` for that page only. Units without `fidelity_source` execute the original no-fidelity path.
 

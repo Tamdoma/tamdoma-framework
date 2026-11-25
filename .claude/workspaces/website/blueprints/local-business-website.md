@@ -293,6 +293,9 @@ phases:
     inputs:
       writer_content_path: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
       composition_maps_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
+      component_library_path: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
+      design_system_path: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/
+      bundle_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/
     route: site-review
     repairs_with: dev-assemble-batch
   - name: deployment-go-live
@@ -1342,7 +1345,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 **First pass:** dispatch `deployment-bringup` with `route: review-deploy`, `deploy_action: review_deploy` and `affected_files: []`, register the exact staging host, verify local/served identity plus exactly-once wrapper markers, and open one review link at the host root.
 
-**Fix loop:** `connectors/pull` (dispatch `dev-lens-connector` to `site-client-review` with `route: pull`) → repair dispatch of `dev-assemble-batch` to `development-page-assembly` with `repair.kind: site_annotations` work items (the phase's `repairs_with` lane; the kind resolves `targeted/apply-site-annotations` from the parent's `batch.repairs` map) → explicit earlier `deployment-bringup` with `route: review-deploy`, `deploy_action: review_deploy` and the repaired source paths in `affected_files` → refreshed site identity/widget verification → `connectors/resolve` (dispatch `dev-lens-connector` to `site-client-review` with `route: resolve`) with the produced proof. Repeat until the operator relays client approval.
+**Fix loop:** `connectors/pull` (dispatch `dev-lens-connector` to `site-client-review` with `route: pull`) → repair dispatch of `dev-assemble-batch` to `development-page-assembly` with `repair.kind: site_annotations` work items (the phase's `repairs_with` lane; the kind resolves `targeted/apply-site-annotations` from the parent's `batch.repairs` map; the repairs envelope's `output_dir` is `/.spec/workspaces/[workspace]/deliverables` — the round writes under both the writer pages directory and the project, and the batch write window must cover both; `path` is the output_dir-relative `development/[project]/site-review/_applied-annotations.json` artifact the round produces; `project_path` and `annotations_path` ride the envelope as output_dir-relative pass-through keys; `items` carries the annotation ids applied this round) → explicit earlier `deployment-bringup` with `route: review-deploy`, `deploy_action: review_deploy` and the repaired source paths in `affected_files` → refreshed site identity/widget verification → `connectors/resolve` (dispatch `dev-lens-connector` to `site-client-review` with `route: resolve`) with the produced proof. Repeat until the operator relays client approval.
 
 **Hard gates:** source proof is appended only after Astro build/regression success; review deploy must verify the exact remote production commit and successful staging probe; closure requires supplied proof. Review state lives under `/.spec/workspaces/[workspace]/deliverables/development/[project]/site-review/`, outside the deployed project tree.
 

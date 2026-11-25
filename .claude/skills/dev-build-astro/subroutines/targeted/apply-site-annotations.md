@@ -8,13 +8,13 @@ inputs:
     - key: output_path
       type: path
       path_class: workspace-artifact-root
-      description: "Existing Astro project root."
+      description: "Existing Astro project root. Under batch dispatch output_path is the output_dir-relative round artifact (site-review/_applied-annotations.json) and the project root comes from the unit's project_path key; both resolve against the handoff's inputs.output_path directory."
     - key: project_name
       type: string
       description: "Project identifier."
     - key: annotations_path
       type: path
-      description: "Durable byte-identical Lens annotation snapshot."
+      description: "Durable byte-identical Lens annotation snapshot. Under batch dispatch this is output_dir-relative, per the envelope contract."
   optional:
     - key: writer_content_path
       type: path
@@ -60,7 +60,7 @@ Read `annotations_path` once, require an object with an `annotations` array, and
 
 ### Step 2: Map Route And Source Owner
 
-Map each annotation target to one rendered route and the smallest authoritative source owner under `output_path`: route data, Astro component/page, or Svelte island. `base_file`, `page_scope`, and `touched_files` are round-scoped fields, not per-entry ones: the round records one route as `page_scope`, one project-relative owner as `base_file`, and every changed project-relative file of the round in `touched_files`. Ambiguous ownership is `needs_operator`; never guess across routes or edit `dist/`. Derived page-data files under `src/data/` are never owners: the derivation rewrites them at the build entry from writer pages and compositions, so an annotation whose change lives in a derived file requires `writer_content_path` and `composition_maps_path`, edits the writer page or composition, and the round verifies through `bun .claude/skills/dev-build-astro/scripts/build-entry.ts --project <output_path> --writer-content <writer_content_path> --compositions <composition_maps_path> --component-map <component_library_path>/_component-map.json [--bundle-root <bundle_path>] [--map-path <site_media_map_path>] [--design-system <design_system_path>]`. The rewritten derived files join `affected_files` and `touched_files`.
+Map each annotation target to one rendered route and the smallest authoritative source owner under `output_path`: route data, Astro component/page, or Svelte island. `base_file`, `page_scope`, and `touched_files` are round-scoped fields, not per-entry ones: the round records one route as `page_scope`, one project-relative owner as `base_file`, and every changed project-relative file of the round in `touched_files`. Ambiguous ownership is `needs_operator`; never guess across routes or edit `dist/`. Derived page-data files under `src/data/` are never owners: the derivation rewrites them at the build entry from writer pages and compositions, so an annotation whose change lives in a derived file requires `writer_content_path` and `composition_maps_path`, edits the writer page or composition, and the round verifies through `bun .claude/skills/dev-build-astro/scripts/build-entry.ts --project <output_path> --writer-content <writer_content_path> --compositions <composition_maps_path> --component-map <component_library_path>/_component-map.json [--bundle-root <bundle_path>] [--map-path <site_media_map_path>] [--design-system <design_system_path>]`. The rewritten derived files join `affected_files` and `touched_files`. Under batch dispatch `--project` takes the unit's `project_path` resolved against the handoff's `inputs.output_path` directory, since the lane overwrites the unit's `output_path` with the round artifact.
 
 For a derived-target build, use the same bound bundle, map destination, and design system as the site's media map and publish phases. Leave a flag out only when its producer input was unbound.
 

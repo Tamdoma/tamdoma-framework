@@ -487,6 +487,17 @@ const repair = (args: string[]): number => {
       process.stdout.write('OPERATOR_DISPOSITION:' + jqRender(entry.unit_id) + ':' + jqRender(entry.judgment) + '\n');
     }
   }
+  // Site-annotations dispatch contract (plan correction 9): the producer inputs
+  // the gate handoff binds reach the site_annotations unit; envelope-authored keys win.
+  const SITE_ANNOTATION_INPUT_KEYS: readonly string[] = [
+    'writer_content_path',
+    'composition_maps_path',
+    'component_library_path',
+    'bundle_path',
+    'site_media_map_path',
+    'design_system_path',
+  ];
+  const gateInputs: Record<string, unknown> = isRecord(gateHandoff.inputs) ? gateHandoff.inputs : {};
   const rawUnits: Unit[] = entries.filter((entry): boolean => entry.producer !== 'operator').map((e): Unit => {
     const unit: Unit = { ...e };
     unit.repair = { kind: e.kind, items: e.items };
@@ -496,6 +507,11 @@ const repair = (args: string[]): number => {
     const op = outdirRel + '/' + jqRender(e.path);
     unit.path = op;
     unit.output_path = op;
+    if (e.kind === 'site_annotations') {
+      for (const key of SITE_ANNOTATION_INPUT_KEYS) {
+        if (gateInputs[key] !== undefined && unit[key] === undefined) unit[key] = gateInputs[key];
+      }
+    }
     return unit;
   });
 
