@@ -79,27 +79,34 @@ describe('finalize membership checker at the CLI boundary', () => {
   });
 
   test('the recorded composer output dir with companion artifacts refuses the undeclared hero', () => {
-    // Recorded pair: declared-surfaces/recordings/composer/output (custom/home.json
-    // binds hero -> comp-hero-home; output/component-library/_component-map.json
-    // entry has source: content and no consumes_shape).
+    // Recreate the undeclared hero on a copy of the map. The current composer
+    // recording declares its shape so it can pass finalize.
     const recordedRoot = path.join(
       ROOT,
       '.claude/hooks/tests/fixtures/declared-surfaces/recordings/composer/output',
     );
-    const mapPath = path.join(recordedRoot, 'component-library/_component-map.json');
-    const dir = spawnSync('bun', [CHECKER, recordedRoot, mapPath], {
-      cwd: path.dirname(ROOT),
-      encoding: 'utf8',
-    });
-    expect(dir.status, dir.stderr).toBe(1);
-    const dirOutput = `${dir.stdout}${dir.stderr}`;
-    expect(dirOutput).toContain('COMPONENT_SHAPE_UNDECLARED');
-    expect(dirOutput).toContain('comp-hero-home');
-    const file = spawnSync('bun', [CHECKER, path.join(recordedRoot, 'custom/home.json'), mapPath], {
-      cwd: path.dirname(ROOT),
-      encoding: 'utf8',
-    });
-    expect(file.status).toBe(1);
-    expect(`${file.stdout}${file.stderr}`).toContain('comp-hero-home');
+    const recordedMap = path.join(recordedRoot, 'component-library/_component-map.json');
+    const map = JSON.parse(fs.readFileSync(recordedMap, 'utf8')) as {
+      components: Record<string, { consumes_shape?: string[] }>;
+    };
+    delete map.components['comp-hero-home'].consumes_shape;
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shape-membership-hero-'));
+    try {
+      const mapPath = path.join(tmp, '_component-map.json');
+      fs.writeFileSync(mapPath, JSON.stringify(map));
+      for (const target of [recordedRoot, path.join(recordedRoot, 'custom/home.json')]) {
+        const result = spawnSync('bun', [CHECKER, target, mapPath], {
+          cwd: path.dirname(ROOT),
+          encoding: 'utf8',
+        });
+        expect(result.status, result.stderr).toBe(1);
+        const output = `${result.stdout}${result.stderr}`;
+        expect(output).toContain('COMPONENT_SHAPE_UNDECLARED');
+        expect(output).toContain('comp-hero-home');
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
