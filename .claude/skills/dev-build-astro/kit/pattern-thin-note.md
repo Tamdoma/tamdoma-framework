@@ -1,5 +1,5 @@
 ---
-version: "1.1.0"
+version: "1.2.0"
 skill: dev-build-astro
 purpose: Component-authoring guidance for the thin state — the 0-or-1-member rendering of a collection component whose component-map entry declares thin_form. Assembly is component-specific copy work, not byte-copyable code; the copyable parts are the note card markup and the stacking utilities.
 ---
@@ -27,11 +27,13 @@ One component file renders exactly one root element. Two enforcement lanes deman
 - verify-mockup-fidelity rejects duplicate `data-section` keys anywhere in the components tree — including two same-key literals in ONE file. A thin branch that rendered a second root element beside the full-form root duplicates the key even though only one renders, and the build fails the gate.
 - A separate root-owning note component cannot exist either: capture reads `(data-section, data-state)` pairs as section identity, so a `data-section="note"` root is a note section, not the faq/features/trust section that thinned — and the moment two sections thin side by side (the exact stacking scenario) the page carries duplicate `note` keys, the same duplication fidelity rejects.
 
-So the thin branch is never a second root and never a delegate that owns a root. The shareable unit is the INNER markup: author `SectionNote.astro` (`comp-section-note`) as a `<div>` card or prose container — no `data-section`, no `<section>` element, no `id` — and have each declaring component render it inside its own root when the thin note form engages, the way `CompFaq` does in the canonical example at the bottom.
+So the thin branch is never a second root and never a delegate that owns a root. The shareable unit is the INNER markup: author the shared note card under a distinct name — `NoteCard.astro` — as a `<div>` card or prose container with no `data-section`, no `<section>` element and no `id`, and have each declaring component render it inside its own root when the thin note form engages, the way `CompFaq` does in the canonical example at the bottom.
+
+The shared card is NOT `comp-section-note`. The canonical `comp-section-note` is a standalone bindable component with its own `data-section="note"` section root and its own `{heading, body}` prop contract — compositions bind it directly for `section-intro` members, and it renders as a section of its own. The note form named by `thin_form: "comp-section-note"` does not render that component: the thin form of a thinned collection component is inner markup inside the collection component's own root, and it lives in `NoteCard.astro`. Both coexist in one project — thin faq/features notes render beside a standalone comp-section-note — and authoring `NoteCard` never touches the standalone component.
 
 ## The note card markup
 
-H2 left, markdown body right, one tinted card, ported from the walk's SectionNote. The card is inner markup only — the component's own root already carries the section identity. The structure copies verbatim into `SectionNote.astro`; the card and typography classes come from the project's design system:
+H2 left, markdown body right, one tinted card, ported from the walk's note card. The card is inner markup only — the component's own root already carries the section identity. The structure copies verbatim into `NoteCard.astro`; the card and typography classes come from the project's design system:
 
 ```astro
 <div class="card card-tint grid gap-4 p-7 md:p-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14 lg:px-12" data-animate>
@@ -75,7 +77,7 @@ The shapes that follow:
 
 ## The thin-form marker and stacking
 
-Note-form roots — and only note-form roots — carry `data-thin-form="note"` on the component's own root element, alongside `data-state`. Never the prose fallback, never an own-form thin root. The marker is what makes adjacent notes stack: two notes in a row read as one surface run, so a note-form root preceded by another note-form root drops its top padding and both sides unify onto the canvas surface. Because the composition can set a background inline on the root (`style={surfaceStyle(background)}`), the stacking utilities are important-marked — inline styles otherwise beat every utility.
+Note-form roots — and only note-form roots — carry `data-thin-form="note"` on the component's own root element, alongside `data-state`. Never the prose fallback, never an own-form thin root. The marker is what makes adjacent notes stack: two notes in a row read as one surface run, so a note-form root preceded by another note-form root drops its top padding and both sides unify onto the canvas surface. The composition applies the surface inline with role variables — `surfaceStyle` writes both the background and all five `--role-*` foreground variables as inline styles on the root — so the pair overrides background AND foreground roles, and every stacking utility is important-marked because inline styles otherwise beat every utility.
 
 The utilities are arbitrary-variant utilities selecting `[data-thin-form="note"]`, ported from the walk's stacking CSS. They join the root's class list ONLY on the note-form branch — never on the prose fallback, never on the full form, never on an own-form thin. Copies verbatim:
 
@@ -88,13 +90,18 @@ The utilities are arbitrary-variant utilities selecting `[data-thin-form="note"]
 [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]!
 [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]!
 [&:has(+[data-thin-form=note])]:bg-surface-canvas!
+[&:has(+[data-thin-form=note])]:[--role-body:var(--surface-canvas-body)]!
+[&:has(+[data-thin-form=note])]:[--role-heading:var(--surface-canvas-heading)]!
+[&:has(+[data-thin-form=note])]:[--role-muted:var(--surface-canvas-muted)]!
+[&:has(+[data-thin-form=note])]:[--role-link:var(--surface-canvas-link)]!
+[&:has(+[data-thin-form=note])]:[--role-inverse:var(--surface-canvas-inverse)]!
 ```
 
 Read them as:
 
 - `[[data-thin-form=note]+&]:pt-0` — this root, when it directly follows a note-form root, drops its top padding; the two notes close into one stack.
 - `[[data-thin-form=note]+&]:bg-surface-canvas!` and `[&:has(+[data-thin-form=note])]:bg-surface-canvas!` — the successor root and the predecessor root both remap to the canvas surface, so the whole stack shares one surface whichever backgrounds the composition gave each section. `!` is required: the inline `style` background otherwise wins.
-- The five `[--role-*]` lines are the same remap for the successor root's role color variables (body, heading, muted, link, inverse) so its text keeps canvas contrast. In the arbitrary-property form the important suffix goes after the closing bracket: `[--role-body:var(--surface-canvas-body)]!`. On a project without role variables they are inert.
+- The ten `[--role-*]` lines are the same remap for the role color variables (body, heading, muted, link, inverse) — five on the successor root and five on the predecessor root — so the first note in the stack moves to the canvas foreground too, not only its successor. Both remaps are required: `surfaceStyle` sets the role variables inline, so a background-only override leaves the first note rendering its old surface's foreground (white panel text) on the new light canvas. In the arbitrary-property form the important suffix goes after the closing bracket: `[--role-body:var(--surface-canvas-body)]!`. On a project without role variables they are inert.
 
 Because the utilities exist only on roots that carry the marker, only notes ever join a stack: a prose-fallback root never carries them, so the `[&:has(+[data-thin-form=note])]` variant has nothing to select on it — it keeps its own padding rhythm and its own surface even when a note follows it.
 
@@ -108,7 +115,7 @@ The FAQ is the canonical copy-assembly shape. With `thin_form: "comp-section-not
 
 ```astro
 ---
-import SectionNote from './SectionNote.astro';
+import NoteCard from '../NoteCard.astro';
 import { paragraphGroups, surfaceStyle } from '../utils/section-content';
 import { md } from '../utils/markdown';
 import type { Surface } from '../utils/section-content';
@@ -137,7 +144,7 @@ const copy: string = [
 const prose: boolean = thin && paragraphGroups(copy).length > 1;
 // The stacking utilities exist only on the note-form branch: a prose-fallback
 // root never carries them, so it never joins a note stack.
-const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas!';
+const thinNoteClasses: string = ' [[data-thin-form=note]+&]:pt-0 [[data-thin-form=note]+&]:bg-surface-canvas! [[data-thin-form=note]+&]:[--role-body:var(--surface-canvas-body)]! [[data-thin-form=note]+&]:[--role-heading:var(--surface-canvas-heading)]! [[data-thin-form=note]+&]:[--role-muted:var(--surface-canvas-muted)]! [[data-thin-form=note]+&]:[--role-link:var(--surface-canvas-link)]! [[data-thin-form=note]+&]:[--role-inverse:var(--surface-canvas-inverse)]! [&:has(+[data-thin-form=note])]:bg-surface-canvas! [&:has(+[data-thin-form=note])]:[--role-body:var(--surface-canvas-body)]! [&:has(+[data-thin-form=note])]:[--role-heading:var(--surface-canvas-heading)]! [&:has(+[data-thin-form=note])]:[--role-muted:var(--surface-canvas-muted)]! [&:has(+[data-thin-form=note])]:[--role-link:var(--surface-canvas-link)]! [&:has(+[data-thin-form=note])]:[--role-inverse:var(--surface-canvas-inverse)]!';
 const noteRoot: boolean = thin && !prose;
 ---
 
@@ -155,7 +162,7 @@ const noteRoot: boolean = thin && !prose;
             <h2>{heading}</h2>
             <div set:html={md(copy)} />
           </div>
-        : <SectionNote heading={heading} copy={copy} />)
+        : <NoteCard heading={heading} copy={copy} />)
     : <div class="wrap mx-auto max-w-[65ch]">
         <h2>{heading}</h2>
         {intro && <p>{intro}</p>}
@@ -166,7 +173,7 @@ const noteRoot: boolean = thin && !prose;
 </section>
 ```
 
-`SectionNote.astro` is the shared inner-markup unit — a `<div>` card, never a root element:
+`NoteCard.astro` is the shared inner-markup unit — a `<div>` card, never a root element, and never the standalone `comp-section-note`:
 
 ```astro
 ---
