@@ -1,8 +1,0 @@
-colors:
-  bg-surface-base: '#ffffff'
-  bg-surface-card: '#f4f6f8'
-  text-primary: '#17212b'
-  accent-primary: '#0f62fe'
-backgrounds:
-  default: bg-surface-base
-  card: bg-surface-card
