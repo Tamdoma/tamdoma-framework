@@ -20,7 +20,8 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { normalizeRepoRelative, resolveRepoPathField } from '../infrastructure/paths';
+import { normalizeRepoRelative, repoRoot, resolveRepoPathField } from '../infrastructure/paths';
+import { BATCH_SCRATCH_ROOT, normalizeBatchScratchDir } from '../infrastructure/path-security';
 import { emit } from '../infrastructure/hook-logger';
 import { matchHaltSignal } from '../infrastructure/halt-signal';
 import { getSkillByName } from '../infrastructure/skill-registry';
@@ -339,7 +340,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       }
     }
     clearKilledSkillRun(resolvedLogPath, handoff);
-    return finalizeDispatchRecord(dispatch, skillName, deliveryEvidence !== null
+    return finalizeDispatchRecord(dispatch, handoff, deliveryEvidence !== null
       ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, null)
       : ctx.skillFailure !== undefined
         ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, null)
@@ -477,7 +478,9 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     recordUnattributedFailureProblem(dispatch, failureEvidence, currentPhase);
   }
 
-  if (deliveryEvidence === null && effort && effort.guarded && (effort.status === 'unverified' || effort.status === 'mismatch') && logPath) {
+  const deferProgression = deliveryEvidence === null && effort !== null && effort.guarded
+    && (effort.status === 'unverified' || effort.status === 'mismatch') && logPath !== null;
+  if (deferProgression) {
     putDeferredProgression(effort.dispatchId, {
       skillName,
       logPath,
@@ -531,7 +534,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     ? supersedeReviewedPages(dispatch, skillName, handoff, verdict.log)
     : null;
   if (supersedeFailure !== null) {
-    return finalizeDispatchRecord(dispatch, skillName, supersedeFailure);
+    return finalizeDispatchRecord(dispatch, handoff, supersedeFailure);
   }
   if (completion !== null) {
     // The step commit freezes outputs using the verified-unit coverage.
@@ -552,7 +555,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
       processProgression(completion.progression, leaseScope);
     }
   }
-  return finalizeDispatchRecord(dispatch, skillName, verdict, doneUnits);
+  return finalizeDispatchRecord(dispatch, deferProgression ? null : handoff, verdict, doneUnits);
 }
 
 interface ReviewBeforeRecord {
@@ -914,7 +917,33 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
   return { status: record.status, reason: record.reason, record_id: record.record_id, dispatchId, handoffPath, guarded };
 }
 
-function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult, doneUnits: string[] = []): CompletionResult {
+function removeBatchScratchDir(handoff: ParsedHandoff | null): void {
+  const declared: string | undefined = handoff?.outputs?.scratch_dir;
+  if (declared === undefined) return;
+  try {
+    const scratchDir: string | null = typeof declared === 'string' ? normalizeBatchScratchDir(declared) : null;
+    if (scratchDir === null) {
+      emit('WARN', 'batch-scratch-cleanup-refused', 'Invalid scratch directory declaration', { path: declared });
+      return;
+    }
+
+    const root: string = fs.realpathSync(repoRoot());
+    const scratchRoot: string = path.join(root, BATCH_SCRATCH_ROOT);
+    const target: string = path.join(root, scratchDir);
+    const stat: fs.Stats | undefined = fs.lstatSync(target, { throwIfNoEntry: false });
+    if (stat === undefined) return;
+    if (!stat.isDirectory() || fs.realpathSync(scratchRoot) !== scratchRoot || fs.realpathSync(target) !== target) {
+      emit('WARN', 'batch-scratch-cleanup-refused', 'Scratch path is redirected or not a directory', { path: target });
+      return;
+    }
+    fs.rmSync(target, { recursive: true, force: true });
+  } catch (error) {
+    emit('WARN', 'batch-scratch-cleanup-failed', 'Could not remove batch scratch directory', { path: declared, error: (error as Error).message });
+  }
+}
+
+function finalizeDispatchRecord(dispatch: SkillDispatch | null, handoff: ParsedHandoff | null, result: CompletionResult, doneUnits: string[] = []): CompletionResult {
+  removeBatchScratchDir(handoff);
   const line = formatCompletionNotice(result);
   if (dispatch) {
     // The blocked attempt's terminal output snapshot: the bytes the

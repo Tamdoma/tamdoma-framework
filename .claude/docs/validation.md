@@ -75,9 +75,11 @@ Enforcement-bearing Write/Edit and Skill adapters use the required stdin reader 
 
 After a skill completes, hooks perform deterministic verification before progression:
 - execution log exists and is non-empty
-- handoff output paths exist on disk
+- handoff output paths other than `outputs.scratch_dir` exist on disk
 - resolved route and unit obligations, plus structured log-facts outputs and inventory, exist on disk
 - shared outputs promote successfully before phase advancement
+
+`outputs.scratch_dir` is temporary storage, not a deliverable. It must name a directory strictly below `.temp/batch-scratch/`. Terminal completion removes only that directory and refuses redirected paths.
 
 Placeholder wording in deliverables is not a hook check; unfinished authored content is judged by `test-audit-deliverable`.
 

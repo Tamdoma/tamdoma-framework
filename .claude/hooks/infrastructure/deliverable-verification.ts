@@ -7,7 +7,7 @@
  * Checks (all from declared obligations, never from log prose):
  * 1. Log file exists and is non-empty
  * 2. Legacy top-level deliverable_dir exists and is non-empty if specified
- * 3. Output paths from handoff.outputs exist on disk
+ * 3. Output paths from handoff.outputs, except scratch_dir, exist on disk
  * 4. Resolved route outputs_written, work.items[].output_path, and log-facts
  *    unit outputs plus inventory exist on disk (a directory obligation proves
  *    the directory, not its contents)
@@ -361,7 +361,7 @@ export function runDeliverableVerification(
   if (handoff?.outputs && typeof handoff.outputs === 'object') {
     const outputs = handoff.outputs as Record<string, unknown>;
     for (const [key, value] of Object.entries(outputs)) {
-      if (key === 'ownership') {
+      if (key === 'ownership' || key === 'scratch_dir') {
         continue;
       }
       if (typeof value === 'string' && (value.includes('/') || value.includes('\\'))) {
