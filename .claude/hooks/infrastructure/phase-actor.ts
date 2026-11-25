@@ -55,6 +55,8 @@ export interface ParsedPhase {
   inputs?: Record<string, unknown>; // optional handoff inputs for this phase
   route?: string;            // optional routes: map key selecting this phase's subroutines
   repairs_with?: string;     // optional batch skill that repairs this gate's findings
+  reviews_with?: string;     // optional review skill that reviews this gate's repaired copy
+  reviews_route?: string;    // optional route the reviews_with skill resolves inside this phase
   browser_packs?: string[];  // optional browser pack ids the phase may invoke
   invokes_blueprint?: string; // optional package-qualified blueprint call target
   approval_required?: boolean; // true when blueprint marks the phase approval-only
@@ -202,21 +204,30 @@ export function resolvePhaseActor(phase: ParsedPhase): PhaseActor {
 
 /**
  * Named-phase admission: a handoff naming phase X may dispatch the phase's
- * own skill or the phase's repairs_with batch skill. repairs_with never
- * widens skill-only or scope-only inference; it only admits the named phase.
+ * own skill, the phase's repairs_with batch skill or the phase's
+ * reviews_with review skill. repairs_with/reviews_with never widen
+ * skill-only or scope-only inference; they only admit the named phase.
  */
 export function phaseAdmitsSkill(phase: ParsedPhase, skill: string): boolean {
   const normalized = skill.toLowerCase();
   return normalized !== ''
-    && (phase.skill === normalized || (phase.repairs_with?.toLowerCase() ?? null) === normalized);
+    && (phase.skill === normalized
+      || (phase.repairs_with?.toLowerCase() ?? null) === normalized
+      || (phase.reviews_with?.toLowerCase() ?? null) === normalized);
 }
 
 /**
- * The phase's route belongs to the phase's own skill alone: a repairs_with
- * batch skill resolving the gate phase reads no route from it.
+ * The phase's route belongs to the phase's own skill, the reviews_route to
+ * the reviews_with skill: a repairs_with batch skill resolving the gate
+ * phase reads no route from it.
  */
 export function phaseRouteForSkill(phase: ParsedPhase, skill: string): string | undefined {
-  return phase.skill === skill.toLowerCase() ? phase.route : undefined;
+  const normalized = skill.toLowerCase();
+  return (phase.reviews_with?.toLowerCase() ?? null) === normalized
+    ? phase.reviews_route
+    : phase.skill === normalized
+      ? phase.route
+      : undefined;
 }
 
 /**
@@ -224,9 +235,11 @@ export function phaseRouteForSkill(phase: ParsedPhase, skill: string): string | 
  * skill-not-admitted diagnostics.
  */
 export function formatPhaseSkillRefusal(phase: ParsedPhase): string {
-  return phase.repairs_with
-    ? `${phase.skill} (repairs_with ${phase.repairs_with})`
-    : phase.skill;
+  return [
+    phase.skill,
+    ...(phase.repairs_with ? [`(repairs_with ${phase.repairs_with})`] : []),
+    ...(phase.reviews_with ? [`(reviews_with ${phase.reviews_with})`] : [])
+  ].join(' ');
 }
 
 /**
@@ -321,6 +334,8 @@ function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
     inputs: normalizedInputs(phase.inputs),
     route: optionalString(phase.route),
     repairs_with: optionalString(phase.repairs_with)?.toLowerCase(),
+    reviews_with: optionalString(phase.reviews_with)?.toLowerCase(),
+    reviews_route: optionalString(phase.reviews_route),
     browser_packs: optionalValues(browserPacks),
     invokes_blueprint: optionalString(phase.invokes_blueprint),
     approval_required: phase.approval_required === true,

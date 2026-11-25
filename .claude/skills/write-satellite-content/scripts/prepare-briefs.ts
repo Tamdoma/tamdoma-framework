@@ -38,6 +38,7 @@ import {
   networkControlRoot,
   networkLedgerPath,
 } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { copyReviewRecordPath } from '../../../workspaces/seo/satellite-network/lib/copy-review';
 import {
   affectedSites,
   openCycleSite,
@@ -965,6 +966,17 @@ export async function main(args: string[]): Promise<number> {
     network_id: plan.windowsDoc.network_id,
     windows: plan.windowsDoc.windows,
   }, null, 2) + '\n');
+
+  // The copy-review record's only creator (verify-reviews-repairs D8): every
+  // prep run leaves the canonical empty record in 00-network when none exists,
+  // and an existing file is never touched — the seal is the record's writer
+  // from there on.
+  if (!existsSync(copyReviewRecordPath(networkId))) {
+    atomicWrite(copyReviewRecordPath(networkId), JSON.stringify({
+      _schema_version: '1.0.0',
+      entries: {},
+    }, null, 2) + '\n');
+  }
 
   const handoffsRoot = join(controlRoot, 'content-handoffs');
   const requestFile = join(handoffsRoot, 'request.json');

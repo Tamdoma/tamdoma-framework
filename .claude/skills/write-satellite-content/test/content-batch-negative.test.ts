@@ -15,6 +15,7 @@ import { main as verifyMain } from '../scripts/verify-network';
 import { runMain } from './run-in-process';
 import { writeDirectionForSite } from './direction-fixture';
 import { resetWorkspaceCache } from '../../../hooks/infrastructure/paths';
+import { sealSkippedReview } from '../../../workflow/scripts/lib/skipped-review-seal';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -424,6 +425,9 @@ test('full lane passes with no API key and a throwing fetch trap recording zero 
       ]));
     }
     expectOk(await runScript(repo, FINALIZE, [NETWORK_ID]));
+    // Clean flow: the lane dispatches no live copy review, so the skipped
+    // review seals after finalize for verify's review floor (plan D14).
+    sealSkippedReview({ networkRoot: repo.artifact, label: 'content-batch-negative-clean-lane', cwd: repo.root });
     const gateHandoff = writeGateHandoff(repo);
     expectOk(await runVerify(repo, [NETWORK_ID, gateHandoff]));
   } finally {

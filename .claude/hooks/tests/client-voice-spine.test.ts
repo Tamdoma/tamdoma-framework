@@ -80,6 +80,7 @@ import {
   rewriteConsumerPaths,
 } from '../../workflow/scripts/record-satellite-write-stage';
 import { compareLane, recordLane, type LaneRecord, type ReviewLane } from '../../skills/write-review-copy/scripts/check-review-edit';
+import { sealSkippedReview } from '../../workflow/scripts/lib/skipped-review-seal';
 import {
   acceptableUnchanged,
   applyReviewPlants,
@@ -1819,6 +1820,7 @@ describe('stage 4: write', () => {
       }
       expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
 
+      sealSkippedReview({ networkRoot: path.join(root, 'seo', 'satellite-network', NETWORK_ID), label: 'spine-stage4-compat-verify', cwd: root });
       const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
       writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
       expectVerified(root, gateHandoff);
@@ -1971,6 +1973,7 @@ function expectSatelliteVerifies(): void {
       expectOk(result, label + ' assemble-page ' + slug);
     }
     expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
+    sealSkippedReview({ networkRoot: path.join(root, 'seo', 'satellite-network', NETWORK_ID), label: 'spine-review-lane-verify', cwd: root });
     const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
     writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
     expectVerified(root, gateHandoff);

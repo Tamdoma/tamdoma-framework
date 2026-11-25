@@ -1,0 +1,8 @@
+{
+  "expect": "re-review-unscoped",
+  "note": "check.fix F3: the re-review session's handoff file is absent, so the checker cannot bind the re-review to its recorded scope",
+  "mutate": {
+    "kind": "rm-file",
+    "rel": ["consumer/.spec/workspaces/seo/satellite-network/", "fixture-network-2026-q1", "/h-re-review-1.json"]
+  }
+}

@@ -1,5 +1,5 @@
 name: blueprint-schema
-version: "1.0.5"
+version: "1.0.6"
 description: Validates blueprint frontmatter for multi-phase project workflows
 
 required_fields:
@@ -77,6 +77,14 @@ fields:
         type: string
         required: false
         description: "Optional batch skill that repairs this gate's findings (e.g., write-batch). A phase declaring repairs_with must not also declare parallelizable; composition refuses the combination."
+      reviews_with:
+        type: string
+        required: false
+        description: "Optional review skill this gate admits on the same phase (e.g., write-review-copy). When the gate halts for a copy review, the walk dispatches this skill inside the gate phase and reruns the gate after the review's completion."
+      reviews_route:
+        type: string
+        required: false
+        description: "Optional routes: map key the reviews_with skill resolves inside this phase, parallel to the phase's own route: selection."
       browser_packs:
         type: array
         required: false

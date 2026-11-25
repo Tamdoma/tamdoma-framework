@@ -1,0 +1,10 @@
+{
+  "expect": "re-review-unscoped",
+  "note": "check.fix F3: the re-review handoff names a page outside the repair scope — the faulted page went unreviewed",
+  "mutate": {
+    "kind": "json-set",
+    "rel": ["consumer/.spec/workspaces/seo/satellite-network/", "fixture-network-2026-q1", "/h-re-review-1.json"],
+    "dot": "inputs.unit_ids",
+    "value": ["site-2/faq"]
+  }
+}

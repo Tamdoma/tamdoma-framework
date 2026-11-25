@@ -34,6 +34,8 @@ import type { Payload } from '../../test-audit-satellite-network/scripts/audit-c
 import { isNetworkLedgerSchemaValid } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { configHash, pagesHash } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { defaultDirection, writeDirection, writeDirectionForSite } from './direction-fixture';
+import { sealSkippedReview } from '../../../workflow/scripts/lib/skipped-review-seal';
+import { synthesizeEvidence } from '../../../workflow/scripts/record-fixture-weave';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -2835,6 +2837,201 @@ describe('verify-network', () => {
       expect(bound.code, 'bound halt: ' + bound.stderr).toBe(1);
       expect(bound.stderr).toContain('VERIFY_COPY_BOUND');
     }
+
+    // verify-reviews-repairs criterion 2: before the verdict is even loaded,
+    // a network whose review record exists but fails to cover a current page
+    // body halts VERIFY_COPY_REVIEW_DUE with the phase inputs printed; an
+    // absent record proceeds in silence; findings run first.
+    function writeCopyReviewRecord(repo: RepoFixture, entries: Record<string, string>): void {
+      writeJson(path.join(repo.artifact, '00-network', 'copy-review.json'), {
+        _schema_version: '1.0.0',
+        entries: Object.fromEntries(Object.entries(entries).map(([key, bodySha256]) => [
+          key,
+          { body_sha256: bodySha256, handoff_id: 'live-content-review-1', log_path: '/.spec/workspaces/seo/logs/writing/write-review-copy/review.md' }
+        ]))
+      });
+    }
+
+    function copyReviewPath(repo: RepoFixture): string {
+      return path.join(repo.artifact, '00-network', 'copy-review.json');
+    }
+
+    test('R1 a stale review entry halts VERIFY_COPY_REVIEW_DUE naming only the due pages', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      // No record: the first collect proceeds to the verdict gate without a review-due line.
+      const collect = await runVerifyOnce(repo, handoff);
+      expect(collect.code, 'collect: ' + collect.stderr).toBe(1);
+      expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+      expect(collect.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      // A record with site-2 sealed correct and site-1 wrong halts naming only site-1.
+      writeCopyReviewRecord(repo, {
+        'site-1/page-01': hash('never-the-body'),
+        'site-2/page-01': pageHash(repo, 'site-2', 'page-01')
+      });
+      const halted = await runVerifyOnce(repo, handoff);
+      expect(halted.code, 'halted exit: ' + halted.stderr).toBe(1);
+      expect(halted.stderr).toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(halted.stderr).toContain('site-1/page-01');
+      expect(halted.stderr, 'the correctly sealed page stays out of the halt').not.toContain('site-2/page-01');
+      expect(halted.stderr).toContain('unit_ids: site-1/page-01');
+      expect(halted.stderr).not.toContain('VERIFY_COPY_VERDICT_MISSING');
+      expect(halted.stderr).not.toContain('COPY_VERDICT_STALE');
+      // Nothing was emitted and no copy state was written.
+      expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-1', 'repairs.json'))).toBe(false);
+      expect(fs.existsSync(copyStatePath(repo))).toBe(false);
+      // Correcting the entry passes the review check and returns to the verdict gate.
+      writeCopyReviewRecord(repo, {
+        'site-1/page-01': pageHash(repo, 'site-1', 'page-01'),
+        'site-2/page-01': pageHash(repo, 'site-2', 'page-01')
+      });
+      const missing = await runVerifyOnce(repo, handoff);
+      expect(missing.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(missing.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+      writeVerdict(repo, 'pass', []);
+      const passed = await runVerifyOnce(repo, handoff);
+      expect(passed.code, 'sealed network passes: ' + passed.stderr).toBe(0);
+      // Deleting the record returns the gate to the no-record path.
+      fs.rmSync(copyReviewPath(repo));
+      writeVerdict(repo, 'pass', []);
+      const noRecord = await runVerifyOnce(repo, writeGateHandoff(repo, 'gate-2'));
+      expect(noRecord.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(noRecord.code, 'no-record network passes: ' + noRecord.stderr).toBe(0);
+    });
+
+    test('a sealed page reassembled during an existing copy cycle halts without changing that cycle', async () => {
+      const repo: RepoFixture = makeRepo();
+      const siteId: string = 'site-1';
+      const slug: string = 'page-01';
+      const dir: string = contentDir(repo, siteId);
+      const bodyPath: string = path.join(dir, 'bodies', slug + '.body.md');
+      const briefPath: string = path.join(dir, 'briefs', slug + '.json');
+      writeConfig(repo, [siteId]);
+      writeLedger(repo, [siteId], null);
+      writeProviders(repo);
+      writeLinkPlan(repo, siteId, 'footer', [{ slug }]);
+      writeDilutors(repo, siteId, ABOUT_DILUTOR);
+      writeBrief(repo, siteId, slug, 'article');
+      writeSitemap(repo, siteId, 'info_or_blog', [
+        { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+        { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+        { url_path: '/' + slug, slug, page_kind: 'article', display_title: 'Page 01' }
+      ]);
+      writeChrome(repo, siteId);
+      writePersona(repo, siteId);
+      writeContentManifest(repo, [{
+        unit_id: siteId + '/' + slug,
+        unit_type: 'article',
+        group: siteId,
+        path: siteId + '/04-content/pages/' + slug + '.md',
+        spec_path: 'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/briefs/' + slug + '.json',
+        evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json',
+        status: 'pending'
+      }]);
+
+      async function assembleAndFinalize(draft: string): Promise<void> {
+        writeFile(bodyPath, draft);
+        const finalBody: string = parseMarkdownDocument(serializeMarkdownDocument({ slug }, draft)).body;
+        writeJson(path.join(dir, 'evidence', slug + '.json'), {
+          _schema_version: '1.0.0',
+          slug,
+          meta_description: 'Notes on keeping track of quotes.',
+          anchor_judgments_body_sha256: sha256(finalBody),
+          anchor_judgments: [],
+          claim_bindings: [],
+          applied_ideas: [],
+          session_id: 'session-1',
+          tool_use_id: 'toolu-1'
+        });
+        const assembled: RunResult = await runScript(repo, ASSEMBLE, [briefPath, bodyPath]);
+        expect(assembled.code, assembled.stdout + assembled.stderr).toBe(0);
+        const finalized: RunResult = await runScript(repo, FINALIZE, [NETWORK_ID]);
+        expect(finalized.code, finalized.stdout + finalized.stderr).toBe(0);
+      }
+
+      await assembleAndFinalize('Keep the quotes on one sheet.\n');
+      writeCopyReviewRecord(repo, {});
+      sealSkippedReview({ networkRoot: repo.artifact, label: 'copy-cycle-before', cwd: repo.root });
+      const accepted: RunResult = await runVerify(repo, writeGateHandoff(repo));
+      expect(accepted.code, accepted.stdout + accepted.stderr).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+      const stateBefore: Buffer = fs.readFileSync(copyStatePath(repo));
+
+      await assembleAndFinalize('Keep each quote beside its notes.\n');
+      const rerunHandoff: string = writeGateHandoff(repo, 'gate-2');
+      const halted: RunResult = await runVerifyOnce(repo, rerunHandoff);
+      expect(halted.code, halted.stdout + halted.stderr).toBe(1);
+      expect(halted.stderr).toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(halted.stderr).toContain('unit_ids: site-1/page-01');
+      expect(fs.existsSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'))).toBe(false);
+      expect(fs.readFileSync(copyStatePath(repo)).equals(stateBefore)).toBe(true);
+
+      sealSkippedReview({ networkRoot: repo.artifact, label: 'copy-cycle-after', cwd: repo.root });
+      const stale: RunResult = await runVerifyOnce(repo, rerunHandoff);
+      expect(stale.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
+      expect(fs.readFileSync(copyStatePath(repo)).equals(stateBefore)).toBe(true);
+      writeVerdict(repo, 'pass', []);
+      const reaccepted: RunResult = await runVerifyOnce(repo, rerunHandoff);
+      expect(reaccepted.code, reaccepted.stdout + reaccepted.stderr).toBe(0);
+      const envelope: { repairs: Record<string, unknown>[] } = JSON.parse(
+        fs.readFileSync(path.join(repo.control, 'verify', 'gate-2', 'repairs.json'), 'utf8')
+      );
+      expect(envelope.repairs).toEqual([]);
+    });
+
+    test('R2 the review-due halt waits while findings occupy the buckets', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      writeCopyReviewRecord(repo, {
+        'site-1/page-01': hash('never-the-body'),
+        'site-2/page-01': pageHash(repo, 'site-2', 'page-01')
+      });
+      // A shared chrome label lands a repairable chrome_copy_repeat finding
+      // in the buckets: findings-first means no review-due halt this run.
+      // (An unreadable page file is the fixture that does not work here:
+      // page_unreadable is the declared UnrepairableCode and fails the emit.)
+      writeChrome(repo, 'site-1', { nav_labels: { '/about': 'Shared Label' } });
+      writeChrome(repo, 'site-2', { nav_labels: { '/about': 'Shared Label' } });
+      const result = await runVerifyOnce(repo, handoff);
+      expect(result.code, 'findings run: ' + result.stderr).toBe(0);
+      expect(result.stderr).not.toContain('VERIFY_COPY_REVIEW_DUE');
+      expect(readRepairs(repo).repairs.length, 'findings run writes repairs').toBeGreaterThan(0);
+    });
+
+    // verify-reviews-repairs criterion 4: every copy-finding item routed to a
+    // page lands in its repair brief as structured data: the judge direction,
+    // the page's own passage, and the colliding members with theirs.
+    test('R3 routed copy findings land in the repair brief copy_findings field', async () => {
+      const repo = makeRepo();
+      copyRepo(repo);
+      const handoff = writeGateHandoff(repo);
+      const finding = {
+        finding: 'same opening framing',
+        pages: [COLLIDING('site-1', 'page-01', 'site-1 field notes'), COLLIDING('site-2', 'page-01', 'site-2 field notes')]
+      };
+      const routed = await firstWave(repo, handoff, finding);
+      expect(routed.code, 'routed wave: ' + routed.stderr).toBe(0);
+      for (const [siteId, other] of [['site-1', 'site-2'], ['site-2', 'site-1']] as const) {
+        const briefPath = path.join(contentDir(repo, siteId), 'briefs', 'repairs', 'page-01.json');
+        expect(fs.existsSync(briefPath), `repair brief exists for ${siteId}`).toBe(true);
+        const brief = JSON.parse(fs.readFileSync(briefPath, 'utf8')) as Record<string, unknown>;
+        const copyFindings = brief.copy_findings as Record<string, unknown>[] | undefined;
+        expect(Array.isArray(copyFindings), `${siteId} brief carries copy_findings`).toBe(true);
+        expect(copyFindings).toHaveLength(1);
+        const item = copyFindings![0];
+        expect(item.finding, 'item carries the finding text').toBe('same opening framing');
+        expect(item.direction, 'item carries the judge direction').toBe('distinct target for ' + siteId + '/page-01');
+        expect(item.passage, 'item carries this page passage').toBe(siteId + ' field notes');
+        const colliding = item.colliding as { site_id: string; slug: string; passage: string }[];
+        expect(Array.isArray(colliding), 'item carries colliding members').toBe(true);
+        expect(colliding).toHaveLength(1);
+        expect(colliding[0].site_id, 'colliding names the other site').toBe(other);
+        expect(colliding[0].slug, 'colliding names the other slug').toBe('page-01');
+        expect(colliding[0].passage, 'colliding carries the other passage').toBe(other + ' field notes');
+      }
+    });
 
     test('F1 a new finding at the round bound halts instead of routing a third wave', async () => {
       const repo = makeRepo();
@@ -8515,6 +8712,7 @@ describe('provider-ranking chain', () => {
     const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
     expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
 
+    sealSkippedReview({ networkRoot: repo.artifact, label: 'verify-network-provider-ranking-chain', cwd: repo.root });
     const handoff = writeGateHandoff(repo);
     const verified = await runVerify(repo, handoff);
     expect(verified.code, 'verify: ' + verified.stderr + verified.stdout).toBe(0);
@@ -8555,6 +8753,32 @@ describe('provider-ranking chain', () => {
     copyTree(path.join(CHAIN_SITE_PACKAGES, 'site-2'), path.join(siteRoot, SITE_PACKAGE_DIR));
     fs.rmSync(path.join(siteRoot, '03-ia', 'chrome-plan.json'), { force: true });
     writeHomeDisplay(siteRoot);
+
+    // The grafted tree is the render lane's final content, so the copy-review
+    // floor over it needs sealed entries for every manifest page — but the
+    // seed predates the evidence era and carries evidence for only one page.
+    // Rebuild the missing files through the same synthesizeEvidence path the
+    // weave recorder uses for recorded pages (recorded anchor judgments ride
+    // verbatim out of the manifest entry), then reseal the lane. The seed's
+    // home entry stamps judgments against an older body while the judgment
+    // rows themselves match the committed bytes, so its copy carries the
+    // current stamp.
+    for (const page of seedManifest.pages as { slug: string }[]) {
+      const evidenceAbs = path.join(siteRoot, '04-content', 'evidence', page.slug + '.json');
+      if (fs.existsSync(evidenceAbs)) continue;
+      const bodyHash = sha256(
+        parseMarkdownDocument(fs.readFileSync(path.join(siteRoot, '04-content', 'pages', page.slug + '.md'), 'utf8')).body
+      );
+      const entry = { ...(page as object), anchor_judgments_body_sha256: bodyHash } as Parameters<typeof synthesizeEvidence>[0]['entry'];
+      writeJson(evidenceAbs, await synthesizeEvidence({
+        siteRootAbs: siteRoot,
+        slug: page.slug,
+        entry,
+        dossier: dossier as unknown as Parameters<typeof synthesizeEvidence>[0]['dossier'],
+        targetCity: 'Denver'
+      }));
+    }
+    sealSkippedReview({ networkRoot: repo.artifact, label: 'verify-network-provider-ranking-chain-graft', cwd: repo.root });
 
     // Render resolves a few repo-root-relative .claude paths; link the one
     // skill tree it reads plus shared/node_modules. The fixture .claude

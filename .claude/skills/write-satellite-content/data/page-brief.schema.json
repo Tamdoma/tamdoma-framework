@@ -254,6 +254,32 @@
         }
       }
     },
+    "copy_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding", "direction", "passage", "colliding"],
+        "properties": {
+          "finding": { "type": "string", "minLength": 1 },
+          "direction": { "type": "string", "minLength": 1 },
+          "passage": { "type": "string", "minLength": 1 },
+          "colliding": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["site_id", "slug", "passage"],
+              "properties": {
+                "site_id": { "type": "string", "minLength": 1 },
+                "slug": { "type": "string", "minLength": 1 },
+                "passage": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
     "supplied_facts": {
       "type": "object",
       "additionalProperties": false,

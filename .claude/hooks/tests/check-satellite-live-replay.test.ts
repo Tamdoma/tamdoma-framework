@@ -168,8 +168,8 @@ function buildEvidence(): Evidence {
     gate_handoff_id: 'content-verify-gate-1',
     repairs: [{ unit_id: FAULT_PAGE, kind: 'paragraphs', items: ['meta_jargon'], path: 'site-1/04-content/pages/water-pressure-basics.md' }],
   });
-  const acceptedEnv = path.join(verifyDir, 'repairs.accepted.content-verify-gate-2.json');
-  writeJson(acceptedEnv, { gate_handoff_id: 'content-verify-gate-2', repairs: [] });
+  const acceptedEnv = path.join(verifyDir, 'repairs.accepted.content-verify-gate-3.json');
+  writeJson(acceptedEnv, { gate_handoff_id: 'content-verify-gate-3', repairs: [] });
   const reviewEnv = path.join(controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json');
   writeJson(reviewEnv, {
     blueprint: 'satellite-network-v2',
@@ -196,6 +196,19 @@ function buildEvidence(): Evidence {
   });
   const repairHandoff = path.join(controlRoot, 'content-handoffs', 'round-2', 'content-r2-b1.json');
   writeJson(repairHandoff, { skill: 'write-satellite-batch', work: { items: [{ unit_id: FAULT_PAGE }] } });
+  // verify-reviews-repairs check.fix F3: the re-review dispatch's handoff is
+  // real evidence — the checker reads it and pins its scope to the pages the
+  // repair rewrote (the faulted page in this recording).
+  const reReviewHandoff = path.join(controlRoot, 'h-re-review-1.json');
+  writeJson(reReviewHandoff, {
+    skill: 'write-review-copy',
+    inputs: { lane: 'satellite', unit_ids: [FAULT_PAGE], copy_review_record: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-review.json' },
+  });
+  const judgmentHandoff = path.join(controlRoot, 'h-copy-judgment-1.json');
+  writeJson(judgmentHandoff, {
+    skill: 'write-satellite-content',
+    inputs: { mode: 'verify', network_id: NETWORK_ID, copy_verdict_path: 'seo/satellite-network/' + NETWORK_ID + '/00-network/copy-verdict.json' },
+  });
   const reviewHandoff = path.join(networkRoot, '08-review', 'handoffs', 'review-r1-b1.json');
   writeJson(reviewHandoff, { skill: 'test-rendered-satellite-batch', work: { items: SITES.map((s) => ({ unit_id: s.id })) } });
 
@@ -224,6 +237,8 @@ function buildEvidence(): Evidence {
     { argv, cwd: consumer, session_id: 'sess-repair', dispatches: [dispatch('sess-repair', 'a-repair', 'meta-batch-slot-1', repairHandoff, 'tu-cw-repair')] },
     { argv, cwd: consumer, session_id: 'sess-review', dispatches: [dispatch('sess-review', 'a-review', 'meta-batch-slot-1', reviewHandoff, 'tu-rv-1')] },
     { argv, cwd: consumer, session_id: 'sess-content-review', dispatches: [dispatch('sess-content-review', 'a-content-review', 'write-review-copy', path.join(controlRoot, 'h-content-review.json'), 'tu-content-review-1')] },
+    { argv, cwd: consumer, session_id: 'sess-re-review', dispatches: [dispatch('sess-re-review', 'a-re-review', 'write-review-copy', reReviewHandoff, 'tu-content-re-review-1')] },
+    { argv, cwd: consumer, session_id: 'sess-copy-judgment', dispatches: [dispatch('sess-copy-judgment', 'a-copy-judgment', 'write-satellite-content', judgmentHandoff, 'tu-copy-judgment-1')] },
   ];
 
   // phase events: completed sequence equals the 14-phase executed prefix;
@@ -249,8 +264,20 @@ function buildEvidence(): Evidence {
     ev('content-verify', 'failed', 'tu-content-verify-gate-1', at(13)),
     ev('content-verify', 'dispatched', 'tu-cw-repair', at(14)),
     ev('content-verify', 'dispatched', 'script:content-finalize:run2', at(15)),
+    // verify-reviews-repairs criterion 7: the rerun halts VERIFY_COPY_REVIEW_DUE
+    // (no receipt gate), one write-review-copy session re-reviews the faulted
+    // page under content-verify, and the third gate accepts.
     ev('content-verify', 'dispatched', 'tu-content-verify-gate-2', at(16)),
-    ev('content-verify', 'completed', 'tu-content-verify-gate-2', at(17)),
+    ev('content-verify', 'failed', 'tu-content-verify-gate-2', at(16)),
+    ev('content-verify', 'dispatched', 'tu-content-re-review-1', at(16)),
+    // verify-reviews-repairs check.fix F1: the re-review rewrote the faulted
+    // page's body, so the resealed record no longer blocks the gate — but no
+    // copy verdict binds the post-review evidence. The third gate's first
+    // in-phase run exits verdict-missing, the driver launches one judgment
+    // session inside the gate-3 window, and the respawn accepts.
+    ev('content-verify', 'dispatched', 'tu-content-verify-gate-3', at(17)),
+    ev('content-verify', 'dispatched', 'tu-copy-judgment-1', at(17)),
+    ev('content-verify', 'completed', 'tu-content-verify-gate-3', at(17)),
     ev('network-photo-gate', 'dispatched', 'script:network-photo-gate:run1', at(18)),
     ev('network-photo-gate', 'completed', 'script:network-photo-gate:run1', at(19)),
     ev('network-homepage-design', 'dispatched', 'tu-hd-1', at(19)),
@@ -282,7 +309,7 @@ function buildEvidence(): Evidence {
     sessions,
     gates: [
       { gate_handoff_id: 'content-verify-gate-1', repairs_path: failedEnv, repairs_sha256: sha256File(failedEnv), repair_unit_ids: [FAULT_PAGE], accepted: false },
-      { gate_handoff_id: 'content-verify-gate-2', repairs_path: acceptedEnv, repairs_sha256: sha256File(acceptedEnv), repair_unit_ids: [], accepted: true },
+      { gate_handoff_id: 'content-verify-gate-3', repairs_path: acceptedEnv, repairs_sha256: sha256File(acceptedEnv), repair_unit_ids: [], accepted: true },
       { gate_handoff_id: 'network-review-verify-gate-1', repairs_path: reviewEnv, repairs_sha256: sha256File(reviewEnv), repair_unit_ids: [], accepted: true },
     ],
     extension: {
@@ -505,3 +532,30 @@ for (const file of fixtureFiles) {
     expect(result.failure).toBe(spec.expect);
   });
 }
+
+// verify-reviews-repairs criterion 7: the pre-change shape — no review-due
+// halt, no re-review session, accepted gate directly after finalize — fails
+// repair-round-order once the checker pins the new middle section.
+test('the pre-change six-tag sequence fails repair-round-order', () => {
+  const e = cloneEvidence();
+  const events = e.receipt.extension.phase_events;
+  const drop = new Set(['tu-content-verify-gate-2', 'tu-content-re-review-1', 'tu-copy-judgment-1']);
+  for (let i = events.length - 1; i >= 0; i--) {
+    if (events[i].phase === 'content-verify' && drop.has(events[i].tool_use_id)) events.splice(i, 1);
+  }
+  for (const event of events) {
+    if (event.phase === 'content-verify' && event.tool_use_id === 'tu-content-verify-gate-3') {
+      event.tool_use_id = 'tu-content-verify-gate-2';
+    }
+  }
+  e.receipt.gates[1].gate_handoff_id = 'content-verify-gate-2';
+  const accepted = JSON.parse(fs.readFileSync(e.receipt.gates[1].repairs_path, 'utf8')) as Record<string, unknown>;
+  accepted.gate_handoff_id = 'content-verify-gate-2';
+  writeJson(e.receipt.gates[1].repairs_path, accepted);
+  e.receipt.gates[1].repairs_sha256 = sha256File(e.receipt.gates[1].repairs_path);
+  e.save();
+  const { code, result } = runChecker(e);
+  expect(code).not.toBe(0);
+  expect(result.pass).toBe(false);
+  expect(result.failure).toBe('repair-round-order');
+});

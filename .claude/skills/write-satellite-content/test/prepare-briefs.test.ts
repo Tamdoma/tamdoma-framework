@@ -3490,3 +3490,29 @@ describe('publisher allowlist from discovery records', () => {
     ).toBe('Invented Health Group');
   });
 });
+
+// verify-reviews-repairs criterion 6: prepare-briefs.ts is the record's only
+// creator — every prep run leaves an empty copy-review.json in 00-network
+// when none exists, and an existing file is never touched.
+test('prep creates the empty copy-review record once and never rewrites it', async () => {
+  const repo = makeRepo();
+  writeConfig(repo, ['site-1']);
+  writeLedger(repo, ['site-1'], null);
+  writeSite(repo, 'site-1', pages(2));
+  writePools(repo);
+
+  const recordPath = path.join(repo.artifact, '00-network', 'copy-review.json');
+  expect(fs.existsSync(recordPath), 'no record before prep').toBe(false);
+
+  const first = await runPrep(repo);
+  expectOk(first);
+  expect(fs.existsSync(recordPath), 'prep created the record').toBe(true);
+  const created = JSON.parse(fs.readFileSync(recordPath, 'utf8')) as Record<string, unknown>;
+  expect(created).toEqual({ _schema_version: '1.0.0', entries: {} });
+
+  fs.writeFileSync(recordPath, JSON.stringify({ _schema_version: '1.0.0', entries: { 'site-1/page-01': { body_sha256: 'aa', handoff_id: 'h1', log_path: '/x' } } }, null, 2) + '\n');
+  const seededBytes = fs.readFileSync(recordPath, 'utf8');
+  const second = await runPrep(repo);
+  expectOk(second);
+  expect(fs.readFileSync(recordPath, 'utf8'), 'a second prep leaves the existing record byte-identical').toBe(seededBytes);
+});

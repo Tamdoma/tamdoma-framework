@@ -182,6 +182,7 @@ interface Args {
 	moduleDrop: string | null;
 	spreadUpgrade: string | null;
 	staleBody: string | null;
+	copyReviewStale: string | null;
 	upgradeRecovery: boolean;
 	upgradeRecoveryHalts: boolean;
 }
@@ -200,6 +201,7 @@ function args(): Args {
 		sites: null,
 		devSource: false,
 		staleBody: null,
+		copyReviewStale: null,
 		pinVersion: null,
 		cycle: false,
 		deploy: null,
@@ -242,6 +244,8 @@ function args(): Args {
 		else if (arg === "--sites")
 			out.sites = (argv[++index] as string).split(",");
 		else if (arg === "--stale-body") out.staleBody = argv[++index] as string;
+		else if (arg === "--copy-review-stale")
+			out.copyReviewStale = argv[++index] as string;
 		else if (arg === "--favicon-reassign")
 			out.faviconReassign.push(argv[++index] as string);
 		else if (arg === "--favicon-reassign-not-target")
@@ -2565,6 +2569,50 @@ async function main(): Promise<void> {
 				),
 				"\nEdited after review.\n",
 			);
+		}
+		if (opts.copyReviewStale !== null) {
+			// verify-reviews-repairs criterion 5: a sealed copy-review record whose
+			// one wrong entry is the named page — every other manifest page sealed
+			// correct — so the build floor must name exactly that page.
+			const [staleSiteId, staleSlug] = opts.copyReviewStale.split(":") as [
+				string,
+				string,
+			];
+			const contract = await import(
+				join(
+					REPO,
+					".claude",
+					"skills",
+					"write-satellite-content",
+					"scripts",
+					"content-weaver-contract.ts",
+				)
+			);
+			const networkRoot = join(ctx.runRoot, "seo", "satellite-network", NETWORK_ID);
+			const entries: Record<string, { body_sha256: string; handoff_id: string; log_path: string }> = {};
+			for (const siteId of baselineIds) {
+				const manifest = readJson<{ pages: Array<{ slug: string }> }>(
+					join(siteRootOf(ctx, siteId), "04-content", "weave-manifest.json"),
+				);
+				for (const page of manifest.pages) {
+					const key = siteId + "/" + page.slug;
+					const correct = contract.pageBodySha256(
+						join(siteRootOf(ctx, siteId), "04-content", "pages", page.slug + ".md"),
+					);
+					entries[key] = {
+						body_sha256:
+							siteId === staleSiteId && page.slug === staleSlug
+								? "0".repeat(64)
+								: correct,
+						handoff_id: "live-content-review-1",
+						log_path: "/.spec/workspaces/seo/logs/writing/write-review-copy/review.md",
+					};
+				}
+			}
+			writeJson(join(networkRoot, "00-network", "copy-review.json"), {
+				_schema_version: "1.0.0",
+				entries,
+			});
 		}
 		if (opts.faviconMismatch !== null) {
 			const recordPath = join(

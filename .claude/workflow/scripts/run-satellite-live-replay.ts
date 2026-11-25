@@ -5,8 +5,10 @@
  * enter-blueprint -> foundation-init -> network-research (real session) ->
  * network-plan -> content-prep -> content-writing (one session per batch slot)
  * -> content-finalize -> [plant one faulted sentence in one depth-2 page] ->
- * content-verify (failed gate -> one-page repair batch -> finalize rerun ->
- * accepted gate) -> network-build -> review-prep -> network-rendered-review
+ * content-verify (failed gate-1 -> one-page repair batch -> finalize rerun
+ * -> gate-2 halted VERIFY_COPY_REVIEW_DUE with no receipt -> write-review-copy
+ * re-review -> accepted gate-3) -> network-build -> review-prep ->
+ * network-rendered-review
  * (one session per slot) -> network-review-verify -> halt with
  * network-human-gate pending. Invokes the consumer's
  * test:e2e:satellite-live-replay, then writes
@@ -1160,31 +1162,60 @@ export interface GateRun {
   repairUnitIds: string[];
 }
 
+// The halt outcome carries no receipt: a halted gate writes no repairs file,
+// so no stable copy, no log stamp and no seeded completion record exist for it.
+export interface HaltedGateRun {
+  id: string;
+  toolUseId: string;
+  halted: true;
+  output: string;
+}
+
+interface GatePhaseInput {
+  networkId: string;
+  phaseName: string;
+  gateSkill: string;
+  gateScript: string;
+  gateId: string;
+  // where the script drops its own output (script-specific)
+  scriptRepairsAbs: string;
+  scriptLogRel: string | null; // null => verify-network.ts writes no file
+  // receipt-stable copies for the gate record
+  receiptRepairsAbs: string;
+  receiptLogRel: string;
+  // network-review-verify legs: the handoff carries no outputs.report_dir
+  // and the script runs one-arg (network id from inputs.network_id).
+  canonicalEnvelope?: boolean;
+}
+
 function readEnvelope(repairsPath: string): { repairs?: { unit_id?: unknown }[] } {
   return JSON.parse(fs.readFileSync(repairsPath, 'utf8')) as { repairs?: { unit_id?: unknown }[] };
 }
 
-export function runGatePhase(
+interface GateAttempt {
+  run: SpawnResult;
+  toolUseId: string;
+  handoffAbs: string;
+  handoffRel: string;
+  openedAt: number;
+}
+
+// network-review-verify legs pass the network id inside the handoff inputs
+// and run the script one-arg; content-verify legs pass it positionally.
+function gateArgv(input: GatePhaseInput, handoffAbs: string): string[] {
+  return input.canonicalEnvelope === true
+    ? [input.gateScript, handoffAbs]
+    : [input.gateScript, input.networkId, handoffAbs];
+}
+
+// Handoff write plus gate-script spawn, shared by the receipt path and the
+// expected-halt path: both drive the same gate invocation.
+function spawnGateAttempt(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
-  input: {
-    networkId: string;
-    phaseName: string;
-    gateSkill: string;
-    gateScript: string;
-    gateId: string;
-    // where the script drops its own output (script-specific)
-    scriptRepairsAbs: string;
-    scriptLogRel: string | null; // null => verify-network.ts writes no file
-    // receipt-stable copies for the gate record
-    receiptRepairsAbs: string;
-    receiptLogRel: string;
-    // network-review-verify legs: the handoff carries no outputs.report_dir
-    // and the script runs one-arg (network id from inputs.network_id).
-    canonicalEnvelope?: boolean;
-  },
+  input: GatePhaseInput,
   events: PhaseEvent[],
-): GateRun {
+): GateAttempt {
   const { enteredAt } = readWorkspacePhase(paths);
   const toolUseId = 'tu-' + input.gateId;
   const handoffAbs = path.join(paths.handoffDir, input.gateId + '.json');
@@ -1214,22 +1245,53 @@ export function runGatePhase(
   });
   const openedAt = Math.max(Date.now(), enteredAt + 1);
   events.push({ phase: input.phaseName, event: 'dispatched', at: nowIso(), tool_use_id: toolUseId });
-  const run = spawnBun(
-    input.canonicalEnvelope === true
-      ? [input.gateScript, handoffAbs]
-      : [input.gateScript, input.networkId, handoffAbs],
-    consumer.root,
-  );
-  const completedAt = Date.now();
-  if (run.code !== 0) {
-    // A crashed gate is still a completed record attempt that failed: leave a
-    // driver log so repair-side log checks have a stable path.
-    writeJson(path.join(consumer.root, input.receiptLogRel.slice(1)), {
-      status: 'failed', gate: input.phaseName, gate_handoff_id: input.gateId, error: run.stderr.slice(0, 500),
-    });
+  const run = spawnBun(gateArgv(input, handoffAbs), consumer.root);
+  return { run, toolUseId, handoffAbs, handoffRel, openedAt };
+}
+
+// One gate run expected to halt VERIFY_COPY_REVIEW_DUE: the review-due halt is
+// the design outcome of the post-repair rerun (the repair rewrote a sealed
+// body), so the non-zero exit carrying the halt line is success here — the
+// failed event is pushed and the combined output returns for unit_ids parsing.
+// Anything else (a clean exit, or a non-zero exit without the halt line) is a
+// driver failure. Ordinary rounds never use this path: a review-due halt there
+// means the seal never happened or the body never changed.
+export function runHaltedGatePhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  input: GatePhaseInput,
+  events: PhaseEvent[],
+): HaltedGateRun {
+  const { run, toolUseId } = spawnGateAttempt(consumer, paths, input, events);
+  const output = run.stderr + run.stdout;
+  const halted = run.code !== 0 && output.includes('VERIFY_COPY_REVIEW_DUE');
+  if (!halted) {
     events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: toolUseId });
-    throw new Error(input.phaseName + ' gate ' + input.gateId + ' exited ' + run.code + ': ' + run.stderr.slice(0, 1500));
+    throw new Error(input.phaseName + ' gate ' + input.gateId + ' was expected to halt VERIFY_COPY_REVIEW_DUE but exited ' + run.code + ': ' + run.stderr.slice(0, 1500));
   }
+  events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: toolUseId });
+  return { id: input.gateId, toolUseId, halted: true, output };
+}
+
+// Parse the comma-separated unit ids off the VERIFY_COPY_REVIEW_DUE halt
+// output's unit_ids segment; a missing segment means the halt line never
+// carried its due list, which is a driver failure.
+export function reviewDueUnitIds(output: string): string[] {
+  const match = /unit_ids:\s*(\S+)/.exec(output);
+  if (match === null) throw new Error('VERIFY_COPY_REVIEW_DUE output carries no unit_ids segment: ' + output.slice(0, 500));
+  return match[1].split(',').filter((id) => id !== '');
+}
+
+// Acceptance bookkeeping for one exiting-zero gate attempt: stable repairs
+// copy, log stamp, dispatch record seed, repair unit list.
+function acceptGateAttempt(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  input: GatePhaseInput,
+  events: PhaseEvent[],
+  attempt: GateAttempt,
+): GateRun {
+  const { toolUseId, handoffAbs, handoffRel, openedAt } = attempt;
   if (!fs.existsSync(input.scriptRepairsAbs)) {
     events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: toolUseId });
     throw new Error(input.phaseName + ' gate ' + input.gateId + ' wrote no repairs.json at ' + input.scriptRepairsAbs);
@@ -1258,7 +1320,7 @@ export function runGatePhase(
   }
   seedGateDispatchRecord(paths, consumer.root, {
     id: input.gateId, skill: input.gateSkill, handoffAbs,
-    logPathRel: input.receiptLogRel, openedAt, completedAt,
+    logPathRel: input.receiptLogRel, openedAt, completedAt: Date.now(),
   });
   const repairUnitIds = (readEnvelope(input.scriptRepairsAbs).repairs ?? []).map((r) => String(r.unit_id));
   return {
@@ -1271,6 +1333,84 @@ export function runGatePhase(
     toolUseId,
     repairUnitIds,
   };
+}
+
+function failGateAttempt(
+  consumer: ReplayConsumer,
+  input: GatePhaseInput,
+  events: PhaseEvent[],
+  attempt: GateAttempt,
+): never {
+  // A crashed gate is still a completed record attempt that failed: leave a
+  // driver log so repair-side log checks have a stable path.
+  writeJson(path.join(consumer.root, input.receiptLogRel.slice(1)), {
+    status: 'failed', gate: input.phaseName, gate_handoff_id: input.gateId, error: attempt.run.stderr.slice(0, 500),
+  });
+  events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: attempt.toolUseId });
+  throw new Error(input.phaseName + ' gate ' + input.gateId + ' exited ' + attempt.run.code + ': ' + attempt.run.stderr.slice(0, 1500));
+}
+
+export function runGatePhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  input: GatePhaseInput,
+  events: PhaseEvent[],
+): GateRun {
+  const attempt = spawnGateAttempt(consumer, paths, input, events);
+  if (attempt.run.code !== 0) failGateAttempt(consumer, input, events, attempt);
+  return acceptGateAttempt(consumer, paths, input, events, attempt);
+}
+
+// One gate run with the copy-judgment window: a first attempt exiting 1
+// naming COPY_VERDICT_MISSING or COPY_VERDICT_STALE opens the judgment step
+// instead of failing — the judge callback writes its session inside the open
+// dispatch window (after the gate's dispatched event, before the rerun's
+// completion), then the same gate command respawns. The respawn's outcome
+// takes the ordinary accept/fail paths verbatim: a second verdict-condition
+// exit is not re-judged, and an accepting respawn whose verdict still carries
+// findings is a driver failure — this recording's copy is expected clean, so
+// a findings verdict would open a copy-repair lane the run never executes.
+export async function runJudgedGatePhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  input: GatePhaseInput,
+  events: PhaseEvent[],
+  judge: () => Promise<void>,
+): Promise<GateRun> {
+  const attempt = spawnGateAttempt(consumer, paths, input, events);
+  const output = attempt.run.stderr + attempt.run.stdout;
+  const verdictDue = attempt.run.code === 1
+    && (output.includes('COPY_VERDICT_MISSING') || output.includes('COPY_VERDICT_STALE'));
+  if (attempt.run.code !== 0 && !verdictDue) failGateAttempt(consumer, input, events, attempt);
+  if (!verdictDue) return acceptGateAttempt(consumer, paths, input, events, attempt);
+  await judge();
+  // The verdict binds the evidence bytes deterministically rewritten on each
+  // run, so the respawn re-collects unchanged evidence and the fresh verdict
+  // stays bound; handoff and events are not rewritten or re-emitted. The
+  // rerun is a new admission in the live dispatch table and the phase close
+  // picks the latest-opened record of the phase, so its opening re-stamps
+  // here — strictly after every live record, since a same-millisecond tie
+  // with the judgment record would leave the pick ordering to table order
+  // instead of time.
+  const liveOpenedAt = fs.existsSync(paths.hookStateFile)
+    ? Object.values((JSON.parse(fs.readFileSync(paths.hookStateFile, 'utf8')) as { skill_dispatches?: Record<string, { opened_at?: unknown }> }).skill_dispatches ?? {})
+      .map((record) => typeof record.opened_at === 'number' ? record.opened_at : 0)
+    : [];
+  const rerunOpenedAt = Math.max(Date.now(), ...liveOpenedAt.map((openedAt) => openedAt + 1));
+  const rerun: GateAttempt = {
+    ...attempt,
+    openedAt: rerunOpenedAt,
+    run: spawnBun(gateArgv(input, attempt.handoffAbs), consumer.root),
+  };
+  if (rerun.run.code !== 0) failGateAttempt(consumer, input, events, rerun);
+  const accepted = acceptGateAttempt(consumer, paths, input, events, rerun);
+  const verdictAbs = path.join(paths.artifactRoot, '00-network', 'copy-verdict.json');
+  const verdict = JSON.parse(fs.readFileSync(verdictAbs, 'utf8')) as { verdict?: unknown; findings?: unknown };
+  if (verdict.verdict !== 'pass' || (Array.isArray(verdict.findings) && verdict.findings.length > 0)) {
+    events.push({ phase: input.phaseName, event: 'failed', at: nowIso(), tool_use_id: rerun.toolUseId });
+    throw new Error(input.phaseName + ' gate ' + input.gateId + ' accepted but the verdict carries findings; copy repairs are out of scope for this recording');
+  }
+  return accepted;
 }
 
 function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
@@ -1733,8 +1873,9 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
     throw new Error('playwright install chromium failed (exit ' + install.code + '): ' + install.stderr.slice(0, 1000));
   }
 
-  // content-verify: plant the fault, failed gate, one-page repair batch,
-  // finalize rerun, accepted gate.
+  // content-verify: plant the fault, failed gate-1, one-page repair batch,
+  // finalize rerun, gate-2 halted VERIFY_COPY_REVIEW_DUE (no receipt),
+  // one re-review session, accepted gate-3.
   let fault: SatelliteReplayExtension['fault'];
   try {
     const target = pickFaultTarget(paths);
@@ -1793,7 +1934,12 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
     emit('content-verify', 'dispatched', 'script:content-finalize:run2');
     runBun([FINALIZE_SCRIPT, networkId], consumer.root, 'content-finalize rerun');
 
-    const acceptedGate = runGatePhase(consumer, paths, {
+    // The repair rewrote the faulted page's body, so the copy-review record
+    // the content-review lane sealed no longer covers it: this rerun must
+    // halt VERIFY_COPY_REVIEW_DUE (no script findings occupy the buckets, so
+    // the halt is the design outcome). A halted gate writes no repairs file
+    // and no receipt — nothing is copied or seeded for it.
+    const haltedGate = runHaltedGatePhase(consumer, paths, {
       networkId,
       phaseName: 'content-verify',
       gateSkill: CONTENT_GATE_SKILL,
@@ -1801,9 +1947,112 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       gateId: 'content-verify-gate-2',
       scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
       scriptLogRel: null,
-      receiptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.accepted.content-verify-gate-2.json'),
+      receiptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.halted.content-verify-gate-2.json'),
       receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-2.log.json')),
     }, events);
+
+    // The re-review session: one write-review-copy dispatch inside the open
+    // content-verify phase (reviews_with admits it, so nothing advances), its
+    // handoff carrying no route key, the writer-brief inputs of the
+    // content-review phase and unit_ids exactly the halt's printed due list.
+    const reReviewUnitIds = reviewDueUnitIds(haltedGate.output);
+    const reReviewHandoffAbs = path.join(paths.handoffDir, 'live-content-re-review-1.json');
+    const reReviewInputs: Record<string, unknown> = {
+      ...reviewPhase.inputs,
+      unit_ids: reReviewUnitIds,
+      previous_phase_handoff_path: repoRel(consumer.root, path.join(writerHandoffDir, writerHandoffFile)),
+      phase_handoff_path: repoRel(consumer.root, reReviewHandoffAbs),
+    };
+    writeJson(reReviewHandoffAbs, {
+      $schema: 'handoff-v1',
+      id: 'live-content-re-review-1',
+      skill: REVIEW_SKILL,
+      mode: 'blueprint',
+      blueprint: BLUEPRINT,
+      phase: 'content-verify',
+      objective: 'Review the copy of the due pages ' + reReviewUnitIds.join(', ') + ' for network ' + networkId + ' against each site editorial_identity and fix concrete defects in place.',
+      session_run: { model: reviewPin.model, effort: reviewPin.effort },
+      inputs: reReviewInputs,
+      verified_inputs: Object.keys(reReviewInputs).filter((key) => key.endsWith('_path')),
+      outputs: {
+        deliverable_dir: paths.networkOut + '/',
+        log_path: repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', REVIEW_SKILL, today() + '-live-content-re-review.md')),
+      },
+    });
+    const reReviewRecord = await launchChecked({
+      consumer: consumer.root,
+      prompt: skillPrompt(REVIEW_SKILL, path.relative(consumer.root, reReviewHandoffAbs)),
+      model: reviewPin.model,
+      effort: reviewPin.effort,
+    });
+    releaseLease(consumer.root);
+    sessions.push(reReviewRecord);
+    const reReviewDispatch = reReviewRecord.dispatches.find((d) => d.skill === REVIEW_SKILL);
+    if (!reReviewDispatch) throw new Error('content-verify re-review: no ' + REVIEW_SKILL + ' dispatch captured');
+    // Sub-dispatch of the open gate phase: dispatched only, same rule the
+    // repair session follows. The review edits and refinalizes each due page
+    // and seals the copy-review record as its lane Exit; the driver seals
+    // nothing itself.
+    events.push({ phase: 'content-verify', event: 'dispatched', at: reReviewDispatch.dispatched_at, tool_use_id: reReviewDispatch.tool_use_id });
+
+    const judgmentHandoffAbs = path.join(paths.handoffDir, 'live-copy-judgment-1.json');
+    const acceptedGate = await runJudgedGatePhase(consumer, paths, {
+      networkId,
+      phaseName: 'content-verify',
+      gateSkill: CONTENT_GATE_SKILL,
+      gateScript: VERIFY_SCRIPT,
+      gateId: 'content-verify-gate-3',
+      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptLogRel: null,
+      receiptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.accepted.content-verify-gate-3.json'),
+      receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-3.log.json')),
+    }, events, async () => {
+      // The copy judgment, one write-satellite-content session in the same
+      // lane shape the fixture recorder uses: the resealed record no longer
+      // blocks the rerun, but no verdict binds the post-review evidence, so
+      // the gate's first attempt exits COPY_VERDICT_MISSING and this session
+      // writes 00-network/copy-verdict.json before the respawn.
+      const judgmentPin = readPinnedTier(consumer.root, CONTENT_GATE_SKILL);
+      writeJson(judgmentHandoffAbs, {
+        $schema: 'handoff-v1',
+        id: 'live-copy-judgment-1',
+        skill: CONTENT_GATE_SKILL,
+        mode: 'blueprint',
+        blueprint: BLUEPRINT,
+        phase: 'content-verify',
+        objective: 'Run the verify route judgment step for network ' + networkId + ': read seo/satellite-network/' + networkId + '/00-network/copy-evidence.json and subroutines/shared/cross-site-copy-rule.md, then write 00-network/copy-verdict.json binding the evidence_sha256 exactly as subroutines/phases/verify.md step 3 specifies. The initial judgment covers every collected page.',
+        session_run: { model: judgmentPin.model, effort: judgmentPin.effort },
+        inputs: {
+          mode: 'verify',
+          network_id: networkId,
+          network_root: paths.networkOut,
+          network_config_path: repoRel(consumer.root, paths.configPath),
+          providers_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json')),
+          gate_handoff_path: repoRel(consumer.root, path.join(paths.handoffDir, 'content-verify-gate-3.json')),
+          copy_evidence_path: 'seo/satellite-network/' + networkId + '/00-network/copy-evidence.json',
+          copy_verdict_path: 'seo/satellite-network/' + networkId + '/00-network/copy-verdict.json',
+        },
+        verified_inputs: ['network_root', 'network_config_path', 'providers_path', 'gate_handoff_path', 'copy_evidence_path'],
+        outputs: {
+          deliverable_dir: paths.networkOut + '/00-network',
+          log_path: repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', CONTENT_GATE_SKILL, today() + '-live-copy-judgment.md')),
+        },
+      });
+      const judgmentRecord = await launchChecked({
+        consumer: consumer.root,
+        prompt: skillPrompt(CONTENT_GATE_SKILL, path.relative(consumer.root, judgmentHandoffAbs)),
+        model: judgmentPin.model,
+        effort: judgmentPin.effort,
+      });
+      releaseLease(consumer.root);
+      sessions.push(judgmentRecord);
+      const judgmentDispatch = judgmentRecord.dispatches.find((d) => d.skill === CONTENT_GATE_SKILL);
+      if (!judgmentDispatch) throw new Error('content-verify copy judgment: no ' + CONTENT_GATE_SKILL + ' dispatch captured');
+      // Sub-dispatch inside the open gate-3 window: dispatched only, the same
+      // rule the repair and re-review sessions follow; the completed lands
+      // when the respawned gate accepts.
+      events.push({ phase: 'content-verify', event: 'dispatched', at: judgmentDispatch.dispatched_at, tool_use_id: judgmentDispatch.tool_use_id });
+    });
     if (acceptedGate.repairUnitIds.length !== 0) {
       throw new Error('verify rerun did not accept: ' + JSON.stringify(acceptedGate.repairUnitIds));
     }

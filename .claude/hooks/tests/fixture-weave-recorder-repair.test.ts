@@ -86,7 +86,8 @@ ${seams}
 // scanner sees no anchors. Emit one shared line per provider whose rating
 // or count prints on the page; keep `maps.example` text so fact-kind
 // bindings still credit by host name, drop bare Source lines, and restamp
-// the manifest body hashes so the copied tree stays self-consistent.
+// the manifest and evidence body hashes so the copied tree stays
+// self-consistent.
 function normalizeRecordedAttribution(contentDir: string, observationsPath: string): void {
   const sha256 = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
   const pagesDir: string = path.join(contentDir, 'pages');
@@ -135,6 +136,16 @@ function normalizeRecordedAttribution(contentDir: string, observationsPath: stri
     const bodyHash: string = sha256(parseMarkdownDocument(withShared).body);
     if (entry.generation?.body_sha256 !== undefined) entry.generation.body_sha256 = bodyHash;
     if (entry.anchor_judgments_body_sha256 !== undefined) entry.anchor_judgments_body_sha256 = bodyHash;
+    // The page's evidence file hashes the same body: restamp it too or the
+    // seal's evidence check reads the normalized page as a body the evidence
+    // never described.
+    const evidencePath: string = path.join(contentDir, 'evidence', entry.slug + '.json');
+    if (fs.existsSync(evidencePath)) {
+      const evidence: { generation?: { body_sha256?: string }; anchor_judgments_body_sha256?: string } = JSON.parse(fs.readFileSync(evidencePath, 'utf8'));
+      if (evidence.generation?.body_sha256 !== undefined) evidence.generation.body_sha256 = bodyHash;
+      if (evidence.anchor_judgments_body_sha256 !== undefined) evidence.anchor_judgments_body_sha256 = bodyHash;
+      fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
+    }
     touched = true;
   }
   if (touched) fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
@@ -719,3 +730,177 @@ mock.module(replayPath, () => ({ ...replay,
   expect(fs.existsSync(scratchRoot(result.stdout))).toBe(false);
   expect(fixtureBytes(root)).toEqual(before);
 }, 30_000);
+
+// verify-reviews-repairs criterion 6 second half: the recorder end to end
+// with verify-network.ts unmocked — a real gate over the recorded network.
+// Only the copy judgment session is mocked (writing the pass verdict bound
+// to the evidence sha the real gate just wrote); prep creates the record
+// and the skip seal fills it, so the consumer copy-review.json ends with
+// real entries keyed <site>/<slug>.
+test('recorder with real verify-network leaves a sealed copy-review record', (): void => {
+  const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule, checkChildTier: () => ({ pass: true, failure: null }) }));
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async () => { recordEvent('batch'); return []; },
+  runRepairSession: refuseLaunch,
+  launchChecked: async (launch: { consumer: string }) => {
+    recordEvent('judgment');
+    const network: string = replay.consumerPaths(launch.consumer, 'fixture-network-2026-q1').artifactRoot;
+    const evidenceFile: string = path.join(network, '00-network/copy-evidence.json');
+    const evidence = JSON.parse(fs.readFileSync(evidenceFile, 'utf8')) as { evidence_sha256?: string };
+    fs.writeFileSync(path.join(network, '00-network/copy-verdict.json'), JSON.stringify({
+      _schema_version: '1.0.0',
+      verdict: 'pass',
+      bound_evidence_sha256: evidence.evidence_sha256,
+      provenance: 'hand-written',
+      findings: [],
+    }, null, 2) + '\\n');
+    const transcript: string = path.join(launch.consumer, 'judgment.jsonl');
+    fs.writeFileSync(transcript, '');
+    const capture: string = path.join(launch.consumer, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-copy-proof.json'), JSON.stringify({ total_cost_usd: 0.01 }));
+    return { argv: [], cwd: launch.consumer, session_id: 'copy-proof', dispatches: [{
+      session_id: 'copy-proof', skill: 'write-satellite-content', handoff_path: '', tool_use_id: 'copy-proof-tool',
+      agent_id: 'copy-proof-agent', child_transcript_path: transcript, dispatched_at: '', stopped_at: '',
+    }] };
+  },
+}));
+`);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '4']);
+  expect(result.stderr).toBe('');
+  expect(result.code).toBe(0);
+  // The scratch consumer is removed after the run, so the proof rides the
+  // seal command's own stdout line: seal-copy-review prints COPY_REVIEW_SEALED
+  // <n> only after writing n entries keyed <site>/<slug> through the real
+  // proof chain (check passes, DONE+complete log, evidence check per page).
+  const sealLines: string[] = result.stdout.split('\n').filter((line) => line.startsWith('COPY_REVIEW_SEALED '));
+  expect(sealLines.length, 'the skip seal ran at least once: ' + result.stdout.slice(-800)).toBeGreaterThan(0);
+  expect(sealLines.some((line) => /COPY_REVIEW_SEALED [1-9]/.test(line)), 'the seal wrote a non-empty entry set: ' + sealLines.join(' | ')).toBe(true);
+}, 120_000);
+
+// review-B.md F2, verify-reviews-repairs check.fix exception 2: the verify
+// loop reruns the real gate after a body-changing repair, and the initial
+// weave-verify seal keys entries on the pre-repair body hash — the rerun's
+// review-due halt (VERIFY_COPY_REVIEW_DUE) is fatal in runVerifyRound unless
+// the recorder re-seals. Plant+clear pair: the create-write mock prepends one
+// unique h1 line to site-3/our-story.md's body (restamping evidence hashes,
+// or finalize's unstamped-evidence preflight halts); the real verify's
+// body_h1 check flags exactly that unit deterministically — unique lowercase
+// text, no digits, so no cross-site, claim or proper-noun check can join in.
+// The repair mock removes exactly the planted bytes (inverse insertion, so
+// the page restores its recorded bytes) and restamps evidence again. The
+// pre-fix run dies at the gate-2 rerun; the fixed run re-seals, routes the
+// verdict-needed round to the one judgment and accepts at gate-3.
+test('review-B F2: a body-changing repair reseals the copy review before the real verify rerun', (): void => {
+  const root: string = recordingFixture(`
+const tracePath: string = path.join(repo, '.claude/workflow/scripts/lib/session-trace.ts');
+const traceModule = await import(tracePath);
+mock.module(tracePath, () => ({ ...traceModule, checkChildTier: () => ({ pass: true, failure: null }) }));
+const cryptoX = await import('node:crypto');
+const contractPath: string = path.join(repo, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts');
+const contractModule = await import(contractPath);
+const sha256t = (text: string): string => cryptoX.createHash('sha256').update(text).digest('hex');
+const H1_LINE: string = '# weave recorder repair lane seed defect';
+const pageRel: string = 'site-3/04-content/pages/our-story.md';
+const evidenceRel: string = 'site-3/04-content/evidence/our-story.json';
+const editBody = (consumerRoot: string, remove: boolean): void => {
+  const net: string = replay.consumerPaths(consumerRoot, 'fixture-network-2026-q1').artifactRoot;
+  const pageFile: string = path.join(net, pageRel);
+  const raw: string = fs.readFileSync(pageFile, 'utf8');
+  const fenceEnd: number = raw.indexOf('\\n---\\n', 3) + '\\n---\\n'.length;
+  if (fenceEnd < '\\n---\\n'.length) throw new Error('frontmatter fence not found');
+  const head: string = raw.slice(0, fenceEnd);
+  const body: string = raw.slice(fenceEnd);
+  const planted: string = '\\n' + H1_LINE + '\\n\\n';
+  let next: string;
+  if (!remove) {
+    next = head + planted + body;
+  } else {
+    if (!body.startsWith(planted)) throw new Error('planted h1 not found at body start');
+    next = head + body.slice(planted.length);
+  }
+  fs.writeFileSync(pageFile, next);
+  const bodyHash: string = sha256t(contractModule.parseMarkdownDocument(next).body);
+  const evidenceFile: string = path.join(net, evidenceRel);
+  const evidence = JSON.parse(fs.readFileSync(evidenceFile, 'utf8'));
+  evidence.generation.body_sha256 = bodyHash;
+  evidence.anchor_judgments_body_sha256 = bodyHash;
+  fs.writeFileSync(evidenceFile, JSON.stringify(evidence, null, 2) + '\\n');
+};
+mock.module(replayPath, () => ({ ...replay,
+  advanceChecked: (cwd: string, from: string, _flag: string, _arg: string, to: string) => replay.advanceOrdinary(cwd, from, to),
+  runBatchChunk: async (consumer: { root: string }) => {
+    recordEvent('batch');
+    editBody(consumer.root, false);
+    recordEvent('planted');
+    return [];
+  },
+  runRepairSession: async (consumer: { root: string }, _phase: string, file: string, _events: object, sessions: object[]) => {
+    const handoff: { work: { items: { unit_id: string }[] } } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const ids: string[] = handoff.work.items.map((item) => item.unit_id);
+    if (ids.join(',') !== 'site-3/our-story') throw new Error('repair handoff units: ' + ids.join(','));
+    recordEvent('repair');
+    editBody(consumer.root, true);
+    recordEvent('cleared');
+    fs.writeFileSync(path.join(consumer.root, 'repair.jsonl'), '');
+    const capture: string = path.join(consumer.root, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-repair-proof.json'), JSON.stringify({ total_cost_usd: 0.11 }));
+    sessions.push({ argv: [], cwd: consumer.root, session_id: 'repair-proof', dispatches: [{
+      session_id: 'repair-proof', skill: 'write-satellite-batch', handoff_path: '', tool_use_id: 'repair-proof-tool',
+      agent_id: 'repair-proof-agent', child_transcript_path: path.join(consumer.root, 'repair.jsonl'), dispatched_at: '', stopped_at: '',
+    }] });
+  },
+  launchChecked: async (launch: { consumer: string }) => {
+    recordEvent('judgment');
+    const network: string = replay.consumerPaths(launch.consumer, 'fixture-network-2026-q1').artifactRoot;
+    const evidenceFile: string = path.join(network, '00-network/copy-evidence.json');
+    const evidence = JSON.parse(fs.readFileSync(evidenceFile, 'utf8')) as { evidence_sha256?: string };
+    fs.writeFileSync(path.join(network, '00-network/copy-verdict.json'), JSON.stringify({
+      _schema_version: '1.0.0',
+      verdict: 'pass',
+      bound_evidence_sha256: evidence.evidence_sha256,
+      provenance: 'hand-written',
+      findings: [],
+    }, null, 2) + '\\n');
+    const transcript: string = path.join(launch.consumer, 'judgment.jsonl');
+    fs.writeFileSync(transcript, '');
+    const capture: string = path.join(launch.consumer, '.temp/hook-capture');
+    fs.mkdirSync(capture, { recursive: true });
+    fs.writeFileSync(path.join(capture, 'result-copy-proof.json'), JSON.stringify({ total_cost_usd: 0.01 }));
+    return { argv: [], cwd: launch.consumer, session_id: 'copy-proof', dispatches: [{
+      session_id: 'copy-proof', skill: 'write-satellite-content', handoff_path: '', tool_use_id: 'copy-proof-tool',
+      agent_id: 'copy-proof-agent', child_transcript_path: transcript, dispatched_at: '', stopped_at: '',
+    }] };
+  },
+}));
+`);
+  const before: Map<string, string> = fixtureBytes(root);
+  const result: ReturnType<typeof runRecorder> = runRecorder(root, 'site-3/our-story', ['--max-sessions', '4']);
+  expect(result.stderr).toBe('');
+  expect(result.code).toBe(0);
+  // Judgment runs only after the repair wave: the post-repair rerun reached
+  // the verdict gate instead of dying at the review-due halt.
+  expect(fs.readFileSync(path.join(root, 'events.jsonl'), 'utf8').trim().split('\n').map((line: string): string => JSON.parse(line) as string))
+    .toEqual(['batch', 'planted', 'repair', 'cleared', 'judgment']);
+  // Two COPY_REVIEW_SEALED lines are the baseline and initial weave-verify
+  // seals every run emits; the third is the post-repair reseal, which only
+  // exists once the recorder re-seals before the verify rerun.
+  const sealLines: string[] = result.stdout.split('\n').filter((line) => line.startsWith('COPY_REVIEW_SEALED '));
+  expect(sealLines.length, 'initial seals plus the post-repair reseal: ' + result.stdout.slice(-800)).toBeGreaterThanOrEqual(3);
+  // The repair is the exact inverse of the plant, so the page write-back
+  // restores recorded bytes; briefs/evidence carry regenerated stamps (same
+  // exceptions as the existing write-back comparisons). Verify accepted in
+  // three gate rounds: findings, verdict-needed, accepted.
+  const meta: { verify_gate_rounds: number } = JSON.parse(fs.readFileSync(path.join(root, fixtureRel, 'sites/site-3/04-content/recording-meta.json'), 'utf8'));
+  expect(meta.verify_gate_rounds).toBe(3);
+  const after: Map<string, string> = fixtureBytes(root);
+  for (const [file, hash] of before) {
+    const writeBack = /\/(briefs|pages|evidence)\/our-story\.(json|md)$/.test(file);
+    if (!file.endsWith('/weave-manifest.json') && !file.endsWith('/recording-meta.json') && !writeBack) expect(after.get(file)).toBe(hash);
+  }
+}, 120_000);

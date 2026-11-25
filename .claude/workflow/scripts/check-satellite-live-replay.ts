@@ -221,28 +221,68 @@ function checkPhaseEvents(ctx: Ctx): CheckResult | null {
   return null;
 }
 
-// The repair round under content-verify: failed gate dispatch+failure, one
-// repair-batch session dispatch, one script dispatch (finalize rerun), then the
-// accepted gate dispatch+completion. The whole sequence is matched verbatim.
+// The repair round under content-verify: failed gate-1 dispatch+failure, one
+// repair-batch session dispatch, one script dispatch (finalize rerun), the
+// review-due halt of gate-2 (no completion, no receipt gate), one
+// write-review-copy re-review session dispatch, then the accepted gate-3
+// window — dispatch, one write-satellite-content copy-judgment session inside
+// the window, completion. The whole sequence is matched verbatim.
 function checkRepairRound(ctx: Ctx): CheckResult | null {
-  const gateToolUse = new Set(ctx.receipt.gates.map((g) => 'tu-' + g.gate_handoff_id));
-  const tags = ctx.events
-    .filter((e) => e.phase === 'content-verify')
-    .map((e) => {
-      if (ctx.dispatchByToolUse.has(e.tool_use_id)) return 'session:' + e.event;
-      if (gateToolUse.has(e.tool_use_id)) return 'gate:' + e.event + ':' + e.tool_use_id;
-      return 'script:' + e.event;
-    });
+  const verifyEvents = ctx.events.filter((e) => e.phase === 'content-verify');
+  const tags = verifyEvents.map((e) => {
+    if (ctx.dispatchByToolUse.has(e.tool_use_id)) return 'session:' + e.event;
+    // Gate events carry the driver-synthesized tu-<gateId> id; real harness
+    // dispatch ids never carry that prefix, and session ids that look like one
+    // resolve through dispatchByToolUse first.
+    if (e.tool_use_id.startsWith('tu-')) return 'gate:' + e.event + ':' + e.tool_use_id;
+    return 'script:' + e.event;
+  });
   const gates = ctx.receipt.gates;
   const expected = [
     'gate:dispatched:tu-' + gates[0].gate_handoff_id,
     'gate:failed:tu-' + gates[0].gate_handoff_id,
     'session:dispatched',
     'script:dispatched',
-    'gate:dispatched:tu-' + gates[1].gate_handoff_id,
-    'gate:completed:tu-' + gates[1].gate_handoff_id,
+    'gate:dispatched:tu-content-verify-gate-2',
+    'gate:failed:tu-content-verify-gate-2',
+    'session:dispatched',
+    'gate:dispatched:tu-content-verify-gate-3',
+    'session:dispatched',
+    'gate:completed:tu-content-verify-gate-3',
   ];
   if (tags.join('\n') !== expected.join('\n')) return fail('repair-round-order');
+  // The session dispatched after the gate-2 failure and before the gate-3
+  // dispatch is the write-review-copy re-review, not a second repair batch.
+  const reReview = ctx.dispatchByToolUse.get(verifyEvents[6].tool_use_id);
+  if (reReview?.skill !== 'write-review-copy') {
+    return fail('repair-round-order');
+  }
+  // The session inside the gate-3 window is the write-satellite-content copy
+  // judgment binding the post-review evidence, not another review or repair.
+  if (ctx.dispatchByToolUse.get(verifyEvents[8].tool_use_id)?.skill !== 'write-satellite-content') {
+    return fail('repair-round-order');
+  }
+  // The re-review's handoff is evidence: its unit_ids are exactly the due
+  // scope of this recording, the one repair-rewritten page the receipt's
+  // fault names. A missing or malformed handoff, or any other scope, means
+  // the faulted page's rewrite went unreviewed.
+  const handoffPath = resolvePath(reReview.handoff_path, ctx);
+  let handoff: Record<string, unknown>;
+  try {
+    handoff = readJson(handoffPath);
+  } catch {
+    return fail('re-review-unscoped');
+  }
+  const unitIds = (handoff.inputs as { unit_ids?: unknown } | undefined)?.unit_ids;
+  if (
+    !Array.isArray(unitIds)
+    || unitIds.length === 0
+    || unitIds.some((id) => typeof id !== 'string' || /^[^/]+\/[^/]+$/.test(id) === false)
+    || new Set(unitIds).size !== 1
+    || unitIds[0] !== ctx.receipt.extension.fault.page_id
+  ) {
+    return fail('re-review-unscoped');
+  }
   return null;
 }
 
@@ -260,7 +300,11 @@ function checkGates(ctx: Ctx): CheckResult | null {
     if (envelope.gate_handoff_id !== gate.gate_handoff_id) return fail('shape-invalid');
     const unitIds = (envelope.repairs ?? []).map((r) => r.unit_id);
     if (unitIds.join('\n') !== gate.repair_unit_ids.join('\n')) return fail('shape-invalid');
-    const phase = ctx.events.find((e) => e.tool_use_id === 'tu-' + gate.gate_handoff_id)?.phase;
+    // The accepted content-verify gate binds its completing event: a gate
+    // whose only event is the dispatch proves no acceptance happened.
+    const phase = ctx.events.find((e) =>
+      e.tool_use_id === 'tu-' + gate.gate_handoff_id
+      && (gate !== acceptedGate || e.event === 'completed'))?.phase;
     if (phase === undefined) return fail('shape-invalid');
     if (gate === failedGate || gate === acceptedGate) {
       if (phase !== 'content-verify') return fail('shape-invalid');

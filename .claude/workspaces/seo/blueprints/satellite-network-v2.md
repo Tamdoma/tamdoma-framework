@@ -47,6 +47,8 @@ phases:
     route: verify
     checkpoint: false
     repairs_with: write-satellite-batch
+    reviews_with: write-review-copy
+    reviews_route: satellite
   - name: network-photo-gate
     skill: dev-render-satellite
     route: photo-gate
@@ -112,7 +114,7 @@ Each phase's `route:` key names the skill's `routes:` entry; phases on skills wi
 
 ## Close Branches
 
-Execution phases close on their completion record. `parallelizable` phases close through `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <batch-manifest>`. Gate phases (`repairs_with`) close through `advance-phase --from <phase> --gate-handoff <handoff>` after their gate script accepts with an empty `repairs` list; a repair round runs inside the gate phase and re-dispatches the `repairs_with` worker. `network-human-gate` is the only checkpoint and advances on operator approval.
+Execution phases close on their completion record. `parallelizable` phases close through `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <batch-manifest>`. Gate phases (`repairs_with`) close through `advance-phase --from <phase> --gate-handoff <handoff>` after their gate script accepts with an empty `repairs` list; a repair round runs inside the gate phase and re-dispatches the `repairs_with` worker. When the gate halts `VERIFY_COPY_REVIEW_DUE`, the walk dispatches `write-review-copy` scoped to the printed `unit_ids` inside `content-verify` and reruns the gate after the review's completion. `network-human-gate` is the only checkpoint and advances on operator approval.
 
 ## Human Gate
 

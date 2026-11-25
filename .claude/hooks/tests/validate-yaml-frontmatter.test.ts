@@ -51,7 +51,7 @@ test('blueprint without extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.5"
+_schema_version: "1.0.6"
 phases:
   - name: build
     skill: dev-build-astro
@@ -69,7 +69,7 @@ test('blueprint with well-formed extension_points validates', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.5"
+_schema_version: "1.0.6"
 phases:
   - name: build
     skill: dev-build-astro
@@ -92,7 +92,7 @@ test('extension_points item missing after_phase is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.5"
+_schema_version: "1.0.6"
 phases:
   - name: build
     skill: dev-build-astro
@@ -114,7 +114,7 @@ test('extension_points item missing extension_ids is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.5"
+_schema_version: "1.0.6"
 phases:
   - name: build
     skill: dev-build-astro
@@ -137,7 +137,7 @@ test('project_binding naming an undeclared binding is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.5"
+_schema_version: "1.0.6"
 phases:
   - name: build
     skill: dev-build-astro
@@ -159,7 +159,7 @@ test('project_binding without bindings is rejected', () => {
 name: extension-points-fixture
 version: "1.0.0"
 type: blueprint
-_schema_version: "1.0.5"
+_schema_version: "1.0.6"
 phases:
   - name: build
     skill: dev-build-astro
@@ -338,7 +338,7 @@ ${version}phases:
 for (const [label, version] of [
   ['unpinned', ''],
   ['legacy pin', '_schema_version: "1.0.0"\n'],
-  ['current pin', '_schema_version: "1.0.5"\n']
+  ['current pin', '_schema_version: "1.0.6"\n']
 ] as const) {
   test(`non-string approval_skill is refused with a ${label} _schema_version`, () => {
     const result = validateBlueprint(approvalSkillBlueprint(version, 'approval_skill: 3'));
@@ -348,7 +348,33 @@ for (const [label, version] of [
 }
 
 test('string approval_skill validates at the current schema version', () => {
-  const result = validateBlueprint(approvalSkillBlueprint('_schema_version: "1.0.5"\n', 'approval_skill: admin-satellite-approve'));
+  const result = validateBlueprint(approvalSkillBlueprint('_schema_version: "1.0.6"\n', 'approval_skill: admin-satellite-approve'));
   expect(result.allowed, 'string approval_skill validates: ' + result.message).toBe(true);
 });
 
+
+// verify-reviews-repairs criterion 1: the real satellite-network-v2 blueprint
+// declares reviews_with/reviews_route on content-verify and validates.
+test('satellite-network-v2 validates with reviews_with and reviews_route on content-verify', () => {
+  const blueprintPath = path.join(process.cwd(), '.claude/workspaces/seo/blueprints/satellite-network-v2.md');
+  const content = fs.readFileSync(blueprintPath, 'utf8');
+  const result = validateYamlFrontmatter(blueprintPath, content);
+  expect(result.allowed, 'satellite-network-v2 validates: ' + result.message).toBe(true);
+  const fm = content.match(/^---\n([\s\S]*?)\n---/);
+  expect(fm, 'frontmatter present').not.toBeNull();
+  const text = fm![1];
+  const verifyBlock = text.split(/\n  - name: /).find((block) => block.startsWith('content-verify'));
+  expect(verifyBlock, 'content-verify phase block present').toBeDefined();
+  expect(verifyBlock, 'content-verify declares reviews_with write-review-copy').toContain('reviews_with: write-review-copy');
+  expect(verifyBlock, 'content-verify declares reviews_route satellite').toContain('reviews_route: satellite');
+});
+
+test('a misspelled reviews_with key is rejected as an unknown phase field', () => {
+  const blueprintPath = path.join(process.cwd(), '.claude/workspaces/seo/blueprints/satellite-network-v2.md');
+  const content = fs.readFileSync(blueprintPath, 'utf8');
+  const typo = content.replace('reviews_with: write-review-copy', 'reviews_wth: write-review-copy');
+  expect(typo, 'the replacement applied').not.toBe(content);
+  const result = validateYamlFrontmatter(blueprintPath, typo);
+  expect(result.allowed, 'typo key refused').toBe(false);
+  expect(result.message, 'refusal names the unknown field').toContain('reviews_wth');
+});

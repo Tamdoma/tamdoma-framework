@@ -93,6 +93,7 @@ import { resolveRendererVersion, siteUsesNavRoutes } from '../../dev-render-sate
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { siteRegionNames } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { copyReviewDue } from '../../../workspaces/seo/satellite-network/lib/copy-review';
 import {
   affectedSites,
   effectiveIdeas,
@@ -1967,9 +1968,9 @@ function loadCopyCycle(file: string, entry: CopyCycleEntry, decisions: CopyDecis
     if (discardDecision !== undefined) {
       throw haltErr('COPY_DECISION_INVALID: discard_state needs an invalid state file');
     }
-    const cycle = freshCopyCycle(entry, null);
-    writeCopyCycle(file, cycle);
-    return cycle;
+    // No file yet means nothing was accepted: the fresh cycle is written
+    // only on a clean emit, never ahead of it.
+    return freshCopyCycle(entry, null);
   }
   let parsed: unknown = null;
   let parseError = '';
@@ -2248,7 +2249,20 @@ function routeCopyVerdict(
   return outcomes;
 }
 
-function addCopyRepairs(buckets: Map<string, Bucket>, outcomes: CopyFindingOutcome[]): void {
+// One routed copy finding as structured repair-brief data: the finding
+// verbatim, this member's own direction and passage, and every other member
+// of the verdict finding as a collision. The copy_findings field rides the
+// brief beside the cross_site_copy_review string item, which stays the
+// writer-facing repair text.
+interface CopyFindingBrief {
+  finding: string;
+  direction: string;
+  passage: string;
+  colliding: { site_id: string; slug: string; passage: string }[];
+}
+
+function addCopyRepairs(buckets: Map<string, Bucket>, outcomes: CopyFindingOutcome[]): Map<string, CopyFindingBrief[]> {
+  const byUnit = new Map<string, CopyFindingBrief[]>();
   for (const { finding: entry, routedAffected } of outcomes) {
     const directed = routedAffected.map(({ member, site }) => {
       const direction = member.direction;
@@ -2265,8 +2279,18 @@ function addCopyRepairs(buckets: Map<string, Bucket>, outcomes: CopyFindingOutco
         + others.map((page) => page.site_id + '/' + page.slug + ' ' + JSON.stringify(page.passage)).join(', ')
         + ' direction: ' + direction;
       add(buckets, site, member.slug, 'cross_site_copy_review', detail);
+      const unitId = member.site_id + '/' + member.slug;
+      const entries = byUnit.get(unitId) ?? [];
+      entries.push({
+        finding: entry.finding,
+        direction,
+        passage: member.passage,
+        colliding: others.map((page) => ({ site_id: page.site_id, slug: page.slug, passage: page.passage })),
+      });
+      byUnit.set(unitId, entries);
     }
   }
+  return byUnit;
 }
 
 // The awaiting record for a residual or bound finding: the verdict finding
@@ -2524,6 +2548,9 @@ export async function main(args: string[]): Promise<number> {
   // copy block write their own state before throwing.
   let pendingCopyState: { file: string; cycle: CopyCycle } | null = null;
   let copyDispositions: JsonRecord[] = [];
+  // Structured copy findings per page unit, attached to the repair briefs
+  // the composition loop builds below.
+  let copyFindingsByUnit: Map<string, CopyFindingBrief[]> = new Map();
 
   const specRel = (siteId: string, slug: string): string =>
     'seo/satellite-network/' + networkId + '/' + siteId + '/04-content/briefs/repairs/' + slug + '.json';
@@ -2644,6 +2671,15 @@ export async function main(args: string[]): Promise<number> {
       );
       atomicWrite(join(artifactRoot, '00-network', 'copy-evidence.json'), JSON.stringify(evidenceDocJson, null, 2) + '\n');
       networkTextFindings(buckets, fieldRepeats, sites, compared as CollectedNetworkText);
+      // A sealed copy-review record that no longer covers a current page
+      // body halts acceptance before the verdict gate: the due pages need a
+      // write-review-copy pass first. Repairs run first, so the halt fires
+      // only once no finding occupies the buckets; an absent record accuses
+      // nothing. No state write precedes this halt — nothing was accepted.
+      const reviewDue = copyReviewDue(networkId, affected);
+      if (reviewDue.kind === 'checked' && reviewDue.due.length > 0 && buckets.size === 0) {
+        throw haltErr('COPY_REVIEW_DUE: ' + reviewDue.due.join(' ') + '; unit_ids: ' + reviewDue.due.join(','));
+      }
       // The verdict gate blocks acceptance only: a run with findings emits them
       // regardless, so the repair loop never deadlocks on an unwritten verdict.
       // The bounded copy-judgment cycle keys to the content-verify phase
@@ -2758,7 +2794,7 @@ export async function main(args: string[]): Promise<number> {
         persist(pending, judgeConsumed);
         throw haltErr('COPY_RESIDUAL: unanswered ' + residualDetail(awaitingNow));
       }
-      addCopyRepairs(buckets, outcomes);
+      copyFindingsByUnit = addCopyRepairs(buckets, outcomes);
       // A routed wave is one round; sent-back residuals are exempt so the
       // sent-back pass does not spend a round.
       pendingCopyState = {
@@ -2835,6 +2871,8 @@ export async function main(args: string[]): Promise<number> {
         windowAssignments
       );
       brief.remedies = remediesFor(bucket.items);
+      const copyFindings = copyFindingsByUnit.get(bucket.unit_id);
+      if (copyFindings !== undefined) brief.copy_findings = copyFindings;
       if ((bucket.page_unit || bucket.unit_type === 'dilutor_choice') && !validatePageBrief(brief)) {
         throw haltErr('REPAIR_BRIEF_SCHEMA_INVALID: ' + bucket.site_id + '/' + bucket.slug + ': '
           + specRel(bucket.site_id, bucket.slug) + ': ' + JSON.stringify(validatePageBrief.errors));

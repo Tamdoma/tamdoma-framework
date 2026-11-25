@@ -65,6 +65,7 @@ import {
   type BatchChunkSeams,
   type ConsumerPaths,
 } from './run-satellite-live-replay';
+import { sealSkippedReview } from './lib/skipped-review-seal';
 // Workspace and skill modules load lazily through ROOT: the test copies this
 // script into a scratch checkout where only workflow paths exist, so these
 // cannot be static imports.
@@ -684,6 +685,16 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(path.join(FIXTURE_ROOT, 'sites', rel), dest);
   }
+  // execWeaveCopy's other half under a stubbed upstream: derive the writer
+  // bodies staging the weave never recorded. It is byte-stable on the
+  // committed manifests (no fixture page carries a body-position client
+  // link), so a real upstream leaves the same state either way — and the
+  // review lane's record scan needs the staging to exist at all.
+  const { rebuildSessionBodies } = await import(await runnerSibling('../lib/session-bodies.ts'));
+  for (const site of readJson<{ sites: { site_id: string }[] }>(paths.configPath).sites) {
+    const contentAbs = path.join(paths.artifactRoot, site.site_id, '04-content');
+    if (fs.existsSync(path.join(contentAbs, 'weave-manifest.json'))) rebuildSessionBodies(contentAbs);
+  }
   for (const siteId of namedSites) {
     copyIfExists(
       path.join(FIXTURE_ROOT, 'sites', siteId, '07-build', 'build-record.json'),
@@ -826,6 +837,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     '.claude/workflow/scripts/enter-blueprint.ts', BLUEPRINT,
     '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
   ], consumer.root, 'enter baseline content-review');
+  await sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'weave-baseline', cwd: consumer.root });
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
   const baselineRound: VerifyRound = runVerifyRound(
     consumer, paths, 'content-verify-baseline', path.join(paths.artifactRoot, '08-review', 'baseline', 'repairs.json'),
@@ -871,6 +883,7 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
       '--bind', 'network_id=' + NETWORK_ID, '--at', 'content-review',
     ], consumer.root, 'enter chrome-only content-review');
   }
+  await sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'weave-verify', cwd: consumer.root });
   advanceOrdinary(consumer.root, 'content-review', 'content-verify');
 
   // Chrome units: deterministic defect the real verify must flag into the
@@ -979,6 +992,12 @@ async function recordAttempt(startedAt: number, units: UnitSpec[], maxSessions: 
     const repairRound = 3 + mechanicalRepairs + copyRepairs;
     if (copyRouted) copyRepairs += 1; else mechanicalRepairs += 1;
     await runRepairWave(namedPending, round.gateId, repairRound, copyRouted);
+    // A body-changing repair leaves the initial weave-verify seal stale:
+    // verify's review-due halt keys entries on the page-file body hash, so
+    // re-seal before the rerun exactly as the harness skipped the initial
+    // review. The whole-lane seal is already cheap and idempotent — it
+    // rewrites entries with the current hashes through the same proof chain.
+    await sealSkippedReview({ networkRoot: paths.artifactRoot, label: 'weave-repair-' + repairRound, cwd: consumer.root });
     round = runVerifyRound(consumer, paths, nextGate(), repairsAbs);
   }
   log('verify accepted after ' + gateSeq + ' gate round(s), ' + sessions.length + ' session(s)');

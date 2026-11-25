@@ -977,3 +977,21 @@ test('dev-build-astro component-build section carries the analytics markup rule'
     'emit no tracking markup',
   ]);
 });
+
+// verify-reviews-repairs criterion 1: the phase reviews_route resolves the
+// review lane for a write-review-copy handoff naming content-verify with no
+// route key.
+test('write-review-copy naming content-verify resolves lanes/satellite through reviews_route', () => {
+  const root = mkSpecRoot('review-verify');
+  writeBlueprintState(root, 'seo/satellite-network-v2');
+  const handoff = writeBlueprintHandoff(root, {
+    blueprint: 'seo/satellite-network-v2',
+    phase: 'content-verify',
+    skill: 'write-review-copy',
+  });
+  const r = run(['write-review-copy', handoff], { specRoot: root });
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const titles = sectionTitles(r.stdout);
+  expect(titles.includes('## Subroutine: lanes/satellite'), `missing satellite lane subroutine: ${titles.join(', ')}`).toBeTruthy();
+  expect(!titles.includes('## Subroutine: lanes/website'), `default lane leaked into the reviews_route resolution: ${titles.join(', ')}`).toBeTruthy();
+});
