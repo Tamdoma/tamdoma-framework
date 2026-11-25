@@ -94,7 +94,7 @@ describe('criterion 1: the approved mirror tooling is gone', () => {
   test('fixture and proof writers no longer plant or read the mirror', () => {
     expect(read('.claude/workflow/scripts/lib/blueprint-fixture.ts')).not.toContain('_approved');
     expect(read('.claude/workflow/scripts/run-formspark-build-wiring-proof.ts')).not.toContain('_approved');
-    expect(exists('.claude/hooks/tests/writer-proof.test.ts'), 'writer-proof.test.ts replays the deleted extraction lane and must be deleted').toBe(false);
+    expect(read('.claude/hooks/tests/writer-proof.test.ts')).not.toContain('_approved');
     expect(read('.claude/skills/dev-build-astro/test/offer-privacy/run-fixtures.ts')).not.toContain('_approved');
   });
 

@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"write-batch\" and args \".temp/proof-34b/writer-proof/handoffs/write.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4",
+  "session_id": "19b873d9-f461-45fe-8f99-af484edda7d6",
+  "dispatches": [
+    {
+      "session_id": "19b873d9-f461-45fe-8f99-af484edda7d6",
+      "skill": "write-batch",
+      "handoff_path": ".temp/proof-34b/writer-proof/handoffs/write.json",
+      "tool_use_id": "toolu_0139j9guzAtF6CM8QAux91yZ",
+      "agent_id": "af8c8a1f5ffeca4fa",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-u4/19b873d9-f461-45fe-8f99-af484edda7d6/subagents/agent-af8c8a1f5ffeca4fa.jsonl",
+      "dispatched_at": "2026-10-08T19:26:30.911Z",
+      "stopped_at": "2026-10-08T19:28:10.172Z"
+    }
+  ]
+}
