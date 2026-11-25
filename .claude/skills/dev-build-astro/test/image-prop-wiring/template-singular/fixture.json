@@ -19,7 +19,14 @@
         {
           "order": 1,
           "component": "comp-hero-service-image",
-          "content_mapping": "hero"
+          "content_mapping": "hero",
+          "binding": {
+            "consumer_id": "hero",
+            "sources": ["hero"],
+            "component": "comp-hero-service-image",
+            "props": {"heading": {"ref": "hero"}},
+            "shown": ["heading"]
+          }
         }
       ]
     },
@@ -28,24 +35,30 @@
     ]
   },
   "data": {
-    "hero": {
-      "sectionId": "hero",
-      "parseStatus": "structured",
-      "component": "comp-hero-service-image",
-      "blocks": [],
-      "images": [
-        {
+    "slug": "plumbing",
+    "route": "/services/plumbing/",
+    "pageType": "TEMPLATE",
+    "derived": true,
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-service-image",
+        "heading": "Hero",
+        "images": [
+          {
+            "slot": "hero",
+            "src": "/images/services/plumbing/hero.webp",
+            "alt": "Pipe repair",
+            "source": "composition"
+          }
+        ],
+        "image": {
           "slot": "hero",
           "src": "/images/services/plumbing/hero.webp",
           "alt": "Pipe repair",
-          "source": "media-manifest-v1"
+          "source": "composition"
         }
-      ],
-      "image": {
-        "slot": "hero",
-        "src": "/images/services/plumbing/hero.webp",
-        "alt": "Pipe repair",
-        "source": "media-manifest-v1"
       }
     }
   }

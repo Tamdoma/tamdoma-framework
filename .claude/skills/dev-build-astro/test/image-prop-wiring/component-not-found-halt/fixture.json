@@ -12,16 +12,29 @@
     "page": "/component-missing/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-missing-map-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-missing-map-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-missing-map-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "component-missing",
+    "route": "/component-missing/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-missing-map-image",
-        "blocks": [],
+        "heading": "Hero",
         "images": [
           { "slot": "hero", "src": "/images/component/hero.webp", "alt": "Component", "source": "composition" }
         ],

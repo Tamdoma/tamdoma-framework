@@ -11,16 +11,29 @@
     "page": "/unsafe-path/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-unsafe-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-unsafe-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-unsafe-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "unsafe-path",
+    "route": "/unsafe-path/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-unsafe-image",
-        "blocks": [],
+        "heading": "Hero",
         "images": [
           { "slot": "hero", "src": "/images/../secret.webp", "alt": "Unsafe", "source": "composition" }
         ],

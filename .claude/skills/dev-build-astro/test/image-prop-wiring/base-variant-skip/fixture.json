@@ -10,16 +10,29 @@
     "page": "/base/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-section-base", "content_source": "base" }
+      {
+        "order": 1, "component": "comp-section-base", "content_source": "base",
+        "binding": {
+          "consumer_id": "base",
+          "sources": ["base"],
+          "component": "comp-section-base",
+          "props": {"heading": {"ref": "base"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "base",
+    "route": "/base/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "base": {
         "sectionId": "base",
         "parseStatus": "structured",
         "component": "comp-section-base",
-        "blocks": []
+        "heading": "Base"
       }
     }
   }

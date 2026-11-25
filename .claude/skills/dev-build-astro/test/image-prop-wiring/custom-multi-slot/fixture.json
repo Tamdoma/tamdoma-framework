@@ -11,16 +11,29 @@
     "page": "/gallery/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-section-gallery-image", "content_source": "gallery" }
+      {
+        "order": 1, "component": "comp-section-gallery-image", "content_source": "gallery",
+        "binding": {
+          "consumer_id": "gallery",
+          "sources": ["gallery"],
+          "component": "comp-section-gallery-image",
+          "props": {"heading": {"ref": "gallery"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "gallery",
+    "route": "/gallery/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "gallery": {
         "sectionId": "gallery",
         "parseStatus": "structured",
         "component": "comp-section-gallery-image",
-        "blocks": [],
+        "heading": "Gallery",
         "images": [
           { "slot": "card-1", "src": "/images/gallery/card-1.webp", "alt": "Gallery one", "source": "composition" },
           { "slot": "card-2", "src": "/images/gallery/card-2.webp", "alt": "Gallery two", "source": "composition" }

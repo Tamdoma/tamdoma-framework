@@ -12,16 +12,29 @@
     "page": "/idempotent/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-idempotent-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-idempotent-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-idempotent-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "idempotent",
+    "route": "/idempotent/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-idempotent-image",
-        "blocks": [],
+        "heading": "Hero",
         "images": [
           { "slot": "hero", "src": "/images/idempotent/hero.webp", "alt": "Stable", "source": "composition" }
         ],

@@ -11,16 +11,29 @@
     "page": "/missing-source/",
     "pageType": "CUSTOM",
     "sections": [
-      { "order": 1, "component": "comp-hero-missing-image", "content_source": "hero" }
+      {
+        "order": 1, "component": "comp-hero-missing-image", "content_source": "hero",
+        "binding": {
+          "consumer_id": "hero",
+          "sources": ["hero"],
+          "component": "comp-hero-missing-image",
+          "props": {"heading": {"ref": "hero"}},
+          "shown": ["heading"]
+        }
+      }
     ]
   },
   "data": {
+    "slug": "missing-source",
+    "route": "/missing-source/",
+    "pageType": "CUSTOM",
+    "derived": true,
     "sections": {
       "hero": {
         "sectionId": "hero",
         "parseStatus": "structured",
         "component": "comp-hero-missing-image",
-        "blocks": []
+        "heading": "Hero"
       }
     }
   }
