@@ -17,21 +17,22 @@ inputs:
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
     - /.spec/shared/business/services/sports-injury.md
-  internal_links:
-    - to_route: /locations/summit/
-      anchor_text: Our Summit clinic
-    - to_route: /contact/
-      anchor_text: Book a one-on-one visit
-      section: cta
   primary_service: Sports Injury Rehabilitation
   primary_location: Summit
-  target_word_count: null
+  internal_links:
+    - to_route: /services/
+      anchor_text: physical therapy services
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
   sections:
     - hero
     - service-intro
     - what-to-expect
     - faq
     - cta
+  target_word_count: null
   page_brief:
     stem: service
     blocks:
@@ -45,8 +46,8 @@ inputs:
   reviews: []
 sections:
   client-gallery:
-    headline: Examples of Sports Injury Rehabilitation work we handle
-    subhead: Use the gallery to see common project conditions, finishes, and outcomes before booking.
+    headline: Examples of sports injury rehabilitation work we handle
+    subhead: See examples of this work before you book a visit.
   hero:
     brief:
       required_topics: []
@@ -84,10 +85,10 @@ sections:
       word_ceiling: 60
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Sports Injury Rehabilitation'
+  section: 'Page Hierarchy: Sports Injury Rehabilitation (/services/sports-injury/)'
   notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 2
-status: pending
-reason: null

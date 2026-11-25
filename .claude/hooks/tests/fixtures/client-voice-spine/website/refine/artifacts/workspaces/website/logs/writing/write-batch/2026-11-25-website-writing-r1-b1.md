@@ -8,42 +8,44 @@ units:
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md
     findings:
-      - "services/categories.md is not on source_paths, so the full service list is unconfirmed"
-      - "customers/testimonials.md is not on source_paths and reviews is empty, so testimonials has no quotes"
+      - "Assigned R.S. review conflicts with voc/research.md, which says no client reviews or public listing exist. Verify before publishing."
+      - "services/categories.md is not on source_paths. Service list is limited to what the team record supports."
+      - "Post-surgical rehabilitation not named: only the research scope snapshot lists it as an offer."
   - unit_id: services
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md
     findings:
-      - "services/categories.md is not on source_paths, so service categories are unconfirmed"
-      - "No record states what the clinic's first visit covers or how a patient is routed to a service"
+      - "services/categories.md is not on source_paths. Categories come from the team record only."
+      - "Post-surgical rehabilitation not named for the same reason as on the homepage."
+      - "No record on how a patient chooses a service or what the clinic's first visit includes."
   - unit_id: sports-injury
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/service-pages/sports-injury.md
     findings:
-      - "No record states what return-to-sport testing involves, visit frequency or recovery timelines"
-      - "Accepted insurance plans are not named in any record"
+      - "Spec sections map has a client-gallery entry that is not in inputs.sections. Not written."
+      - "No record on recovery time, visit frequency, testing contents, referral need or accepted plan names."
   - unit_id: summit
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/location-pages/summit.md
     findings:
-      - "locations/summit/geo-areas.md is not on source_paths, so areas-served names no towns"
-      - "Parking record does not say whether the Maple Street entrance is for the lot or the building"
+      - "Hours come from business/info.md, not the location record the brief points to."
+      - "No Sunday hours recorded. Parking entrance wording is ambiguous."
   - unit_id: new-patients
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/new-patients.md
     findings:
-      - "No record states items to bring, referral requirement, intake forms, arrival time or follow-up steps"
-      - "Accepted insurance plans are not named in any record"
+      - "No record on first-visit requirements, visit frequency or accepted plan names. What to bring is general advice."
   - unit_id: contact
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md
     findings:
-      - "No record states what happens after a call or email"
+      - "No record on what happens after a call or email."
+      - "Hours come from business/info.md. No Sunday hours recorded."
 inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/custom-pages/services.md
@@ -53,12 +55,14 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/contact.md
 ---
 
-# Write batch b1
+# Batch b1: website-writing-r1-b1
 
-All six pages were written. No page quotes a customer, because the research holds only competitor and market quotes and no unit has assigned reviews. Voice follows voice.md, approved by Dana Kessler on 2026-10-01. No approved copy exists.
+Six pages written in create mode. Voice follows `brand/voice.md`. No neutral draft approval was needed.
 
-## Open before publishing
+## Check before publishing
 
-- Prep should add services/categories.md, customers/testimonials.md and locations/summit/geo-areas.md to the affected units. The homepage testimonials and Summit areas-served sections carry only general guidance until then.
-- The homepage, sports-injury and summit specs hold a client-gallery entry that is not in inputs.sections. It was not written, and its project wording does not fit a physical therapy clinic.
-- business/info.md marks this business as an invented test fixture that must never be published.
+1. The homepage quotes the assigned R.S. review, but the research file says the clinic has no client reviews.
+2. Prep did not put `services/categories.md` on any unit's source_paths.
+3. `business/info.md` says the business is an invented test fixture and must never be published.
+
+Each page lists its remaining gaps under Open in its Handoff Notes.

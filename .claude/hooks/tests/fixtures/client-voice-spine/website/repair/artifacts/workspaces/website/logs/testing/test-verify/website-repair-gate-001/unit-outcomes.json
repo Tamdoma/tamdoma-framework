@@ -12,7 +12,7 @@
           "request_id": "sha256:551267e949fd4f1135627ebcbd98d83d6dea81bc2402c599a9c9e266b0063f43",
           "attempt_id": "website-repair-r2-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "30b44192a7f22cb55f03024fb22485824ccca43d1c047f08f7886fe1d828872b"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "bfbe41ce7e0efea2038751578df152d55573ee474adef9220592352eb090ce0a"
           },
           "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
           "evidence": {
@@ -22,18 +22,18 @@
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
             "findings": [
-              "APPROVED_TEXT_CONFLICT: the only repair item flags text inside approved marker hb-a1. The text was left byte-identical and the page is unchanged."
+              "Flagged hero line is inside approved text (client, hb-a1, 2026-10-09). It was left byte-identical and the page is unchanged."
             ]
           },
-          "recorded_at": "2026-11-25T19:05:56.515Z",
-          "log_fingerprint": "6d40c2de2dafe9f6996f37ab18e51450487f86c05141e58130195f0f0cef44ed",
+          "recorded_at": "2026-11-25T21:52:03.159Z",
+          "log_fingerprint": "6e9cf320d8f325bf826c6ed3710ba92051fdf42f4c0d4dd4f4ff37df765b9fcc",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "website-repair-r2-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "30b44192a7f22cb55f03024fb22485824ccca43d1c047f08f7886fe1d828872b"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "bfbe41ce7e0efea2038751578df152d55573ee474adef9220592352eb090ce0a"
               },
               "input_revision": "sha256:1502dc86fd580f8c4869b7e938965dce8bbe404cd379ffc4d1772e895c0c28d6",
               "evidence": {
@@ -43,11 +43,11 @@
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
                 "findings": [
-                  "APPROVED_TEXT_CONFLICT: the only repair item flags text inside approved marker hb-a1. The text was left byte-identical and the page is unchanged."
+                  "Flagged hero line is inside approved text (client, hb-a1, 2026-10-09). It was left byte-identical and the page is unchanged."
                 ]
               },
-              "recorded_at": "2026-11-25T19:05:56.515Z",
-              "log_fingerprint": "6d40c2de2dafe9f6996f37ab18e51450487f86c05141e58130195f0f0cef44ed"
+              "recorded_at": "2026-11-25T21:52:03.159Z",
+              "log_fingerprint": "6e9cf320d8f325bf826c6ed3710ba92051fdf42f4c0d4dd4f4ff37df765b9fcc"
             }
           ]
         }

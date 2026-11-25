@@ -16,15 +16,15 @@ inventory:
 
 ## Summary
 
-Local plan for the objective (wireframe section coverage plus proper nouns kept to business records):
+The gate route carried no entries, so it was local-planned from the objective.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["verify/content-writing-coverage", "verify/proper-noun-consistency"]
-  rationale: "Objective names section coverage against wireframes and proper-noun fidelity to /.spec/shared/business/."
+  rationale: "Objective names wireframe section coverage and proper nouns kept to business records."
 ```
 
-All 6 manifest pages carry every required wireframe section with real copy. Every person, credential and affiliation surface resolves to a business record. No findings, so the sanctions resolver had nothing to check. Verdict PASS.
+All 6 pages carry every required wireframe section with real copy. Every person, credential and affiliation on the pages resolves to a business record. No findings, so the sanctions resolver did not run.
 
 ## Deliverables Reviewed
 
@@ -32,62 +32,53 @@ All 6 manifest pages carry every required wireframe section with real copy. Ever
 - Phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json` (write-batch, 6 units)
 - Previous phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-happy-prep-001.json` (write-content prep)
 - Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`
-- Batch assignments: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml`
+- Unit specs: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/{homepage,services,sports-injury,summit,new-patients,contact}.yaml`
 - Wireframes: `/.temp/website-inputs/wireframes/wireframes/{home,services,service,location,new-patients,secondary-contact}.md`
-- Unit specs: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/*.yaml`
 - Pages: `core-pages/homepage.md`, `custom-pages/services.md`, `service-pages/sports-injury.md`, `location-pages/summit.md`, `custom-pages/new-patients.md`, `core-pages/contact.md`
-- Evidence: `/.spec/shared/business/` (team/overview.md, business/info.md, services/sports-injury.md, locations/summit/info.md, customers/testimonials.md)
+- Evidence: `/.spec/shared/business/` (team/overview.md, services/sports-injury.md, services/pelvic-floor.md, business/info.md, customers/google-reviews-by-page.md)
 
 ## Coverage Findings
 
-### Scripts
+### Section coverage
 
-- `check-writing-pages.ts` on the gate handoff: `{"findings":[]}`, exit 0.
-- `find-repeated-passages.ts .spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`: `{"candidates":[]}`, exit 0.
+`check-writing-pages.ts` printed `{"findings":[]}`, exit 0.
 
-### Section coverage (wireframe stem list vs page section markers)
-
-Unit spec `inputs.sections` matches each wireframe stem list exactly.
-
-| unit_id | wireframe | required sections | present with real copy |
+| page | wireframe | required sections | present with copy |
 |---|---|---|---|
-| homepage | home.md | hero, what-makes-us-different, services-overview, testimonials, cta | all (homepage.md:11-49) |
-| services | services.md | hero, intro, overview, body, cta | all (services.md:11-57) |
-| sports-injury | service.md | hero, service-intro, what-to-expect, faq, cta | all (sports-injury.md:12-61) |
-| summit | location.md | hero, location-details, areas-served, cta | all (summit.md:12-48) |
-| new-patients | new-patients.md | hero, intro, body, cta | all (new-patients.md:11-55) |
-| contact | secondary-contact.md | hero, contact-methods, visit-info | all (contact.md:11-40) |
+| core-pages/homepage.md | home.md | hero, what-makes-us-different, services-overview, testimonials, cta | all 5 |
+| custom-pages/services.md | services.md | hero, intro, overview, body, cta | all 5 |
+| service-pages/sports-injury.md | service.md | hero, service-intro, what-to-expect, faq, cta | all 5 |
+| location-pages/summit.md | location.md | hero, location-details, areas-served, cta | all 4 |
+| custom-pages/new-patients.md | new-patients.md | hero, intro, body, cta | all 4 |
+| core-pages/contact.md | secondary-contact.md | hero, contact-methods, visit-info | all 3 |
 
-No section is missing, empty or placeholder. Prohibited topic "Dry needling" (overrides.yaml) does not appear on sports-injury.md.
-
-Observation (not a coverage finding): the homepage `testimonials` section (homepage.md:39-43) holds general guidance and no patient quote. The spec brief asks for sourced quotes from `customers/testimonials.md`, which has three quotes, but that file is not on the unit's `source_paths` and `inputs.reviews` is empty. The gap starts in prep, not in the writing.
+Each unit spec's `inputs.sections` matches its wireframe section list. The sports-injury spec `sections` map has a `client-gallery` entry that is not in the wireframe or `inputs.sections`, so it is not required.
 
 ### Cross-page repeats
 
-No candidates were returned.
+`find-repeated-passages.ts` printed `{"candidates":[]}`, exit 0. No candidates to judge.
 
 ### Proper-noun consistency
 
 | surface | pages | source record |
 |---|---|---|
-| Hollow Brook Physical Therapy | all | business/info.md:6 |
-| Dana Kessler, PT, DPT, OCS, owner, orthopaedics and sports | homepage.md:35, services.md:39, summit.md:36 | team/overview.md:3, business/info.md:13 |
-| OCS = board-certified orthopaedic clinical specialist | homepage.md:35, services.md:39, summit.md:36 | business/info.md:13 |
-| Maya Ortiz, PT, DPT, pelvic floor and vestibular | homepage.md:37, services.md:40 | team/overview.md:4 |
-| Sam Whitfield, front desk and insurance | sports-injury.md:55, new-patients.md:41 | team/overview.md:5 |
-| Summit High School athletes (affiliation) | sports-injury.md:24 | services/sports-injury.md:3 |
+| Dana Kessler, PT, DPT, OCS (owner, orthopaedics and sports) | homepage, services, sports-injury | team/overview.md:3, business/info.md:13 |
+| Maya Ortiz, PT, DPT (pelvic floor and vestibular) | homepage, services | team/overview.md:4, services/pelvic-floor.md:3 |
+| Sam Whitfield (front desk and insurance) | services, sports-injury, new-patients | team/overview.md:5 |
+| R.S. (Google review, Summit) | homepage | customers/google-reviews-by-page.md:4 |
+| Summit High School (athletes) | sports-injury | services/sports-injury.md:3 |
 
-Every writing-phase surface resolves. The previous phase (prep unit specs and wireframe briefs) carries no person, credential or affiliation surface, so per the threshold one silent phase passes. No credential or affiliation mismatch.
+Every writing surface resolves to a source-record key. `check-writing-pages.ts` also reported no `proper-noun-source` finding. The previous phase is the write-content prep phase, not a design or composition phase. Its only proper-noun surface is reviewer R.S. in `homepage.yaml:43`, which the homepage carries with the same key. No divergence.
 
 ## Final Verdict
 
 PASS
-- [check-writing-pages.ts] 0 findings across 6 manifest pages
-- [find-repeated-passages.ts] 0 candidates
+- [check-writing-pages.ts] `{"findings":[]}` exit 0 across 6 manifest pages
+- [find-repeated-passages.ts] `{"candidates":[]}` exit 0
 - [wireframes vs pages] 26 of 26 required sections present with real copy
-- [proper nouns] 6 of 6 surfaces resolve to /.spec/shared/business/ records, upstream phase silent
-- [repairs] `gate-repairs.ts emit` wrote repairs.json with 0 units
+- [proper nouns] 5 of 5 surfaces resolve to `/.spec/shared/business/` records
+- [repairs] `gate-repairs.ts emit` wrote `website-happy-verify-001/repairs.json` with 0 units
 
 ## Coverage Basis
 
-coverage_basis: scope=census; surface=every required wireframe section on all 6 manifest pages, every manifest page checked by check-writing-pages.ts, every person/credential/affiliation surface on the writing and prep phases; renditions=written markdown deliverables, unit specs, wireframe stem lists, business evidence records
+coverage_basis: scope=census; surface=every required wireframe section on all 6 manifest pages, every manifest page checked by check-writing-pages.ts and find-repeated-passages.ts, and every person/credential/affiliation surface on the writing and prep phases; renditions=written markdown deliverables, unit specs, business evidence records

@@ -8,7 +8,7 @@
       "--variants-dir",
       "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook"
     ],
-    "stdout": "{\n  \"ok\": true,\n  \"review\": \"accepted\",\n  \"variant\": \"/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html\",\n  \"files\": [\n    {\n      \"path\": \"variant-01-plain.html\",\n      \"sha256\": \"51ab9d492a7c1d4f1f2ea9e0620fc95d0e5465531789d8d2fadb3c6f65d1b96d\"\n    }\n  ]\n}\n"
+    "stdout": "{\n  \"ok\": true,\n  \"review\": \"accepted\",\n  \"variant\": \"/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html\",\n  \"files\": [\n    {\n      \"path\": \"variant-01-plain.html\",\n      \"sha256\": \"cc6c9339b726e9bb4b8ebde36d8ee79b2e2c976d3578b897e620b4c17525e848\"\n    }\n  ]\n}\n"
   },
   {
     "label": "refine coverage",

@@ -16,21 +16,20 @@ inputs:
     - /.spec/shared/business/business/info.md
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
-  internal_links:
-    - to_route: /contact/
-      anchor_text: Book a one-on-one visit
-      section: cta
-  primary_service: null
-  primary_location: null
   page_title: Services
   has_child_pages: true
-  target_word_count: null
+  internal_links:
+    - to_route: /new-patients/
+      anchor_text: your first visit
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
   sections:
     - hero
     - intro
     - overview
     - body
     - cta
+  target_word_count: null
   page_brief:
     stem: services
     blocks: []
@@ -39,13 +38,13 @@ inputs:
   reviews: []
 source:
   path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Services'
+  section: 'Page Hierarchy: Services (/services/)'
   notes: null
+status: pending
+reason: null
 batch:
   batch_id: 1
   sequence: 1
-status: pending
-reason: null
 sections:
   hero:
     brief:

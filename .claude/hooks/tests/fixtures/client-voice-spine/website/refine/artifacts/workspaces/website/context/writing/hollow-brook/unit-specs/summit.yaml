@@ -16,30 +16,57 @@ inputs:
     - /.spec/shared/business/business/info.md
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
-  internal_links:
-    - to_route: /services/sports-injury/
-      anchor_text: Sports injury rehabilitation
-    - to_route: /contact/
-      anchor_text: Book a one-on-one visit
-      section: cta
   primary_service: null
   primary_location: Summit
-  target_word_count: null
+  internal_links:
+    - to_route: /services/sports-injury/
+      anchor_text: sports injury rehabilitation
+    - to_route: /contact/
+      anchor_text: book a one-on-one visit
+  area_facts:
+    - origin: folder
+      place: Summit
+      text: home of the clinic
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
+    - origin: folder
+      place: New Providence
+      text: many post-surgical patients from here
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
+    - origin: folder
+      place: Chatham
+      text: runners and youth athletes
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
+    - origin: folder
+      place: Berkeley Heights
+      text: older adults, balance program
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
+    - origin: folder
+      place: Madison
+      text: pelvic floor referrals
+      source_path: /.spec/shared/business/locations/summit/geo-areas.md
   sections:
     - hero
     - location-details
     - areas-served
     - cta
+  target_word_count: null
   page_brief:
     stem: location
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
+  office_type: plb
   reviews: []
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Summit (/locations/summit/)'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 3
 sections:
-  client-gallery:
-    headline: Recent work around Summit
-    subhead: See examples from nearby homes and businesses before scheduling service.
   hero:
     brief:
       required_topics: []
@@ -61,19 +88,10 @@ sections:
           source:
             kind: client_fact
             ref: locations/summit/geo-areas.md
-      resolution_brief: Name the nearby towns patients come from.
+      resolution_brief: Name the nearby towns patients come from using the page's assigned area facts.
       word_ceiling: 90
   cta:
     brief:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 60
-source:
-  path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Summit'
-  notes: null
-batch:
-  batch_id: 1
-  sequence: 3
-status: pending
-reason: null

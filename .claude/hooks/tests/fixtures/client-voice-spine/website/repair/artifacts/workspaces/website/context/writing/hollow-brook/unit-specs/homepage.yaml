@@ -17,31 +17,43 @@ inputs:
     - /.spec/shared/business/team/overview.md
     - /.spec/shared/business/locations/summit/info.md
   internal_links:
+    - to_route: /services/
+      anchor_text: physical therapy services
     - to_route: /services/sports-injury/
-      anchor_text: Sports injury rehabilitation
-      section: services-overview
+      anchor_text: sports injury rehabilitation
+    - to_route: /locations/summit/
+      anchor_text: our Summit clinic
+    - to_route: /new-patients/
+      anchor_text: your first visit
     - to_route: /contact/
-      anchor_text: Book a one-on-one visit
-      section: cta
-  primary_service: null
-  primary_location: null
-  target_word_count: null
+      anchor_text: book a one-on-one visit
   sections:
     - hero
     - what-makes-us-different
     - services-overview
     - testimonials
     - cta
+  target_word_count: null
   page_brief:
     stem: home
     blocks: []
     prohibited_topics: []
     prohibited_sections: []
-  reviews: []
+  reviews:
+    - reviewer: R.S.
+      stars: 5
+      quote: I worked with the same physical therapist from the first visit to the last.
+      source: Google review, Summit
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Hierarchy: Home (/)'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 0
 sections:
-  client-gallery:
-    headline: See what our team has completed nearby
-    subhead: Browse real project photos and examples from customers across the service area.
   hero:
     brief:
       required_topics: []
@@ -72,20 +84,11 @@ sections:
         - topic: Sourced patient quotes
           source:
             kind: client_fact
-            ref: customers/testimonials.md
-      resolution_brief: Use one or two sourced patient quotes as written.
+            ref: customers/google-reviews-by-page.md
+      resolution_brief: Use one or two patient quotes from the page's assigned reviews as written.
       word_ceiling: 120
   cta:
     brief:
       required_topics: []
       resolution_brief: Close with how to book a one-on-one visit.
       word_ceiling: 60
-source:
-  path: /.temp/website-inputs/ia/ia.md
-  section: 'Page Hierarchy: Home'
-  notes: null
-batch:
-  batch_id: 1
-  sequence: 0
-status: pending
-reason: null

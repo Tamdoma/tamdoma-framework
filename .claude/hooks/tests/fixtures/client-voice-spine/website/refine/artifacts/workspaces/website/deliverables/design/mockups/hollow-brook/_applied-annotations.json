@@ -9,43 +9,61 @@
       "entries": [
         {
           "id": "hb-a1",
-          "fingerprint": "4d97da79195d7d07d882d4019fff4931a6177584aa34f65421ecfad168a3a51f",
+          "fingerprint": "05e954ee96d5889e262fce93aa0778a639d9edd3fdfb63bdfc7f809f2db3cc5d",
           "disposition": "applied_content",
           "approved": true,
           "replacements": [
             {
-              "replaced_text": "Hollow Brook Physical Therapy keeps you with the same therapist from your first evaluation until you're discharged.",
+              "replaced_text": "No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge.",
               "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
             }
           ],
-          "section_ids": ["hero"],
+          "section_ids": [
+            "hero"
+          ],
           "edit_evidence": {
-            "paths": ["final.html", "core-pages/homepage.md"],
-            "present": ["One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."],
-            "absent": ["Hollow Brook Physical Therapy keeps you with the same therapist from your first evaluation until you're discharged."]
+            "paths": [
+              "final.html",
+              "core-pages/homepage.md"
+            ],
+            "present": [
+              "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."
+            ],
+            "absent": [
+              "No aides running your exercises and no double-booking. You see the same therapist from evaluation to discharge."
+            ]
           }
         },
         {
           "id": "hb-a2",
-          "fingerprint": "8ece887a1be9ceb45648c7876c4b537f91b004c62cbc3a172513f9c32d33d94b",
+          "fingerprint": "fb8a203a83fae825cd5a69a6800714bfe59e946f93d1565f2abe39eaa7e53baa",
           "disposition": "applied_content",
           "approved": true,
           "replacements": [
             {
-              "replaced_text": "You see the same therapist every step of the way",
-              "applied_text": "You see the same therapist every step of the way, start to finish"
+              "replaced_text": "and only you",
+              "applied_text": "and only you from start to finish"
             }
           ],
-          "section_ids": ["what-makes-us-different"],
+          "section_ids": [
+            "what-makes-us-different"
+          ],
           "edit_evidence": {
-            "paths": ["final.html", "core-pages/homepage.md"],
-            "present": ["You see the same therapist every step of the way, start to finish"],
-            "absent": ["You see the same therapist every step of the way:"]
+            "paths": [
+              "final.html",
+              "core-pages/homepage.md"
+            ],
+            "present": [
+              "and only you from start to finish"
+            ],
+            "absent": [
+              "and only you, for all of it"
+            ]
           }
         },
         {
           "id": "hb-a3",
-          "fingerprint": "47c3bad6a89b1725b6e0f4876c5460d738a12a7a6a40cdcb75cdb886d81649e4",
+          "fingerprint": "c7fb66029fa1f949078468ea0593bf69e803c1d188dd16f5db8e7ba56f99b945",
           "disposition": "applied_content",
           "approved": true,
           "replacements": [
@@ -54,23 +72,41 @@
               "applied_text": "What a visit looks like"
             },
             {
-              "replaced_text": "Care for sports, joints, pelvic floor and balance",
-              "applied_text": "What we treat"
+              "replaced_text": "What we treat",
+              "applied_text": "Physical therapy services"
             },
             {
-              "replaced_text": "What a first visit should tell you",
-              "applied_text": "Questions for your first visit"
+              "replaced_text": "One therapist, start to finish",
+              "applied_text": "What a patient says"
             }
           ],
-          "section_ids": ["what-makes-us-different", "services-overview", "testimonials"],
+          "section_ids": [
+            "what-makes-us-different",
+            "services-overview",
+            "testimonials"
+          ],
           "edit_evidence": {
-            "paths": ["final.html", "core-pages/homepage.md"],
-            "present": ["What a visit looks like", "What we treat", "Questions for your first visit"],
-            "absent": ["How a visit works here", "Care for sports, joints, pelvic floor and balance", "What a first visit should tell you"]
+            "paths": [
+              "final.html",
+              "core-pages/homepage.md"
+            ],
+            "present": [
+              "What a visit looks like",
+              "Physical therapy services",
+              "What a patient says"
+            ],
+            "absent": [
+              "How a visit works here",
+              "What we treat",
+              "One therapist, start to finish"
+            ]
           }
         }
       ],
-      "touched_files": ["final.html", "core-pages/homepage.md"]
+      "touched_files": [
+        "final.html",
+        "core-pages/homepage.md"
+      ]
     }
   ]
 }
