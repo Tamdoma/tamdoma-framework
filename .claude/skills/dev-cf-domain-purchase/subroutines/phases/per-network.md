@@ -49,7 +49,7 @@ Run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .clau
 
 ## The domain-ready command
 
-Run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/domain-ready.ts <handoff.json>` with the dispatched handoff: the same `inputs` and the route's `outputs.log_path`. It sends only GET requests to Cloudflare. It never registers, never spends and makes no zone. It holds `purchase-domains.lock` for its run. For each planned site whose `current_state` is not in `DOMAIN_READY_STATES` (`domain_ready`, `deploying`, `live`, `handed_off`):
+Run `bun --env-file=<framework>/.env --env-file=.env --env-file=.env.local .claude/skills/dev-cf-domain-purchase/scripts/domain-ready.ts <handoff.json>` with the dispatched handoff: the same `inputs` and the route's `outputs.log_path`. Its only network requests are GETs to the Cloudflare API and the Cloudflare and Google public DNS resolvers. It never registers, never spends and makes no zone. It holds `purchase-domains.lock` for its run. For each planned site whose `current_state` is not in `DOMAIN_READY_STATES` (`domain_ready`, `deploying`, `live`, `handed_off`):
 
 1. A `current_state` that cannot move to `domain_ready` halts the site `SATELLITE_ILLEGAL_SITE_TRANSITION` before any lookup.
 2. New mode, log `registered` or `zone_ready`: one zone lookup on the log's account, the active check and one nameserver read per public resolver over DNS-over-HTTPS (`validation/verify-activation`). It then writes the `domain_ready` log with `zone.branch: "explicit"`, keeping `approval` and `registration_response.attempts`, and sets the ledger `current_state: domain_ready`.
