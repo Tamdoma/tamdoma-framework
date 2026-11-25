@@ -15,6 +15,7 @@ import { posix } from 'node:path';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact } from './paths';
 import type { ParsedHandoff } from '../types';
 import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry, TerminalOutputSnapshot } from './hook-state-core';
+import { load as loadYaml } from 'js-yaml';
 import { resolveHandoffRouteEntries, type HandoffRouteCarrier } from './handoff-route';
 import { loadSubroutineOutputsWrittenResult, substituteTemplateSegments } from './subroutine-registry';
 
@@ -57,12 +58,38 @@ export function normalizeDeclared(paths: string[]): string[] {
   return out;
 }
 
+// The lane's shared output root as a repo-relative path, read from the
+// unit manifest's output_dir: '' or '/' spellings normalize to the lane
+// root, a repo-absolute spelling strips its slash, and a relative spelling
+// resolves beside the manifest. Unreadable or absent manifests yield null
+// and no widening happens — ownership coverage never guesses.
+function unitOutputRoot(manifestPath: string): string | null {
+  try {
+    const abs = resolveDeclaredArtifact(manifestPath);
+    if (abs === '' || !fs.existsSync(abs)) return null;
+    const parsed = loadYaml(fs.readFileSync(abs, 'utf8')) as { output_dir?: unknown } | null;
+    if (parsed === null || typeof parsed !== 'object') return null;
+    const manifestDir = posix.dirname(normalizeRepoRelative(manifestPath));
+    const raw = parsed.output_dir;
+    const key = typeof raw === 'string' ? raw : '';
+    if (key === '') return manifestDir;
+    if (key.startsWith('/')) return normalizeRepoRelative(key);
+    return posix.normalize(posix.join(manifestDir, key));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Declared outputs of a handoff: work.items[].output_path || path when the
- * array is non-empty, else outputs.deliverable_dir, plus the route's
- * outputs_written declarations. log_path is never included. Returned paths
- * are normalized and blocklist-filtered, so a handoff rooted under .spec/
- * or .temp/ resolves to []. Never throws on malformed handoff shapes.
+ * array is non-empty — a unit dispatch's item widens to its parent
+ * directory wherever that directory is the unit's own rather than the
+ * lane's shared output_dir root, so package files written beside the work
+ * item carry admission-provable ownership — else outputs.deliverable_dir,
+ * plus the route's outputs_written declarations. log_path is never
+ * included. Returned paths are normalized and blocklist-filtered, so a
+ * handoff rooted under .spec/ or .temp/ resolves to []. Never throws on
+ * malformed handoff shapes.
  */
 export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
   if (handoff === null || typeof handoff !== 'object') {
@@ -76,12 +103,18 @@ export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
       // A unit dispatch declares its work items as files while the unit
       // writes package files beside them (the design package's fonts next
       // to its manifest.json). Ownership can only ever be proven at
-      // admission, so the scan roots widen to the items' parent
-      // directories: a file outside every admission root can never be
-      // committed, no matter what a later log declares.
+      // admission, so the scan roots widen to the item's parent directory —
+      // but only where that directory is the unit's own: a unit whose path
+      // sits directly in the lane's shared output_dir root keeps its file
+      // root, because parallel handoffs splitting one lane share that root
+      // and file-level ownership is what keeps their commits isolated.
       const inputs = handoff.inputs;
-      const unitDispatch = typeof inputs === 'object' && inputs !== null
-        && typeof (inputs as { manifest_path?: unknown }).manifest_path === 'string';
+      const manifestPath = typeof inputs === 'object' && inputs !== null
+        ? (inputs as { manifest_path?: unknown }).manifest_path
+        : undefined;
+      const outputRoot = typeof manifestPath === 'string'
+        ? unitOutputRoot(manifestPath)
+        : null;
       for (const item of items) {
         if (typeof item !== 'object' || item === null) {
           continue;
@@ -91,12 +124,13 @@ export function resolveStepOutputs(handoff: ParsedHandoff | null): string[] {
           ? entry.output_path
           : entry.path;
         if (typeof value === 'string' && value !== '') {
-          if (!unitDispatch) {
+          if (outputRoot === null) {
             declared.push(value);
             continue;
           }
-          const parent = posix.dirname(value);
-          declared.push(parent === '.' ? value : parent);
+          const normalized = normalizeRepoRelative(value);
+          const parent = posix.dirname(normalized);
+          declared.push(parent !== normalized && parent !== outputRoot && parent !== '.' ? parent : value);
         }
       }
     }
