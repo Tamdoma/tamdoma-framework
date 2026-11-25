@@ -11,9 +11,7 @@
  *   nothing
  * - a handoff without scratch_dir completes with no scratch effect
  *
- * Removal keys on outputs.scratch_dir alone (design D-correction), so the
- * harness handoff needs no work.items; completion-result-notice is the
- * precedent harness for in-process completions.
+ * The fixture records the admitted scratch path before terminal completion.
  */
 
 import * as fs from 'fs';
@@ -65,7 +63,7 @@ function writeRepoFile(rel: string, content: string): void {
   fs.writeFileSync(absolute, content);
 }
 
-function seedDispatch(label: string): SkillDispatch {
+function seedDispatch(label: string, scratchDir: string | undefined): SkillDispatch {
   const handoffPath = '.spec/orchestrator/handoffs/pbs-' + label + '.json';
   const dispatch: SkillDispatch = {
     session_id: SESSION,
@@ -75,6 +73,10 @@ function seedDispatch(label: string): SkillDispatch {
     log_path: '.spec/testing/logs/' + SKILL + '/pbs-' + label + '.md',
     window_key: normalizeRepoRelative(handoffPath),
     opened_at: Date.now() - 1000,
+    work_identity: {
+      skill: SKILL, handoff_path: handoffPath, blueprint: null, bindings: {},
+      phase: null, phase_entered_at: null, units: [], scratch_dir: scratchDir,
+    },
   };
   mutateHookStateStrict((state) => {
     state.skill_dispatches = state.skill_dispatches || {};
@@ -88,7 +90,7 @@ function writePassingLog(logPath: string): void {
 }
 
 function complete(label: string, outputs: Record<string, string>, withLog = true): string | null {
-  const dispatch = seedDispatch(label);
+  const dispatch = seedDispatch(label, outputs.scratch_dir);
   if (withLog) writePassingLog(dispatch.log_path);
   const handoff: ParsedHandoff = {
     id: 'pbs-' + label,
