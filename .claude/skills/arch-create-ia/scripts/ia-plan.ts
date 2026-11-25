@@ -192,7 +192,8 @@ export function readMarks(file: string, current: readonly SavedRead[]): Map<stri
 
 export function readInputs(files: InputFiles): Inputs {
   const report = readReport(files.competition);
-  const current = report.reads.map((entry) => readSavedRead(path.join(files.competition, entry.file)));
+  // Which pages a read serves is a fact of the current plan; the report entry's list overrides the saved file's frozen pages.
+  const current = report.reads.map((entry) => ({ ...readSavedRead(path.join(files.competition, entry.file)), pages: entry.pages }));
   const localFile = path.join(files.business, 'facts', 'local.md');
   return {
     phrases: readPhrases(files.phrases),
