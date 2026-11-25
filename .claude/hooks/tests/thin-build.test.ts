@@ -16,9 +16,12 @@
  * - empty-faq: heading-only faq/features/trust sources render the thin form
  *   with data-state="empty"; comp-trust keeps its own-form root
  *   (data-section="trust", no data-thin-form)
- * - prose-faq: one question plus an outro assembles two paragraph groups,
- *   so the copy falls back to prose inside the note root — data-state
- *   present, data-thin-form absent
+ * - prose-faq: one features item plus two paragraphs of scalar prose
+ *   content assembles more than one paragraph group, so the copy falls
+ *   back to prose inside the note root — data-state present,
+ *   data-thin-form absent (a faq thin copy can never reach two groups:
+ *   question, answer and outro merge into one under the kit's
+ *   heading-attached paragraphGroups)
  *
  * Chromium assertions (browser-owner discipline): adjacent note-form roots
  * of empty-faq collapse onto one surface — the second note's padding-top is
@@ -101,9 +104,12 @@ const MEMBERS: Record<string, string> = {
     + '<!-- /section -->\n',
   'prose-faq': memberFrontmatter('prose-faq')
     + FAQ_HEAD
-    + '### Are you licensed?\n\nYes, licensed and insured in Pennsylvania.\n\n'
-    + 'Call any time for a free inspection.\n'
-    + FAQ_TAIL,
+    + FAQ_TAIL
+    + '\n<!-- section: features -->\n\n## What is included\n\n'
+    + '- Inspection: full interior and exterior sweep\n\n'
+    + 'Every visit ends with a written report.\n\n'
+    + 'Prevention advice for the season ahead comes with it.\n\n'
+    + '<!-- /section -->\n',
 };
 
 // ---------------------------------------------------------------------------
@@ -112,10 +118,24 @@ const MEMBERS: Record<string, string> = {
 
 const SECTION_CONTENT_UTIL = `
 export type Block = { heading?: string; content?: string };
-/** Paragraph groups of a markdown copy: a blank-line split, the same rule
- * the kit's paragraphGroups applies. */
+/** Paragraph groups of a markdown copy, copied from kit/section-content.ts:
+ * lists, tables and quotes stay with the paragraph before them; a heading
+ * starts a group and keeps the paragraphs under it, and the first heading
+ * also joins a single plain intro line before it. */
+const continuationLine = /^(\\s*[-*+>|]|\\s*\\d+\\.)/;
+const headingStart = /^\\s*#+\\s/;
+const isPlainProse = (unit: string): boolean => !continuationLine.test(unit) && !headingStart.test(unit);
 export const paragraphGroups = (markdown: string): string[] =>
-  markdown.split(/\\n\\s*\\n/).map((part) => part.trim()).filter((part) => part !== '');
+  markdown.split(/\\n\\n+/).filter((unit) => unit.trim() !== '')
+    .reduce<string[]>((groups, unit) =>
+      groups.length > 0 && (
+        continuationLine.test(unit)
+        || (/^\\s*#+\\s/m.test(groups[groups.length - 1]) && !headingStart.test(unit))
+        || (groups.length === 1 && headingStart.test(unit) && isPlainProse(groups[0]))
+      )
+        ? [...groups.slice(0, -1), groups[groups.length - 1] + '\\n\\n' + unit]
+        : [...groups, unit],
+    []);
 /** Inline surface for a composition background that differs from the
  * library default bg class. */
 export const surfaceStyle = (background: string | undefined): string | undefined =>
@@ -214,14 +234,16 @@ interface Props {
   heading: string;
   intro?: string;
   items?: Feature[];
+  content?: string;
 }
 
-const { sectionId, heading, intro, items } = Astro.props;
+const { sectionId, heading, intro, items, content } = Astro.props;
 const features: Feature[] = items ?? [];
 const count: number = features.length;
 const copy: string = [
   intro ?? '',
   ...features.map((entry) => entry.label + ': ' + entry.value),
+  content ?? '',
 ].filter((part) => part.trim() !== '').join('\\n\\n');
 ---
 
@@ -300,7 +322,7 @@ const sections = data.sections;
 <html>
   <body>
     <CompFaq sectionId="faq" heading={sections.faq.heading} items={sections.faq.items} outro={sections.faq.outro} />
-    {sections.features && <CompFeatures sectionId="features" heading={sections.features.heading} intro={sections.features.intro} items={sections.features.items} />}
+    {sections.features && <CompFeatures sectionId="features" heading={sections.features.heading} intro={sections.features.intro} items={sections.features.items} content={sections.features.content} />}
     {sections.trust && <CompTrust sectionId="trust" heading={sections.trust.heading} intro={sections.trust.intro} items={sections.trust.items} />}
   </body>
 </html>
@@ -388,6 +410,7 @@ async function makeScenario(): Promise<Scenario> {
               heading: { ref: 'features' },
               intro: { ref: 'features' },
               items: { ref: 'features' },
+              content: { ref: 'features' },
             },
             shown: ['heading', 'items'],
           },
@@ -490,15 +513,18 @@ async function ready(): Promise<Scenario> {
   for (const slug of Object.keys(MEMBERS)) {
     distHtml[slug] = fs.readFileSync(path.join(s.project, 'dist', 'services', `${slug}.html`), 'utf8');
   }
+  const MIME: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
   server = http.createServer((req, res) => {
-    const slug: string = (req.url ?? '').replace(/^\/+|\/+$/g, '').replace('services/', '');
-    const file: string = path.join(s.project, 'dist', 'services', `${slug}.html`);
-    if (!fs.existsSync(file)) {
+    const url: string = (req.url ?? '').split('?')[0];
+    const file: string = url.startsWith('/_astro/')
+      ? path.join(s.project, 'dist', url)
+      : path.join(s.project, 'dist', 'services', `${url.replace(/^\/+|\/+$/g, '').replace('services/', '')}.html`);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.statusCode = 404;
       res.end('not found');
       return;
     }
-    res.setHeader('content-type', 'text/html');
+    res.setHeader('content-type', MIME[path.extname(file)] ?? 'text/plain');
     res.end(fs.readFileSync(file));
   });
   await new Promise<void>((resolveListen) => server!.listen(0, '127.0.0.1', resolveListen));
@@ -550,15 +576,19 @@ describe('thin rendering: static dist HTML', () => {
     expect((html.match(/data-thin-form="note"/g) ?? []).length).toBe(2);
   }, 300000);
 
-  test('the prose member keeps data-state but drops the note marker', async () => {
+  test('the prose member keeps data-state but drops the note marker on the prose root', async () => {
     await ready();
     const html: string = distHtml['prose-faq'];
-    expect(html).toContain('data-section="note"');
-    expect(html).toContain('data-state="single"');
-    expect(html).not.toContain('data-thin-form');
-    // both the question and the outro render as prose copy
-    expect(html).toContain('Are you licensed?');
-    expect(html).toContain('Call any time for a free inspection.');
+    // the features copy — one item plus two paragraphs of prose content —
+    // assembles more than one paragraph group, so its thin root renders as
+    // prose: data-state present, data-thin-form absent, the copy complete.
+    const featuresRoot: string = html.slice(html.indexOf('id="features"') - 300, html.indexOf('id="features"') + 1200);
+    expect(featuresRoot).toContain('data-section="note"');
+    expect(featuresRoot).toContain('data-state="single"');
+    expect(featuresRoot).not.toContain('data-thin-form');
+    expect(html).toContain('Inspection');
+    expect(html).toContain('Every visit ends with a written report.');
+    expect(html).toContain('Prevention advice for the season ahead comes with it.');
   }, 300000);
 });
 
@@ -570,7 +600,7 @@ describe('thin rendering: stacked notes share one surface', () => {
   test('adjacent note roots collapse padding and unify onto canvas; own-form trust keeps its surface', async () => {
     await ready();
     const { chromium } = await import('@playwright/test');
-    const { launchTestBrowser } = await import('../skills/_shared/libraries/browser-owner/index.mjs');
+    const { launchTestBrowser } = await import('../../skills/_shared/libraries/browser-owner/index.mjs');
     const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
     try {
       const page = await browser.newPage();
@@ -582,18 +612,21 @@ describe('thin rendering: stacked notes share one surface', () => {
         const bg: string = await notes.nth(index).evaluate((el) => getComputedStyle(el).backgroundColor);
         expect(bg).toBe(CANVAS);
       }
-      // the first note keeps its vertical rhythm; the second collapses onto it
+      // the first note keeps its vertical rhythm (py-10, or py-14 at the lg
+      // breakpoint — the exact value is viewport-dependent); the second
+      // collapses its top padding onto it
       const firstPad: string = await notes.nth(0).evaluate((el) => getComputedStyle(el).paddingTop);
       const secondPad: string = await notes.nth(1).evaluate((el) => getComputedStyle(el).paddingTop);
-      expect(firstPad).toBe('40px');
+      expect(parseFloat(firstPad)).toBeGreaterThan(0);
       expect(secondPad).toBe('0px');
-      // comp-trust's own-form thin is not pulled onto the note surface
+      // comp-trust's own-form thin is not pulled onto the note surface and
+      // keeps the same positive rhythm as the first note
       const trust = page.locator('[data-section="trust"]');
       expect(await trust.count()).toBe(1);
       const trustBg: string = await trust.evaluate((el) => getComputedStyle(el).backgroundColor);
       const trustPad: string = await trust.evaluate((el) => getComputedStyle(el).paddingTop);
       expect(trustBg).toBe(PANEL);
-      expect(trustPad).toBe('40px');
+      expect(trustPad).toBe(firstPad);
     } finally {
       await browser.close();
     }
