@@ -160,7 +160,12 @@ interface UnitFixture {
 // spelling convention.
 function makeUnitDispatch(label: string, skill: string = SKILL): UnitFixture {
   const n = ++handoffSeq;
-  const laneRel = '.spec/testing/lanes/uvb-lane-' + label + '-' + n;
+  // Unit outputs live outside .spec/: the step-commit blocklist never
+  // commits .spec/-rooted paths, so criterion 2's commit proof needs real
+  // repo territory. The handoff's deliverable_dir stays .spec/-rooted —
+  // the output-path policy accepts nothing else — and the log does too.
+  const laneRel = 'test-uvb-out/uvb-lane-' + label + '-' + n;
+  const deliverableRel = '.spec/testing/deliverables/uvb-' + label + '-' + n;
   const manifestRel = '.spec/orchestrator/handoffs/uvb-' + label + '-' + n + '/manifest.yaml';
   const rel = '.spec/orchestrator/handoffs/uvb-' + label + '-' + n + '.json';
   const logRel = '/.spec/testing/logs/' + skill + '/2026-11-25-uvb-' + label + '-' + n + '.md';
@@ -187,11 +192,12 @@ function makeUnitDispatch(label: string, skill: string = SKILL): UnitFixture {
     phase: PHASE,
     objective: 'Produce every unit the handoff carries.',
     inputs: { manifest_path: '/' + manifestRel },
-    outputs: { log_path: logRel, deliverable_dir: '/' + laneRel },
+    outputs: { log_path: logRel, deliverable_dir: '/' + deliverableRel },
     user_confirmation: { proceed: true },
     work: { items: [{ unit_id: 'u1', path: '/' + out1 }, { unit_id: 'u2', path: '/' + out2 }] },
   };
   write(rel, JSON.stringify(handoff, null, 2) + '\n');
+  fs.mkdirSync(path.join(project.root, deliverableRel), { recursive: true });
   return { handoff: handoff as unknown as ParsedHandoff, rel, manifestRel, laneRel, out1, out2, logRel };
 }
 

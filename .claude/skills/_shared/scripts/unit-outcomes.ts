@@ -4,7 +4,7 @@
 // never deleted, only superseded — voiding (artifact/input/request drift) is
 // computed live, so a stale "complete" stops counting without losing evidence.
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { getSystemErrorName } from 'node:util';
 import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
@@ -231,11 +231,36 @@ const fileBytes = (path: string): Buffer | null => {
   }
 };
 
+// artifactBytesAt is the read every declared output flows through: absence
+// and a directory standing where the file should be both mean not delivered,
+// so both read as null and the unit's missing list names the path instead of
+// raising. Every other failure — a path through a regular file, a permission
+// refusal — keeps throwing, because the output may be delivered and
+// unreadable, which blocks rather than reads as absent.
+const artifactBytesAt = (declared: string): Buffer | null => {
+  try {
+    return fileBytes(declared);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EISDIR') return null;
+    throw error;
+  }
+};
+
+// isDirectoryAt answers whether a path that read as undelivered is a
+// directory, so the missing entry can say what sits there.
+const isDirectoryAt = (declared: string): boolean => {
+  try {
+    return statSync(resolveDeclaredPath(declared)).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
 // One read path for every artifact byte: a pinned byte wins so the
 // recorded revision and the content check cover the same file content
 // (#800's record race).
 const readArtifactBytes = (declared: string, pinned?: ReadonlyMap<string, Buffer | null>): Buffer | null =>
-  pinned !== undefined && pinned.has(declared) ? pinned.get(declared) ?? null : fileBytes(declared);
+  pinned !== undefined && pinned.has(declared) ? pinned.get(declared) ?? null : artifactBytesAt(declared);
 
 // artifact_revision: declared path -> raw sha256 over every declared artifact
 // (outputs[] union the unit's path), sorted by key. Missing files are skipped
@@ -246,7 +271,7 @@ const artifactRevisionFor = (paths: string[], pinned?: ReadonlyMap<string, Buffe
   for (const declared of [...new Set(paths)].sort()) {
     const bytes = readArtifactBytes(declared, pinned);
     if (bytes === null) {
-      missing.push(declared);
+      missing.push(isDirectoryAt(declared) ? `${declared} is a directory, list its files` : declared);
     } else {
       revision[declared] = sha256Hex(bytes);
     }
@@ -552,8 +577,8 @@ const evaluateUnits = (
     const declaredEvidence = isPageUnit ? String(manifestUnit.evidence_path) : null;
     if (declaredEvidence !== null) artifactPaths.push(declaredEvidence);
     const pinned = new Map<string, Buffer | null>();
-    if (declaredEvidence !== null) pinned.set(declaredEvidence, fileBytes(declaredEvidence));
-    if (isPageUnit && unitPath !== null) pinned.set(unitPath, fileBytes(unitPath));
+    if (declaredEvidence !== null) pinned.set(declaredEvidence, artifactBytesAt(declaredEvidence));
+    if (isPageUnit && unitPath !== null) pinned.set(unitPath, artifactBytesAt(unitPath));
     const pageEvidence = isPageUnit
       ? {
         slug: pageEvidenceLibrary.unitSlug(manifestUnit) as string,
@@ -654,10 +679,17 @@ const recordOutcomes = (
       request.units[outcome.unit_id] = { ...outcome, attempts: [attempt] };
       continue;
     }
-    // Idempotent per (request_id, attempt_id, unit_id, log_fingerprint):
-    // re-reading the same log records no second attempt and leaves the
-    // disposition untouched, while a retry's new log lands as an attempt.
-    if (record.attempts.some((entry) => entry.attempt_id === outcome.attempt_id && entry.log_fingerprint === outcome.log_fingerprint)) continue;
+    // Same-key rule: re-evaluating one attempt over an unchanged log records
+    // a new attempt only when no stored attempt of that key completed the
+    // unit and the disposition moved — an output delivered after a blocked
+    // verdict with the log untouched therefore records, while a plain re-read
+    // never duplicates. A unit a key attempt completed is never re-recorded:
+    // post-completion drift voids it through revisionsMatch instead.
+    const keyAttempts = record.attempts.filter((entry) => entry.attempt_id === outcome.attempt_id && entry.log_fingerprint === outcome.log_fingerprint);
+    if (keyAttempts.length > 0) {
+      const latestDisposition = keyAttempts[keyAttempts.length - 1].disposition;
+      if (keyAttempts.some((entry) => entry.disposition === 'complete') || latestDisposition === outcome.disposition) continue;
+    }
     record.attempts.push(attempt);
     const disposition = combineDisposition(record.attempts);
     // Top-level fields mirror the most recent attempt carrying the winning
@@ -732,7 +764,7 @@ const revisionsMatch = (
   if (record.disposition !== 'complete' || manifestUnit === undefined
     || !hasPageUnitFields(manifestUnit) || !wasSatelliteWriter(record)) {
     for (const [declared, hash] of Object.entries(record.artifact_revision)) {
-      const bytes = fileBytes(declared);
+      const bytes = artifactBytesAt(declared);
       if (bytes === null || sha256Hex(bytes) !== hash) return false;
     }
   } else {

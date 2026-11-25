@@ -1100,7 +1100,10 @@ describe('unit-verdict-blocks criterion 1: directory outputs are not delivery', 
     let outcomes2: UnitOutcome[] = [];
     expect(() => { outcomes2 = evaluateAttempt(handoff2, log2); }).not.toThrow();
     expect(byId(outcomes2, page2.unit_id).disposition).toBe('unresolved');
-    expect(byId(outcomes2, page2.unit_id).evidence.missing).toContain(page2.path + ' is a directory, list its files');
+    // The label rides the same form a plain-missing entry carries for that
+    // path in this fixture: output_dir is absolute, so the unit path reads
+    // and records absolute.
+    expect(byId(outcomes2, page2.unit_id).evidence.missing).toContain(pageAbs + ' is a directory, list its files');
   });
 
   test('T-F4: fileBytes keeps raising every other error: a path through a regular file aborts and records nothing', () => {

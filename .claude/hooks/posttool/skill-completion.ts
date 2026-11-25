@@ -92,7 +92,7 @@ import type { ParsedHandoff } from '../types';
 // pending type errors into this program. Same precedent as
 // validate-handoff-schema.ts and context-delivery.ts.
 const { evaluateAttempt, isUnitDispatch, supersedeReviewedArtifacts } = require('../../skills/_shared/scripts/unit-outcomes') as {
-  evaluateAttempt: (handoffPath: string, logPath: string | null) => unknown[];
+  evaluateAttempt: (handoffPath: string, logPath: string | null) => Array<{ unit_id: string; disposition: string; evidence?: { missing?: string[] } }>;
   isUnitDispatch: (handoff: Record<string, unknown> | null | undefined) => boolean;
   supersedeReviewedArtifacts: (manifestDir: string, preReview: ReadonlyMap<string, string>, review: { attempt_id: string; log_path: string }) => string[];
 };
@@ -165,7 +165,7 @@ interface EffortCompletionEvidence {
 
 export type CompletionFailureCode =
   | 'CONTEXT_DELIVERY_FAILED' | 'SKILL_FAILURE' | 'NO_LOG' | 'LOG_RESULT_FAILED'
-  | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED' | 'HALT' | 'STATUS_FAILED'
+  | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED' | 'HALT' | 'STATUS_FAILED' | 'UNIT_OUTCOMES'
   | 'GATE_FAILED' | 'GATE_UNRUN' | 'VERIFICATION_FAILED' | 'PROGRESSION_BLOCKED' | 'EFFORT_UNVERIFIED' | 'EFFORT_MISMATCH';
 
 export type CompletionResult =
@@ -297,11 +297,16 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   // below: a killed run (missing log) still records every dispatched unit
   // unresolved, and an evaluator error joins failure_evidence without
   // reordering the classes.
+  // A throw or a non-complete unit is evidence, never a hard break: the
+  // verdict blocks on UNIT_OUTCOMES below and the blocked record stays
+  // replayable, so recheck or a re-dispatch closes the same attempt.
+  const unitOutcomeEvidence: string[] = [];
+  let unitOutcomes: Array<{ unit_id: string; disposition: string; evidence?: { missing?: string[] } }> = [];
   if (isHandoffSkill && isUnitDispatch(handoff)) {
     try {
-      evaluateAttempt(argsPath, logPath);
+      unitOutcomes = evaluateAttempt(argsPath, logPath);
     } catch (error) {
-      recordDispatchSkillFailure(dispatch, 'unit-outcomes eval error: ' + (error instanceof Error ? error.message : String(error)), true);
+      unitOutcomeEvidence.push('unit-outcomes eval error: ' + (error instanceof Error ? error.message : String(error)));
     }
   }
   const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
@@ -363,6 +368,16 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     try {
       const facts = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null);
       doneUnits = facts.units.filter((unit) => unit.result === 'done').map((unit) => unit.unit_id);
+      // Every unit the log marks done whose returned outcome is not complete
+      // joins the failure evidence with the missing entries the evaluator
+      // recorded; a unit the log does not claim done carries no defect.
+      for (const outcome of unitOutcomes) {
+        if (!doneUnits.includes(outcome.unit_id) || outcome.disposition === 'complete') continue;
+        const missing = outcome.evidence?.missing ?? [];
+        unitOutcomeEvidence.push(
+          `unit ${outcome.unit_id} not complete (${outcome.disposition}): missing ${missing.length > 0 ? missing.join('; ') : 'no missing entries recorded'}`,
+        );
+      }
       // halt-record: a FAILED log carrying the halt fact surfaces the halt
       // itself — the code the operator needs travels in the detail — instead
       // of the generic LOG_RESULT_FAILED wording. FAILED without the fact
@@ -401,11 +416,19 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   }
   const logFailureEvidence = logFailure?.evidence ?? null;
   const haltOutranksResidue = logFailure?.code === 'LOG_RESIDUE' && signal?.kind === 'halt';
-  const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
+  // Unit evidence never suppresses gate execution on its own — a unit defect
+  // blocks the verdict through UNIT_OUTCOMES while the gates still consume
+  // their findings — but when a primary defect already skips the gates, the
+  // unit evidence joins the recorded reason so the skipped-unknowns name
+  // everything unverified.
+  const primarySkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
     : logFailureEvidence !== null && !residueExcused ? logFailureEvidence
     : signal !== null ? `worker signal: ${signal.line}`
     : null;
+  const gateSkipReason = primarySkipReason !== null && unitOutcomeEvidence.length > 0
+    ? primarySkipReason + '. ' + unitOutcomeEvidence.join('. ')
+    : primarySkipReason;
   const gateConsume = gateSkipReason === null && skill
     ? consumeVerificationGates(skill, skillName, handoff, currentPhase, gateAttempt,
       { dispatchKey: dispatch?.window_key ?? null, handoffPath: argsPath, recoveryCommand }, originCtx)
@@ -428,14 +451,17 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? (residueExcused || haltOutranksResidue ? null : logFailureEvidence) ?? (signal !== null
     ? signal.line
-    : failedGateId !== null
-      ? 'verification gate failed: ' + failedGateId
-      : unrunDetail);
+    : ([
+        ...unitOutcomeEvidence,
+        ...(failedGateId !== null ? ['verification gate failed: ' + failedGateId] : []),
+        ...(unrunDetail !== null ? [unrunDetail] : []),
+      ].join('. ') || null));
   // Every finding this dispatch produced is already accepted-current: the
   // residue is operator-acknowledged, so the gate run does not block the
   // completion (the accepted findings stay live until a rerun retires or
   // the acceptance voids).
-  const gateExcused = gateConsume.produced.length > 0
+  const gateExcused = unitOutcomeEvidence.length === 0
+    && gateConsume.produced.length > 0
     && gateConsume.produced.every((key) => {
       const disposition = residueDisposition(readHookState(true), checkerProblemId(key.split('::')[0], key.split('::').slice(1).join('::'), currentPhase), readResidueFreshness());
       return disposition.status === 'accepted' && disposition.current;
@@ -474,6 +500,8 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
     : signal !== null && signal.kind === 'halt'
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), signal.line, logPath)
     : signal !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, signal.line, logPath)
+    : unitOutcomeEvidence.length > 0
+      ? blockedResult(skillName, 'UNIT_OUTCOMES', logPath, null, unitOutcomeEvidence.join('. '), logPath)
     : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
     : unrunDetail !== null
       ? blockedResult(skillName, 'GATE_UNRUN', null, null, mismatchDetail === null ? unrunDetail : mismatchDetail + '; ' + unrunDetail, logPath)
