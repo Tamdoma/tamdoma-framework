@@ -17,7 +17,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { buildContext } from '../../_shared/scripts/context-build';
+import { buildContext, buildSlotRender } from '../../_shared/scripts/context-build';
 
 const SKILL = resolve(import.meta.dir, '..');
 const TARGETED = join(SKILL, 'subroutines/targeted');
@@ -139,6 +139,23 @@ const dilutorBatchHandoff = writeHandoff('dilutor-batch.json', {
   work: {
     items: [
       { unit_id: 'site-1/dilutor-1', unit_type: 'dilutor_choice', spec_path: 'site-1/04-content/briefs/dilutor-1.json' },
+    ],
+  },
+});
+
+const dilutorChoiceRepairBatchHandoff = writeHandoff('dilutor-choice-repair-batch.json', {
+  $schema: 'handoff-v1',
+  mode: 'direct',
+  skill: 'write-satellite-batch',
+  work: {
+    items: [
+      {
+        unit_id: 'site-1/dilutor-choice-c1-d1',
+        unit_type: 'dilutor_choice',
+        repair: { kind: 'links' },
+        spec_path: 'site-1/04-content/briefs/repairs/dilutor-choice-c1-d1.json',
+        path: 'site-1/04-content/update-choices/c1/d1.json',
+      },
     ],
   },
 });
@@ -269,6 +286,101 @@ describe('retired wording leaves the writer surfaces', () => {
     }
     const text = build({ skillName: 'write-satellite-batch', handoffPath: hubBatchHandoff });
     expect(text).toContain('every child is linked');
+  });
+});
+
+describe('evidence draft fields contract', () => {
+  type Property = {
+    description?: string;
+    properties?: Record<string, Property>;
+    items?: { $ref?: string };
+    anyOf?: { const: string }[];
+    enum?: string[];
+    'x-script-stamped'?: true;
+  };
+  const schema = JSON.parse(readFileSync(join(SKILL, 'data/page-evidence.schema.json'), 'utf8')) as {
+    properties: Record<string, Property>;
+    $defs: Record<string, { properties: Record<string, Property> }>;
+  };
+  const heading = '## Evidence draft fields';
+  const blocks = (handoffPath: string): string[] => {
+    const result = buildSlotRender('meta-batch-slot-1', handoffPath);
+    if (result.status === 'fail') throw new Error(result.reason);
+    return result.text.split('\n---\n\n').filter((section) => section.startsWith(heading + '\n'));
+  };
+
+  test('page batches print the current schema fields and descriptions without stamps', () => {
+    const sections = blocks(pageBatchHandoff);
+    expect(sections).toHaveLength(1);
+    const lines = sections[0].split('\n');
+    for (const [name, prop] of Object.entries(schema.properties)) {
+      const index = lines.findIndex((line) => new RegExp('^(?:- )?`' + name + '`').test(line));
+      if (prop['x-script-stamped']) {
+        expect(index, 'stamped root field: ' + name).toBe(-1);
+        continue;
+      }
+      expect(index, 'missing root field: ' + name).toBeGreaterThan(-1);
+      expect(prop.description?.trim(), 'missing schema meaning: ' + name).toBeTruthy();
+      expect(lines[index]).toContain(prop.description!);
+      const ref = prop.items?.$ref;
+      if (ref === undefined) continue;
+      const next = lines.findIndex((line, i) => i > index && /^(?:- )?`/.test(line));
+      const entryLines = lines.slice(index + 1, next < 0 ? lines.length : next);
+      const fields = Object.entries(schema.$defs[ref.slice('#/$defs/'.length)].properties);
+      for (const [field, entry] of fields.flatMap(([field, entry]): [string, Property][] => [
+        [field, entry], ...Object.entries(entry.properties ?? {}),
+      ])) {
+        const line = entryLines.find((candidate) => candidate.trimStart().startsWith('- `' + field + '`'));
+        if (entry['x-script-stamped']) {
+          expect(line, name + ' stamped entry: ' + field).toBeUndefined();
+          continue;
+        }
+        expect(line, name + ' missing entry: ' + field).toBeDefined();
+        expect(entry.description?.trim(), name + ' missing schema meaning: ' + field).toBeTruthy();
+        expect(line).toContain(entry.description!);
+        for (const value of entry.enum ?? entry.anyOf?.map((option) => option.const) ?? []) {
+          expect(line!.replace(entry.description!, '')).toContain(value);
+        }
+      }
+    }
+    for (const field of ['generation', 'session_id', 'tool_use_id', '_schema_version', 'slug']) {
+      expect(sections[0], 'non-writer field: ' + field).not.toContain('`' + field + '`');
+    }
+  });
+
+  test('a review-only page receives the section', () => {
+    const handoffPath = writeHandoff('review-evidence.json', {
+      skill: 'write-satellite-batch',
+      work: { items: [{ unit_type: 'article', review_only: true, spec_path: 'brief.json', path: 'article.md' }] },
+    });
+    expect(blocks(handoffPath)).toHaveLength(1);
+  });
+
+  test('an empty batch receives no section', () => {
+    const handoffPath = writeHandoff('empty-evidence.json', { skill: 'write-satellite-batch', work: { items: [] } });
+    expect(blocks(handoffPath)).toHaveLength(0);
+  });
+
+  test('a different page batch worker receives no section', () => {
+    const handoffPath = writeHandoff('other-evidence.json', { skill: 'dev-assemble-batch', work: { items: [{ unit_type: 'page' }] } });
+    expect(blocks(handoffPath)).toHaveLength(0);
+  });
+
+  test('page repairs receive the section', () => {
+    expect(blocks(repairBatchHandoff)).toHaveLength(1);
+  });
+
+  test.each([
+    ['dilutor choice', dilutorBatchHandoff],
+    ['dilutor choice repaired as links', dilutorChoiceRepairBatchHandoff],
+    ['chrome repair', chromeRepairBatchHandoff],
+    ['display repair', displayRepairBatchHandoff],
+  ])('%s does not receive the section', (_label, handoffPath) => {
+    expect(blocks(handoffPath)).toHaveLength(0);
+  });
+
+  test('the non-batch content route does not receive the section', () => {
+    expect(build({ skillName: 'write-satellite-content', handoffPath: routedHandoff, routeArg: 'verify' })).not.toContain(heading);
   });
 });
 
