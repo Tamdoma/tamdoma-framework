@@ -37,7 +37,7 @@ import {
   readReport,
   readSavedRead
 } from '../../arch-extract-competition-data/scripts/competition-reads';
-import { type GbpProfiles, type MarketFacts, type YamlRecord, isRecord, loadYaml, readGbpProfiles, readMarketFacts } from '../../admin-add-business-records/scripts/business-facts';
+import { type GbpProfiles, type MarketFacts, type Yaml, type YamlRecord, isRecord, loadYaml, readGbpProfiles, readMarketFacts } from '../../admin-add-business-records/scripts/business-facts';
 import { type LocalFacts, LocalFactsError, parseLocalFacts } from '../../write-research-voc/scripts/check-local-facts';
 import { classify } from '../../write-content/scripts/unit-type-rules';
 import { type IaRow, IaTreeError, pageIdentities, parseIaRows } from './ia-tree';
@@ -120,12 +120,25 @@ const PLAN_ENTRY_SHAPE = object({
 const PAGE_PLAN_SHAPE = object({ routes: list(PLAN_ENTRY_SHAPE) });
 export type PlanEntry = ReturnType<typeof PLAN_ENTRY_SHAPE>;
 
-export const readPagePlan = (file: string): PlanEntry[] =>
-  PAGE_PLAN_SHAPE(readYamlFile(file), '', (where, detail) => {
+// A bare `reads:` on a geo entry parses as null; normalize it to the empty list before validation so the entry
+// reaches the READS_MISMATCH refusal naming its route instead of dying here without one. Non-geo entries keep the
+// strict list validation.
+const normalizeGeoNullReads = (yaml: Yaml): void => {
+  if (!isRecord(yaml) || !Array.isArray(yaml.routes)) return;
+  for (const entry of yaml.routes) {
+    if (isRecord(entry) && (entry.page_role === 'geo_area' || entry.page_role === 'geo_service') && 'reads' in entry && entry.reads === null) entry.reads = [];
+  }
+};
+
+export const readPagePlan = (file: string): PlanEntry[] => {
+  const yaml: Yaml = readYamlFile(file);
+  normalizeGeoNullReads(yaml);
+  return PAGE_PLAN_SHAPE(yaml, '', (where, detail) => {
     const field: string | undefined = /^routes\[\d+\]\.(\w+)$/.exec(where)?.[1];
     const recovery: string = [...IDENTITY_KEYS, 'borrows'].some((key) => field === key) ? RERUN_STAMP : RERUN;
     throw new IaPlanError('PAGE_PLAN_INVALID', `${file}: ${where}: ${detail}; ${recovery}`);
   }).routes;
+};
 
 export type StampedEntry = PlanEntry & { name: string; type: string; page_type: string; keyword: string; tree_parent?: string };
 
