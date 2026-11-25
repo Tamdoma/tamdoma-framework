@@ -1,25 +1,14 @@
 {
-  "revision": "41dc5cd7f82c9154",
-  "pool_revision": "isa-pool-r2",
+  "revision": "e2c099c98dc67326",
   "slots": [
     {
       "page": "about",
       "section": "hero",
       "slot": "image",
       "assigned": {
-        "source_identity": ".spec/shared/business/media/photos/team.jpg",
-        "derivative_hash": "oh-team",
-        "pool_revision": "isa-pool-r2"
-      }
-    },
-    {
-      "page": "home",
-      "section": "feature",
-      "slot": "image",
-      "assigned": {
-        "source_identity": ".spec/shared/business/media/photos/team-b.jpg",
-        "derivative_hash": "oh-team-b",
-        "pool_revision": "isa-pool-r2"
+        "source_identity": "/.spec/shared/business/media/photos/team.jpg",
+        "derivative_hash": "155290c9e50f4236ce1200eae32b05d2804d7ef920af4ac5447bccb3da07071f",
+        "pool_revision": "reviewed"
       }
     },
     {
@@ -27,9 +16,9 @@
       "section": "hero",
       "slot": "image",
       "assigned": {
-        "source_identity": ".spec/shared/business/media/photos/team-c.jpg",
-        "derivative_hash": "oh-team-c",
-        "pool_revision": "isa-pool-r2"
+        "source_identity": "/.spec/shared/business/media/photos/plumbing-team.jpg",
+        "derivative_hash": "9e0f8bb9fcfb4afe1260644d3b4cbd7154d43c5c5f6b2c930884e7f883e51e76",
+        "pool_revision": "reviewed"
       }
     }
   ]

@@ -7,9 +7,7 @@ units:
     result: done
     outputs:
       - /.spec/workspaces/isa/deliverables/design/compositions/templates/service.json
-    findings:
-      - "page plumbing section hero slot image: manifest entry found, assigned source_identity .spec/shared/business/media/photos/team-c.jpg (derivative_hash oh-team-c, pool_revision isa-pool-r2)"
-      - "TEMPLATE page: nothing written into the shared template section; the slot binds per entity through the manifest entry"
+    findings: []
 inventory:
   - /.spec/workspaces/isa/deliverables/design/compositions/templates/service.json
 local_plans:
@@ -18,8 +16,8 @@ local_plans:
 
 # isa-repair-b1
 
-Repair kind `missing_slots` on template unit `service`.
+Repaired `page plumbing section hero slot image: missing` on the service template.
 
-The item `page plumbing section hero slot image: missing` matches the assignment manifest entry for page `plumbing`, section `hero` (the section's `consumer`), slot `image`. The assigned photo is `.spec/shared/business/media/photos/team-c.jpg`.
+The fill comes from the assignment manifest, which assigns `/.spec/shared/business/media/photos/plumbing-team.jpg` to plumbing/hero/image. The photo map's entry for that source gives the web derivative `/.spec/shared/business/media/web/photos/plumbing-team.webp` at 1920x1280. It was written as a `by_page` member fill under `images[]` on the hero section. No shared `media_path` was written. There are no photo notes, so the alt text follows the wireframe brief.
 
-`service` is a template composition, so no `media_path` was written into the shared hero section. Writing one member's photo there would apply it to every family member. Content extraction resolves each member's `images[]` from the manifest. The composition was written back unchanged.
+No other section or field changed, apart from a sentence added to the hero rationale explaining the pick.

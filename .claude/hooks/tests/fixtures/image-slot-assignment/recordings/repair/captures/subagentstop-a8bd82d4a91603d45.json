@@ -1,0 +1,18 @@
+{
+  "session_id": "bc82e0e0-7ffc-4c4f-b74c-9f78813e8037",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-image-slot/bc82e0e0-7ffc-4c4f-b74c-9f78813e8037.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-image-slot",
+  "prompt_id": "f5194bac-83fc-42ed-8a0a-e1d69ec2bb12",
+  "permission_mode": "auto",
+  "agent_id": "a8bd82d4a91603d45",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-image-slot/bc82e0e0-7ffc-4c4f-b74c-9f78813e8037/subagents/agent-a8bd82d4a91603d45.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/isa/user/isa-repair-b1-log.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}
