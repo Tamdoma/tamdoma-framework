@@ -2357,6 +2357,7 @@ const ECOM_BATCH_HANDOFF = 'ecommerce-writing-r1-b1.json';
 const ECOM_CASES = ['good', 'omit-fact', 'contradict-fact', 'equivalent-fact', 'missing-record', 'missing-fact'] as const;
 const ECOM_FULL: readonly string[] = ['good', 'omit-fact', 'contradict-fact', 'equivalent-fact'];
 const ECOM_RECORD = '/.spec/shared/business/products/sample-products/pantry-pack.md';
+const ECOM_UNDECLARED_RECORD = '/.spec/shared/business/products/sample-products/not-in-catalog.md';
 
 interface EcomItem { unit_id: string; unit_type?: string; path: string; spec_path: string; source_paths: string[]; route: string; title?: string; output_path: string }
 interface EcomHandoff { id: string; skill: string; phase: string; blueprint: string; inputs: Record<string, string>; work: { batchId: string; parallel_max: number; items: EcomItem[] } }
@@ -2484,6 +2485,8 @@ describe('ecommerce product lane (replayed)', () => {
         test('check-batch-reads passes on the emitted items and the read hook refuses the undeclared product record', () => {
           const consumer: ReturnType<typeof ecomConsumer> = consumerOf();
           const items: EcomItem[] = consumer.handoff().work.items;
+          expect(items.find((item) => item.unit_id === 'pantry-pack')?.source_paths).toContain(ECOM_RECORD);
+          writeText(path.join(consumer.root, ECOM_UNDECLARED_RECORD.slice(1)), '# Unlisted product\n');
           const itemsFile: string = path.join(consumer.root, '.temp', 'ecom-items.json');
           writeText(itemsFile, JSON.stringify(items));
           const reads: RunResult = runScript(consumer.root, CHECK_BATCH_READS, ['write-batch', itemsFile]);
@@ -2499,7 +2502,7 @@ describe('ecommerce product lane (replayed)', () => {
                 const allowed = runCliHook('pretool/pretool-read.ts', { tool_name: 'Read', tool_input: { file_path: declared.slice(1) }, cwd: consumer.root, agent_id: 'spine-ecom-agent' }, { cwd: consumer.root, env: { CLAUDE_PROJECT_DIR: consumer.root, TAMDOMA_TEST_SPEC_ROOT: path.join(consumer.root, '.spec') } });
                 expect(allowed.exitCode, declared + ' read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
               }
-              const refused = runCliHook('pretool/pretool-read.ts', { tool_name: 'Read', tool_input: { file_path: ECOM_RECORD.slice(1) }, cwd: consumer.root, agent_id: 'spine-ecom-agent' }, { cwd: consumer.root, env: { CLAUDE_PROJECT_DIR: consumer.root, TAMDOMA_TEST_SPEC_ROOT: path.join(consumer.root, '.spec') } });
+              const refused = runCliHook('pretool/pretool-read.ts', { tool_name: 'Read', tool_input: { file_path: ECOM_UNDECLARED_RECORD.slice(1) }, cwd: consumer.root, agent_id: 'spine-ecom-agent' }, { cwd: consumer.root, env: { CLAUDE_PROJECT_DIR: consumer.root, TAMDOMA_TEST_SPEC_ROOT: path.join(consumer.root, '.spec') } });
               expect(refused.exitCode).toBe(2);
               expect(refused.stdout + '\n' + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
             } finally {
