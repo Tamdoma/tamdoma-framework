@@ -4173,7 +4173,7 @@ test('reviews_with close: an effort failure keyed to the review dispatch refuses
   expect(outcome.message).toContain('effort_failures');
 });
 
-test('reviews_with close: the failed-repair cycle closes beside the completed review record', () => {
+test.each(['clean', 'failed'] as const)('reviews_with close: %s repair followed by a halted gate, completed review and accepted gate closes', (repairResult: 'clean' | 'failed') => {
   resetAll();
   blueprintState('test-adv-review', 'review', 1);
   const enteredAt = readState().phaseEnteredAt;
@@ -4185,22 +4185,28 @@ test('reviews_with close: the failed-repair cycle closes beside the completed re
   writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/rev-cycle-g1'), g1.handoff.id, [
     { unit_id: 'u1', path: 'u1.txt', kind: 'fix', items: ['paragraph_drift: drift'] }
   ], 'test-adv-review');
-  // Failed repair-lane record: frozen envelope ties it to gate-1.
+  // The frozen envelope ties the repair to gate-1.
   const frozenDir = path.join(TEST_SPEC_ROOT, 'testing/gates/rev-cycle-g1', 'frozen');
   fs.mkdirSync(frozenDir, { recursive: true });
   const frozenAbs = path.join(frozenDir, g1.handoff.id + '.repairs.json');
   fs.copyFileSync(path.join(TEST_SPEC_ROOT, 'testing/gates/rev-cycle-g1', 'repairs.json'), frozenAbs);
   seedRecord('test-pa-repair', 'review', 'test-adv-review', {
     manifestPath: '/.spec/testing/gates/rev-cycle-g1/frozen/' + g1.handoff.id + '.repairs.json',
-    record: { opened_at: enteredAt + 12, completed_at: enteredAt + 13, failure_evidence: 'repair worker HALT' }
+    record: {
+      opened_at: enteredAt + 12,
+      completed_at: enteredAt + 13,
+      ...(repairResult === 'failed' ? { failure_evidence: 'repair worker HALT' } : {})
+    }
   });
-  // The blocked re-review: dispatched under content-verify, completed clean.
+  seedRecord('test-pa-gate', 'review', 'test-adv-review', {
+    reportDir: '/.spec/testing/gates/rev-cycle-g2',
+    record: { opened_at: enteredAt + 14, completed_at: enteredAt + 15, failure_evidence: 'VERIFY_COPY_REVIEW_DUE' }
+  });
   seedRecord('test-pa-reviewer', 'review', 'test-adv-review', {
-    record: { opened_at: enteredAt + 14, completed_at: enteredAt + 15 }
+    record: { opened_at: enteredAt + 16, completed_at: enteredAt + 17 }
   });
-  // Accepted gate-2: latest, clean, empty bound repairs.
-  const g2 = seedAcceptedReviewGate('cycle-g2', enteredAt + 20);
-  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g2.abs) });
+  const g3 = seedAcceptedReviewGate('cycle-g3', enteredAt + 20);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g3.abs) });
   expect(outcome.status, 'the repair cycle closes beside the completed review: ' + JSON.stringify(outcome)).toBe('advanced');
   expect(outcome.to).toBe('done');
 });
