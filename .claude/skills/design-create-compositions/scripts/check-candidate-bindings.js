@@ -113,6 +113,7 @@ const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro
 const { buildInventory, checkBinding, checkCoverageChoices, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { componentIdOf, sectionComponent } = require('../../dev-build-astro/scripts/lib/architecture/composition-page-map-resolver.js');
+const { collectionRoleOf, thinFormDeclares } = require('../../dev-build-astro/scripts/lib/composition/section-contract.js');
 const { checkActionSection } = require('./lib/action-check.js');
 const { attrValue, extractCompSections, scanElements } = require('../../dev-build-astro/scripts/lib/comp-section-scan.js');
 
@@ -553,7 +554,9 @@ function main() {
       component: typeof section.component === 'string' ? section.component : undefined,
       sources: normalized && normalized.kind === 'writer' ? normalized.sources : [],
     };
-    return { section, label, normalized, consumer, authorityError, layoutMounted, componentProps, unreadableComponent, authority };
+    const role = collectionRoleOf(section);
+    const thinForm = thinFormDeclares(mapEntry, componentIdOf(mapEntry, components));
+    return { section, label, normalized, consumer, authorityError, layoutMounted, componentProps, unreadableComponent, authority, role, thinForm };
   });
 
   // Pages a composition renders: each template member on its writer route, or
@@ -698,6 +701,8 @@ function main() {
         assetRoot,
         fragments,
         businessContact,
+        role: entry.role,
+        thinForm: entry.thinForm,
       });
       findings.push(...sectionFindings);
       const conditionResolved = entry.normalized && entry.normalized.kind === 'writer' &&

@@ -93,6 +93,7 @@ const babelParser = require('@babel/parser');
 const fs = require('fs');
 const path = require('path');
 const { slugifyN1Heading } = require('../../../dev-build-astro/scripts/lib/composition/n1-source.js');
+const { collectionPropNames } = require('../../../dev-build-astro/scripts/lib/composition/section-contract.js');
 const {
   parseRef,
   resolveRefTargets,
@@ -841,6 +842,10 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
 
   // --- blank-shown -----------------------------------------------------------
+  // A blank collection prop is valid when the component declares a thin
+  // form for the section's shape role; scalar props judge exactly as before.
+  const collectionProps = collectionPropNames(options.role);
+  const thinForm = options.thinForm === true;
   const blankSeen = new Set();
   const shown = Array.isArray(binding.shown) ? binding.shown : [];
   if (knownProps.length > 0) {
@@ -852,6 +857,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
   for (const prop of shown) {
     if (outside.has(prop)) continue;
+    if (collectionProps.has(prop) && thinForm) continue;
     if (!Object.prototype.hasOwnProperty.call(bindingProps, prop) || valueBlank(propValues[prop])) {
       emitOnce(blankSeen, 'blank-shown', prop);
     }
