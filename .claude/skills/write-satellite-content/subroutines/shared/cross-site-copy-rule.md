@@ -18,6 +18,7 @@ A repeated sentence is exempt only through one of these verbatim normalized matc
 - A markdown heading or section-root display title (conventional interface labels).
 - A sentence is never exempt only because it names a topic term or provider.
 - A unique, reader-useful heading about a ranking or review method or the site's sources.
+- A text unit (table cell, sentence or bullet lead-in) that is only a recorded business name — the client name or a dossier provider name — is never a repeat on any page kind.
 
 ## Marking
 
