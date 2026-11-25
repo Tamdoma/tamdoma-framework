@@ -127,7 +127,7 @@ const PREP_OPERATOR_VALUES: UserOverlay = {
   inputs: { output_path: abs(OUT_DIR_REL) + '/' },
   outputs: {
     deliverable_dir: abs(OUT_DIR_REL) + '/',
-    log_path: abs(WS_REL + '/logs/design/design-create-compositions') + '/landing-compositions-prep.md',
+    log_path: abs(WS_REL + '/logs/design/design-create-compositions') + '/2026-10-18-landing-compositions-prep.md',
   },
 };
 
@@ -140,7 +140,8 @@ const FINALIZE_OPERATOR_VALUES: UserOverlay = {
   inputs: { output_path: abs(OUT_DIR_REL) + '/' },
   outputs: {
     deliverable_dir: abs(OUT_DIR_REL) + '/',
-    log_path: abs(WS_REL + '/logs/design/design-create-compositions') + '/landing-compositions-finalize.md',
+    // The spec lane rules require a date-prefixed structured log name.
+    log_path: abs(WS_REL + '/logs/design/design-create-compositions') + '/2026-10-18-landing-compositions-finalize.md',
   },
 };
 
@@ -173,7 +174,17 @@ function finalizeSpec(): StageSpec {
     operatorValues: FINALIZE_OPERATOR_VALUES,
     // The staged map is needs-creation throughout, so finalize binds no
     // component_root and no component file is read.
-    stageArtifacts: [{ from: TOKENS_SOURCE, to: TOKENS_REL }],
+    stageArtifacts: [
+      { from: TOKENS_SOURCE, to: TOKENS_REL },
+      // composition-validator requires business_data_path since the
+      // office-phone-set contract change; the resolver's exact
+      // shared-business binding resolves only when /.spec/shared/business/
+      // exists in the consumer.
+      {
+        from: path.join(FIXTURES, 'client-voice-spine', 'landing-inputs', 'business'),
+        to: '.spec/shared/business',
+      },
+    ],
   };
 }
 
