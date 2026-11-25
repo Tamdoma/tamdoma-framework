@@ -388,6 +388,10 @@ describe('criterion 2 gateExcused arm: an excused gate finding cannot clear a un
 
     const completeOnce = (): void => {
       admit(fixture);
+      writeFactsLog(fixture.logRel, GATED_SKILL, [
+        { unit_id: 'u1', result: 'done', outputs: [fixture.out1] },
+        { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
+      ]);
       const record = recordOf(fixture);
       executeVerificationGates({
         skillName: GATED_SKILL,
@@ -402,10 +406,6 @@ describe('criterion 2 gateExcused arm: an excused gate finding cannot clear a un
     // the gate finding alone (no unit outcome defect exists).
     write(fixture.out1, 'u1 body\n');
     write(fixture.out2, 'u2 body\n');
-    writeFactsLog(fixture.logRel, GATED_SKILL, [
-      { unit_id: 'u1', result: 'done', outputs: [fixture.out1] },
-      { unit_id: 'u2', result: 'done', outputs: [fixture.out2] },
-    ]);
     completeOnce();
     expect(recordOf(fixture).failure_evidence ?? '', 'control: the unexcused gate failure blocks first').toContain('verification gate failed: always-fail');
 
