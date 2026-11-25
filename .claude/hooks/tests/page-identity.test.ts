@@ -180,6 +180,65 @@ describe('[pci-c1] the stamp writes each recorded plan from its tree (criterion 
       routes: scope.routes.filter((entry: Entry) => entry.route !== '/cockroaches' && entry.route !== '/cockroaches/buffalo-ny')
     });
   });
+
+  test('the stamp drops reads from geo entries and keeps them on non-geo entries (geo-reads-leave-ia-plan criterion 1)', () => {
+    // A model can write reads on geo entries because the prose once asked for them; the stamp drops them on geo_area
+    // and geo_service entries as it drops borrows, and keeps the reads of every other entry.
+    const dir = tempDir('c1-geo-reads');
+    fs.copyFileSync(path.join(iaRun('buffalo'), 'ia.md'), path.join(dir, 'ia.md'));
+    const committed = readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const alden = '/locations/buffalo-ny/alden';
+    const geoReads = ['buffalo-new-york-united-states--pest-control'];
+    const service = '/bed-bugs';
+    const serviceReads = [...(committed.routes.find((entry: Entry) => entry.route === service)!.reads as string[])];
+    expect(serviceReads.length, 'a non-geo entry with recorded reads').toBeGreaterThan(0);
+    const written = {
+      routes: committed.routes.map((entry: Entry): Entry =>
+        entry.route === alden
+          ? { ...entry, reads: geoReads }
+          : entry.route === service
+            ? { ...entry, reads: [...serviceReads].reverse() }
+            : entry
+      )
+    };
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump(written, YAML_OPTS));
+    const stamp = run(STAMP, ['--ia', path.join(dir, 'ia.md'), '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf('buffalo')]);
+    expect(stamp.status, stamp.stderr).toBe(0);
+    const stamped = readYaml<Plan>(path.join(dir, 'page-plan.yaml'));
+    expect(stamped.routes.find((entry: Entry) => entry.route === alden)!.reads, 'geo_area reads dropped').toBeUndefined();
+    expect(stamped.routes.find((entry: Entry) => entry.route === service)!.reads, 'non-geo reads kept as written').toEqual([...serviceReads].reverse());
+    for (const entry of stamped.routes.filter((candidate: Entry) => candidate.page_role === 'geo_area')) {
+      expect(entry.reads, `${entry.route} carries no reads`).toBeUndefined();
+    }
+  });
+
+  test('the stamp drops reads from a geo_service entry at the script boundary (geo-reads-leave-ia-plan criterion 1)', () => {
+    // Buffalo holds no geo_service page, so this half is proven on a hand-built plan entry (design correction 4).
+    const dir = tempDir('c1-geo-service-reads');
+    fs.copyFileSync(path.join(iaRun('buffalo'), 'ia.md'), path.join(dir, 'ia.md'));
+    const committed = readYaml<Plan>(path.join(iaRun('buffalo'), 'page-plan.yaml'));
+    const geoService = '/locations/buffalo-ny/alden/bed-bugs';
+    const iaFile = path.join(dir, 'ia.md');
+    const text = fs.readFileSync(iaFile, 'utf8');
+    const open = text.indexOf('```', text.search(/^## Page Hierarchy\s*$/m));
+    const close = text.indexOf('\n```', open + 3);
+    const row = `│   │   └── 🔧 Bed Bug Exterminator in Alden | ${geoService} | SERVICE-AREA-COMBO | SERVICE-AREA-COMBO | "bed bug exterminator alden"`;
+    fs.writeFileSync(iaFile, `${text.slice(0, close)}\n${row}${text.slice(close)}`);
+    const written = {
+      routes: [
+        ...committed.routes,
+        { route: geoService, page_role: 'geo_service', office: 'buffalo-ny', area: 'Alden', services: ['bed-bugs'], parent: { route: '/locations/buffalo-ny' }, reads: ['buffalo-new-york-united-states--bed-bug-exterminator'] } as Entry
+      ]
+    };
+    fs.writeFileSync(path.join(dir, 'page-plan.yaml'), dump(written, YAML_OPTS));
+    const stamp = run(STAMP, ['--ia', iaFile, '--plan', path.join(dir, 'page-plan.yaml'), '--phrases', phrasesOf('buffalo')]);
+    expect(stamp.status, stamp.stderr).toBe(0);
+    const stamped = readYaml<Plan>(path.join(dir, 'page-plan.yaml'));
+    const entry = stamped.routes.find((candidate: Entry) => candidate.route === geoService)!;
+    expect(entry.reads, 'geo_service reads dropped').toBeUndefined();
+    expect(entry.page_role, 'the other keys survive the stamp').toBe('geo_service');
+    expect(entry.name, 'geo_service identity stamped').toBe('Bed Bug Exterminator in Alden');
+  });
 });
 
 describe('[pci-c2] check-page-plan refuses a stamped field that differs from the tree or is missing (criterion 2)', () => {
