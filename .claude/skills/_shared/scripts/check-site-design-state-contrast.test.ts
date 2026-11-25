@@ -90,6 +90,29 @@ describe('check-site-design state contrast measure', () => {
 		}
 	}, RUN_TIMEOUT_MS);
 
+	test('a desktop nav-group hover matching its panel is refused', () => {
+		const siteRoot = stageSite('site-1');
+		try {
+			const chromePath = join(packageDir(siteRoot), 'chrome.html');
+			writeFileSync(chromePath, readFileSync(chromePath, 'utf8').replace('{{{nav}}}', '{{{nav}}}{{{nav_links}}}'));
+			appendCss(
+				siteRoot,
+				'@media (max-width: 1439px) { .site-nav { display: none; } }\n' +
+				'@media (min-width: 1440px) {\n' +
+				'  .site-menu { display: none; }\n' +
+				'  .site-nav > ul { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 0; white-space: nowrap; }\n' +
+				'  .site-nav-group > ul { position: absolute; z-index: 1; background: var(--bg-light-base); }\n' +
+				'  .site-nav-group li:hover a { color: var(--bg-light-base); }\n' +
+				'}\n',
+			);
+			const result = runCheck(siteRoot);
+			expect(result.stdout).toMatch(/SITE_PACKAGE_STATE_CONTRAST: 1440 light hover .+ > nav > .+ > details.* > ul > .+ > a: ratio 1\.00 below 4\.50/);
+			expect(result.status).toBe(1);
+		} finally {
+			cleanup();
+		}
+	}, RUN_TIMEOUT_MS);
+
 	test('a dark-scheme focus-visible color matching its band is refused', () => {
 		const siteRoot = stageSite('site-1');
 		try {
