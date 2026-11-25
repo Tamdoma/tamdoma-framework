@@ -180,3 +180,22 @@ export function measureHeaderFit(browser: IsolatedBrowser | CaseBrowser, url: st
 export function measurePhoneHeader(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<PhoneHeaderMeasure>;
 
 export function probeTransform(html: string): string;
+
+// link-states-stay-readable D4-D9: structural copy of contrast-core
+// TextStyleEvidence (this file imports no .ts).
+export interface TextStyleEvidence {
+  selector: string;
+  excerpt: string;
+  foreground: string;
+  fontSizePx: number;
+  fontWeight: number;
+  opacity: number;
+  backgrounds: Array<{ selector: string; color: string; image: string; opacity: number }>;
+  unresolvedReason?: string;
+}
+export interface StateContrastMeasure {
+  measured: Array<{ width: number; scheme: 'light' | 'dark'; state: 'hover' | 'focus'; menu: string; records: TextStyleEvidence[] }>;
+  unmeasured: Array<{ width: number; scheme: 'light' | 'dark'; state: 'hover' | 'focus'; selector: string; reason: string }>;
+}
+export function textStyleEvidenceExpression(rootExpr: string): string;
+export function measureStateContrast(caseBrowser: CaseBrowser, url: string, options: { widths: number[]; height?: number; scheme: 'light' | 'dark' }): Promise<StateContrastMeasure>;

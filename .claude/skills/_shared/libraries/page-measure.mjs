@@ -1314,6 +1314,56 @@ async function cdpBrowserSession(port, targetId, method, params = {}) {
   }
 }
 
+// link-states-stay-readable D4: one session held on a target for many
+// calls. Emulation.setEmulatedMedia does not survive cdpBrowserSession's
+// attach-send-detach, so a measure that depends on it holds this session
+// for its whole run and closes it at the end.
+async function holdTargetSession(port, targetId) {
+  const res = await fetch('http://127.0.0.1:' + port + '/json/version');
+  if (!res.ok) throw new Error('CDP /json/version failed: HTTP ' + res.status);
+  const { webSocketDebuggerUrl } = await res.json();
+  const ws = new WebSocket(webSocketDebuggerUrl);
+  await once(ws, 'open');
+  const pending = new Map();
+  let nextId = 0;
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(ev.data);
+    const call = pending.get(msg.id);
+    if (call === undefined) return;
+    pending.delete(msg.id);
+    clearTimeout(call.timer);
+    if (msg.error) call.reject(new Error('CDP ' + call.method + ': ' + msg.error.message));
+    else call.resolve(msg.result);
+  });
+  const call = (method, params, sessionId) => new Promise((resolve, reject) => {
+    nextId += 1;
+    const id = nextId;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('CDP ' + method + ' timed out'));
+    }, OP_TIMEOUT_MS);
+    pending.set(id, { method, resolve, reject, timer });
+    ws.send(JSON.stringify(sessionId === undefined ? { id, method, params } : { id, method, params, sessionId }));
+  });
+  let sessionId;
+  try {
+    ({ sessionId } = await call('Target.attachToTarget', { targetId, flatten: true }));
+  } catch (e) {
+    ws.close();
+    throw e;
+  }
+  return {
+    send: (method, params = {}) => call(method, params, sessionId),
+    close: async () => {
+      try {
+        await call('Target.detachFromTarget', { sessionId });
+      } finally {
+        ws.close();
+      }
+    },
+  };
+}
+
 /** Treat the hidden tab as a focused window: headless targets are never OS-focused, so without this synthesized input never moves document.activeElement (Playwright sets the same flag on attach). Set once per target; persists after detach. */
 async function enableFocusEmulation(port, targetId) {
   await cdpBrowserSession(port, targetId, 'Emulation.setFocusEmulationEnabled', { enabled: true });
@@ -1803,6 +1853,238 @@ export async function measurePhoneHeader(browser, url, width, height, pngPath) {
   } finally {
     await closePage(browser, target);
   }
+}
+
+// link-states-stay-readable D9: a kept copy of blepsis TEXT_STYLE_EXPRESSION
+// (scripts/render.mjs). page-measure-text-style.test.ts proves both readers
+// return the same records; change them together.
+const JS_TEXT_STYLE_HELPERS = `const selectorFor = (element) => {
+    if (element.id) return '#' + CSS.escape(element.id);
+    const parts = [];
+    let current = element;
+    while (current && current.nodeType === Node.ELEMENT_NODE && current !== document.documentElement) {
+      const tag = current.tagName.toLowerCase();
+      const siblings = current.parentElement
+        ? Array.from(current.parentElement.children).filter((candidate) => candidate.tagName === current.tagName)
+        : [];
+      const suffix = siblings.length > 1 ? ':nth-of-type(' + (siblings.indexOf(current) + 1) + ')' : '';
+      parts.unshift(tag + suffix);
+      current = current.parentElement;
+    }
+    return 'html > ' + parts.join(' > ');
+  };
+  const visible = (element, style) => {
+    const rect = element.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    let current = element;
+    let currentStyle = style;
+    while (current) {
+      if (currentStyle.display === 'none'
+        || currentStyle.visibility === 'hidden'
+        || Number(currentStyle.opacity) <= 0) return false;
+      current = current.parentElement;
+      if (current) currentStyle = getComputedStyle(current);
+    }
+    return true;
+  };
+  const backgroundChain = (element) => {
+    const chain = [];
+    let current = element;
+    while (current) {
+      const style = getComputedStyle(current);
+      chain.push({
+        selector: selectorFor(current),
+        color: style.backgroundColor,
+        image: style.backgroundImage,
+        opacity: Number(style.opacity),
+      });
+      current = current.parentElement;
+    }
+    return chain;
+  };
+  const unresolvedCompositing = (element) => {
+    let current = element;
+    while (current) {
+      const style = getComputedStyle(current);
+      const unsupported = [
+        ['mix-blend-mode', style.mixBlendMode, 'normal'],
+        ['filter', style.filter, 'none'],
+        ['backdrop-filter', style.backdropFilter, 'none'],
+      ].find(([, value, neutral]) => value !== neutral);
+      if (unsupported) {
+        const [property, value] = unsupported;
+        return 'unsupported compositing ' + property + ': ' + value + ' at ' + selectorFor(current);
+      }
+      current = current.parentElement;
+    }
+    return undefined;
+  };`;
+
+/** JS expression evaluating to JSON.stringify(TextStyleEvidence[]) for every visible element in rootExpr's subtree (root included) that owns a non-blank direct text node. */
+export function textStyleEvidenceExpression(rootExpr) {
+  return `(() => {
+  ${JS_TEXT_STYLE_HELPERS}
+  const walker = document.createTreeWalker(${rootExpr}, NodeFilter.SHOW_TEXT);
+  const elements = [];
+  const seen = new Set();
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent.trim().replace(/\\s+/g, ' ');
+    const element = walker.currentNode.parentElement;
+    if (!text || !element || seen.has(element)) continue;
+    const style = getComputedStyle(element);
+    if (!visible(element, style)) continue;
+    seen.add(element);
+    elements.push({
+      selector: selectorFor(element),
+      excerpt: text.slice(0, 120),
+      foreground: style.color,
+      fontSizePx: Number.parseFloat(style.fontSize),
+      fontWeight: Number.parseInt(style.fontWeight, 10) || (style.fontWeight === 'bold' ? 700 : 400),
+      opacity: Number(style.opacity),
+      backgrounds: backgroundChain(element),
+      unresolvedReason: unresolvedCompositing(element),
+    });
+  }
+  return JSON.stringify(elements);
+})()`;
+}
+
+// State-contrast walk state lives page-side under one Symbol.for key: the
+// state's scope element, its hover targets and the focus walk's seen set.
+const STATE_CONTRAST_KEY = "Symbol.for('tamdoma.pageMeasure.stateContrast')";
+
+// D6: closed (every details closed) is index -1; index i opens the i-th
+// details.site-menu or details.site-nav-group in document order with its
+// ancestor details. Targets are the visible a[href], button and summary in
+// scope: the whole page when closed, the opened details otherwise. Targets
+// inside a closed details fail checkVisibility and wait for their open state.
+const EXPR_STATE_CONTRAST_MENUS = `JSON.stringify(document.querySelectorAll('details.site-menu, details.site-nav-group').length)`;
+const EXPR_STATE_CONTRAST_OPEN = (index) => `(async () => {
+  ${JS_TEXT_STYLE_HELPERS}
+  for (const d of document.querySelectorAll('details')) d.open = false;
+  const menu = ${index} < 0 ? null : document.querySelectorAll('details.site-menu, details.site-nav-group')[${index}];
+  for (let d = menu; d !== null; d = d.parentElement === null ? null : d.parentElement.closest('details')) d.open = true;
+  ${JS_SETTLE_BODY}
+  const scope = menu === null ? document.documentElement : menu;
+  const targets = [...scope.querySelectorAll('a[href], button, summary')].filter((e) => e.checkVisibility({ checkVisibilityCSS: true }) && visible(e, getComputedStyle(e)));
+  window[${STATE_CONTRAST_KEY}] = { scope, targets, seen: new WeakSet() };
+  return JSON.stringify({ menu: menu === null ? 'closed' : selectorFor(menu), targets: targets.length });
+})()`;
+
+// D7: instant scroll to the target's centre, then hit-test the centre of
+// each line box in order and aim at the first that hits the target, so a
+// link wrapped over several lines is aimed at one of its own fragments.
+// When none hits, the first line box's hit names the topmost element.
+const EXPR_STATE_CONTRAST_AIM = (i) => `JSON.stringify((() => {
+  ${JS_TEXT_STYLE_HELPERS}
+  const target = window[${STATE_CONTRAST_KEY}].targets[${i}];
+  target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  const aims = [...target.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => {
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, hit, hits: hit !== null && target.contains(hit) };
+  });
+  const aim = aims.find((a) => a.hits) ?? aims[0];
+  return { selector: selectorFor(target), x: aim.x, y: aim.y, hits: aim.hits, topmost: aim.hit === null ? 'none' : selectorFor(aim.hit) };
+})())`;
+
+const EXPR_STATE_CONTRAST_READ_HOVER = (i) => `(async () => {
+  ${JS_SETTLE_BODY}
+  return ${textStyleEvidenceExpression(`window[${STATE_CONTRAST_KEY}].targets[${i}]`)};
+})()`;
+
+// D8: blur, then move the sequential focus starting point to the document
+// start (a focus and blur on a briefly focusable body), so the Tab walk
+// begins at the first focusable element.
+const EXPR_STATE_CONTRAST_FOCUS_RESET = `JSON.stringify((() => {
+  if (document.activeElement !== null && document.activeElement !== document.body) document.activeElement.blur();
+  const body = document.body;
+  const tabindex = body.getAttribute('tabindex');
+  body.setAttribute('tabindex', '-1');
+  body.focus();
+  body.blur();
+  if (tabindex === null) body.removeAttribute('tabindex');
+  else body.setAttribute('tabindex', tabindex);
+  return null;
+})())`;
+
+// One Tab press's verdict: stop on body, no focus or a repeat; otherwise
+// the newly focused element's records when it is in scope, null when not.
+const EXPR_STATE_CONTRAST_READ_FOCUS = `(async () => {
+  const st = window[${STATE_CONTRAST_KEY}];
+  const e = document.activeElement;
+  if (e === null || e === document.body || e === document.documentElement || st.seen.has(e)) return JSON.stringify({ stop: true, records: null });
+  st.seen.add(e);
+  if (!st.scope.contains(e)) return JSON.stringify({ stop: false, records: null });
+  ${JS_SETTLE_BODY}
+  return JSON.stringify({ stop: false, records: JSON.parse(${textStyleEvidenceExpression('document.activeElement')}) });
+})()`;
+
+async function sessionEval(session, expression) {
+  const { result, exceptionDetails } = await session.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (exceptionDetails) {
+    throw new Error('page eval failed: ' + (exceptionDetails.exception ? exceptionDetails.exception.description : exceptionDetails.text));
+  }
+  return JSON.parse(result.value);
+}
+
+async function pressTab(session) {
+  const key = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
+  await session.send('Input.dispatchKeyEvent', { ...key, type: 'keyDown' });
+  await session.send('Input.dispatchKeyEvent', { ...key, type: 'keyUp' });
+}
+
+/**
+ * link-states-stay-readable D4-D8: hover every in-scope link, button and
+ * summary with a real pointer and Tab-focus every focusable element, per
+ * width and menu state, in one emulated color scheme held for the whole
+ * call. Returns the reader's records per hovered or focused target, and the
+ * hover targets that do not hit-test. Throws when the page does not match
+ * the emulated scheme.
+ */
+export async function measureStateContrast(caseBrowser, url, { widths, height = 800, scheme }) {
+  const measured = [];
+  const unmeasured = [];
+  const target = await openBlankTab(caseBrowser);
+  try {
+    const session = await holdTargetSession(caseBrowser.port, target);
+    try {
+      await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+      for (const width of widths) {
+        await openViewport(caseBrowser, target, width, height, url);
+        await sessionEval(session, EXPR_SETTLE);
+        const matches = await sessionEval(session, `JSON.stringify(matchMedia('(prefers-color-scheme: ${scheme})').matches)`);
+        if (matches !== true) throw new Error('page does not match prefers-color-scheme: ' + scheme + ' at width ' + width);
+        const menus = await sessionEval(session, EXPR_STATE_CONTRAST_MENUS);
+        for (let index = -1; index < menus; index += 1) {
+          const { menu, targets } = await sessionEval(session, EXPR_STATE_CONTRAST_OPEN(index));
+          for (let i = 0; i < targets; i += 1) {
+            const aim = await sessionEval(session, EXPR_STATE_CONTRAST_AIM(i));
+            if (!aim.hits) {
+              unmeasured.push({ width, scheme, state: 'hover', selector: aim.selector, reason: 'hover target does not hit-test (topmost ' + aim.topmost + ')' });
+              continue;
+            }
+            await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: aim.x, y: aim.y });
+            measured.push({ width, scheme, state: 'hover', menu, records: await sessionEval(session, EXPR_STATE_CONTRAST_READ_HOVER(i)) });
+          }
+          await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 });
+          await sessionEval(session, EXPR_STATE_CONTRAST_FOCUS_RESET);
+          for (let press = 0; press < 200; press += 1) {
+            await pressTab(session);
+            const { stop, records } = await sessionEval(session, EXPR_STATE_CONTRAST_READ_FOCUS);
+            if (stop) break;
+            if (records !== null) measured.push({ width, scheme, state: 'focus', menu, records });
+          }
+        }
+      }
+    } finally {
+      await session.close();
+    }
+  } finally {
+    await closePage(caseBrowser, target);
+  }
+  return { measured, unmeasured };
 }
 
 /** Inject the console/error probe into served HTML. */

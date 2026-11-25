@@ -72,6 +72,7 @@ function schemeDecls(scheme: SchemeName, palette: SchemePalette): string[] {
   lines.push('  --brand-' + scheme + '-accent-hover: ' + palette.brand.accentHover + ';');
   lines.push('  --brand-' + scheme + '-on-accent: ' + palette.brand.onAccent + ';');
   lines.push('  --focus-' + scheme + '-ring: ' + palette.brand.accent + ';');
+  lines.push('  --focus-ring: var(--focus-' + scheme + '-ring);');
   lines.push('  --border-' + scheme + '-default: ' + palette.border.default + ';');
   lines.push('  --border-' + scheme + '-subtle: ' + palette.border.subtle + ';');
   return lines;
@@ -111,7 +112,6 @@ function tokenBlocks(tokens: ParsedTokens, schemes: readonly SchemeName[]): stri
 function packageStylesheetLines(
   tokens: ParsedTokens,
   schemes: readonly SchemeName[],
-  primary: SchemeName,
   faces: readonly StylesheetFontFace[] | undefined,
   packageStylesheet: string,
 ): string[] {
@@ -124,8 +124,7 @@ function packageStylesheetLines(
     lines.push('.text-role-' + role + ' { color: var(--fg-' + role + ');' + (role === 'body' || role === 'heading' ? ' overflow-wrap: anywhere;' : '') + ' }');
   }
   lines.push('.text-role-link { text-decoration: underline; }');
-  lines.push('.text-role-link:hover { color: var(--brand-' + primary + '-accent-hover); }');
-  lines.push('a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
+  lines.push('a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }');
   lines.push('img { max-width: 100%; height: auto; }');
   lines.push('.site-logo { max-width: 100%; height: auto; }');
   lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
@@ -140,7 +139,7 @@ function packageStylesheetLines(
   lines.push(':where(section[data-section][style] > .bg-surface-card > :first-child) { margin-top: 0; }');
   lines.push(':where(section[data-section][style] > .bg-surface-card > :last-child) { margin-bottom: 0; }');
   lines.push('.skip-link { position: absolute; left: -9999px; }');
-  lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
+  lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-ring); }');
   lines.push('');
   lines.push(packageStylesheet.replace(/\n$/, ''));
   return lines;
@@ -158,6 +157,5 @@ export function tokensToStylesheet(
 ): string {
   const schemes: SchemeName[] =
     tokens.themeMode === 'both' ? ['light', 'dark'] : [tokens.themeMode];
-  const primary: SchemeName = schemes[0] as SchemeName;
-  return packageStylesheetLines(tokens, schemes, primary, faces, packageStylesheet ?? '').join('\n') + '\n';
+  return packageStylesheetLines(tokens, schemes, faces, packageStylesheet ?? '').join('\n') + '\n';
 }
