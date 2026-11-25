@@ -220,6 +220,14 @@ describe('criterion 2: an edited bound artifact still blocks, naming gate and pa
 
   test('the blocked notice names the full gate id and the changed path', () => {
     const { dispatch, handoff } = runDisplayCopyDispatch('c2-detail');
+    // Isolate the gate staleness detector: earlier tests in this file share
+    // the network outcome store, so the artifact edit this test makes reads
+    // as post-completion drift against their recorded proofs and the
+    // completion blocks on the unit outcome ahead of the gate class (the
+    // leaf design's ordering). Dropping the store removes the unrelated
+    // detector; the first proof of this artifact then completes in-store and
+    // only the post-gate edit can block, which is the gate's own verdict.
+    fs.rmSync(path.join(netRoot, '00-network', 'unit-outcomes.json'), { force: true });
     const target = path.join(netRoot, 'site-1', '04-content', 'home-display.json');
     fs.writeFileSync(target, fs.readFileSync(target, 'utf8') + '\n');
     const notice = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff }) ?? '';
