@@ -19,3 +19,7 @@ Machine facts live in the log frontmatter. The log body is free prose: headings,
 - `status` (when present) mirrors `result`: success=DONE, partial=PARTIAL, failed=FAILED.
 
 Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.
+
+## Script-written logs
+
+A log written by a script carries its machine facts in a sidecar the script alone writes. Agent notes for such a log go in the free body and must not add facts frontmatter.

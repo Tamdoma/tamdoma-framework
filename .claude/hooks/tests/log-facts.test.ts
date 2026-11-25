@@ -493,7 +493,7 @@ describe('writer: writeLogFacts', () => {
       units: [{ unit_id: 'u1', result: 'done', outputs: ['/.spec/out/u1.md'], findings: ['edge: μ handled'] }],
       inventory: ['/.spec/out/u1.md'],
       local_plans: []
-    } satisfies LogFactsWrite, '# Run log\n');
+    } satisfies LogFactsWrite, '# Run log\n', 'writer-dispatch');
     const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
     expect(facts.skill).toBe('dev-cf-pages-deploy');
     expect(facts.outcome).toBe('DONE');
@@ -515,7 +515,7 @@ describe('writer: writeLogFacts', () => {
       units: [],
       inventory: [],
       local_plans: []
-    } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(UnresolvedLogFacts);
+    } satisfies LogFactsWrite, '# Run log\n', 'writer-dispatch')).rejects.toThrow(UnresolvedLogFacts);
     expect(fs.existsSync(logPath)).toBe(false);
   });
 
@@ -529,7 +529,7 @@ describe('writer: writeLogFacts', () => {
       units: [],
       inventory: [],
       local_plans: []
-    } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(/missing unit ids/);
+    } satisfies LogFactsWrite, '# Run log\n', 'writer-dispatch')).rejects.toThrow(/missing unit ids/);
     expect(fs.existsSync(logPath)).toBe(false);
   });
 
@@ -544,11 +544,11 @@ describe('writer: writeLogFacts', () => {
       units: [],
       inventory: [],
       local_plans: []
-    } satisfies LogFactsWrite, 'HALT: SITEMAP_PAGE_MISSING: missing page\n');
+    } satisfies LogFactsWrite, 'HALT: SITEMAP_PAGE_MISSING: missing page\n', 'writer-dispatch');
     const facts = readLogFacts(logPath, logFactsContextForLogPath(logPath));
     expect(facts.outcome).toBe('FAILED');
     expect(facts.halt).toBe('SITEMAP_PAGE_MISSING');
-    expect(fs.readFileSync(logPath, 'utf8')).toContain('halt: SITEMAP_PAGE_MISSING');
+    expect(fs.readFileSync(sidecarPathFor(logPath), 'utf8')).toContain('halt: SITEMAP_PAGE_MISSING');
 
     const donePath = path.join(TEMP_ROOT, 'writer-halt-done.log');
     seedDispatch([], donePath);
@@ -560,7 +560,7 @@ describe('writer: writeLogFacts', () => {
       units: [],
       inventory: [],
       local_plans: []
-    } satisfies LogFactsWrite, '# Run log\n')).rejects.toThrow(UnresolvedLogFacts);
+    } satisfies LogFactsWrite, '# Run log\n', 'writer-dispatch')).rejects.toThrow(UnresolvedLogFacts);
     expect(fs.existsSync(donePath)).toBe(false);
   });
 });

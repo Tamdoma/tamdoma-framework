@@ -1,12 +1,13 @@
 /**
  * LOG FACTS READER
  *
- * One shared reader for the log frontmatter facts contract (D1, D2, D3, D6).
- * Machines read facts from frontmatter only; the log body is free prose.
- * This module owns the schema constants, the parser, the disk wrapper, the
- * dispatch-context resolver, the old-format conversion boundary, and the
- * contract text renderer. No other module may parse Coverage: lines or
- * Summary regions.
+ * One shared reader for the log facts contract. Agent logs carry facts in
+ * frontmatter; script-written logs carry them in a sidecar file beside the
+ * log (the resolved log path plus '.facts.yaml') and the log itself is free
+ * prose. This module owns the schema constants, the parser, the disk wrapper,
+ * the sidecar path derivation, the dispatch-context resolver, the old-format
+ * conversion boundary, and the contract text renderer. No other module may
+ * parse Coverage: lines or Summary regions.
  */
 
 import * as fs from 'fs';
@@ -26,6 +27,8 @@ export const FACT_KEY_LOCAL_PLANS = 'local_plans';
 export const FACT_KEY_RESULT = 'result';
 export const FACT_KEY_SKILL = 'skill';
 export const FACT_KEY_HALT = 'halt';
+
+const FACT_KEY_HANDOFF_ID = 'handoff_id';
 
 const FACT_TRIGGER_KEYS: readonly string[] = [FACT_KEY_COVERAGE, FACT_KEY_UNITS, FACT_KEY_LOCAL_PLANS];
 const OUTCOME_VALUES = ['DONE', 'PARTIAL', 'FAILED'] as const;
@@ -56,6 +59,7 @@ export interface LogFactsContext {
   route: string | null;
   entries: string[];
   unit_ids: string[];
+  handoff_id?: string;
 }
 
 export interface LogFactsUnit {
@@ -380,30 +384,69 @@ function convertJsonLog(content: string, context: LogFactsContext | null): LogFa
   return { skill: '', outcome, coverage, units: [], inventory: [], local_plans: [] };
 }
 
+/**
+ * Validate one facts mapping (frontmatter-shaped keys) through the one schema:
+ * fact parsing, contradiction rules, and the dispatch-context checks. Both the
+ * frontmatter path and the sidecar path resolve facts through this helper, so
+ * a fact defect names the same fact and repair in either home.
+ */
+function validateFactsMapping(mapping: Frontmatter, context: LogFactsContext | null): LogFacts {
+  const skill = mapping[FACT_KEY_SKILL];
+  if (typeof skill !== 'string' || skill.trim() === '') {
+    unresolved('skill', 'is missing; set skill to the skill name');
+  }
+  const facts: LogFacts = {
+    skill,
+    outcome: parseOutcomeField(mapping[FACT_KEY_RESULT]),
+    coverage: parseCoverageFact(mapping[FACT_KEY_COVERAGE]),
+    units: parseUnitsFact(mapping[FACT_KEY_UNITS]),
+    inventory: stringList(mapping[FACT_KEY_INVENTORY], FACT_KEY_INVENTORY),
+    local_plans: stringList(mapping[FACT_KEY_LOCAL_PLANS], FACT_KEY_LOCAL_PLANS),
+    halt: parseHaltFact(mapping[FACT_KEY_HALT])
+  };
+  checkContradictions(mapping, facts);
+  if (context !== null) {
+    checkContext(facts, context);
+  }
+  return facts;
+}
+
+/**
+ * Parse a sidecar mapping (the yaml of '<log>.facts.yaml'). Sidecars carry
+ * exactly the frontmatter fact keys plus a required non-empty handoff_id; the
+ * trigger-key gate and the old-format/json conversions of parseLogFacts never
+ * apply. When the read context carries a handoff_id it must equal the stamped
+ * id: a sidecar written by another dispatch is not this dispatch's outcome.
+ */
+function parseSidecarFacts(yamlContent: string, context: LogFactsContext | null): LogFacts {
+  let parsed: unknown;
+  try {
+    parsed = yaml.load(yamlContent);
+  } catch (error) {
+    unresolved('log', 'sidecar is not valid YAML: ' + (error as Error).message);
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    unresolved('handoff_id', 'is missing; the sidecar must be a YAML mapping of the fact keys plus handoff_id');
+  }
+  const mapping = parsed as Record<string, unknown>;
+  const stamped = mapping[FACT_KEY_HANDOFF_ID];
+  if (typeof stamped !== 'string' || stamped.trim() === '') {
+    unresolved('handoff_id', 'is missing; the sidecar must stamp the handoff id of the dispatch whose outcome it records');
+  }
+  const facts = validateFactsMapping(mapping as Frontmatter, context);
+  if (context !== null && context.handoff_id !== undefined && context.handoff_id !== stamped) {
+    unresolved('handoff_id', 'is "' + stamped + '" but the dispatch is "' + context.handoff_id + '"');
+  }
+  return facts;
+}
+
 export function parseLogFacts(content: string, context: LogFactsContext | null): LogFacts {
   const fm = extractFrontmatter(content);
   const fmError = isFrontmatterError(fm);
   const body = removeFrontmatter(content);
 
   if (fm !== null && !fmError && FACT_TRIGGER_KEYS.some((key) => fm[key] !== undefined)) {
-    const skill = fm[FACT_KEY_SKILL];
-    if (typeof skill !== 'string' || skill.trim() === '') {
-      unresolved('skill', 'is missing; set skill to the skill name');
-    }
-    const facts: LogFacts = {
-      skill,
-      outcome: parseOutcomeField(fm[FACT_KEY_RESULT]),
-      coverage: parseCoverageFact(fm[FACT_KEY_COVERAGE]),
-      units: parseUnitsFact(fm[FACT_KEY_UNITS]),
-      inventory: stringList(fm[FACT_KEY_INVENTORY], FACT_KEY_INVENTORY),
-      local_plans: stringList(fm[FACT_KEY_LOCAL_PLANS], FACT_KEY_LOCAL_PLANS),
-      halt: parseHaltFact(fm[FACT_KEY_HALT])
-    };
-    checkContradictions(fm, facts);
-    if (context !== null) {
-      checkContext(facts, context);
-    }
-    return facts;
+    return validateFactsMapping(fm, context);
   }
 
   const converted = fm === null || fmError ? null : convertOldFormatLog(body, fm, context);
@@ -426,7 +469,39 @@ export function parseLogFacts(content: string, context: LogFactsContext | null):
   unresolved('log', 'is in neither the facts format nor the old Coverage-line format; add frontmatter facts (coverage, units, inventory, local_plans) per the log-facts contract.' + detail);
 }
 
+/**
+ * The sidecar path for a log: the resolved log path plus '.facts.yaml'. Every
+ * consumer (writer, reader, hook staleness checks) derives it here.
+ */
+export function sidecarPathFor(logPath: string): string {
+  return resolveRepoPathField(logPath) + '.facts.yaml';
+}
+
+/**
+ * The sidecar facts for a log path, or null when no sidecar file exists. A
+ * malformed sidecar and one stamped with another dispatch's handoff id throw
+ * UnresolvedLogFacts: the sidecar is the outcome home, so a present sidecar
+ * is never bypassed toward the log body.
+ */
+export function validSidecarFacts(logPath: string, context: LogFactsContext | null): LogFacts | null {
+  const sidecar = sidecarPathFor(logPath);
+  if (!fs.existsSync(sidecar)) {
+    return null;
+  }
+  return parseSidecarFacts(fs.readFileSync(sidecar, 'utf8'), context);
+}
+
+/**
+ * Read the facts of a log. A sidecar beside the log is the script outcome
+ * home: when it exists the facts come from it alone and the log body is never
+ * read for facts. Without a sidecar the log is an agent log and parses
+ * exactly as before.
+ */
 export function readLogFacts(logPath: string, context: LogFactsContext | null): LogFacts {
+  const sidecarFacts = validSidecarFacts(logPath, context);
+  if (sidecarFacts !== null) {
+    return sidecarFacts;
+  }
   return parseLogFacts(fs.readFileSync(resolveRepoPathField(logPath), 'utf8'), context);
 }
 
@@ -441,7 +516,14 @@ export function contextFromHandoff(handoff: ParsedHandoff, skillName: string): L
         .map((item) => (typeof item === 'object' && item !== null ? (item as Record<string, unknown>).unit_id : undefined))
         .filter((id): id is string => typeof id === 'string')
     : [];
-  return { skill: skillName, route, entries, unit_ids: unitIds };
+  const handoffId: unknown = handoff.id;
+  return {
+    skill: skillName,
+    route,
+    entries,
+    unit_ids: unitIds,
+    ...(typeof handoffId === 'string' && handoffId.trim() !== '' ? { handoff_id: handoffId } : {})
+  };
 }
 
 export function logFactsContextForLogPath(logPath: string): LogFactsContext | null {
@@ -475,11 +557,11 @@ export interface LogFactsWrite {
   halt?: string;
 }
 
-function renderFactsYaml(facts: LogFactsWrite): string {
+function renderSidecarYaml(facts: LogFactsWrite, handoffId: string): string {
   const coverage: unknown = facts.coverage.kind === 'complete'
     ? 'complete'
     : { residue: facts.coverage.obligations };
-  const frontmatter: Record<string, unknown> = {
+  const mapping: Record<string, unknown> = {
     skill: facts.skill,
     result: facts.outcome,
     coverage,
@@ -488,23 +570,28 @@ function renderFactsYaml(facts: LogFactsWrite): string {
     local_plans: facts.local_plans
   };
   if (facts.halt !== undefined) {
-    frontmatter[FACT_KEY_HALT] = facts.halt;
+    mapping[FACT_KEY_HALT] = facts.halt;
   }
-  return yaml.dump(frontmatter, { sortKeys: false }).replace(/\n$/, '');
+  mapping[FACT_KEY_HANDOFF_ID] = handoffId;
+  return yaml.dump(mapping, { sortKeys: false });
 }
 
 /**
- * The one writer for the facts format: renders frontmatter plus a free body
- * and validates the rendered bytes through the same parser path completion
- * reads (schema, contradictions, dispatch-context checks via
- * logFactsContextForLogPath), so a log that cannot resolve is never written.
+ * The one writer for script outcome facts: renders the sidecar mapping,
+ * validates the rendered bytes through the same parse path completion reads
+ * (schema, contradictions, dispatch-context checks including the handoff id
+ * via logFactsContextForLogPath), then writes the log as the free body only
+ * and the sidecar beside it. A validation failure writes neither, so a log
+ * whose facts cannot resolve is never written. The stamped handoff id is the
+ * caller's, verbatim; a blank id fails the sidecar validation.
  */
-export async function writeLogFacts(logPath: string, facts: LogFactsWrite, body: string): Promise<void> {
+export async function writeLogFacts(logPath: string, facts: LogFactsWrite, body: string, handoffId: string): Promise<void> {
   const resolved = resolveRepoPathField(logPath);
-  const content = `---\n${renderFactsYaml(facts)}\n---\n\n${body}`;
-  parseLogFacts(content, logFactsContextForLogPath(logPath));
+  const sidecarYaml = renderSidecarYaml(facts, handoffId);
+  parseSidecarFacts(sidecarYaml, logFactsContextForLogPath(logPath));
   await fs.promises.mkdir(path.dirname(resolved), { recursive: true });
-  await fs.promises.writeFile(resolved, content);
+  await fs.promises.writeFile(resolved, body);
+  await fs.promises.writeFile(sidecarPathFor(logPath), sidecarYaml);
 }
 
 export function renderLogFactsContract(): string {
@@ -530,6 +617,10 @@ export function renderLogFactsContract(): string {
     '- \`status\` (when present) mirrors \`result\`: success=DONE, partial=PARTIAL, failed=FAILED.',
     '',
     'Missing, malformed, or contradictory facts are unresolved: the write is rejected or the read throws, never treated as complete.',
+    '',
+    '## Script-written logs',
+    '',
+    'A log written by a script carries its machine facts in a sidecar the script alone writes. Agent notes for such a log go in the free body and must not add facts frontmatter.',
     ''
   ].join('\n');
 }
