@@ -608,7 +608,7 @@ function effortPathsFor(label: string): { handoff: string; log: string } {
   };
 }
 
-function writeSlotHandoff(handoffPath: string, logPath: string, id: string, worker: string): void {
+function writeSlotHandoff(handoffPath: string, logPath: string, id: string, worker: string, scratchDir?: string): void {
   writeFile(
     path.join(TEMP_ROOT, handoffPath.replace(/^\/+/, '')),
     JSON.stringify({
@@ -617,7 +617,7 @@ function writeSlotHandoff(handoffPath: string, logPath: string, id: string, work
       mode: 'direct',
       skill: worker,
       inputs: {},
-      outputs: { log_path: logPath, deliverable_dir: '/.spec/orchestrator/deliverables/' + id },
+      outputs: { log_path: logPath, deliverable_dir: '/.spec/orchestrator/deliverables/' + id, scratch_dir: scratchDir },
       work: { items: [{ unit_id: 'u1', unit_type: 'service-page' }] },
       user_confirmation: { proceed: true }
     }, null, 2) + '\n'
@@ -636,13 +636,13 @@ interface EffortRun {
 
 // Dispatches the pinned slot fixture through the real pretool and binds the
 // forked receipt, so the dispatch carries expected_pin and a claimed slot.
-function runEffortDispatch(label: string, worker: string = EFFORT_WORKER): EffortRun {
+function runEffortDispatch(label: string, worker: string = EFFORT_WORKER, scratchDir?: string): EffortRun {
   const { handoff, log } = effortPathsFor(label);
   const sessionId = 'sess-effort-' + label;
   const toolUseId = 'tu-effort-' + label;
   const agentId = 'a9effort' + label.replace(/[^a-z0-9]/g, '') + '1';
   const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.295');
-  writeSlotHandoff(handoff, log, 'effort-' + label, worker);
+  writeSlotHandoff(handoff, log, 'effort-' + label, worker, scratchDir);
   removeLog(log);
 
   const pre = runPretool(EFFORT_SLOT, handoff, { session_id: sessionId, tool_use_id: toolUseId, transcript_path: mainTranscript });
@@ -688,7 +688,11 @@ test('effort-g: mismatch with unrun ordinary gates still blocks progression', ()
     path.join(TEMP_ROOT, '.claude', 'skills', EFFORT_GATED_WORKER, 'verification-gates.json'),
     JSON.stringify({ gates: [{ id: 'coverage-complete', type: 'evidence', blocking: true, evidence: { mustContain: ['Coverage: complete'] } }] }, null, 2) + '\n'
   );
-  const run = runEffortDispatch('gated', EFFORT_GATED_WORKER);
+  const scratchDir = '.temp/batch-scratch/effort-gated/';
+  const scratchPath = path.join(TEMP_ROOT, scratchDir);
+  const run = runEffortDispatch('gated', EFFORT_GATED_WORKER, scratchDir);
+  expect(fs.statSync(scratchPath).isDirectory()).toBe(true);
+  writeFile(path.join(scratchPath, 'notes.txt'), 'stop proof');
   writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ model: 'claude-opus-5-0', stop_reason: 'end_turn' }, ...handbackTailEntries(run.agentId, run.sessionId, { model: 'claude-opus-5-0' })]);
   writeLiveSuccessLog(run.log, EFFORT_GATED_WORKER);
   const commitsBefore = stepCommits();
@@ -722,6 +726,9 @@ test('effort-g: mismatch with unrun ordinary gates still blocks progression', ()
   expect(getEffortFailures()[run.dispatchId]?.status, 'mismatch writes effort failure').toBe('mismatch');
   expectSlotReleased(run);
   expect(stepCommits(), 'mismatch does not progress despite passing gates').toEqual(commitsBefore);
+  expect(getDispatches()[key]?.completed_at).toBeDefined();
+  expect(getDeferredProgressions()[run.dispatchId]).toMatchObject({ handoff_path: run.handoff });
+  expect(fs.existsSync(scratchPath), 'terminal mismatch removes scratch before progression recheck').toBe(false);
 }, { timeout: 120000 });
 
 // Criterion 2: a SubagentStop whose payload claims a different effort than
@@ -751,6 +758,35 @@ test('effort-hook-level: a mismatched effort.level claim still verifies from the
   expect(getEffortFailures(), 'no effort failure is recorded').toEqual({});
   expectSlotReleased(run);
   expectProgressed(run.handoff);
+}, { timeout: 120000 });
+
+test('terminal completion removes admitted scratch when the handoff changes', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const scratchDir = '.temp/batch-scratch/effort-scratch-owner/';
+  const siblingDir = '.temp/batch-scratch/effort-scratch-sibling/';
+  const run = runEffortDispatch('scratch-owner', EFFORT_WORKER, scratchDir);
+  const ownPath = path.join(TEMP_ROOT, scratchDir);
+  const siblingFile = path.join(TEMP_ROOT, siblingDir, 'keep.txt');
+  expect(fs.statSync(ownPath).isDirectory()).toBe(true);
+  writeFile(path.join(ownPath, 'notes.txt'), 'own');
+  writeFile(siblingFile, 'sibling');
+  writeSlotHandoff(run.handoff, run.log, 'effort-scratch-owner', EFFORT_WORKER, siblingDir);
+  writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+  writeLiveSuccessLog(run.log, EFFORT_WORKER);
+
+  expect(runHandbackReceipt(run.sessionId, run.agentId).status).toBe(0);
+  const stop = runSubagentStop({
+    session_id: run.sessionId,
+    agent_id: run.agentId,
+    last_assistant_message: 'DONE\nLog: ' + run.log,
+    agent_transcript_path: run.forkTranscript,
+  });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+  expectSlotReleased(run);
+  expect(fs.existsSync(siblingFile), 'sibling scratch survives the changed handoff').toBe(true);
+  expect(fs.existsSync(ownPath), 'the admitted scratch directory is removed').toBe(false);
 }, { timeout: 120000 });
 
 test('effort-i: TaskStop with a derived transcript records verified and releases the slot', () => {

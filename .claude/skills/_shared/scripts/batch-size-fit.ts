@@ -7,6 +7,7 @@
 import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { BATCH_SCRATCH_ROOT } from '../../../hooks/infrastructure/path-security';
 import { buildSlotRender } from './context-build';
 import { checkFit, pageBodies, PAGE_COUNT, PAGE_USABLE } from './context-pages';
 import { unfinishedUnits } from './unit-outcomes';
@@ -77,7 +78,7 @@ export const batchHandoffJson = (f: HandoffFields & { batchId: unknown; items: U
       output_path: f.outdirRel + '/',
     },
     verified_inputs: ['manifest_path', 'batch_assignments_path', 'output_path'],
-    outputs: { deliverable_dir: f.outdirRel + '/', log_path: log },
+    outputs: { deliverable_dir: f.outdirRel + '/', log_path: log, scratch_dir: `${BATCH_SCRATCH_ROOT}/${id}/` },
     work: { batchId: 'b' + String(bidJson), parallel_max: f.pool, items: f.items },
     ...(f.subject_identity !== undefined ? { subject_identity: f.subject_identity } : {}),
   };

@@ -80,6 +80,7 @@ type HandoffData = {
   route?: string;
   work?: { items?: HandoffItem[] };
   inputs?: Record<string, unknown>;
+  outputs?: { scratch_dir?: string };
   subject_identity?: SubjectIdentityEntry[];
 };
 
@@ -240,6 +241,11 @@ export const buildContext = (args: {
     sections.push(`## ${title}\n\n${readFileSync(file, 'utf8').trim()}\n`);
     return null;
   };
+
+  const scratchDir: string | undefined = handoff.outputs?.scratch_dir;
+  if (batch && scratchDir !== undefined) {
+    sections.push(`## Batch scratch\n\nTemporary files go only in ${scratchDir}. Never delete anything outside this folder.\n`);
+  }
 
   const prefix = skillName.split('-')[0];
   const principlesFile = join(root, '.claude', 'skills', '_principles', `principles-${prefix}.md`);

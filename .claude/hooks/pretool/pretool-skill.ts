@@ -15,6 +15,7 @@ import { blockLine, emit, readRequiredHookStdinJson, exitAllow, exitBlock, write
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from '../infrastructure/paths';
+import { normalizeBatchScratchDir } from '../infrastructure/path-security';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { captureHookStdin } from '../posttool/dispatch-costs';
 import {
@@ -283,6 +284,23 @@ interface AdmissionInput {
   invocation: NormalizedInvocation;
 }
 
+function createBatchScratchDir(target: string): void {
+  const scratchDir: string | null = normalizeBatchScratchDir(target);
+  if (scratchDir === null) {
+    throw new Error(`Invalid batch scratch directory: ${target}`);
+  }
+  let current: string = fs.realpathSync(repoRoot());
+  for (const component of scratchDir.split('/')) {
+    current = path.join(current, component);
+    const entry: fs.Stats | undefined = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (entry === undefined) {
+      fs.mkdirSync(current);
+    } else if (!entry.isDirectory()) {
+      throw new Error(`Batch scratch path is redirected or not a directory: ${current}`);
+    }
+  }
+}
+
 // Admission body: pending-inline reconcile through declared-output window.
 // Returns the outcome instead of exiting so a lease wrapper can release its
 // lock before pretool exits on the returned decision.
@@ -508,6 +526,10 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
 
       // Create declared output dirs after admission and the declared-output window, so the worker can write into them.
       const outputs = invocation.handoff.outputs;
+      const scratchDir: string | undefined = outputs?.scratch_dir;
+      if (scratchDir !== undefined) {
+        createBatchScratchDir(scratchDir);
+      }
       for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
         if (typeof target !== 'string' || target.trim() === '') continue;
         const resolved = resolveRepoPathField(target);

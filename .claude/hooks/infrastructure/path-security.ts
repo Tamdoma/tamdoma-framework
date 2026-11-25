@@ -3,6 +3,8 @@ import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { activeWorkspace, normalizePath as normalizeRepoPath, workspaceSpecRelative } from './paths';
 
+export const BATCH_SCRATCH_ROOT = '.temp/batch-scratch';
+
 function getWorkspaceSpecPrefixes(): string[] {
   const relativePath = workspaceSpecRelative();
   return relativePath !== '.spec' ? [`/${relativePath}/`, `${relativePath}/`] : [];
@@ -121,4 +123,14 @@ export function validateOutputPathPolicy(outputPath: string, key: string): strin
   }
 
   return null;
+}
+
+export function normalizeBatchScratchDir(value: string): string | null {
+  const key: string = 'outputs.scratch_dir';
+  if (validatePathSecurity(value, key) || validateOutputPathPolicy(value, key)) {
+    return null;
+  }
+
+  const normalized: string = path.posix.normalize(normalizeRepoRelativePath(value));
+  return normalized.startsWith(`${BATCH_SCRATCH_ROOT}/`) ? normalized : null;
 }

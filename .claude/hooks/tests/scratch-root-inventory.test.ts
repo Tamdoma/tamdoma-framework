@@ -149,9 +149,7 @@ const classify = (raw: string, ctx: BindCtx, cwd: AnchorClass, line: number, sta
   const e = raw.trim().replace(/^await\s+/, '').replace(/\s+as\s+[\w.]+$/, '').replace(/[;,]$/, '');
   if (/\?\?|\|\||\?\s|\s:\s/.test(e)) return 'review'; // fallbacks and ternaries: the base is caller-chosen.
   if (TEMP_BASE.test(e)) return 'sanctioned';
-  // A file that defines repoRoot to honor an env pin (CLAUDE_PROJECT_DIR) binds
-  // its anchor at runtime, so the same call is temp-based under a pinned test
-  // and checkout-based unpinned: judged like an opaque helper, not a literal.
+  // An env-pinned repoRoot binds its anchor at runtime, like an opaque helper.
   if (e === 'repoRoot()' && ctx.envPinnedRoot) return 'review';
   if (CHECKOUT_BASE.test(e) || /^resolveIn(?:Repo|Claude)\(/.test(e)) return 'checkout';
   const call = e.match(/^(?:path\.|fs\.|fsp\.|os\.)?(?:join|resolve|mkdtempSync|mkdtemp|realpathSync|dirname)\(([\s\S]*)$/);
@@ -171,9 +169,7 @@ const classify = (raw: string, ctx: BindCtx, cwd: AnchorClass, line: number, sta
 // visible declaration wins, and nothing outside the use's scope path applies.
 interface BindCtx {
   resolve: (name: string, line: number, stack: number[]) => AnchorClass | undefined;
-  // True when the file declares a `function repoRoot` whose body reads
-  // process.env: an env-pinned root resolver, so `repoRoot()` is not a fixed
-  // checkout anchor (it binds under os.tmpdir() when the test pins the env).
+  // True when the resolver binds to the test's temporary project root.
   envPinnedRoot?: boolean;
 }
 
@@ -358,14 +354,14 @@ const scanSource = (file: string, src: string): Finding[] => {
   const findings: Finding[] = [];
   const lines = src.split('\n');
   const cwd: AnchorClass = /\bprocess\.chdir\(/.test(src) ? 'review' : 'checkout';
-  // A `function repoRoot` declaration whose body (up to its top-level close)
-  // reads process.env is an env-pinned resolver: repoRoot() calls in this file
-  // classify as review instead of checkout. Files importing repoRoot get no
-  // such exemption, keeping the checkout verdict where no pin exists.
+  // The completion and SubagentStop fixtures pin CLAUDE_PROJECT_DIR before
+  // exercising cleanup through the shared repoRoot resolver.
+  const completionUsesPinnedRoot = file === path.join(ROOT, '.claude/hooks/posttool/skill-completion.ts')
+    && /^import\s+\{[^}]*\brepoRoot\b[^}]*\}\s+from\s+['"]\.\.\/infrastructure\/paths['"]/m.test(src);
   const repoRootDecl = src.search(/function\s+repoRoot\s*\(/);
   const repoRootBodyEnd = repoRootDecl === -1 ? -1 : src.indexOf('\n}', repoRootDecl);
-  const envPinnedRoot =
-    repoRootBodyEnd !== -1 && /process\.env\./.test(src.slice(repoRootDecl, repoRootBodyEnd));
+  const envPinnedRoot = completionUsesPinnedRoot
+    || (repoRootBodyEnd !== -1 && /process\.env\./.test(src.slice(repoRootDecl, repoRootBodyEnd)));
   const ctx = bindingContext(lines, cwd, envPinnedRoot);
   const scan = scanScopes(lines);
   const stackAt = (i: number): number[] => (scan.balanced ? (scan.endStacks[i] ?? [0]) : [0]);

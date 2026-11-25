@@ -19,7 +19,8 @@
   ],
   "outputs": {
     "deliverable_dir": "/seo/satellite-network/prep-test-2026-01/",
-    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-11-11-content-prep-test-2026-01-r1-b2.md"
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-11-11-content-prep-test-2026-01-r1-b2.md",
+    "scratch_dir": ".temp/batch-scratch/content-prep-test-2026-01-r1-b2/"
   },
   "work": {
     "batchId": "b2",

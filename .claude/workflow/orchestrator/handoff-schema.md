@@ -227,13 +227,16 @@ The `outputs` object must always include `log_path` and `deliverable_dir` on the
 |-------|------|-------------|
 | `log_path` | string | **Required.** Explicit file path for execution log; the resolver fills it with the canonical `logs/<category>/<full-skill-name>/` path when the draft leaves it unset |
 | `deliverable_dir` | string | **Required** unless the skill manifest declares `output-type: log`. Directory the skill writes deliverables into; also required for single-file outputs |
+| `scratch_dir` | string | Optional. Batch create, rewrite, and repair handoffs declare `.temp/batch-scratch/<handoff id>/` for temporary files. When present, the path must be a strict descendant of `.temp/batch-scratch/` and pass the standard output path checks. Empty paths, traversal, and aliases for the root are invalid. |
 | `business_paths` | string[] | Optional. Exact files under `/.spec/shared/business/`, each listed in the skill's `produces`, never a directory or `from-client/`. Exceptions: `admin-add-business-records` may declare any exact file under the business root outside `from-client/` for create-only writes, and `admin-amend-business-records` may declare existing files there for Edit-only amends. Dispatch validation refuses others with `handoff-business-path-invalid` or `handoff-business-path-undeclared` |
 
-All output keys accept repository-relative paths under `/.spec/` or `/.temp/`. `deliverable_dir` may instead equal or descend from the active named workspace artifact root derived from `/.spec/orchestrator/state.md`; `log_path` may not. Inactive workspaces, other workspace roots, and the `global` workspace remain invalid. Global blueprint artifact-root authority is not available; `FU-GLOBAL-ARTIFACT-ROOT` tracks that separate design problem.
+`log_path` and `deliverable_dir` accept repository-relative paths under `/.spec/` or `/.temp/`. `deliverable_dir` may instead equal or descend from the active named workspace artifact root derived from `/.spec/orchestrator/state.md`; `log_path` may not. Inactive workspaces, other workspace roots, and the `global` workspace remain invalid. Global blueprint artifact-root authority is not available; `FU-GLOBAL-ARTIFACT-ROOT` tracks that separate design problem.
 
 Output ownership is resolved from the selected route's subroutine `outputs_written` contracts, then the skill manifest `output_scope`, then a `workspace` fallback. Resolution source labels are `subroutine`, `subroutine-conflict`, `skill-manifest`, and `default`. Ownership controls runtime deliverable promotion, not where framework files such as `SKILL.md` live.
 
 For the normal worker Write/Edit lane, `log_path` grants exact-file authority while `deliverable_dir` grants recursive authority beneath that directory for the lifetime of the handoff's declared-output window. Each `business_paths` entry grants exact-file authority in the business folder. No undeclared sibling, parent, or arbitrary path-valued input gains authority.
+
+Skill admission creates `scratch_dir` when declared and records its canonical path on the attempt. First terminal completion removes only that recorded directory, even if the handoff changes or effort verification defers progression. Cleanup refuses redirected paths. Attempts without a recorded scratch path and rechecks of completed attempts remove nothing. The field grants no extra Write or Edit authority.
 
 ```json
 "outputs": {

@@ -23,6 +23,8 @@ import {
   resolveRepoPathField,
 } from '../infrastructure/paths';
 import {
+  BATCH_SCRATCH_ROOT,
+  normalizeBatchScratchDir,
   normalizeRepoRelativePath,
   validateOutputPathPolicy,
   validatePathSecurity
@@ -1465,6 +1467,11 @@ function validateDelta(h: HandoffObject, errors: string[]): void {
 }
 
 export function validateOutputPaths(h: HandoffObject, errors: string[], warnings: string[]): void {
+  const scratchDir: string | undefined = h.outputs?.scratch_dir;
+  if (scratchDir !== undefined && normalizeBatchScratchDir(scratchDir) === null) {
+    errors.push(`outputs.scratch_dir must be a repo-relative path strictly under ${BATCH_SCRATCH_ROOT}/`);
+  }
+
   const outputPaths: Array<{ key: string; value: string | undefined }> = [
     { key: 'log_path', value: h.outputs?.log_path },
     { key: 'deliverable_dir', value: h.outputs?.deliverable_dir }
