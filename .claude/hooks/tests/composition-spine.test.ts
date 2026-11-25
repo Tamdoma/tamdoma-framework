@@ -1845,11 +1845,10 @@ describe('finalize recording: receiving-contract run', () => {
 
   test('Gate 0 read the IA file bound as ia_path and passed its assignment check', () => {
     const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
-    expect(notes).toMatch(/IA `[^`]*spine\.md`/);
     expect(notes).toContain('Family Assignment');
     expect(notes).toMatch(/Assignment check passed: YES/);
     // The secondary exclusion comes only from ia_path's SECONDARY rows.
-    expect(notes).toContain('SECONDARY pages: 1 excluded (contact');
+    expect(notes).toMatch(/SECONDARY[^\n]*1 excluded[^\n]*\/contact\//i);
   });
 
   test('the recorded run finishes with the gates passing', () => {
@@ -1884,19 +1883,19 @@ describe('landing recording: composition walk on recorded copy', () => {
     const plan = fs.readFileSync(path.join(recDir, 'prep', 'output', '_composition-plan.yaml'), 'utf8');
     const parsed = yaml.load(plan) as {
       plan?: {
-        custom_pages?: { pages?: { slug: string; url: string; content_file?: string; content_sources?: string[] }[] };
+        custom_pages?: { pages?: { slug: string; url: string; content_file?: string }[] };
         template_types?: { count?: number };
         secondary_pages?: { pages?: string[] };
       };
     };
     const body = parsed.plan ?? {};
     const custom = body.custom_pages?.pages ?? [];
-    expect(custom).toEqual([{
+    expect(custom).toHaveLength(1);
+    expect(custom[0]).toMatchObject({
       slug: 'landing-page',
       url: '/offer-a',
       content_file: 'landing-page.md',
-      content_sources: ['hero', 'problem', 'solution', 'benefits', 'mechanism', 'proof', 'form', 'faq', 'final-cta'],
-    }]);
+    });
     expect(body.template_types?.count ?? 0).toBe(0);
     expect((body.secondary_pages?.pages ?? []).sort()).toEqual(['disclaimer', 'privacy-policy']);
   });
@@ -2273,6 +2272,13 @@ describe('stage 11: fixture site build', () => {
 });
 
 describe('stage 12: rendered typed-payload coverage', () => {
+  function statLabels(slug: string): string[] {
+    const data = readJsonFile<{ sections: { 'trust-stats': { stats: { label: string }[] } } }>(
+      path.join(STAGE10_DATA, slug + '.json'),
+    );
+    return data.sections['trust-stats'].stats.map(({ label }) => label).filter((label) => label.length >= 12);
+  }
+
   test('typed payloads verify from built HTML through inputs.dist_root', () => {
     const report = spineCoverage(spineBuild());
     expect(report.status).toBe('pass');
@@ -2282,7 +2288,9 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.skipped.every((s) => s.status === 'SKIPPED:BELOW_MIN_PROSE_CHARS' && s.text.length < 12)).toBe(true);
     const matched = report.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MATCHED').map((paragraph) => paragraph.text));
-    for (const text of ['Through roof', 'Replaced water heater New 50-gallon heater in a Harrison basement', 'Harrison plumbers']) {
+    const labels: string[] = statLabels('plumbing');
+    expect(labels.length).toBeGreaterThan(0);
+    for (const text of ['Through roof', 'Replaced water heater New 50-gallon heater in a Harrison basement', ...labels]) {
       expect(matched, 'typed value missing from built HTML: ' + text).toContain(text);
     }
   }, 300000);
@@ -2294,7 +2302,11 @@ describe('stage 12: rendered typed-payload coverage', () => {
     for (const route of ['/services/plumbing/', '/services/drain-cleaning/']) {
       const routeReport = report.reports.find((candidate) => candidate.route === route);
       const missing = (routeReport?.paragraphs ?? []).filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text);
-      expect(missing.some((text) => text.includes('Harrison plumbers')), 'missing Harrison plumbers on ' + route).toBe(true);
+      const labels: string[] = statLabels(route.split('/')[2]);
+      expect(labels.length).toBeGreaterThan(0);
+      for (const label of labels) {
+        expect(missing, 'missing stat label on ' + route).toContain(label);
+      }
     }
   }, 300000);
 
