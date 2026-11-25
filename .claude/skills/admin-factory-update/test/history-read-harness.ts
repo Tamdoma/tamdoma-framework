@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { SPAWN_TIMEOUT_MS, WORKTREE_ROOT, git } from "./fixture-harness";
+import { SPAWN_TIMEOUT_MS, WORKTREE_ROOT, git, requirePinned } from "./fixture-harness";
 
 export const NL = String.fromCharCode(10);
 export const RUNNER_REL = ".claude/skills/admin-factory-update/scripts/run-factory-update.ts";
@@ -154,6 +154,7 @@ export const baseModule = (tmpRoot: string): string => {
     return known;
   }
   const baseRev = PRE_CHANGE_READER;
+  requirePinned(WORKTREE_ROOT, [baseRev]);
   for (const rel of git(WORKTREE_ROOT, ["ls-tree", "-r", "--name-only", baseRev, "--", SCRIPTS_REL]).split(NL).filter((s) => s.length > 0)) {
     const target = path.join(tmpRoot, "base-checkout", rel);
     mkdirSync(path.dirname(target), { recursive: true });

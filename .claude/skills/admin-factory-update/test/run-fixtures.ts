@@ -9,7 +9,7 @@
 // counted apart from pass and fail; nothing configured runs a fixture
 // alone.
 
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,7 +18,20 @@ const RUN_ROOT_PREFIX = "factory-update-run-";
 const FIXTURE_SKIP_NAME = "FixtureSkip";
 const NL = String.fromCharCode(10);
 const dir = import.meta.dir;
-const files = readdirSync(dir).filter((name) => name.endsWith(".fixtures.ts")).sort();
+const HISTORY_FOLDER = "framework-history";
+const entries: { rel: string; abs: string }[] = readdirSync(dir)
+  .filter((name) => name.endsWith(".fixtures.ts"))
+  .sort()
+  .map((name) => ({ rel: name, abs: path.join(dir, name) }));
+const historyDir = path.join(dir, HISTORY_FOLDER);
+const historyPresent = existsSync(historyDir);
+if (historyPresent) {
+  for (const name of readdirSync(historyDir)
+    .filter((file) => file.endsWith(".fixtures.ts"))
+    .sort()) {
+    entries.push({ rel: HISTORY_FOLDER + "/" + name, abs: path.join(historyDir, name) });
+  }
+}
 const stamp = new Date().toISOString().replace(/:/g, "-");
 const logDir = path.join(tmpdir(), "factory-update-tests");
 const systemTmp = tmpdir();
@@ -74,23 +87,26 @@ process.exit = ((code?: number): never => {
 }) as typeof process.exit;
 
 try {
-  for (const file of files) {
+  for (const entry of entries) {
     insideFixture = true;
     try {
-      await import(pathToFileURL(path.join(dir, file)).href);
+      await import(pathToFileURL(entry.abs).href);
       passed += 1;
-      process.stdout.write("PASS " + file + NL);
+      process.stdout.write("PASS " + entry.rel + NL);
     } catch (error) {
       if (error instanceof Error && error.name === FIXTURE_SKIP_NAME) {
-        skips.push(file);
-        process.stdout.write("SKIP " + file + ": " + error.message + NL);
+        skips.push(entry.rel);
+        process.stdout.write("SKIP " + entry.rel + ": " + error.message + NL);
       } else {
         const message: string = error instanceof Error ? (error.stack ?? error.message) : String(error);
         process.stderr.write(message + NL);
-        failures.push(file);
-        process.stderr.write("FAIL " + file + NL);
+        failures.push(entry.rel);
+        process.stderr.write("FAIL " + entry.rel + NL);
       }
     }
+  }
+  if (!historyPresent) {
+    process.stdout.write("SKIP " + HISTORY_FOLDER + ": folder absent" + NL);
   }
 } finally {
   insideFixture = false;
